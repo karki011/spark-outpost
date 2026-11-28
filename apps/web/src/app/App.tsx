@@ -387,7 +387,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           }}
         />
         <PasskeyOffer />
-        <PairingPrompt onOpenDevices={() => setView('phone')} />
+        <PairingPrompt onOpenDevices={() => showView('phone')} />
         <SessionPaletteHost onOpenChat={openChat} />
         <JoinShortcut remote={remote} onOpenEvent={openTodayEvent} />
         <TeammateHost />

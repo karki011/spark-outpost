@@ -76,7 +76,7 @@ export const PLAIN_ADDRESS_NOTE =
   'An address alone works too. You then type the pairing code yourself.';
 export const PAIRING_LINK_SOURCE =
   'On the other computer: Remote control → Devices → start pairing → Copy pairing link.';
-export const PAIRING_LINK_ENOUGH = 'With a pairing link there is nothing else to type.';
+export const PAIRING_LINK_ENOUGH = 'With a pairing link there is no code to type.';
 
 export const UNTRUSTED_LEAD = "This isn't a Tailscale address.";
 export const UNTRUSTED_TEXT =
@@ -113,6 +113,6 @@ export function addressHint(address: string, ownHostname: string | null): string
   const parsed = parseSparkAddress(address, ownHostname);
   if (!parsed.ok) return null;
   return parsed.code
-    ? `Pairing link for ${parsed.hostname}. Nothing else to type.`
+    ? `Pairing link for ${parsed.hostname}. No code to type.`
     : `Opens ${parsed.hostname}. You type the pairing code there.`;
 }

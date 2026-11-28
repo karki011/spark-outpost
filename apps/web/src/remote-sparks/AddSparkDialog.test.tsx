@@ -100,7 +100,7 @@ describe('AddSparkDialog', () => {
     ).toBeTruthy();
     type(ADDRESS, 'https://studio.tail1234.ts.net/#code=ABCD-EFGH-JKLM');
     expect(
-      screen.getByText('Pairing link for studio.tail1234.ts.net. Nothing else to type.'),
+      screen.getByText('Pairing link for studio.tail1234.ts.net. No code to type.'),
     ).toBeTruthy();
   });
 
@@ -112,7 +112,7 @@ describe('AddSparkDialog', () => {
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent);
     expect(described).toEqual([
-      'On the other computer: Remote control → Devices → start pairing → Copy pairing link. With a pairing link there is nothing else to type.',
+      'On the other computer: Remote control → Devices → start pairing → Copy pairing link. With a pairing link there is no code to type.',
       'An address alone works too. You then type the pairing code yourself.',
     ]);
   });

@@ -92,7 +92,7 @@ test('another computer’s Spark is added, listed, renamed and removed', async (
   await expect(
     dialog.getByText(/Remote control → Devices → start pairing → Copy pairing link/),
   ).toBeVisible();
-  await expect(dialog.getByText(`Pairing link for ${STUDIO}. Nothing else to type.`)).toBeVisible();
+  await expect(dialog.getByText(`Pairing link for ${STUDIO}. No code to type.`)).toBeVisible();
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include('.rs-dialog')

@@ -17,7 +17,7 @@ On the other computer:
 On this computer:
 
 3. Open **Remote control → Other computers** and select **Add a computer**.
-4. Paste the link into **Pairing link or address** and add a **Name**. Nothing else to type.
+4. Paste the link into **Pairing link or address** and add a **Name**. No code to type.
 5. Its Spark opens in the main window, under a **Remote control** strip.
 
 On the other computer:

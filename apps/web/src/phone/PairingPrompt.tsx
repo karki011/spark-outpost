@@ -28,7 +28,8 @@ function Prompt({
   const anchor = usePanelAnchor();
   const answer = useMutation({
     mutationFn: ({ request: asked, to }: AnswerRequest) => phoneApi.answerPairing(asked.id, to),
-    onSuccess: (pending, { to }) => {
+    onSuccess: async (pending, { to }) => {
+      await queryClient.cancelQueries({ queryKey: phoneKeys.pairings, exact: true });
       queryClient.setQueryData(phoneKeys.pairings, pending);
       if (to === 'confirm') void queryClient.invalidateQueries({ queryKey: phoneKeys.devices });
     },
