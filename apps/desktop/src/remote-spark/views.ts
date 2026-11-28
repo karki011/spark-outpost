@@ -89,10 +89,12 @@ export function createRemoteSparkViews(
     changed(value) {
       hooks.changed(value);
       phase.signInChanged();
+      showStrip();
     },
     signedOut() {
       hooks.signedOut();
       phase.signInChanged();
+      showStrip();
     },
   });
   const access = watchAccessCookie(target.cookies as CookieJar, hostname, hooks.accessChanged);
@@ -112,11 +114,11 @@ export function createRemoteSparkViews(
     if (strip.webContents.isDestroyed()) return;
     const note = phase.signingIn() ? SIGN_IN_NOTE : null;
     void strip.webContents
-      .loadURL(stripPage(spark.name, hostname, { place, note }))
+      .loadURL(stripPage(spark.name, hostname, { place, note, movable: watch.holds() }))
       .catch(() => undefined);
   };
   const act = (url: string) => {
-    const action = stripAction(url, place);
+    const action = stripAction(url, place, watch.holds());
     if (action !== null) hooks.action(action);
   };
   strip.webContents.setWindowOpenHandler(({ url }) => {
@@ -127,7 +129,6 @@ export function createRemoteSparkViews(
     event.preventDefault();
     act(url);
   });
-  showStrip();
   guardRemoteNavigation(remote.webContents, hostname, hooks.openExternal, () => current);
 
   const pairingEntry = (code: string | null) => sparkPairingEntry(hostname, spark.deviceName, code);
@@ -162,6 +163,13 @@ export function createRemoteSparkViews(
   remote.webContents.on('did-fail-load', (_event, code, _text, url, isMainFrame) => {
     if (isMainFrame && loadFailed(code) && !isNotLoadedPage(url)) showNotLoaded();
   });
+  remote.webContents.on('did-navigate-in-page', (_event, url, isMainFrame) => {
+    if (isMainFrame) pageChanged(url);
+  });
+  remote.webContents.on('did-finish-load', () => {
+    if (phase.signingIn())
+      void remote.webContents.insertCSS(SIGN_IN_PAGE_CSS).catch(() => undefined);
+  });
   remote.webContents.on('did-navigate', (_event, url, httpCode) => {
     pageChanged(url);
     if (!url.startsWith(`${origin}/`)) return;
@@ -181,7 +189,9 @@ export function createRemoteSparkViews(
   };
   const start = async () => {
     if (spark.access !== null) await access.place(spark.access).catch(() => undefined);
-    if (!(await signedIn())) entry = pairingEntry(spark.code);
+    const paired = await signedIn();
+    showStrip();
+    if (!paired) entry = pairingEntry(spark.code);
     await load(entry);
   };
   void start();

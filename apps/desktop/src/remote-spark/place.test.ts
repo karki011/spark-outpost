@@ -148,8 +148,23 @@ describe('moving another computer between the main window and its own', () => {
     expect(at.main.views).toHaveLength(2);
   });
 
-  it('offers Back and Open in new window in place, and Show in main window in a window', async () => {
+  it('offers only Back until the computer is paired, so a waiting pairing is never dropped', async () => {
     at.bridge.receive(open);
+    await settle();
+    const waiting = stripHtml(at.main);
+    expect(waiting).toContain('Back to this computer');
+    expect(waiting).not.toContain('Open in new window');
+    expect(await clickStrip(at.main, stripActionUrl('window'))).toBe(false);
+    expect(desk.open()).toEqual([]);
+    expect(at.main.views).toHaveLength(2);
+
+    sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'paired');
+    await settle();
+    expect(stripHtml(at.main)).toContain('Open in new window');
+  });
+
+  it('offers Back and Open in new window in place, and Show in main window in a window', async () => {
+    at.bridge.receive({ ...open, cookie: 'saved-value' });
     await settle();
     const here = stripHtml(at.main);
     expect(here).toContain(`<a href="${stripActionUrl('back')}">Back to this computer</a>`);

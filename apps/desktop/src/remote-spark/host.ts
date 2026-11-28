@@ -124,7 +124,10 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
     const spark = shown.get(id);
     if (!spark || from === undefined || surfaces.get(id) !== from) return;
     if (action === 'back') from.close();
-    else open({ ...spark, code: null, place: action });
+    else {
+      open({ ...spark, code: null, place: action });
+      surfaces.get(id)?.focus();
+    }
   };
 
   const endSession = async (id: string) => {

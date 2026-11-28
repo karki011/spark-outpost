@@ -26,6 +26,11 @@ const PLACE_ACTIONS: Record<RemoteSparkPlace, readonly StripAction[]> = {
 export interface StripContent {
   place: RemoteSparkPlace;
   note: string | null;
+  movable?: boolean;
+}
+
+export function stripActions(place: RemoteSparkPlace, movable: boolean): readonly StripAction[] {
+  return PLACE_ACTIONS[place].filter((action) => movable || action === 'back');
 }
 
 interface ViewBounds {
@@ -39,8 +44,12 @@ export function stripActionUrl(action: StripAction): string {
   return `${ACTION_ORIGIN}/${action}`;
 }
 
-export function stripAction(url: string, place: RemoteSparkPlace): StripAction | null {
-  return PLACE_ACTIONS[place].find((action) => stripActionUrl(action) === url) ?? null;
+export function stripAction(
+  url: string,
+  place: RemoteSparkPlace,
+  movable = true,
+): StripAction | null {
+  return stripActions(place, movable).find((action) => stripActionUrl(action) === url) ?? null;
 }
 
 export function stripHeight(noted: boolean): number {
@@ -59,8 +68,8 @@ export function stripLayout(
   };
 }
 
-function controls(place: RemoteSparkPlace): string {
-  return PLACE_ACTIONS[place]
+function controls(place: RemoteSparkPlace, movable: boolean): string {
+  return stripActions(place, movable)
     .map((action) => `<a href="${stripActionUrl(action)}">${ACTION_LABELS[action]}</a>`)
     .join('');
 }
@@ -98,7 +107,7 @@ p{flex:none;margin:0;padding:0 12px;height:${STRIP_NOTE_HEIGHT}px;line-height:20
 <strong>Remote control</strong>
 <span>${escaped(name)}</span>
 <span>${escaped(hostname)}</span>
-<nav>${controls(content.place)}</nav>
+<nav>${controls(content.place, content.movable ?? true)}</nav>
 </header>${note}
 </html>`;
   return `${PAGE_PREFIX}${encodeURIComponent(html)}`;
