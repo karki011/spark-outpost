@@ -56,6 +56,7 @@ export interface BrowserHostOptions {
   blockedPorts: readonly number[];
   log(line: string): void;
   history?: HistorySink;
+  viewAdded?(): void;
 }
 
 export interface DesktopBrowserHost {
@@ -137,6 +138,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
   const history = paneHistory(options.history);
   const panes: BrowserPanes = new BrowserPanes({
     window: options.window,
+    viewAdded: () => options.viewAdded?.(),
     partition: () => BROWSER_PARTITION,
     pageZooms: () => workZooms,
     guards,

@@ -50,14 +50,22 @@ export function remoteRequestAllowed(request: RemoteRequest, facts: RemoteReques
   return isAccessSignInUrl(request.url, facts.hostname);
 }
 
+export interface PairAnswerEvents {
+  answered(): void;
+  ended(): void;
+}
+
 export function watchPairAnswer(
   target: Session,
   hostname: string,
-  answered: () => void,
+  events: PairAnswerEvents,
 ): () => void {
-  const url = `${remoteSparkOrigin(hostname)}/api/remote/pair`;
-  target.webRequest.onCompleted({ urls: [url] }, (details) => {
-    if (details.method === 'POST' && details.statusCode === 200 && details.url === url) answered();
+  const pair = `${remoteSparkOrigin(hostname)}/api/remote/pair`;
+  const claim = `${pair}/claim`;
+  target.webRequest.onCompleted({ urls: [pair, claim] }, (details) => {
+    if (details.method !== 'POST') return;
+    if (details.url === pair && details.statusCode === 200) events.answered();
+    if (details.url === claim && details.statusCode !== 200) events.ended();
   });
   return () => target.webRequest.onCompleted(null);
 }

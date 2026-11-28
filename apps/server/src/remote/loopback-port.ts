@@ -20,7 +20,7 @@ function accepts(host: string, port: number, timeoutMs: number): Promise<boolean
       socket.destroy();
       resolve(connected);
     };
-    socket.setTimeout(timeoutMs, () => settle(false));
+    socket.setTimeout(timeoutMs, () => settle(true));
     socket.once('connect', () => settle(true));
     socket.once('error', () => settle(false));
   });

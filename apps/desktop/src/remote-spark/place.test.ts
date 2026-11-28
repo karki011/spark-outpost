@@ -179,6 +179,16 @@ describe('moving another computer between the main window and its own', () => {
     expect(sessionOf(window).cookies.placed.map((cookie) => cookie.value)).toEqual(['paired']);
   });
 
+  it('stays above a Browser pane view added to the main window later', async () => {
+    at.bridge.receive(open);
+    await settle();
+    const shown = [...at.main.views];
+    const pane = { name: 'pane' } as never;
+    at.main.contentView.addChildView(pane);
+    at.host.keepOnTop();
+    expect(at.main.views).toEqual([pane, ...shown]);
+  });
+
   it('returns to this computer when the app opens one of its own screens', async () => {
     at.bridge.receive({ ...open, cookie: 'saved-value' });
     at.bridge.receive({ ...open, id: OTHER_ID, place: 'window', cookie: 'other-value' });

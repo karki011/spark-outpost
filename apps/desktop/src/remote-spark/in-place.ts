@@ -48,6 +48,10 @@ export function showRemoteSparkHere(
 
   return {
     place: 'here',
+    raise() {
+      if (closed || window.isDestroyed()) return;
+      for (const view of views.all) window.contentView.addChildView(view);
+    },
     focus() {
       if (closed || window.isDestroyed()) return;
       if (window.isMinimized()) window.restore();

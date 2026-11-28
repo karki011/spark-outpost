@@ -35,6 +35,7 @@ export interface RemoteSparkHostOptions extends RemoteSparkGuards {
 export interface RemoteSparkHost {
   connect(port: BridgePort): WorkerBridge;
   showThisComputer(): void;
+  keepOnTop(): void;
   dispose(): void;
 }
 
@@ -174,6 +175,9 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
           watcher.stop();
         },
       };
+    },
+    keepOnTop() {
+      for (const surface of surfaces.values()) surface.raise?.();
     },
     showThisComputer() {
       for (const surface of [...surfaces.values()]) {

@@ -40,6 +40,7 @@ export interface RemoteSparkSurfaceHooks extends DeviceCookieEvents {
 
 export interface RemoteSparkSurface {
   place: RemoteSparkPlace;
+  raise?(): void;
   focus(): void;
   close(): void;
 }
@@ -96,7 +97,10 @@ export function createRemoteSparkViews(
   });
   const access = watchAccessCookie(target.cookies as CookieJar, hostname, hooks.accessChanged);
   const phase = trackPhase(hostname, watch.holds, hooks.phase);
-  const stopPairWatch = watchPairAnswer(target, hostname, phase.pairAnswered);
+  const stopPairWatch = watchPairAnswer(target, hostname, {
+    answered: phase.pairAnswered,
+    ended: phase.signInChanged,
+  });
 
   const layOut = () => {
     const [width = 0, height = 0] = frame.size();

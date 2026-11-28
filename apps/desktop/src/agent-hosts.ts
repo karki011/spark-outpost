@@ -25,7 +25,11 @@ export async function startAgentHosts(
   calendarOptions: CalendarHostOptions,
   remoteSparkOptions: Pick<RemoteSparkHostOptions, 'openExternal' | 'log'>,
 ): Promise<AgentHosts> {
-  const browser = await startBrowserHost(browserOptions);
+  let keepRemoteOnTop = (): void => undefined;
+  const browser = await startBrowserHost({
+    ...browserOptions,
+    viewAdded: () => keepRemoteOnTop(),
+  });
   const mac = startMacControlHost(macOptions);
   const calendar = startCalendarHost(calendarOptions);
   const presence = startMacPresence(powerMonitor);
@@ -35,6 +39,7 @@ export async function startAgentHosts(
     window: browserOptions.window,
     blockedPorts: () => browser.blockedPorts(),
   });
+  keepRemoteOnTop = () => remoteSparks.keepOnTop();
   return {
     links: browser.links,
     connectWorker: (port) =>

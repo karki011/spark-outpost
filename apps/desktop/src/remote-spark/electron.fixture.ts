@@ -307,7 +307,11 @@ export class FakeWindow extends EventEmitter {
   readonly views: FakeView[] = [];
   readonly webContents = new FakeContents();
   readonly contentView = {
-    addChildView: (view: FakeView) => void this.views.push(view),
+    addChildView: (view: FakeView) => {
+      const at = this.views.indexOf(view);
+      if (at !== -1) this.views.splice(at, 1);
+      this.views.push(view);
+    },
     removeChildView: (view: FakeView) => {
       const at = this.views.indexOf(view);
       if (at >= 0) this.views.splice(at, 1);
