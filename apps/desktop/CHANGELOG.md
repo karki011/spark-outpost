@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.0-beta.25
+
+- **Remote control in four tabs.** **Set up**, **Devices**, **Permissions** and **Other computers** replace one long page, and fit small and wide windows. **Hold to disconnect all** moved to **Devices**.
+- **Another computer is called a computer.** **Other computers**, **Add a computer** and a **Computers** menu replace "Other Sparks", so it is not mistaken for the Sparks in the left bar.
+- **Open another computer through its Cloudflare address.** Its window now shows Cloudflare's sign-in page instead of staying blank, and Spark keeps that sign-in in the keychain. Add **One-time PIN** as an identity provider in Cloudflare Zero Trust so the page can email you a code.
+- **A share service for each computer.** When your Cloudflare account already has one, **Set it up for me** makes a numbered copy for this computer instead of stopping.
+- **Spark notices when Cloudflare breaks.** It checks your share service at start and every hour, and **Settings → Health** lists a share service that stopped working or a tunnel that stopped.
+- **Your blob is back** at the top of the left bar, made from your name.
+- A chat with no project can create and read files in its own folder again.
+- The guide explains how to run a local model with Ollama, including the larger context window it needs.
+
 ## 0.1.0-beta.24
 
 - **Set it up with Cloudflare on Windows.** The Windows build now includes Cloudflare's tunnel program, so **Set it up with Cloudflare** under **Remote control → Custom domain** is offered there too.
