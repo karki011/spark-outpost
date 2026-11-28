@@ -102,7 +102,7 @@ function useCloudflareSource(): HealthSource {
     id: 'cloudflare',
     label: 'Cloudflare',
     state: stateOf([connection, reach]),
-    items: connection.data && reach.data ? cloudflareHealth(connection.data, reach.data) : [],
+    items: cloudflareHealth(connection.data, reach.data),
   };
 }
 

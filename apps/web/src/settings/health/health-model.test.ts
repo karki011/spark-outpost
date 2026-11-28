@@ -240,6 +240,17 @@ describe('cloudflareHealth', () => {
     expect(item?.fix).toMatchObject({ kind: 'note' });
   });
 
+  it('keeps what one check found when the other could not be read', () => {
+    const refused = { connected: true, problem: 'The share service refused that upload key.' };
+    expect(cloudflareHealth(refused, undefined).map((item) => item.key)).toEqual([
+      'cloudflare:share',
+    ]);
+    expect(
+      cloudflareHealth(undefined, { ...running, tunnel: 'stopped' }).map((item) => item.key),
+    ).toEqual(['cloudflare:tunnel']);
+    expect(cloudflareHealth(undefined, undefined)).toEqual([]);
+  });
+
   it('lists a tunnel that stopped for the address this computer is reached at', () => {
     const [item] = cloudflareHealth(fine, { ...running, tunnel: 'stopped' });
     expect(item?.title).toBe('The Cloudflare tunnel for spark.example.com isn’t connected');

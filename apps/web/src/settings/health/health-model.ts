@@ -243,11 +243,11 @@ const OPEN_REMOTE_CONTROL: HealthFix = {
 };
 
 export function cloudflareHealth(
-  connection: Pick<CloudflareConnection, 'connected' | 'problem'>,
-  reach: Pick<CloudflareReach, 'connected' | 'tunnel'>,
+  connection: Pick<CloudflareConnection, 'connected' | 'problem'> | undefined,
+  reach: Pick<CloudflareReach, 'connected' | 'tunnel'> | undefined,
 ): HealthItem[] {
   const items: HealthItem[] = [];
-  if (connection.connected && connection.problem) {
+  if (connection?.connected && connection.problem) {
     items.push({
       key: 'cloudflare:share',
       status: 'broken',
@@ -256,7 +256,7 @@ export function cloudflareHealth(
       fix: OPEN_CONNECTORS,
     });
   }
-  if (reach.connected && reach.tunnel === 'stopped') {
+  if (reach?.connected && reach.tunnel === 'stopped') {
     items.push({
       key: 'cloudflare:tunnel',
       status: 'broken',
