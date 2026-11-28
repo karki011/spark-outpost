@@ -21,7 +21,8 @@ import type { TestDb } from './support.ts';
 
 type TestApp = ReturnType<typeof createTestApp>;
 
-export const SIGN_IN_REFUSED = 'That passkey did not work here. Pair with a code from your Mac.';
+export const SIGN_IN_REFUSED =
+  'That passkey did not work here. Pair with a code from that computer.';
 
 function setCookies(headers: Record<string, unknown>): string[] {
   return (headers['set-cookie'] as string[] | undefined) ?? [];

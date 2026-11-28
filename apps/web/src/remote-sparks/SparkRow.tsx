@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { RemoteSpark } from '@spark-outpost/contracts';
+import type { RemoteSpark, RemoteSparkPlace } from '@spark-outpost/contracts';
 import { MenuItem } from '../conversations/MenuShell.tsx';
 import { ActionsMenu, useActionsButton } from './ActionsMenu.tsx';
 import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
-import { CHANGE_ICON_ITEM, REMOVE_ICON_ITEM, summaryLine } from './remote-sparks-copy.ts';
+import {
+  CHANGE_ICON_ITEM,
+  OPEN_IN_WINDOW_ITEM,
+  REMOVE_ICON_ITEM,
+  phaseLine,
+  summaryLine,
+} from './remote-sparks-copy.ts';
 import { RenameForm } from './RenameForm.tsx';
 import { SparkIcon } from './SparkIcon.tsx';
 import { CustomDomainTag, SparkStatus } from './SparkStatus.tsx';
@@ -24,7 +30,7 @@ export function SparkRow({ spark, now, onRemove }: SparkRowProps) {
   const icon = useSparkIcon(spark.id, spark.name);
   const [renaming, setRenaming] = useState(false);
   const open = useMutation({
-    mutationFn: () => remoteSparksApi.open(spark.id),
+    mutationFn: (place: RemoteSparkPlace) => remoteSparksApi.open(spark.id, place),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: remoteSparkKeys.all }),
   });
   const finishRename = () => {
@@ -48,7 +54,7 @@ export function SparkRow({ spark, now, onRemove }: SparkRowProps) {
             <div className="ph-device-line">
               <b>{spark.name}</b>
               <CustomDomainTag spark={spark} />
-              <SparkStatus spark={spark} />
+              <SparkStatus spark={spark} detail={phaseLine(spark)} />
             </div>
             <span className="ph-device-summary">{summaryLine(spark, now)}</span>
           </>
@@ -62,13 +68,22 @@ export function SparkRow({ spark, now, onRemove }: SparkRowProps) {
             className="btn primary sm"
             aria-label={`Open ${spark.name}`}
             disabled={open.isPending}
-            onClick={() => open.mutate()}
+            onClick={() => open.mutate('here')}
           >
             Open
           </button>
           <ActionsMenu label={`Actions for ${spark.name}`} buttonRef={actions.button}>
             {(dismiss) => (
               <>
+                <MenuItem
+                  label={OPEN_IN_WINDOW_ITEM}
+                  onSelect={() => {
+                    dismiss();
+                    actions.button.current?.focus();
+                    open.mutate('window');
+                  }}
+                />
+                <hr />
                 <MenuItem
                   label="Rename"
                   onSelect={() => {

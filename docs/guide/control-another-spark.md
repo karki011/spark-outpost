@@ -4,7 +4,7 @@ nav: Another computer's Spark
 section: Other devices
 type: how-to
 order: 1030
-summary: Add another computer's Spark Outpost and open it in its own window.
+summary: Add another computer's Spark Outpost and open it inside this one.
 ---
 
 Open another computer's Spark from this one. About 5 minutes. Needs Tailscale or a custom domain.
@@ -12,38 +12,39 @@ Open another computer's Spark from this one. About 5 minutes. Needs Tailscale or
 On the other computer:
 
 1. Open **Remote control** and [turn it on](use-your-phone.md).
-2. Select **Pair a device**, then **Copy pairing link**.
+2. On **Devices**, select **Pair a device**, then **Copy pairing link**.
 
 On this computer:
 
 3. Open **Remote control → Other computers** and select **Add a computer**.
-4. Paste the link into **Address or pairing link** and give it a **Name**.
-5. A window titled **Remote control** opens with the code filled in.
+4. Paste the link into **Pairing link or address** and add a **Name**. Nothing else to type.
+5. Its Spark opens in the main window, under a **Remote control** strip.
 
 On the other computer:
 
-6. Check the codes match, see **Spark Outpost** under the name, then **Confirm**.
+6. On any screen, check the codes match, then **Confirm**.
 
-**Computers** then tops the left bar, listing each Spark's status and waiting requests; choose one to open it.
+**Computers** tops the left bar, with each Spark's status and waiting requests; choose one to open it.
 
-| Fact                            | Detail                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------- |
-| Where work runs                 | On the other computer, with its folders, AI sign-ins and rules                         |
-| What this computer may do there | What any [paired device](answer-remotely.md) may                                       |
-| Sign-in                         | Kept in this computer's keychain only                                                  |
-| Agents here                     | Can't use the window                                                                   |
-| Status and counts               | Checked each minute; counts cards and Terminal waits                                   |
-| Names and icons                 | **Rename** and **Change icon…** in each row's **Actions**; icons stay on this computer |
-| Other computer asleep or off    | The window says it did not load; select **Try again**                                  |
-| Cloudflare sign-in page         | Enter the emailed code; kept in the keychain                                           |
-| Not available                   | Downloads, notifications, adding a Spark from a paired device                          |
+| Fact                    | Detail                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| The strip               | **Back to this computer**, **Open in new window**; a window has **Show in main window** |
+| Where work runs         | On the other computer: its folders, AI sign-ins and rules                               |
+| This computer may do    | What any [paired device](answer-remotely.md) may                                        |
+| Sign-in                 | In this computer's keychain only                                                        |
+| Agents here             | Can't see or use it                                                                     |
+| Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting   |
+| **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                  |
+| Asleep or off           | **Try again** on the page that did not load                                             |
+| Cloudflare sign-in page | Only the emailed code works; other sign-in buttons are hidden                           |
+| Not available           | Downloads, notifications, adding a Spark from a paired device                           |
 
-**Custom domain.** Without Tailscale, choose **Custom domain**, type your **Domain**, point your proxy or tunnel at **Forward requests to**, tick the box and **Turn on**. Or [use Cloudflare](reach-with-cloudflare.md).
+**Custom domain.** Without Tailscale, choose **Custom domain**: [use Cloudflare](reach-with-cloudflare.md), or type your **Domain** and point your proxy at **Forward requests to**.
 
-Spark can't check that a custom domain is private. Adding one needs **I trust this address** and shows a **Custom domain** tag.
+Spark can't check a custom domain is private: adding one needs **I trust this address** and shows a **Custom domain** tag.
 
-**Remove…** in a row's **Actions** deletes the saved sign-in and asks the other computer to end this one's access. If it's offline, **Revoke** it there.
+**Remove…** deletes the saved sign-in and asks the other computer to end this one's access. If it's offline, **Revoke** it there.
 
-Never type a password or key into that window.
+Never type a password or key there.
 
 **Next:** [Control Spark from another device](use-your-phone.md)

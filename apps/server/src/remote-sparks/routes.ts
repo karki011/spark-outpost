@@ -4,11 +4,13 @@ import {
   REMOTE_DEVICE_NAME_MAX,
   SPARK_ADDRESS_PROBLEMS,
   addRemoteSparkRequestSchema,
+  openRemoteSparkRequestSchema,
   parseSparkAddress,
   reachOfHostname,
   renameRemoteSparkRequestSchema,
   type RemoteSpark,
   type RemoteSparkList,
+  type RemoteSparkPlace,
 } from '@spark-outpost/contracts';
 import { paramId, parseBody } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
@@ -45,6 +47,7 @@ export interface RemoteSparkRouteDeps {
 const NO_SPARK = 'That saved Spark was not found.';
 const NO_DESKTOP_APP = 'Open another computer’s Spark from the Spark Outpost app on this computer.';
 const FALLBACK_NAME = 'Computer';
+const openBodySchema = openRemoteSparkRequestSchema.default({ place: 'here' });
 
 export function macNameOf(hostname: string): string {
   const name = hostname
@@ -80,6 +83,7 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
     openPort: RemoteSparkPort,
     row: RemoteSparkRow,
     code: string | null,
+    place: RemoteSparkPlace,
   ): Promise<RemoteSparkRow> => {
     openPort.post({
       kind: 'remote-spark:open',
@@ -90,6 +94,7 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       code,
       cookie: await savedSparkCookie(secrets, row.id),
       access: await savedSparkAccess(secrets, row.id),
+      place,
     });
     return (await markRemoteSparkOpened(db, workspaceId, row.id)) ?? row;
   };
@@ -128,7 +133,7 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       res.status(409).json({ error: error.message });
       return;
     }
-    const saved = port ? await open(port, row, address.code) : row;
+    const saved = port ? await open(port, row, address.code, 'here') : row;
     res.status(201).json(await toSpark(saved));
   });
 
@@ -157,6 +162,7 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
   });
 
   router.post('/remote-sparks/:id/open', async (req, res) => {
+    const { place } = parseBody(openBodySchema, req);
     const row = await remoteSpark(db, workspaceId, paramId(req));
     if (!row) {
       res.status(404).json({ error: NO_SPARK });
@@ -166,7 +172,7 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       res.status(409).json({ error: NO_DESKTOP_APP });
       return;
     }
-    res.json(await toSpark(await open(port, row, null)));
+    res.json(await toSpark(await open(port, row, null, place)));
   });
 
   return router;

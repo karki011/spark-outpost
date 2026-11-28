@@ -2,6 +2,7 @@ import {
   SPARK_ADDRESS_PROBLEMS,
   parseSparkAddress,
   type RemoteSpark,
+  type RemoteSparkList,
 } from '@spark-outpost/contracts';
 import type { DisconnectCopy } from '../connectors/DisconnectDialog.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
@@ -16,6 +17,7 @@ export const NAME_PROBLEM = 'Give this computer a name.';
 
 export const CHANGE_ICON_ITEM = 'Change icon…';
 export const REMOVE_ICON_ITEM = 'Remove icon';
+export const OPEN_IN_WINDOW_ITEM = 'Open in new window';
 export const USE_COMPUTER_NAME_ITEM = 'Use computer name';
 export const ICON_PROBLEM = 'That image could not be used. Pick a PNG, JPEG, WebP or GIF.';
 
@@ -49,9 +51,36 @@ export function lastOpenedLine(spark: Pick<RemoteSpark, 'lastOpenedAt'>, now: nu
     : `Last opened ${relativeTime(spark.lastOpenedAt, now)}`;
 }
 
+export function phaseLine(spark: Pick<RemoteSpark, 'status' | 'name'>): string | null {
+  if (spark.status === 'signing-in') {
+    return 'Waiting for sign-in · finish Cloudflare’s emailed code in the window';
+  }
+  if (spark.status === 'confirming') return `Waiting for confirmation on ${spark.name}`;
+  return null;
+}
+
+const LIST_POLL_MS = 5000;
+const PHASE_POLL_MS = 1500;
+
+export function sparkListPollMs(
+  list: RemoteSparkList | undefined,
+  hidden: boolean,
+): number | false {
+  if (hidden) return false;
+  const connecting = (list?.sparks ?? []).some((spark) => phaseLine(spark) !== null);
+  return connecting ? PHASE_POLL_MS : LIST_POLL_MS;
+}
+
+export const ADDRESS_LABEL = 'Pairing link or address';
+export const PLAIN_ADDRESS_NOTE =
+  'An address alone works too. You then type the pairing code yourself.';
+export const PAIRING_LINK_SOURCE =
+  'On the other computer: Remote control → Devices → start pairing → Copy pairing link.';
+export const PAIRING_LINK_ENOUGH = 'With a pairing link there is nothing else to type.';
+
 export const UNTRUSTED_LEAD = "This isn't a Tailscale address.";
 export const UNTRUSTED_TEXT =
-  "Spark can't check who runs it. Its page opens in a window of its own and can't reach this computer, but only add an address you trust, and never type a password into that window.";
+  "Spark can't check who runs it. Its page can't reach this computer, but only add an address you trust, and never type a password into it.";
 export const TRUST_LABEL = 'I trust this address';
 export const NOT_CHECKED = 'Not checked by Spark';
 
@@ -84,6 +113,6 @@ export function addressHint(address: string, ownHostname: string | null): string
   const parsed = parseSparkAddress(address, ownHostname);
   if (!parsed.ok) return null;
   return parsed.code
-    ? `Opens ${parsed.hostname} with its pairing code filled in.`
+    ? `Pairing link for ${parsed.hostname}. Nothing else to type.`
     : `Opens ${parsed.hostname}. You type the pairing code there.`;
 }

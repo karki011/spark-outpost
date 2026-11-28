@@ -8,10 +8,12 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { GearIcon, PlusIcon } from '../ui/icons.tsx';
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { requestAddSpark } from './add-spark-request.ts';
+import { requestRemoteTab } from '../phone/devices-tab.ts';
 import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
 import {
   ADD_SPARK_ITEM,
   MANAGE_SPARKS_ITEM,
+  sparkListPollMs,
   SWITCHER_MENU,
   switcherName,
   SWITCHER_LABEL,
@@ -21,7 +23,6 @@ import {
 import { SparkIcon } from './SparkIcon.tsx';
 import { CustomDomainTag, SparkStatus } from './SparkStatus.tsx';
 
-const POLL_MS = 5000;
 const GAP = 8;
 
 const BUTTON_ICON_SIZE = 24;
@@ -39,11 +40,11 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
   const list = useQuery({
     queryKey: remoteSparkKeys.all,
     queryFn: remoteSparksApi.list,
-    refetchInterval: hidden ? false : POLL_MS,
+    refetchInterval: (query) => sparkListPollMs(query.state.data, hidden),
     enabled: local,
   });
   const open = useMutation({
-    mutationFn: (id: string) => remoteSparksApi.open(id),
+    mutationFn: (id: string) => remoteSparksApi.open(id, 'here'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: remoteSparkKeys.all }),
     onError: (error: Error) => show({ text: error.message }),
   });
@@ -126,6 +127,7 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
             onSelect={() => {
               closeMenu();
               requestAddSpark();
+              requestRemoteTab('others');
               onManage();
             }}
           />
@@ -134,6 +136,7 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
             label={MANAGE_SPARKS_ITEM}
             onSelect={() => {
               closeMenu();
+              requestRemoteTab('others');
               onManage();
             }}
           />

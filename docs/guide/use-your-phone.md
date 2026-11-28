@@ -11,11 +11,11 @@ Use Spark elsewhere; work stays on the Mac or PC. About 5 minutes. Needs Tailsca
 
 1. Open **Remote control** above **Settings**: Tailscale, HTTPS, turn on.
 2. On the **Devices** tab, select **Pair a device**; scan or type the code at the address.
-3. Check the codes match; **Confirm**.
+3. Check the codes match; **Confirm**, on any screen.
 
 **Passkey.** Select **Save a passkey for this device**, then **Sign in with a passkey** in another browser. It never pairs a new device. **Devices** has **Allow passkey sign-in**.
 
-Each device's **Actions** menu has **Rename**, **Send a test notification**, **Remove passkeys** and **Revoke**; **Remove old entry** clears a duplicate.
+Each device's **Actions** has **Rename**, **Send a test notification**, **Remove passkeys** and **Revoke**; **Remove old entry** clears a duplicate.
 
 **Permissions** groups switches by risk. A phone's **More** holds Remote control and Settings.
 
@@ -23,7 +23,7 @@ Each device's **Actions** menu has **Rename**, **Send a test notification**, **R
 
 Devices read [**Sub-chats**](sub-chats.md#find-a-sub-chat).
 
-**Link a new folder or clone a repo** also allows **New folder** and agents' clones.
+**Link a new folder or clone a repo** allows **New folder** and agents' clones.
 
 Devices answer [cards](answer-remotely.md). **Open artifacts** (off) shows artifacts.
 

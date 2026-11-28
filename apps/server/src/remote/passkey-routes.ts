@@ -46,7 +46,7 @@ export interface PasskeyRouteDeps {
 
 const SIGN_IN_LIMIT = 5;
 const NOT_FOUND = 'Not found.';
-const SIGN_IN_REFUSED = 'That passkey did not work here. Pair with a code from your Mac.';
+const SIGN_IN_REFUSED = 'That passkey did not work here. Pair with a code from that computer.';
 const SAVE_REFUSED = 'That passkey could not be saved. Try again.';
 const ALREADY_SAVED = 'That passkey is already saved for a device.';
 const TOO_MANY = 'Too many passkey attempts. Wait a minute and try again.';

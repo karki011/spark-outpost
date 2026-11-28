@@ -73,8 +73,8 @@ export interface RemoteRouteDeps {
   attemptsPerMinute?: number | undefined;
 }
 
-const BAD_CODE = 'That code is not valid. Start pairing again on your Mac.';
-const PAIRING_GONE = 'This pairing ended. Start again on your Mac.';
+const BAD_CODE = 'That code is not valid. Start pairing again on that computer.';
+const PAIRING_GONE = 'This pairing ended. Start again on that computer.';
 const NO_PAIRING = 'That pairing request is no longer waiting.';
 const NO_DEVICE = 'Device not found.';
 const MAC_ONLY = 'This is only available on your Mac.';

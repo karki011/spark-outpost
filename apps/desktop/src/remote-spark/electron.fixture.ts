@@ -6,6 +6,12 @@ type HeaderHandler = (
   details: { requestHeaders: Record<string, string> },
   callback: (answer: { requestHeaders: Record<string, string> }) => void,
 ) => void;
+interface CompletedDetails {
+  method: string;
+  url: string;
+  statusCode: number;
+}
+type CompletedHandler = (details: CompletedDetails) => void;
 type PermissionHandler = (
   contents: unknown,
   permission: string,
@@ -122,6 +128,7 @@ export class FakeSession extends EventEmitter {
 
   private beforeRequest: RequestHandler | null = null;
   private beforeHeaders: HeaderHandler | null = null;
+  private completed: { urls: string[]; handler: CompletedHandler } | null = null;
   private permission: PermissionHandler | null = null;
   private check: (() => boolean) | null = null;
   private device: (() => boolean) | null = null;
@@ -132,6 +139,9 @@ export class FakeSession extends EventEmitter {
     },
     onBeforeSendHeaders: (handler: HeaderHandler) => {
       this.beforeHeaders = handler;
+    },
+    onCompleted: (filter: { urls: string[] } | null, handler?: CompletedHandler) => {
+      this.completed = filter && handler ? { urls: filter.urls, handler } : null;
     },
   };
 
@@ -154,6 +164,14 @@ export class FakeSession extends EventEmitter {
   clearStorageData(): Promise<void> {
     this.cleared += 1;
     return Promise.resolve();
+  }
+
+  completes(method: string, url: string, statusCode: number): void {
+    if (this.completed?.urls.includes(url)) this.completed.handler({ method, url, statusCode });
+  }
+
+  watchesCompleted(): boolean {
+    return this.completed !== null;
   }
 
   requestCancelled(url: string, resourceType = 'xhr'): boolean {
@@ -194,6 +212,7 @@ function prevention() {
 
 export class FakeContents extends EventEmitter {
   readonly loaded: string[] = [];
+  readonly styled: string[] = [];
   focused = 0;
   closed = false;
   private opener: ((details: { url: string }) => { action: string }) | null = null;
@@ -201,6 +220,15 @@ export class FakeContents extends EventEmitter {
   loadURL(url: string): Promise<void> {
     this.loaded.push(url);
     return Promise.resolve();
+  }
+
+  insertCSS(css: string): Promise<string> {
+    this.styled.push(css);
+    return Promise.resolve('key');
+  }
+
+  shows(url: string, httpCode = 200): void {
+    this.emit('did-navigate', {}, url, httpCode);
   }
 
   focus(): void {
@@ -256,8 +284,13 @@ interface FakeViewOptions {
 export class FakeView {
   readonly webContents = new FakeContents();
   bounds: FakeBounds | null = null;
+  visible = true;
 
   constructor(readonly options: FakeViewOptions) {}
+
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+  }
 
   setBounds(bounds: FakeBounds): void {
     this.bounds = bounds;
@@ -272,7 +305,14 @@ export interface FakeWindowOptions {
 
 export class FakeWindow extends EventEmitter {
   readonly views: FakeView[] = [];
-  readonly contentView = { addChildView: (view: FakeView) => void this.views.push(view) };
+  readonly webContents = new FakeContents();
+  readonly contentView = {
+    addChildView: (view: FakeView) => void this.views.push(view),
+    removeChildView: (view: FakeView) => {
+      const at = this.views.indexOf(view);
+      if (at >= 0) this.views.splice(at, 1);
+    },
+  };
   title: string;
   visible = true;
   destroyed = false;
@@ -335,6 +375,13 @@ export class FakeWindow extends EventEmitter {
     this.destroyed = true;
     this.visible = false;
     this.emit('closed');
+  }
+}
+
+export class FakeMainWindow extends FakeWindow {
+  constructor() {
+    super({ title: 'Spark Outpost', width: 1440, height: 900 });
+    desk.windows.splice(desk.windows.indexOf(this), 1);
   }
 }
 

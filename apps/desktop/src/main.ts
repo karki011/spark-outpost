@@ -419,6 +419,7 @@ async function launch(): Promise<void> {
     trayIcon: icons.tray,
     badgeWindow: () => spark?.window ?? null,
     showSpark,
+    showThisComputer: () => browser?.showThisComputer(),
     quit: () => app.quit(),
     log: mainLog,
   });

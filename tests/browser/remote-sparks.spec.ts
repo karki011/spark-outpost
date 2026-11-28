@@ -14,11 +14,13 @@ import {
   expand,
   openPhone,
   resetPhone,
+  NARROW,
   setFakeTailscale,
   startPairing,
   turnOn,
   WIDE,
 } from './phone-support.ts';
+import { openRailMenu } from './rail-menu.ts';
 
 const STUDIO = 'studio.tail1234.ts.net';
 const ONE_PIXEL_PNG =
@@ -78,7 +80,7 @@ test('another computer’s Spark is added, listed, renamed and removed', async (
   const add = card.getByRole('button', { name: 'Add a computer' });
   await add.click();
   const dialog = page.getByRole('dialog', { name: 'Add a computer' });
-  const address = dialog.getByLabel('Address or pairing link');
+  const address = dialog.getByLabel('Pairing link or address');
   await expect(address).toBeFocused();
 
   await address.fill(`http://${STUDIO}`);
@@ -87,7 +89,10 @@ test('another computer’s Spark is added, listed, renamed and removed', async (
   await expect(dialog.getByText(/That is not an address Spark can reach\./)).toBeVisible();
 
   await address.fill(`https://${STUDIO}/#code=ABCD-EFGH-JKLM`);
-  await expect(dialog.getByText(`Opens ${STUDIO} with its pairing code filled in.`)).toBeVisible();
+  await expect(
+    dialog.getByText(/Remote control → Devices → start pairing → Copy pairing link/),
+  ).toBeVisible();
+  await expect(dialog.getByText(`Pairing link for ${STUDIO}. Nothing else to type.`)).toBeVisible();
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include('.rs-dialog')
@@ -139,8 +144,10 @@ test('saved Sparks show their status, what waits there, and open from their row'
     'Attic Mac': { status: 'offline', needsYou: 0 },
   });
   const opened: string[] = [];
+  const places: unknown[] = [];
   await page.route('**/api/remote-sparks/*/open', async (route) => {
     opened.push(new URL(route.request().url()).pathname);
+    places.push(route.request().postDataJSON());
     await route.fulfill({ json: {} });
   });
   const main = await openPhone(page);
@@ -152,7 +159,7 @@ test('saved Sparks show their status, what waits there, and open from their row'
     ['Attic Mac', 'attic.tail1234.ts.net'],
   ] as const) {
     await card.getByRole('button', { name: 'Add a computer' }).click();
-    await dialog.getByLabel('Address or pairing link').fill(host);
+    await dialog.getByLabel('Pairing link or address').fill(host);
     await dialog.getByLabel('Name').fill(name);
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
@@ -174,6 +181,9 @@ test('saved Sparks show their status, what waits there, and open from their row'
   await studio.getByRole('button', { name: 'Open Studio Mac' }).click();
   await expect.poll(() => opened).toHaveLength(1);
   expect(opened[0]).toMatch(/^\/api\/remote-sparks\/[0-9a-f-]{36}\/open$/);
+  await studio.getByRole('button', { name: 'Actions for Studio Mac' }).click();
+  await page.getByRole('menuitem', { name: 'Open in new window' }).click();
+  await expect.poll(() => opened).toHaveLength(2);
 
   const rail = page.getByRole('navigation', { name: 'Main' });
   const switcher = rail.getByRole('button', {
@@ -192,8 +202,90 @@ test('saved Sparks show their status, what waits there, and open from their row'
 
   await switcher.click();
   await menu.getByRole('menuitem', { name: /Attic Mac/ }).click();
-  await expect.poll(() => opened).toHaveLength(2);
+  await expect.poll(() => opened).toHaveLength(3);
   await expect(menu).toBeHidden();
+  expect(places).toEqual([{ place: 'here' }, { place: 'window' }, { place: 'here' }]);
+});
+
+test('a computer that is still connecting says what it waits for at every width', async ({
+  page,
+}) => {
+  await asMacApp(page, {
+    'Cabin Mac': { status: 'signing-in', needsYou: 0 },
+    'Loft Mac': { status: 'confirming', needsYou: 0 },
+  });
+  const main = await openPhone(page);
+  await expand(main, 'Other computers');
+  const card = main.getByRole('region', { name: 'Other computers' });
+  const dialog = page.getByRole('dialog', { name: 'Add a computer' });
+  for (const [name, host] of [
+    ['Cabin Mac', STUDIO],
+    ['Loft Mac', 'loft.tail1234.ts.net'],
+  ] as const) {
+    await card.getByRole('button', { name: 'Add a computer' }).click();
+    await dialog.getByLabel('Pairing link or address').fill(host);
+    await dialog.getByLabel('Name').fill(name);
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+  }
+  for (const size of [WIDE, NARROW]) {
+    await page.setViewportSize(size);
+    await expect(
+      card.getByText('Waiting for sign-in · finish Cloudflare’s emailed code in the window'),
+    ).toBeVisible();
+    await expect(card.getByText('Waiting for confirmation on Loft Mac')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('.rs-list')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('a pairing request shows on any screen, and not twice on the Devices tab', async ({
+  page,
+}) => {
+  const main = await openPhone(page);
+  await turnOn(page);
+  const code = await startPairing(page);
+  await openRailMenu(page, 'Home');
+  const prompt = page.getByRole('complementary', { name: 'Pairing request' });
+  await expect(prompt).toHaveCount(0);
+
+  const submitted = await asPhone(
+    'POST',
+    '/api/remote/pair',
+    JSON.stringify({ code, deviceName: 'Laptop computer', kind: 'spark' }),
+  );
+  const { claim, matchCode } = JSON.parse(submitted.body) as { claim: string; matchCode: string };
+  await expect(prompt.getByRole('status')).toHaveText(
+    `Laptop computer wants to pair · ${matchCode}`,
+    { timeout: 15_000 },
+  );
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('.pairing-prompt')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+
+  await prompt.getByRole('button', { name: 'Open Devices' }).click();
+  await expect(page.getByRole('tab', { name: 'Devices', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(prompt).toHaveCount(0);
+  await expect(main.locator('.ph-found').getByText('Laptop computer')).toBeVisible();
+
+  await openRailMenu(page, 'Home');
+  await prompt.getByRole('button', { name: 'Confirm' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(prompt).toHaveCount(0);
+  const claimed = await asPhone('POST', '/api/remote/pair/claim', JSON.stringify({ claim }));
+  expect(JSON.parse(claimed.body)).toMatchObject({ status: 'paired' });
 });
 
 test('this computer and a saved Spark get a name and an icon of their own', async ({ page }) => {
@@ -208,7 +300,7 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
 
   await card.getByRole('button', { name: 'Add a computer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a computer' });
-  await dialog.getByLabel('Address or pairing link').fill(STUDIO);
+  await dialog.getByLabel('Pairing link or address').fill(STUDIO);
   await dialog.getByLabel('Name').fill('Studio Mac');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();

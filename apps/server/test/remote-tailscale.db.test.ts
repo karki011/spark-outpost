@@ -1,3 +1,4 @@
+import { createServer, type AddressInfo, type Server } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAppParts } from '../src/api/app.ts';
 import { createTestApp, localClient, PORT, testAppOptions } from './app-support.ts';
@@ -12,6 +13,8 @@ import { createTestDb, type TestDb } from './support.ts';
 
 const TARGET = `http://127.0.0.1:${PORT}`;
 const ADDRESS = `https://${FAKE_TAILSCALE_HOST}`;
+const TAKEN =
+  'Tailscale Serve already shares something else at this address. Remove it in Tailscale, then try again.';
 
 let t: TestDb;
 let tailscale: FakeTailscaleState;
@@ -32,6 +35,15 @@ const turn = async (to: 'on' | 'off') =>
 const hostname = async () => (await local().get('/api/remote/access').expect(200)).body.hostname;
 const serveCalls = () =>
   tailscale.calls.filter((args) => args[0] === 'serve' && args[1] !== 'status');
+
+const listener = (): Promise<Server> =>
+  new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+const portOf = (server: Server) => (server.address() as AddressInfo).port;
+const closed = (server: Server) => new Promise((resolve) => server.close(resolve));
 
 beforeEach(async () => {
   t = await createTestDb();
@@ -127,12 +139,50 @@ describe('turning Serve on and off', () => {
     expect(await hostname()).toBeNull();
   });
 
-  it('does not replace or remove a handler it did not add', async () => {
-    start({ handler: 'http://127.0.0.1:3000' });
-    expect((await turn('on')).status).toBe('error');
-    expect(await hostname()).toBeNull();
-    await turn('off');
-    expect(tailscale.handler).toBe('http://127.0.0.1:3000');
+  it('does not replace or remove a handler something else still answers on', async () => {
+    const other = await listener();
+    const handler = `http://127.0.0.1:${portOf(other)}`;
+    try {
+      start({ handler });
+      expect(await turn('on')).toMatchObject({ status: 'error', message: TAKEN });
+      expect(await hostname()).toBeNull();
+      await turn('off');
+      expect(tailscale.handler).toBe(handler);
+      expect(serveCalls()).toEqual([]);
+    } finally {
+      await closed(other);
+    }
+  });
+
+  it('does not replace a handler that is not a plain port on this computer', async () => {
+    for (const handler of ['http://192.168.1.20:3000', `${TARGET}/app`, 'https://127.0.0.1:3000']) {
+      start({ handler });
+      expect(await turn('on')).toMatchObject({ status: 'error', message: TAKEN });
+      expect(await hostname()).toBeNull();
+      expect(tailscale.handler).toBe(handler);
+      expect(serveCalls()).toEqual([]);
+    }
+  });
+
+  it('replaces a handler left on a port of this computer that nothing answers on', async () => {
+    const gone = await listener();
+    const port = portOf(gone);
+    await closed(gone);
+    for (const host of ['127.0.0.1', 'localhost']) {
+      start({ handler: `http://${host}:${port}` });
+      expect(await turn('on')).toMatchObject({ status: 'on', address: ADDRESS });
+      expect(tailscale.handler).toBe(TARGET);
+      expect(await hostname()).toBe(FAKE_TAILSCALE_HOST);
+      expect(serveCalls()).toEqual([['serve', '--bg', '--https=443', TARGET]]);
+      await turn('off');
+    }
+  });
+
+  it('leaves its own handler as it is when turned on again', async () => {
+    start();
+    await turn('on');
+    tailscale.calls.length = 0;
+    expect((await turn('on')).status).toBe('on');
     expect(serveCalls()).toEqual([]);
   });
 

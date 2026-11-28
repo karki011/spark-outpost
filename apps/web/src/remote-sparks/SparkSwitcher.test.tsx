@@ -47,10 +47,11 @@ const CELLAR: RemoteSpark = {
 };
 
 function serve(list: RemoteSparkList) {
-  const calls: { method: string; path: string }[] = [];
+  const calls: { method: string; path: string; body?: unknown }[] = [];
   const fetched = vi.fn(async (url: unknown, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
-    calls.push({ method, path: String(url) });
+    const body = typeof init?.body === 'string' ? { body: JSON.parse(init.body) } : {};
+    calls.push({ method, path: String(url), ...body });
     return new Response(JSON.stringify(method === 'GET' ? list : {}), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
@@ -189,6 +190,7 @@ describe('SparkSwitcher', () => {
         expect(calls).toContainEqual({
           method: 'POST',
           path: `/api/remote-sparks/${ATTIC.id}/open`,
+          body: { place: 'here' },
         }),
       SETTLE,
     );

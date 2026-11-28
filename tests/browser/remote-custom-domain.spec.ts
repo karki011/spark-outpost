@@ -61,7 +61,7 @@ test('a Spark at a custom domain needs the trust tick and carries its tag', asyn
   const card = main.getByRole('region', { name: 'Other computers' });
   await card.getByRole('button', { name: 'Add a computer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a computer' });
-  const address = dialog.getByLabel('Address or pairing link');
+  const address = dialog.getByLabel('Pairing link or address');
   const add = dialog.getByRole('button', { name: 'Add a computer' });
   const trust = dialog.getByLabel('I trust this address');
 

@@ -7,6 +7,7 @@ import {
   saveServeTarget,
   serveTarget,
 } from './store.ts';
+import { loopbackPortOf, type LoopbackListening } from './loopback-port.ts';
 import type { DeviceStreams } from './streams.ts';
 import type { TailscaleCli, TailscaleReading } from './tailscale-cli.ts';
 
@@ -15,6 +16,7 @@ export interface TailscaleServeDeps {
   workspaceId: string;
   port: number;
   cli: TailscaleCli;
+  listening: LoopbackListening;
   streams: DeviceStreams;
 }
 
@@ -80,6 +82,14 @@ export function tailscaleServe(deps: TailscaleServeDeps): TailscaleServe {
   const ours = async (handler: string | null): Promise<boolean> =>
     handler !== null && (handler === target || handler === (await serveTarget(db, workspaceId)));
 
+  const abandoned = async (handler: string): Promise<boolean> => {
+    const port = loopbackPortOf(handler);
+    return port !== null && !(await deps.listening(port));
+  };
+
+  const taken = async (handler: string | null): Promise<boolean> =>
+    handler !== null && !(await ours(handler)) && !(await abandoned(handler));
+
   const state = async (): Promise<TailscaleState> => {
     const [reading, access] = await Promise.all([cli.read(), remoteAccess(db, workspaceId)]);
     if (reading.kind !== 'ready') return notReady(reading, notice);
@@ -98,7 +108,7 @@ export function tailscaleServe(deps: TailscaleServeDeps): TailscaleServe {
     reading: Extract<TailscaleReading, { kind: 'ready' }>,
   ): Promise<string | null> => {
     if (reading.funnel) return FUNNEL_ON;
-    if (reading.handler !== null && !(await ours(reading.handler))) return TAKEN;
+    if (await taken(reading.handler)) return TAKEN;
     if (reading.handler !== target) {
       const error = await cli.serve(target);
       if (error) return error;

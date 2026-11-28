@@ -10,7 +10,15 @@ import {
   type FakeWindow,
 } from './electron.fixture.ts';
 import { startRemoteSparkHost } from './host.ts';
-import { STRIP_HEIGHT, STRIP_PARTITION } from './strip.ts';
+import {
+  STRIP_HEIGHT,
+  STRIP_NOTE_HEIGHT,
+  STRIP_PARTITION,
+  stripAction,
+  stripActionUrl,
+  stripLayout,
+  stripPage,
+} from './strip.ts';
 
 vi.mock('electron', async () => (await import('./electron.fixture.ts')).fakeElectron);
 
@@ -160,5 +168,49 @@ describe('the strip that marks another Mac', () => {
     window.focus();
     expect(page(window).focused).toBe(1);
     expect(stripView(window).webContents.focused).toBe(0);
+  });
+});
+
+describe('the strip\u2019s controls and note', () => {
+  const html = (place: 'here' | 'window', note: string | null = null) =>
+    decodeURIComponent(stripPage('Studio Mac', HOST, { place, note }));
+
+  it('offers plain links for its place, reachable by keyboard with a visible focus', () => {
+    expect(html('here')).toContain(
+      `<nav><a href="${stripActionUrl('back')}">Back to this computer</a>` +
+        `<a href="${stripActionUrl('window')}">Open in new window</a></nav>`,
+    );
+    expect(html('window')).toContain(
+      `<nav><a href="${stripActionUrl('here')}">Show in main window</a></nav>`,
+    );
+    expect(html('here')).toContain('a:focus-visible{outline:');
+    expect(html('here')).toContain('height:28px');
+    expect(html('here')).not.toMatch(/<script|javascript:|\son\w+=|tabindex="-1"/i);
+  });
+
+  it('shows one escaped note, or none', () => {
+    expect(html('here')).not.toContain('<p>');
+    expect(html('here', 'Use <this> & that')).toContain('<p>Use &lt;this&gt; &amp; that</p>');
+  });
+
+  it('reads only its own links, and only those its place offers', () => {
+    expect(stripAction(stripActionUrl('back'), 'here')).toBe('back');
+    expect(stripAction(stripActionUrl('window'), 'here')).toBe('window');
+    expect(stripAction(stripActionUrl('here'), 'window')).toBe('here');
+    expect(stripAction(stripActionUrl('here'), 'here')).toBeNull();
+    expect(stripAction(stripActionUrl('back'), 'window')).toBeNull();
+    expect(stripAction(`${stripActionUrl('back')}?x=1`, 'here')).toBeNull();
+    expect(stripAction(`https://${HOST}/back`, 'here')).toBeNull();
+  });
+
+  it('grows by the note\u2019s height and never gives the page a negative height', () => {
+    expect(STRIP_HEIGHT).toBeGreaterThanOrEqual(28);
+    const noted = STRIP_HEIGHT + STRIP_NOTE_HEIGHT;
+    expect(stripLayout(900, 600, true)).toEqual({
+      strip: { x: 0, y: 0, width: 900, height: noted },
+      remote: { x: 0, y: noted, width: 900, height: 600 - noted },
+    });
+    expect(stripLayout(900, 600).remote.y).toBe(STRIP_HEIGHT);
+    expect(stripLayout(900, 20, true).remote.height).toBe(0);
   });
 });

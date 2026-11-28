@@ -70,8 +70,17 @@ const SCRIPT = `
     (text.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, ${PAIRING_CODE_LENGTH}).match(/.{1,4}/g) || [])
       .join('-');
   const link = new URLSearchParams(location.hash.slice(1));
-  const fromLink = link.get('code');
-  const nameFromLink = (link.get('name') || '').trim().slice(0, ${REMOTE_DEVICE_NAME_MAX}).trim();
+  const decodedOnce = (text) => {
+    if (!/%[0-9A-Fa-f]{2}/.test(text)) return text;
+    try {
+      return decodeURIComponent(text);
+    } catch {
+      return text;
+    }
+  };
+  const fromLink = decodedOnce(link.get('code') || '');
+  const nameFromLink = decodedOnce(link.get('name') || '')
+    .trim().slice(0, ${REMOTE_DEVICE_NAME_MAX}).trim();
   const kindFromLink = link.get('kind') === 'spark' ? 'spark' : null;
   if (nameFromLink) name.value = nameFromLink;
   if (fromLink) {
@@ -125,8 +134,7 @@ const SCRIPT = `
     say('');
     code.focus();
   });
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  const pair = async () => {
     form.querySelector('button').disabled = true;
     say('Checking the code…');
     const response = await post('/api/remote/pair', {
@@ -136,7 +144,7 @@ const SCRIPT = `
     }).catch(() => null);
     if (!response) {
       form.querySelector('button').disabled = false;
-      say('Your Mac did not answer. Try again.', 'error');
+      say('That computer did not answer. Try again.', 'error');
       return;
     }
     if (!response.ok) {
@@ -151,15 +159,21 @@ const SCRIPT = `
     const body = await response.json();
     document.getElementById('match').textContent = body.matchCode;
     show('waiting');
-    say('Waiting for you to confirm on your Mac…');
+    say('Waiting for you to confirm on that computer…');
     poll(body.claim);
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    return pair();
   });
+  const wholeCode = code.value.replace(/-/g, '').length === ${PAIRING_CODE_LENGTH};
+  if (kindFromLink && nameFromLink && wholeCode) pair();
 `;
 
 const PASSKEY_SCRIPT = `
   const passkeyButton = document.getElementById('passkey-button');
-  const NO_ANSWER = 'Your Mac did not answer. Try again.';
-  const NOT_USED = 'No passkey was used. Try again, or pair with a code from your Mac.';
+  const NO_ANSWER = 'That computer did not answer. Try again.';
+  const NOT_USED = 'No passkey was used. Try again, or pair with a code from that computer.';
   const bytes = (text) =>
     Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (char) =>
       char.charCodeAt(0));
@@ -252,7 +266,7 @@ function page(nonce: string, options: PairingPageOptions): string {
 <div class="scene">${BLOB}<i class="shadow"></i></div>
 <h1>Pair this device</h1>
 <form id="pair">
-<p>Start pairing in Spark Outpost on your Mac, then type the code it shows.</p>
+<p>Start pairing in Spark Outpost on the computer you want to control, then type the code it shows.</p>
 <label for="code">Pairing code</label>
 <input id="code" name="code" required maxlength="40" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="status" placeholder="XXXX-XXXX-XXXX">
 <label for="name">Device name</label>
@@ -260,7 +274,7 @@ function page(nonce: string, options: PairingPageOptions): string {
 <button type="submit">Pair</button>
 </form>${options.passkeys ? PASSKEY_SECTION : ''}
 <section id="wait" hidden>
-<p>Confirm on your Mac. It should show this code.</p>
+<p>Confirm on that computer. It should show this code.</p>
 <p class="match" id="match"></p>
 </section>
 <section id="done" hidden>

@@ -100,6 +100,35 @@ describe('the status of saved Sparks in the list', () => {
     expect(await stateOf(id)).toEqual({ status: 'not-paired', needsYou: 0 });
   });
 
+  it('shows the step an unpaired computer is on until it is paired or removed', async () => {
+    const id = await added();
+    const other = await added(GARAGE);
+    const step = (of: string, phase: string | null) =>
+      desktop.send({ kind: 'remote-spark:phase', id: of, phase });
+    const statusOf = async (of: string) => (await stateOf(of)).status;
+
+    step(UNKNOWN, 'confirming');
+    step(id, 'signing-in');
+    await eventually(async () => (await statusOf(id)) === 'signing-in');
+    step(id, 'confirming');
+    step(other, 'signing-in');
+    await eventually(async () => (await statusOf(other)) === 'signing-in');
+    expect(await stateOf(id)).toEqual({ status: 'confirming', needsYou: 0 });
+
+    step(other, 'paired');
+    step(other, null);
+    await eventually(async () => (await statusOf(other)) === 'not-paired');
+
+    const before = desktop.watched.length;
+    desktop.send({ kind: 'remote-spark:cookie', id, hostname: STUDIO, value: STUDIO_COOKIE });
+    await watches(before + 1);
+    expect(await statusOf(id)).toBe('checking');
+
+    desktop.send({ kind: 'remote-spark:signed-out', id });
+    await watches(before + 2);
+    expect(await statusOf(id)).toBe('not-paired');
+  });
+
   it('ignores a report for an unknown Spark and one that is not a report', async () => {
     const id = await paired();
     const before = await list();

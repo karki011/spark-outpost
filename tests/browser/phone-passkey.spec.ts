@@ -115,7 +115,7 @@ test('a paired phone signs in with its passkey in a browser that has no cookie',
   await openPairingPage(third);
   await third.getByRole('button', { name: SIGN_IN }).click();
   await expect(third.getByRole('status')).toHaveText(
-    'That passkey did not work here. Pair with a code from your Mac.',
+    'That passkey did not work here. Pair with a code from that computer.',
   );
   await expect(third.getByRole('heading', { name: PAIR_HEADING })).toBeVisible();
   await expect(third.getByRole('button', { name: SIGN_IN })).toBeFocused();
@@ -138,7 +138,7 @@ test('the pairing page says so when no passkey is used, and keeps pairing by cod
   await openPairingPage(phone);
   await phone.getByRole('button', { name: SIGN_IN }).click();
   await expect(phone.getByRole('status')).toHaveText(
-    'No passkey was used. Try again, or pair with a code from your Mac.',
+    'No passkey was used. Try again, or pair with a code from that computer.',
     { timeout: 15_000 },
   );
   await expect(phone.getByRole('button', { name: SIGN_IN })).toBeEnabled();

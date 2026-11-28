@@ -54,11 +54,23 @@ export const REMOTE_DEVICE_KIND_LABELS: Record<RemoteDeviceKind, string> = {
 const sparkName = z.string().trim().min(1).max(REMOTE_SPARK_NAME_MAX);
 const pairingCode = z.string().regex(/^[0-9A-Za-z-]{1,40}$/);
 
-export const remoteSparkStatusSchema = z.enum(['not-paired', 'checking', 'online', 'offline']);
+export const remoteSparkPhaseSchema = z.enum(['signing-in', 'confirming']);
+export type RemoteSparkPhase = z.infer<typeof remoteSparkPhaseSchema>;
+
+export const remoteSparkStatusSchema = z.enum([
+  'not-paired',
+  'signing-in',
+  'confirming',
+  'checking',
+  'online',
+  'offline',
+]);
 export type RemoteSparkStatus = z.infer<typeof remoteSparkStatusSchema>;
 
 export const REMOTE_SPARK_STATUS_LABELS: Record<RemoteSparkStatus, string> = {
   'not-paired': 'Not paired yet',
+  'signing-in': 'Waiting for sign-in',
+  confirming: 'Waiting for confirmation',
   checking: 'Checking',
   online: 'Online',
   offline: 'Offline',
@@ -107,6 +119,14 @@ export const addRemoteSparkRequestSchema = z.object({
   trusted: z.boolean().optional(),
 });
 export type AddRemoteSparkRequest = z.infer<typeof addRemoteSparkRequestSchema>;
+
+export const remoteSparkPlaceSchema = z.enum(['here', 'window']);
+export type RemoteSparkPlace = z.infer<typeof remoteSparkPlaceSchema>;
+
+export const openRemoteSparkRequestSchema = z.object({
+  place: remoteSparkPlaceSchema.default('here'),
+});
+export type OpenRemoteSparkRequest = z.input<typeof openRemoteSparkRequestSchema>;
 
 export const renameRemoteSparkRequestSchema = z.object({ name: sparkName });
 
@@ -217,6 +237,7 @@ export const remoteSparkBridgeToHostSchema = z.discriminatedUnion('kind', [
     code: pairingCode.nullable(),
     cookie: cookieValue.nullable(),
     access: accessValue,
+    place: remoteSparkPlaceSchema.default('here'),
   }),
   z.object({ kind: z.literal('remote-spark:close'), id: z.uuid() }),
   z.object({
@@ -249,6 +270,11 @@ export const remoteSparkBridgeFromHostSchema = z.discriminatedUnion('kind', [
     value: accessValue,
   }),
   z.object({ kind: z.literal('remote-spark:signed-out'), id: z.uuid() }),
+  z.object({
+    kind: z.literal('remote-spark:phase'),
+    id: z.uuid(),
+    phase: remoteSparkPhaseSchema.nullable(),
+  }),
   z.object({
     kind: z.literal('remote-spark:status'),
     id: z.uuid(),

@@ -17,6 +17,16 @@ export function remoteNavigation(value: string, hostname: string): RemoteNavigat
   return isAccessSignInUrl(value, hostname) ? 'allow' : 'external';
 }
 
+export function remoteNavigationFrom(
+  current: string,
+  value: string,
+  hostname: string,
+): RemoteNavigation {
+  const verdict = remoteNavigation(value, hostname);
+  if (verdict !== 'external') return verdict;
+  return isAccessSignInUrl(current, hostname) ? 'refuse' : 'external';
+}
+
 interface Preventable {
   preventDefault(): void;
 }
@@ -35,9 +45,10 @@ export function guardRemoteNavigation(
   contents: GuardedContents,
   hostname: string,
   openExternal: (url: string) => void,
+  current: () => string = () => '',
 ): void {
   const openElsewhere = (url: string) => {
-    if (remoteNavigation(url, hostname) === 'external') openExternal(url);
+    if (remoteNavigationFrom(current(), url, hostname) === 'external') openExternal(url);
   };
   contents.setWindowOpenHandler(({ url }) => {
     openElsewhere(url);

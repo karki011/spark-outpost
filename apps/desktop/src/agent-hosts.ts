@@ -15,6 +15,7 @@ export interface AgentHosts {
   connectWorker(port: BridgePort): WorkerBridge;
   windowClosed(): void;
   menuShortcut(shortcut: MenuPaneShortcut): boolean;
+  showThisComputer(): void;
   dispose(): void;
 }
 
@@ -31,6 +32,7 @@ export async function startAgentHosts(
   const remoteSparks = startRemoteSparkHost({
     ...remoteSparkOptions,
     power: powerMonitor,
+    window: browserOptions.window,
     blockedPorts: () => browser.blockedPorts(),
   });
   return {
@@ -46,6 +48,7 @@ export async function startAgentHosts(
       ]),
     windowClosed: () => browser.windowClosed(),
     menuShortcut: (shortcut) => browser.menuShortcut(shortcut),
+    showThisComputer: () => remoteSparks.showThisComputer(),
     dispose() {
       browser.dispose();
       mac.dispose();

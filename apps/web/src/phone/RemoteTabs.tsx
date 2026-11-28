@@ -1,5 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { PageTabs } from '../ui/PageTabs.tsx';
+import { useRemoteTabRequest, useReportDevicesTab } from './devices-tab.ts';
 import { REMOTE_TABS, afterSetupChange, remoteTab, type RemoteTab } from './remote-tabs.ts';
 
 interface RemoteTabsProps {
@@ -16,6 +17,8 @@ export function RemoteTabs({ setup, panels }: RemoteTabsProps) {
     setChosen(afterSetupChange(chosen));
   }
   const tab = remoteTab(chosen, setup);
+  useReportDevicesTab(tab === 'devices');
+  useRemoteTabRequest(useCallback((tab) => setChosen(tab), []));
   return (
     <div className="ph-tabbed">
       <PageTabs

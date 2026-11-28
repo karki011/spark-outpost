@@ -78,6 +78,7 @@ import { readHomeDraftId, saveHomeDraftId } from '../home/home-draft.ts';
 import { TeammateHost } from '../teammates/TeammateHost.tsx';
 import { useViewOpeners } from './use-view-openers.ts';
 import { DefaultLevelNotice } from '../spark/DefaultLevelNotice.tsx';
+import { PairingPrompt } from '../phone/PairingPrompt.tsx';
 import { PasskeyOffer } from '../phone/PasskeyOffer.tsx';
 import { useAttentionTitle } from './use-attention-title.ts';
 import { useAlertingChats } from '../attention/use-attention.ts';
@@ -386,6 +387,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           }}
         />
         <PasskeyOffer />
+        <PairingPrompt onOpenDevices={() => setView('phone')} />
         <SessionPaletteHost onOpenChat={openChat} />
         <JoinShortcut remote={remote} onOpenEvent={openTodayEvent} />
         <TeammateHost />

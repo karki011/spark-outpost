@@ -7,6 +7,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.rs-status-detail {
+  align-items: flex-start;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rs-status-detail svg {
+  margin-top: 2px;
+}
 .rs-status[data-status='online'] {
   color: var(--success);
 }

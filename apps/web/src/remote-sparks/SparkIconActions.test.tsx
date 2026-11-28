@@ -102,7 +102,7 @@ describe('a saved Spark’s icon', () => {
     const input = screen.getByLabelText<HTMLInputElement>('Icon for Studio Mac');
     const opened = vi.spyOn(input, 'click');
     const menu = menuOf('Studio Mac');
-    expect(menu.labels).toEqual(['Rename', 'Change icon…', 'Remove…']);
+    expect(menu.labels).toEqual(['Open in new window', 'Rename', 'Change icon…', 'Remove…']);
     menu.choose('Change icon…');
     expect(opened).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
@@ -123,7 +123,13 @@ describe('a saved Spark’s icon', () => {
     const { calls, studio } = await show({ sparks: [{ ...STUDIO, icon: STUDIO_ICON }] });
     expect(studio.querySelector('img')?.getAttribute('src')).toBe(STUDIO_ICON);
     const menu = menuOf('Studio Mac');
-    expect(menu.labels).toEqual(['Rename', 'Change icon…', 'Remove icon', 'Remove…']);
+    expect(menu.labels).toEqual([
+      'Open in new window',
+      'Rename',
+      'Change icon…',
+      'Remove icon',
+      'Remove…',
+    ]);
     menu.choose('Remove icon');
     await waitFor(() => expect(calls).toHaveLength(1), SETTLE);
     expect(calls[0]).toMatchObject({

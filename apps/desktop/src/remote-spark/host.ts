@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron';
 import {
   remoteSparkBridgeFromHostSchema,
   remoteSparkBridgeToHostSchema,
@@ -12,7 +13,10 @@ import {
   type RemoteSparkGuards,
 } from './partition.ts';
 import { startRemoteSparkWatcher } from './watcher.ts';
-import { openRemoteSparkWindow, type RemoteSparkOpen, type RemoteSparkWindow } from './window.ts';
+import { showRemoteSparkHere } from './in-place.ts';
+import type { StripAction } from './strip.ts';
+import type { RemoteSparkOpen, RemoteSparkSurface, RemoteSparkSurfaceHooks } from './views.ts';
+import { openRemoteSparkWindow } from './window.ts';
 
 type SleepEvent = 'suspend' | 'resume';
 
@@ -24,16 +28,19 @@ interface SleepSource {
 export interface RemoteSparkHostOptions extends RemoteSparkGuards {
   power: SleepSource;
   openExternal(url: string): void;
+  window?(): BrowserWindow | null;
   gate?: AppLockGate;
 }
 
 export interface RemoteSparkHost {
   connect(port: BridgePort): WorkerBridge;
+  showThisComputer(): void;
   dispose(): void;
 }
 
 export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSparkHost {
-  const windows = new Map<string, RemoteSparkWindow>();
+  const surfaces = new Map<string, RemoteSparkSurface>();
+  const shown = new Map<string, RemoteSparkOpen>();
   const hostnames = new Map<string, string>();
   const ports = new Set<BridgePort>();
 
@@ -51,26 +58,72 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
   options.power.on('suspend', watcher.pause);
   options.power.on('resume', watcher.resume);
 
+  const mainWindow = (): BrowserWindow | null => {
+    const window = options.window?.() ?? null;
+    return window && !window.isDestroyed() ? window : null;
+  };
+
+  const remember = (id: string, change: Partial<RemoteSparkOpen>) => {
+    const spark = shown.get(id);
+    if (spark) shown.set(id, { ...spark, ...change });
+  };
+
+  const hooksFor = (
+    { id, hostname }: RemoteSparkOpen,
+    surface: () => RemoteSparkSurface | undefined,
+  ): RemoteSparkSurfaceHooks => ({
+    guards: options,
+    gate: options.gate,
+    openExternal: options.openExternal,
+    changed(value) {
+      remember(id, { cookie: value });
+      tell({ kind: 'remote-spark:cookie', id, hostname, value });
+    },
+    accessChanged(value) {
+      remember(id, { access: value });
+      tell({ kind: 'remote-spark:access', id, hostname, value });
+    },
+    signedOut() {
+      remember(id, { cookie: null });
+      tell({ kind: 'remote-spark:signed-out', id });
+    },
+    phase: (phase) => tell({ kind: 'remote-spark:phase', id, phase }),
+    action: (action) => setImmediate(() => act(id, surface(), action)),
+    closed() {
+      if (surfaces.get(id) !== surface()) return;
+      surfaces.delete(id);
+      shown.delete(id);
+    },
+  });
+
   const open = (spark: RemoteSparkOpen) => {
     hostnames.set(spark.id, spark.hostname);
-    const existing = windows.get(spark.id);
-    if (existing) {
+    const window = spark.place === 'here' ? mainWindow() : null;
+    const place = window ? 'here' : 'window';
+    const existing = surfaces.get(spark.id);
+    if (existing?.place === place) {
       existing.focus();
       return;
     }
-    const { id, hostname } = spark;
-    const window = openRemoteSparkWindow(spark, {
-      guards: options,
-      gate: options.gate,
-      openExternal: options.openExternal,
-      changed: (value) => tell({ kind: 'remote-spark:cookie', id, hostname, value }),
-      accessChanged: (value) => tell({ kind: 'remote-spark:access', id, hostname, value }),
-      signedOut: () => tell({ kind: 'remote-spark:signed-out', id }),
-      closed: () => {
-        if (windows.get(id) === window) windows.delete(id);
-      },
-    });
-    windows.set(id, window);
+    existing?.close();
+    if (window) {
+      for (const other of [...surfaces.values()]) {
+        if (other.place === 'here') other.close();
+      }
+    }
+    const hooks = hooksFor(spark, () => surface);
+    const surface: RemoteSparkSurface = window
+      ? showRemoteSparkHere(spark, hooks, window)
+      : openRemoteSparkWindow(spark, hooks);
+    surfaces.set(spark.id, surface);
+    shown.set(spark.id, spark);
+  };
+
+  const act = (id: string, from: RemoteSparkSurface | undefined, action: StripAction) => {
+    const spark = shown.get(id);
+    if (!spark || from === undefined || surfaces.get(id) !== from) return;
+    if (action === 'back') from.close();
+    else open({ ...spark, code: null, place: action });
   };
 
   const endSession = async (id: string) => {
@@ -86,8 +139,9 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
 
   const close = async (id: string) => {
     watcher.forget(id);
-    windows.get(id)?.close();
-    windows.delete(id);
+    surfaces.get(id)?.close();
+    surfaces.delete(id);
+    shown.delete(id);
     await endSession(id);
     await clearRemoteSparkSession(id).catch(() =>
       options.log('Could not clear a remote Spark window session.'),
@@ -121,12 +175,18 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
         },
       };
     },
+    showThisComputer() {
+      for (const surface of [...surfaces.values()]) {
+        if (surface.place === 'here') surface.close();
+      }
+    },
     dispose() {
       options.power.off('suspend', watcher.pause);
       options.power.off('resume', watcher.resume);
       watcher.stop();
-      for (const window of windows.values()) window.close();
-      windows.clear();
+      for (const surface of [...surfaces.values()]) surface.close();
+      surfaces.clear();
+      shown.clear();
       ports.clear();
     },
   };
