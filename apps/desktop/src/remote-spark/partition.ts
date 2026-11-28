@@ -65,7 +65,7 @@ export function watchPairAnswer(
   target.webRequest.onCompleted({ urls: [pair, claim] }, (details) => {
     if (details.method !== 'POST') return;
     if (details.url === pair && details.statusCode === 200) events.answered();
-    if (details.url === claim && details.statusCode !== 200) events.ended();
+    if (details.url === claim && details.statusCode >= 400) events.ended();
   });
   return () => target.webRequest.onCompleted(null);
 }

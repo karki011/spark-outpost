@@ -108,9 +108,9 @@ describe('telling the API which step an unpaired computer is on', () => {
   it('stops saying confirming once the other computer refuses or forgets the request', () => {
     const session = sessionOf(at.main);
     session.completes('POST', PAIR, 200);
-    session.completes('POST', `${PAIR}/claim`, 200);
+    session.completes('POST', `${PAIR}/claim`, 202);
     expect(phases()).toEqual([phase('confirming')]);
-    session.completes('POST', `${PAIR}/claim`, 410);
+    session.completes('POST', `${PAIR}/claim`, 403);
     expect(phases()).toEqual([phase('confirming'), phase(null)]);
   });
 

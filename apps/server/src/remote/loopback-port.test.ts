@@ -1,6 +1,6 @@
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { loopbackListening, loopbackPortOf } from './loopback-port.ts';
+import { loopbackListening, loopbackPortOf, refusedConnection } from './loopback-port.ts';
 
 function listeningOn(host: string): Promise<Server> {
   return new Promise((resolve, reject) => {
@@ -52,5 +52,14 @@ describe('checking a loopback port', () => {
     expect(await listening(port)).toBe(true);
     await closed(server);
     expect(await listening(port)).toBe(false);
+  });
+
+  it('reads only a refused connection as no listener', () => {
+    expect(refusedConnection(Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }))).toBe(
+      true,
+    );
+    expect(refusedConnection(Object.assign(new Error('files'), { code: 'EMFILE' }))).toBe(false);
+    expect(refusedConnection(new Error('unknown'))).toBe(false);
+    expect(refusedConnection(null)).toBe(false);
   });
 });

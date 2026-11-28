@@ -13,16 +13,20 @@ export function loopbackPortOf(handler: string): number | null {
   return port >= 1 && port <= HIGHEST_PORT ? port : null;
 }
 
+export function refusedConnection(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === 'ECONNREFUSED';
+}
+
 function accepts(host: string, port: number, timeoutMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = connect({ host, port });
-    const settle = (connected: boolean) => {
+    const settle = (mayListen: boolean) => {
       socket.destroy();
-      resolve(connected);
+      resolve(mayListen);
     };
     socket.setTimeout(timeoutMs, () => settle(true));
     socket.once('connect', () => settle(true));
-    socket.once('error', () => settle(false));
+    socket.once('error', (error) => settle(!refusedConnection(error)));
   });
 }
 
