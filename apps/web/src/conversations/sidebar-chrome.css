@@ -32,6 +32,130 @@
   font-weight: 600;
 }
 
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  background: var(--raise);
+  color: var(--faint);
+  font-size: 14px;
+}
+
+.search:focus-within {
+  box-shadow: var(--focus-ring);
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  appearance: none;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search input::placeholder {
+  color: var(--faint);
+}
+
+.search-key {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.search:hover .search-key {
+  opacity: 1;
+}
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  corner-shape: round;
+  color: var(--muted);
+}
+
+.search-clear:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.search-clear svg {
+  width: 11px;
+  height: 11px;
+  color: currentColor;
+}
+
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 2px 8px;
+  padding: 3px;
+  background: var(--raise);
+  border-radius: var(--r-sm);
+}
+
+.tabs button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.tabs .cnt {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs .adot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--warn);
+  animation: sb-popin 0.2s var(--out);
+}
+
+.tab-ind {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: calc(var(--r-sm) - 2px);
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s var(--out);
+}
+
+.tabs.on-history .tab-ind {
+  transform: translateX(100%);
+}
+
 .app.resizing .side,
 .app.resizing .main {
   transition: none;

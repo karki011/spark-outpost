@@ -1,13 +1,11 @@
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project } from '@spark-outpost/contracts';
-import { PlusIcon } from '../ui/icons.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
 import { NO_PROJECT, listIn, pinnedIn, LOOSE } from './sidebar-order.ts';
 import type { SidebarDnd } from './use-sidebar-dnd.ts';
 import type { SidebarFolds } from './use-sidebar-folds.ts';
 import { listSorting, projectDragId } from './sidebar-dnd-geometry.ts';
-import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 interface ActiveChatsProps {
   search: string;
@@ -20,8 +18,6 @@ interface ActiveChatsProps {
   renamingProjectId: string | null;
   rowsIn: (container: string) => ConversationSummary[];
   renderRows: RenderRows;
-  onAddProject: () => void;
-  canAddProject: boolean;
   onNewInProject: (projectId: string) => void;
   onProjectMenu: (projectId: string, element: HTMLElement) => void;
   onProjectRename: (project: Project, name: string | null) => void;
@@ -38,8 +34,6 @@ export function ActiveChats({
   renamingProjectId,
   rowsIn,
   renderRows,
-  onAddProject,
-  canAddProject,
   onNewInProject,
   onProjectMenu,
   onProjectRename,
@@ -60,19 +54,6 @@ export function ActiveChats({
   if (nothing) return <p className="pempty wide">No active chats match “{search.trim()}”.</p>;
   return (
     <>
-      <div className="sec">
-        <span>Projects</span>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Add project"
-          title={canAddProject ? 'Add project' : phoneSwitchOff()}
-          disabled={!canAddProject}
-          onClick={onAddProject}
-        >
-          <PlusIcon />
-        </button>
-      </div>
       <SortableContext
         items={shownBlocks.map((block) => projectDragId(block.project.id))}
         strategy={listSorting}
@@ -107,11 +88,14 @@ export function ActiveChats({
           unpinned={looseRest}
           empty={
             blocks.length > 0
-              ? 'Drag a chat here to take it out of its project.'
+              ? null
               : hasChats
                 ? 'No active chats. Start one with New chat.'
                 : 'No chats yet. Start one with New chat.'
           }
+          divided={shownBlocks.length > 0}
+          dropHint={blocks.length > 0}
+          dragging={dnd.active?.type === 'chat'}
           searching={searching}
           over={over === NO_PROJECT}
           folds={folds}

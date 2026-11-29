@@ -1,0 +1,2 @@
+change: The **Chats** side panel is calmer: a quiet search field, Spark filters on one line with colour only when chosen, **Add project** in the panel's header, project counts and row actions at the right edge so titles get the full width, and the "Drag a chat here" drop area shows only while you move a chat
+do: Point at a project or chat for its buttons; drag a chat, or press **Space** on its grip, to see where it can go

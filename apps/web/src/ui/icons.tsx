@@ -109,6 +109,12 @@ export function FolderIcon() {
   );
 }
 
+export function FolderPlusIcon() {
+  return (
+    <StrokeIcon path="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5" />
+  );
+}
+
 export function WorkflowIcon() {
   return (
     <StrokeIcon path="M4 4h6v6H4zM14 14h6v6h-6zM7 10v4a3 3 0 0 0 3 3h4M14 7h3a3 3 0 0 1 3 3" />
