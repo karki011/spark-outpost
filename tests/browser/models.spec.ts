@@ -114,7 +114,7 @@ test('Models is one short list per provider and a row opens for the details', as
   await expect(details).toHaveAttribute('aria-expanded', 'true');
   const opened = await detailsOf(list, details);
   const facts = opened.locator('.mc-facts');
-  await expect(facts.getByText('mid', { exact: true })).toBeVisible();
+  await expect(facts.getByText('Mid', { exact: true })).toBeVisible();
   await expect(facts).toContainText('$2 in · $0.2 cached · $10 out per million tokens');
   await expect(facts).toContainText(/1M · \d+K max output/);
   await expect(facts).toContainText('Speedfast');
