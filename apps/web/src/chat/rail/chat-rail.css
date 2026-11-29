@@ -76,6 +76,27 @@
   letter-spacing: 0.02em;
 }
 
+.crail-head .crail-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crail-link {
+  flex-shrink: 0;
+  min-height: 28px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.crail-link:hover {
+  text-decoration: underline;
+}
+
 .crail-toggle {
   display: grid;
   place-items: center;
@@ -295,46 +316,6 @@
   font-weight: 400;
 }
 
-.crail-crew {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-}
-
-.crail-crew ul {
-  max-height: 220px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  scrollbar-width: thin;
-}
-
-.crail-crew .crow {
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 0 8px;
-  align-items: start;
-  padding: 4px 6px;
-}
-
-.crail-crew .crow .nm b {
-  color: var(--text);
-  font-size: 12.5px;
-}
-
-.crail-crew .crow .num {
-  grid-column: 2;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-  text-overflow: ellipsis;
-}
-
-.crail-crew .crow .num small {
-  display: inline;
-  margin-left: 8px;
-}
-
 .main.crail-open .thread-wrap > .jump {
   left: calc(50% - var(--crail-strip) / 2);
 }
@@ -418,6 +399,11 @@
 
 @media (pointer: coarse) {
   :root .crail :is(.crail-fold, .crail-row) {
+    min-height: 44px;
+  }
+
+  .crail-link {
+    min-width: 44px;
     min-height: 44px;
   }
 }

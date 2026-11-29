@@ -177,8 +177,10 @@ test('/mcp lists the chat’s servers, switches one for this chat and links to S
   await toggle.click();
   await expect(panel).toContainText('set for this chat');
   await expect(toggle).toBeChecked();
-  await panel.getByRole('button', { name: 'Reset' }).click();
+  await expect(panel.getByRole('button', { name: 'Reset' })).toHaveCount(0);
+  await toggle.click();
   await expect(panel).toContainText('off by default');
+  await expect(toggle).not.toBeChecked();
 
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();

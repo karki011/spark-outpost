@@ -1,0 +1,107 @@
+.crail-crew {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+}
+
+.crail-crew ul {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.crail-agent {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.crail-agent + .crail-agent {
+  margin-top: 4px;
+}
+
+.crail-agent-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 20px;
+}
+
+.crail-agent-id b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crail-agent-state {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.crail-agent-state.active {
+  color: var(--accent-text);
+}
+
+.crail-agent-state.waiting {
+  color: var(--warn);
+}
+
+.crail-agent-state.done {
+  color: var(--muted);
+}
+
+.crail-agent-state.failed {
+  color: var(--danger);
+}
+
+.crail-agent-mark {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+}
+
+.crail-agent-mark :is(svg, .spin) {
+  width: 12px;
+  height: 12px;
+}
+
+.crail-agent-dot {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.crail-agent-state.waiting .crail-agent-dot {
+  background: currentColor;
+}
+
+.crail-agent-line {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crail-agent-usage {
+  font-variant-numeric: tabular-nums;
+}
