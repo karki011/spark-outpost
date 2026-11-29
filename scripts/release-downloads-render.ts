@@ -104,7 +104,7 @@ export function renderReadmeSection(latest: Release): string {
     '',
     `${downloadButton('arm64', 'Apple silicon', '2bb39a')} ${downloadButton('x64', 'Intel', '555555')} ${windowsButton()}`,
     '',
-    `Free beta · [${version}](releases/${version}.md) · macOS 13+ (Mac control needs 14) · [All versions](releases/README.md)`,
+    `${version.includes('-beta') ? 'Free beta' : 'Free'} · [${version}](releases/${version}.md) · macOS 13+ (Mac control needs 14) · [All versions](releases/README.md)`,
     '',
     'Windows 10 and 11 (x64) is an unsigned alpha for testing: Windows SmartScreen warns before it installs; choose **More info** → **Run anyway**.',
     '',
