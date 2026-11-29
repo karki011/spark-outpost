@@ -222,7 +222,7 @@ test('waiting motion follows the countdown and leaves the QR still, wide and at 
   expect(calm.map((seen) => seen.overflow)).toEqual([false, false]);
   await frames(page, scene, 'waiting');
 
-  await page.clock.fastForward(85_000);
+  await page.clock.fastForward(565_000);
   await expect(main.locator('.ph-ring-text')).toHaveText(/0:3[34]$/);
   await expect(scene).toHaveAttribute('data-blob', 'idle');
   await page.clock.fastForward(5_000);
