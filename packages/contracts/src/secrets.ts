@@ -214,15 +214,24 @@ function replaceSecrets(text: string, replacement: (secret: SecretMatch) => stri
   return result;
 }
 
-export function redactText(text: string): string {
-  return replaceSecrets(text, (secret) => redacted(secret.kind));
-}
-
 const PLACEHOLDER =
   /^(?:\[redacted:|\[removed\]|[<${(*]|x{3,}|\.{3})|^(?:your|my|some|example|sample|placeholder|changeme|change_me|dummy|fake|test|todo|none|null|undefined|true|false)(?:[\W_]|$)/i;
 
 function unquoted(raw: string): string {
   return raw.trim().replace(/^['"]|['"]$/g, '');
+}
+
+export function isPlaceholderValue(raw: string): boolean {
+  const value = unquoted(raw);
+  const mixedCase = /[a-z]/.test(value) && /[A-Z]/.test(value);
+  const marker = value.startsWith('[redacted:') || value.startsWith(REMOVED_SECRET);
+  return PLACEHOLDER.test(value) && !/[\s\d]/.test(value) && !mixedCase && !marker;
+}
+
+export function redactText(text: string): string {
+  return replaceSecrets(text, (secret) =>
+    secret.rule.checksValue && isPlaceholderValue(secret.value) ? null : redacted(secret.kind),
+  );
 }
 
 function looksSecret(raw: string): boolean {

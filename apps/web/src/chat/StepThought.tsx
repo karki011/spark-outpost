@@ -4,6 +4,7 @@ import { request } from '../api/client.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { thoughtText } from './thought-text.ts';
+import { HiddenText } from './hidden/HiddenChip.tsx';
 
 interface StepThoughtProps {
   id: string;
@@ -30,7 +31,7 @@ export function StepThought({ id, runId, reasoningId, live, streaming }: StepTho
       ) : text.trim() === '' && !streaming ? (
         'No thinking text was shared.'
       ) : (
-        thoughtText(text)
+        <HiddenText text={thoughtText(text)} />
       )}
     </div>
   );

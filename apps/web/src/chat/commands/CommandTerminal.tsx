@@ -15,6 +15,7 @@ import { CommandScreen } from './CommandScreen.tsx';
 import { CommandWord } from './CommandStatus.tsx';
 import { useCommandUi } from './command-ui.ts';
 import { RowIcon } from '../rows/RowIcon.tsx';
+import { HiddenText } from '../hidden/HiddenChip.tsx';
 import './command-terminal.css';
 
 const KB = 1024;
@@ -55,7 +56,9 @@ function CommandTitle({ command }: { command: CommandView }) {
           <span className="trow-verb">{verb}</span>{' '}
         </>
       )}
-      <span className="trow-name">{commandTitle(command)}</span>
+      <span className="trow-name">
+        <HiddenText text={commandTitle(command)} inert />
+      </span>
     </span>
   );
 }
@@ -199,7 +202,7 @@ export const CommandTerminal = memo(function CommandTerminal({
         {open && !tool && (
           <pre className="run-cmd-cmd">
             <span aria-hidden="true">$ </span>
-            {command.command}
+            <HiddenText text={command.command} />
           </pre>
         )}
         {open && awaitsEnd && (

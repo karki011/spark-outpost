@@ -24,12 +24,16 @@ describe('projectSecretValues', () => {
         'PORT=3000',
         'SESSION_ID=a1b2c3d4e5f6g7h8i9',
         'export DB_PASSWORD="two words"',
+        'X_URL=http://127.0.0.1:18000/v1/messages',
+        'ANTHROPIC_API_KEY=test-key',
+        'FEED_URL=https://api.example.com/feed?sig=a1b2c3d4e5f6g7h8i9j0',
       ].join('\n'),
     );
     await writeFile(join(root, '.env.local'), 'STRIPE_KEY=rk_live_short');
     await writeFile(join(root, '.env.example'), 'EXAMPLE_TOKEN=not-a-real-one');
     await writeFile(join(root, 'config.env'), 'OTHER_TOKEN=not-secret-file');
     expect(await projectSecretValues([root])).toEqual([
+      'https://api.example.com/feed?sig=a1b2c3d4e5f6g7h8i9j0',
       'a1b2c3d4e5f6g7h8i9',
       'rk_live_short',
       'plainword',

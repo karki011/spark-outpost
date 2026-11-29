@@ -3,17 +3,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { isSecretPath } from '../projects/path-policy.ts';
-import { isSensitiveEnvKey, redacted } from './redact.ts';
+import { redacted } from './redact.ts';
+import { worthHiding } from './worth-hiding.ts';
 
 const MAX_FILE_BYTES = 64 * 1024;
-const MIN_SENSITIVE_LENGTH = 6;
-const MIN_OPAQUE_LENGTH = 16;
-
-function worthHiding(key: string, value: string): boolean {
-  if (/\s/.test(value)) return false;
-  if (isSensitiveEnvKey(key)) return value.length >= MIN_SENSITIVE_LENGTH;
-  return value.length >= MIN_OPAQUE_LENGTH && /\d/.test(value) && /[a-z]/i.test(value);
-}
 
 export async function secretFileValues(file: string): Promise<string[]> {
   const content = await readFile(file, 'utf8').catch(() => '');

@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
-import { components, remarkPlugins } from './Markdown.tsx';
-import { safeHtmlPlugins } from './safe-html.ts';
+import { components, htmlPlugins, remarkPlugins } from './Markdown.tsx';
 import './review-markdown.css';
 
 const WEB_LINK = /^https?:\/\//i;
@@ -23,7 +22,7 @@ export const ReviewMarkdown = memo(function ReviewMarkdown({ text }: { text: str
     <div className="md md-review">
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
-        rehypePlugins={safeHtmlPlugins}
+        rehypePlugins={htmlPlugins}
         components={reviewComponents}
       >
         {text}

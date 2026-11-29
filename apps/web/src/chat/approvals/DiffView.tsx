@@ -9,6 +9,8 @@ import {
   type Language,
 } from '../markdown/highlighter.ts';
 import { formatCount } from '../changes/change-rules.ts';
+import { HiddenChip } from '../hidden/HiddenChip.tsx';
+import { markerPieces } from '../hidden/hidden-marker.ts';
 import { foldRows, paintLine, shownRows, type DiffModel, type DiffRow } from './diff-model.ts';
 import { useDiffModel } from './use-diff-model.ts';
 
@@ -63,7 +65,7 @@ export function DiffLine({
   row: DiffRow;
   highlighted?: Highlighted | null;
 }) {
-  const segments = paintLine(row.text, rowTokens(row, highlighted), row.words);
+  const pieces = markerPieces(paintLine(row.text, rowTokens(row, highlighted), row.words));
   return (
     <tr className={`dv-row ${row.kind}`}>
       <td className="dv-n">{row.oldNo ?? ''}</td>
@@ -73,13 +75,13 @@ export function DiffLine({
         {row.kind !== 'same' && <span className="sr-only">{CHANGE_LABELS[row.kind]}</span>}
       </td>
       <td className="dv-c">
-        {segments.map((segment, index) => (
+        {pieces.map(({ segment, text, kind }, index) => (
           <span
             key={index}
             className={segment.changed ? 'dv-w' : undefined}
             style={segment.color ? { color: segment.color } : undefined}
           >
-            {segment.text}
+            {kind === null ? text : <HiddenChip kind={kind} />}
           </span>
         ))}
         {'\n'}
