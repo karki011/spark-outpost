@@ -21,6 +21,7 @@ import { channelConfig, channelIcons, channelPaths, resolveChannel } from './cha
 import { settingsFile } from './companion-settings.ts';
 import { startCompanionHost, type CompanionHost } from './desktop-companion.ts';
 import { detectGit, gitMissing } from './git.ts';
+import { adoptWindowsPath } from './windows-path.ts';
 import { appLayout } from './layout.ts';
 import { bundledCloudflared } from './cloudflared.ts';
 import { focusingLinks, setLinkOpening } from './link-opening.ts';
@@ -275,7 +276,8 @@ async function launch(): Promise<void> {
       return database;
     },
     adoptShellPath: async () => {
-      if (app.isPackaged) await adoptLoginShellPath(process.env);
+      if (process.platform === 'win32') await adoptWindowsPath(process.env);
+      else if (app.isPackaged) await adoptLoginShellPath(process.env);
     },
     checkTools: async () => {
       if (!(await detectGit())) await dialog.showMessageBox({ type: 'warning', ...gitMissing() });
