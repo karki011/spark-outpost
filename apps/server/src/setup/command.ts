@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cliDeps, cliRun, verbatimOption } from '../terminal/windows-cli.ts';
+import { cliDeps, commandRun, verbatimOption } from '../terminal/windows-cli.ts';
 import { childEnvironment } from './environment.ts';
 
 export interface CommandResult {
@@ -18,7 +18,7 @@ export type RunCommand = (
 export const runCommand: RunCommand = (file, args, timeoutMs) =>
   new Promise((resolve) => {
     const env = childEnvironment(process.env);
-    const run = cliRun(file, args, process.platform, cliDeps(env));
+    const run = commandRun(file, args, process.platform, cliDeps(env));
     const child = execFile(
       run.file,
       run.args,

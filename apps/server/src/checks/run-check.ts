@@ -8,6 +8,7 @@ import { isSecretEnvName } from '../setup/environment.ts';
 import type { CheckCommand } from './detect.ts';
 import { SetupScanner, type EnvironmentProblem } from './failures.ts';
 import { signalGroup } from '../terminal/process-group.ts';
+import { cliDeps, commandRun, verbatimOption } from '../terminal/windows-cli.ts';
 
 export const CHECK_TIMEOUT_MS = 600_000;
 const KILL_GRACE_MS = 2_000;
@@ -97,9 +98,11 @@ export async function runCheck(check: CheckCommand, options: RunOptions): Promis
     let timedOut = false;
     let cancelled = false;
     let settled = false;
-    const child = spawn(check.argv[0]!, check.argv.slice(1), {
+    const run = commandRun(check.argv[0]!, check.argv.slice(1), process.platform, cliDeps(baseEnv));
+    const child = spawn(run.file, run.args, {
       cwd: options.cwd,
       env: baseEnv,
+      ...verbatimOption(run),
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });

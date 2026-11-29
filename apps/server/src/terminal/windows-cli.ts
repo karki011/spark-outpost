@@ -119,6 +119,18 @@ export function cliRun(
   return windowsCliRun(file, args, deps);
 }
 
+export function commandRun(
+  file: string,
+  args: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+  deps: CliDeps = cliDeps(),
+): CliRun {
+  if (platform !== 'win32') return { file, args: [...args], verbatim: false };
+  const bare = !/[\\/]/.test(file) && !win.extname(file);
+  const found = bare ? findOnPath(file, deps) : null;
+  return windowsCliRun(found ?? file, args, deps);
+}
+
 export function verbatimOption(run: CliRun): { windowsVerbatimArguments?: true } {
   return run.verbatim ? { windowsVerbatimArguments: true } : {};
 }
