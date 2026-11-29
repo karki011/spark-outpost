@@ -217,8 +217,47 @@ function replaceSecrets(text: string, replacement: (secret: SecretMatch) => stri
 const PLACEHOLDER =
   /^(?:\[redacted:|\[removed\]|[<${(*]|x{3,}|\.{3})|^(?:your|my|some|example|sample|placeholder|changeme|change_me|dummy|fake|test|todo|none|null|undefined|true|false)(?:[\W_]|$)/i;
 
-const EXEMPT_PLACEHOLDER =
-  /^(?:<[^>]*>$|\$\{[^}]*\}$|x{3,}$|\.{3}$)|^(?:your|example|sample|placeholder|changeme|change_me|dummy|fake|test|todo|none|null|undefined|true|false)(?:[\W_]|$)/i;
+const TEMPLATE_PLACEHOLDER = /^(?:<[^>]*>|\$\{[^}]*\}|x{3,}|\.{3})$/i;
+const PLACEHOLDER_LEAD = new Set([
+  'your',
+  'example',
+  'sample',
+  'placeholder',
+  'changeme',
+  'change',
+  'dummy',
+  'fake',
+  'test',
+  'todo',
+  'none',
+  'null',
+  'undefined',
+  'true',
+  'false',
+]);
+const PLACEHOLDER_WORDS = new Set([
+  ...PLACEHOLDER_LEAD,
+  'me',
+  'api',
+  'key',
+  'token',
+  'secret',
+  'password',
+  'pass',
+  'value',
+  'here',
+  'id',
+  'access',
+  'client',
+  'app',
+  'auth',
+  'xxx',
+]);
+
+function placeholderWords(value: string): boolean {
+  const words = value.toLowerCase().split(/[-_.]/);
+  return PLACEHOLDER_LEAD.has(words[0]!) && words.every((word) => PLACEHOLDER_WORDS.has(word));
+}
 
 function unquoted(raw: string): string {
   return raw.trim().replace(/^['"]|['"]$/g, '');
@@ -228,7 +267,8 @@ export function isPlaceholderValue(raw: string): boolean {
   const value = unquoted(raw);
   const mixedCase = /[a-z]/.test(value) && /[A-Z]/.test(value);
   const marker = value.startsWith('[redacted:') || value.startsWith(REMOVED_SECRET);
-  return EXEMPT_PLACEHOLDER.test(value) && !/[\s\d]/.test(value) && !mixedCase && !marker;
+  if (marker || mixedCase || /[\s\d]/.test(value)) return false;
+  return TEMPLATE_PLACEHOLDER.test(value) || placeholderWords(value);
 }
 
 export function redactText(text: string): string {

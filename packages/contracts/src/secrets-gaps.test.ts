@@ -219,6 +219,9 @@ describe('placeholder values under sensitive names', () => {
     'some-long-passphrase',
     '*hunter*',
     '$supersecret',
+    'test-passphrase',
+    'none-of-your-business',
+    'fake-horse-battery',
   ])('does not take %j for a placeholder', (value) => {
     expect(isPlaceholderValue(value)).toBe(false);
   });

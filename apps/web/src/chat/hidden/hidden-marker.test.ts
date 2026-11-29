@@ -62,5 +62,8 @@ describe('hiddenReason', () => {
     expect(hiddenReason('brand_new_kind')).toBe(
       'Spark hid text that looks like a secret. It is never saved or shown.',
     );
+    for (const inherited of ['__proto__', 'constructor', 'toString']) {
+      expect(hiddenReason(inherited)).toBe(hiddenReason('brand_new_kind'));
+    }
   });
 });

@@ -28,7 +28,7 @@ const REASONS: Record<string, string> = {
 const UNKNOWN_REASON = `Spark hid text that looks like a secret. ${NEVER_SAVED}`;
 
 export function hiddenReason(kind: string): string {
-  return REASONS[kind] ?? UNKNOWN_REASON;
+  return Object.hasOwn(REASONS, kind) ? REASONS[kind]! : UNKNOWN_REASON;
 }
 
 export interface MarkerPart {
