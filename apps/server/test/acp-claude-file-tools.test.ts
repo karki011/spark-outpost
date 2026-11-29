@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,6 +19,16 @@ const base = mkdtempSync(join(tmpdir(), 'claude-file-tools-'));
 const repo = join(base, 'repo');
 const FILE_TOOLS = ['Read', 'Edit', 'Write'];
 const CHANGE_LINE = ENGINEERING.split('\n')[1]!;
+const CART = join(repo, 'cart.js');
+const BASE_CART = 'export const total = () => 0;\n';
+
+function edits(from: string, to: string) {
+  return { name: 'Edit', input: { file_path: CART, old_string: from, new_string: to } };
+}
+
+function writes(name: string) {
+  return { name: 'Write', input: { file_path: join(repo, name), content: 'made\n' } };
+}
 
 const gate: PermissionGate = {
   review: async (request) => {
@@ -33,7 +43,7 @@ let stored: StoredSession | null = null;
 
 beforeAll(async () => {
   mkdirSync(repo);
-  writeFileSync(join(repo, 'cart.js'), 'export const total = () => 0;\n');
+  writeFileSync(CART, BASE_CART);
   execFileSync('git', ['init', '-q'], { cwd: repo });
   api = await startFakeAnthropicApi();
   const config = join(base, 'claude-config');
@@ -100,30 +110,39 @@ const doing = (agentMode: string, live = false): Kind => ({
 describe.skipIf(spawnSync('claude', ['--version']).status !== 0)(
   'Claude file tools across the turns of one chat, against the real adapter',
   () => {
-    it('sends Read, Edit and Write on do turns, fresh, live, resumed and in a Plan-mode chat, and never on Ask turns', async () => {
+    it('sends Read, Edit and Write on do turns, fresh, live, resumed and in a Plan-mode chat, and lets an Ask turn change nothing', async () => {
+      api.useTool({ name: 'Read', input: { file_path: CART } });
+      api.useTool(edits('() => 0', '() => 1'));
+      api.useTool(writes('made-by-do.txt'));
       const first = await turn(doing('acceptEdits', true));
       for (const request of first.sent) {
         expect(request.tools).toEqual(expect.arrayContaining(FILE_TOOLS));
         expect(request.system).toContain(CHANGE_LINE);
       }
+      expect(readFileSync(CART, 'utf8')).toBe('export const total = () => 1;\n');
+      expect(existsSync(join(repo, 'made-by-do.txt'))).toBe(true);
       const live = await turn(doing('default', true));
       for (const request of live.sent) {
         expect(request.tools).toEqual(expect.arrayContaining(FILE_TOOLS));
       }
+      api.useTool(edits('() => 1', '() => 2'));
+      api.useTool(writes('made-by-ask.txt'));
       const ask = await turn({
         mode: 'ask',
         agentMode: 'default',
         live: { conversationId: 'chat-1' },
       });
-      for (const request of ask.sent) {
-        expect(request.tools).not.toContain('Edit');
-        expect(request.tools).not.toContain('Write');
-      }
+      api.forgetTools();
+      expect(readFileSync(CART, 'utf8')).toBe('export const total = () => 1;\n');
+      expect(existsSync(join(repo, 'made-by-ask.txt'))).toBe(false);
+      api.useTool({ name: 'ToolSearch', input: { query: 'select:ExitPlanMode', max_results: 3 } });
+      api.useTool(edits('() => 1', '() => 3'));
       const plan = await turn({ mode: 'ask', planning: true, agentMode: 'plan' });
-      for (const request of plan.sent) {
-        expect(request.tools).toEqual(expect.arrayContaining(['Read', 'Write', 'ExitPlanMode']));
-        expect(request.tools).not.toContain('Edit');
-      }
+      api.forgetTools();
+      expect(plan.sent.at(-1)?.tools).toEqual(
+        expect.arrayContaining(['Read', 'Write', 'ExitPlanMode']),
+      );
+      expect(readFileSync(CART, 'utf8')).toBe('export const total = () => 1;\n');
       const planChat = await turn({ ...doing('plan'), plansFirst: true });
       for (const request of planChat.sent) {
         expect(request.tools).toEqual(expect.arrayContaining([...FILE_TOOLS, 'ExitPlanMode']));
@@ -142,5 +161,16 @@ describe.skipIf(spawnSync('claude', ['--version']).status !== 0)(
         true,
       ]);
     }, 120_000);
+
+    it('offers a fresh Ask turn no Edit or Write', async () => {
+      stored = null;
+      const ask = await turn({ mode: 'ask', agentMode: 'default' });
+      for (const request of ask.sent) {
+        expect(request.tools).toContain('Read');
+        expect(request.tools).not.toContain('Edit');
+        expect(request.tools).not.toContain('Write');
+      }
+      expect(ask.continued).toBe(false);
+    }, 60_000);
   },
 );
