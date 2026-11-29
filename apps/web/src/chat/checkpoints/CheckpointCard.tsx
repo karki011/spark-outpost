@@ -192,11 +192,14 @@ interface Decision {
   answers?: QuestionAnswerInput[];
 }
 
+const GENERIC_FORM_MESSAGE = /^please answer the following questions?\.?$/i;
+
 function lead(approval: CheckpointApproval): string | null {
   const checkpoint = approval.payload.checkpoint;
   if (checkpoint.kind === 'retry') return retryLine(checkpoint);
   const form = approval.payload.form;
-  if (!form?.message || form.fields.some((field) => field.question === form.message)) return null;
+  if (!form?.message || GENERIC_FORM_MESSAGE.test(form.message)) return null;
+  if (form.fields.some((field) => field.question === form.message)) return null;
   return form.message;
 }
 
