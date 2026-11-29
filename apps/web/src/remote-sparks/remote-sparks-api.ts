@@ -5,6 +5,7 @@ import {
   type AddRemoteSparkRequest,
   type RemoteSpark,
   type RemoteSparkList,
+  type RemoteSparkPlace,
 } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 
@@ -40,7 +41,10 @@ export const remoteSparksApi = {
   removeIcon: async (id: string): Promise<void> => {
     await request(z.unknown(), `/remote-sparks/${id}/icon`, { method: 'DELETE' });
   },
-  open: async (id: string): Promise<void> => {
-    await request(z.unknown(), `/remote-sparks/${id}/open`, { method: 'POST', body: '{}' });
+  open: async (id: string, place: RemoteSparkPlace): Promise<void> => {
+    await request(z.unknown(), `/remote-sparks/${id}/open`, {
+      method: 'POST',
+      body: JSON.stringify({ place }),
+    });
   },
 };

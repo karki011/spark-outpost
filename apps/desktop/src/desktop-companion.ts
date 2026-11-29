@@ -59,6 +59,7 @@ interface CompanionHostOptions {
   trayIcon: string;
   badgeWindow: () => BrowserWindow | null;
   showSpark: () => void;
+  showThisComputer: () => void;
   quit: () => void;
   log: (line: string) => void;
 }
@@ -128,7 +129,10 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
   let island: IslandWindow | null = null;
   const navigation = heldNavigation({
     locked: appLockGate.locked,
-    announce: (kind) => broadcast(kind === 'chat' ? IPC.openChat : IPC.openSettings, null),
+    announce: (kind) => {
+      options.showThisComputer();
+      broadcast(kind === 'chat' ? IPC.openChat : IPC.openSettings, null);
+    },
   });
   const stopLockWatch = appLockGate.onLockedChange((locked) => {
     if (!locked) navigation.unlocked();

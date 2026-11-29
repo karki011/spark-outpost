@@ -10,6 +10,8 @@ import {
   OTHER_SPARKS_INTRO,
   OTHER_SPARKS_UNAVAILABLE,
   lastOpenedLine,
+  phaseLine,
+  sparkListPollMs,
 } from './remote-sparks-copy.ts';
 
 const LOCAL = { name: null, defaultName: 'Hazel’s MacBook', icon: null };
@@ -164,7 +166,29 @@ describe('OtherSparks', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Rename', 'Change icon…', 'Remove…']);
+    ).toEqual(['Open in new window', 'Rename', 'Change icon…', 'Remove…']);
+  });
+
+  it('says what a computer that is still connecting waits for, with an icon', async () => {
+    const access: RemoteSpark = {
+      ...ATTIC,
+      id: CELLAR_ID,
+      name: 'Cabin Mac',
+      status: 'signing-in',
+    };
+    const confirm: RemoteSpark = { ...ATTIC, id: LOFT_ID, name: 'Loft Mac', status: 'confirming' };
+    serve({ available: true, local: LOCAL, sparks: [access, confirm] });
+    await show();
+    const [, cabin, loft] = screen.getAllByRole('listitem');
+    const signIn = within(cabin!).getByText(
+      'Waiting for sign-in · finish Cloudflare’s emailed code in the window',
+    );
+    expect(signIn.getAttribute('data-status')).toBe('signing-in');
+    expect(signIn.getAttribute('role')).toBe('status');
+    expect(signIn.querySelector('svg')).toBeTruthy();
+    const waiting = within(loft!).getByText('Waiting for confirmation on Loft Mac');
+    expect(waiting.getAttribute('data-status')).toBe('confirming');
+    expect(waiting.querySelector('svg')).toBeTruthy();
   });
 
   it('opens a saved Spark', async () => {
@@ -175,7 +199,23 @@ describe('OtherSparks', () => {
     expect(calls[0]).toMatchObject({
       method: 'POST',
       path: `/api/remote-sparks/${STUDIO.id}/open`,
+      body: { place: 'here' },
     });
+  });
+
+  it('opens a saved Spark in a window of its own from the actions menu', async () => {
+    const calls = serve({ available: true, local: LOCAL, sparks: [STUDIO] });
+    await show();
+    const actions = screen.getByRole('button', { name: 'Actions for Studio Mac' });
+    fireEvent.click(actions);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open in new window' }));
+    await waitFor(() => expect(calls).toHaveLength(1), SETTLE);
+    expect(calls[0]).toEqual({
+      method: 'POST',
+      path: `/api/remote-sparks/${STUDIO.id}/open`,
+      body: { place: 'window' },
+    });
+    expect(document.activeElement).toBe(actions);
   });
 
   it('renames a saved Spark', async () => {
@@ -225,5 +265,34 @@ describe('lastOpenedLine', () => {
     const now = new Date('2026-11-24T13:00:00Z').getTime();
     expect(lastOpenedLine(STUDIO, now)).toBe('Last opened 3 h ago');
     expect(lastOpenedLine(ATTIC, now)).toBe('Last opened: Never');
+  });
+});
+
+describe('sparkListPollMs', () => {
+  const list = (status: RemoteSpark['status']): RemoteSparkList => ({
+    available: true,
+    local: LOCAL,
+    sparks: [STUDIO, { ...ATTIC, status }],
+  });
+
+  it('checks more often only while a computer is signing in or waiting for a confirmation', () => {
+    expect(sparkListPollMs(undefined, false)).toBe(5000);
+    expect(sparkListPollMs(list('not-paired'), false)).toBe(5000);
+    expect(sparkListPollMs(list('signing-in'), false)).toBe(1500);
+    expect(sparkListPollMs(list('confirming'), false)).toBe(1500);
+  });
+
+  it('stops while the page is hidden', () => {
+    expect(sparkListPollMs(list('confirming'), true)).toBe(false);
+  });
+});
+
+describe('phaseLine', () => {
+  it('has a sentence only for the two connecting states', () => {
+    expect(phaseLine({ status: 'online', name: 'Studio Mac' })).toBeNull();
+    expect(phaseLine({ status: 'not-paired', name: 'Studio Mac' })).toBeNull();
+    expect(phaseLine({ status: 'confirming', name: 'Studio Mac' })).toBe(
+      'Waiting for confirmation on Studio Mac',
+    );
   });
 });

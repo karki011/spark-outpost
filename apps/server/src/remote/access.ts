@@ -9,10 +9,13 @@ import { generateVapidKeys } from './push-send.ts';
 import { remoteRoutes } from './routes.ts';
 import type { RunCommand } from '../setup/command.ts';
 import type { SecretStore } from '../setup/secrets.ts';
+import { loopbackListening } from './loopback-port.ts';
 import { DeviceStreams } from './streams.ts';
 import { tailscaleServe } from './tailscale.ts';
 import { tailscaleCli } from './tailscale-cli.ts';
 import { StepUpGrants } from './step-up-grants.ts';
+
+const LOOPBACK_CHECK_MS = 500;
 
 export interface RemoteAccessDeps {
   db: Db;
@@ -43,6 +46,7 @@ export function remoteAccessParts(deps: RemoteAccessDeps): RemoteAccessParts {
     workspaceId: deps.workspaceId,
     port: deps.port,
     cli: tailscaleCli(deps.runCommand, deps.loginShell),
+    listening: loopbackListening(LOOPBACK_CHECK_MS),
     streams,
   });
   return {

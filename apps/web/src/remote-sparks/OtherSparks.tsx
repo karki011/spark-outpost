@@ -20,10 +20,9 @@ import {
   OTHER_SPARKS_TITLE,
   OTHER_SPARKS_UNAVAILABLE,
   removeCopy,
+  sparkListPollMs,
 } from './remote-sparks-copy.ts';
 import { SparkRow } from './SparkRow.tsx';
-
-const POLL_MS = 5000;
 
 interface Removal {
   spark: RemoteSpark;
@@ -41,7 +40,7 @@ export function OtherSparks({ ownHostname }: { ownHostname: string | null }) {
   const list = useQuery({
     queryKey: remoteSparkKeys.all,
     queryFn: remoteSparksApi.list,
-    refetchInterval: hidden ? false : POLL_MS,
+    refetchInterval: (query) => sparkListPollMs(query.state.data, hidden),
   });
   const remove = useMutation({
     mutationFn: (id: string) => remoteSparksApi.remove(id),

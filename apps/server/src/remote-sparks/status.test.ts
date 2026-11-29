@@ -40,4 +40,40 @@ describe('the status of a saved Spark', () => {
     statuses.clear();
     expect(statuses.of(GARAGE, true).status).toBe('checking');
   });
+
+  it('is the step an unpaired computer is on, and not paired again once that step ends', () => {
+    const statuses = remoteSparkStatuses();
+
+    statuses.phase(STUDIO, 'signing-in');
+    expect(statuses.of(STUDIO, false)).toEqual({ status: 'signing-in', needsYou: 0 });
+    expect(statuses.of(GARAGE, false).status).toBe('not-paired');
+
+    statuses.phase(STUDIO, 'confirming');
+    expect(statuses.of(STUDIO, false).status).toBe('confirming');
+
+    statuses.phase(STUDIO, null);
+    expect(statuses.of(STUDIO, false).status).toBe('not-paired');
+  });
+
+  it('shows no step for a paired computer', () => {
+    const statuses = remoteSparkStatuses();
+    statuses.phase(STUDIO, 'confirming');
+
+    expect(statuses.of(STUDIO, true).status).toBe('checking');
+    statuses.report(STUDIO, { status: 'online', needsYou: 2 });
+    expect(statuses.of(STUDIO, true)).toEqual({ status: 'online', needsYou: 2 });
+  });
+
+  it('forgets the step when dropped or cleared', () => {
+    const statuses = remoteSparkStatuses();
+    statuses.phase(STUDIO, 'signing-in');
+    statuses.phase(GARAGE, 'confirming');
+
+    statuses.drop(STUDIO);
+    expect(statuses.of(STUDIO, false).status).toBe('not-paired');
+    expect(statuses.of(GARAGE, false).status).toBe('confirming');
+
+    statuses.clear();
+    expect(statuses.of(GARAGE, false).status).toBe('not-paired');
+  });
 });

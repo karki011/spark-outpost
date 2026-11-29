@@ -99,6 +99,10 @@ export function linkRemoteSparks(
       statuses.report(message.id, message);
       return;
     }
+    if (message.kind === 'remote-spark:phase') {
+      statuses.phase(message.id, message.phase);
+      return;
+    }
     if (saved.hostname !== message.hostname.toLowerCase()) return;
     if (message.kind === 'remote-spark:access') {
       if ((await savedSparkAccess(deps.secrets, message.id)) === message.value) return;

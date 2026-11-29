@@ -73,6 +73,7 @@ describe('saved Sparks', () => {
         code: 'ABCD-EFGH-JKLM',
         cookie: null,
         access: null,
+        place: 'here',
       },
     ]);
     expect(await list()).toEqual({ available: true, local: UNNAMED, sparks: [response.body] });
@@ -161,6 +162,21 @@ describe('saved Sparks', () => {
       .expect(404);
   });
 
+  it('opens a saved Spark in the place asked for, and here when none is named', async () => {
+    const id = await added();
+    const open = (body: object) =>
+      localClient(app).send('post', `/api/remote-sparks/${id}/open`, body);
+
+    await open({ place: 'window' }).expect(200);
+    expect(desktop.posted.at(-1)).toMatchObject({ kind: 'remote-spark:open', place: 'window' });
+    await open({}).expect(200);
+    expect(desktop.posted.at(-1)).toMatchObject({ kind: 'remote-spark:open', place: 'here' });
+
+    const before = desktop.posted.length;
+    await open({ place: 'elsewhere' }).expect(400);
+    expect(desktop.posted).toHaveLength(before);
+  });
+
   it('opens a saved Spark signed in when the keychain has its cookie', async () => {
     const id = await added();
     await secrets.set(remoteSparkSecret(id), STUDIO_COOKIE);
@@ -177,6 +193,7 @@ describe('saved Sparks', () => {
       code: null,
       cookie: STUDIO_COOKIE,
       access: null,
+      place: 'here',
     });
     expect(JSON.stringify(opened.body)).not.toContain(STUDIO_COOKIE);
     expect(JSON.stringify(await list())).not.toContain(STUDIO_COOKIE);

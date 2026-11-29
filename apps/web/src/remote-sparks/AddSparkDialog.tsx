@@ -7,7 +7,11 @@ import { ConfirmCheck, WarningNote } from '../ui/WarningNote.tsx';
 import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
 import {
   ADD_SPARK,
+  ADDRESS_LABEL,
   NAME_PROBLEM,
+  PAIRING_LINK_ENOUGH,
+  PAIRING_LINK_SOURCE,
+  PLAIN_ADDRESS_NOTE,
   TRUST_LABEL,
   UNTRUSTED_LEAD,
   UNTRUSTED_TEXT,
@@ -81,7 +85,7 @@ export function AddSparkDialog({ ownHostname, onClose }: AddSparkDialogProps) {
       <h2 id={`${ids}-title`}>{ADD_SPARK}</h2>
       <form id={formId} className="rs-form" noValidate onSubmit={submit}>
         <div className="field">
-          <label htmlFor={`${ids}-address`}>Address or pairing link</label>
+          <label htmlFor={`${ids}-address`}>{ADDRESS_LABEL}</label>
           <input
             ref={addressField}
             id={`${ids}-address`}
@@ -93,14 +97,17 @@ export function AddSparkDialog({ ownHostname, onClose }: AddSparkDialogProps) {
             value={address}
             maxLength={400}
             aria-invalid={problem !== null}
-            aria-describedby={`${ids}-address-note`}
+            aria-describedby={`${ids}-address-source ${ids}-address-note`}
             onChange={(event) => {
               setAddress(event.target.value);
               setTrusted(false);
             }}
           />
           <p id={`${ids}-address-note`} className={problem ? 'rs-problem' : 'rs-hint'}>
-            {problem ?? hint ?? 'Copy it from Remote control on the other computer.'}
+            {problem ?? hint ?? PLAIN_ADDRESS_NOTE}
+          </p>
+          <p id={`${ids}-address-source`} className="rs-hint">
+            {PAIRING_LINK_SOURCE} {PAIRING_LINK_ENOUGH}
           </p>
         </div>
         {custom && (

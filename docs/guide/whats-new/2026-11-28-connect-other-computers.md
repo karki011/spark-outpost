@@ -1,0 +1,2 @@
+change: Another computer's Spark opens in the main window under a strip with **Back to this computer** and **Open in new window**; a pairing link needs no code typed, a pairing request shows on any screen, Cloudflare's sign-in page takes only the emailed code, and turning Remote control on replaces a dead Tailscale Serve entry
+do: Paste **Copy pairing link** into **Add a computer**, then **Confirm** on the other computer; a row's **Actions → Open in new window** still opens a separate window

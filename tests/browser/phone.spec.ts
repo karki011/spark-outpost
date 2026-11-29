@@ -150,7 +150,7 @@ test('turns on, pairs a phone through its pairing page, renames and revokes it',
   await phone.getByLabel('Device name').fill('Kitchen phone');
   await phone.getByRole('button', { name: 'Pair' }).click();
   await expect(phone.locator('main')).toHaveAttribute('data-stage', 'waiting');
-  await expect(phone.getByText('Confirm on your Mac.')).toBeVisible();
+  await expect(phone.getByText('Confirm on that computer.')).toBeVisible();
   const matchCode = (await phone.locator('#match').textContent()) ?? '';
   expect(matchCode).toMatch(/^\d{3} \d{3}$/);
   await shoot(phone, 'pairing-page-2-waiting', [NARROW]);

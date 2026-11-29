@@ -62,7 +62,7 @@ function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-const ADDRESS = 'Address or pairing link';
+const ADDRESS = 'Pairing link or address';
 
 afterEach(() => {
   cleanup();
@@ -100,8 +100,21 @@ describe('AddSparkDialog', () => {
     ).toBeTruthy();
     type(ADDRESS, 'https://studio.tail1234.ts.net/#code=ABCD-EFGH-JKLM');
     expect(
-      screen.getByText('Opens studio.tail1234.ts.net with its pairing code filled in.'),
+      screen.getByText('Pairing link for studio.tail1234.ts.net. No code to type.'),
     ).toBeTruthy();
+  });
+
+  it('says where the pairing link comes from and that an address alone still works', () => {
+    serve(201, SAVED);
+    show();
+    const field = screen.getByLabelText(ADDRESS);
+    const described = (field.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual([
+      'On the other computer: Remote control → Devices → start pairing → Copy pairing link. With a pairing link there is no code to type.',
+      'An address alone works too. You then type the pairing code yourself.',
+    ]);
   });
 
   it('asks for both fields before it sends anything', () => {

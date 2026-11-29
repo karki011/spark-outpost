@@ -15,6 +15,7 @@ export interface AgentHosts {
   connectWorker(port: BridgePort): WorkerBridge;
   windowClosed(): void;
   menuShortcut(shortcut: MenuPaneShortcut): boolean;
+  showThisComputer(): void;
   dispose(): void;
 }
 
@@ -24,15 +25,21 @@ export async function startAgentHosts(
   calendarOptions: CalendarHostOptions,
   remoteSparkOptions: Pick<RemoteSparkHostOptions, 'openExternal' | 'log'>,
 ): Promise<AgentHosts> {
-  const browser = await startBrowserHost(browserOptions);
+  let keepRemoteOnTop = (): void => undefined;
+  const browser = await startBrowserHost({
+    ...browserOptions,
+    viewAdded: () => keepRemoteOnTop(),
+  });
   const mac = startMacControlHost(macOptions);
   const calendar = startCalendarHost(calendarOptions);
   const presence = startMacPresence(powerMonitor);
   const remoteSparks = startRemoteSparkHost({
     ...remoteSparkOptions,
     power: powerMonitor,
+    window: browserOptions.window,
     blockedPorts: () => browser.blockedPorts(),
   });
+  keepRemoteOnTop = () => remoteSparks.keepOnTop();
   return {
     links: browser.links,
     connectWorker: (port) =>
@@ -46,6 +53,7 @@ export async function startAgentHosts(
       ]),
     windowClosed: () => browser.windowClosed(),
     menuShortcut: (shortcut) => browser.menuShortcut(shortcut),
+    showThisComputer: () => remoteSparks.showThisComputer(),
     dispose() {
       browser.dispose();
       mac.dispose();

@@ -38,6 +38,7 @@ export interface PanesOptions {
   paneShortcut(tab: PaneTab, shortcut: BrowserShortcut): void;
   found(tab: PaneTab, active: number, matches: number): void;
   log(line: string): void;
+  viewAdded?(): void;
   idleMs?: number;
   tabsMax?: number;
   partition?(key: string): string;
@@ -262,6 +263,7 @@ export class BrowserPanes {
     this.byContents.set(view.webContents.id, tab);
     view.setBounds(HIDDEN_BOUNDS);
     this.options.window()?.contentView.addChildView(view);
+    this.options.viewAdded?.();
     this.layout();
   }
 
@@ -470,6 +472,7 @@ export class BrowserPanes {
     if (docked) view.setBounds(HIDDEN_BOUNDS);
     if (docked) window.contentView.addChildView(view);
     else window.contentView.removeChildView(view);
+    if (docked) this.options.viewAdded?.();
     this.layout();
   }
 

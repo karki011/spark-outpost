@@ -26,7 +26,7 @@ function fakeElement() {
   };
 }
 
-function served(): { html: string; headers: Record<string, string> } {
+function served(passkeys = false): { html: string; headers: Record<string, string> } {
   const sent = { html: '', headers: {} as Record<string, string> };
   const res = {
     status: () => res,
@@ -39,16 +39,23 @@ function served(): { html: string; headers: Record<string, string> } {
       return res;
     },
   };
-  sendPairingPage(res as unknown as Response, { passkeys: false });
+  sendPairingPage(res as unknown as Response, { passkeys });
   return sent;
 }
+
+const refused = async () => ({
+  ok: false,
+  json: async () => ({ error: 'Stopped by the test.' }),
+});
+
+const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 function pageScript(): string {
   const scripts = [...served().html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)];
   return scripts.at(-1)![1]!;
 }
 
-async function openedWith(hash: string) {
+async function openedWith(hash: string, answer: () => Promise<unknown> = refused) {
   const elements = new Map<string, ReturnType<typeof fakeElement>>();
   const element = (id: string) => {
     if (!elements.has(id)) elements.set(id, fakeElement());
@@ -71,7 +78,7 @@ async function openedWith(hash: string) {
     setTimeout: () => 0,
     fetch: async (path: string, init: { body: string }) => {
       posted.push({ path, body: JSON.parse(init.body) as Record<string, unknown> });
-      return { ok: false, json: async () => ({ error: 'Stopped by the test.' }) };
+      return answer();
     },
   };
   runInNewContext(pageScript(), context);
@@ -79,7 +86,15 @@ async function openedWith(hash: string) {
     await element('pair').listeners.get('submit')!({ preventDefault: () => undefined });
     return posted.at(-1)!;
   };
-  return { code: element('code'), name: element('name'), replaced, submit };
+  return {
+    code: element('code'),
+    name: element('name'),
+    form: element('pair'),
+    status: element('status'),
+    posted,
+    replaced,
+    submit,
+  };
 }
 
 describe('pairing page link', () => {
@@ -93,6 +108,69 @@ describe('pairing page link', () => {
       path: '/api/remote/pair',
       body: { code: 'ABCD-EFGH-JKLM', deviceName: 'Studio Mac', kind: 'spark' },
     });
+  });
+
+  it('reads a name and a code that arrive encoded twice', async () => {
+    const page = await openedWith('#code=ABCD%252DEFGH%252DJKLM&name=CZ%2520Mac&kind=spark');
+
+    expect(page.code.value).toBe('ABCD-EFGH-JKLM');
+    expect(page.name.value).toBe('CZ Mac');
+  });
+
+  it('leaves a name with a broken escape as it came', async () => {
+    const page = await openedWith(`#name=${encodeURIComponent('50%ZZ off %E0%A4%A')}`);
+
+    expect(page.name.value).toBe('50%ZZ off %E0%A4%A');
+  });
+
+  it('pairs at once, one time, for a Spark link with a whole code and a name', async () => {
+    const page = await openedWith('#code=ABCD-EFGH-JKLM&name=Studio+Mac&kind=spark');
+
+    expect(page.posted).toEqual([
+      {
+        path: '/api/remote/pair',
+        body: { code: 'ABCD-EFGH-JKLM', deviceName: 'Studio Mac', kind: 'spark' },
+      },
+    ]);
+    await settled();
+    expect(page.posted).toHaveLength(1);
+  });
+
+  it('waits for the Pair button without a kind, a name or a whole code', async () => {
+    for (const hash of [
+      '#code=ABCD-EFGH-JKLM&name=Studio+Mac',
+      '#code=ABCD-EFGH-JKLM&kind=spark',
+      '#code=ABCD-EFGH&name=Studio+Mac&kind=spark',
+      '#name=Studio+Mac&kind=spark',
+    ]) {
+      const page = await openedWith(hash);
+      await settled();
+      expect([hash, page.posted]).toEqual([hash, []]);
+    }
+  });
+
+  it('leaves the form ready to use when pairing at once is refused or unanswered', async () => {
+    const link = '#code=ABCD-EFGH-JKLM&name=Studio+Mac&kind=spark';
+    const refusedPage = await openedWith(link);
+    const silentPage = await openedWith(link, () => Promise.reject(new Error('offline')));
+    await settled();
+
+    expect(refusedPage.form.querySelector().disabled).toBe(false);
+    expect(refusedPage.form.hidden).toBe(false);
+    expect(refusedPage.status.textContent).toBe('Stopped by the test.');
+    expect(silentPage.form.querySelector().disabled).toBe(false);
+    expect(silentPage.status.textContent).toBe('That computer did not answer. Try again.');
+    expect((await refusedPage.submit()).body).toMatchObject({ code: 'ABCD-EFGH-JKLM' });
+    expect(refusedPage.posted).toHaveLength(2);
+  });
+
+  it('says computer, never Mac, to the person pairing', () => {
+    const { html } = served(true);
+
+    expect(html).toContain('on the computer you want to control');
+    expect(html).toContain('Confirm on that computer.');
+    expect(html).toContain('pair with a code from that computer');
+    expect(html).not.toMatch(/\bMac\b/);
   });
 
   it('sends no kind for a plain pairing link', async () => {

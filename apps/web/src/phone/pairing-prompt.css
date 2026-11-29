@@ -1,0 +1,54 @@
+.pairing-prompt {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  z-index: 71;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 32px));
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--text);
+  transform: translateX(-50%);
+}
+.pairing-prompt-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pairing-prompt-code {
+  font:
+    600 14px/1.2 'Geist Mono',
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pairing-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pairing-prompt-actions .btn {
+  min-height: 28px;
+}
+.pairing-prompt-problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+}
+@media (pointer: coarse) {
+  .pairing-prompt-actions .btn {
+    min-height: 44px;
+  }
+}
