@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const REMOTE_DEVICE_COOKIE = '__Host-spark_device';
-export const REMOTE_DEVICE_IDLE_DAYS = 7;
+export const REMOTE_DEVICE_IDLE_DAYS = 30;
 export const REMOTE_DEVICE_NAME_MAX = 60;
 export const PAIRING_TTL_MS = 10 * 60 * 1000;
 export const PAIRING_CODE_LENGTH = 12;

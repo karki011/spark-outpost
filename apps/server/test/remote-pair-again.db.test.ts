@@ -124,7 +124,7 @@ describe('pairing the same phone again', () => {
     expect(await devices()).toHaveLength(1);
   });
 
-  it('gives the sign-in a lifetime longer than the seven-day rule', async () => {
+  it('gives the sign-in a lifetime longer than the thirty-day rule', async () => {
     const device = await pairDevice(app);
     const maxAge = /Max-Age=(\d+)/.exec(device.setCookie);
     expect(Number(maxAge?.[1])).toBeGreaterThan(30 * 24 * 60 * 60);

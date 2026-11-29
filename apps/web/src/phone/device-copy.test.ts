@@ -23,26 +23,26 @@ function device(change: Partial<RemoteDevice>): RemoteDevice {
 }
 
 describe('days until a device stops working', () => {
-  it('is quiet until the device is within two days of the 7-day cutoff', () => {
+  it('is quiet until the device is within five days of the 30-day cutoff', () => {
     expect(daysUntilUnused(device({}), NOW)).toBeNull();
     expect(
-      daysUntilUnused(device({ lastSeenAt: new Date(NOW - 4 * DAY).toISOString() }), NOW),
+      daysUntilUnused(device({ lastSeenAt: new Date(NOW - 24 * DAY).toISOString() }), NOW),
     ).toBeNull();
   });
 
   it('counts the days left, rounding up', () => {
     const seen = (days: number) => device({ lastSeenAt: new Date(NOW - days * DAY).toISOString() });
-    expect(daysUntilUnused(seen(5), NOW)).toBe(2);
-    expect(daysUntilUnused(seen(6), NOW)).toBe(1);
-    expect(daysUntilUnused(seen(6.5), NOW)).toBe(1);
+    expect(daysUntilUnused(seen(25), NOW)).toBe(5);
+    expect(daysUntilUnused(seen(26), NOW)).toBe(4);
+    expect(daysUntilUnused(seen(29.5), NOW)).toBe(1);
   });
 
   it('says nothing for a connected, expired or already past device', () => {
-    const old = new Date(NOW - 6 * DAY).toISOString();
+    const old = new Date(NOW - 27 * DAY).toISOString();
     expect(daysUntilUnused(device({ lastSeenAt: old, connected: true }), NOW)).toBeNull();
     expect(daysUntilUnused(device({ lastSeenAt: old, expired: true }), NOW)).toBeNull();
     expect(
-      daysUntilUnused(device({ lastSeenAt: new Date(NOW - 8 * DAY).toISOString() }), NOW),
+      daysUntilUnused(device({ lastSeenAt: new Date(NOW - 31 * DAY).toISOString() }), NOW),
     ).toBeNull();
   });
 

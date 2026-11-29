@@ -280,12 +280,12 @@ Add a kind to the device: `browser` (every device today) or `spark`.
 - It is a label, not a proof. Any browser could claim it. It grants nothing and no rule reads it. The confirm step shows it so the user knows what to expect, and the user still checks the matching code.
 - The pairing page also reads a device name from the link, so the user does not type "My device" on a Mac.
 
-### Revoke and the 7 days
+### Revoke and the 30 days
 
 All unchanged on the host.
 
 - **Revoke** on the host ends the Spark's access at once and closes its streams. The remote window's next request is refused, and the next page load shows the pairing page.
-- **7 days.** A Spark not opened for 7 days must pair again from the host. The controlling Mac shows **Last opened** on each saved Spark so this is not a surprise.
+- **30 days.** A Spark not opened for 30 days must pair again from the host. The controlling Mac shows **Last opened** on each saved Spark so this is not a surprise.
 - **Remove** on the controlling Mac deletes its own copy of the credential. It cannot revoke on the host, because device management is Mac-only there. The card says: "Also revoke this Mac on Studio Mac."
 - Optional, see decision 6: a route a device can call to end its own session. It only takes power away.
 - **Disconnect all** on the host revokes Sparks too.

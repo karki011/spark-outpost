@@ -38,7 +38,7 @@ describe('what a passkey sign-in may do', () => {
     expect(signInRefusal(facts({ userHandleDeviceId: 'unreadable' }))).toBe('wrong_device');
   });
 
-  it('refuses a removed device and one not used for 7 days', () => {
+  it('refuses a removed device and one not used for 30 days', () => {
     const credential = { deviceId: DEVICE, revoked: false, expired: false };
     expect(signInRefusal(facts({ credential: { ...credential, revoked: true } }))).toBe(
       'device_revoked',

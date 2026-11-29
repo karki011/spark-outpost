@@ -8,7 +8,7 @@ import { relativeTime } from '../ui/relative-time.ts';
 import { passkeySummary, shortDate } from './phone-copy.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WARN_DAYS = 2;
+const WARN_DAYS = 5;
 
 export function daysUntilUnused(
   device: Pick<RemoteDevice, 'lastSeenAt' | 'connected' | 'expired'>,
