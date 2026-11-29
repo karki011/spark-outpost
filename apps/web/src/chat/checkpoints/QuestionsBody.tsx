@@ -2,6 +2,7 @@ import './ask-card.css';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CHECKPOINT_OPTION } from '@spark-outpost/contracts';
 import { Keys } from '../../ui/Keys.tsx';
+import { usePaneId } from '../split/chat-pane.ts';
 import type { Decide } from './card-parts.tsx';
 import { askKeyAction, type AskTarget } from './ask-keys.ts';
 import { ClarifyFoot, holdOnField } from './clarify-parts.tsx';
@@ -70,6 +71,7 @@ export function QuestionsBody({
   const [active, setActive] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const focusActive = useRef(false);
+  const baseId = usePaneId(`ask-${approval.id}`);
   const total = questions.length;
   const last = total - 1;
   const reply = clarifyAnswer(questions, answers, '');
@@ -89,8 +91,8 @@ export function QuestionsBody({
     focusActive.current = true;
     setActive(index);
   };
-  const asked = approval.payload.form !== undefined;
-  const canSend = asked || reply !== '';
+  const asked = approval.payload.form;
+  const canSend = reply !== '' || Boolean(asked?.fields.some((field) => field.default !== null));
   const send = () => {
     if (!canSend || decide.busy) return;
     if (!asked) return decide(CHECKPOINT_OPTION.answer, reply);
@@ -141,17 +143,17 @@ export function QuestionsBody({
       }}
     >
       <div className="ask-scroll">
-        <ol className="ask-list">
+        <ol className={total > 1 ? 'ask-list many' : 'ask-list'}>
           {questions.map((question, index) => (
             <li key={question.question}>
               {index === active ? (
                 <QuestionPanel
+                  id={`${baseId}-${index}`}
                   question={question}
                   number={index + 1}
                   total={total}
                   answer={answers[index] ?? NO_ANSWER}
                   guessLabel={guessLabel(checkpoint.agent)}
-                  titled={total === 1}
                   onAnswer={(value) => answer(index, value)}
                 />
               ) : (

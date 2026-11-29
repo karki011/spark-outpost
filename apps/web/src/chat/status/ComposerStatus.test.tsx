@@ -395,7 +395,7 @@ describe('clarify questions', () => {
   it('lists each question with its best guess and quick answers', () => {
     show({ approvals: [questions] });
     const card = within(thread()).getByRole('group', { name: /Pip has questions/ });
-    expect(card.textContent).toContain('SpendPip’s best guess');
+    expect(card.textContent).toContain('Spend Pip’s best guess');
     expect(card.textContent).toContain('Which period?Best guess: This month');
     const send = within(card).getByRole('button', { name: 'Send' }) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
@@ -406,7 +406,7 @@ describe('clarify questions', () => {
     fireEvent.click(spend);
     expect(usage.checked).toBe(true);
     expect(spend.checked).toBe(true);
-    expect(within(card).getByRole('group', { name: 'Which report?, choose any' })).toBeTruthy();
+    expect(within(card).getByRole('group', { name: 'Which report?' })).toBeTruthy();
     expect(send.disabled).toBe(false);
     fireEvent.click(usage);
     fireEvent.click(spend);

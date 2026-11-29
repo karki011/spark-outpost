@@ -90,7 +90,9 @@ export const mergeConflictSchema = z.object({
 });
 export const checkpointQuestionSchema = z.object({
   question: z.string(),
+  header: z.string().optional(),
   options: z.array(z.string()).default([]),
+  descriptions: z.array(z.string()).optional(),
   default: z.string(),
   pick: z.enum(['one', 'many']).optional(),
   freeText: z.boolean().optional(),

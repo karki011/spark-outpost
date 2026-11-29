@@ -1,0 +1,2 @@
+change: An agent's question card is easier to read: the question is plain text at the top, each answer is its own row with its description and a **Recommended** tag, your own words go in a labelled **Something else** field, **Send** stays off until you answer, an answered card shrinks to the question and your answer, and the step line that repeated the question is gone
+do: Pick an answer with a click, the arrow keys or 1–9, or type under **Something else**, then press ⏎

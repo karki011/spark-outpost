@@ -1,9 +1,11 @@
-import { useId, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import type { CheckpointQuestion } from '@spark-outpost/contracts';
 import {
   answerText,
   choosePick,
+  pickView,
   quickPicks,
+  shownAnswer,
   takesText,
   togglePick,
   typeAnswer,
@@ -24,37 +26,55 @@ interface QuestionProps {
 }
 
 interface PanelProps extends QuestionProps {
+  id: string;
   guessLabel: string;
-  titled: boolean;
   onAnswer(answer: QuestionAnswer): void;
 }
 
-function OptionRows({
-  question,
-  answer,
-  guessLabel,
-  onAnswer,
-  name,
-}: PanelProps & { name: string }) {
+function Tag({ children }: { children: string }) {
+  return (
+    <>
+      {' '}
+      <span className="ask-tag">{children}</span>
+    </>
+  );
+}
+
+function OptionRows({ id, question, answer, guessLabel, onAnswer }: PanelProps) {
   const single = question.pick === 'one';
   const picks = quickPicks(question);
   const chosen = picks.findIndex((pick) => answer.picks.includes(pick));
   const tabStop = chosen === -1 ? 0 : chosen;
   return picks.map((pick, index) => {
     const picked = answer.picks.includes(pick);
+    const view = pickView(question, pick);
+    const nameId = `${id}-o${index}`;
+    const detailId = `${nameId}-d`;
     return (
       <label key={pick} className={picked ? 'ask-opt picked' : 'ask-opt'}>
         <input
           type={single ? 'radio' : 'checkbox'}
-          name={single ? name : undefined}
+          name={single ? id : undefined}
           className="ask-input"
           checked={picked}
           tabIndex={single && index !== tabStop ? -1 : 0}
+          aria-labelledby={nameId}
+          aria-describedby={view.description ? detailId : undefined}
           {...{ [ASK_ROW]: single ? 'radio' : 'option' }}
           onChange={() => onAnswer(single ? choosePick(pick) : togglePick(answer, pick, question))}
         />
-        <span className="ask-opt-text">{pick}</span>
-        {pick === question.default && <span className="ask-tag">{guessLabel}</span>}
+        <span className="ask-opt-body">
+          <span id={nameId} className="ask-opt-name">
+            <span className="ask-opt-text">{view.label}</span>
+            {view.recommended && <Tag>Recommended</Tag>}
+            {pick === question.default && <Tag>{guessLabel}</Tag>}
+          </span>
+          {view.description && (
+            <span id={detailId} className="ask-opt-detail">
+              {view.description}
+            </span>
+          )}
+        </span>
         <kbd className="ask-key" aria-hidden="true">
           {index + 1}
         </kbd>
@@ -63,43 +83,64 @@ function OptionRows({
   });
 }
 
-function placeholder(question: CheckpointQuestion): string {
-  return quickPicks(question).length > 0 ? 'Something else…' : 'Type your answer';
+function ownWords(question: CheckpointQuestion): { label: string; placeholder: string } {
+  if (quickPicks(question).length === 0) {
+    return { label: 'Your answer', placeholder: 'Type your answer' };
+  }
+  return { label: 'Something else', placeholder: 'Type your own answer' };
 }
 
 export function QuestionPanel(props: PanelProps) {
-  const { question, number, total, answer, titled, onAnswer } = props;
-  const id = useId();
+  const { id, question, number, total, answer, onAnswer } = props;
   const single = question.pick === 'one';
+  const hasPicks = quickPicks(question).length > 0;
+  const own = ownWords(question);
+  const typed = answer.text.trim() !== '';
   return (
     <div className="ask-q" role="group" aria-label={`Question ${number} of ${total}`}>
-      {!titled && (
-        <p className="ask-q-text">
-          <span>{question.question}</span>
+      {(question.header || total > 1) && (
+        <p className="ask-q-top">
           {total > 1 && (
-            <span className="ask-count" aria-hidden="true">
-              {number} of {total}
+            <span className="ask-n" aria-hidden="true">
+              {number}
             </span>
           )}
+          {question.header && <b className="ask-chip">{question.header}</b>}
         </p>
       )}
-      <div
-        className="ask-opts"
-        role={single ? 'radiogroup' : 'group'}
-        aria-label={`${question.question}, ${single ? 'choose one' : 'choose any'}`}
-      >
-        <OptionRows {...props} name={id} />
-      </div>
+      <p id={`${id}-q`} className="ask-q-text">
+        {question.question}
+      </p>
+      {hasPicks && !single && (
+        <p id={`${id}-any`} className="ask-any">
+          Choose any that apply
+        </p>
+      )}
+      {hasPicks && (
+        <div
+          className="ask-opts"
+          role={single ? 'radiogroup' : 'group'}
+          aria-labelledby={`${id}-q`}
+          aria-describedby={single ? undefined : `${id}-any`}
+        >
+          <OptionRows {...props} />
+        </div>
+      )}
       {takesText(question) && (
-        <AnswerBox
-          className="ask-answer"
-          aria-label={`${question.question}: ${placeholder(question)}`}
-          aria-describedby={`${id}-hint`}
-          placeholder={placeholder(question)}
-          value={answer.text}
-          {...{ [ASK_ROW]: 'answer' }}
-          onChange={(event) => onAnswer(typeAnswer(answer, event.target.value, question))}
-        />
+        <div className={typed ? 'ask-own typed' : 'ask-own'}>
+          <label htmlFor={`${id}-own`} className="ask-own-label">
+            {own.label}
+          </label>
+          <AnswerBox
+            id={`${id}-own`}
+            className="ask-answer"
+            aria-describedby={`${id}-hint`}
+            placeholder={own.placeholder}
+            value={answer.text}
+            {...{ [ASK_ROW]: 'answer' }}
+            onChange={(event) => onAnswer(typeAnswer(answer, event.target.value, question))}
+          />
+        </div>
       )}
       <span id={`${id}-hint`} className="sr-only">
         {question.default ? 'Leave it empty to go with the best guess. ' : ''}Arrow keys move
@@ -109,7 +150,7 @@ export function QuestionPanel(props: PanelProps) {
   );
 }
 
-function guessLine(question: CheckpointQuestion, given: string): string {
+function givenLine(question: CheckpointQuestion, given: string): string {
   if (given) return `Your answer: ${given}`;
   return question.default ? `Best guess: ${question.default}` : 'Not answered yet';
 }
@@ -121,20 +162,25 @@ export function QuestionLine({
   answer,
   onOpen,
 }: QuestionProps & { onOpen(): void }) {
-  const given = answerText(question, answer);
+  const given = shownAnswer(question, answerText(question, answer));
   return (
     <button
       type="button"
       className="ask-line"
       aria-expanded={false}
-      aria-label={`Question ${number} of ${total}: ${question.question} ${guessLine(question, given)}`}
+      aria-label={`Question ${number} of ${total}: ${question.question} ${givenLine(question, given)}`}
       onClick={onOpen}
     >
+      <span className="ask-n" aria-hidden="true">
+        {number}
+      </span>
       <span className="ask-line-q">{question.question}</span>
       {given ? (
-        <b className="ask-line-a">→ {given}</b>
+        <b className="ask-line-a">{given}</b>
       ) : (
-        question.default && <span className="ask-line-a">Best guess: {question.default}</span>
+        <span className="ask-line-a">
+          {question.default ? `Best guess: ${question.default}` : 'Not answered yet'}
+        </span>
       )}
     </button>
   );

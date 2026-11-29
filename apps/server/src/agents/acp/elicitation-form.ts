@@ -1,6 +1,7 @@
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import {
   AGENT_QUESTION_FIELDS_MAX,
+  AGENT_QUESTION_HEADER_MAX,
   agentFormSchema,
   type AgentField,
   type AgentFieldKind,
@@ -11,8 +12,13 @@ import { z } from 'zod';
 const CLAUDE_CUSTOM_ANSWER = '_askUserQuestionCustomAnswer';
 const CODEX_OTHER_OPTION = 'None of the above';
 
-const enumOptionSchema = z.object({ const: z.string(), title: z.string().min(1) });
 const nullable = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v) => v ?? null);
+
+const enumOptionSchema = z.object({
+  const: z.string(),
+  title: z.string().min(1),
+  description: nullable(z.string()),
+});
 
 const propertySchema = z.object({
   type: z.string(),
@@ -69,7 +75,13 @@ function companionOf(property: Property): string | null {
 }
 
 function options(values: readonly string[] | null, titled: Property['oneOf']) {
-  if (titled) return titled.map((option) => ({ value: option.const, label: option.title }));
+  if (titled) {
+    return titled.map((option) => ({
+      value: option.const,
+      label: option.title,
+      ...(option.description?.trim() ? { description: option.description.trim() } : {}),
+    }));
+  }
   return (values ?? []).map((value) => ({ value, label: value }));
 }
 
@@ -97,6 +109,13 @@ function questionText(key: string, property: Property): string {
   return (longest ?? key).trim();
 }
 
+function headerOf(property: Property | undefined, question: string): { header?: string } {
+  const header = [property?.title, property?.description]
+    .map((text) => text?.trim() ?? '')
+    .find((text) => text !== '' && text !== question && text.length <= AGENT_QUESTION_HEADER_MAX);
+  return header ? { header } : {};
+}
+
 function otherOption(property: Property, choices: readonly { value: string }[]): string | null {
   if (!codexMeta(property)) return null;
   return choices.find((choice) => choice.value === CODEX_OTHER_OPTION)?.value ?? null;
@@ -113,10 +132,12 @@ function toField(key: string, property: Property, required: boolean, note: strin
   if ((kind === 'one' || kind === 'many') && choices.length === 0) {
     invalid(`Field "${key}" offers no answers.`);
   }
+  const question = questionText(key, property);
   const field: AgentField = {
     key,
     kind,
-    question: questionText(key, property),
+    question,
+    ...headerOf(property, question),
     options: choices,
     required,
     noteKey: note,
@@ -161,7 +182,8 @@ function askedInMessage(
   const described = Boolean(propertyOf(field.key)?.description?.trim());
   const claudeAsks = propertyOf(field.noteKey)?._meta?.[CLAUDE_CUSTOM_ANSWER] !== undefined;
   if (described || !claudeAsks || !message.trim()) return [field];
-  return [{ ...field, question: message.trim() }];
+  const question = message.trim();
+  return [{ ...field, question, ...headerOf(propertyOf(field.key), question) }];
 }
 
 export function agentForm(params: acp.CreateElicitationRequest): AgentForm {

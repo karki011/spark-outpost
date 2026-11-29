@@ -34,9 +34,12 @@ test('answers an agent’s questions with keys and sends them back to the agent'
   });
   await expect(questions.getByRole('button', { name: /Let the rules decide/ })).toHaveCount(0);
   await expect(questions.getByRole('textbox')).toHaveCount(1);
-  await expect(questions.getByRole('textbox')).toHaveAttribute('placeholder', 'Something else…');
+  await expect(questions.getByRole('textbox', { name: 'Something else' })).toBeVisible();
+  await expect(page.locator('.thread')).not.toContainText('Asking for your input');
 
-  const store = questions.getByRole('radiogroup', { name: /choose one/ });
+  const store = questions.getByRole('radiogroup', { name: 'Which store should the cache use?' });
+  await expect(store.getByText('Already running')).toBeVisible();
+  await expect(questions.getByText('Store', { exact: true })).toBeVisible();
   const postgres = store.getByRole('radio', { name: /^Postgres/ });
   const redis = store.getByRole('radio', { name: /^Redis/ });
   await postgres.focus();

@@ -12,14 +12,14 @@ import {
 import { approvalsApi } from '../../api/approvals.ts';
 import { queryKeys } from '../../api/client.ts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
-import { CheckIcon, XIcon } from '../../ui/icons.tsx';
+import { AskIcon, CheckIcon, XIcon } from '../../ui/icons.tsx';
 import { mergeDecision } from '../approvals/approval-events.ts';
 import { CrewHint } from '../crew/CrewHint.tsx';
 import { FollowContext } from '../follow-requests.ts';
 import { checkpointSummary } from '../status/pending-summary.ts';
 import { Pending } from '../status/Pending.tsx';
 import { Action, CheckpointNotes, NoteForm, type Decide } from './card-parts.tsx';
-import { AskedList, ClarifyBody } from './ClarifyBody.tsx';
+import { askedAnswer, AskedList, ClarifyBody } from './ClarifyBody.tsx';
 import {
   asksQuestions,
   checkpointQuestion,
@@ -240,9 +240,9 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
 
   const title = checkpointTitle(checkpoint);
   const questions = asksQuestions(checkpoint);
-  const heading =
-    questions && checkpoint.questions.length === 1 ? checkpoint.questions[0]!.question : title;
+  const one = questions && checkpoint.questions.length === 1 ? checkpoint.questions[0]! : null;
   const said = saidNote(approval);
+  const kind = questions ? `${checkpoint.kind} asks` : checkpoint.kind;
 
   return (
     <Pending
@@ -252,21 +252,31 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
       pending={pending}
     >
       <div
-        className={pending ? `appr ck ${checkpoint.kind}` : `appr ck ${checkpoint.kind} decided`}
+        className={pending ? `appr ck ${kind}` : `appr ck ${kind} decided`}
         role="group"
         aria-labelledby={headingId}
         id={approvalAnchor(approval.id)}
       >
-        <div className="appr-h">
-          <span className="ic" aria-hidden="true">
-            <i className={pending ? 'appr-dia' : 'appr-dia still'} />
-          </span>
-          <span id={headingId}>
-            <CheckpointHeading payload={checkpoint} title={heading} />{' '}
-            {checkpointQuestion(checkpoint)}
-          </span>
-        </div>
-        {subtitle && <p className="ck-lead">{subtitle}</p>}
+        {questions && !pending ? (
+          <p id={headingId} className={one ? 'ask-done-q' : 'sr-only'}>
+            {one ? one.question : title}
+          </p>
+        ) : (
+          <div className="appr-h">
+            <span className="ic" aria-hidden="true">
+              {checkpoint.kind === 'clarify' ? (
+                <AskIcon />
+              ) : (
+                <i className={pending ? 'appr-dia' : 'appr-dia still'} />
+              )}
+            </span>
+            <span id={headingId}>
+              <CheckpointHeading payload={checkpoint} title={title} />{' '}
+              {checkpointQuestion(checkpoint)}
+            </span>
+          </div>
+        )}
+        {subtitle && (pending || !questions) && <p className="ck-lead">{subtitle}</p>}
         {pending && checkpoint.waitsFor && (
           <p className="ck-wait" role="status">
             {checkpoint.waitsFor}
@@ -274,13 +284,16 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
         )}
         {checkpoint.reason && !questions && <p>{checkpoint.reason}</p>}
         <CheckpointNotes payload={checkpoint} />
-        {questions && !pending && <AskedList approval={approval} />}
+        {questions && !pending && !one && <AskedList approval={approval} />}
         {pending ? (
           <PendingBody approval={approval} decide={decide} />
         ) : (
           <div className="appr-res" role="status">
             {stopped ? <XIcon /> : <CheckIcon />}
             <b>{checkpointResult(approval)}</b>
+            {one && askedAnswer(approval) && (
+              <span className="ask-done-a">{askedAnswer(approval)}</span>
+            )}
             {said && <span className="ck-said">“{said}”</span>}
           </div>
         )}

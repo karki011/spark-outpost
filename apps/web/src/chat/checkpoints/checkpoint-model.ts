@@ -72,6 +72,31 @@ export function quickPicks(question: CheckpointQuestion): string[] {
   return [...new Set([question.default, ...question.options])].filter(Boolean);
 }
 
+const RECOMMENDED = /\s*\(recommended\)\s*$/i;
+
+export interface PickView {
+  label: string;
+  recommended: boolean;
+  description: string | null;
+}
+
+export function plainPick(pick: string): string {
+  return pick.replace(RECOMMENDED, '') || pick;
+}
+
+export function pickView(question: CheckpointQuestion, pick: string): PickView {
+  const label = plainPick(pick);
+  const description = question.descriptions?.[question.options.indexOf(pick)]?.trim() || null;
+  return { label, recommended: label !== pick, description };
+}
+
+export function shownAnswer(question: CheckpointQuestion, answer: string): string {
+  return quickPicks(question).reduce(
+    (text, pick) => text.replaceAll(pick, plainPick(pick)),
+    answer,
+  );
+}
+
 export function takesText(question: CheckpointQuestion): boolean {
   return question.freeText !== false;
 }

@@ -124,7 +124,7 @@ describe('an agent’s question card', () => {
     render(<QuestionsBody approval={card({}, stores)} decide={decide} />);
     const fields = screen.getAllByRole('textbox');
     expect(fields).toHaveLength(1);
-    expect(fields[0]!.getAttribute('placeholder')).toBe('Something else…');
+    expect(screen.getByRole('textbox', { name: 'Something else' })).toBe(fields[0]);
     fireEvent.change(fields[0]!, { target: { value: 'SQLite' } });
     expect((screen.getByRole('radio', { name: /^Postgres/ }) as HTMLInputElement).checked).toBe(
       false,
@@ -139,9 +139,9 @@ describe('an agent’s question card', () => {
       hold: () => undefined,
     });
     render(<QuestionsBody approval={card({}, stores)} decide={sending} />);
-    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Question 1 of 2' })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('radio', { name: /^Postgres/ }), { key: 'Enter' });
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Question 2 of 2' })).toBeTruthy();
     const lint = screen.getByRole('checkbox', { name: /^Lint/ });
     fireEvent.keyDown(lint, { key: '1' });
     fireEvent.keyDown(lint, { key: '2' });
