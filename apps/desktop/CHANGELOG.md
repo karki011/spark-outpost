@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.0-beta.26
+
+- **Switch computers in place.** Opening another computer now shows its Spark in the main window, under a strip with **Back to this computer** and **Open in new window**. A separate window is still there from a row's **Actions** menu, and its strip has **Show in main window**. This computer's chats keep running underneath.
+- **Cloudflare's sign-in stays in Spark.** On the sign-in page Spark shows only the emailed code, hides the other sign-in buttons and refuses links that would finish the sign-in in a browser, where it could never pair.
+- **Pair with a link.** Paste **Copy pairing link** into **Add a computer** and there is no code to type; the other computer only has to **Confirm**. The device name no longer arrives as `CZ%20Mac`.
+- **See where a connection is.** A computer's row reads **Waiting for sign-in**, then **Waiting for confirmation**, then **Online**.
+- **A pairing request shows on any screen** of the computer being controlled, with its matching code, **Confirm** and **Deny**.
+- **Manage computers…** and **Add a computer…** open the **Other computers** tab.
+- Turning Remote control on replaces a Tailscale Serve entry that points at nothing, instead of stopping with "already shares something else".
+- The pairing page says "computer", not "Mac".
+
 ## 0.1.0-beta.25
 
 - **Remote control in four tabs.** **Set up**, **Devices**, **Permissions** and **Other computers** replace one long page, and fit small and wide windows. **Hold to disconnect all** moved to **Devices**.
