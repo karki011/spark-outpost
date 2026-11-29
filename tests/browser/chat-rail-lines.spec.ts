@@ -72,14 +72,17 @@ function server(name: string, id: string) {
     fingerprint: `${name}-f`,
     enabled: true,
     via: 'global',
+    inherited: true,
     changed: false,
     check: null,
   };
 }
 
+const JIRA = '22222222-2222-4222-8222-222222222222';
+
 const SERVERS = [
   server('Amplitude', '11111111-1111-4111-8111-111111111111'),
-  { ...server('jira', '22222222-2222-4222-8222-222222222222'), enabled: false, via: 'off' },
+  { ...server('jira', JIRA), enabled: false, via: 'chat' },
 ];
 
 const json = (route: Route, body: unknown) =>
@@ -89,6 +92,9 @@ async function richTools(page: Page) {
   await page.route('**/api/agent-connectors', (route) => json(route, { connectors: CONNECTORS }));
   await page.route('**/api/user-plugins', (route) =>
     route.request().method() === 'GET' ? json(route, { plugins: PLUGINS }) : route.continue(),
+  );
+  await page.route(/\/api\/mcp\/servers\/[0-9a-f-]{36}\/enable$/, (route) =>
+    json(route, { servers: [] }),
   );
   await page.route(/\/api\/conversations\/[0-9a-f-]{36}\/mcp$/, (route) =>
     json(route, { servers: SERVERS }),
@@ -189,23 +195,49 @@ test('every row in the context rail is one line, and tool groups open in place',
   await expect(note).toBeVisible();
   const jira = tools.getByRole('switch', { name: 'Use jira in this chat' });
   await expect(jira).toHaveAttribute('aria-checked', 'false');
-  const jiraRow = tools
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('switch', { name: 'Use jira in this chat' }) });
-  await expect(jiraRow.getByText('Off', { exact: true })).toBeVisible();
-  const amplitudeRow = tools
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('switch', { name: 'Use Amplitude in this chat' }) });
-  const tip = amplitudeRow.locator('small');
-  await expect(tip).toBeHidden();
-  const closedHeight = (await amplitudeRow.boundingBox())!.height;
+  const rowOf = (name: string) =>
+    tools
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('switch', { name: `Use ${name} in this chat` }) });
+  const jiraRow = rowOf('jira');
+  const amplitudeRow = rowOf('Amplitude');
+  await expect(jiraRow.getByText('Off', { exact: true })).toHaveCount(0);
+  await expect(tools.getByRole('button', { name: 'Reset' })).toHaveCount(0);
+  await expect(jiraRow).toHaveAttribute('data-this-chat', 'true');
+  await expect(amplitudeRow).not.toHaveAttribute('data-this-chat');
+  const restHeight = (await amplitudeRow.boundingBox())!.height;
+  expect(restHeight).toBe(28);
+  expect((await jiraRow.boundingBox())!.height).toBe(restHeight);
+  const groupHeight = async () => (await tools.boundingBox())!.height;
+  const toolsHeight = await groupHeight();
   await amplitudeRow.hover();
-  await expect(tip).toBeVisible();
-  const tipBox = (await tip.boundingBox())!;
-  const rowBox = (await amplitudeRow.boundingBox())!;
-  expect(rowBox.height).toBeGreaterThan(closedHeight);
-  expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height + 1);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  expect((await amplitudeRow.boundingBox())!.height).toBe(restHeight);
+  expect(await groupHeight()).toBe(toolsHeight);
   await page.mouse.move(0, 0);
+
+  await mcp.focus();
+  await page.keyboard.press('Tab');
+  const info = amplitudeRow.getByRole('button', { name: 'More about Amplitude' });
+  await expect(info).toBeFocused();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toHaveText('Added by you · from the all-chats setting · Not tested yet');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toHaveCount(0);
+  await info.press('Enter');
+  await expect(tooltip).toBeVisible();
+  expect((await amplitudeRow.boundingBox())!.height).toBe(restHeight);
+  expect(await groupHeight()).toBe(toolsHeight);
+  await page.keyboard.press('Tab');
+  await expect(tools.getByRole('switch', { name: 'Use Amplitude in this chat' })).toBeFocused();
+  await expect(tooltip).toHaveCount(0);
+
+  const cleared = page.waitForRequest(
+    (request) =>
+      request.method() === 'PUT' && request.url().endsWith(`/mcp/servers/${JIRA}/enable`),
+  );
+  await jira.click();
+  expect((await cleared).postDataJSON()).toMatchObject({ scope: 'chat', enabled: null });
 
   await tools.getByRole('button', { name: /^Claude plugins/ }).click();
   await tools.getByRole('button', { name: /^Connectors/ }).click();
@@ -216,4 +248,5 @@ test('every row in the context rail is one line, and tool groups open in place',
     'aria-expanded',
     'true',
   );
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

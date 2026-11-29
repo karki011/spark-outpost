@@ -1,6 +1,13 @@
+import './rail-crew.css';
+import type { ReactNode } from 'react';
+import { formatDuration } from '../../audit/audit-model.ts';
 import { openAgentTv } from '../../crew/agent-tv-store.ts';
-import { CrewMemberRow } from '../../crew/CrewMemberRow.tsx';
-import type { CrewAgent } from '../../crew/crew-model.ts';
+import { CrewBlob } from '../../crew/CrewBlob.tsx';
+import { CREW_TONES, type CrewTone } from '../../crew/CrewMemberRow.tsx';
+import { crewStateWord, type CrewAgent } from '../../crew/crew-model.ts';
+import { CheckIcon, XIcon } from '../../ui/icons.tsx';
+import { CostText } from '../../usage/CostText.tsx';
+import { formatTokens } from '../composer/model-options.ts';
 import { crewHeading, crewJob, crewSectionLabel } from './rail-model.ts';
 
 interface RailCrewProps {
@@ -9,15 +16,83 @@ interface RailCrewProps {
   mode: string;
 }
 
+function ToneMark({ tone }: { tone: CrewTone }) {
+  if (tone === 'done') return <CheckIcon />;
+  if (tone === 'failed') return <XIcon />;
+  if (tone === 'active') return <span className="spin" />;
+  return <i className="crail-agent-dot" />;
+}
+
+interface UsagePart {
+  id: string;
+  node: ReactNode;
+}
+
+function usageParts(agent: CrewAgent): UsagePart[] {
+  const parts: UsagePart[] = [];
+  if (agent.tokens !== null)
+    parts.push({ id: 'tokens', node: `${formatTokens(agent.tokens)} tok` });
+  if (agent.state === 'queued' && agent.costUsd === null)
+    parts.push({ id: 'cost', node: 'not started' });
+  else if (agent.costUsd !== null || agent.tokens !== null)
+    parts.push({
+      id: 'cost',
+      node: <CostText usd={agent.costUsd} source={agent.costSource} empty="no cost" compact />,
+    });
+  if (agent.durationMs !== null) parts.push({ id: 'time', node: formatDuration(agent.durationMs) });
+  return parts;
+}
+
+function RailAgent({ agent }: { agent: CrewAgent }) {
+  const tone = CREW_TONES[agent.state];
+  const job = crewJob(agent);
+  const usage = usageParts(agent);
+  return (
+    <li className="crail-agent" data-state={agent.state}>
+      <CrewBlob
+        name={agent.name}
+        provider={agent.provider}
+        state={agent.state}
+        size={16}
+        blobId={agent.blobId}
+      />
+      <span className="crail-agent-id">
+        <b>{agent.name}</b>
+        <span className={`crail-agent-state ${tone}`}>
+          <span className="crail-agent-mark" aria-hidden="true">
+            <ToneMark tone={tone} />
+          </span>
+          {crewStateWord(agent.state)}
+        </span>
+      </span>
+      {job && (
+        <span className="crail-agent-line" title={job}>
+          {job}
+        </span>
+      )}
+      {usage.length > 0 && (
+        <span className="crail-agent-line crail-agent-usage">
+          {usage.map((part, index) => (
+            <span key={part.id}>
+              {index > 0 && ' · '}
+              {part.node}
+            </span>
+          ))}
+        </span>
+      )}
+    </li>
+  );
+}
+
 export function RailCrew({ conversationId, agents, mode }: RailCrewProps) {
   const label = crewSectionLabel(agents);
   return (
     <section className="crail-crew" aria-label={label}>
-      <div className="crail-tasks-head">
+      <div className="crail-head">
         <h3 className="crail-title">{crewHeading(agents, mode)}</h3>
         <button
           type="button"
-          className="crail-tasks-count"
+          className="crail-link"
           aria-label="Open Agent TV"
           onClick={() => openAgentTv(conversationId)}
         >
@@ -26,7 +101,7 @@ export function RailCrew({ conversationId, agents, mode }: RailCrewProps) {
       </div>
       <ul tabIndex={0} aria-label={agents.length === 1 ? label : 'Crew members'}>
         {agents.map((agent) => (
-          <CrewMemberRow key={agent.id} agent={agent} job={crewJob(agent)} blobSize={22} />
+          <RailAgent key={agent.id} agent={agent} />
         ))}
       </ul>
     </section>

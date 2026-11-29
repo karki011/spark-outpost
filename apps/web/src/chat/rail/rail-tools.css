@@ -1,9 +1,3 @@
-.crail-manage {
-  flex-shrink: 0;
-  margin-left: 6px;
-  padding: 0 6px;
-}
-
 .crail-tools-body {
   padding: 0;
 }
@@ -32,28 +26,66 @@
 }
 
 .crail-tools-body .crail-group-body li {
+  gap: 6px;
+  height: 28px;
   min-height: 28px;
   padding: 0 6px 0 30px;
 }
 
-.crail-group-body .mcppop-text code {
-  font-size: 12.5px;
+.crail-tool-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.crail-group-body .mcppop-text small:not(.tools-status) {
-  display: none;
-  padding-bottom: 4px;
-  overflow: visible;
+.crail-tool[data-state='switch_off'] .crail-tool-name {
   color: var(--muted);
-  white-space: normal;
 }
 
-.crail-group-body li:is(:hover, :focus-within) .mcppop-text small:not(.tools-status) {
-  display: block;
+.crail-tool-mark {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--accent);
 }
 
-.crail-group-body .mcppop-text small.tools-status {
-  color: var(--muted);
+.crail-tool-flag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.crail-tool-flag.warn {
+  color: var(--warn);
+}
+
+.crail-tool-flag.bad {
+  color: var(--danger);
+}
+
+.crail-tool-flag svg {
+  width: 12px;
+  height: 12px;
+}
+
+.crail-tool .info-tip {
+  width: 28px;
+  height: 28px;
+  margin: 0 0 0 auto;
+}
+
+.crail-tool :is(.tools-state, .tools-link) {
+  min-width: 48px;
+  text-align: right;
 }
 
 .crail-tools-note {
@@ -64,19 +96,18 @@
   display: none;
 }
 
-@media (hover: none) {
-  .crail-group-body .mcppop-text small:not(.tools-status) {
-    display: block;
-  }
-}
-
 @media (pointer: coarse) {
   .crail-tools-body .crail-group-body li {
+    height: 44px;
     min-height: 44px;
   }
 
-  .crail-manage,
-  .crail-group-body :is(.tools-link, .btn.sm) {
+  .crail-tool .info-tip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .crail-group-body .tools-link {
     min-width: 44px;
     min-height: 44px;
   }

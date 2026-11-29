@@ -114,6 +114,7 @@ export const chatMcpServerSchema = z.discriminatedUnion('kind', [
     fingerprint: z.string(),
     enabled: z.boolean(),
     via: chatMcpViaSchema,
+    inherited: z.boolean(),
     changed: z.boolean(),
     check: mcpCheckSchema.nullable(),
   }),

@@ -48,11 +48,7 @@ export function RailTools({ conversationId, repos, provider }: RailToolsProps) {
     <section className="crail-section crail-tools" aria-label="Tools">
       <div className="crail-head">
         <h3 className="crail-title">Tools</h3>
-        <button
-          type="button"
-          className="tools-link crail-manage"
-          onClick={() => requestSettings('mcp')}
-        >
+        <button type="button" className="crail-link" onClick={() => requestSettings('mcp')}>
           Manage
         </button>
       </div>

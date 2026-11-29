@@ -1,6 +1,7 @@
 import type { ChatMcpServer } from '@spark-outpost/contracts';
 import { SetupSwitch } from '../project/SetupCard.tsx';
-import { RailOffWord, ToolText, useToolsId } from '../tools/ToolsGroupFrame.tsx';
+import { ToolRow, type ToolFlag } from '../tools/ToolRow.tsx';
+import { useToolsId } from '../tools/ToolsGroupFrame.tsx';
 import {
   projectServerDetail,
   userServerDetail,
@@ -11,7 +12,7 @@ import {
 interface ChatMcpRowsProps {
   servers: readonly ChatMcpServer[];
   busy: boolean;
-  onSet(server: ChatMcpUserServer, enabled: boolean | null): void;
+  onSet(server: ChatMcpUserServer, enabled: boolean): void;
 }
 
 interface UserRowProps {
@@ -20,28 +21,22 @@ interface UserRowProps {
   onSet: ChatMcpRowsProps['onSet'];
 }
 
+function serverFlag(server: ChatMcpUserServer): ToolFlag | null {
+  if (server.changed) return { tone: 'warn', word: 'Changed' };
+  if (server.check?.ok === false) return { tone: 'bad', word: 'Failed' };
+  return null;
+}
+
 function UserServerRow({ server, busy, onSet }: UserRowProps) {
   const noteId = useToolsId(`mcp-note-${server.id}`);
-  const status = server.changed || server.check?.ok === false;
   return (
-    <li>
-      <ToolText
-        name={server.name}
-        note={userServerDetail(server)}
-        noteId={noteId}
-        status={status}
-      />
-      {server.via === 'chat' && (
-        <button
-          type="button"
-          className="btn ghost sm"
-          disabled={busy}
-          onClick={() => onSet(server, null)}
-        >
-          Reset
-        </button>
-      )}
-      <RailOffWord checked={server.enabled} />
+    <ToolRow
+      name={server.name}
+      note={userServerDetail(server)}
+      noteId={noteId}
+      flag={serverFlag(server)}
+      thisChat={server.via === 'chat'}
+    >
       <SetupSwitch
         label={`Use ${server.name} in this chat`}
         checked={server.enabled}
@@ -49,15 +44,18 @@ function UserServerRow({ server, busy, onSet }: UserRowProps) {
         describedBy={noteId}
         onChange={(checked) => onSet(server, checked)}
       />
-    </li>
+    </ToolRow>
   );
+}
+
+function projectFlag(server: ChatMcpProjectServer): ToolFlag {
+  if (server.changed) return { tone: 'warn', word: 'Changed' };
+  return { tone: 'quiet', word: server.enabled ? 'On' : 'Off' };
 }
 
 function ProjectServerRow({ server }: { server: ChatMcpProjectServer }) {
   return (
-    <li>
-      <ToolText name={server.name} note={projectServerDetail(server)} status />
-    </li>
+    <ToolRow name={server.name} note={projectServerDetail(server)} flag={projectFlag(server)} />
   );
 }
 

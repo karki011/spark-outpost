@@ -7,18 +7,30 @@ import { usePluginSwitch, useUserPlugins } from '../../settings/use-user-plugins
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { SetupSwitch } from '../project/SetupCard.tsx';
-import { RailOffWord, ToolsGroupFrame, ToolText, useToolsId } from './ToolsGroupFrame.tsx';
+import { ToolRow, type ToolFlag } from './ToolRow.tsx';
+import { ToolsGroupFrame, useToolsId } from './ToolsGroupFrame.tsx';
 
 function reviewInSettings(): void {
   requestSettings('chats');
   requestSettingFocus(PLUGINS_LABEL);
 }
 
-function pluginStatus(plugin: UserPlugin, error: string | null): string | null {
-  if (error) return error;
-  if (!plugin.loadable) return plugin.unloadableReason ?? 'Can’t load in chats';
-  if (plugin.changed) return 'Changed · check it in Settings';
-  if (isChecking(plugin)) return 'Spark is checking it';
+interface PluginStatus extends ToolFlag {
+  detail: string;
+}
+
+function pluginStatus(plugin: UserPlugin, error: string | null): PluginStatus | null {
+  if (error) return { tone: 'bad', word: 'Failed', detail: error };
+  if (!plugin.loadable)
+    return {
+      tone: 'bad',
+      word: 'Can’t load',
+      detail: plugin.unloadableReason ?? 'Can’t load in chats',
+    };
+  if (plugin.changed)
+    return { tone: 'warn', word: 'Changed', detail: 'Changed · check it in Settings' };
+  if (isChecking(plugin))
+    return { tone: 'quiet', word: 'Checking', detail: 'Spark is checking it' };
   return null;
 }
 
@@ -28,14 +40,12 @@ function PluginRow({ plugin }: { plugin: UserPlugin }) {
   const status = pluginStatus(plugin, toggle.error);
   const noteId = useToolsId(`plugin-note-${plugin.key}`);
   return (
-    <li>
-      <ToolText
-        name={plugin.name}
-        note={status ?? pluginAdds(plugin)}
-        noteId={noteId}
-        status={status !== null}
-      />
-      <RailOffWord checked={checked} />
+    <ToolRow
+      name={plugin.name}
+      note={status?.detail ?? pluginAdds(plugin)}
+      noteId={noteId}
+      flag={status}
+    >
       <SetupSwitch
         label={`Use ${plugin.name} in all Claude chats`}
         checked={checked}
@@ -46,7 +56,7 @@ function PluginRow({ plugin }: { plugin: UserPlugin }) {
           else toggle.set(on);
         }}
       />
-    </li>
+    </ToolRow>
   );
 }
 

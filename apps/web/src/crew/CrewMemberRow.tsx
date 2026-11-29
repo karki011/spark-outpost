@@ -6,7 +6,9 @@ import { CostText } from '../usage/CostText.tsx';
 import { CrewBlob } from './CrewBlob.tsx';
 import { crewStateWord, type CrewAgent, type CrewState } from './crew-model.ts';
 
-const TONES: Record<CrewState, string> = {
+export type CrewTone = 'pending' | 'active' | 'waiting' | 'done' | 'failed';
+
+export const CREW_TONES: Record<CrewState, CrewTone> = {
   inactive: 'pending',
   thinking: 'active',
   working: 'active',
@@ -37,7 +39,7 @@ export function CrewMemberRow({ agent, job, blobSize = 30, children }: CrewMembe
       <span className="nm">
         <b>
           {agent.name}
-          <span className={`cst ${TONES[agent.state]}`}>{crewStateWord(agent.state)}</span>
+          <span className={`cst ${CREW_TONES[agent.state]}`}>{crewStateWord(agent.state)}</span>
         </b>
         <small title={job}>{job}</small>
       </span>
