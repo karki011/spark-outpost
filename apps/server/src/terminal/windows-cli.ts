@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { loginShellLocator } from '../agents/acp/agent-cli.ts';
 
 export interface CliRun {
   file: string;
@@ -37,7 +36,7 @@ export function cliDeps(env: Record<string, string | undefined> = process.env): 
   };
 }
 
-function envValue(env: CliDeps['env'], name: string): string | undefined {
+export function envValue(env: CliDeps['env'], name: string): string | undefined {
   const key = Object.keys(env).find((candidate) => candidate.toUpperCase() === name);
   return key === undefined ? undefined : env[key];
 }
@@ -126,13 +125,4 @@ export function verbatimOption(run: CliRun): { windowsVerbatimArguments?: true }
 
 export function ptyArgs(run: CliRun): string[] | string {
   return run.verbatim ? run.args.join(' ') : run.args;
-}
-
-export function terminalCliLocator(
-  shell: string | null,
-  platform: NodeJS.Platform = process.platform,
-  deps: CliDeps = cliDeps(),
-): (cli: string) => Promise<string | null> {
-  if (platform !== 'win32') return loginShellLocator(shell);
-  return (cli) => Promise.resolve(findOnPath(cli, deps));
 }

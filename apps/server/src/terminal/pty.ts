@@ -42,12 +42,12 @@ export function shellEnvironment(env: NodeJS.ProcessEnv): Record<string, string>
   return { ...clean, TERM: 'xterm-256color', COLORTERM: 'truecolor' };
 }
 
-const STAY_IN_FOLDER: Record<string, string> =
-  process.platform === 'win32' ? { CHERE_INVOKING: '1' } : {};
+const WINDOWS_SHELL_ENV: Record<string, string> =
+  process.platform === 'win32' ? { CHERE_INVOKING: '1', MSYS2_PATH_TYPE: 'inherit' } : {};
 
 export function loginShellSpawner(shell = defaultShell()): SpawnPty {
   return ({ cols, rows, cwd, command, args, env }) => {
-    const environment = { ...shellEnvironment(process.env), ...STAY_IN_FOLDER, ...env };
+    const environment = { ...shellEnvironment(process.env), ...WINDOWS_SHELL_ENV, ...env };
     const run = command
       ? cliRun(command, args ?? [], process.platform, cliDeps(environment))
       : { file: shell, args: ['-l'], verbatim: false };

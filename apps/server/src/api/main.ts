@@ -58,7 +58,6 @@ import { pullRequestChanged } from '../tickets/inbox-snapshot.ts';
 import { RunEventHub } from './run-event-hub.ts';
 import { resetAtStartup } from './startup-reset.ts';
 import { systemPortProbe } from '../terminal/chat-port-probe.ts';
-import { terminalCliLocator } from '../terminal/windows-cli.ts';
 import { chatPortWatcher, type ChatPortWatcher } from '../terminal/chat-port-watcher.ts';
 import { postgresPort } from '../terminal/chat-ports.ts';
 import { resolveRunTarget } from './run-target.ts';
@@ -291,7 +290,7 @@ const nativeTerminals = await createNativeRuntime({
   channel: config.BRANCH_PREFIX,
   mcp: nativeMcp,
   kept: terminalKept.kept,
-  locateCli: terminalCliLocator(loginShell),
+  locateCli: loginShellLocator(loginShell),
   branchPrefix: config.BRANCH_PREFIX,
   approvalWaiters: nativeApprovalWaiters,
   onStartPhase: (conversationId) =>

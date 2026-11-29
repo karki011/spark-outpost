@@ -20,7 +20,7 @@ import { prepareBoot, reportingSteps } from './boot-steps.ts';
 import { channelConfig, channelIcons, channelPaths, resolveChannel } from './channel.ts';
 import { settingsFile } from './companion-settings.ts';
 import { startCompanionHost, type CompanionHost } from './desktop-companion.ts';
-import { detectGit, GIT_MISSING } from './git.ts';
+import { detectGit, gitMissing } from './git.ts';
 import { appLayout } from './layout.ts';
 import { bundledCloudflared } from './cloudflared.ts';
 import { focusingLinks, setLinkOpening } from './link-opening.ts';
@@ -278,7 +278,7 @@ async function launch(): Promise<void> {
       if (app.isPackaged) await adoptLoginShellPath(process.env);
     },
     checkTools: async () => {
-      if (!(await detectGit())) await dialog.showMessageBox({ type: 'warning', ...GIT_MISSING });
+      if (!(await detectGit())) await dialog.showMessageBox({ type: 'warning', ...gitMissing() });
     },
   });
   const apiPort =
