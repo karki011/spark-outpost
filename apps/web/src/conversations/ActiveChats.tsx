@@ -95,7 +95,7 @@ export function ActiveChats({
           }
           divided={shownBlocks.length > 0}
           dropHint={blocks.length > 0}
-          dragging={dnd.active?.type === 'chat'}
+          draggedId={dnd.active?.type === 'chat' ? dnd.active.chatId : null}
           searching={searching}
           over={over === NO_PROJECT}
           folds={folds}

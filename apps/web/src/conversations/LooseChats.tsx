@@ -19,12 +19,14 @@ interface LooseChatsProps {
   empty: string | null;
   divided: boolean;
   dropHint: boolean;
-  dragging: boolean;
+  draggedId: string | null;
   searching: boolean;
   over: boolean;
   folds: SidebarFolds;
   renderRows: RenderRows;
 }
+
+const DROP_HINT = 'Drag a chat here to take it out of its project.';
 
 export function LooseChats({
   pinned,
@@ -32,13 +34,15 @@ export function LooseChats({
   empty,
   divided,
   dropHint,
-  dragging,
+  draggedId,
   searching,
   over,
   folds,
   renderRows,
 }: LooseChatsProps) {
   const count = pinned.length + unpinned.length;
+  const leaving =
+    draggedId !== null && ![...pinned, ...unpinned].some((chat) => chat.id === draggedId);
   const { setNodeRef } = useDroppable({ id: LOOSE_DROP_ID, data: { type: 'loose' } });
   return (
     <div
@@ -50,9 +54,7 @@ export function LooseChats({
       {divided && count > 0 && <hr className="chats-rule" />}
       {count === 0 && empty !== null && <p className="pempty wide">{empty}</p>}
       {count === 0 && dropHint && (
-        <p className={dragging ? 'drop-hint on' : 'drop-hint'}>
-          Drag a chat here to take it out of its project.
-        </p>
+        <p className={leaving ? 'drop-hint on' : 'drop-hint'}>{DROP_HINT}</p>
       )}
       {renderRows(pinnedIn(NO_PROJECT), pinned, { sortable: true, enabled: true })}
       {looseBuckets(unpinned).map((bucket) => {
@@ -73,6 +75,7 @@ export function LooseChats({
           </FoldSection>
         );
       })}
+      {count > 0 && dropHint && leaving && <p className="drop-hint on">{DROP_HINT}</p>}
     </div>
   );
 }
