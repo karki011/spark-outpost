@@ -20,7 +20,7 @@ This is set on the Mac. A slot that says **Chat's model** runs on the chat's mod
 
 ## How the agent uses them
 
-The agent rates each part light, medium or heavy and passes that model to the sub-agent.
+The agent rates each part light, medium or heavy and passes that model to the sub-agent. Its reply ends with a table of the parts: who did each, on which model, what done meant and how it ended.
 
 | Slot       | Used for                                      |
 | ---------- | --------------------------------------------- |

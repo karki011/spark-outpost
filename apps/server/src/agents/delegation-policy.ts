@@ -24,6 +24,9 @@ const DONE_CRITERIA_LINE =
 const BLOCKED_LINE =
   '- Put this in every brief: when the check fails, the worker may try up to three times, each with a different approach; after that, or as soon as the brief is unclear, it stops and reports blocked to you with what it tried. It never changes the check or the done criteria to pass, and it asks you, not the user. You then decide: clarify the brief, hand the slice fresh to a stronger model naming the files already changed, or do it yourself. Ask the user only when the decision is theirs.';
 
+const TABLE_LINE =
+  '- When you delegated, end your report with a Markdown table, one row per slice: Slice, Worker, Model, Done when, Status (done, blocked or partial). Skip it when you delegated nothing.';
+
 const STATUS_LINE =
   '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done.';
 
@@ -47,6 +50,7 @@ export function delegationPolicy(models: readonly SpawnModel[] = []): string {
     ...(models.length > 0 ? [tierLine(models)] : []),
     BLOCKED_LINE,
     STATUS_LINE,
+    TABLE_LINE,
     '- When the delegation tool supports a worker name, use its actual responsibility as an explicit prefix such as "Builder: settings form" or "Explorer: auth flow" so Agent TV can show the role. Choose roles for the work; no fixed cast is required.',
     REDIRECT_WORK_LINE,
     '- Workers return changed files, checks and their results, remaining work and blockers. The lead integrates the results and checks the seams between slices on the combined changes.',
