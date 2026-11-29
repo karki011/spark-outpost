@@ -165,6 +165,35 @@ describe('secretSend', () => {
     });
   });
 
+  it('does not ask about a plain address or a placeholder that a secret file also holds', async () => {
+    const local = 'http://127.0.0.1:18000/v1/messages';
+    const signed = 'https://api.example.com/feed?sig=a1b2c3d4e5f6g7h8i9j0';
+    await writeFile(
+      join(root, 'apps/web/.env.development'),
+      `X_URL=${local}\nANTHROPIC_API_KEY=placeholder-key\nFEED_URL=${signed}\n`,
+    );
+    const fetch = (address: string): ApprovalRequest => ({
+      ...run('WebFetch'),
+      kind: 'other',
+      toolKind: 'fetch',
+      command: null,
+      address,
+    });
+    expect(await secretSend(fetch(local))).toEqual({ kind: 'clean' });
+    expect(await secretSend(run(`gh issue create --title "${local} placeholder-key"`))).toEqual({
+      kind: 'clean',
+    });
+    expect(await secretSend(fetch(signed))).toEqual({
+      kind: 'found',
+      files: ['apps/web/.env.development'],
+    });
+    const values = await turnSecretValues([root]);
+    expect(values).toContain(signed);
+    expect(values).not.toContain(local);
+    expect(values).not.toContain('placeholder-key');
+    await rm(join(root, 'apps/web/.env.development'));
+  });
+
   it('hands the turn every secret value to redact, nested files and encoded forms included', async () => {
     await writeFile(join(root, 'apps/web/.env.local'), 'SESSION_SECRET=a1b2c3d4/e5f6+g7h8==\n');
     const values = await turnSecretValues([root]);

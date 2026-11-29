@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { CheckIcon, ChevronIcon } from '../../ui/icons.tsx';
 import { clockText } from '../status/status-text.ts';
 import { useNow } from '../status/use-status-line.ts';
+import { HiddenText } from '../hidden/HiddenChip.tsx';
 import type { Callout } from './callouts.ts';
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
 import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
@@ -64,7 +65,9 @@ function CalloutFacts({
     <dl className="trow-facts">
       <div>
         <dt>Step</dt>
-        <dd>{item.target ? `${item.verb} ${item.target}` : item.verb}</dd>
+        <dd>
+          <HiddenText text={item.target ? `${item.verb} ${item.target}` : item.verb} />
+        </dd>
       </div>
       <div>
         <dt>Tool</dt>
@@ -106,7 +109,9 @@ export function CalloutRow({ item, callout, working }: CalloutRowProps) {
           {item.target && (
             <>
               {' '}
-              <span className="trow-name">{item.target}</span>
+              <span className="trow-name">
+                <HiddenText text={item.target} inert />
+              </span>
             </>
           )}
         </span>

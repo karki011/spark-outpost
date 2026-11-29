@@ -9,6 +9,7 @@ import { clockText } from '../status/status-text.ts';
 import { useNow } from '../status/use-status-line.ts';
 import { CommandUiContext, shownBefore } from '../commands/command-ui.ts';
 import { StepThought } from '../StepThought.tsx';
+import { HiddenText } from '../hidden/HiddenChip.tsx';
 import type { CommandAnswers } from '../commands/command-answers.ts';
 import {
   failedCount,
@@ -81,8 +82,23 @@ function RowText({ verb, target, code, detail }: RowTextProps) {
   return (
     <span className={detail ? 'trow-text trow-text-wrap' : 'trow-text'}>
       <b>{verb}</b>
-      {target && (code ? <code className="trow-target">{target}</code> : <span> {target}</span>)}
-      {detail && <span> — {detail}</span>}
+      {target &&
+        (code ? (
+          <code className="trow-target">
+            <HiddenText text={target} inert />
+          </code>
+        ) : (
+          <span>
+            {' '}
+            <HiddenText text={target} inert />
+          </span>
+        ))}
+      {detail && (
+        <span>
+          {' — '}
+          <HiddenText text={detail} inert />
+        </span>
+      )}
     </span>
   );
 }
