@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultShell } from './default-shell.ts';
+import { defaultShell, interactiveShell } from './default-shell.ts';
 
 describe('the shell Spark starts for terminal tabs and previews', () => {
   it("uses the user's shell on the Mac and Linux", () => {
@@ -25,5 +25,25 @@ describe('the shell Spark starts for terminal tabs and previews', () => {
 
   it('names the usual Git Bash path when none is found, never a WSL bash', () => {
     expect(defaultShell({}, 'win32', () => false)).toBe('C:\\Program Files\\Git\\bin\\bash.exe');
+  });
+});
+
+describe('the shell a terminal tab opens', () => {
+  it('opens a login shell on the Mac and Git Bash on Windows', () => {
+    expect(interactiveShell({ SHELL: '/bin/zsh' }, 'darwin')).toEqual({
+      file: '/bin/zsh',
+      args: ['-l'],
+    });
+    expect(interactiveShell({}, 'win32', () => true)).toEqual({
+      file: 'C:\\Program Files\\Git\\bin\\bash.exe',
+      args: ['-l'],
+    });
+  });
+
+  it('opens Windows PowerShell when Git is not installed, so setup can still install things', () => {
+    expect(interactiveShell({ SystemRoot: 'C:\\Windows' }, 'win32', () => false)).toEqual({
+      file: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      args: ['-NoLogo'],
+    });
   });
 });

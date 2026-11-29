@@ -24,3 +24,26 @@ export function defaultShell(
     path.win32.join('C:\\Program Files', GIT_BASH)
   );
 }
+
+export interface InteractiveShell {
+  file: string;
+  args: string[];
+}
+
+export function interactiveShell(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  exists: (file: string) => boolean = existsSync,
+): InteractiveShell {
+  const shell = defaultShell(env, platform, exists);
+  if (platform !== 'win32' || exists(shell)) return { file: shell, args: ['-l'] };
+  const system = env.SystemRoot?.trim() || 'C:\\Windows';
+  const powershell = path.win32.join(
+    system,
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  );
+  return { file: powershell, args: ['-NoLogo'] };
+}

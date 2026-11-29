@@ -3,7 +3,7 @@ import type { TerminalColors } from '@spark-outpost/contracts';
 import { spawn as spawnNodePty } from 'node-pty';
 import { childEnvironment } from '../setup/environment.ts';
 import type { StartObserver } from './start-timing.ts';
-import { defaultShell } from '../setup/default-shell.ts';
+import { interactiveShell, type InteractiveShell } from '../setup/default-shell.ts';
 import { cliDeps, cliRun, ptyArgs } from './windows-cli.ts';
 
 export interface PtyProcess {
@@ -45,12 +45,13 @@ export function shellEnvironment(env: NodeJS.ProcessEnv): Record<string, string>
 const WINDOWS_SHELL_ENV: Record<string, string> =
   process.platform === 'win32' ? { CHERE_INVOKING: '1', MSYS2_PATH_TYPE: 'inherit' } : {};
 
-export function loginShellSpawner(shell = defaultShell()): SpawnPty {
+export function loginShellSpawner(shell: string | InteractiveShell = interactiveShell()): SpawnPty {
+  const login = typeof shell === 'string' ? { file: shell, args: ['-l'] } : shell;
   return ({ cols, rows, cwd, command, args, env }) => {
     const environment = { ...shellEnvironment(process.env), ...WINDOWS_SHELL_ENV, ...env };
     const run = command
       ? cliRun(command, args ?? [], process.platform, cliDeps(environment))
-      : { file: shell, args: ['-l'], verbatim: false };
+      : { ...login, verbatim: false };
     const pty = spawnNodePty(run.file, ptyArgs(run), {
       name: 'xterm-256color',
       cols,
