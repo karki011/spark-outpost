@@ -3,6 +3,8 @@ import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remend from 'remend';
 import { Breakout } from '../breakout/Breakout.tsx';
+import { HiddenChip } from '../hidden/HiddenChip.tsx';
+import { HIDDEN_TAG, hiddenPlugin } from '../hidden/rehype-hidden.ts';
 import { CodeBlock } from './CodeBlock.tsx';
 import { InsidePre, Preformatted } from './Preformatted.tsx';
 import { safeHtmlPlugins } from './safe-html.ts';
@@ -49,7 +51,14 @@ function CodeElement({
   );
 }
 
+function HiddenElement({ kind }: { kind?: string }) {
+  return <HiddenChip kind={kind ?? ''} />;
+}
+
+const hiddenComponents = { [HIDDEN_TAG]: HiddenElement } as Components;
+
 export const codeComponents: Components = {
+  ...hiddenComponents,
   pre: ({ children }) => <>{children}</>,
   code: CodeElement,
   table: ({ children }) => (
@@ -81,7 +90,10 @@ export const components: Components = {
 
 export const remarkPlugins = [remarkGfm];
 
-const LITERAL_HTML: Options['rehypePlugins'] = [];
+type RehypePlugins = NonNullable<Options['rehypePlugins']>;
+
+export const literalPlugins: RehypePlugins = [hiddenPlugin];
+export const htmlPlugins: RehypePlugins = [...(safeHtmlPlugins ?? []), hiddenPlugin];
 
 const MarkdownBlock = memo(function MarkdownBlock({
   text,
@@ -92,7 +104,7 @@ const MarkdownBlock = memo(function MarkdownBlock({
     <StreamingContext value={streaming}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
-        rehypePlugins={html ? safeHtmlPlugins : LITERAL_HTML}
+        rehypePlugins={html ? htmlPlugins : literalPlugins}
         components={components}
       >
         {streaming ? remend(text) : text}

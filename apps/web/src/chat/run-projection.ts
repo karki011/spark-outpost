@@ -63,6 +63,7 @@ export type StepStatus = 'done' | 'failed' | 'open';
 export interface StepView extends StepAnchor, StepTimes, StepTool {
   name: string;
   status: StepStatus;
+  toolCallId?: string | undefined;
   reasoningId?: string | undefined;
   thought?: string | undefined;
   subagent?: boolean | undefined;
@@ -191,6 +192,7 @@ export function viewSteps(steps: readonly RunStep[]): StepView[] {
     views.push({
       name: step.name,
       status: step.done ? 'done' : 'open',
+      ...(step.toolCallId ? { toolCallId: step.toolCallId } : {}),
       ...anchorOf(step),
       ...timesOf(step),
       ...toolOf(step),

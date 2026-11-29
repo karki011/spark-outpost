@@ -8,10 +8,12 @@ interface InfoTipProps {
   topic: string;
   text: TipContent;
   doc?: DocTarget | undefined;
+  textId?: string | undefined;
 }
 
-export function InfoTip({ topic, text, doc }: InfoTipProps) {
-  const textId = useId();
+export function InfoTip({ topic, text, doc, textId: givenId }: InfoTipProps) {
+  const ownId = useId();
+  const textId = givenId ?? ownId;
   const { triggerProps, tooltip, show } = useTooltip(text, { side: 'top' });
   return (
     <>

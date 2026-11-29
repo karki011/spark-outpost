@@ -26,6 +26,7 @@ const docs: ChatMcpServer = {
   fingerprint: 'f1',
   enabled: false,
   via: 'off',
+  inherited: false,
   changed: false,
   check: null,
 };

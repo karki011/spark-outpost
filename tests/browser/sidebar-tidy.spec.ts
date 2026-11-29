@@ -160,7 +160,11 @@ test('a project with no active chat comes back with the chat started in it', asy
   await input.press('Enter');
 
   await expect(projectRow(page, 'atlas').getByRole('listitem')).toHaveText(['Map the atlas data']);
-  await expect(
-    sidebar(page).getByText('Drag a chat here to take it out of its project.'),
-  ).toBeVisible();
+  const dropHint = sidebar(page).getByText('Drag a chat here to take it out of its project.');
+  await expect(dropHint).toBeHidden();
+  await sidebar(page).getByRole('button', { name: 'Move Map the atlas data' }).focus();
+  await page.keyboard.press('Space');
+  await expect(dropHint).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dropHint).toBeHidden();
 });

@@ -64,11 +64,12 @@
 
 .tm-filter {
   display: flex;
-  gap: 4px;
-  margin: 0 0 8px;
-  padding-bottom: 2px;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 0 28px 0 2px;
   overflow-x: auto;
   scrollbar-width: none;
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
 .tm-filter-chip {
@@ -76,23 +77,33 @@
   flex-shrink: 0;
   align-items: center;
   gap: 5px;
-  min-height: 26px;
-  padding: 2px 9px 2px 4px;
-  border: 1px solid var(--line);
+  min-height: 28px;
+  padding: 2px 10px 2px 5px;
   border-radius: 999px;
   corner-shape: round;
   color: var(--muted);
   font-size: 12px;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .tm-filter-chip:hover {
+  background: var(--raise);
   color: var(--text);
 }
 
 .tm-filter-chip.on {
-  border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--text);
+  font-weight: 500;
+}
+
+@media (pointer: coarse) {
+  .tm-filter-chip {
+    min-height: 44px;
+  }
 }
 
 .tm-fact-name {

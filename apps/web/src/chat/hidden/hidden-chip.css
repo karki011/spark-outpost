@@ -1,0 +1,43 @@
+.hidden-chip {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: max(12px, 0.85em);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  vertical-align: baseline;
+  cursor: help;
+}
+
+.hidden-chip svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.125em;
+}
+
+.hidden-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hidden-chip-word {
+  user-select: none;
+}
+
+.hidden-chip-raw {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+  margin-left: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}

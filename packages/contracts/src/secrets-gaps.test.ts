@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isPlaceholderValue,
   isSensitiveEnvKey,
   pastedSecretKinds,
   redactText,
@@ -174,5 +175,54 @@ describe('invisible characters in variable names', () => {
   it('keeps ordinary variables visible', () => {
     const text = '﻿NODE_ENV=production\nPORT=3000';
     expect(redactText(text)).toBe(text);
+  });
+});
+
+describe('placeholder values under sensitive names', () => {
+  it.each([
+    'ANTHROPIC_API_KEY=test-key',
+    'export DB_PASSWORD="changeme"',
+    'API_TOKEN=xxxxxxxx',
+    'OPENAI_API_KEY=your-api-key',
+    'GITHUB_TOKEN=<token>',
+    'API_KEY=${OPENAI_API_KEY}',
+    '{"apiKey": "your-api-key", "password": "changeme", "token": "null"}',
+  ])('leaves %j readable', (text) => {
+    expect(redactText(text)).toBe(text);
+    expectStable(text);
+  });
+
+  it.each([
+    ['ANTHROPIC_API_KEY=test-key-9f8e7d6c5b4a', 'ANTHROPIC_API_KEY=[redacted:env]'],
+    ['DB_PASSWORD=my secret pass phrase', 'DB_PASSWORD=[redacted:env]'],
+    ['DB_PASSWORD=$uperSecret', 'DB_PASSWORD=[redacted:env]'],
+    ['MATHLIB_API_TOKEN=plainword', 'MATHLIB_API_TOKEN=[redacted:env]'],
+    ['{"password": "test_dHar4XY7LxsDOtmnk"}', '{"password": "[redacted:password]"}'],
+  ])('still hides %j', (text, expected) => {
+    expect(redactText(text)).toBe(expected);
+  });
+
+  it.each(['test-key', 'changeme', 'xxx', 'your-api-key', '<token>', '"${API_KEY}"'])(
+    'knows %j is a placeholder',
+    (value) => {
+      expect(isPlaceholderValue(value)).toBe(true);
+    },
+  );
+
+  it.each([
+    'plainword',
+    'hunter2',
+    'test_dHar4XY7LxsDOtmnk',
+    'my pass phrase',
+    '$uperSecret',
+    'my-secret-password',
+    'some-long-passphrase',
+    '*hunter*',
+    '$supersecret',
+    'test-passphrase',
+    'none-of-your-business',
+    'fake-horse-battery',
+  ])('does not take %j for a placeholder', (value) => {
+    expect(isPlaceholderValue(value)).toBe(false);
   });
 });

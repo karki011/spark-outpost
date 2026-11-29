@@ -200,6 +200,7 @@ export function mcpRoutes({
       transport: server.transport,
       fingerprint: server.fingerprint,
       ...effectiveFor(server, enablements, chatId, projectIds),
+      inherited: effectiveFor(server, enablements, null, projectIds).enabled,
       check: server.check,
     }));
     servers.push(...(await projectServers(projectIds)));

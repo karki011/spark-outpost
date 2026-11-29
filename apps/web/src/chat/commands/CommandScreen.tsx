@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { plainOutput } from '@spark-outpost/contracts';
 import { mountOutputView, type OutputView } from '../../terminal/output-view.ts';
+import { HiddenText } from '../hidden/HiddenChip.tsx';
 
 const NEAR_VIEWPORT = '300px';
 const READER_CHARS = 4_000;
@@ -114,7 +115,9 @@ export function CommandScreen({
       onPointerDown={onTouched}
     >
       {plain ? (
-        <pre className="run-cmd-plain">{plainOutput(text)}</pre>
+        <pre className="run-cmd-plain">
+          <HiddenText text={plainOutput(text)} />
+        </pre>
       ) : (
         <>
           <div className="run-cmd-xterm" ref={host} aria-hidden="true" />

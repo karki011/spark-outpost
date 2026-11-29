@@ -1,6 +1,8 @@
 import {
   CHECKPOINT_OPTION,
   isCheckpointKind,
+  type AgentField,
+  type AgentForm,
   type AgentPick,
   type Approval,
   type CheckpointPayload,
@@ -72,6 +74,35 @@ export function quickPicks(question: CheckpointQuestion): string[] {
   return [...new Set([question.default, ...question.options])].filter(Boolean);
 }
 
+const RECOMMENDED = /\s*\(recommended\)\s*$/i;
+
+export interface PickView {
+  label: string;
+  recommended: boolean;
+  description: string | null;
+}
+
+const PICK_JOIN = ', ';
+const PLUS_TYPED = ' — plus: ';
+
+export function plainPick(pick: string): string {
+  return pick.replace(RECOMMENDED, '') || pick;
+}
+
+export function pickView(question: CheckpointQuestion, pick: string): PickView {
+  const label = plainPick(pick);
+  const description = question.descriptions?.[question.options.indexOf(pick)]?.trim() || null;
+  return { label, recommended: label !== pick, description };
+}
+
+export function shownAnswer(question: CheckpointQuestion, answer: string): string {
+  const [picked = '', ...typed] = answer.split(PLUS_TYPED);
+  const labels = picked.split(PICK_JOIN);
+  const picks = quickPicks(question);
+  if (!labels.every((label) => picks.includes(label))) return answer;
+  return [labels.map(plainPick).join(PICK_JOIN), ...typed].join(PLUS_TYPED);
+}
+
 export function takesText(question: CheckpointQuestion): boolean {
   return question.freeText !== false;
 }
@@ -116,10 +147,30 @@ export function firstAnswer(question: CheckpointQuestion): QuestionAnswer {
 export function answerText(question: CheckpointQuestion, answer: QuestionAnswer): string {
   const picked = quickPicks(question)
     .filter((pick) => answer.picks.includes(pick))
-    .join(', ');
+    .join(PICK_JOIN);
   const typed = answer.text.trim().replace(/\s*\n\s*/g, ' ');
-  if (picked && typed) return `${picked} — plus: ${typed}`;
+  if (picked && typed) return `${picked}${PLUS_TYPED}${typed}`;
   return picked || typed;
+}
+
+function hasPreset(value: AgentField['default']): boolean {
+  return value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
+}
+
+export function sendBlocker(
+  questions: readonly CheckpointQuestion[],
+  answers: readonly QuestionAnswer[],
+  form: AgentForm | undefined,
+): number | null {
+  const given = questions.map(
+    (question, index) => answerText(question, answers[index] ?? NO_ANSWER) !== '',
+  );
+  const required = form?.fields.findIndex(
+    (field, index) => field.required && !given[index] && field.default === null,
+  );
+  if (required !== undefined && required >= 0) return required;
+  if (given.some(Boolean) || form?.fields.some((field) => hasPreset(field.default))) return null;
+  return 0;
 }
 
 const ANSWERS = ' → ';

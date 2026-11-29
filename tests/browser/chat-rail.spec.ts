@@ -352,6 +352,10 @@ test.describe('working chats', () => {
     await expect(members).toHaveCount(1);
     await expect(members).toContainText('Claude');
     await expect(members).toContainText('Done');
+    await expect(members).not.toContainText('—');
+    await expect(members.locator('.crail-agent-usage')).toHaveText(
+      /^[\d.,KM]+ tok · [^·]+ · [\d.ms ]+$/,
+    );
     expect(
       await crew.evaluate(
         (section) =>

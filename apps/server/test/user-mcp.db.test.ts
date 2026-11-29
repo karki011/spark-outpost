@@ -188,11 +188,26 @@ describe('user-level MCP servers', () => {
     expect((await loadUserMcp(t.db, inProject, [project.id])).map((s) => s.name)).toEqual(['echo']);
     const chat = (await get(`/api/conversations/${inProject}/mcp`).expect(200)).body as ChatMcpList;
     expect(chat.servers).toEqual([
-      expect.objectContaining({ kind: 'user', name: 'echo', enabled: true, via: 'chat' }),
+      expect.objectContaining({
+        kind: 'user',
+        name: 'echo',
+        enabled: true,
+        via: 'chat',
+        inherited: false,
+      }),
+    ]);
+    const other = (await get(`/api/conversations/${plain}/mcp`).expect(200)).body as ChatMcpList;
+    expect(other.servers).toEqual([
+      expect.objectContaining({ name: 'echo', enabled: true, via: 'global', inherited: true }),
     ]);
 
     await enable({ scope: 'chat', scopeId: inProject, enabled: null }).expect(200);
     expect(await loadUserMcp(t.db, inProject, [project.id])).toEqual([]);
+    const reset = (await get(`/api/conversations/${inProject}/mcp`).expect(200))
+      .body as ChatMcpList;
+    expect(reset.servers).toEqual([
+      expect.objectContaining({ name: 'echo', enabled: false, via: 'project', inherited: false }),
+    ]);
     const { rows } = await t.db.query<{ enabled: boolean; detail: { scope: string } }>(
       `SELECT enabled, detail FROM agent_config_audit WHERE subject = 'mcp' ORDER BY created_at`,
     );
