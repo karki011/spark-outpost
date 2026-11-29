@@ -60,7 +60,10 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
       else offline.delete(id);
       tell({ kind: 'remote-spark:status', id, ...reach });
     },
-    signedOut: (id) => tell({ kind: 'remote-spark:signed-out', id }),
+    signedOut: (id) => {
+      offline.delete(id);
+      tell({ kind: 'remote-spark:signed-out', id });
+    },
   });
   let watchPort: BridgePort | null = null;
   options.power.on('suspend', watcher.pause);
@@ -110,6 +113,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
     const place = window ? 'here' : 'window';
     const existing = surfaces.get(spark.id);
     if (existing?.place === place) {
+      remember(spark.id, { name: spark.name, deviceName: spark.deviceName, sparks: spark.sparks });
       existing.focus();
       return;
     }
@@ -144,10 +148,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
       if (surfaces.get(spark.id) !== from) return;
       if (choice.to === 'local') from.close();
       else if (choice.to === 'spark') tell({ kind: 'remote-spark:switch', id: choice.id });
-      else {
-        from.close();
-        options.openComputers?.(choice.to === 'add');
-      }
+      else options.openComputers?.(choice.to === 'add');
     };
     const menu = {
       local: spark.deviceName,

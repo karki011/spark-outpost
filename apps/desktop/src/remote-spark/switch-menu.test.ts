@@ -73,18 +73,24 @@ describe('the computer switcher on the strip', () => {
     expect(desk.open()).toEqual([]);
   });
 
-  it('returns to this computer and opens Other computers for Add and Manage', async () => {
+  it('asks the app for Other computers on Add and Manage, and leaves closing the view to that navigation', async () => {
     at.bridge.receive(paired);
     await settle();
     (await openMenu())[4]!.click!();
-    expect(at.main.views).toEqual([]);
     expect(at.computers).toEqual([true]);
+    expect(at.main.views).toHaveLength(2);
 
-    at.bridge.receive(paired);
-    await settle();
     desk.menus.length = 0;
     (await openMenu())[5]!.click!();
     expect(at.computers).toEqual([true, false]);
+  });
+
+  it('lists a computer under the name sent when it is opened again', async () => {
+    at.bridge.receive(paired);
+    await settle();
+    at.bridge.receive({ ...paired, sparks: [sparks[0]!, { id: OTHER_ID, name: 'Workshop' }] });
+    await settle();
+    expect((await openMenu())[2]!.label).toBe('Workshop');
   });
 
   it('ignores a choice made after the shown computer went away', async () => {

@@ -35,7 +35,7 @@ export function CustomDomainSetup({
       </div>
       {choice}
       <CloudflareReachSetup replacesTailscale={replacesTailscale} onSaved={onSaved} />
-      {reach.data?.available ? (
+      {reach.isPending ? null : reach.data?.available ? (
         <OptionCard title={MANUAL_TITLE} description={MANUAL_LEDE} defaultOpen={false}>
           <CustomDomainForm
             forwardTo={forwardTo}

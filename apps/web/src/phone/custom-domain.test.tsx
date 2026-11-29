@@ -115,6 +115,11 @@ function choose(name: string) {
   fireEvent.click(screen.getByRole('radio', { name }));
 }
 
+async function chooseCustom() {
+  choose('Custom domain');
+  await screen.findByLabelText('Domain', {}, SETTLE);
+}
+
 function checked(name: string): string | null {
   return screen.getByRole('radio', { name }).getAttribute('aria-checked');
 }
@@ -185,7 +190,7 @@ describe('how devices reach this computer', () => {
 
   it('shows the custom domain form with where to forward requests', async () => {
     await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.queryByRole('list', { name: 'Set up remote control' })).toBeNull();
     expect(screen.getByLabelText('Domain')).toBeTruthy();
     const forward = within(screen.getByRole('group', { name: 'Forward requests to' }));
@@ -197,13 +202,13 @@ describe('how devices reach this computer', () => {
 
   it('says the address comes later while the port is unknown', async () => {
     await show({ tailscale: OFF, access: accessOf(null, null) });
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.getByText(FORWARD_UNKNOWN)).toBeTruthy();
   });
 
   it('keeps Turn on disabled until the box is ticked and sends the confirmation', async () => {
     const puts = await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     const turnOn = screen.getByRole('button', { name: 'Turn on' });
     expect(turnOn).toHaveProperty('disabled', true);
     fireEvent.change(screen.getByLabelText('Domain'), {
@@ -238,7 +243,7 @@ describe('how devices reach this computer', () => {
       access: accessOf(null),
       refuse: CUSTOM_DOMAIN_PROBLEMS.unconfirmed,
     });
-    choose('Custom domain');
+    await chooseCustom();
     fireEvent.change(screen.getByLabelText('Domain'), { target: { value: 'spark.example.com' } });
     fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
@@ -262,7 +267,7 @@ describe('how devices reach this computer', () => {
     await show({ tailscale: TAILSCALE_ON, access: accessOf(TAILSCALE_ON.hostname) });
     expect(screen.getByText(onNote())).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Remote control' })).toBeTruthy();
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.getByText(REPLACES_TAILSCALE)).toBeTruthy();
     cleanup();
     await show({ tailscale: OFF, access: accessOf('spark.example.com') });
@@ -273,7 +278,7 @@ describe('how devices reach this computer', () => {
 
   it('shows the manual form open with no disclosure when Cloudflare set-up is unavailable', async () => {
     await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.getByLabelText('Domain').closest('details')).toBeNull();
     expect(screen.queryByRole('heading', { name: MANUAL_TITLE })).toBeNull();
   });
@@ -281,7 +286,7 @@ describe('how devices reach this computer', () => {
   it('opens Cloudflare and collapses the manual option by default', async () => {
     offerCloudflare();
     await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     await screen.findByRole('heading', { name: 'Set it up with Cloudflare' }, SETTLE);
     expect(optionCard('Set it up with Cloudflare').open).toBe(true);
     const manual = optionCard(MANUAL_TITLE);
@@ -293,7 +298,7 @@ describe('how devices reach this computer', () => {
   it('expands the manual option from its summary and turns the domain on', async () => {
     offerCloudflare();
     const puts = await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     await screen.findByRole('heading', { name: MANUAL_TITLE }, SETTLE);
     const manual = optionCard(MANUAL_TITLE);
     const summary = manual.querySelector('summary')!;
