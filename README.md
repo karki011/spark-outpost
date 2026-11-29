@@ -205,7 +205,7 @@ Requires macOS 13 or later (Mac control needs macOS 14) and about 2 GB of disk s
 
 ## Status and feedback
 
-**Free beta.** Expect rough edges. There is no Windows or Linux build.
+**Free.** Windows is an unsigned alpha for testing, with no automatic updates. There is no Linux build.
 
 Spark Outpost doesn't take pull requests. You're welcome to [open an issue](https://github.com/karki011/spark-outpost/issues) or fork it for any non-competing use under the [Functional Source License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
