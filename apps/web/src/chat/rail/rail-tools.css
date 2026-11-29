@@ -117,3 +117,15 @@
     height: 44px;
   }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .crail-tool .info-tip {
+    opacity: 0;
+  }
+
+  .crail-tool:hover .info-tip,
+  .crail-tool:focus-within .info-tip,
+  .crail-tool .info-tip[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
