@@ -61,4 +61,18 @@ describe('askKeyAction', () => {
     expect(askKeyAction(press('2', { modifier: true }))).toBeNull();
     expect(askKeyAction(press('0'))).toBeNull();
   });
+
+  it('pages with Left and Right on a card with several questions, except in the text field', () => {
+    const paged = { paged: true };
+    expect(askKeyAction(press('ArrowRight', { ...paged, target: 'radio' }))).toEqual({
+      kind: 'page',
+      by: 1,
+    });
+    expect(askKeyAction(press('ArrowLeft', { ...paged, target: 'other' }))).toEqual({
+      kind: 'page',
+      by: -1,
+    });
+    expect(askKeyAction(press('ArrowLeft', { ...paged, target: 'answer' }))).toBeNull();
+    expect(askKeyAction(press('ArrowRight', { target: 'radio' }))).toEqual({ kind: 'move', by: 1 });
+  });
 });

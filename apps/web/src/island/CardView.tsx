@@ -199,6 +199,7 @@ export function QuestionChoices({
             onClick={() => onPick(pick)}
           >
             {pick.label}
+            {pick.recommended && <span className="isl-opt-tag">Recommended</span>}
           </button>
         ))}
       </div>

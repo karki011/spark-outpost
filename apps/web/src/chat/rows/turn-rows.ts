@@ -12,6 +12,7 @@ import type { AgentTerminalView } from '../commands/agent-terminal-model.ts';
 import type { CommandView } from '../commands/command-model.ts';
 import type { StepStatus, StepTimes, StepView } from '../run-projection.ts';
 import { stepCallout, type Callout } from './callouts.ts';
+import { askedStepKeys } from './asked-steps.ts';
 import { cardAt, type CardMark } from './card-place.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
 
@@ -90,6 +91,7 @@ export interface TurnRowInput {
   steers?: readonly SteerMark[];
   asks?: readonly SteerMark[];
   cards?: readonly CardMark[];
+  asked?: ReadonlySet<string>;
   todo?: boolean;
 }
 
@@ -414,6 +416,7 @@ export function turnRowParts(input: TurnRowInput): TurnRowPart[] {
   let texts = 0;
   let pending: RowItem[] = [];
   let todoPlaced = !input.todo;
+  const onCard = askedStepKeys(input.steps, input.asked);
   const flushRows = () => {
     if (!todoPlaced) {
       pending = withTodo(pending);
@@ -434,7 +437,7 @@ export function turnRowParts(input: TurnRowInput): TurnRowPart[] {
   for (const placed of placedItems(input)) {
     addText(placed.at);
     if (placed.kind === 'item') {
-      pending.push(placed.item);
+      if (!onCard.has(placed.item.key)) pending.push(placed.item);
       continue;
     }
     flushRows();

@@ -73,14 +73,18 @@ describe('a Claude AskUserQuestion elicitation (claude-agent-acp 0.108.1, to an 
     expect(formQuestions(form)).toEqual([
       {
         question: 'Which store should the cache use?',
+        header: 'Store',
         options: ['Postgres', 'Redis'],
+        descriptions: ['Already running', 'Faster, one more service'],
         default: '',
         pick: 'one',
         freeText: true,
       },
       {
         question: 'Which checks should run before the push?',
+        header: 'Checks',
         options: ['Lint', 'Types', 'Unit tests'],
+        descriptions: ['eslint', 'tsc', 'vitest'],
         default: '',
         pick: 'many',
         freeText: true,
@@ -91,8 +95,12 @@ describe('a Claude AskUserQuestion elicitation (claude-agent-acp 0.108.1, to an 
   it('asks the question itself, not its header, when Claude asks one', () => {
     const form = agentForm(claudeRequest([storeQuestion]));
     expect(form.message).toBe('Which store should the cache use?');
-    expect(form.fields.map((field) => [field.key, field.question])).toEqual([
-      ['question_0', 'Which store should the cache use?'],
+    expect(form.fields.map((field) => [field.key, field.question, field.header])).toEqual([
+      ['question_0', 'Which store should the cache use?', 'Store'],
+    ]);
+    expect(form.fields[0]!.options).toEqual([
+      { value: 'Postgres', label: 'Postgres', description: 'Already running' },
+      { value: 'Redis', label: 'Redis', description: 'Faster, one more service' },
     ]);
   });
 
@@ -138,6 +146,7 @@ describe('a Codex request_user_input elicitation (codex-acp 1.13.1)', () => {
     expect(questions).toEqual([
       {
         question: 'Which store should the cache use?',
+        header: 'Store',
         options: ['Postgres', 'Redis', 'None of the above'],
         default: '',
         pick: 'one',

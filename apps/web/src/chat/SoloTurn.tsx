@@ -26,6 +26,7 @@ import { ArtifactCards } from './artifacts/ArtifactCards.tsx';
 import { CheckpointCard } from './checkpoints/CheckpointCard.tsx';
 import { turnAgentTerminals } from './commands/agent-terminal-model.ts';
 import { cardsLeft, commandAnswers } from './commands/command-answers.ts';
+import { askedCalls } from './rows/asked-steps.ts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { AgentTerminalsRunning } from './commands/AgentTerminalRow.tsx';
 import { runCommands, shownCommands } from './commands/command-model.ts';
@@ -275,6 +276,7 @@ export function SoloTurn({
     terminals: terminalParts.reply,
     steers: steerMarks(steers),
     asks: askMarks(steered),
+    asked: askedCalls([...approvals, ...checkpoints]),
     todo: todoEntries.length > 0,
   };
   const collapse = useCollapseFinishedTurns();

@@ -5,10 +5,11 @@ import {
   type ApprovalOption,
   type QuestionAnswerInput,
 } from '@spark-outpost/contracts';
-import { clarifyAnswer } from '../chat/checkpoints/checkpoint-model.ts';
+import { clarifyAnswer, plainPick } from '../chat/checkpoints/checkpoint-model.ts';
 
 export interface QuestionPick {
   label: string;
+  recommended?: boolean;
   optionId: string;
   note?: string;
   answers?: QuestionAnswerInput[];
@@ -29,11 +30,13 @@ export function askedPrompt(approval: Approval): string | null {
   return asked || checkpoint.question || null;
 }
 
-function askedPick(approval: Approval, label: string): QuestionPick {
+function askedPick(approval: Approval, choice: string): QuestionPick {
   const questions = approval.payload.checkpoint?.questions ?? [];
-  const given = [{ picks: [label], text: '' }];
+  const given = [{ picks: [choice], text: '' }];
   const note = clarifyAnswer(questions, given, '');
-  const pick = { label, optionId: CHECKPOINT_OPTION.answer, note };
+  const label = plainPick(choice);
+  const recommended = label !== choice;
+  const pick = { label, recommended, optionId: CHECKPOINT_OPTION.answer, note };
   return approval.payload.form === undefined ? pick : { ...pick, answers: given };
 }
 

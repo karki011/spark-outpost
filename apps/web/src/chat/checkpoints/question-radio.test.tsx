@@ -37,7 +37,7 @@ const store: CheckpointQuestion = {
 };
 
 function radios() {
-  const group = screen.getByRole('radiogroup', { name: /choose one/ });
+  const group = screen.getByRole('radiogroup', { name: 'Which store?' });
   return within(group).getAllByRole('radio');
 }
 
