@@ -34,6 +34,7 @@ export interface Desk {
   bridge: WorkerBridge;
   posted: unknown[];
   external: string[];
+  computers: boolean[];
   lock(locked: boolean): void;
 }
 
@@ -43,10 +44,12 @@ export function startDesk(): Desk {
   const gate = createAppLockGate();
   const posted: unknown[] = [];
   const external: string[] = [];
+  const computers: boolean[] = [];
   const host = startRemoteSparkHost({
     blockedPorts: () => new Set([32682]),
     power: new FakePower(),
     openExternal: (url) => external.push(url),
+    openComputers: (add) => void computers.push(add),
     log: () => undefined,
     window: () => main as never,
     gate,
@@ -57,6 +60,7 @@ export function startDesk(): Desk {
     host,
     posted,
     external,
+    computers,
     bridge: host.connect({ post: (message) => posted.push(message) }),
     lock: (locked) => gate.publish({ locked, available: true, hideNotifications: true }),
   };

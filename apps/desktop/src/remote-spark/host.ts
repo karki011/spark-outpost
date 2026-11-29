@@ -15,6 +15,7 @@ import {
 import { startRemoteSparkWatcher } from './watcher.ts';
 import { showRemoteSparkHere } from './in-place.ts';
 import type { StripAction } from './strip.ts';
+import { popUpSwitchMenu, switchMenuItems, type SwitchChoice } from './switch-menu.ts';
 import type { RemoteSparkOpen, RemoteSparkSurface, RemoteSparkSurfaceHooks } from './views.ts';
 import { openRemoteSparkWindow } from './window.ts';
 
@@ -29,6 +30,7 @@ export interface RemoteSparkHostOptions extends RemoteSparkGuards {
   power: SleepSource;
   openExternal(url: string): void;
   window?(): BrowserWindow | null;
+  openComputers?(add: boolean): void;
   gate?: AppLockGate;
 }
 
@@ -43,6 +45,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
   const surfaces = new Map<string, RemoteSparkSurface>();
   const shown = new Map<string, RemoteSparkOpen>();
   const hostnames = new Map<string, string>();
+  const offline = new Set<string>();
   const ports = new Set<BridgePort>();
 
   const tell = (message: RemoteSparkBridgeFromHost) => {
@@ -52,8 +55,15 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
 
   const watcher = startRemoteSparkWatcher({
     guards: options,
-    status: (id, reach) => tell({ kind: 'remote-spark:status', id, ...reach }),
-    signedOut: (id) => tell({ kind: 'remote-spark:signed-out', id }),
+    status: (id, reach) => {
+      if (reach.status === 'offline') offline.add(id);
+      else offline.delete(id);
+      tell({ kind: 'remote-spark:status', id, ...reach });
+    },
+    signedOut: (id) => {
+      offline.delete(id);
+      tell({ kind: 'remote-spark:signed-out', id });
+    },
   });
   let watchPort: BridgePort | null = null;
   options.power.on('suspend', watcher.pause);
@@ -103,6 +113,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
     const place = window ? 'here' : 'window';
     const existing = surfaces.get(spark.id);
     if (existing?.place === place) {
+      remember(spark.id, { name: spark.name, deviceName: spark.deviceName, sparks: spark.sparks });
       existing.focus();
       return;
     }
@@ -123,11 +134,29 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
   const act = (id: string, from: RemoteSparkSurface | undefined, action: StripAction) => {
     const spark = shown.get(id);
     if (!spark || from === undefined || surfaces.get(id) !== from) return;
-    if (action === 'back') from.close();
+    if (action === 'switch') showSwitchMenu(spark, from);
     else {
       open({ ...spark, code: null, place: action });
       surfaces.get(id)?.focus();
     }
+  };
+
+  const showSwitchMenu = (spark: RemoteSparkOpen, from: RemoteSparkSurface) => {
+    const window = mainWindow();
+    if (!window) return;
+    const choose = (choice: SwitchChoice) => {
+      if (surfaces.get(spark.id) !== from) return;
+      if (choice.to === 'local') from.close();
+      else if (choice.to === 'spark') tell({ kind: 'remote-spark:switch', id: choice.id });
+      else options.openComputers?.(choice.to === 'add');
+    };
+    const menu = {
+      local: spark.deviceName,
+      current: spark.id,
+      sparks: spark.sparks,
+      offline: (id: string) => offline.has(id),
+    };
+    popUpSwitchMenu(window, switchMenuItems(menu, choose));
   };
 
   const endSession = async (id: string) => {
@@ -143,6 +172,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
 
   const close = async (id: string) => {
     watcher.forget(id);
+    offline.delete(id);
     surfaces.get(id)?.close();
     surfaces.delete(id);
     shown.delete(id);

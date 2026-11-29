@@ -67,6 +67,7 @@ interface CompanionHostOptions {
 export interface CompanionHost {
   companion: Companion;
   openChat(id: string): void;
+  openComputers(add: boolean): void;
   runJumpTask(task: JumpTask): void;
   dispose(): void;
 }
@@ -429,6 +430,7 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
   return {
     companion,
     openChat,
+    openComputers: (add) => navigation.openSettings(add ? 'computers-add' : 'computers'),
     runJumpTask,
     dispose: () => {
       attention?.dispose();

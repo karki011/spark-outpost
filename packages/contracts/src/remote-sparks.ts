@@ -238,6 +238,10 @@ export const remoteSparkBridgeToHostSchema = z.discriminatedUnion('kind', [
     cookie: cookieValue.nullable(),
     access: accessValue,
     place: remoteSparkPlaceSchema.default('here'),
+    sparks: z
+      .array(z.object({ id: z.uuid(), name: sparkName }))
+      .max(REMOTE_SPARKS_MAX)
+      .default([]),
   }),
   z.object({ kind: z.literal('remote-spark:close'), id: z.uuid() }),
   z.object({
@@ -270,6 +274,7 @@ export const remoteSparkBridgeFromHostSchema = z.discriminatedUnion('kind', [
     value: accessValue,
   }),
   z.object({ kind: z.literal('remote-spark:signed-out'), id: z.uuid() }),
+  z.object({ kind: z.literal('remote-spark:switch'), id: z.uuid() }),
   z.object({
     kind: z.literal('remote-spark:phase'),
     id: z.uuid(),

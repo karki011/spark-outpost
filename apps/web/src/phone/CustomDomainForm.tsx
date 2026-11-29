@@ -22,6 +22,7 @@ import { phoneApi } from './phone-api.ts';
 interface CustomDomainFormProps {
   forwardTo: string | null;
   replacesTailscale: boolean;
+  inCard?: boolean;
   onSaved: (access: RemoteAccess) => void;
 }
 
@@ -49,7 +50,12 @@ function ForwardTo({ forwardTo }: { forwardTo: string | null }) {
   );
 }
 
-export function CustomDomainForm({ forwardTo, replacesTailscale, onSaved }: CustomDomainFormProps) {
+export function CustomDomainForm({
+  forwardTo,
+  replacesTailscale,
+  inCard = false,
+  onSaved,
+}: CustomDomainFormProps) {
   const ids = useId();
   const [domain, setDomain] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -66,7 +72,7 @@ export function CustomDomainForm({ forwardTo, replacesTailscale, onSaved }: Cust
     if (parsed.ok && confirmed && !save.isPending) save.mutate(parsed.hostname);
   };
   return (
-    <form className="ph-card ph-custom" noValidate onSubmit={submit}>
+    <form className={inCard ? 'ph-custom' : 'ph-card ph-custom'} noValidate onSubmit={submit}>
       <div className="field">
         <label htmlFor={`${ids}-domain`} className="ph-field-label">
           {DOMAIN_LABEL}

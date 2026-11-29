@@ -74,6 +74,7 @@ describe('saved Sparks', () => {
         cookie: null,
         access: null,
         place: 'here',
+        sparks: [{ id: response.body.id, name: 'Studio Mac' }],
       },
     ]);
     expect(await list()).toEqual({ available: true, local: UNNAMED, sparks: [response.body] });
@@ -177,6 +178,15 @@ describe('saved Sparks', () => {
     expect(desktop.posted).toHaveLength(before);
   });
 
+  it('opens a saved Spark in the main window when the desktop’s switcher asks, and ignores an unknown one', async () => {
+    const id = await added();
+    const before = desktop.posted.length;
+    desktop.send({ kind: 'remote-spark:switch', id: '99999999-9999-4999-8999-999999999999' });
+    desktop.send({ kind: 'remote-spark:switch', id });
+    await vi.waitFor(() => expect(desktop.posted).toHaveLength(before + 1));
+    expect(desktop.posted.at(-1)).toMatchObject({ kind: 'remote-spark:open', id, place: 'here' });
+  });
+
   it('opens a saved Spark signed in when the keychain has its cookie', async () => {
     const id = await added();
     await secrets.set(remoteSparkSecret(id), STUDIO_COOKIE);
@@ -194,6 +204,7 @@ describe('saved Sparks', () => {
       cookie: STUDIO_COOKIE,
       access: null,
       place: 'here',
+      sparks: [{ id, name: 'Studio Mac' }],
     });
     expect(JSON.stringify(opened.body)).not.toContain(STUDIO_COOKIE);
     expect(JSON.stringify(await list())).not.toContain(STUDIO_COOKIE);

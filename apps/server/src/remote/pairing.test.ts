@@ -63,7 +63,7 @@ describe('pairing', () => {
     expect(pairings.submit(started.code, 'Other phone')).toBeNull();
   });
 
-  it('refuses a code after two minutes', () => {
+  it('refuses a code after ten minutes', () => {
     const { clock, pairings } = clocked();
     const started = pairings.start();
     clock.at += PAIRING_TTL_MS;

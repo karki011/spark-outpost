@@ -207,7 +207,10 @@ function ChatShell({ entering }: { entering: boolean }) {
     if (cardId) focusCardFromNotification(cardId);
   });
   useNotificationChats(remote, openFromNotification);
-  useDesktopSettingsOpener(setSettings);
+  useDesktopSettingsOpener(
+    setSettings,
+    useStableCallback(() => showView('phone')),
+  );
 
   const openAtCard = (chat: ConversationSummary) => {
     openChat(chat.id);

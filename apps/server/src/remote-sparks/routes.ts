@@ -2,6 +2,7 @@ import { hostname as computerHostname } from 'node:os';
 import { Router } from 'express';
 import {
   REMOTE_DEVICE_NAME_MAX,
+  REMOTE_SPARKS_MAX,
   SPARK_ADDRESS_PROBLEMS,
   addRemoteSparkRequestSchema,
   openRemoteSparkRequestSchema,
@@ -95,9 +96,19 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       cookie: await savedSparkCookie(secrets, row.id),
       access: await savedSparkAccess(secrets, row.id),
       place,
+      sparks: (await listRemoteSparks(db, workspaceId))
+        .slice(0, REMOTE_SPARKS_MAX)
+        .map(({ id, name }) => ({ id, name })),
     });
     return (await markRemoteSparkOpened(db, workspaceId, row.id)) ?? row;
   };
+
+  if (port) {
+    link.onSwitch(async (id) => {
+      const row = await remoteSpark(db, workspaceId, id);
+      if (row) await open(port, row, null, 'here');
+    });
+  }
 
   router.use(sparkIconRoutes({ db, workspaceId, defaultName, noSpark: NO_SPARK, toSpark }));
 

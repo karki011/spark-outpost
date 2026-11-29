@@ -6,15 +6,20 @@ import {
   CUSTOM_DOMAIN_PROBLEMS,
   REMOTE_CARD_ANSWERING_DEFAULT,
   REMOTE_SWITCH_DEFAULTS,
+  type CloudflareReach,
   type RemoteAccess,
   type RemoteSession,
   type TailscaleState,
 } from '@spark-outpost/contracts';
+import { cloudflareApi } from '../cloudflare/cloudflare-api.ts';
+import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
 import {
   CONFIRM_LABEL,
   CUSTOM_ON_NOTE,
   DOMAIN_PROBLEMS,
   FORWARD_UNKNOWN,
+  MANUAL_LEDE,
+  MANUAL_TITLE,
   PAIR_AGAIN_NOTE,
   REPLACES_CUSTOM,
   REPLACES_TAILSCALE,
@@ -110,13 +115,43 @@ function choose(name: string) {
   fireEvent.click(screen.getByRole('radio', { name }));
 }
 
+async function chooseCustom() {
+  choose('Custom domain');
+  await screen.findByLabelText('Domain', {}, SETTLE);
+}
+
 function checked(name: string): string | null {
   return screen.getByRole('radio', { name }).getAttribute('aria-checked');
+}
+
+const CLOUDFLARE_READY: CloudflareReach = {
+  available: true,
+  status: 'idle',
+  authorizeUrl: null,
+  account: null,
+  signedIn: false,
+  hostname: null,
+  connected: null,
+  tunnel: 'off',
+  permissions: [],
+  steps: [],
+};
+
+function offerCloudflare() {
+  vi.spyOn(cloudflareApi, 'reach').mockResolvedValue(CLOUDFLARE_READY);
+  vi.spyOn(setupDraftsApi, 'list').mockResolvedValue({ drafts: [] });
+}
+
+function optionCard(title: string): HTMLDetailsElement {
+  const card = screen.getByRole('heading', { name: title }).closest('details');
+  if (!card) throw new Error(`${title} is not a disclosure`);
+  return card;
 }
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('parseCustomDomain', () => {
@@ -155,7 +190,7 @@ describe('how devices reach this computer', () => {
 
   it('shows the custom domain form with where to forward requests', async () => {
     await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.queryByRole('list', { name: 'Set up remote control' })).toBeNull();
     expect(screen.getByLabelText('Domain')).toBeTruthy();
     const forward = within(screen.getByRole('group', { name: 'Forward requests to' }));
@@ -167,13 +202,13 @@ describe('how devices reach this computer', () => {
 
   it('says the address comes later while the port is unknown', async () => {
     await show({ tailscale: OFF, access: accessOf(null, null) });
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.getByText(FORWARD_UNKNOWN)).toBeTruthy();
   });
 
   it('keeps Turn on disabled until the box is ticked and sends the confirmation', async () => {
     const puts = await show({ tailscale: OFF, access: accessOf(null) });
-    choose('Custom domain');
+    await chooseCustom();
     const turnOn = screen.getByRole('button', { name: 'Turn on' });
     expect(turnOn).toHaveProperty('disabled', true);
     fireEvent.change(screen.getByLabelText('Domain'), {
@@ -208,7 +243,7 @@ describe('how devices reach this computer', () => {
       access: accessOf(null),
       refuse: CUSTOM_DOMAIN_PROBLEMS.unconfirmed,
     });
-    choose('Custom domain');
+    await chooseCustom();
     fireEvent.change(screen.getByLabelText('Domain'), { target: { value: 'spark.example.com' } });
     fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
@@ -232,12 +267,65 @@ describe('how devices reach this computer', () => {
     await show({ tailscale: TAILSCALE_ON, access: accessOf(TAILSCALE_ON.hostname) });
     expect(screen.getByText(onNote())).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Remote control' })).toBeTruthy();
-    choose('Custom domain');
+    await chooseCustom();
     expect(screen.getByText(REPLACES_TAILSCALE)).toBeTruthy();
     cleanup();
     await show({ tailscale: OFF, access: accessOf('spark.example.com') });
     choose('Tailscale');
     await waitFor(() => expect(screen.getByText(REPLACES_CUSTOM)).toBeTruthy(), SETTLE);
     expect(screen.getByRole('list', { name: 'Set up remote control' })).toBeTruthy();
+  });
+
+  it('shows the manual form open with no disclosure when Cloudflare set-up is unavailable', async () => {
+    await show({ tailscale: OFF, access: accessOf(null) });
+    await chooseCustom();
+    expect(screen.getByLabelText('Domain').closest('details')).toBeNull();
+    expect(screen.queryByRole('heading', { name: MANUAL_TITLE })).toBeNull();
+  });
+
+  it('opens Cloudflare and collapses the manual option by default', async () => {
+    offerCloudflare();
+    await show({ tailscale: OFF, access: accessOf(null) });
+    await chooseCustom();
+    await screen.findByRole('heading', { name: 'Set it up with Cloudflare' }, SETTLE);
+    expect(optionCard('Set it up with Cloudflare').open).toBe(true);
+    const manual = optionCard(MANUAL_TITLE);
+    expect(manual.open).toBe(false);
+    expect(within(manual).getByText(MANUAL_LEDE).closest('summary')).toBeTruthy();
+    expect(manual.contains(screen.getByLabelText('Domain'))).toBe(true);
+  });
+
+  it('expands the manual option from its summary and turns the domain on', async () => {
+    offerCloudflare();
+    const puts = await show({ tailscale: OFF, access: accessOf(null) });
+    await chooseCustom();
+    await screen.findByRole('heading', { name: MANUAL_TITLE }, SETTLE);
+    const manual = optionCard(MANUAL_TITLE);
+    const summary = manual.querySelector('summary')!;
+    summary.focus();
+    expect(document.activeElement).toBe(summary);
+    fireEvent.click(summary);
+    await waitFor(() => expect(manual.open).toBe(true), SETTLE);
+    const cloudflare = optionCard('Set it up with Cloudflare');
+    expect(cloudflare.open).toBe(true);
+    fireEvent.change(within(cloudflare).getByLabelText('Address'), {
+      target: { value: 'kept.example.com' },
+    });
+    fireEvent.click(summary);
+    await waitFor(() => expect(manual.open).toBe(false), SETTLE);
+    fireEvent.click(summary);
+    await waitFor(() => expect(manual.open).toBe(true), SETTLE);
+    expect(within(cloudflare).getByLabelText<HTMLInputElement>('Address').value).toBe(
+      'kept.example.com',
+    );
+    fireEvent.change(within(manual).getByLabelText('Domain'), {
+      target: { value: 'spark.example.com' },
+    });
+    fireEvent.click(within(manual).getByLabelText(CONFIRM_LABEL));
+    fireEvent.click(within(manual).getByRole('button', { name: 'Turn on' }));
+    await waitFor(
+      () => expect(puts).toEqual([{ hostname: 'spark.example.com', confirmed: true }]),
+      SETTLE,
+    );
   });
 });
