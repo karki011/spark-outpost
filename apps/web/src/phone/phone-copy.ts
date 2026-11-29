@@ -4,6 +4,7 @@ import type {
   RemotePasskey,
   TailscaleState,
 } from '@spark-outpost/contracts';
+import { REMOTE_DEVICE_IDLE_DAYS } from '@spark-outpost/contracts';
 import { hostWords } from '../desktop/host-words.ts';
 import { countLabel } from '../ui/count-label.ts';
 
@@ -132,7 +133,7 @@ function pairingPageLine(entry: RemoteAuditEntry): string {
     case 'revoked':
       return `${named(entry)} asked to pair again (it was removed on this ${hostWords().computer})`;
     case 'unused':
-      return `${named(entry)} asked to pair again (not used for 30 days)`;
+      return `${named(entry)} asked to pair again (not used for ${REMOTE_DEVICE_IDLE_DAYS} days)`;
     case 'unknown':
       return `A device that was paired before asked to pair again (this ${hostWords().computer} does not know its sign-in)`;
     default:
@@ -142,7 +143,10 @@ function pairingPageLine(entry: RemoteAuditEntry): string {
 
 function passkeyRefusedLine(entry: RemoteAuditEntry): string {
   if (!entry.deviceName) return 'A passkey sign-in was refused';
-  const unused = entry.detail.reason === 'device_unused' ? ' (not used for 30 days)' : '';
+  const unused =
+    entry.detail.reason === 'device_unused'
+      ? ` (not used for ${REMOTE_DEVICE_IDLE_DAYS} days)`
+      : '';
   return `A passkey sign-in for ${entry.deviceName} was refused${unused}`;
 }
 

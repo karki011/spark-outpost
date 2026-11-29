@@ -83,7 +83,7 @@ describe('activity', () => {
     expect(shown('revoked', 'Pixel')).toBe(
       'Pixel asked to pair again (it was removed on this Mac)',
     );
-    expect(shown('unused', 'Pixel')).toBe('Pixel asked to pair again (not used for 30 days)');
+    expect(shown('unused', 'Pixel')).toBe('Pixel asked to pair again (not used for 7 days)');
   });
 
   it('says what happened with passkeys, and flags a use count that went backwards', () => {
@@ -99,7 +99,7 @@ describe('activity', () => {
       'A passkey sign-in for Pixel was refused',
     );
     expect(line('passkey_sign_in_failed', { reason: 'device_unused' })).toBe(
-      'A passkey sign-in for Pixel was refused (not used for 30 days)',
+      'A passkey sign-in for Pixel was refused (not used for 7 days)',
     );
     expect(
       activityLine(

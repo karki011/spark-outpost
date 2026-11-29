@@ -216,13 +216,11 @@ describe('device sessions', () => {
     });
   });
 
-  it('refuses a device unused for thirty days', async () => {
+  it('refuses a device unused for seven days', async () => {
     const device = await pairDevice(app);
-    await t.db.query(
-      `UPDATE remote_devices SET last_seen_at = now() - interval '29 days 23 hours'`,
-    );
+    await t.db.query(`UPDATE remote_devices SET last_seen_at = now() - interval '6 days 23 hours'`);
     await remoteClient(app, device.cookie).get('/api/conversations').expect(200);
-    await t.db.query(`UPDATE remote_devices SET last_seen_at = now() - interval '30 days 1 hour'`);
+    await t.db.query(`UPDATE remote_devices SET last_seen_at = now() - interval '7 days 1 hour'`);
     await remoteClient(app, device.cookie).get('/api/conversations').expect(401);
     const listed = await localClient(app).get('/api/remote/devices').expect(200);
     expect(listed.body.devices[0]).toMatchObject({ expired: true, revokedAt: null });
