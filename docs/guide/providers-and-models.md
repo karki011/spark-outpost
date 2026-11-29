@@ -30,15 +30,13 @@ Changes apply to chats that haven't picked their own. **Per chat** effort keeps 
 ## Read the model cards
 
 1. In Settings, open the **Models** tab and pick a provider, or **All**. In **All**, a provider that isn't connected is folded: select **Show N models**.
-2. Select a model's row for its price, effort levels, **Good at**, **Watch out for** and sources.
+2. Each row shows what the model is good for and its price. Select it for effort levels, **Good at**, **Watch out for** and sources.
 
 ![The Models tab with one row per model](images/providers-model-cards-light.png)
 
-| Group                         | What it holds                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| **Everyday and complex work** | Current mid and top models                                                          |
-| **Other models**              | Small, frontier and retiring models                                                 |
-| **No card yet**               | Models whose tier comes from the name; past six, the first five and **Show N more** |
+Spark checks each agent's model list daily; **Check for new models** checks now. For a model under **No card yet**, select **Add** and pick its size.
+
+For sub-agents' models, see [Choose models for delegated work](delegated-work-models.md).
 
 ## Connect Jev
 

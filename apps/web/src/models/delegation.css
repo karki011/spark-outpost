@@ -1,0 +1,101 @@
+.mc-deleg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: var(--set-card-shadow);
+}
+
+.mc-deleg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 30px;
+}
+
+.mc-deleg-head h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mc-deleg-head .btn {
+  min-height: 28px;
+  padding: 4px 10px;
+}
+
+.mc-deleg-lede,
+.mc-deleg-none {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.mc-deleg-none {
+  color: var(--text);
+}
+
+.mc-deleg .set-hint {
+  margin: 0;
+}
+
+.mc-deleg-error {
+  color: var(--danger);
+}
+
+.mc-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.mc-slot {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.mc-slot-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mc-slot-use {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.mc-slot .choice-picker,
+.mc-slot-value {
+  margin-top: 8px;
+}
+
+.mc-slot-value {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+@container (max-width: 560px) {
+  .mc-slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .mc-slot .field-button,
+  .mc-deleg-head .btn {
+    min-height: 44px;
+  }
+}

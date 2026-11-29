@@ -4,28 +4,23 @@ import {
   cardsNote,
   ALL_PROVIDERS,
   benchmarkBadge,
-  contextLine,
+  blurbLine,
   effortRange,
   fullPrice,
-  groupModels,
-  knowledgeMonth,
+  listEntries,
+  listModels,
   modelFacts,
-  nextSort,
   orderModels,
-  priceCells,
   readSavedProvider,
-  purposeLine,
   retirementDetail,
   retirementTag,
-  roleLine,
+  rowPrice,
   shownProvider,
   shownUncarded,
   uncardedNote,
   UNCARDED_SHOWN,
   staleNote,
-  usedBySpark,
   writeSavedProvider,
-  type ModelSort,
 } from './model-list.ts';
 
 const card = (overrides: Partial<ModelCard>): ModelCard => ({
@@ -107,8 +102,8 @@ describe('model list', () => {
     vi.unstubAllGlobals();
   });
 
-  it('puts the tiers Spark uses first and the ones it never picks last, in tier order', () => {
-    const retiring = view({ id: 'old', tier: 'top' });
+  it('orders models from small to frontier and puts the ones on their way out last', () => {
+    const retiring = view({ id: 'old', tier: 'small' });
     retiring.staleness = { ...retiring.staleness, retiring: true };
     const models = [
       view({ id: 'frontier', tier: 'frontier' }),
@@ -118,96 +113,37 @@ describe('model list', () => {
       view({ id: 'mid', tier: 'mid' }),
     ];
     expect(orderModels(models).map((model) => model.card.id)).toEqual([
+      'small',
       'mid',
       'top',
-      'small',
-      'old',
       'frontier',
+      'old',
     ]);
-    expect(usedBySpark(retiring)).toBe(false);
-    expect(roleLine(retiring)).toBeNull();
-    expect(roleLine(view({}))).toBe('Everyday work and answers');
-    expect(roleLine(view({ tier: 'top' }))).toBe('Complex and risky work');
-    expect(roleLine(view({ tier: 'small' }))).toBeNull();
   });
 
-  it('groups the models Spark picks apart from the ones only you pick', () => {
-    const retiring = view({ id: 'old', tier: 'top' });
-    retiring.staleness = { ...retiring.staleness, retiring: true };
-    const groups = groupModels([
-      view({ id: 'frontier', tier: 'frontier' }),
-      retiring,
+  it('keeps the models the agent does not offer apart from the ones it does', () => {
+    const lists = listModels([
+      { ...view({ id: 'frontier', tier: 'frontier' }), offered: false },
       view({ id: 'top', tier: 'top' }),
+      { ...view({ id: 'small', tier: 'small' }), offered: false },
       view({ id: 'mid', tier: 'mid' }),
     ]);
-    expect(
-      groups.map((group) => [group.title, group.models.map((model) => model.card.id)]),
-    ).toEqual([
-      ['Everyday and complex work', ['mid', 'top']],
-      ['Other models', ['old', 'frontier']],
-    ]);
-    expect(groupModels([view({ tier: 'small' })]).map((group) => group.id)).toEqual(['manual']);
+    expect(lists.offered.map((model) => model.card.id)).toEqual(['mid', 'top']);
+    expect(lists.notOffered.map((model) => model.card.id)).toEqual(['small', 'frontier']);
   });
 
-  it('gives each row one line of purpose: the job Spark uses it for, else its first strength', () => {
-    expect(purposeLine(view({}))).toBe('Everyday work and answers');
-    expect(purposeLine(view({ tier: 'small', strengths: ['Cheap and fast', 'Other'] }))).toBe(
-      'Cheap and fast',
+  it('gives each row its blurb as a sentence and its price in and out', () => {
+    expect(blurbLine(card({ blurb: 'everyday coding and agentic tool use' }))).toBe(
+      'Everyday coding and agentic tool use',
     );
-    expect(purposeLine(view({ tier: 'small' }))).toBeNull();
-  });
-
-  it('sorts inside each group, keeps models without a price last, and cycles back to the default order', () => {
-    const price = (inputPerMillion: number, outputPerMillion: number) => ({
-      ...card({}).price!,
-      inputPerMillion,
-      outputPerMillion,
-    });
-    const models = [
-      view({ id: 'mid-cheap', tier: 'mid', price: price(1, 9) }),
-      view({ id: 'top', tier: 'top', price: price(4, 20) }),
-      view({ id: 'mid-dear', tier: 'mid', price: price(3, 5) }),
-      view({ id: 'small-free', tier: 'small', price: null }),
-      view({ id: 'small', tier: 'small', price: price(0.1, 0.5) }),
-    ];
-    const ids = (sort: ModelSort | null) =>
-      groupModels(models, sort).map((group) => group.models.map((model) => model.card.id));
-    expect(ids(null)).toEqual([
-      ['mid-cheap', 'mid-dear', 'top'],
-      ['small-free', 'small'],
-    ]);
-    expect(ids({ key: 'output', direction: 'ascending' })).toEqual([
-      ['mid-dear', 'mid-cheap', 'top'],
-      ['small', 'small-free'],
-    ]);
-    expect(ids({ key: 'input', direction: 'descending' })).toEqual([
-      ['top', 'mid-dear', 'mid-cheap'],
-      ['small', 'small-free'],
-    ]);
-    expect(ids({ key: 'tier', direction: 'descending' })[0]).toEqual([
-      'top',
-      'mid-cheap',
-      'mid-dear',
-    ]);
-    const ascending = nextSort(null, 'output');
-    expect(ascending).toEqual({ key: 'output', direction: 'ascending' });
-    expect(nextSort(ascending, 'output')).toEqual({ key: 'output', direction: 'descending' });
-    expect(nextSort(nextSort(ascending, 'output'), 'output')).toBeNull();
-    expect(nextSort(ascending, 'tier')).toEqual({ key: 'tier', direction: 'ascending' });
-  });
-
-  it('fills the table cells and shows a dash for what a card does not say', () => {
-    expect(priceCells(card({}))).toEqual(['$2', '$0.2', '$10']);
-    expect(priceCells(card({ price: null }))).toEqual(['—', '—', '—']);
-    expect(contextLine(card({}))).toBe('200K / 64K');
-    expect(knowledgeMonth(card({ knowledgeCutoff: '2026-05-18' }))).toBe('2026-05');
-    expect(knowledgeMonth(card({ knowledgeCutoff: 'not documented' }))).toBe('—');
+    expect(rowPrice(card({}))).toBe('In $2 · Out $10');
+    expect(rowPrice(card({ price: null }))).toBeNull();
   });
 
   it('lists the secondary facts for the details panel', () => {
     const now = Date.parse('2026-09-28T12:00:00Z');
     expect(modelFacts(card({ retiresNotBefore: '2027-06-30' }), now)).toEqual([
-      ['Tier', 'mid'],
+      ['Size', 'Mid'],
       ['Price', '$2 in · $0.2 cached · $10 out per million tokens'],
       ['Context', '200K · 64K max output'],
       ['Speed', 'fast'],
@@ -321,5 +257,25 @@ describe('models without a card', () => {
     expect(shownUncarded(labels(UNCARDED_SHOWN + 1), false)).toHaveLength(UNCARDED_SHOWN + 1);
     expect(shownUncarded(labels(24), false)).toEqual(labels(UNCARDED_SHOWN));
     expect(shownUncarded(labels(24), true)).toHaveLength(24);
+  });
+});
+
+describe('models the user added', () => {
+  it('sit among the other models by size, after a model of the same size and before one on its way out', () => {
+    const retiring = view({ id: 'old', tier: 'small' });
+    retiring.staleness = { ...retiring.staleness, retiring: true };
+    const offered = [
+      view({ id: 'small', tier: 'small' }),
+      view({ id: 'top', tier: 'top' }),
+      retiring,
+    ];
+    const added = [
+      { id: 'mine-frontier', label: 'Mine F', tier: 'frontier' as const, note: '' },
+      { id: 'mine-small', label: 'Mine S', tier: 'small' as const, note: 'n' },
+    ];
+    const ids = listEntries(offered, added).map((entry) =>
+      entry.kind === 'card' ? entry.view.card.id : entry.model.id,
+    );
+    expect(ids).toEqual(['small', 'mine-small', 'top', 'mine-frontier', 'old']);
   });
 });

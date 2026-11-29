@@ -1,6 +1,17 @@
 import { Router } from 'express';
+import {
+  addedModelUpdateSchema,
+  delegationTierUpdateSchema,
+  providerIdSchema,
+} from '@spark-outpost/contracts';
+import { providerDelegation } from '../delegation-tiers/slots.ts';
+import { cardFor } from '../model-cards/cards.ts';
 import { loadModelCards } from '../model-cards/load.ts';
+import { saveAddedModel } from '../persistence/added-models.ts';
+import { getCapabilities } from '../persistence/chat-settings.ts';
 import type { Db } from '../persistence/db.ts';
+import { setTierChoice } from '../persistence/delegation-tiers.ts';
+import { BadRequestError, parseBody } from './validation.ts';
 
 export interface ModelCardRouteDeps {
   db: Db;
@@ -11,6 +22,39 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
   const router = Router();
 
   router.get('/model-cards', async (_req, res) => {
+    res.json(await loadModelCards(db, workspaceId, new Date()));
+  });
+
+  router.put('/delegation-tiers/:provider', async (req, res) => {
+    const provider = providerIdSchema.safeParse(req.params.provider);
+    if (!provider.success) throw new BadRequestError('Unknown provider.');
+    const { tier, model } = parseBody(delegationTierUpdateSchema, req);
+    if (model !== null) {
+      const capabilities = await getCapabilities(db, workspaceId, provider.data);
+      const models = capabilities?.models ?? [];
+      const { options } = providerDelegation(provider.data, models, {}, new Date());
+      if (!options.some((option) => option.id === model)) {
+        throw new BadRequestError('That model can’t be used for delegated work.');
+      }
+    }
+    await setTierChoice(db, workspaceId, provider.data, tier, model);
+    res.json(await loadModelCards(db, workspaceId, new Date()));
+  });
+
+  router.put('/model-cards/:provider/added', async (req, res) => {
+    const provider = providerIdSchema.safeParse(req.params.provider);
+    if (!provider.success) throw new BadRequestError('Unknown provider.');
+    const { model, tier, note } = parseBody(addedModelUpdateSchema, req);
+    if (tier !== null) {
+      const capabilities = await getCapabilities(db, workspaceId, provider.data);
+      const offered = capabilities?.models.find((entry) => entry.id === model);
+      if (!offered) throw new BadRequestError('This agent doesn’t offer that model.');
+      if (cardFor(offered, provider.data)) {
+        throw new BadRequestError('Spark already knows that model.');
+      }
+    }
+    const added = tier === null ? null : { tier, note };
+    await saveAddedModel(db, workspaceId, provider.data, model, added);
     res.json(await loadModelCards(db, workspaceId, new Date()));
   });
 

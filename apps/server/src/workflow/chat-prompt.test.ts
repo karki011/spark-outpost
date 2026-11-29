@@ -279,3 +279,15 @@ describe('chatPrompt', () => {
     expect(prompt).toContain('do not add routine approval pauses');
   });
 });
+
+describe('the models for delegated work', () => {
+  const models = [{ tier: 'light' as const, label: 'Haiku 5.5', name: 'haiku', id: 'haiku' }];
+
+  it('names the user’s models in the chat’s instructions', () => {
+    expect(build({ delegationModels: models })).toContain('light = Haiku 5.5 (model "haiku")');
+  });
+
+  it('says nothing about tiers when no model can be named', () => {
+    expect(build({ delegationModels: [] })).not.toContain('models for delegated work');
+  });
+});

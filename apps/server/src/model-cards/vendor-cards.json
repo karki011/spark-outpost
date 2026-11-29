@@ -206,7 +206,7 @@
         "Oldest knowledge (Feb 2025)",
         "Retires October 15, 2026; Spark no longer picks it"
       ],
-      "blurb": "retiring 2026-10-15; chat only, the harness skips it",
+      "blurb": "retiring 2026-10-15; chat only, never suggested",
       "knowledgeCutoff": "2025-02",
       "retiresNotBefore": "2026-10-15",
       "sources": [

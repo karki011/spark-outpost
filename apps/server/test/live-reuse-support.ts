@@ -23,6 +23,7 @@ import { toolDeps } from './spark-mcp-support.ts';
 import { emptyChat } from './sub-chat-fixtures.ts';
 import { eventually, type TestDb } from './support.ts';
 import { gitRepo } from './turn-support.ts';
+import { AGENT_MODELS } from './turn-worker.ts';
 
 export type TurnKind = 'user' | 'round' | 'chat' | 'push';
 
@@ -66,6 +67,7 @@ export async function startReuseHarness(t: TestDb, store: string): Promise<Reuse
     env: {
       ...childEnvironment(process.env),
       FAKE_ACP_SESSION_STORE: store,
+      FAKE_ACP_MODELS: JSON.stringify(AGENT_MODELS.claude.map(({ id, label }) => [id, label])),
       FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ resume: {}, close: {} }),
       FAKE_ACP_METHOD_LOG: log.file,
     },

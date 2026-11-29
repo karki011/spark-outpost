@@ -6,6 +6,32 @@ Model cards hold vendor facts and our own benchmark numbers per model. See [JEV.
 
 > **Round 10 (September 27, 2026): routing is rules-only.** A pinned model always runs; on Auto the rules pick the chat's model, the middle tier for a trivial edit and the top tier for destructive or complex work, and the harness never picks the fast tier or a retiring model ([ROUTING_PLAN.md §4](ROUTING_PLAN.md#4-policy-that-stays-in-code)). Jev answers one observed `tier` question (small, mid or top of the chat's provider, with the card lines below as option text) and its pick is recorded as "Jev would have used …" for the Harness tab's rule-vs-Jev comparison, never applied. The provider, per-provider model and effort questions, the routing gates and the frontier gate are gone, and so is the "Allow frontier models" switch (`profiles.allow_frontier`, dropped by `0039_lean_harness.sql`): pinning a frontier model still works. Cards still supply prices, tiers, the effective default model, Settings → AI providers → Models and the tier question's text. Since September 30 the Builder's route score also reads each card's tier (expected quality), its input, cache-read, cache-write and output prices (the task's cost and the cost of leaving a warm session) and the measured Builder rows ([ROUTING_PLAN.md §12](ROUTING_PLAN.md#12-cache-aware-routing-and-the-route-score-september-30-2026-policy-route-score-1-cache-aware)). The sections below describe the cards as they work today.
 
+## Models for delegated work (November 29, 2026)
+
+The user picks a **Light**, **Medium** and **Heavy** model per provider on the Models tab. The chat's agent is told those three models in its delegation instructions and chooses one per slice it hands to a sub-agent. Spark picks nothing and enforces nothing.
+
+- **Session.** The instructions are part of what a live agent session is opened with, so changing a slot, or a model list that changes the suggestion, reopens the chat's session with resume on its next turn. A first try put the names in a note on every turn instead; that kept sessions open but put Spark's text in front of every message the user typed, which nine turn tests rightly refused.
+- **Storage.** `delegation_tiers` (workspace, provider, tier, model) holds only the user's choices. A choice whose model the agent no longer offers is ignored.
+- **Suggestion.** With no choice, a slot uses the first offered, non-retiring model whose card tier is small (Light), mid (Medium) or top (Heavy). Frontier is never suggested; the user can choose it.
+- **What the agent can name.** Claude's sub-agent tool accepts only the aliases `haiku`, `sonnet`, `opus` and `fable` (claude-agent-sdk 0.3.326, `AgentInput.model`), so a Claude model is offered only when its id is one of them (with or without a `[1m]` suffix); a pinned id such as `claude-opus-5` can't be named and is not offered. Codex's `spawn_agent` takes a model id (codex 0.169.0). Other providers get no slots and no tier line.
+- **Code.** `delegation-tiers/slots.ts` (pure), `delegation-tiers/load.ts`, `persistence/delegation-tiers.ts`, `PUT /api/delegation-tiers/:provider` (Mac only), and the tier line in `agents/delegation-policy.ts`. `GET /api/model-cards` carries each provider's slots.
+- **Live runs (November 29, 2026, `apps/server/test/delegation.live.test.ts`, `pnpm test:live`).** Real turns through the worker in a test database, lead on the top model.
+  - Claude, small job: one slice, delegated to the Light model; the lead re-ran the tests itself.
+  - Claude, three-part job: before the wording named what each tier is for, both building slices went to Light. After it, the two building slices ran on Medium (Sonnet 5.5) and the listing slice on Light (Haiku 5.5), with the table shown once the workers had started and again, with statuses, at the end.
+  - Claude, a check that cannot pass: the lead saw the contradiction itself, changed nothing, delegated nothing and asked the user. The worker's three-tries stop was not reached in any run.
+  - Codex (codex 0.169.0), three-part job: it did the work itself and delegated nothing, twice, including with a sentence saying Spark's instruction counts as an explicit request (removed again). When the user's message said "Use your sub-agents for the three parts", it started three workers, all on Medium (GPT-6 Sol), and wrote both tables. Codex's own rule is to use sub-agents when the user asks, and Spark's instructions do not override it.
+  - Each case ran once or twice. This is evidence that the path works, not a measure of how often.
+
+## Checking for new models (November 29, 2026)
+
+The API process checks once a day whether a connected agent offers new models (`model-cards/refresh-sweep.ts`): a minute after start and then hourly, it starts each connected agent whose saved model list is over 24 hours old, reads its list and saves it. A list saved by a turn in the last day counts, so an agent in daily use is never started for this. A failure keeps the old list and is logged. The sweep is off under the fake agent runtime. **Check for new models** on the Models tab does the same at once through `GET /api/providers/:provider/capabilities?refresh=1`, and `GET /api/model-cards` reports `modelsCheckedAt` per provider.
+
+This refreshes only what the agent offers. The vendor facts in `vendor-cards.json` (prices, tiers, strengths) are still updated by hand; a model with no card shows under **No card yet**.
+
+## Models the user adds (November 29, 2026)
+
+A model the agent offers with no card is listed under **No card yet**. **Add** saves a size (small, mid, top or frontier) and a note for it in `added_models` (`PUT /api/model-cards/:provider/added`, Mac only; a null size removes it). An added model is listed with the carded ones and its size feeds the delegated-work suggestion (`providerDelegation`'s `added` argument). It changes nothing else: `modelTier`, prices and cost estimates still read only the vendor file, and an added model the agent stops offering is ignored.
+
 ## Why
 
 Before cards, when Jev picked the provider, model and effort for every agent, it saw only:
