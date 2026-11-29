@@ -86,6 +86,15 @@ describe('release downloads', () => {
     expect(() => replaceReadmeSection('# Title\n', 'x')).toThrow(/markers/);
   });
 
+  it('says Free beta for a beta version and Free for a stable one', () => {
+    expect(renderReadmeSection({ version: '0.1.0-beta.3', body: '' })).toContain(
+      'Free beta · [0.1.0-beta.3](releases/0.1.0-beta.3.md)',
+    );
+    const stable = renderReadmeSection({ version: '0.1.0', body: '' });
+    expect(stable).toContain('Free · [0.1.0](releases/0.1.0.md)');
+    expect(stable).not.toContain('Free beta');
+  });
+
   it('sets the README version badge to the latest version', () => {
     const readme =
       '<a href="x"><img alt="Version 0.1.0-beta.1" src="https://img.shields.io/badge/version-0.1.0--beta.1-2bb39a"></a>\n';
