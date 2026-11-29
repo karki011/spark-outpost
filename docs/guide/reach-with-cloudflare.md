@@ -34,9 +34,9 @@ Remote control turns on there. Pair a device: [Control Spark from another device
 
 **Turn off** stops the tunnel and deletes its key here. What Spark made stays in Cloudflare; delete it there.
 
-Spark never replaces a DNS record it did not make, and reuses an existing sign-in page only if it lets in just your email on every path. Otherwise pick another address.
+Spark never replaces a DNS record it did not make, and reuses an existing sign-in page only if it lets in just your email on every path. Otherwise pick another.
 
-For a domain outside Cloudflare, use your own reverse proxy or tunnel, below it.
+Outside Cloudflare, use the other form; open **Use your own reverse proxy or tunnel** if collapsed.
 
 An agent can prefill the form; you still select **Allow on Cloudflare**.
 
