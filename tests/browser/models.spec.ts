@@ -144,7 +144,7 @@ test('Models is one short list per provider and a row opens for the details', as
   await fableDetails.click();
   const fableOpened = await detailsOf(hidden, fableDetails);
   await expect(fableOpened).toContainText('Not benchmarked');
-  await expect(fableOpened.locator('.mc-facts')).toContainText('Tierfrontier');
+  await expect(fableOpened.locator('.mc-facts')).toContainText('SizeFrontier');
 
   const codexList = codex.getByRole('list', { name: 'Codex models', exact: true });
   const sol = modelRow(codexList, /^GPT-6 Sol$/);

@@ -15,7 +15,12 @@ The user picks a **Light**, **Medium** and **Heavy** model per provider on the M
 - **Suggestion.** With no choice, a slot uses the first offered, non-retiring model whose card tier is small (Light), mid (Medium) or top (Heavy). Frontier is never suggested; the user can choose it.
 - **What the agent can name.** Claude's sub-agent tool accepts only the aliases `haiku`, `sonnet`, `opus` and `fable` (claude-agent-sdk 0.3.326, `AgentInput.model`), so a Claude model is offered only when its id is one of them (with or without a `[1m]` suffix); a pinned id such as `claude-opus-5` can't be named and is not offered. Codex's `spawn_agent` takes a model id (codex 0.169.0). Other providers get no slots and no tier line.
 - **Code.** `delegation-tiers/slots.ts` (pure), `delegation-tiers/load.ts`, `persistence/delegation-tiers.ts`, `PUT /api/delegation-tiers/:provider` (Mac only), and the tier line in `agents/delegation-policy.ts`. `GET /api/model-cards` carries each provider's slots.
-- **Not verified against a live agent.** That a real Claude or Codex lead passes the model as told is covered only by the wording tests, not by a live run.
+- **Live runs (November 29, 2026, `apps/server/test/delegation.live.test.ts`, `pnpm test:live`).** Real turns through the worker in a test database, lead on the top model.
+  - Claude, small job: one slice, delegated to the Light model; the lead re-ran the tests itself.
+  - Claude, three-part job: before the wording named what each tier is for, both building slices went to Light. After it, the two building slices ran on Medium (Sonnet 5.5) and the listing slice on Light (Haiku 5.5), with the table shown once the workers had started and again, with statuses, at the end.
+  - Claude, a check that cannot pass: the lead saw the contradiction itself, changed nothing, delegated nothing and asked the user. The worker's three-tries stop was not reached in any run.
+  - Codex (codex 0.169.0), three-part job: it did the work itself and delegated nothing, twice, including with a sentence saying Spark's instruction counts as an explicit request (removed again). When the user's message said "Use your sub-agents for the three parts", it started three workers, all on Medium (GPT-6 Sol), and wrote both tables. Codex's own rule is to use sub-agents when the user asks, and Spark's instructions do not override it.
+  - Each case ran once or twice. This is evidence that the path works, not a measure of how often.
 
 ## Checking for new models (November 29, 2026)
 

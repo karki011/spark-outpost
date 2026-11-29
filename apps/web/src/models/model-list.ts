@@ -5,6 +5,7 @@ import {
   type ModelCardView,
   type ModelTier,
 } from '@spark-outpost/contracts';
+import { sizeLabel } from './added-models.ts';
 import { formatPrice, formatTokenCount, statLines } from './model-card-stats.ts';
 
 export const ALL_PROVIDERS = 'all';
@@ -14,7 +15,7 @@ const UNCARDED_NAMED = 3;
 
 export function uncardedNote(labels: readonly string[]): string {
   const subject = labels.length > UNCARDED_NAMED ? `${labels.length} models` : labels.join(', ');
-  return `No card for ${subject}: Jev sees the agent’s own description, and the tier comes from the model’s name.`;
+  return `No card for ${subject}: Jev sees the agent’s own description, and its size is guessed from its name. Select Add to set it.`;
 }
 
 export function shownUncarded<T>(models: readonly T[], expanded: boolean): T[] {
@@ -153,7 +154,7 @@ export function modelFacts(card: ModelCard, now: number = Date.now()): [string, 
   const defaultEffort = card.reasoning.defaultEffort;
   const retirement = retirementDetail(card, now);
   const facts: [string, string][] = [
-    ['Tier', card.tier],
+    ['Size', sizeLabel(card.tier)],
     ['Price', fullPrice(card)],
     [
       'Context',

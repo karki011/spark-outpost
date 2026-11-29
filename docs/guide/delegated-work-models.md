@@ -34,6 +34,6 @@ Every part gets done criteria: the outcome, the check that proves it and what mu
 
 A sub-agent that can't pass its check after three tries reports blocked to the agent, which decides what to do next. It asks you only when the decision is yours.
 
-> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins.
+> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins. Codex uses sub-agents only when your message asks it to.
 
 **Next:** [Manage providers, models and Jev](providers-and-models.md)

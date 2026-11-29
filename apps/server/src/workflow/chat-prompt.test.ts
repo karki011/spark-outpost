@@ -288,6 +288,6 @@ describe('the models for delegated work', () => {
   });
 
   it('says nothing about tiers when no model can be named', () => {
-    expect(build({ delegationModels: [] })).not.toContain('light, medium or heavy');
+    expect(build({ delegationModels: [] })).not.toContain('models for delegated work');
   });
 });

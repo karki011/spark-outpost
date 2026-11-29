@@ -143,7 +143,7 @@ describe('model list', () => {
   it('lists the secondary facts for the details panel', () => {
     const now = Date.parse('2026-09-28T12:00:00Z');
     expect(modelFacts(card({ retiresNotBefore: '2027-06-30' }), now)).toEqual([
-      ['Tier', 'mid'],
+      ['Size', 'Mid'],
       ['Price', '$2 in · $0.2 cached · $10 out per million tokens'],
       ['Context', '200K · 64K max output'],
       ['Speed', 'fast'],

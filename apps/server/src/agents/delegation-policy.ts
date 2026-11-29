@@ -25,7 +25,7 @@ const BLOCKED_LINE =
   '- Put this in every brief: when the check fails, the worker may try up to three times, each with a different approach; after that, or as soon as the brief is unclear, it stops and reports blocked to you with what it tried. It never changes the check or the done criteria to pass, and it asks you, not the user. You then decide: clarify the brief, hand the slice fresh to a stronger model naming the files already changed, or do it yourself. Ask the user only when the decision is theirs.';
 
 const TABLE_LINE =
-  '- When you delegated, end your report with a Markdown table, one row per slice: Slice, Worker, Model, Done when, Status (done, blocked or partial). Skip it when you delegated nothing.';
+  '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. End your report with the same table and a Status column (done, blocked or partial). Skip both when you delegated nothing.';
 
 const STATUS_LINE =
   '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done.';
@@ -37,7 +37,7 @@ function namedModel(model: SpawnModel): string {
 }
 
 function tierLine(models: readonly SpawnModel[]): string {
-  return `- Rate each slice light, medium or heavy and pass that model when you delegate. The user’s models for delegated work: ${models.map(namedModel).join(', ')}. A tier not listed runs on your own model. Go lighter than your own model only when the slice’s decisions are already made and its result can be checked without trusting the worker: searching and listing, mechanical edits to named files, running tests, finishing an existing change. Keep your own model or heavy for choosing an approach, debugging a cause not yet found, security-sensitive changes, anything where done is a judgement, and the final review. When unsure, don’t go lighter. A model fixed in a sub-agent’s own definition wins. Say in your report which tier each slice ran on.`;
+  return `- Rate each slice and pass that model when you delegate: light for searching, listing and running checks; medium for writing or changing code and tests to a brief whose decisions are made; heavy for hard problems (choosing an approach, debugging a cause not yet found, security-sensitive changes, anything where done is a judgement) and for a review you hand to a worker. The user’s models for delegated work: ${models.map(namedModel).join(', ')}. A tier not listed runs on your own model. Use light only when the result can be checked without trusting the worker. When unsure, go one heavier. A model fixed in a sub-agent’s own definition wins.`;
 }
 
 export function delegationPolicy(models: readonly SpawnModel[] = []): string {

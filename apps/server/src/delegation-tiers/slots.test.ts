@@ -94,7 +94,7 @@ describe('the delegation wording', () => {
 
   it('says nothing about tiers when no model can be named', () => {
     const policy = delegationPolicy([]);
-    expect(policy).not.toContain('light, medium or heavy');
+    expect(policy).not.toContain('models for delegated work');
     expect(policy).toContain('try up to three times');
     expect(policy).toContain('done, blocked or partial');
   });
