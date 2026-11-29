@@ -209,10 +209,17 @@ describe('placeholder values under sensitive names', () => {
     },
   );
 
-  it.each(['plainword', 'hunter2', 'test_dHar4XY7LxsDOtmnk', 'my pass phrase', '$uperSecret'])(
-    'does not take %j for a placeholder',
-    (value) => {
-      expect(isPlaceholderValue(value)).toBe(false);
-    },
-  );
+  it.each([
+    'plainword',
+    'hunter2',
+    'test_dHar4XY7LxsDOtmnk',
+    'my pass phrase',
+    '$uperSecret',
+    'my-secret-password',
+    'some-long-passphrase',
+    '*hunter*',
+    '$supersecret',
+  ])('does not take %j for a placeholder', (value) => {
+    expect(isPlaceholderValue(value)).toBe(false);
+  });
 });
