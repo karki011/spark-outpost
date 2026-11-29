@@ -392,25 +392,22 @@ describe('while the agent works', () => {
 });
 
 describe('clarify questions', () => {
-  it('lists each question with its best guess and quick answers', () => {
+  it('shows one question at a time with its best guess and quick answers', () => {
     show({ approvals: [questions] });
     const card = within(thread()).getByRole('group', { name: /Pip has questions/ });
+    expect(card.textContent).toContain('1 of 2');
     expect(card.textContent).toContain('Spend Pip’s best guess');
-    expect(card.textContent).toContain('Which period?Best guess: This month');
-    const send = within(card).getByRole('button', { name: 'Send' }) as HTMLButtonElement;
-    expect(send.disabled).toBe(true);
+    expect(card.textContent).not.toContain('Which period?');
     const usage = within(card).getByRole('checkbox', { name: 'Usage' }) as HTMLInputElement;
     fireEvent.click(usage);
-    expect(usage.checked).toBe(true);
     const spend = within(card).getByRole('checkbox', { name: /^Spend/ }) as HTMLInputElement;
     fireEvent.click(spend);
     expect(usage.checked).toBe(true);
     expect(spend.checked).toBe(true);
     expect(within(card).getByRole('group', { name: 'Which report?' })).toBeTruthy();
-    expect(send.disabled).toBe(false);
-    fireEvent.click(usage);
-    fireEvent.click(spend);
-    expect(send.disabled).toBe(true);
+    fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
+    expect(card.textContent).toContain('2 of 2');
+    expect(card.textContent).toContain('Which period?');
     expect(within(card).getByRole('button', { name: 'Go with my best guesses' })).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Stop' })).toBeTruthy();
   });

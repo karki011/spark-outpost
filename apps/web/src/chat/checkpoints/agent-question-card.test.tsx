@@ -112,12 +112,13 @@ describe('an agent’s question card', () => {
     render(<QuestionsBody approval={card({}, stores)} decide={decide} />);
     const choices = screen.getByRole('radiogroup', { name: /Which store\?/ });
     const postgres = within(choices).getByRole('radio', { name: /^Postgres/ });
-    const redis = within(choices).getByRole('radio', { name: /^Redis/ });
     expect((postgres as HTMLInputElement).checked).toBe(true);
     expect(postgres.closest('label')?.textContent).toContain('Codex’s best guess');
     fireEvent.keyDown(postgres, { key: '2' });
-    expect((redis as HTMLInputElement).checked).toBe(true);
-    expect((postgres as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole('group', { name: 'Question 2 of 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous question' }));
+    const picked = screen.getByRole('radio', { name: /^Redis/ }) as HTMLInputElement;
+    expect(picked.checked).toBe(true);
   });
 
   it('has one Something else field, and typing in it clears the pick-one answer', () => {

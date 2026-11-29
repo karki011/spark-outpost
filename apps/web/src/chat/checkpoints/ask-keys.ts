@@ -7,12 +7,14 @@ export interface AskKey {
   composing: boolean;
   target: AskTarget;
   caretAtStart: boolean;
+  paged?: boolean;
 }
 
 export type AskKeyAction =
   | { kind: 'send' }
   | { kind: 'onward' }
   | { kind: 'move'; by: 1 | -1 }
+  | { kind: 'page'; by: 1 | -1 }
   | { kind: 'pick'; index: number };
 
 function enterAction(pressed: AskKey): AskKeyAction | null {
@@ -34,10 +36,16 @@ function arrowAction(pressed: AskKey): AskKeyAction | null {
   return pressed.target === 'answer' && leavesField ? { kind: 'move', by: -1 } : null;
 }
 
+function pageAction(pressed: AskKey): AskKeyAction | null {
+  if (pressed.modifier || pressed.shift || pressed.target === 'answer') return null;
+  return { kind: 'page', by: pressed.key === 'ArrowRight' ? 1 : -1 };
+}
+
 export function askKeyAction(pressed: AskKey): AskKeyAction | null {
   if (pressed.composing) return null;
   if (pressed.key === 'Enter') return enterAction(pressed);
   if (pressed.key === 'ArrowDown' || pressed.key === 'ArrowUp') return arrowAction(pressed);
+  if (SIDE_ARROWS.has(pressed.key) && pressed.paged) return pageAction(pressed);
   if (SIDE_ARROWS.has(pressed.key) && pressed.target === 'radio') return arrowAction(pressed);
   if (pressed.target === 'answer' || pressed.modifier || !/^[1-9]$/.test(pressed.key)) return null;
   return { kind: 'pick', index: Number(pressed.key) - 1 };

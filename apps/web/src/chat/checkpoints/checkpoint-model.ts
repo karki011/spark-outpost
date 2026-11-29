@@ -1,6 +1,8 @@
 import {
   CHECKPOINT_OPTION,
   isCheckpointKind,
+  type AgentField,
+  type AgentForm,
   type AgentPick,
   type Approval,
   type CheckpointPayload,
@@ -145,6 +147,26 @@ export function answerText(question: CheckpointQuestion, answer: QuestionAnswer)
   const typed = answer.text.trim().replace(/\s*\n\s*/g, ' ');
   if (picked && typed) return `${picked} — plus: ${typed}`;
   return picked || typed;
+}
+
+function hasPreset(value: AgentField['default']): boolean {
+  return value !== null && !(Array.isArray(value) && value.length === 0);
+}
+
+export function sendBlocker(
+  questions: readonly CheckpointQuestion[],
+  answers: readonly QuestionAnswer[],
+  form: AgentForm | undefined,
+): number | null {
+  const given = questions.map(
+    (question, index) => answerText(question, answers[index] ?? NO_ANSWER) !== '',
+  );
+  const required = form?.fields.findIndex(
+    (field, index) => field.required && !given[index] && field.default === null,
+  );
+  if (required !== undefined && required >= 0) return required;
+  if (given.some(Boolean) || form?.fields.some((field) => hasPreset(field.default))) return null;
+  return 0;
 }
 
 const ANSWERS = ' → ';

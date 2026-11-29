@@ -265,7 +265,7 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
             {one ? one.question : title}
           </p>
         ) : (
-          <div className="appr-h">
+          <div className={questions ? 'appr-h sr-only' : 'appr-h'}>
             <span className="ic" aria-hidden="true">
               {checkpoint.kind === 'clarify' ? (
                 <AskIcon />

@@ -6,17 +6,8 @@ const QUESTION =
   'The fix is committed on this branch, but alfa still runs the old build. Deploy it to alfa now, or hold off until you have read the diff?';
 const NOT_YET = 'Not yet (Recommended)';
 
-const field = {
-  key: 'question_0',
-  kind: 'one',
-  question: QUESTION,
-  header: 'Deploy',
-  options: [
-    { value: NOT_YET, label: NOT_YET, description: 'Keep the change local for now.' },
-    { value: 'Deploy to alfa', label: 'Deploy to alfa', description: 'Run the alfa deploy now.' },
-  ],
+const base = {
   required: false,
-  noteKey: 'question_0_custom',
   otherValue: null,
   minimum: null,
   maximum: null,
@@ -27,32 +18,73 @@ const field = {
   default: null,
 };
 
-async function seedQuestion(): Promise<void> {
+const deploy = {
+  ...base,
+  key: 'question_0',
+  kind: 'one',
+  question: QUESTION,
+  header: 'Deploy',
+  noteKey: 'question_0_custom',
+  options: [
+    { value: NOT_YET, label: NOT_YET, description: 'Keep the change local for now.' },
+    { value: 'Deploy to alfa', label: 'Deploy to alfa', description: 'Run the alfa deploy now.' },
+  ],
+};
+
+const checks = {
+  ...base,
+  required: true,
+  key: 'question_1',
+  kind: 'many',
+  question: 'Which checks should run before the push?',
+  header: 'Checks',
+  noteKey: 'question_1_custom',
+  options: [
+    { value: 'Lint', label: 'Lint', description: 'eslint over the changed packages.' },
+    { value: 'Types', label: 'Types', description: 'tsc in every workspace.' },
+  ],
+};
+
+const notify = {
+  ...base,
+  key: 'question_2',
+  kind: 'one',
+  question: 'Who should hear about it?',
+  header: 'Notify',
+  noteKey: 'question_2_custom',
+  options: [
+    { value: 'Nobody', label: 'Nobody', description: 'You will check it yourself.' },
+    { value: 'The team', label: 'The team', description: 'One line in the channel.' },
+  ],
+};
+
+type Field = typeof deploy;
+
+async function seedQuestions(fields: Field[]): Promise<void> {
+  const message = fields.length === 1 ? fields[0]!.question : 'A few details';
   await seedChats([
     {
       title: 'Fix the reminder on alfa',
       run: { status: 'awaiting_approval', provider: 'claude' },
       approval: {
         kind: 'clarify',
-        title: QUESTION,
+        title: message,
         checkpoint: {
           kind: 'clarify',
-          question: QUESTION,
+          question: message,
           reason: '',
           agent: 'Claude',
-          questions: [
-            {
-              question: QUESTION,
-              header: field.header,
-              options: field.options.map((option) => option.label),
-              descriptions: field.options.map((option) => option.description),
-              default: '',
-              pick: 'one',
-              freeText: true,
-            },
-          ],
+          questions: fields.map((asked) => ({
+            question: asked.question,
+            header: asked.header,
+            options: asked.options.map((option) => option.label),
+            descriptions: asked.options.map((option) => option.description),
+            default: '',
+            pick: asked.kind === 'many' ? 'many' : 'one',
+            freeText: true,
+          })),
         },
-        payload: { form: { message: QUESTION, fields: [field] } },
+        payload: { form: { message, fields } },
         options: [
           { optionId: 'answer', name: 'Send', kind: 'allow_once' },
           { optionId: 'finish', name: 'Skip', kind: 'reject_once' },
@@ -82,100 +114,141 @@ async function seedQuestion(): Promise<void> {
   }
 }
 
-async function openCard(page: Page): Promise<Locator> {
+async function openCard(page: Page, fields: Field[], name: string): Promise<Locator> {
+  await resetTestDatabase({ onboarded: true });
+  await seedQuestions(fields);
   await page.goto('/');
   await page.getByRole('button', { name: /^Answer: / }).click();
-  const card = page.getByRole('group', { name: 'Claude has a question' });
+  const card = page.getByRole('group', { name });
   await expect(card).toBeVisible({ timeout: 20_000 });
   return card;
 }
 
-test.beforeEach(async () => {
-  await resetTestDatabase({ onboarded: true });
-  await seedQuestion();
-});
+const one = (page: Page) => openCard(page, [deploy], 'Claude has a question');
+const three = (page: Page) => openCard(page, [deploy, checks, notify], 'Claude has questions');
+const own = (card: Locator) => card.getByRole('textbox', { name: 'Something else' });
 
-test('the question is text above a radio group it names, with described answers and a labelled field', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 860 });
-  const card = await openCard(page);
-  const answers = card.getByRole('radiogroup', { name: QUESTION });
-  await expect(answers.getByRole('radio')).toHaveCount(2);
-  await expect(answers.getByText(QUESTION)).toHaveCount(0);
-  await expect(card.getByText(QUESTION)).toHaveCSS('font-weight', '400');
-  await expect(card.getByText('Deploy', { exact: true })).toBeVisible();
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 860 } });
 
-  const notYet = answers.getByRole('radio', { name: 'Not yet Recommended' });
-  await expect(notYet).toHaveAccessibleDescription('Keep the change local for now.');
-  await expect(answers).not.toContainText('(Recommended)');
-  await expect(answers.getByRole('radio', { name: 'Deploy to alfa' })).toBeVisible();
-  await expect(card.getByRole('textbox', { name: 'Something else' })).toBeVisible();
-  await expect(page.locator('.thread')).not.toContainText('Asking for your input');
-});
+  test('one question is plain text above a quiet list it names, with Skip as the only button', async ({
+    page,
+  }) => {
+    const card = await one(page);
+    const answers = card.getByRole('radiogroup', { name: QUESTION });
+    await expect(answers.getByRole('radio')).toHaveCount(2);
+    await expect(answers.getByText(QUESTION)).toHaveCount(0);
+    await expect(card.getByText(QUESTION)).toHaveCSS('font-weight', '400');
+    const notYet = answers.getByRole('radio', { name: 'Not yet Recommended' });
+    await expect(notYet).toHaveAccessibleDescription('Keep the change local for now.');
+    await expect(answers).not.toContainText('(Recommended)');
+    await expect(own(card)).toHaveAttribute('placeholder', 'Something else');
+    await expect(card.getByRole('button')).toHaveText(['Skip']);
+    await expect(card.getByRole('button', { name: 'Previous question' })).toHaveCount(0);
+    await expect(page.locator('.thread')).not.toContainText('Asking for your input');
 
-test('keys pick, Tab moves from the answers to the field to the buttons, and Send waits for an answer', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 860 });
-  const card = await openCard(page);
-  const notYet = card.getByRole('radio', { name: 'Not yet Recommended' });
-  const deploy = card.getByRole('radio', { name: 'Deploy to alfa' });
-  const own = card.getByRole('textbox', { name: 'Something else' });
-  const send = card.getByRole('button', { name: 'Send' });
-  await expect(send).toBeDisabled();
+    await notYet.focus();
+    await page.keyboard.press('Tab');
+    await expect(own(card)).toBeFocused();
+    await page.keyboard.type('Run it');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('locally 2');
+    await expect(own(card)).toHaveValue('Run it\nlocally 2');
+    await expect(answers.getByRole('radio', { checked: true })).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(card.getByRole('button', { name: 'Send' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(card.getByRole('button', { name: 'Skip' })).toBeFocused();
+    await own(card).fill('');
+    await expect(card.getByRole('button', { name: 'Send' })).toHaveCount(0);
+  });
 
-  await notYet.focus();
-  await page.keyboard.press('Enter');
-  await expect(card.getByRole('status')).toHaveCount(0);
-  await page.keyboard.press('Tab');
-  await expect(own).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(card.getByRole('button', { name: 'Skip' })).toBeFocused();
+  test('clicking an answer to one question sends it, and the card shrinks to the answer', async ({
+    page,
+  }) => {
+    const card = await one(page);
+    await card.getByText('Keep the change local for now.').click();
+    const answered = page.getByRole('group', { name: QUESTION });
+    await expect(answered.getByRole('status')).toHaveText('Answered.Not yet');
+    await expect(answered.getByRole('radio')).toHaveCount(0);
+    expect((await answered.boundingBox())!.height).toBeLessThan(90);
+  });
 
-  await notYet.focus();
-  await page.keyboard.press('2');
-  await expect(deploy).toBeChecked();
-  await expect(send).toBeEnabled();
-  await deploy.focus();
-  await page.keyboard.press('ArrowUp');
-  await expect(notYet).toBeChecked();
-  await expect(notYet).toBeFocused();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(send).toBeFocused();
+  test('several questions show one at a time: a pick moves on, the pager goes back and keeps answers', async ({
+    page,
+  }) => {
+    const card = await three(page);
+    const previous = card.getByRole('button', { name: 'Previous question' });
+    const next = card.getByRole('button', { name: 'Next question' });
+    await expect(card.getByText('1 of 3')).toHaveAttribute('aria-live', 'polite');
+    await expect(previous).toBeDisabled();
+    await expect(card.getByText(checks.question)).toHaveCount(0);
 
-  await own.focus();
-  await page.keyboard.type('Run it');
-  await expect(notYet).not.toBeChecked();
-  await page.keyboard.press('Shift+Enter');
-  await page.keyboard.type('locally 2');
-  await expect(own).toHaveValue('Run it\nlocally 2');
-  await expect(deploy).not.toBeChecked();
-  await own.fill('');
-  await expect(send).toBeDisabled();
+    await card.getByRole('radio', { name: 'Deploy to alfa' }).click();
+    await expect(card.getByText('2 of 3')).toBeVisible();
+    await expect(card.getByText(QUESTION)).toHaveCount(0);
+    const lint = card.getByRole('checkbox', { name: 'Lint' });
+    await expect(lint).toBeFocused();
+    await lint.check();
+    await card.getByRole('checkbox', { name: 'Types' }).check();
+    await expect(card.getByText('2 of 3')).toBeVisible();
+    await own(card).fill('e2e');
 
-  await notYet.check();
-  await notYet.press('Enter');
-  const answered = page.getByRole('group', { name: QUESTION });
-  await expect(answered.getByRole('status')).toHaveText('Answered.Not yet');
-  await expect(answered.getByRole('radio')).toHaveCount(0);
-  const box = (await answered.boundingBox())!;
-  expect(box.height).toBeLessThan(90);
+    await previous.click();
+    await expect(card.getByRole('radio', { name: 'Deploy to alfa' })).toBeChecked();
+    await page.keyboard.press('ArrowRight');
+    await expect(lint).toBeChecked();
+    await expect(card.getByRole('checkbox', { name: 'Types' })).toBeChecked();
+    await expect(own(card)).toHaveValue('e2e');
+
+    await card.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(card.getByText('3 of 3')).toBeVisible();
+    await expect(next).toBeDisabled();
+    await expect(card.getByRole('button', { name: 'Send' })).toHaveCount(0);
+    await page.keyboard.press('2');
+    const answered = page.getByRole('group', { name: 'Claude has questions' });
+    await expect(answered.getByRole('status')).toContainText('Answered.');
+    await expect(answered).toContainText(`${QUESTION} → Deploy to alfa`);
+    await expect(answered).toContainText(`${checks.question} → Lint, Types — plus: e2e`);
+    await expect(answered).toContainText(`${notify.question} → The team`);
+  });
+
+  test('sending with a required question unanswered jumps back to it, and answering it sends', async ({
+    page,
+  }) => {
+    const card = await three(page);
+    await card.getByRole('button', { name: 'Next question' }).click();
+    await card.getByRole('button', { name: 'Next question' }).click();
+    await card.getByRole('radio', { name: 'Nobody' }).click();
+    await expect(card.getByText('2 of 3')).toBeVisible();
+    await expect(card.getByRole('status')).toHaveText('Answer this to send');
+    await expect(card.getByRole('checkbox', { name: 'Lint' })).toBeFocused();
+    await page.keyboard.press('2');
+    await expect(card.getByRole('status')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    const answered = page.getByRole('group', { name: 'Claude has questions' });
+    await expect(answered.getByRole('status')).toContainText('Answered.');
+    await expect(answered).toContainText(`${checks.question} → Types`);
+    await expect(answered).toContainText(`${notify.question} → Nobody`);
+  });
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('answers, the field and the buttons are at least 44px tall and fit the screen', async ({
+  test('rows, the pager and the buttons are at least 44px tall and fit the screen', async ({
     page,
   }) => {
-    const card = await openCard(page);
+    const card = await three(page);
+    await card.locator('.ask-opt').last().tap();
+    await card.getByRole('checkbox', { name: 'Lint' }).check();
     const targets = [
       card.locator('.ask-opt').first(),
       card.locator('.ask-opt').last(),
-      card.getByRole('textbox', { name: 'Something else' }),
-      card.getByRole('button', { name: 'Send' }),
+      card.locator('.ask-own'),
+      card.getByRole('button', { name: 'Previous question' }),
+      card.getByRole('button', { name: 'Next question' }),
+      card.getByRole('button', { name: 'Next', exact: true }),
       card.getByRole('button', { name: 'Skip' }),
     ];
     for (const target of targets) {
@@ -183,8 +256,8 @@ test.describe('on a phone', () => {
       expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
     }
-    await card.locator('.ask-opt').last().tap();
-    await expect(card.getByRole('radio', { name: 'Deploy to alfa' })).toBeChecked();
-    await expect(card.getByRole('button', { name: 'Send' })).toBeEnabled();
+    const input = (await own(card).boundingBox())!;
+    const skip = (await card.getByRole('button', { name: 'Skip' }).boundingBox())!;
+    expect(Math.abs(input.y + input.height / 2 - (skip.y + skip.height / 2))).toBeLessThan(12);
   });
 });
