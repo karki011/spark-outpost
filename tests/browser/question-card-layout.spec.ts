@@ -204,7 +204,7 @@ test.describe('on a computer', () => {
     await card.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(card.getByText('3 of 3')).toBeVisible();
     await expect(next).toBeDisabled();
-    await expect(card.getByRole('button', { name: 'Send' })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Send' })).toHaveCount(1);
     await page.keyboard.press('2');
     const answered = page.getByRole('group', { name: 'Claude has questions' });
     await expect(answered.getByRole('status')).toContainText('Answered.');

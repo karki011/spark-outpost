@@ -183,7 +183,8 @@ export function QuestionsBody({
     else send(answers);
   };
   const answered = answerText(shown, given) !== '';
-  const stepButton = answered || (shown.pick !== 'one' && quickPicks(shown).length > 0);
+  const sendable = active === last && total > 1 && sendBlocker(questions, answers, asked) === null;
+  const stepButton = answered || sendable || (shown.pick !== 'one' && quickPicks(shown).length > 0);
 
   return (
     <form

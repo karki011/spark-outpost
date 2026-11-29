@@ -214,7 +214,7 @@ describe('a card with several questions', () => {
     expect(step(2)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(step(3)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     fireEvent.click(radio('The team'));
     expect(sent).toHaveBeenCalledWith(CHECKPOINT_OPTION.answer, expect.any(String), [
       { picks: ['Deploy to alfa'], text: '' },

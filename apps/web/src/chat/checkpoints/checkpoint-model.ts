@@ -82,6 +82,9 @@ export interface PickView {
   description: string | null;
 }
 
+const PICK_JOIN = ', ';
+const PLUS_TYPED = ' — plus: ';
+
 export function plainPick(pick: string): string {
   return pick.replace(RECOMMENDED, '') || pick;
 }
@@ -93,10 +96,11 @@ export function pickView(question: CheckpointQuestion, pick: string): PickView {
 }
 
 export function shownAnswer(question: CheckpointQuestion, answer: string): string {
-  return quickPicks(question).reduce(
-    (text, pick) => text.replaceAll(pick, plainPick(pick)),
-    answer,
-  );
+  const [picked = '', ...typed] = answer.split(PLUS_TYPED);
+  const labels = picked.split(PICK_JOIN);
+  const picks = quickPicks(question);
+  if (!labels.every((label) => picks.includes(label))) return answer;
+  return [labels.map(plainPick).join(PICK_JOIN), ...typed].join(PLUS_TYPED);
 }
 
 export function takesText(question: CheckpointQuestion): boolean {
@@ -143,14 +147,14 @@ export function firstAnswer(question: CheckpointQuestion): QuestionAnswer {
 export function answerText(question: CheckpointQuestion, answer: QuestionAnswer): string {
   const picked = quickPicks(question)
     .filter((pick) => answer.picks.includes(pick))
-    .join(', ');
+    .join(PICK_JOIN);
   const typed = answer.text.trim().replace(/\s*\n\s*/g, ' ');
-  if (picked && typed) return `${picked} — plus: ${typed}`;
+  if (picked && typed) return `${picked}${PLUS_TYPED}${typed}`;
   return picked || typed;
 }
 
 function hasPreset(value: AgentField['default']): boolean {
-  return value !== null && !(Array.isArray(value) && value.length === 0);
+  return value !== null && value !== '' && !(Array.isArray(value) && value.length === 0);
 }
 
 export function sendBlocker(
