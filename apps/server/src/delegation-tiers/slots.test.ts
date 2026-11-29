@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { delegationPolicy } from '../agents/delegation-policy.ts';
+import { providerDelegation, spawnModels, spawnName } from './slots.ts';
+
+const NOW = new Date('2026-11-29T00:00:00Z');
+
+const CLAUDE = [
+  { id: 'default', label: 'Default' },
+  { id: 'haiku', label: 'Haiku 5.5' },
+  { id: 'sonnet', label: 'Sonnet 5.5' },
+  { id: 'opus[1m]', label: 'Opus 5.5 (1M context)' },
+  { id: 'fable', label: 'Fable 5.2' },
+  { id: 'claude-fable-5-1[1m]', label: 'Fable 5.1' },
+  { id: 'claude-opus-5', label: 'Opus 5' },
+];
+
+const CODEX = [
+  { id: 'gpt-6-luna', label: '6 Luna' },
+  { id: 'gpt-6-sol', label: '6 Sol' },
+  { id: 'gpt-6-astra', label: '6 Astra' },
+];
+
+function effective(provider: string, models: typeof CLAUDE, choices = {}) {
+  const { slots } = providerDelegation(provider, models, choices, NOW);
+  return Object.fromEntries(slots.map((slot) => [slot.tier, slot.model?.id ?? null]));
+}
+
+describe('spawnName', () => {
+  it('names a Claude model by the alias its sub-agent tool accepts', () => {
+    expect(spawnName('claude', 'opus[1m]')).toBe('opus');
+    expect(spawnName('claude', 'fable')).toBe('fable');
+    expect(spawnName('claude', 'claude-fable-5-1[1m]')).toBeNull();
+    expect(spawnName('claude', 'claude-opus-5')).toBeNull();
+  });
+
+  it('names a Codex model by its id and no other provider’s', () => {
+    expect(spawnName('codex', 'gpt-6-sol')).toBe('gpt-6-sol');
+    expect(spawnName('zai', 'glm-5.3')).toBeNull();
+  });
+});
+
+describe('providerDelegation', () => {
+  it('suggests the small, mid and top models and leaves frontier out', () => {
+    expect(effective('claude', CLAUDE)).toEqual({
+      light: 'haiku',
+      medium: 'sonnet',
+      heavy: 'opus[1m]',
+    });
+  });
+
+  it('leaves a slot empty when the agent offers no model of that kind', () => {
+    expect(effective('codex', CODEX)).toEqual({
+      light: 'gpt-6-luna',
+      medium: 'gpt-6-sol',
+      heavy: null,
+    });
+  });
+
+  it('uses the user’s choice over the suggestion, frontier included', () => {
+    const { slots } = providerDelegation('claude', CLAUDE, { heavy: 'fable' }, NOW);
+    expect(slots[2]).toEqual({
+      tier: 'heavy',
+      chosen: 'fable',
+      suggested: 'opus[1m]',
+      model: { id: 'fable', label: 'Fable 5.2', cardId: null },
+    });
+  });
+
+  it('falls back to the suggestion when the chosen model is no longer offered', () => {
+    const { slots } = providerDelegation('claude', CLAUDE, { light: 'haiku-3' }, NOW);
+    expect(slots[0]).toMatchObject({ chosen: null, model: { id: 'haiku' } });
+  });
+
+  it('offers nothing for an agent that cannot name a model', () => {
+    const delegation = providerDelegation('zai', [{ id: 'glm-5.3', label: 'GLM-5.3' }], {}, NOW);
+    expect(delegation.options).toEqual([]);
+    expect(spawnModels('zai', delegation)).toEqual([]);
+  });
+
+  it('never offers the agent default as a choice', () => {
+    const { options } = providerDelegation('claude', CLAUDE, {}, NOW);
+    expect(options.map((option) => option.id)).toEqual(['haiku', 'sonnet', 'opus[1m]', 'fable']);
+    expect(options[2]?.label).toBe('Opus 5.5');
+  });
+});
+
+describe('the delegation wording', () => {
+  it('names each model by what the delegation tool accepts', () => {
+    const models = spawnModels('claude', providerDelegation('claude', CLAUDE, {}, NOW));
+    expect(delegationPolicy(models)).toContain(
+      'The user’s models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat).',
+    );
+  });
+
+  it('says nothing about tiers when no model can be named', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).not.toContain('light, medium or heavy');
+    expect(policy).toContain('try up to three times');
+    expect(policy).toContain('done, blocked or partial');
+  });
+});

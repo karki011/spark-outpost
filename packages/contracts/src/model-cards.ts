@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { providerDelegationSchema } from './delegation-tiers.ts';
 import { providerIdSchema } from './setup.ts';
 
 export const MODEL_TIERS = ['small', 'mid', 'top', 'frontier'] as const;
@@ -147,12 +148,32 @@ export const modelCardViewSchema = z.object({
 });
 export type ModelCardView = z.infer<typeof modelCardViewSchema>;
 
+export const ADDED_MODEL_NOTE_MAX = 120;
+
+export const addedModelSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  tier: modelTierSchema,
+  note: z.string(),
+});
+export type AddedModelView = z.infer<typeof addedModelSchema>;
+
+export const addedModelUpdateSchema = z.object({
+  model: z.string().min(1).max(200),
+  tier: modelTierSchema.nullable(),
+  note: z.string().trim().max(ADDED_MODEL_NOTE_MAX).default(''),
+});
+export type AddedModelUpdate = z.infer<typeof addedModelUpdateSchema>;
+
 export const providerCardsViewSchema = z.object({
   provider: providerCardSchema,
   connected: z.boolean(),
   hasFrontier: z.boolean(),
   models: z.array(modelCardViewSchema),
   uncardedModels: z.array(z.object({ id: z.string(), label: z.string() })),
+  addedModels: z.array(addedModelSchema),
+  delegation: providerDelegationSchema,
+  modelsCheckedAt: z.string().nullable(),
 });
 export type ProviderCardsView = z.infer<typeof providerCardsViewSchema>;
 

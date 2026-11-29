@@ -1,0 +1,39 @@
+---
+title: Choose models for delegated work
+nav: Models for delegated work
+section: Connections
+type: how-to
+order: 865
+summary: Pick the Light, Medium and Heavy models a chat's agent gives its sub-agents, and see how the agent decides between them.
+---
+
+You'll pick the models a chat's agent uses when it hands parts of a job to sub-agents. About 1 minute.
+
+## Pick the three models
+
+1. In Settings, open **AI providers**, then the **Models** tab.
+2. Find the provider's **Delegated work** panel.
+3. Pick a model for **Light**, **Medium** and **Heavy**. **Suggested** uses Spark's pick.
+4. Select **Reset to suggested** to undo your choices.
+
+This is set on the Mac. A slot that says **Chat's model** runs on the chat's model. A chat picks up a changed choice on its next message.
+
+## How the agent uses them
+
+The agent rates each part light, medium or heavy and passes that model to the sub-agent.
+
+| Slot       | Used for                                      |
+| ---------- | --------------------------------------------- |
+| **Light**  | Searching, listing and running checks         |
+| **Medium** | Routine edits with the decisions already made |
+| **Heavy**  | Hard problems and the final review            |
+
+It goes lighter than the chat's model only when the decisions are made and the result can be checked. When unsure, it doesn't go lighter.
+
+Every part gets done criteria: the outcome, the check that proves it and what must not change.
+
+A sub-agent that can't pass its check after three tries reports blocked to the agent, which decides what to do next. It asks you only when the decision is yours.
+
+> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins.
+
+**Next:** [Manage providers, models and Jev](providers-and-models.md)

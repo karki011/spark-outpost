@@ -5,6 +5,8 @@ import {
   type ProviderCardsView,
   type ProviderId,
 } from '@spark-outpost/contracts';
+import { providerDelegation, type TierChoices } from '../delegation-tiers/slots.ts';
+import type { AddedModels } from '../persistence/added-models.ts';
 import { cardFor, providerCard, VENDOR_CARDS } from './cards.ts';
 import { cardText, staleness, statFor, usableStats } from './card-text.ts';
 
@@ -14,6 +16,9 @@ export interface ProviderSnapshot {
   doAvailable: boolean;
   models: readonly CapabilityOption[];
   defaultModel: string | null;
+  tierChoices?: TierChoices;
+  modelsCheckedAt?: string | null;
+  addedModels?: AddedModels;
 }
 
 const AGENT_DEFAULT_MODEL = 'default';
@@ -41,15 +46,30 @@ function providerView(
       stats: stats.filter((stat) => stat.provider === card.provider && stat.model === card.id),
     };
   });
-  const uncardedModels = offered
-    .filter((model) => cardFor(model, snapshot.provider) === null)
+  const added = snapshot.addedModels ?? new Map();
+  const uncarded = offered.filter((model) => cardFor(model, snapshot.provider) === null);
+  const uncardedModels = uncarded
+    .filter((model) => !added.has(model.id))
     .map(({ id, label }) => ({ id, label }));
+  const addedModels = uncarded.flatMap(({ id, label }) => {
+    const entry = added.get(id);
+    return entry ? [{ id, label, tier: entry.tier, note: entry.note }] : [];
+  });
   return {
     provider: { ...provider, doMode: snapshot.doAvailable ? 'yes' : 'no' },
     connected: snapshot.connected,
     hasFrontier: cards.some((card) => card.tier === 'frontier'),
     models,
     uncardedModels,
+    addedModels,
+    modelsCheckedAt: snapshot.modelsCheckedAt ?? null,
+    delegation: providerDelegation(
+      snapshot.provider,
+      offered,
+      snapshot.tierChoices ?? {},
+      now,
+      added,
+    ),
   };
 }
 

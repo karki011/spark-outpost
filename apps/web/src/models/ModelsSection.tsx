@@ -11,9 +11,11 @@ import {
   shownProvider,
   uncardedNote,
   writeSavedProvider,
-  type ModelSort,
 } from './model-list.ts';
-import { ModelsTable } from './ModelsTable.tsx';
+import { CheckModelsButton, CheckModelsStatus, useCheckModels } from './CheckModels.tsx';
+import { checkedLine } from './model-check.ts';
+import { DelegationPanel } from './DelegationPanel.tsx';
+import { ModelList } from './ModelList.tsx';
 import { ProviderChips } from './ProviderChips.tsx';
 import { ProviderSummary } from './ProviderSummary.tsx';
 import './models.css';
@@ -22,16 +24,14 @@ import { Skeleton } from '../ui/loading/Skeleton.tsx';
 
 interface ProviderModelsProps {
   view: ProviderCardsView;
-  sort: ModelSort | null;
-  onSort: (sort: ModelSort | null) => void;
   folded: boolean;
 }
 
-function ProviderModels({ view, sort, onSort, folded }: ProviderModelsProps) {
+function ProviderModels({ view, folded }: ProviderModelsProps) {
   const headingId = useId();
-  const tableId = useId();
+  const bodyId = useId();
   const [open, setOpen] = useState(!folded);
-  const count = view.models.length + view.uncardedModels.length;
+  const count = view.models.length + view.addedModels.length + view.uncardedModels.length;
   return (
     <section className="mc-provider" aria-labelledby={headingId}>
       <div className="mc-head">
@@ -43,7 +43,7 @@ function ProviderModels({ view, sort, onSort, folded }: ProviderModelsProps) {
             type="button"
             className="mc-show-more mc-fold"
             aria-expanded={open}
-            aria-controls={tableId}
+            aria-controls={bodyId}
             onClick={() => setOpen((current) => !current)}
           >
             {open ? 'Hide models' : `Show ${count} ${count === 1 ? 'model' : 'models'}`}
@@ -51,9 +51,11 @@ function ProviderModels({ view, sort, onSort, folded }: ProviderModelsProps) {
         )}
       </div>
       {open && (
-        <div id={tableId} className="mc-provider-body">
+        <div id={bodyId} className="mc-provider-body">
           <ProviderSummary card={view.provider} />
-          <ModelsTable view={view} sort={sort} onSort={onSort} />
+          {view.connected && <p className="mc-checked">{checkedLine(view.modelsCheckedAt)}</p>}
+          <DelegationPanel view={view} />
+          <ModelList view={view} />
           {view.uncardedModels.length > 0 && (
             <p className="mc-warn" role="note">
               {uncardedNote(view.uncardedModels.map((model) => model.label))}
@@ -68,7 +70,7 @@ function ProviderModels({ view, sort, onSort, folded }: ProviderModelsProps) {
 export function ModelsSection() {
   const cards = useQuery({ queryKey: modelCardsKey, queryFn: modelCardsApi.get });
   const [saved, setSaved] = useState(readSavedProvider);
-  const [sort, setSort] = useState<ModelSort | null>(null);
+  const { check, available } = useCheckModels(cards.data?.providers ?? []);
   if (!cards.data) {
     return (
       <QueryWait query={cards} what="model cards">
@@ -91,21 +93,26 @@ export function ModelsSection() {
   };
   return (
     <div className="mc">
-      <p className="lede">
-        The models each agent offers. Open one for cost and benchmark results.
-        <InfoTip
-          topic="model cards"
-          doc={{ page: 'providers-and-models', heading: 'read-the-model-cards' }}
-          text={cardsNote(cards.data.checkedAt)}
-        />
-      </p>
+      <div className="mc-top">
+        <div className="mc-top-row">
+          <p className="lede">
+            The models each agent offers, and the ones it uses for delegated work. Open a model for
+            its details.
+            <InfoTip
+              topic="model cards"
+              doc={{ page: 'providers-and-models', heading: 'read-the-model-cards' }}
+              text={cardsNote(cards.data.checkedAt)}
+            />
+          </p>
+          {available && <CheckModelsButton check={check} />}
+        </div>
+        {available && <CheckModelsStatus check={check} />}
+      </div>
       <ProviderChips providers={providers} value={selected} onChange={choose} />
       {shown.map((view) => (
         <ProviderModels
           key={`${selected}-${view.provider.provider}`}
           view={view}
-          sort={sort}
-          onSort={setSort}
           folded={selected === ALL_PROVIDERS && !view.connected}
         />
       ))}

@@ -1,3 +1,6 @@
+import { DELEGATION_TIER_LABELS } from '@spark-outpost/contracts';
+import type { SpawnModel } from '../delegation-tiers/slots.ts';
+
 const ROLE_GUIDANCE = [
   '- Lead: understand the request, name material assumptions, assign bounded slices, integrate results and report the verified outcome.',
   '- Builder: implement assigned slices using existing patterns and the smallest complete change; avoid speculative abstractions and unrelated cleanup.',
@@ -7,7 +10,7 @@ const ROLE_GUIDANCE = [
 ].join('\n');
 
 export const ASSIGNED_WORK_LINE =
-  '- You are assigned a bounded work slice. Execute that assignment and return evidence to the chat that assigned it; do not delegate it again just to satisfy this policy. Ask that chat when its scope needs to change.';
+  '- You are assigned a bounded work slice. Execute that assignment and return evidence to the chat that assigned it; do not delegate it again just to satisfy this policy. Ask that chat when its scope needs to change. When your check fails, try up to three times, each with a different approach; then stop and report blocked with what you tried. Never change the check or the done criteria to pass.';
 
 const DELEGATE_WORK_LINE =
   '- For implementation work, act as the lead and delegate the edits to available provider sub-agents, including a single small slice. Choose the number of agents and slices yourself; a builder may own one slice or several related slices. You own scoping, coordination, integration and the final result.';
@@ -15,12 +18,35 @@ const DELEGATE_WORK_LINE =
 export const REDIRECT_WORK_LINE =
   "- When the user changes or cancels work a worker has already started, don't wait for it to finish. Stop that worker with the session's stop tool for sub-agents or background tasks, then hand a new worker the updated brief, naming the files the stopped one already changed. If this session can't stop a running worker, say so and correct its result as soon as it returns.";
 
-export function delegationPolicy(): string {
+const DONE_CRITERIA_LINE =
+  '- State each slice’s done criteria in three parts: the outcome, the check that proves it (a command, a test or a behaviour with inputs and outputs) and what must not change. A one-line slice needs only the outcome. Settle decisions that span slices yourself before delegating and put them in each brief; if you cannot state the outcome, the slice is not ready to hand over.';
+
+const BLOCKED_LINE =
+  '- Put this in every brief: when the check fails, the worker may try up to three times, each with a different approach; after that, or as soon as the brief is unclear, it stops and reports blocked to you with what it tried. It never changes the check or the done criteria to pass, and it asks you, not the user. You then decide: clarify the brief, hand the slice fresh to a stronger model naming the files already changed, or do it yourself. Ask the user only when the decision is theirs.';
+
+const STATUS_LINE =
+  '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done.';
+
+function namedModel(model: SpawnModel): string {
+  const tier = DELEGATION_TIER_LABELS[model.tier].toLowerCase();
+  const subChat = model.id === model.name ? '' : `, "${model.id}" for a sub-chat`;
+  return `${tier} = ${model.label} (model "${model.name}"${subChat})`;
+}
+
+function tierLine(models: readonly SpawnModel[]): string {
+  return `- Rate each slice light, medium or heavy and pass that model when you delegate. The user’s models for delegated work: ${models.map(namedModel).join(', ')}. A tier not listed runs on your own model. Go lighter than your own model only when the slice’s decisions are already made and its result can be checked without trusting the worker: searching and listing, mechanical edits to named files, running tests, finishing an existing change. Keep your own model or heavy for choosing an approach, debugging a cause not yet found, security-sensitive changes, anything where done is a judgement, and the final review. When unsure, don’t go lighter. A model fixed in a sub-agent’s own definition wins. Say in your report which tier each slice ran on.`;
+}
+
+export function delegationPolicy(models: readonly SpawnModel[] = []): string {
   return [
     DELEGATE_WORK_LINE,
     '- A provider sub-agent or worker already assigned a bounded slice executes it directly; do not recursively create agents to satisfy this policy. Include this boundary in every delegated assignment.',
     '- Use provider sub-agents within the current session by default. Use separate Spark chats only for parts of a job that ship separately, on their own branches or repositories.',
     '- Give each worker a goal, owned paths and boundaries, required and provided interfaces, dependencies, done criteria and verification expectations. Avoid overlapping edits; a worker may receive several related slices. Make the handoff explicit.',
+    DONE_CRITERIA_LINE,
+    ...(models.length > 0 ? [tierLine(models)] : []),
+    BLOCKED_LINE,
+    STATUS_LINE,
     '- When the delegation tool supports a worker name, use its actual responsibility as an explicit prefix such as "Builder: settings form" or "Explorer: auth flow" so Agent TV can show the role. Choose roles for the work; no fixed cast is required.',
     REDIRECT_WORK_LINE,
     '- Workers return changed files, checks and their results, remaining work and blockers. The lead integrates the results and checks the seams between slices on the combined changes.',

@@ -27,7 +27,7 @@ import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
 import { methodLog, type MethodLog } from './live-session-support.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
 import { gitRepo, removeRepo } from './turn-support.ts';
-import { connectAgents } from './turn-worker.ts';
+import { AGENT_MODELS, connectAgents } from './turn-worker.ts';
 
 const store = mkdtempSync(join(tmpdir(), 'live-sessions-db-'));
 afterAll(() => rmSync(store, { recursive: true, force: true }));
@@ -59,6 +59,7 @@ function begin(extraEnv: Record<string, string> = {}) {
       FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ resume: {}, close: {} }),
       FAKE_ACP_METHOD_LOG: log.file,
       FAKE_ACP_BACKGROUND_MS: '1500',
+      FAKE_ACP_MODELS: JSON.stringify(AGENT_MODELS.claude.map(({ id, label }) => [id, label])),
       ...extraEnv,
     },
   });

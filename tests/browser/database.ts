@@ -52,6 +52,8 @@ interface ResetOptions {
 }
 
 const RESET_TABLES = [
+  'added_models',
+  'delegation_tiers',
   'jobs',
   'run_events',
   'messages',

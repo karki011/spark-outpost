@@ -21,6 +21,7 @@ import { createDb, POOL_MAX } from '../persistence/db.ts';
 import { ActiveWork, startLagMonitor } from '../diagnostics/event-loop-lag.ts';
 import { startOutcomeSweep } from '../outcomes/sweep.ts';
 import { startArchiveSweep } from '../workflow/archive-inactive.ts';
+import { startModelListSweep, type ProbeCapabilities } from '../model-cards/refresh-sweep.ts';
 import { configuredBackup } from '../persistence/startup-backup.ts';
 import { migrateOrExit } from '../persistence/migrate-startup.ts';
 import { listen } from '../persistence/notifications.ts';
@@ -320,6 +321,15 @@ const shares = shareWiring({ db, secrets, origin: config.SPARK_SHARE_URL });
 const tunnelRunner = existsSync(config.SPARK_CLOUDFLARED_BIN)
   ? createTunnelRunner({ bin: config.SPARK_CLOUDFLARED_BIN })
   : null;
+const probeProvider: ProbeCapabilities = async (provider) => ({
+  provider,
+  ...(config.AGENT_RUNTIME === 'fake'
+    ? fakeCapabilities(provider)
+    : await probeCapabilities(agentDefinitions[provider], {
+        secrets,
+        locateCli: loginShellLocator(loginShell),
+      })),
+});
 const { app, reconcileRemote } = createAppParts({
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,
@@ -332,15 +342,7 @@ const { app, reconcileRemote } = createAppParts({
   endpoints,
   sparkPorts,
   runCommand,
-  probeCapabilities: async (provider) => ({
-    provider,
-    ...(config.AGENT_RUNTIME === 'fake'
-      ? fakeCapabilities(provider)
-      : await probeCapabilities(agentDefinitions[provider], {
-          secrets,
-          locateCli: loginShellLocator(loginShell),
-        })),
-  }),
+  probeCapabilities: probeProvider,
   agentRuntime: config.AGENT_RUNTIME,
   loginShell,
   chatFolders,
@@ -391,6 +393,8 @@ const outcomeSweep = startOutcomeSweep(db, workspaceId, {
   sampleRate: config.OUTCOME_SAMPLE_RATE,
 });
 const archiveSweep = config.ARCHIVE_SWEEP ? startArchiveSweep(db, workspaceId) : null;
+const modelListSweep =
+  config.AGENT_RUNTIME === 'fake' ? null : startModelListSweep(db, workspaceId, probeProvider);
 const morningBrief = config.MORNING_BRIEF
   ? startMorningBrief(db, workspaceId, () =>
       loadInbox({
@@ -466,6 +470,7 @@ const shutdown = async (keepTerminals = false) => {
     ['lag monitor', () => stopLagMonitor()],
     ['outcome sweep', () => outcomeSweep.stop()],
     ['archive sweep', () => archiveSweep?.stop()],
+    ['model list sweep', () => modelListSweep?.stop()],
     ['prune schedule', () => pruneSchedule?.stop()],
     ['morning brief', () => morningBrief?.stop()],
     ['week recap', () => weekRecap?.stop()],

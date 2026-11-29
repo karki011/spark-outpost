@@ -31,7 +31,9 @@ test('a long list of models without a card shows five and a count', async ({ pag
   });
   const dialog = await openTab(page, 'Models');
   const codex = dialog.getByRole('region', { name: 'Codex' });
-  const uncarded = codex.locator('tbody').last().locator('.mc-row');
+  const uncarded = codex
+    .getByRole('list', { name: 'Codex models with no card yet' })
+    .getByRole('listitem');
   await expect(uncarded).toHaveCount(5);
   await expect(codex.getByRole('note')).toContainText('No card for 24 models');
   const more = codex.getByRole('button', { name: 'Show 19 more' });
@@ -47,14 +49,16 @@ test('a long list of models without a card shows five and a count', async ({ pag
 test('All folds a provider that is not connected until it is opened', async ({ page }) => {
   const dialog = await openTab(page, 'Models');
   const zai = dialog.getByRole('region', { name: 'Z.ai (GLM)' });
-  await expect(zai.getByRole('table')).toHaveCount(0);
+  const models = zai.getByRole('list', { name: 'Z.ai (GLM) models not offered' });
+  await expect(zai.getByText('Not offered (2)')).toHaveCount(0);
   await zai.getByRole('button', { name: 'Show 2 models' }).click();
-  await expect(zai.getByRole('table', { name: /^Z\.ai \(GLM\) models/ })).toBeVisible();
+  await zai.getByText('Not offered (2)').click();
+  await expect(models.getByRole('listitem')).toHaveCount(2);
   await zai.getByRole('button', { name: 'Hide models' }).click();
-  await expect(zai.getByRole('table')).toHaveCount(0);
+  await expect(zai.getByText('Not offered (2)')).toHaveCount(0);
 
   await dialog.getByRole('radio', { name: /^Z\.ai/ }).click();
-  await expect(zai.getByRole('table')).toBeVisible();
+  await expect(zai.getByText('Not offered (2)')).toBeVisible();
   await expect(zai.getByRole('button', { name: /models$/ })).toHaveCount(0);
 });
 

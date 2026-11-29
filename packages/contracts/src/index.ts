@@ -73,6 +73,7 @@ export * from './usage.ts';
 export * from './native-terminal-usage.ts';
 export * from './prompt-cache.ts';
 export * from './lean.ts';
+export * from './delegation-tiers.ts';
 export * from './model-cards.ts';
 export * from './home.ts';
 export * from './digest.ts';

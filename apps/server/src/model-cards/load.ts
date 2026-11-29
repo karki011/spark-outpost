@@ -1,6 +1,8 @@
 import type { ModelCardsResponse } from '@spark-outpost/contracts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
+import { addedModels } from '../persistence/added-models.ts';
+import { tierChoices } from '../persistence/delegation-tiers.ts';
 import { listModelStats } from '../persistence/model-stats.ts';
 import { catalog } from '../providers/catalog.ts';
 import { modelCardsView, type ProviderSnapshot } from './view.ts';
@@ -15,7 +17,11 @@ async function connectedProviders(db: Queryable, workspaceId: string): Promise<S
 }
 
 async function snapshots(db: Queryable, workspaceId: string): Promise<ProviderSnapshot[]> {
-  const connected = await connectedProviders(db, workspaceId);
+  const [connected, choices, added] = await Promise.all([
+    connectedProviders(db, workspaceId),
+    tierChoices(db, workspaceId),
+    addedModels(db, workspaceId),
+  ]);
   return Promise.all(
     catalog.map(async (entry) => {
       const capabilities = await getCapabilities(db, workspaceId, entry.id);
@@ -25,6 +31,9 @@ async function snapshots(db: Queryable, workspaceId: string): Promise<ProviderSn
         doAvailable: entry.doAvailable,
         models: capabilities?.models ?? [],
         defaultModel: capabilities?.defaultModel ?? null,
+        tierChoices: choices.get(entry.id) ?? {},
+        modelsCheckedAt: capabilities?.capturedAt ?? null,
+        addedModels: added.get(entry.id) ?? new Map(),
       };
     }),
   );
