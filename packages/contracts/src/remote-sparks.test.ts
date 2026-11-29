@@ -278,6 +278,7 @@ describe('other computers as links for a paired device', () => {
       { hostname: 'studio.tail1234.ts.net:8443' },
       { hostname: 'javascript:alert(1)' },
       { status: 'signed-out' },
+      { status: 'not-paired' },
       { needsYou: -1 },
       { reach: 'funnel' },
     ]) {

@@ -86,7 +86,7 @@ describe('other computers as links on a paired device', () => {
           name: 'Cabin',
           hostname: CUSTOM,
           reach: 'custom',
-          status: 'not-paired',
+          status: null,
           needsYou: 0,
         },
       ],

@@ -20,7 +20,7 @@ function LinkRows({ sparks, inMenu }: { sparks: RemoteSparkLinks['sparks']; inMe
     >
       <SparkIcon icon={null} size={ICON_SIZE} name={spark.name} />
       <span className="rs-link-name">{spark.name}</span>
-      <SparkStatus spark={spark} />
+      {spark.status && <SparkStatus spark={{ status: spark.status, needsYou: spark.needsYou }} />}
     </a>
   ));
 }

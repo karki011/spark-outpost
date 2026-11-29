@@ -130,12 +130,14 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       sparks: await Promise.all(
         rows.map(async (row) => {
           const paired = (await savedSparkCookie(secrets, row.id)) !== null;
+          const { status, needsYou } = link.stateOf(row.id, paired);
           return {
             id: row.id,
             name: row.name,
             hostname: row.hostname,
             reach: reachOfHostname(row.hostname),
-            ...link.stateOf(row.id, paired),
+            status: status === 'online' || status === 'offline' ? status : null,
+            needsYou,
           };
         }),
       ),

@@ -144,6 +144,13 @@ describe('Computers on a paired device', () => {
     expect(items[0]!.querySelector('[data-status="online"] svg')).toBeTruthy();
   });
 
+  it('shows no status for a computer whose reach is not known', async () => {
+    serve({ ...LINKS, sparks: [{ ...LINKS.sparks[0]!, status: null, needsYou: 0 }] });
+    await show('menu');
+    const item = within(openMenu()).getByRole('menuitem');
+    expect(item.textContent).toBe('SStudio');
+  });
+
   it('has no Add or Manage item, no reach tag and no image', async () => {
     serve(LINKS);
     await show('menu');

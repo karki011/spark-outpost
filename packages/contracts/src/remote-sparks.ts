@@ -118,7 +118,7 @@ export const remoteSparkLinkEntrySchema = z.strictObject({
   name: z.string(),
   hostname: remoteHostnameSchema,
   reach: remoteReachSchema,
-  status: remoteSparkStatusSchema,
+  status: z.enum(['online', 'offline']).nullable(),
   needsYou,
 });
 export type RemoteSparkLinkEntry = z.infer<typeof remoteSparkLinkEntrySchema>;

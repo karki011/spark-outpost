@@ -274,7 +274,7 @@ test('a paired device moves between computers by links, behind its switch', asyn
   await expect(group.getByText('This computer')).toBeVisible();
   const link = group.getByRole('link', { name: /Studio/ });
   await expect(link).toHaveAttribute('href', studio);
-  await expect(link).toContainText('Not paired yet');
+  await expect(link).not.toContainText('Not paired yet');
   await expectInsideViewport(phone, link);
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(group.getByRole('button')).toHaveCount(0);
