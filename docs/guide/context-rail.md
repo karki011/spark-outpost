@@ -24,12 +24,12 @@ Each row is one line: project and branch, model and mode, files followed, autono
 
 ## Switch tools
 
-**Tools** shows each group on one line with how many are on; select one to open it in place. Hover or focus a tool for its description. **+** → **Tools…**, or `/mcp`, opens the same list.
+**Tools** shows each group on one line with how many are on; select one to open it in place. **More about** shows details; a dot marks chat settings. **+** → **Tools…**, or `/mcp`, opens the same list.
 
 | Group                                                                   | Applies to        | Switch                                                                          |
 | ----------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------- |
 | Your project: **Skills**, **Commands**, **Subagents**, **Instructions** | This project      | On or off, as in **Agent setup**                                                |
-| **MCP servers**                                                         | This chat         | On or off; **Reset** goes back to the default. Repo servers only show           |
+| **MCP servers**                                                         | This chat         | On or off; switching back clears a chat setting. Repo servers only show         |
 | **Claude plugins**                                                      | Every Claude chat | On or off; **Review** and **Flagged** open [Settings](use-claude-plugins.md)    |
 | **Connectors**                                                          | Every chat        | **On**; **Turn on**, **Sign in** or **Connect…** opens Connections → Connectors |
 

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { HiddenText } from '../hidden/HiddenChip.tsx';
 
 const SHOWN_LINES = 6;
 
@@ -11,7 +12,7 @@ export function CommandPreview({ command }: { command: string }) {
   return (
     <div className={clipped ? 'appr-cmd-wrap clipped' : 'appr-cmd-wrap'}>
       <pre id={previewId} className="appr-cmd">
-        {command}
+        <HiddenText text={command} />
       </pre>
       {long && (
         <button

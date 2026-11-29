@@ -1,7 +1,13 @@
 import { CHECKPOINT_OPTION, clarifyOptionId } from '@spark-outpost/contracts';
 import { NoteForm, type Decide } from './card-parts.tsx';
 import { ClarifyFoot, holdOnField } from './clarify-parts.tsx';
-import { answeredNote, offers, sentAnswers, type CheckpointApproval } from './checkpoint-model.ts';
+import {
+  answeredNote,
+  offers,
+  sentAnswers,
+  shownAnswer,
+  type CheckpointApproval,
+} from './checkpoint-model.ts';
 import { QuestionsBody } from './QuestionsBody.tsx';
 
 interface BodyProps {
@@ -9,27 +15,34 @@ interface BodyProps {
   decide: Decide;
 }
 
-export function AskedList({ approval }: { approval: CheckpointApproval }) {
+function answerLines(approval: CheckpointApproval): (string | null)[] {
   const questions = approval.payload.checkpoint.questions;
   const note = answeredNote(approval);
   const sent = sentAnswers(questions, note);
   const answered = approval.decisionOptionId === CHECKPOINT_OPTION.answer;
   const guessed = approval.payload.form ? answered : !answered || note !== null;
-  const inHeading = questions.length === 1;
-  const hasLine = (index: number) =>
-    !inHeading || sent.answers[index] || (guessed && questions[index]?.default);
-  if (!questions.some((_, index) => hasLine(index))) return null;
+  return questions.map((question, index) => {
+    const answer = sent.answers[index];
+    if (answer) return shownAnswer(question, answer);
+    return guessed && question.default ? `Best guess: ${question.default}` : null;
+  });
+}
+
+export function askedAnswer(approval: CheckpointApproval): string | null {
+  return answerLines(approval)[0] ?? null;
+}
+
+export function AskedList({ approval }: { approval: CheckpointApproval }) {
+  const questions = approval.payload.checkpoint.questions;
+  const lines = answerLines(approval);
   return (
     <ol className="ck-asked">
-      {questions.map((question, index) => {
-        const answer = sent.answers[index];
-        return (
-          <li key={question.question}>
-            {!inHeading && question.question} {answer && <b>→ {answer}</b>}
-            {!answer && guessed && question.default && <span>Best guess: {question.default}</span>}
-          </li>
-        );
-      })}
+      {questions.map((question, index) => (
+        <li key={question.question}>
+          <span className="ck-asked-q">{question.question}</span>{' '}
+          {lines[index] && <b>→ {lines[index]}</b>}
+        </li>
+      ))}
     </ol>
   );
 }

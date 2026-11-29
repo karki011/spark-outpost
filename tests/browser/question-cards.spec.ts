@@ -29,42 +29,48 @@ test('answers an agent’s questions with keys and sends them back to the agent'
   await linkedChat(page, repo);
   await send(page, 'Set up the cache #askclaude #build');
   const questions = asked(page);
-  await expect(questions).toContainText('Please answer the following questions.', {
+  await expect(questions).toContainText('Which store should the cache use?', {
     timeout: 30_000,
   });
+  await expect(questions).not.toContainText('Please answer the following questions.');
   await expect(questions.getByRole('button', { name: /Let the rules decide/ })).toHaveCount(0);
   await expect(questions.getByRole('textbox')).toHaveCount(1);
-  await expect(questions.getByRole('textbox')).toHaveAttribute('placeholder', 'Something else…');
+  await expect(questions.getByRole('textbox', { name: 'Something else' })).toBeVisible();
+  await expect(page.locator('.thread')).not.toContainText('Asking for your input');
 
-  const store = questions.getByRole('radiogroup', { name: /choose one/ });
+  const store = questions.getByRole('radiogroup', { name: 'Which store should the cache use?' });
+  await expect(store.getByText('Already running')).toBeVisible();
+  await expect(questions.getByText('1 of 2')).toBeVisible();
   const postgres = store.getByRole('radio', { name: /^Postgres/ });
   const redis = store.getByRole('radio', { name: /^Redis/ });
   await postgres.focus();
-  await page.keyboard.press('2');
-  await expect(redis).toBeChecked();
-  await page.keyboard.press('1');
-  await expect(postgres).toBeChecked();
-  await expect(redis).not.toBeChecked();
   await page.keyboard.press('ArrowDown');
   await expect(redis).toBeFocused();
   await expect(redis).toBeChecked();
-  await expect(postgres).not.toBeChecked();
   await page.keyboard.press('ArrowUp');
   await expect(postgres).toBeChecked();
   await expect(postgres).toHaveAttribute('tabindex', '0');
   await expect(redis).toHaveAttribute('tabindex', '-1');
 
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('1');
   const lint = questions.getByRole('checkbox', { name: /^Lint/ });
   await expect(lint).toBeFocused();
+  await expect(questions.getByText('2 of 2')).toBeVisible();
+  await expect(store).toHaveCount(0);
   await page.keyboard.press('1');
   await page.keyboard.press('2');
   await expect(lint).toBeChecked();
   await expect(questions.getByRole('checkbox', { name: /^Types/ })).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(postgres).toBeChecked();
+  await expect(postgres).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(lint).toBeChecked();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.type('e2e');
+  await expect(questions.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Enter');
 
   await expect(

@@ -112,19 +112,20 @@ describe('an agent’s question card', () => {
     render(<QuestionsBody approval={card({}, stores)} decide={decide} />);
     const choices = screen.getByRole('radiogroup', { name: /Which store\?/ });
     const postgres = within(choices).getByRole('radio', { name: /^Postgres/ });
-    const redis = within(choices).getByRole('radio', { name: /^Redis/ });
     expect((postgres as HTMLInputElement).checked).toBe(true);
     expect(postgres.closest('label')?.textContent).toContain('Codex’s best guess');
     fireEvent.keyDown(postgres, { key: '2' });
-    expect((redis as HTMLInputElement).checked).toBe(true);
-    expect((postgres as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole('group', { name: 'Question 2 of 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous question' }));
+    const picked = screen.getByRole('radio', { name: /^Redis/ }) as HTMLInputElement;
+    expect(picked.checked).toBe(true);
   });
 
   it('has one Something else field, and typing in it clears the pick-one answer', () => {
     render(<QuestionsBody approval={card({}, stores)} decide={decide} />);
     const fields = screen.getAllByRole('textbox');
     expect(fields).toHaveLength(1);
-    expect(fields[0]!.getAttribute('placeholder')).toBe('Something else…');
+    expect(screen.getByRole('textbox', { name: 'Something else' })).toBe(fields[0]);
     fireEvent.change(fields[0]!, { target: { value: 'SQLite' } });
     expect((screen.getByRole('radio', { name: /^Postgres/ }) as HTMLInputElement).checked).toBe(
       false,
@@ -139,9 +140,9 @@ describe('an agent’s question card', () => {
       hold: () => undefined,
     });
     render(<QuestionsBody approval={card({}, stores)} decide={sending} />);
-    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Question 1 of 2' })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('radio', { name: /^Postgres/ }), { key: 'Enter' });
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Question 2 of 2' })).toBeTruthy();
     const lint = screen.getByRole('checkbox', { name: /^Lint/ });
     fireEvent.keyDown(lint, { key: '1' });
     fireEvent.keyDown(lint, { key: '2' });

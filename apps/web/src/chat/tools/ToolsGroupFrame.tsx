@@ -1,5 +1,4 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { useSwitchWords } from '../../ui/switch-words.ts';
 import { SparkleIcon, StrokeIcon } from '../../ui/icons.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
 
@@ -87,35 +86,5 @@ export function ToolsGroupFrame({
         {children}
       </div>
     </div>
-  );
-}
-
-interface ToolTextProps {
-  name: ReactNode;
-  note: string;
-  noteId?: string;
-  full?: string;
-  status?: boolean;
-}
-
-export function ToolText({ name, note, noteId, full, status = false }: ToolTextProps) {
-  return (
-    <span className="mcppop-text">
-      <code>{name}</code>
-      <small id={noteId} title={full ?? note} className={status ? 'tools-status' : undefined}>
-        {note}
-      </small>
-    </span>
-  );
-}
-
-export function RailOffWord({ checked }: { checked: boolean }) {
-  const rail = useRailGroups();
-  const words = useSwitchWords();
-  if (!rail || words || checked) return null;
-  return (
-    <span className="tools-state" aria-hidden="true">
-      Off
-    </span>
   );
 }

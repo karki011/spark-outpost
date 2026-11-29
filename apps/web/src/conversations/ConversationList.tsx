@@ -38,6 +38,7 @@ import { useAlertingChats } from '../attention/use-attention.ts';
 import { activeGroups, mergedOrder, projectsWithChats } from './sidebar-groups.ts';
 import { NO_PROJECT, chatLayout, groupOf, listIn, pinnedIn } from './sidebar-order.ts';
 import {
+  AddProjectButton,
   LIST_PANEL_ID,
   NewChatButton,
   SEARCH_DELAY_MS,
@@ -350,6 +351,13 @@ export const ConversationList = memo(function ConversationList({
       <div className="side-in">
         <div className="side-top">
           <b>Chats</b>
+          <AddProjectButton
+            allowed={adder.allowed}
+            onAdd={() => {
+              moveTarget.current = null;
+              adder.openDialog();
+            }}
+          />
           <SessionsButton />
           <SidebarCollapseButton />
         </div>
@@ -400,11 +408,6 @@ export const ConversationList = memo(function ConversationList({
                     renamingProjectId={renamingProjectId}
                     rowsIn={rowsIn}
                     renderRows={renderRows}
-                    canAddProject={adder.allowed}
-                    onAddProject={() => {
-                      moveTarget.current = null;
-                      adder.openDialog();
-                    }}
                     onNewInProject={onNewInProject}
                     onProjectMenu={(projectId, element) =>
                       setProjectMenu({ projectId, anchor: anchorFor(element, null) })

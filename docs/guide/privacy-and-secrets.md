@@ -25,14 +25,14 @@ Chats, settings and code stay on your computer; keys stay in your keychain. Only
 
 ## Where your keys live
 
-- Your Keychain holds, under **Spark Outpost**, provider, Jev, connector and MCP keys and tokens, and saved sign-ins.
+- Your Keychain holds, under **Spark Outpost**, provider, Jev, connector and MCP keys and tokens, saved sign-ins.
 - A **Local CLI** sign-in stays in that CLI.
 
 See [Keep keys out of chats](sparkignore.md#keep-keys-out-of-chats).
 
 ## How Spark redacts secrets
 
-In replies, audit logs, tool results, errors, Jev and [recorded Terminal sessions](settings.md#record-terminal-sessions), secret-looking text becomes `[redacted:…]`: keys, tokens, URL passwords, `KEY=value` lines, secret-file values.
+Chats, logs and [recorded Terminal sessions](settings.md#record-terminal-sessions) never keep keys, tokens, passwords or credential-like secret-file values (plain URLs and placeholders stay); a **Hidden** chip's tooltip says why.
 
 ## What agents can't reach
 
@@ -43,4 +43,4 @@ In replies, audit logs, tool results, errors, Jev and [recorded Terminal session
 
 ## When you reset
 
-**Settings → About → Reset** removes connector and MCP tokens and saved sign-ins; **Keep my API keys** keeps provider and Jev keys. See [Start over](trouble-setup-and-reset.md#start-over).
+**Settings → About → Reset** removes connector and MCP tokens, saved sign-ins; **Keep my API keys** keeps provider and Jev keys. See [Start over](trouble-setup-and-reset.md#start-over).

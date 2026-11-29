@@ -21,7 +21,11 @@ export type AgentFieldValue = z.infer<typeof fieldValueSchema>;
 const fieldOptionSchema = z.object({
   value: z.string().max(TEXT_MAX),
   label: z.string().min(1).max(TEXT_MAX),
+  description: z.string().max(TEXT_MAX).optional(),
 });
+type AgentFieldOption = z.infer<typeof fieldOptionSchema>;
+
+export const AGENT_QUESTION_HEADER_MAX = 40;
 
 const bound = z.number().nullable();
 const count = z.number().int().nonnegative().nullable();
@@ -30,6 +34,7 @@ export const agentFieldSchema = z.object({
   key: z.string().min(1).max(KEY_MAX),
   kind: agentFieldKindSchema,
   question: z.string().min(1).max(TEXT_MAX),
+  header: z.string().min(1).max(AGENT_QUESTION_HEADER_MAX).optional(),
   options: z.array(fieldOptionSchema).max(AGENT_QUESTION_OPTIONS_MAX),
   required: z.boolean(),
   noteKey: z.string().min(1).max(KEY_MAX).nullable(),
@@ -66,7 +71,7 @@ const BOOLEAN_OPTIONS = [
   { value: 'false', label: 'No' },
 ];
 
-export function fieldOptions(field: AgentField): { value: string; label: string }[] {
+export function fieldOptions(field: AgentField): AgentFieldOption[] {
   return field.kind === 'boolean' ? BOOLEAN_OPTIONS : field.options;
 }
 
@@ -83,10 +88,17 @@ function defaultLabel(field: AgentField): string {
   return field.options.length > 0 ? '' : String(value);
 }
 
+function optionDescriptions(field: AgentField): { descriptions?: string[] } {
+  const descriptions = fieldOptions(field).map((option) => option.description ?? '');
+  return descriptions.some(Boolean) ? { descriptions } : {};
+}
+
 export function formQuestions(form: AgentForm): CheckpointQuestion[] {
   return form.fields.map((field) => ({
     question: field.question,
+    ...(field.header ? { header: field.header } : {}),
     options: fieldOptions(field).map((option) => option.label),
+    ...optionDescriptions(field),
     default: defaultLabel(field),
     pick: field.kind === 'many' ? 'many' : 'one',
     freeText: takesText(field),

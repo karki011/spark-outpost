@@ -4,6 +4,19 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.0
+
+The first stable release. It has everything from the betas, plus:
+
+- **Switch computers from the strip.** Over another computer's Spark, the computer's name opens a menu with this computer, your other computers, **Add a computer…** and **Manage computers…**, so you go straight from one to another. **Open in new window** is an icon beside it.
+- **See your other computers from a phone.** With **See your other computers** on (Remote control → Permissions), a paired phone or browser lists them under **Computers** as links. Each computer still asks that device to pair.
+- **Pairing links last 10 minutes**, so Cloudflare's emailed sign-in code no longer outlives the link.
+- **Custom domain set-up** shows Cloudflare and your own reverse proxy as two cards, with Cloudflare open.
+- **A calmer Chats side panel.** The drop hint shows only while you move a chat, filter chips and search are quieter, **Add project** is an icon in the header, and row buttons appear on hover.
+- **Steady tool rows in the right rail.** Rows no longer grow on hover, details are in an info tip, and **Reset** is gone: switching a server back to its default clears the chat's own setting. The agent block drops empty values.
+- **A cleaner question card.** The question is plain large text, options are a numbered list with descriptions, and picking one answers it. Several questions show one at a time with a pager; **Something else** takes your own words.
+- **Less hidden text.** Spark no longer hides plain addresses, hosts, paths or placeholders such as `test-key` that sit in a secret file; keys, tokens and passwords stay hidden. What is hidden shows as a **Hidden** chip that says why.
+
 ## 0.1.0-beta.26
 
 - **Switch computers in place.** Opening another computer now shows its Spark in the main window, under a strip with **Back to this computer** and **Open in new window**. A separate window is still there from a row's **Actions** menu, and its strip has **Show in main window**. This computer's chats keep running underneath.

@@ -29,6 +29,17 @@ export function projectServerDetail(server: ChatMcpProjectServer): string {
   return `${server.projectName} repo · ${projectState(server)}`;
 }
 
+function chatEnableBody(
+  conversationId: string,
+  server: ChatMcpUserServer,
+  enabled: boolean,
+): McpEnableRequest {
+  const chat = { scope: 'chat', scopeId: conversationId } as const;
+  if (enabled === server.inherited) return { ...chat, enabled: null };
+  if (enabled) return { ...chat, enabled: true, fingerprint: server.fingerprint };
+  return { ...chat, enabled: false };
+}
+
 export function useChatMcp(conversationId: string) {
   const queryClient = useQueryClient();
   const servers = useQuery({
@@ -42,12 +53,7 @@ export function useChatMcp(conversationId: string) {
       return queryClient.invalidateQueries({ queryKey: chatMcpKey(conversationId) });
     },
   });
-  const setForChat = (server: ChatMcpUserServer, enabled: boolean | null) =>
-    toggle.mutate({
-      id: server.id,
-      body: enabled
-        ? { scope: 'chat', scopeId: conversationId, enabled: true, fingerprint: server.fingerprint }
-        : { scope: 'chat', scopeId: conversationId, enabled },
-    });
+  const setForChat = (server: ChatMcpUserServer, enabled: boolean) =>
+    toggle.mutate({ id: server.id, body: chatEnableBody(conversationId, server, enabled) });
   return { servers, toggle, setForChat };
 }

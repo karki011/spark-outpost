@@ -1,9 +1,10 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { requestSessionPalette } from '../sessions/palette-request.ts';
-import { SessionsIcon, XIcon } from '../ui/icons.tsx';
+import { FolderPlusIcon, SessionsIcon, XIcon } from '../ui/icons.tsx';
 import { Keys, keysText, NEW_CHAT_KEYS, PALETTE_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
 import { hasModifier, MAC } from '../ui/shortcuts.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
+import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 export type SidebarTab = 'active' | 'history';
 
@@ -66,6 +67,26 @@ export function SessionsButton() {
         onClick={requestSessionPalette}
       >
         <SessionsIcon />
+      </button>
+      {tip.tooltip}
+    </>
+  );
+}
+
+export function AddProjectButton({ allowed, onAdd }: { allowed: boolean; onAdd: () => void }) {
+  const tip = useTooltip(allowed ? 'Add project' : phoneSwitchOff());
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Add project"
+        aria-haspopup="dialog"
+        aria-disabled={!allowed}
+        {...tip.triggerProps}
+        onClick={allowed ? onAdd : undefined}
+      >
+        <FolderPlusIcon />
       </button>
       {tip.tooltip}
     </>

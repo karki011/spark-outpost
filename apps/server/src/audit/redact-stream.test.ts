@@ -1,6 +1,10 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createRedactionFilter } from './redact-stream.ts';
 import { redactText } from './redact.ts';
+import { projectSecretValues } from './secret-values.ts';
 
 function streamed(chunks: readonly string[], values: readonly string[] = []) {
   const filter = createRedactionFilter(values);
@@ -56,6 +60,33 @@ describe('createRedactionFilter', () => {
         'The value is [redacted:secret_value] and it is also [redacted:secret_value].',
       );
     }
+  });
+
+  it('keeps a command readable when its address is a plain value in a secret file', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'spark-redact-stream-'));
+    await writeFile(
+      join(root, '.env'),
+      [
+        'X_URL=http://127.0.0.1:18000/v1/messages',
+        'API_KEY=tok_live_9f8e7d6c5b4a3210',
+        'ANTHROPIC_API_KEY=test-key',
+        'PROXY_URL=http://app:hunter2secret@proxy.example.com:8080/',
+      ].join('\n'),
+    );
+    const values = await projectSecretValues([root]);
+    await rm(root, { recursive: true, force: true });
+    const reply = [
+      'curl -i http://127.0.0.1:18000/v1/messages -H "x-api-key: tok_live_9f8e7d6c5b4a3210"',
+      'curl -x http://app:hunter2secret@proxy.example.com:8080/ -H "x-api-key: test-key" x.test',
+      'curl -x http://app:hunter2secret@proxy.example.com:9090/ x.test',
+    ].join('\n');
+    expect(streamed([reply], values).text).toBe(
+      [
+        'curl -i http://127.0.0.1:18000/v1/messages -H "x-api-key: [redacted:secret_value]"',
+        'curl -x [redacted:secret_value] -H "x-api-key: test-key" x.test',
+        'curl -x http://app:[redacted:url_password]@proxy.example.com:9090/ x.test',
+      ].join('\n'),
+    );
   });
 
   it('redacts the same way whether a mid-line assignment arrives split or whole', () => {
