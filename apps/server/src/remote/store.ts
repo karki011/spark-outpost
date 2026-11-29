@@ -29,6 +29,7 @@ const SWITCH_COLUMNS: Record<RemoteSwitch, string> = {
   notifyUpdates: 'can_notify_updates',
   notifyAwayOnly: 'can_notify_away_only',
   artifacts: 'can_artifacts',
+  otherComputers: 'can_see_other_computers',
 };
 
 const SWITCH_IDS = Object.keys(SWITCH_COLUMNS) as RemoteSwitch[];

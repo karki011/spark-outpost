@@ -226,7 +226,7 @@ It is a paired device. Nothing more.
 - No terminal, no Browser pane, no preview, no Finder actions, no diagnostics export, no updates on the host.
 - It can answer the cards an agent's browsing raises on the host (open a site, read a page, click and type, and the hold card for a secret value), like any other card; only the saved sign-in card sits behind a switch. See `PHONE_REMOTE.md`.
 - It cannot change switches, pair or revoke devices, or touch Tailscale on the host.
-- It cannot add a remote Spark of its own. The **Other computers** card is shown only in a local desktop window, and its routes are `never` for a remote device. So there is no chain from Mac to Mac to Mac.
+- It cannot add a remote Spark of its own. The **Other computers** card is shown only in a local desktop window, and its routes are `never` for a remote device, except the read-only list of links described under "Other computers as links on a paired device". So there is no chain from Mac to Mac to Mac.
 - No new route on the host is needed for (a). Any route added later needs a rule or the policy test fails, as today.
 
 Routes this design adds, all on the controlling Mac, all `never` in `route-rules.ts`:
@@ -407,6 +407,14 @@ The outpost paragraph this section also edited is gone: outposts were replaced b
 ## Cards from a paired device
 
 Since issue #257 a paired device may answer the Sparks and workflows, plugin, calendar, Spark rules and Mac control cards when **Cards can be answered from** on the Remote control page allows it, with a passkey step-up for Spark rules, Mac control and hold-to-confirm cards. The design, defaults and audit are in [PHONE_REMOTE.md](PHONE_REMOTE.md#cards-from-a-paired-device-issue-257-built).
+
+## Other computers as links on a paired device
+
+Behind the Remote control switch **See your other computers** (`otherComputers`, column `remote_access_settings.can_see_other_computers`, off by default, changed on the computer only), a paired device may call one route, `GET /api/remote-sparks/links`. It returns this computer's name and, for each saved computer, its id, name, hostname, reach, status and count of waiting requests (`remoteSparkLinksSchema`, strict). It never returns an icon, the `paired` mark, a time or anything from the keychain. Every other `/api/remote-sparks*` route stays `never`.
+
+The web app shows the list only to a device of kind `browser` (`session.device.kind`), as **Computers**: a menu at the top of the left bar on a wide screen and a group in **More** on a phone. Another Spark Outpost (kind `spark`) already has the strip's switcher and its window is locked to one origin, so it shows nothing. The kind is a label the device chose when it paired, so this is a display rule, not a boundary; the switch is the boundary. Each saved computer is a plain link to `remoteSparkOrigin(hostname)` in the same tab, polled every 30 seconds while the page is visible.
+
+It is links only on purpose. A device paired with computer A must never become a device of computer B without B's own confirmation, so A hands over no cookie, no pairing code and no proxying: the browser opens B's address, and B shows its own pairing page (or the device's existing session with B, if it paired there before). What the switch reveals is the names and addresses of the user's other computers and whether requests wait there, to anyone holding a paired device.
 
 ## Reach this computer through Cloudflare
 

@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import {
+  remoteSparkLinksSchema,
   remoteSparkListSchema,
   remoteSparkSchema,
   type AddRemoteSparkRequest,
   type RemoteSpark,
+  type RemoteSparkLinks,
   type RemoteSparkList,
   type RemoteSparkPlace,
 } from '@spark-outpost/contracts';
@@ -11,10 +13,12 @@ import { request } from '../api/client.ts';
 
 export const remoteSparkKeys = {
   all: ['remote-sparks'] as const,
+  links: ['remote-sparks', 'links'] as const,
 };
 
 export const remoteSparksApi = {
   list: (): Promise<RemoteSparkList> => request(remoteSparkListSchema, '/remote-sparks'),
+  links: (): Promise<RemoteSparkLinks> => request(remoteSparkLinksSchema, '/remote-sparks/links'),
   add: (body: AddRemoteSparkRequest): Promise<RemoteSpark> =>
     request(remoteSparkSchema, '/remote-sparks', { method: 'POST', body: JSON.stringify(body) }),
   rename: async (id: string, name: string): Promise<void> => {

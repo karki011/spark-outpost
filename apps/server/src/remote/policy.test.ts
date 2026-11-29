@@ -91,6 +91,16 @@ describe('remote policy', () => {
     }
   });
 
+  it('lets a paired device read other computers as links only behind its switch', () => {
+    const links = 'GET /api/remote-sparks/links';
+    expect(ROUTE_RULES.get(links)).toBe('otherComputers');
+    expect(kindOf(links, ALL_OFF)).toBe('refuse');
+    expect(kindOf(links, { ...ALL_OFF, otherComputers: true })).toBe('allow');
+    expect(kindOf(links, { ...ALL_ON, otherComputers: false })).toBe('refuse');
+    expect(remoteDecision('POST', '/api/remote-sparks/links', ALL_ON).kind).toBe('refuse');
+    expect(remoteDecision('GET', '/api/remote-sparks/links/x', ALL_ON).kind).toBe('refuse');
+  });
+
   it('lets a paired device read a chat’s sub-chats wherever it may read chats', () => {
     expect(remoteDecision('GET', `/api/conversations/${ID}/sub-chats`, ALL_OFF).kind).toBe('allow');
     expect(remoteDecision('POST', `/api/conversations/${ID}/sub-chats`, ALL_ON).kind).toBe(

@@ -367,7 +367,8 @@ test('a paired device never sees the Other computers card', async ({ page }) => 
   await asPairedPhone(page);
   const main = await openPhone(page);
   await expect(main.getByRole('heading', { name: 'Remote control', level: 1 })).toBeVisible();
-  await expect(main.getByText('Other computers')).toHaveCount(0);
+  await expect(main.getByRole('region', { name: 'Other computers' })).toHaveCount(0);
+  await expect(main.getByText('Other computers', { exact: true })).toHaveCount(0);
 });
 
 test('the host names a Spark that pairs and copies the pairing link', async ({ page, context }) => {

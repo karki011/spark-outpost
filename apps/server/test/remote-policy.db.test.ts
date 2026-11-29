@@ -153,7 +153,7 @@ describe('never from a phone', () => {
 });
 
 describe('switches', () => {
-  it('start with everything on except managing devices, Terminal sessions, notifications and artifacts', () => {
+  it('start with everything on except managing devices, Terminal sessions, notifications, artifacts and other computers', () => {
     expect(REMOTE_SWITCH_DEFAULTS).toEqual({
       settings: true,
       connections: true,
@@ -170,6 +170,7 @@ describe('switches', () => {
       notifyUpdates: false,
       notifyAwayOnly: true,
       artifacts: false,
+      otherComputers: false,
     });
   });
 
@@ -247,7 +248,7 @@ describe('switches', () => {
     expect((await phone.get('/api/remote/session').expect(200)).body).toEqual({
       remote: true,
       host: process.platform === 'win32' ? 'windows' : 'mac',
-      device: { id: device.id, name: 'Test phone' },
+      device: { id: device.id, name: 'Test phone', kind: 'browser' },
       address: REMOTE_ORIGIN,
       switches: REMOTE_SWITCH_DEFAULTS,
       cardAnswering: REMOTE_CARD_ANSWERING_DEFAULT,

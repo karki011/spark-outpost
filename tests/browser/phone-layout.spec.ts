@@ -85,7 +85,7 @@ test('groups the switches by risk and keeps each count current', async ({ page }
   await expect(everyday).toContainText('All off');
   await expect(everyday.getByRole('switch')).toHaveCount(0);
   for (const name of ['Everyday', 'Set up work', 'High risk']) await expand(region, name);
-  await expect(everyday.getByRole('switch')).toHaveCount(5);
+  await expect(everyday.getByRole('switch')).toHaveCount(6);
   await expect(setup.getByRole('switch')).toHaveCount(4);
   await expect(risky.getByRole('switch')).toHaveCount(4);
   await expect(everyday).toContainText('All off');
@@ -95,7 +95,7 @@ test('groups the switches by risk and keeps each count current', async ({ page }
   const notify = everyday.getByRole('switch', { name: 'Notify when a chat needs you' });
   await notify.click();
   await expect(notify).toHaveAttribute('aria-checked', 'true');
-  await expect(everyday).toContainText('1 of 4 on');
+  await expect(everyday).toContainText('1 of 5 on');
   await expect(region.getByText('Sender contact')).toBeVisible();
 
   const reset = risky.getByRole('switch', { name: 'Reset or delete data' });

@@ -24,7 +24,7 @@ On the other computer:
 
 6. On any screen, check the codes match, then **Confirm**.
 
-**Computers** tops the left bar, with each Spark's status and waiting requests; choose one to open it.
+**Computers** tops the left bar: each Spark's status and waiting requests; choose one. A paired phone gets links: [**See your other computers**](use-your-phone.md).
 
 | Fact                    | Detail                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -35,13 +35,13 @@ On the other computer:
 | Agents here             | Can't see or use it                                                                                  |
 | Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting                |
 | **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                               |
-| Asleep or off           | **Try again** on the page that did not load                                                          |
-| Cloudflare sign-in page | Only the emailed code works; other sign-in buttons are hidden                                        |
+| Asleep or off           | **Try again** on its page                                                                            |
+| Cloudflare sign-in page | Only the emailed code works; other buttons are hidden                                                |
 | Not available           | Downloads, notifications, adding a Spark from a paired device                                        |
 
 **Custom domain.** Without Tailscale, choose **Custom domain**: [use Cloudflare](reach-with-cloudflare.md), or type your **Domain** and point your proxy at **Forward requests to**.
 
-Spark can't check a custom domain is private: adding one needs **I trust this address** and shows a **Custom domain** tag.
+Spark can't check a custom domain is private: adding one needs **I trust this address** and shows **Custom domain**.
 
 **Remove…** deletes the saved sign-in and asks the other computer to end this one's access. If it's offline, **Revoke** it there.
 

@@ -113,6 +113,22 @@ export const remoteSparkListSchema = z.object({
 });
 export type RemoteSparkList = z.infer<typeof remoteSparkListSchema>;
 
+export const remoteSparkLinkEntrySchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  hostname: remoteHostnameSchema,
+  reach: remoteReachSchema,
+  status: remoteSparkStatusSchema,
+  needsYou,
+});
+export type RemoteSparkLinkEntry = z.infer<typeof remoteSparkLinkEntrySchema>;
+
+export const remoteSparkLinksSchema = z.strictObject({
+  local: z.strictObject({ name: z.string() }),
+  sparks: z.array(remoteSparkLinkEntrySchema),
+});
+export type RemoteSparkLinks = z.infer<typeof remoteSparkLinksSchema>;
+
 export const addRemoteSparkRequestSchema = z.object({
   address: z.string().trim().min(1).max(400),
   name: sparkName,

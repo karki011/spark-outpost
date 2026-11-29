@@ -23,6 +23,7 @@ import { onWindows } from '../desktop/desktop-bridge.ts';
 import { UpdateBlob } from './UpdateBlob.tsx';
 import { PlanRing } from './PlanRing.tsx';
 import { SparkSwitcher } from '../remote-sparks/SparkSwitcher.tsx';
+import { ComputerLinksGroup, ComputerLinksMenu } from '../remote-sparks/ComputerLinks.tsx';
 import './rail.css';
 
 export type AppView =
@@ -333,7 +334,8 @@ export const Rail = memo(function Rail({
       >
         <UserBlob displayName={name} size={40} mood={mood} />
       </button>
-      {!phone && <SparkSwitcher onManage={() => onView('phone')} />}
+      {!phone && !remote && <SparkSwitcher onManage={() => onView('phone')} />}
+      {!phone && remote && <ComputerLinksMenu />}
       <span
         className="rail-ind"
         aria-hidden="true"
@@ -389,7 +391,7 @@ export const Rail = memo(function Rail({
         </button>
       ))}
       {phone ? (
-        <RailMore items={more} />
+        <RailMore items={more}>{remote && <ComputerLinksGroup />}</RailMore>
       ) : (
         <>
           <span className="rail-sp" />

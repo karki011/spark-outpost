@@ -20,7 +20,12 @@ beforeEach(async () => {
   t = await createTestDb();
   app = createTestApp(t);
   await turnRemoteOn(app);
-  await setSwitches(app, { terminal: true, terminalApprove: true, artifacts: true });
+  await setSwitches(app, {
+    terminal: true,
+    terminalApprove: true,
+    artifacts: true,
+    otherComputers: true,
+  });
 });
 
 afterEach(async () => {

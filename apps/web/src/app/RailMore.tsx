@@ -17,7 +17,7 @@ const MORE_ICON = (
   </svg>
 );
 
-export function RailMore({ items }: { items: MoreItem[] }) {
+export function RailMore({ items, children }: { items: MoreItem[]; children?: ReactNode }) {
   const panelId = useId();
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
     HTMLButtonElement,
@@ -66,6 +66,7 @@ export function RailMore({ items }: { items: MoreItem[] }) {
               {item.label}
             </button>
           ))}
+          {children}
         </div>
       )}
     </>

@@ -217,7 +217,7 @@ export function remoteGateway(deps: GatewayDeps) {
       await answerUnpaired(req, res, token ? 'unknown' : 'missing', access.switches.passkeys);
       return;
     }
-    const device = { id: row.id, name: row.name };
+    const device = { id: row.id, name: row.name, kind: row.kind };
     const stale = staleReason(row);
     if (stale) {
       if (isPageRequest(req)) {
