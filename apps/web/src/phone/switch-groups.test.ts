@@ -5,7 +5,13 @@ import {
   REMOTE_SWITCH_LABELS,
   type RemoteSwitch,
 } from '@spark-outpost/contracts';
-import { groupCount, labelsByState, SHOWN_SWITCHES, shownGroups } from './switch-groups.ts';
+import {
+  groupCount,
+  labelsByState,
+  OTHER_COMPUTERS_NOTE,
+  SHOWN_SWITCHES,
+  shownGroups,
+} from './switch-groups.ts';
 
 const ALL = Object.keys(REMOTE_SWITCH_LABELS) as RemoteSwitch[];
 
@@ -20,7 +26,7 @@ describe('switch groups', () => {
     expect([...shown].sort()).toEqual([...SHOWN_SWITCHES].sort());
     expect(shown).not.toContain('devices');
     expect(shown).not.toContain('passkeys');
-    expect(shown).toHaveLength(13);
+    expect(shown).toHaveLength(14);
   });
 
   it('keeps the groups in risk order', () => {
@@ -54,6 +60,19 @@ describe('the away-from-the-Mac preference', () => {
     expect(groupCount(ids, switches)).toBe('All off');
     const { allowed, off } = labelsByState(switches);
     expect([...allowed, ...off]).not.toContain(REMOTE_SWITCH_LABELS.notifyAwayOnly);
+  });
+});
+
+describe('seeing other computers', () => {
+  it('is an everyday switch that is off until turned on and says what it shows', () => {
+    const everyday = REMOTE_SWITCH_GROUPS.find((group) => group.id === 'everyday')!;
+    expect(everyday.switches).toContain('otherComputers');
+    expect(REMOTE_SWITCH_DEFAULTS.otherComputers).toBe(false);
+    expect(REMOTE_SWITCH_LABELS.otherComputers).toBe('See your other computers');
+    expect(labelsByState(REMOTE_SWITCH_DEFAULTS).off).toContain('See your other computers');
+    expect(OTHER_COMPUTERS_NOTE).toBe(
+      'Shows a paired device the names and addresses of the computers saved here, as links. Each computer still asks that device to pair.',
+    );
   });
 });
 

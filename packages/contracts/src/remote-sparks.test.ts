@@ -7,6 +7,8 @@ import {
   reachOfHostname,
   remoteSparkBridgeFromHostSchema,
   remoteSparkBridgeToHostSchema,
+  remoteSparkLinksSchema,
+  remoteSparkOrigin,
   remoteSparkPartition,
   remoteSparkWindowTitle,
   sparkPairingEntry,
@@ -232,5 +234,56 @@ describe('watch and status messages', () => {
     expect(
       remoteSparkBridgeFromHostSchema.safeParse({ ...status, status: 'signed-out' }).success,
     ).toBe(false);
+  });
+});
+
+describe('other computers as links for a paired device', () => {
+  const link = {
+    id: ID,
+    name: 'Studio',
+    hostname: 'studio.tail1234.ts.net',
+    reach: 'tailscale',
+    status: 'online',
+    needsYou: 2,
+  };
+  const links = { local: { name: 'Desk' }, sparks: [link] };
+
+  it('accepts a name for this computer and a name, address, status and count for each', () => {
+    expect(remoteSparkLinksSchema.parse(links)).toEqual(links);
+    expect(remoteSparkLinksSchema.parse({ ...links, sparks: [] }).sparks).toEqual([]);
+    expect(remoteSparkOrigin(link.hostname)).toBe('https://studio.tail1234.ts.net');
+  });
+
+  it('refuses an icon, a sign-in, the paired mark or a time on any part', () => {
+    for (const extra of [
+      { icon: '/api/remote-sparks/local/icon?v=1' },
+      { paired: true },
+      { cookie: 'abc' },
+      { createdAt: '2026-11-20T10:00:00Z' },
+      { lastOpenedAt: null },
+    ]) {
+      const withExtra = { ...links, sparks: [{ ...link, ...extra }] };
+      expect([extra, remoteSparkLinksSchema.safeParse(withExtra).success]).toEqual([extra, false]);
+    }
+    expect(
+      remoteSparkLinksSchema.safeParse({ ...links, local: { name: 'Desk', icon: null } }).success,
+    ).toBe(false);
+    expect(remoteSparkLinksSchema.safeParse({ ...links, available: true }).success).toBe(false);
+  });
+
+  it('refuses an address that is not a plain host name, an unknown status and a bad count', () => {
+    for (const change of [
+      { hostname: 'studio.tail1234.ts.net/path' },
+      { hostname: 'user@studio.tail1234.ts.net' },
+      { hostname: 'studio.tail1234.ts.net:8443' },
+      { hostname: 'javascript:alert(1)' },
+      { status: 'signed-out' },
+      { status: 'not-paired' },
+      { needsYou: -1 },
+      { reach: 'funnel' },
+    ]) {
+      const changed = { ...links, sparks: [{ ...link, ...change }] };
+      expect([change, remoteSparkLinksSchema.safeParse(changed).success]).toEqual([change, false]);
+    }
   });
 });

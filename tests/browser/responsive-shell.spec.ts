@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { RemoteSession } from '../../packages/contracts/src/remote.ts';
 import { seedAnalytics } from './analytics-seed.ts';
-import { resetTestDatabase } from './database.ts';
+import { openTestDb, resetTestDatabase } from './database.ts';
 import {
   DESKTOP,
   expectInsideViewport,
@@ -60,6 +60,7 @@ async function asRemote(
   page: Page,
   switches: Partial<RemoteSession['switches']> = {},
   host: RemoteSession['host'] = 'mac',
+  kind: 'browser' | 'spark' = 'browser',
 ): Promise<void> {
   await page.route('**/api/remote/session', async (route) => {
     const response = await route.fetch();
@@ -69,7 +70,7 @@ async function asRemote(
       json: {
         ...session,
         remote: true,
-        device: { id: '00000000-0000-4000-8000-000000000001', name: 'Maya’s iPhone' },
+        device: { id: '00000000-0000-4000-8000-000000000001', name: 'Maya’s iPhone', kind },
         address: 'https://mac.tail.test',
         switches: { ...session.switches, ...switches },
         host,
@@ -240,6 +241,79 @@ test('a phone paired to a Windows PC names the PC', async ({ browser }) => {
   await expect(phone.getByText(/Change these on your PC/)).toBeVisible();
   await expect(phone.getByText(/your Mac/)).toHaveCount(0);
   await phone.close();
+});
+
+async function forgetSavedComputers(): Promise<void> {
+  const db = openTestDb();
+  try {
+    await db.query('TRUNCATE remote_sparks');
+  } finally {
+    await db.end();
+  }
+}
+
+test.afterEach(forgetSavedComputers);
+
+test('a paired device moves between computers by links, behind its switch', async ({
+  browser,
+  page,
+}) => {
+  await forgetSavedComputers();
+  const saved = await page.request.post('/api/remote-sparks', {
+    data: { address: 'https://studio.tail1234.ts.net', name: 'Studio' },
+  });
+  expect(saved.status()).toBe(201);
+  const studio = 'https://studio.tail1234.ts.net/';
+
+  const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
+    asRemote(opened, { otherComputers: true }),
+  );
+  await navButton(phone, 'More').click();
+  const group = phone.getByRole('group', { name: 'Computers' });
+  await expectInsideViewport(phone, group);
+  await expect(group.getByText('This computer')).toBeVisible();
+  const link = group.getByRole('link', { name: /Studio/ });
+  await expect(link).toHaveAttribute('href', studio);
+  await expect(link).not.toContainText('Not paired yet');
+  await expectInsideViewport(phone, link);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(group.getByRole('button')).toHaveCount(0);
+  await expectNoSidewaysScroll(phone);
+  await shot(phone, 'remote-computers-more');
+  await phone.close();
+
+  const tablet = await openTouch(browser, TABLET, 'chats', (opened) =>
+    asRemote(opened, { otherComputers: true }),
+  );
+  await mainNav(tablet)
+    .getByRole('button', { name: /Computers|^\S/ })
+    .first()
+    .waitFor();
+  await mainNav(tablet).locator('.rs-switch').click();
+  const menu = tablet.getByRole('menu', { name: 'Computers' });
+  await expectInsideViewport(tablet, menu);
+  await expect(menu.getByRole('menuitemradio')).toHaveAttribute('aria-checked', 'true');
+  const item = menu.getByRole('menuitem', { name: /Studio/ });
+  await expect(item).toHaveAttribute('href', studio);
+  await expect.poll(async () => (await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(menu.getByRole('menuitem')).toHaveCount(1);
+  await tablet.keyboard.press('ArrowDown');
+  await expect(item).toBeFocused();
+  await shot(tablet, 'remote-computers-menu');
+  await tablet.close();
+
+  const off = await openTouch(browser, PHONE, 'chats', (opened) => asRemote(opened));
+  await navButton(off, 'More').click();
+  await expect(navButton(off, 'Remote control')).toBeVisible();
+  await expect(off.getByRole('group', { name: 'Computers' })).toHaveCount(0);
+  await off.close();
+
+  const other = await openTouch(browser, TABLET, 'chats', (opened) =>
+    asRemote(opened, { otherComputers: true }, 'mac', 'spark'),
+  );
+  await expect(navButton(other, 'Chats')).toBeVisible();
+  await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
+  await other.close();
 });
 
 test('phone landscape with a mouse-sized window keeps the desktop shell', async ({ page }) => {

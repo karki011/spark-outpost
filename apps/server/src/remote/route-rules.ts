@@ -288,6 +288,9 @@ PUT /api/remote/push/subscription
 GET /api/artifacts/:id/versions/:version/view
 GET /api/artifacts/:id/versions/:version/page
 `,
+  otherComputers: `
+GET /api/remote-sparks/links
+`,
 };
 
 export const AGENT_MODE_FIELDS: Record<string, readonly string[]> = {

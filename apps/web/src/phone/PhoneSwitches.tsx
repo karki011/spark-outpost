@@ -14,8 +14,10 @@ import {
   groupCount,
   labelsByState,
   hostOnlyLine,
+  NEEDS_NOTIFICATIONS,
   notifyAwayOnlyNote,
   NOTIFY_UPDATES_NOTE,
+  OTHER_COMPUTERS_NOTE,
   SHOWN_SWITCHES,
   shownGroups,
 } from './switch-groups.ts';
@@ -89,8 +91,12 @@ function FixedRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function notifyNotes(): Partial<Record<RemoteSwitch, string>> {
-  return { notifyUpdates: NOTIFY_UPDATES_NOTE, notifyAwayOnly: notifyAwayOnlyNote() };
+function switchNotes(): Partial<Record<RemoteSwitch, string>> {
+  return {
+    notifyUpdates: NOTIFY_UPDATES_NOTE,
+    notifyAwayOnly: notifyAwayOnlyNote(),
+    otherComputers: OTHER_COMPUTERS_NOTE,
+  };
 }
 
 function SwitchGroup({
@@ -102,7 +108,7 @@ function SwitchGroup({
   switches: RemoteSwitches;
   notificationsExtra: ReactNode;
 }) {
-  const notes = notifyNotes();
+  const notes = switchNotes();
   return (
     <PhoneGroup
       id={`group-${group.id}`}
@@ -119,7 +125,9 @@ function SwitchGroup({
                 <SwitchRow
                   id={id}
                   checked={switches[id]}
-                  disabled={!switches.notifications && !switches[id]}
+                  disabled={
+                    NEEDS_NOTIFICATIONS.includes(id) && !switches.notifications && !switches[id]
+                  }
                   note={note}
                 />
               ) : (

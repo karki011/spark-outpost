@@ -50,6 +50,7 @@ const SWITCHES = {
   notifyUpdates: false,
   notifyAwayOnly: true,
   artifacts: false,
+  otherComputers: false,
 };
 
 async function actAsPhone(page: Page, projects: boolean) {

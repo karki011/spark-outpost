@@ -23,6 +23,7 @@ export const remoteSwitchSchema = z.enum([
   'notifyUpdates',
   'notifyAwayOnly',
   'artifacts',
+  'otherComputers',
 ]);
 export type RemoteSwitch = z.infer<typeof remoteSwitchSchema>;
 
@@ -42,6 +43,7 @@ export const remoteSwitchesSchema = z.object({
   notifyUpdates: z.boolean(),
   notifyAwayOnly: z.boolean(),
   artifacts: z.boolean(),
+  otherComputers: z.boolean(),
 });
 export type RemoteSwitches = z.infer<typeof remoteSwitchesSchema>;
 
@@ -61,6 +63,7 @@ export const REMOTE_SWITCH_DEFAULTS: RemoteSwitches = {
   notifyUpdates: false,
   notifyAwayOnly: true,
   artifacts: false,
+  otherComputers: false,
 };
 
 export const REMOTE_MAC_ONLY_SWITCHES: readonly RemoteSwitch[] = ['devices'];
@@ -82,6 +85,7 @@ export const REMOTE_SWITCH_LABELS: Record<RemoteSwitch, string> = {
   notifyUpdates: 'Notify when a turn finishes or fails',
   notifyAwayOnly: "Only notify my devices when I'm away from the Mac",
   artifacts: 'Open artifacts',
+  otherComputers: 'See your other computers',
 };
 
 export const remoteCardKindSchema = z.enum(['crew', 'plugins', 'calendar', 'rules', 'macControl']);
@@ -138,6 +142,7 @@ export const REMOTE_SWITCH_GROUPS: readonly RemoteSwitchGroup[] = [
       'terminal',
       'passkeys',
       'artifacts',
+      'otherComputers',
     ],
   },
   {
@@ -282,7 +287,9 @@ export function remoteHostOf(platform: string): RemoteHost {
 export const remoteSessionSchema = z.object({
   remote: z.boolean(),
   host: remoteHostSchema.optional(),
-  device: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  device: z
+    .object({ id: z.uuid(), name: z.string(), kind: remoteDeviceKindSchema.optional() })
+    .nullable(),
   address: z.string().nullable(),
   switches: remoteSwitchesSchema,
   cardAnswering: remoteCardAnsweringSchema,

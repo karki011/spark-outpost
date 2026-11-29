@@ -107,7 +107,7 @@ export function passkeyRoutes(deps: PasskeyRouteDeps): Router {
   const refuseSignIn = async (
     res: Response,
     reason: string,
-    device: RemoteDevicePrincipal | null = null,
+    device: Pick<RemoteDevicePrincipal, 'id' | 'name'> | null = null,
   ) => {
     await audit({ action: 'passkey_sign_in_failed', device, status: 403, detail: { reason } });
     res

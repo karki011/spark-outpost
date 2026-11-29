@@ -30,6 +30,7 @@ export const MANAGE_SPARKS_ITEM = 'Manage computers…';
 
 export const THIS_COMPUTER = 'This computer';
 export const SWITCHER_LABEL = 'Computers';
+export const THIS_COMPUTER_MARK = 'This computer';
 
 export function waitingWord(count: number): string {
   return `${count} waiting`;
@@ -69,6 +70,12 @@ export function sparkListPollMs(
   if (hidden) return false;
   const connecting = (list?.sparks ?? []).some((spark) => phaseLine(spark) !== null);
   return connecting ? PHASE_POLL_MS : LIST_POLL_MS;
+}
+
+const LINKS_POLL_MS = 30_000;
+
+export function computerLinksPollMs(hidden: boolean): number | false {
+  return hidden ? false : LINKS_POLL_MS;
 }
 
 export const ADDRESS_LABEL = 'Pairing link or address';

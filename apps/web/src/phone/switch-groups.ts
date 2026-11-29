@@ -20,6 +20,11 @@ export function notifyAwayOnlyNote(): string {
   return `Holds alerts while you used the keyboard or mouse in the last 2 minutes and the screen is unlocked, then sends what is still unread when you step away. Needs the ${hostWords().app}.`;
 }
 
+export const OTHER_COMPUTERS_NOTE =
+  'Shows a paired device the names and addresses of the computers saved here, as links. Each computer still asks that device to pair.';
+
+export const NEEDS_NOTIFICATIONS: readonly RemoteSwitch[] = ['notifyUpdates', 'notifyAwayOnly'];
+
 export const SHOWN_SWITCHES = (Object.keys(REMOTE_SWITCH_LABELS) as RemoteSwitch[]).filter(
   (id) => !REMOTE_MAC_ONLY_SWITCHES.includes(id) && !REMOTE_SIGN_IN_SWITCHES.includes(id),
 );

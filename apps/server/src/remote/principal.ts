@@ -1,8 +1,10 @@
 import type { Response } from 'express';
+import type { RemoteDeviceKind } from '@spark-outpost/contracts';
 
 export interface RemoteDevicePrincipal {
   id: string;
   name: string;
+  kind: RemoteDeviceKind;
 }
 
 interface RemoteLocals {

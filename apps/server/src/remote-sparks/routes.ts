@@ -10,6 +10,7 @@ import {
   reachOfHostname,
   renameRemoteSparkRequestSchema,
   type RemoteSpark,
+  type RemoteSparkLinks,
   type RemoteSparkList,
   type RemoteSparkPlace,
 } from '@spark-outpost/contracts';
@@ -120,6 +121,28 @@ export function remoteSparkRoutes(deps: RemoteSparkRouteDeps, link: RemoteSparkL
       sparks: await Promise.all(rows.map(toSpark)),
     };
     res.json(list);
+  });
+
+  router.get('/remote-sparks/links', async (_req, res) => {
+    const rows = await listRemoteSparks(db, workspaceId);
+    const links: RemoteSparkLinks = {
+      local: { name: (await localSpark(db, workspaceId)).name ?? defaultName },
+      sparks: await Promise.all(
+        rows.map(async (row) => {
+          const paired = (await savedSparkCookie(secrets, row.id)) !== null;
+          const { status, needsYou } = link.stateOf(row.id, paired);
+          return {
+            id: row.id,
+            name: row.name,
+            hostname: row.hostname,
+            reach: reachOfHostname(row.hostname),
+            status: status === 'online' || status === 'offline' ? status : null,
+            needsYou,
+          };
+        }),
+      ),
+    };
+    res.json(links);
   });
 
   router.post('/remote-sparks', async (req, res) => {

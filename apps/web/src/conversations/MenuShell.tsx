@@ -61,7 +61,7 @@ export function MenuItem({
 }
 
 function moveFocus(menu: HTMLElement, key: string): void {
-  const items = [...menu.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
+  const items = [...menu.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]')];
   const index = items.indexOf(document.activeElement as HTMLElement);
   const last = items.length - 1;
   const next =
