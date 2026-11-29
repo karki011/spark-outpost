@@ -92,7 +92,10 @@ export function QuestionsBody({
     setActive(index);
   };
   const asked = approval.payload.form;
-  const canSend = reply !== '' || Boolean(asked?.fields.some((field) => field.default !== null));
+  const preset = asked?.fields.some(
+    ({ default: value }) => value !== null && !(Array.isArray(value) && value.length === 0),
+  );
+  const canSend = reply !== '' || Boolean(preset);
   const send = () => {
     if (!canSend || decide.busy) return;
     if (!asked) return decide(CHECKPOINT_OPTION.answer, reply);
