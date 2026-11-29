@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CloudflareReach, RemoteAccess, SetupDraft } from '@spark-outpost/contracts';
 import { phoneApi } from '../phone/phone-api.ts';
-import { CloudflareReachSetup } from './CloudflareReachSetup.tsx';
+import { CloudflareReachSetup, REACH_SUMMARY } from './CloudflareReachSetup.tsx';
 import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
 import { cloudflareApi } from './cloudflare-api.ts';
 
@@ -56,6 +56,36 @@ describe('setting up a Cloudflare address for this computer', () => {
     show({ ...IDLE, available: false });
     await waitFor(() => expect(load).toHaveBeenCalled());
     expect(screen.queryByRole('heading', { name: 'Set it up with Cloudflare' })).toBeNull();
+  });
+
+  it('is an open disclosure that says what it is in its summary', async () => {
+    show(IDLE);
+    const heading = await screen.findByRole('heading', { name: 'Set it up with Cloudflare' });
+    const card = heading.closest('details')!;
+    expect(card.open).toBe(true);
+    expect(within(card.querySelector('summary')!).getByText(REACH_SUMMARY)).toBeTruthy();
+  });
+
+  it('opens again when set-up starts after the user collapsed it', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    vi.spyOn(cloudflareApi, 'startReach').mockResolvedValue({
+      ...IDLE,
+      status: 'waiting',
+      hostname: 'spark.example.com',
+      authorizeUrl: 'https://dash.cloudflare.com/oauth2/auth?x',
+    });
+    show(IDLE);
+    const heading = await screen.findByRole('heading', { name: 'Set it up with Cloudflare' });
+    const card = heading.closest('details')!;
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'spark.example.com' } });
+    fireEvent.change(screen.getByLabelText('Your email'), {
+      target: { value: 'owner@example.com' },
+    });
+    fireEvent.click(card.querySelector('summary')!);
+    await waitFor(() => expect(card.open).toBe(false));
+    fireEvent.submit(screen.getByLabelText('Address').closest('form')!);
+    await screen.findByText('Waiting for you to allow Spark in Cloudflare.');
+    await waitFor(() => expect(card.open).toBe(true));
   });
 
   it('fills in what an agent prepared and leaves Allow on Cloudflare to the user', async () => {

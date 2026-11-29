@@ -71,3 +71,68 @@
   display: grid;
   gap: 4px;
 }
+.ph-card.ph-option {
+  display: block;
+  max-width: 620px;
+  padding: 0;
+}
+.ph-option > summary {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  min-height: 28px;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  cursor: default;
+  list-style: none;
+}
+.ph-option > summary::-webkit-details-marker {
+  display: none;
+}
+.ph-option > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ph-option > summary .chev {
+  grid-row: 1;
+  color: var(--muted);
+}
+.ph-option[open] > summary .chev {
+  transform: rotate(90deg);
+}
+.ph-option-title {
+  grid-column: 2;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ph-option-lede {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ph-option-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 18px 16px;
+}
+.ph-option-body .ph-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ph-option > summary .chev {
+    transition: transform 0.2s var(--out);
+  }
+}
+@media (pointer: coarse) {
+  .ph-option > summary {
+    min-height: 44px;
+  }
+}

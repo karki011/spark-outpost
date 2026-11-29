@@ -148,11 +148,11 @@ describe('moving another computer between the main window and its own', () => {
     expect(at.main.views).toHaveLength(2);
   });
 
-  it('offers only Back until the computer is paired, so a waiting pairing is never dropped', async () => {
+  it('offers only the switcher until the computer is paired, so a waiting pairing is never dropped', async () => {
     at.bridge.receive(open);
     await settle();
     const waiting = stripHtml(at.main);
-    expect(waiting).toContain('Back to this computer');
+    expect(waiting).toContain(stripActionUrl('switch'));
     expect(waiting).not.toContain('Open in new window');
     expect(await clickStrip(at.main, stripActionUrl('window'))).toBe(false);
     expect(desk.open()).toEqual([]);
@@ -163,12 +163,12 @@ describe('moving another computer between the main window and its own', () => {
     expect(stripHtml(at.main)).toContain('Open in new window');
   });
 
-  it('offers Back and Open in new window in place, and Show in main window in a window', async () => {
+  it('offers the switcher and Open in new window in place, and Show in main window in a window', async () => {
     at.bridge.receive({ ...open, cookie: 'saved-value' });
     await settle();
     const here = stripHtml(at.main);
-    expect(here).toContain(`<a href="${stripActionUrl('back')}">Back to this computer</a>`);
-    expect(here).toContain(`<a href="${stripActionUrl('window')}">Open in new window</a>`);
+    expect(here).toContain(`href="${stripActionUrl('switch')}" aria-haspopup="menu"`);
+    expect(here).toContain(`href="${stripActionUrl('window')}" aria-label="Open in new window"`);
     expect(here).not.toContain('Show in main window');
 
     expect(await clickStrip(at.main, stripActionUrl('window'))).toBe(false);
@@ -176,7 +176,7 @@ describe('moving another computer between the main window and its own', () => {
     const window = desk.open()[0]!;
     const there = stripHtml(window);
     expect(there).toContain(`<a href="${stripActionUrl('here')}">Show in main window</a>`);
-    expect(there).not.toContain('Back to this computer');
+    expect(there).not.toContain(stripActionUrl('switch'));
 
     expect(stripView(window).webContents.windowOpen(stripActionUrl('here'))).toBe('deny');
     await settle();
@@ -221,7 +221,8 @@ describe('moving another computer between the main window and its own', () => {
     await settle();
     const session = sessionOf(at.main);
     const page = remoteView(at.main).webContents;
-    await clickStrip(at.main, stripActionUrl('back'));
+    await clickStrip(at.main, stripActionUrl('switch'));
+    desk.menus[0]![0]!.click!();
     expect(at.main.views).toEqual([]);
     expect(desk.open()).toEqual([]);
     expect(page.closed).toBe(true);
@@ -240,10 +241,11 @@ describe('moving another computer between the main window and its own', () => {
     at.bridge.receive({ ...open, place: 'window' });
     await settle();
     const window = desk.open()[0]!;
-    await clickStrip(window, stripActionUrl('back'));
+    await clickStrip(window, stripActionUrl('switch'));
     await clickStrip(window, stripActionUrl('window'));
     await clickStrip(window, `https://${HOST}/`);
     expect(desk.open()).toEqual([window]);
+    expect(desk.menus).toEqual([]);
     expect(at.main.views).toEqual([]);
     expect(at.external).toEqual([]);
   });

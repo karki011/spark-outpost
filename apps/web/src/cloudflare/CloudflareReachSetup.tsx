@@ -8,6 +8,7 @@ import type {
   SetupFields,
 } from '@spark-outpost/contracts';
 import { parseCustomDomain, REPLACES_TAILSCALE } from '../phone/custom-domain.ts';
+import { OptionCard } from '../phone/OptionCard.tsx';
 import { phoneApi } from '../phone/phone-api.ts';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import {
@@ -22,6 +23,7 @@ import { usePreparedSetup } from '../setup-drafts/use-setup-drafts.ts';
 import { useCloudflareReach } from './use-cloudflare-reach.ts';
 
 export const REACH_HEADING = 'Set it up with Cloudflare';
+export const REACH_SUMMARY = 'For a domain you have in Cloudflare. Spark does the set-up.';
 export const REACH_LEDE =
   'Sign in to Cloudflare once. Spark gives this computer an address on your domain, with a sign-in page in front. About 2 minutes.';
 export const REACH_ASKS = 'What Spark asks Cloudflare for (5 permissions)';
@@ -126,10 +128,13 @@ export function CloudflareReachSetup({ replacesTailscale, onSaved }: CloudflareR
     auto.start({ hostname: parsed.hostname, email: email.trim() });
   };
   return (
-    <section className="ph-card cf-auto" aria-labelledby={`${ids}-heading`}>
-      <h3 id={`${ids}-heading`} className="cf-auto-title">
-        {REACH_HEADING}
-      </h3>
+    <OptionCard
+      title={REACH_HEADING}
+      description={REACH_SUMMARY}
+      defaultOpen
+      expand={started || auto.error !== null}
+      bodyClassName="cf-auto"
+    >
       {started ? (
         <>
           <p role="status">{progressLine(reach)}</p>
@@ -226,6 +231,6 @@ export function CloudflareReachSetup({ replacesTailscale, onSaved }: CloudflareR
           {auto.error.message}
         </p>
       )}
-    </section>
+    </OptionCard>
   );
 }

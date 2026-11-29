@@ -31,7 +31,14 @@ import type {
 export type IslandAction = 'quick' | 'sessions';
 
 export type IslandSettingsTarget =
-  'island' | 'sparks' | 'spark-new' | 'connectors' | `spark-edit:${string}` | `today:${string}`;
+  | 'island'
+  | 'sparks'
+  | 'spark-new'
+  | 'connectors'
+  | 'computers'
+  | 'computers-add'
+  | `spark-edit:${string}`
+  | `today:${string}`;
 
 export type { IslandSize };
 

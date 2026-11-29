@@ -48,6 +48,7 @@ interface RemoteSparkLinkDeps {
 export interface RemoteSparkLink {
   port: RemoteSparkPort | null;
   stateOf(id: string, paired: boolean): RemoteSparkState;
+  onSwitch(handler: (id: string) => Promise<void>): void;
   forget(id: string): Promise<void>;
   forgetAll(): Promise<void>;
 }
@@ -73,6 +74,7 @@ export function linkRemoteSparks(
   const statuses = remoteSparkStatuses();
   let sending: Promise<void> = Promise.resolve();
   let receiving: Promise<void> = Promise.resolve();
+  let switchTo: ((id: string) => Promise<void>) | null = null;
 
   const sendWatch = (): Promise<void> => {
     if (!port) return Promise.resolve();
@@ -97,6 +99,10 @@ export function linkRemoteSparks(
     if (!saved) return;
     if (message.kind === 'remote-spark:status') {
       statuses.report(message.id, message);
+      return;
+    }
+    if (message.kind === 'remote-spark:switch') {
+      await switchTo?.(message.id);
       return;
     }
     if (message.kind === 'remote-spark:phase') {
@@ -132,6 +138,9 @@ export function linkRemoteSparks(
   return {
     port,
     stateOf: (id, paired) => statuses.of(id, paired),
+    onSwitch: (handler) => {
+      switchTo = handler;
+    },
     forget: (id) => {
       statuses.drop(id);
       return sendWatch();

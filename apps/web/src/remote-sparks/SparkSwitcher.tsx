@@ -21,7 +21,7 @@ import {
   waitingTotal,
 } from './remote-sparks-copy.ts';
 import { SparkIcon } from './SparkIcon.tsx';
-import { CustomDomainTag, SparkStatus } from './SparkStatus.tsx';
+import { SparkStatus } from './SparkStatus.tsx';
 
 const GAP = 8;
 
@@ -108,12 +108,7 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
               key={spark.id}
               icon={<SparkIcon icon={spark.icon} size={MENU_ICON_SIZE} name={spark.name} />}
               label={spark.name}
-              trailing={
-                <>
-                  <CustomDomainTag spark={spark} />
-                  <SparkStatus spark={spark} />
-                </>
-              }
+              trailing={<SparkStatus spark={spark} />}
               onSelect={() => {
                 closeMenu();
                 open.mutate(spark.id);

@@ -308,6 +308,7 @@ async function launch(): Promise<void> {
 
   spark?.status('spark');
   const trusted = (event: IpcMainInvokeEvent) => targetsApi(event.senderFrame?.url ?? '', apiUrl);
+  const openComputers = (add: boolean) => companionHost?.openComputers(add);
   const browserHost = await startAgentHosts(
     {
       window: () => spark?.window ?? null,
@@ -319,7 +320,7 @@ async function launch(): Promise<void> {
     },
     { helperPath: layout.macControlBin, origin: () => origin, preload, trusted, log: log('mac') },
     { helperPath: layout.calendarBin, seedPath: layout.calendarSeedBin, log: log('calendar') },
-    { openExternal, log: log('remote-spark') },
+    { openExternal, openComputers, log: log('remote-spark') },
   );
   browser = browserHost;
   setLinkOpening(focusingLinks(browserHost.links, () => spark?.focus()));

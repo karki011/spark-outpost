@@ -11,17 +11,21 @@ export const SIGN_IN_NOTE =
 const PAGE_PREFIX = 'data:text/html;charset=utf-8,';
 const ACTION_ORIGIN = 'https://strip.spark-outpost.invalid';
 
-export type StripAction = 'back' | 'window' | 'here';
+export type StripAction = 'switch' | 'window' | 'here';
 
-const ACTION_LABELS: Record<StripAction, string> = {
-  back: 'Back to this computer',
+export const SWITCH_LABEL = 'Switch computer';
+const ACTION_LABELS: Record<Exclude<StripAction, 'switch'>, string> = {
   window: 'Open in new window',
   here: 'Show in main window',
 };
 const PLACE_ACTIONS: Record<RemoteSparkPlace, readonly StripAction[]> = {
-  here: ['back', 'window'],
+  here: ['switch', 'window'],
   window: ['here'],
 };
+const CHEVRON =
+  '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg>';
+const NEW_WINDOW =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.5"/></svg>';
 
 export interface StripContent {
   place: RemoteSparkPlace;
@@ -30,7 +34,7 @@ export interface StripContent {
 }
 
 export function stripActions(place: RemoteSparkPlace, movable: boolean): readonly StripAction[] {
-  return PLACE_ACTIONS[place].filter((action) => movable || action === 'back');
+  return PLACE_ACTIONS[place].filter((action) => movable || action === 'switch');
 }
 
 interface ViewBounds {
@@ -68,10 +72,22 @@ export function stripLayout(
   };
 }
 
+function control(action: Exclude<StripAction, 'switch'>): string {
+  const label = ACTION_LABELS[action];
+  if (action === 'here') return `<a href="${stripActionUrl(action)}">${label}</a>`;
+  return `<a class="icon" href="${stripActionUrl(action)}" aria-label="${label}" title="${label}">${NEW_WINDOW}</a>`;
+}
+
 function controls(place: RemoteSparkPlace, movable: boolean): string {
   return stripActions(place, movable)
-    .map((action) => `<a href="${stripActionUrl(action)}">${ACTION_LABELS[action]}</a>`)
+    .filter((action) => action !== 'switch')
+    .map(control)
     .join('');
+}
+
+function named(name: string, place: RemoteSparkPlace): string {
+  if (place === 'window') return `<span>${escaped(name)}</span>`;
+  return `<a class="switch" href="${stripActionUrl('switch')}" aria-haspopup="menu" title="${SWITCH_LABEL}"><span>${escaped(name)}</span>${CHEVRON}</a>`;
 }
 
 export function stripPage(
@@ -93,19 +109,22 @@ header{display:flex;flex:none;align-items:center;gap:8px;box-sizing:border-box;h
 svg{flex:none}
 strong{flex:none;font-weight:600}
 span{flex:0 1 auto;min-width:0;max-width:30%;overflow:hidden;text-overflow:ellipsis}
-span+span{max-width:none;opacity:.8}
+header>span:last-of-type{max-width:none;opacity:.8}
+a.switch{flex:0 1 auto;min-width:0;max-width:30%;gap:4px;padding:0 8px}
+a.switch span{max-width:none}
+a.icon{width:28px;padding:0;justify-content:center}
 nav{display:flex;flex:none;gap:6px;margin-left:auto}
 a{display:inline-flex;align-items:center;box-sizing:border-box;height:28px;padding:0 10px;border:1px solid;border-radius:6px;color:inherit;font-weight:500;text-decoration:none;cursor:default}
 a:hover{background:rgb(74 29 0/.1)}
 a:focus-visible{outline:2px solid;outline-offset:1px}
 p{flex:none;margin:0;padding:0 12px;height:${STRIP_NOTE_HEIGHT}px;line-height:20px;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-color-scheme:dark){body{background:#272145;color:#e3ddff;border-bottom-color:#9d8aff}a:hover{background:rgb(227 221 255/.14)}}
-@media (prefers-contrast:more){body{background:Canvas;color:CanvasText;border-bottom:2px solid CanvasText}span+span{opacity:1}a{border-width:2px}a:hover{background:none;text-decoration:underline}a:focus-visible{outline:3px solid Highlight;outline-offset:0}}
+@media (prefers-contrast:more){body{background:Canvas;color:CanvasText;border-bottom:2px solid CanvasText}header>span:last-of-type{opacity:1}a{border-width:2px}a:hover{background:none;text-decoration:underline}a:focus-visible{outline:3px solid Highlight;outline-offset:0}}
 </style>
 <header>
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="10" height="7" rx="1.2"/><path d="M1.5 12.5h13"/></svg>
 <strong>Remote control</strong>
-<span>${escaped(name)}</span>
+${named(name, content.place)}
 <span>${escaped(hostname)}</span>
 <nav>${controls(content.place, content.movable ?? true)}</nav>
 </header>${note}

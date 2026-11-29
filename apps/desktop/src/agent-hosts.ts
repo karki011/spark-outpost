@@ -23,7 +23,7 @@ export async function startAgentHosts(
   browserOptions: BrowserHostOptions,
   macOptions: MacControlHostOptions,
   calendarOptions: CalendarHostOptions,
-  remoteSparkOptions: Pick<RemoteSparkHostOptions, 'openExternal' | 'log'>,
+  remoteSparkOptions: Pick<RemoteSparkHostOptions, 'openExternal' | 'openComputers' | 'log'>,
 ): Promise<AgentHosts> {
   let keepRemoteOnTop = (): void => undefined;
   const browser = await startBrowserHost({

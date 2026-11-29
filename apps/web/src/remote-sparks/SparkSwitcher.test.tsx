@@ -117,7 +117,7 @@ describe('SparkSwitcher', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('tags a custom domain in the menu and leaves Tailscale rows alone', async () => {
+  it('shows each computer’s status in the menu and no reach tag', async () => {
     const cabin: RemoteSpark = {
       ...CELLAR,
       name: 'Cabin Mac',
@@ -128,9 +128,8 @@ describe('SparkSwitcher', () => {
     await show();
     const { menu } = openMenu();
     const custom = within(menu).getByRole('menuitem', { name: /Cabin Mac/ });
-    expect(within(custom).getByText('Custom domain').querySelector('svg')).toBeTruthy();
-    const studio = within(menu).getByRole('menuitem', { name: /Studio Mac/ });
-    expect(within(studio).queryByText('Custom domain')).toBeNull();
+    expect(within(custom).queryByText('Custom domain')).toBeNull();
+    expect(within(custom).getByText(/Not paired yet|Online|Offline|Checking/)).toBeTruthy();
   });
 
   it('names this computer and totals the requests waiting on other computers', async () => {

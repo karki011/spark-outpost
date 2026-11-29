@@ -401,10 +401,19 @@ export class FakePower extends EventEmitter {
 
 const defaultSession = new FakeSession('');
 
+export interface FakeMenuItem {
+  label?: string;
+  type?: string;
+  checked?: boolean;
+  click?: () => void;
+}
+
 export const desk = {
+  menus: [] as FakeMenuItem[][],
   windows: [] as FakeWindow[],
   sessions: new Map<string, FakeSession>(),
   reset(): void {
+    desk.menus.length = 0;
     desk.windows.length = 0;
     desk.sessions.clear();
   },
@@ -414,6 +423,9 @@ export const desk = {
 };
 
 export const fakeElectron = {
+  Menu: {
+    buildFromTemplate: (items: FakeMenuItem[]) => ({ popup: () => void desk.menus.push(items) }),
+  },
   BaseWindow: FakeWindow,
   WebContentsView: FakeView,
   session: {

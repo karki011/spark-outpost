@@ -77,7 +77,7 @@ So a local program gains nothing it could not already do by pairing a device wit
 
 A phone that is already paired can also sign in again with a passkey; see Passkey sign-in below. That never creates a device.
 
-1. A local request starts it: `POST /api/remote/pairings` returns a 12-character code (60 bits, shown as `XXXX-XXXX-XXXX`) valid for two minutes. A new code replaces the last. Five starts a minute.
+1. A local request starts it: `POST /api/remote/pairings` returns a 12-character code (60 bits, shown as `XXXX-XXXX-XXXX`) valid for ten minutes (`PAIRING_TTL_MS`; two until 2026-11-29, raised because a custom domain's emailed sign-in code sits between opening the link and using the code). A new code replaces the last. Five starts a minute.
 2. The phone posts the code and a device name to `POST /api/remote/pair`. The code is burned on first use. The answer holds a one-time claim secret and a six-digit matching code. Five attempts a minute across all callers; wrong, expired and reused codes get the same `403`.
 3. The Mac lists waiting requests (`GET /api/remote/pairings`: device name, matching code) and answers with `POST /api/remote/pairings/:id/confirm` or `/deny`.
 4. The phone polls `POST /api/remote/pair/claim`: `202` while waiting, `403` once denied or expired, and after a confirm `200` once, with the session cookie.
@@ -401,7 +401,7 @@ Missing:
 
 ### Pairing
 
-1. On the Mac: Phone → Pair a phone. Spark shows a QR code for two minutes.
+1. On the Mac: Phone → Pair a phone. Spark shows a QR code for ten minutes.
 2. The QR holds the phone page address, the Mac's public key, a room id and a one-time pairing secret.
 3. The phone opens the page, creates its own key pair, and connects through the relay.
 4. The Mac shows "Pair <device name>?" with a short matching code. The user confirms on the Mac.

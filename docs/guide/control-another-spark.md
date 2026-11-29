@@ -26,18 +26,18 @@ On the other computer:
 
 **Computers** tops the left bar, with each Spark's status and waiting requests; choose one to open it.
 
-| Fact                    | Detail                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| The strip               | **Back to this computer**, **Open in new window**; a window has **Show in main window** |
-| Where work runs         | On the other computer: its folders, AI sign-ins and rules                               |
-| This computer may do    | What any [paired device](answer-remotely.md) may                                        |
-| Sign-in                 | In this computer's keychain only                                                        |
-| Agents here             | Can't see or use it                                                                     |
-| Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting   |
-| **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                  |
-| Asleep or off           | **Try again** on the page that did not load                                             |
-| Cloudflare sign-in page | Only the emailed code works; other sign-in buttons are hidden                           |
-| Not available           | Downloads, notifications, adding a Spark from a paired device                           |
+| Fact                    | Detail                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| The strip               | The computer's name switches computers; **Open in new window**; a window has **Show in main window** |
+| Where work runs         | On the other computer: its folders, AI sign-ins and rules                                            |
+| This computer may do    | What any [paired device](answer-remotely.md) may                                                     |
+| Sign-in                 | In this computer's keychain only                                                                     |
+| Agents here             | Can't see or use it                                                                                  |
+| Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting                |
+| **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                               |
+| Asleep or off           | **Try again** on the page that did not load                                                          |
+| Cloudflare sign-in page | Only the emailed code works; other sign-in buttons are hidden                                        |
+| Not available           | Downloads, notifications, adding a Spark from a paired device                                        |
 
 **Custom domain.** Without Tailscale, choose **Custom domain**: [use Cloudflare](reach-with-cloudflare.md), or type your **Domain** and point your proxy at **Forward requests to**.
 

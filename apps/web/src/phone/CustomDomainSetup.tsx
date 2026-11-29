@@ -3,8 +3,9 @@ import type { RemoteAccess } from '@spark-outpost/contracts';
 import { CloudflareReachSetup } from '../cloudflare/CloudflareReachSetup.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { cloudflareApi, cloudflareKeys } from '../cloudflare/cloudflare-api.ts';
-import { CUSTOM_SETUP_NOTE, MANUAL_HEADING } from './custom-domain.ts';
+import { CUSTOM_SETUP_NOTE, MANUAL_LEDE, MANUAL_TITLE } from './custom-domain.ts';
 import { CustomDomainForm } from './CustomDomainForm.tsx';
+import { OptionCard } from './OptionCard.tsx';
 
 interface CustomDomainSetupProps {
   choice: ReactNode;
@@ -34,12 +35,22 @@ export function CustomDomainSetup({
       </div>
       {choice}
       <CloudflareReachSetup replacesTailscale={replacesTailscale} onSaved={onSaved} />
-      {reach.data?.available && <h3 className="cf-or">{MANUAL_HEADING}</h3>}
-      <CustomDomainForm
-        forwardTo={forwardTo}
-        replacesTailscale={replacesTailscale}
-        onSaved={onSaved}
-      />
+      {reach.data?.available ? (
+        <OptionCard title={MANUAL_TITLE} description={MANUAL_LEDE} defaultOpen={false}>
+          <CustomDomainForm
+            forwardTo={forwardTo}
+            replacesTailscale={replacesTailscale}
+            inCard
+            onSaved={onSaved}
+          />
+        </OptionCard>
+      ) : (
+        <CustomDomainForm
+          forwardTo={forwardTo}
+          replacesTailscale={replacesTailscale}
+          onSaved={onSaved}
+        />
+      )}
     </section>
   );
 }

@@ -131,7 +131,7 @@ test('turns on, pairs a phone through its pairing page, renames and revokes it',
 
   const code = await startPairing(page);
   await expect(main.getByRole('img', { name: /QR code/ })).toBeVisible();
-  await expect(main.locator('.ph-ring-text')).toHaveText(/[12]:\d\d$/);
+  await expect(main.locator('.ph-ring-text')).toHaveText(/(9|10):\d\d$/);
   await expect(main.getByRole('button', { name: 'Get a new code' })).toBeFocused();
   await expect(main.getByRole('status').first()).toHaveText(/Scan this with a phone/);
   const quiet = await main.locator('.ph-qr').evaluate((svg) => {
@@ -227,7 +227,7 @@ test('denies a phone, then lets a code run out', async ({ page, browser }) => {
   await startPairing(page, 'Try again');
   await page.clock.install({ time: apiNow() });
   await expect(main.locator('.ph-scene')).toHaveAttribute('data-stage', 'code');
-  await page.clock.fastForward(103_000);
+  await page.clock.fastForward(583_000);
   await expect(main.locator('.ph-scene')).toHaveClass(/expiring/);
   await expect(main.locator('.ph-scene .scout')).toHaveClass(/alert/);
   await expect(main.getByRole('status').first()).toHaveText('This code is about to run out.');

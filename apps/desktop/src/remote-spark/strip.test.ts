@@ -177,9 +177,15 @@ describe('the strip\u2019s controls and note', () => {
 
   it('offers plain links for its place, reachable by keyboard with a visible focus', () => {
     expect(html('here')).toContain(
-      `<nav><a href="${stripActionUrl('back')}">Back to this computer</a>` +
-        `<a href="${stripActionUrl('window')}">Open in new window</a></nav>`,
+      `<a class="switch" href="${stripActionUrl('switch')}" aria-haspopup="menu" title="Switch computer"><span>Studio Mac</span>`,
     );
+    expect(html('here')).toMatch(
+      new RegExp(
+        `<nav><a class="icon" href="${stripActionUrl('window')}" aria-label="Open in new window" title="Open in new window"><svg[^>]*aria-hidden="true">.*</svg></a></nav>`,
+      ),
+    );
+    expect(html('window')).toContain('<span>Studio Mac</span>');
+    expect(html('window')).not.toContain(stripActionUrl('switch'));
     expect(html('window')).toContain(
       `<nav><a href="${stripActionUrl('here')}">Show in main window</a></nav>`,
     );
@@ -194,13 +200,15 @@ describe('the strip\u2019s controls and note', () => {
   });
 
   it('reads only its own links, and only those its place offers', () => {
-    expect(stripAction(stripActionUrl('back'), 'here')).toBe('back');
+    expect(stripAction(stripActionUrl('switch'), 'here')).toBe('switch');
+    expect(stripAction(stripActionUrl('switch'), 'here', false)).toBe('switch');
+    expect(stripAction(stripActionUrl('window'), 'here', false)).toBeNull();
     expect(stripAction(stripActionUrl('window'), 'here')).toBe('window');
     expect(stripAction(stripActionUrl('here'), 'window')).toBe('here');
     expect(stripAction(stripActionUrl('here'), 'here')).toBeNull();
-    expect(stripAction(stripActionUrl('back'), 'window')).toBeNull();
-    expect(stripAction(`${stripActionUrl('back')}?x=1`, 'here')).toBeNull();
-    expect(stripAction(`https://${HOST}/back`, 'here')).toBeNull();
+    expect(stripAction(stripActionUrl('switch'), 'window')).toBeNull();
+    expect(stripAction(`${stripActionUrl('switch')}?x=1`, 'here')).toBeNull();
+    expect(stripAction(`https://${HOST}/switch`, 'here')).toBeNull();
   });
 
   it('grows by the note\u2019s height and never gives the page a negative height', () => {

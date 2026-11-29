@@ -93,7 +93,8 @@ test('a Spark at a custom domain needs the trust tick and carries its tag', asyn
   const item = page
     .getByRole('menu', { name: 'Computers' })
     .getByRole('menuitem', { name: /Cabin/ });
-  await expect(item.getByText('Custom domain')).toBeVisible();
+  await expect(item).toBeVisible();
+  await expect(item.getByText('Custom domain')).toHaveCount(0);
 });
 
 test('this computer is reached at a custom domain, then turned off', async ({ page }) => {
