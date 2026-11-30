@@ -94,9 +94,10 @@ export function useSuggestion({ text, input, repos, conversationId, off }: Sugge
   const live = on && !off && paneFocused && caret.focused && caret.atEnd && !caret.composing;
   const token = lastToken(text);
   const files = useFileSearch(repos, token, live && looksLikePath(token));
+  const projectIds = repos.map((repo) => repo.id);
   const phrases = useQuery({
-    queryKey: phrasesKey(conversationId),
-    queryFn: ({ signal }) => phrasesApi.list(conversationId, signal),
+    queryKey: phrasesKey(conversationId, projectIds),
+    queryFn: ({ signal }) => phrasesApi.list(conversationId, projectIds, signal),
     staleTime: PHRASES_FRESH_MS,
     enabled: on,
   });

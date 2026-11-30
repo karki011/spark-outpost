@@ -59,6 +59,23 @@ describe('GET /api/composer/phrases', () => {
     ]);
   });
 
+  it('reads the chosen projects for a new chat that has no row yet', async () => {
+    const projectId = randomUUID();
+    await t.db.query(
+      `INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'app', '/repo')`,
+      [projectId, t.workspaceId],
+    );
+    const earlier = await startChat(t, 'Fix the flaky sign-ins test');
+    await linkProject(earlier.conversationId, projectId);
+    await t.db.query(`UPDATE runs SET source = 'ui'`);
+    const response = await request(app)
+      .get('/api/composer/phrases')
+      .query({ conversationId: randomUUID(), projectIds: projectId })
+      .set(LOCAL_HEADERS)
+      .set('Origin', ORIGIN);
+    expect(response.body.phrases).toEqual([{ text: 'Fix the flaky sign-ins test', count: 1 }]);
+  });
+
   it('refuses an id that is not a UUID', async () => {
     expect((await phrases('nope')).status).toBe(400);
   });

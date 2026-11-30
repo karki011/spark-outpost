@@ -38,15 +38,17 @@ export async function typedPhrases(
   db: Db,
   workspaceId: string,
   conversationId: string,
+  projectIds: readonly string[],
 ): Promise<Phrase[]> {
   const { rows } = await db.query<{ content: string }>(
     `WITH scope AS (
        SELECT c.id FROM conversations c
        WHERE c.workspace_id = $1 AND (
          c.id = $2 OR c.id IN (
-           SELECT other.conversation_id FROM conversation_projects other
-           JOIN conversation_projects mine ON mine.project_id = other.project_id
-           WHERE mine.conversation_id = $2))
+           SELECT linked.conversation_id FROM conversation_projects linked
+           WHERE linked.project_id = ANY($5::uuid[]) OR linked.project_id IN (
+             SELECT mine.project_id FROM conversation_projects mine
+             WHERE mine.conversation_id = $2)))
      )
      SELECT m.content FROM messages m
      JOIN runs r ON r.user_message_id = m.id
@@ -54,7 +56,7 @@ export async function typedPhrases(
        AND r.source = ANY($3::text[])
      ORDER BY m.created_at DESC
      LIMIT $4`,
-    [workspaceId, conversationId, TYPED_SOURCES, MESSAGES_READ],
+    [workspaceId, conversationId, TYPED_SOURCES, MESSAGES_READ, projectIds],
   );
   return phrasesFrom(rows.map((row) => row.content));
 }

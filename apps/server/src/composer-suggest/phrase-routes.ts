@@ -12,8 +12,8 @@ export interface PhraseRouteDeps {
 export function phraseRoutes({ db, workspaceId }: PhraseRouteDeps): Router {
   const router = Router();
   router.get('/composer/phrases', async (req, res) => {
-    const { conversationId } = parseQuery(phrasesQuerySchema, req);
-    res.json({ phrases: await typedPhrases(db, workspaceId, conversationId) });
+    const { conversationId, projectIds } = parseQuery(phrasesQuerySchema, req);
+    res.json({ phrases: await typedPhrases(db, workspaceId, conversationId, projectIds) });
   });
   return router;
 }
