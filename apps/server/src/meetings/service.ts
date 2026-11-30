@@ -142,7 +142,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     const timer = setTimeout(() => {
       if (silenceTimers.get(meetingId) !== timer) return;
       silenceTimers.delete(meetingId);
-      void stopQuiet(meetingId).catch(() => undefined);
+      void stopQuiet(meetingId).catch(() => watchSilence(meetingId));
     }, silenceStopMs);
     timer.unref?.();
     silenceTimers.set(meetingId, timer);
