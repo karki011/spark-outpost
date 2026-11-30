@@ -96,12 +96,21 @@ export async function check(
   taskId: string,
   runId: string,
   file: string,
+  repo?: string,
 ): Promise<FileRevertCheck> {
-  return fileRevertCheck(t.db, t.workspaceId, await changeSet(t, taskId), runId, file);
+  const set = await changeSet(t, taskId);
+  return fileRevertCheck(t.db, t.workspaceId, set, { runId, path: file, repo });
 }
 
-export async function revert(t: TestDb, taskId: string, runId: string, file: string) {
-  return revertFile(t.db, t.workspaceId, await changeSet(t, taskId), runId, file);
+export async function revert(
+  t: TestDb,
+  taskId: string,
+  runId: string,
+  file: string,
+  repo?: string,
+) {
+  const set = await changeSet(t, taskId);
+  return revertFile(t.db, t.workspaceId, set, { runId, path: file, repo });
 }
 
 export function gitIn(root: string, ...args: string[]): string {

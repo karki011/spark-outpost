@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type {
   ChangeEntry,
-  ChangeFolder,
   ChangePage,
   ChangeRunSummary,
   ChangedFile,
 } from '@spark-outpost/contracts';
 import type { FileContents, ListedFile } from './change-list.ts';
+import { repoSummary, type RepoFacts } from './change-repos.ts';
 import { netTotals, type EntryContents } from './change-totals.ts';
+import { byPlace, foldersOf } from './change-order.ts';
 import type { ListedRun } from './task-changes.ts';
 
 const MAX_SETS = 8;
@@ -18,6 +19,8 @@ const TOP_FILES = 5;
 export interface SetEntry {
   runId: string;
   root: string;
+  repo?: string;
+  order: number;
   listed: ListedFile;
 }
 
@@ -29,12 +32,6 @@ export interface ChangeSet {
   entries: readonly SetEntry[];
 }
 
-function byPath(a: SetEntry, b: SetEntry): number {
-  const left = a.listed.file.path;
-  const right = b.listed.file.path;
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
 function contentVersion(taskId: string, runs: readonly ListedRun[]): string {
   const files = runs.flatMap((run) => run.files);
   if (files.some((listed) => listed.revision === undefined)) return randomUUID();
@@ -43,8 +40,10 @@ function contentVersion(taskId: string, runs: readonly ListedRun[]): string {
     hash.update(
       `\0run\0${run.runId}\0${run.revertedAt ?? ''}\0${run.name ?? ''}\0${run.copy ?? ''}`,
     );
-    for (const { file, revision } of run.files) {
+    hash.update(`\0repo\0${run.root}\0${run.repo ?? ''}\0${run.order ?? 0}`);
+    for (const { file, revision, untracked } of run.files) {
       hash.update(`\0${file.path}\0${file.oldPath ?? ''}\0${file.change}\0${revision}`);
+      hash.update(untracked ? '\0u' : '\0t');
     }
     for (const reverted of run.reverted ?? []) {
       hash.update(`\0reverted\0${reverted.path}\0${reverted.revertedAt}`);
@@ -61,15 +60,22 @@ export function buildChangeSet(
 ): ChangeSet {
   const entries = runs
     .filter((run) => !run.revertedAt)
-    .flatMap((run) => run.files.map((listed) => ({ runId: run.runId, root: run.root, listed })))
-    .sort(byPath);
+    .flatMap((run) => run.files.map((listed) => setEntry(run, listed)))
+    .sort(byPlace);
   return { version, taskId, createdAt: now, runs, entries };
 }
 
-export function toEntry({ runId, listed }: SetEntry): ChangeEntry {
+function setEntry(run: ListedRun, listed: ListedFile): SetEntry {
+  const place = { runId: run.runId, root: run.root, order: run.order ?? 0, listed };
+  return run.repo ? { ...place, repo: run.repo } : place;
+}
+
+export function toEntry({ runId, repo, listed }: SetEntry): ChangeEntry {
   const { path, change, oldPath, added, removed, shown, truncated, bytes } = listed.file;
   return {
     runId,
+    ...(repo === undefined ? {} : { repo }),
+    ...(listed.untracked ? { untracked: true } : {}),
     path,
     change,
     ...(oldPath === undefined ? {} : { oldPath }),
@@ -93,15 +99,28 @@ function sums(files: readonly ChangedFile[]): { files: number; added: number; re
   };
 }
 
-export async function summarize(set: ChangeSet, contents: EntryContents) {
-  const runs: ChangeRunSummary[] = set.runs.map((run) => ({
-    runId: run.runId,
-    revertedAt: run.revertedAt,
-    ...(run.name ? { name: run.name } : {}),
-    ...(run.copy ? { copy: run.copy } : {}),
-    ...sums(run.files.map((listed) => listed.file)),
-    reverted: run.reverted ?? [],
-  }));
+function runSummaries(runs: readonly ListedRun[]): ChangeRunSummary[] {
+  const parts = new Map<string, ListedRun[]>();
+  for (const run of runs) parts.set(run.runId, [...(parts.get(run.runId) ?? []), run]);
+  return [...parts.values()].map((same) => {
+    const first = same[0]!;
+    return {
+      runId: first.runId,
+      revertedAt: first.revertedAt,
+      ...(first.name ? { name: first.name } : {}),
+      ...(first.copy ? { copy: first.copy } : {}),
+      ...sums(same.flatMap((run) => run.files.map((listed) => listed.file))),
+      reverted: same.flatMap((run) => run.reverted ?? []),
+    };
+  });
+}
+
+export async function summarize(
+  set: ChangeSet,
+  contents: EntryContents,
+  repos: readonly RepoFacts[] = [],
+) {
+  const runs = runSummaries(set.runs);
   const top = [...set.entries]
     .sort((a, b) => churn(b.listed.file) - churn(a.listed.file))
     .slice(0, TOP_FILES)
@@ -111,23 +130,8 @@ export async function summarize(set: ChangeSet, contents: EntryContents) {
     ...(await netTotals(set.entries, contents)),
     runs,
     top,
+    ...(await repoSummary(set.entries, repos, contents)),
   };
-}
-
-function folderOf(path: string): string {
-  const cut = path.lastIndexOf('/');
-  return cut < 0 ? '' : path.slice(0, cut);
-}
-
-function foldersOf(entries: readonly SetEntry[]): ChangeFolder[] {
-  const folders: ChangeFolder[] = [];
-  entries.forEach((entry, index) => {
-    const folder = folderOf(entry.listed.file.path);
-    const last = folders.at(-1);
-    if (last?.path === folder) last.count++;
-    else folders.push({ path: folder, start: index, count: 1 });
-  });
-  return folders;
 }
 
 export interface PageRequest {
@@ -135,10 +139,12 @@ export interface PageRequest {
   limit: number;
   q?: string | undefined;
   runs?: readonly string[] | undefined;
+  repo?: string | undefined;
 }
 
 function matches(entry: SetEntry, request: PageRequest): boolean {
   if (request.runs && !request.runs.includes(entry.runId)) return false;
+  if (request.repo !== undefined && entry.repo !== request.repo) return false;
   if (!request.q) return true;
   const needle = request.q.toLowerCase();
   const { path, oldPath } = entry.listed.file;
@@ -147,7 +153,7 @@ function matches(entry: SetEntry, request: PageRequest): boolean {
 
 export function changePage(set: ChangeSet, request: PageRequest): ChangePage {
   const filtered =
-    request.q || request.runs
+    request.q || request.runs || request.repo !== undefined
       ? set.entries.filter((entry) => matches(entry, request))
       : set.entries;
   return {
@@ -159,9 +165,19 @@ export function changePage(set: ChangeSet, request: PageRequest): ChangePage {
   };
 }
 
-export function findEntry(set: ChangeSet, runId: string, path: string): SetEntry | null {
+export function findEntry(
+  set: ChangeSet,
+  runId: string,
+  path: string,
+  repo?: string,
+): SetEntry | null {
   return (
-    set.entries.find((entry) => entry.runId === runId && entry.listed.file.path === path) ?? null
+    set.entries.find(
+      (entry) =>
+        entry.runId === runId &&
+        entry.listed.file.path === path &&
+        (repo === undefined || entry.repo === repo),
+    ) ?? null
   );
 }
 
@@ -214,7 +230,7 @@ export class ChangeSetCache {
   }
 
   fileContents(set: ChangeSet, entry: SetEntry): Promise<FileContents> {
-    const key = `${set.version}:${entry.runId}:${entry.listed.file.path}`;
+    const key = `${set.version}:${entry.runId}:${entry.root}:${entry.listed.file.path}`;
     const cached = this.contents.get(key);
     if (cached) {
       this.contents.delete(key);

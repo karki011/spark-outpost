@@ -10,12 +10,7 @@ import {
   saveFileReverts,
   type NewFileRevert,
 } from '../persistence/file-reverts.ts';
-import {
-  getSnapshot,
-  listBackupEnds,
-  listBackups,
-  type FileBackup,
-} from '../persistence/run-snapshots.ts';
+import { listBackupEnds, listBackups, type FileBackup } from '../persistence/run-snapshots.ts';
 import { getTaskDetail } from '../persistence/task-views.ts';
 import { TaskNotFoundError } from '../persistence/tasks.ts';
 import { findEntry, type ChangeSet, type SetEntry } from './change-sets.ts';
@@ -59,8 +54,15 @@ interface FilesSource {
   backups: readonly FileBackup[];
 }
 
+export interface FileTarget {
+  runId: string;
+  path: string;
+  repo?: string | undefined;
+}
+
 interface RevertPlan {
   entry: SetEntry;
+  position: number;
   root: string;
   targets: RunChange[];
   source: GitSource | FilesSource | null;
@@ -93,13 +95,15 @@ export async function staysInside(root: string, relative: string): Promise<boole
   return realParent === realRoot || relativeInside(realRoot, realParent) !== null;
 }
 
-async function runContext(db: Queryable, workspaceId: string, taskId: string, runId: string) {
+async function runContext(db: Queryable, workspaceId: string, taskId: string, entry: SetEntry) {
   const task = await getTaskDetail(db, taskId);
   if (!task) throw new TaskNotFoundError(taskId);
   const states = await runStates(db, workspaceId, task.runIds);
-  const index = states.findIndex((state) => state.runId === runId);
+  const index = states.findIndex(
+    (state) => state.runId === entry.runId && state.snapshot.root === entry.root,
+  );
   const run = states[index];
-  if (!run) throw new RevertConflictError(REASONS.noSnapshot);
+  if (!run) return null;
   const later = states
     .slice(index + 1)
     .filter((other) => other.snapshot.root === run.snapshot.root);
@@ -222,23 +226,28 @@ async function planFileRevert(
   db: Queryable,
   workspaceId: string,
   set: ChangeSet,
-  runId: string,
-  relative: string,
+  asked: FileTarget,
 ): Promise<RevertPlan> {
-  const entry = findEntry(set, runId, relative);
+  const entry = findEntry(set, asked.runId, asked.path, asked.repo);
   if (!entry) throw new RevertConflictError(REASONS.gone);
-  const state = await getSnapshot(db, workspaceId, runId);
-  if (!state?.snapshot) throw new RevertConflictError(REASONS.noSnapshot);
+  const context = await runContext(db, workspaceId, set.taskId, entry);
   const targets = revertTargets(entry.listed.file);
-  const root = state.snapshot.root;
-  const blocked = await guardReason(db, set, entry, state.revertedAt, targets);
-  if (blocked) return { entry, root, targets, source: null, reason: blocked };
-  const { run, later } = await runContext(db, workspaceId, set.taskId, runId);
+  const snapshot = context?.run.snapshot;
+  const place = {
+    entry,
+    position: snapshot?.position ?? 0,
+    root: snapshot?.root ?? entry.root,
+    targets,
+  };
+  const blocked = await guardReason(db, set, entry, context?.run.revertedAt ?? null, targets);
+  if (blocked) return { ...place, source: null, reason: blocked };
+  if (!context) throw new RevertConflictError(REASONS.noSnapshot);
+  const { run, later } = context;
   const found =
     run.snapshot.kind === 'git'
-      ? await gitSource(db, entry, run, later, state.endRef, targets)
+      ? await gitSource(db, entry, run, later, run.endRef, targets)
       : await filesSource(db, run, later, targets);
-  return { entry, root, targets, ...found };
+  return { ...place, ...found };
 }
 
 async function protectedKindOf(
@@ -266,10 +275,9 @@ export async function fileRevertCheck(
   db: Queryable,
   workspaceId: string,
   set: ChangeSet,
-  runId: string,
-  relative: string,
+  asked: FileTarget,
 ): Promise<FileRevertCheck> {
-  const plan = await planFileRevert(db, workspaceId, set, runId, relative);
+  const plan = await planFileRevert(db, workspaceId, set, asked);
   const { file } = plan.entry.listed;
   return {
     path: file.path,
@@ -321,14 +329,15 @@ export async function revertFile(
   db: Db,
   workspaceId: string,
   set: ChangeSet,
-  runId: string,
-  relative: string,
+  asked: FileTarget,
 ): Promise<FileRevertResponse> {
+  const { runId } = asked;
   const done = await withTransaction(db, async (client) => {
     await lockRun(client, runId);
-    const plan = await planFileRevert(client, workspaceId, set, runId, relative);
+    const plan = await planFileRevert(client, workspaceId, set, asked);
     if (plan.reason) throw new RevertConflictError(plan.reason);
-    const revertedAt = await saveFileReverts(client, runId, revertRows(plan));
+    const place = { runId, position: plan.position };
+    const revertedAt = await saveFileReverts(client, place, revertRows(plan));
     await applyPlan(plan);
     return { plan, revertedAt };
   });

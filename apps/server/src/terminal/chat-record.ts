@@ -13,7 +13,7 @@ import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
 import { recordsTerminalLikeChat } from '../persistence/native-terminal-settings.ts';
 import { appendNativeRun, type NativeFence } from '../persistence/native-terminal-turns.ts';
-import { runChanges, snapshotRun } from '../projects/run-changes.ts';
+import { runChanges, snapshotOtherRoots, snapshotRun } from '../projects/run-changes.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
@@ -88,6 +88,7 @@ export async function startChatRecord(
     observations,
   });
   const snapshot = roots[0] ? await snapshotRun(db, runId, roots[0]) : null;
+  if (snapshot) await snapshotOtherRoots(db, runId, roots);
   const rails = await startRailFlags({ db, runId, projectRoots: roots, audit });
   const watch = createRailWatch({
     roots: roots.map((path) => ({ path, ignore: [] })),

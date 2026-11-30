@@ -139,14 +139,18 @@ export async function commitWorkingTree(
   ).trim();
 }
 
-export async function takeGitSnapshot(root: string, runId: string): Promise<string> {
+export async function takeGitSnapshot(
+  root: string,
+  runId: string,
+  refName: string = runId,
+): Promise<string> {
   const head = await headCommit(root);
   const commit = await commitWorkingTree(
     root,
     head ? [head] : [],
     `Spark Outpost: before run ${runId}`,
   );
-  await git(root, ['update-ref', `${SNAPSHOT_REF_PREFIX}${runId}`, commit]);
+  await git(root, ['update-ref', `${SNAPSHOT_REF_PREFIX}${refName}`, commit]);
   return commit;
 }
 

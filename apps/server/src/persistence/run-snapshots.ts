@@ -21,6 +21,11 @@ export interface FileBackup {
   content: Buffer | null;
 }
 
+export interface RootSnapshot extends RunSnapshot {
+  position: number;
+  projectId: string | null;
+}
+
 export async function saveSnapshot(
   db: Queryable,
   runId: string,
@@ -30,6 +35,76 @@ export async function saveSnapshot(
     'UPDATE runs SET snapshot_kind = $2, snapshot_ref = $3, snapshot_root = $4 WHERE id = $1',
     [runId, snapshot.kind, snapshot.ref, snapshot.root],
   );
+  await saveRootSnapshot(db, runId, 0, snapshot);
+}
+
+export async function saveRootSnapshot(
+  db: Queryable,
+  runId: string,
+  position: number,
+  snapshot: RunSnapshot,
+): Promise<void> {
+  await db.query(
+    `INSERT INTO run_root_snapshots (run_id, position, root, project_id, kind, ref)
+     SELECT r.id, $2, $3, (
+       SELECT cp.project_id FROM conversation_projects cp
+       JOIN projects p ON p.id = cp.project_id
+       LEFT JOIN chat_worktrees cw ON cw.conversation_id = cp.conversation_id
+        AND cw.project_id = cp.project_id AND cw.path = $3
+       WHERE cp.conversation_id = r.conversation_id AND (p.root_path = $3 OR cw.path IS NOT NULL)
+       ORDER BY cp.position, cp.created_at LIMIT 1
+     ), $4, $5
+     FROM runs r WHERE r.id = $1
+     ON CONFLICT DO NOTHING`,
+    [runId, position, snapshot.root, snapshot.kind, snapshot.ref],
+  );
+}
+
+interface RootSnapshotRow {
+  position: number;
+  root: string;
+  project_id: string | null;
+  kind: SnapshotKind;
+  ref: string | null;
+}
+
+function rootSnapshot(row: RootSnapshotRow): RootSnapshot {
+  return {
+    kind: row.kind,
+    ref: row.ref,
+    root: row.root,
+    position: row.position,
+    projectId: row.project_id,
+  };
+}
+
+export async function savedRootSnapshot(
+  db: Queryable,
+  runId: string,
+  root: string,
+): Promise<RootSnapshot | null> {
+  const { rows } = await db.query<RootSnapshotRow>(
+    `SELECT position, root, project_id, kind, ref FROM run_root_snapshots
+     WHERE run_id = $1 AND root = $2`,
+    [runId, root],
+  );
+  return rows[0] ? rootSnapshot(rows[0]) : null;
+}
+
+export async function listRootSnapshots(
+  db: Queryable,
+  workspaceId: string,
+  runId: string,
+): Promise<(RunSnapshotState & { roots: RootSnapshot[] }) | null> {
+  const state = await getSnapshot(db, workspaceId, runId);
+  if (!state) return null;
+  const { rows } = await db.query<RootSnapshotRow>(
+    `SELECT position, root, project_id, kind, ref FROM run_root_snapshots
+     WHERE run_id = $1 ORDER BY position`,
+    [runId],
+  );
+  const legacy = state.snapshot ? [{ ...state.snapshot, position: 0, projectId: null }] : [];
+  return { ...state, roots: rows.length > 0 ? rows.map(rootSnapshot) : legacy };
 }
 
 export async function savedSnapshot(

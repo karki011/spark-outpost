@@ -4,10 +4,11 @@ import type { ChangedFile, RevertedFile, RunChange, TaskChanges } from '@spark-o
 import { branchesStackedOn } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { listFileReverts, type FileRevert } from '../persistence/file-reverts.ts';
-import { getSnapshot, listBackups, type RunSnapshot } from '../persistence/run-snapshots.ts';
+import { listBackups, listRootSnapshots, type RootSnapshot } from '../persistence/run-snapshots.ts';
 import { getTaskDetail } from '../persistence/task-views.ts';
 import { TaskNotFoundError } from '../persistence/tasks.ts';
 import { pairRenames } from './change-renames.ts';
+import { linkedRepos, repoTag, type LinkedRepo } from './change-repos.ts';
 import { gitRangeFiles, shownFor, type FileContents, type ListedFile } from './change-list.ts';
 import { copyChanges } from './copy-changes.ts';
 import { countChangedLines, lineCount, type LineCounts } from './line-counts.ts';
@@ -22,6 +23,7 @@ import {
 import { runBaseUntil } from './run-base.ts';
 import { rangeSignature, type RunListingCache } from './run-listing-cache.ts';
 import { gitFileAt, workingTree } from './snapshot.ts';
+import { markUntracked } from './untracked.ts';
 
 export interface ListedRun {
   runId: string;
@@ -31,6 +33,9 @@ export interface ListedRun {
   copy?: string;
   files: ListedFile[];
   reverted?: RevertedFile[];
+  repo?: string;
+  order?: number;
+  extra?: boolean;
 }
 
 interface FileVersions extends FileContents {
@@ -89,9 +94,12 @@ const DIFF_TIMEOUT_MS = 50;
 
 export interface RunState {
   runId: string;
-  snapshot: RunSnapshot;
+  snapshot: RootSnapshot;
   revertedAt: Date | null;
+  endRef: string | null;
 }
+
+const isPrimary = (run: RunState) => run.snapshot.position === 0;
 
 function changeKind(before: Buffer | null, after: Buffer | null): RunChange['change'] | null {
   if (before === null) return after === null ? null : 'added';
@@ -112,7 +120,7 @@ export async function gitRunBounds(
 ): Promise<GitRunBounds | null> {
   const { root, ref } = run.snapshot;
   if (!ref) return null;
-  const source = await snapshotSource(db, run.runId, root);
+  const source = await snapshotSource(db, run.runId, root, isPrimary(run));
   const until = next?.snapshot.ref ?? source.end;
   if (source.gone && !until) return null;
   return { gitRoot: source.gitRoot, until, gone: source.gone };
@@ -171,7 +179,7 @@ async function backupVersions(
   later: readonly RunState[],
 ): Promise<FileVersions[]> {
   const versions: FileVersions[] = [];
-  const source = await snapshotSource(db, run.runId, run.snapshot.root);
+  const source = await snapshotSource(db, run.runId, run.snapshot.root, isPrimary(run));
   for (const backup of await listBackups(db, run.runId)) {
     const relative = relativeInside(run.snapshot.root, backup.path);
     if (relative === null) continue;
@@ -212,22 +220,51 @@ export async function runStates(
   runIds: readonly string[],
 ): Promise<RunState[]> {
   const states = await Promise.all(
-    runIds.map(async (runId) => ({ runId, state: await getSnapshot(db, workspaceId, runId) })),
+    runIds.map((runId) => listRootSnapshots(db, workspaceId, runId)),
   );
-  return states.flatMap(({ runId, state }) =>
-    state?.snapshot ? [{ runId, snapshot: state.snapshot, revertedAt: state.revertedAt }] : [],
-  );
+  return runIds.flatMap((runId, index) => {
+    const state = states[index];
+    if (!state) return [];
+    return state.roots.map((snapshot) => {
+      const primary = snapshot.position === 0;
+      return {
+        runId,
+        snapshot,
+        revertedAt: primary ? state.revertedAt : null,
+        endRef: primary ? state.endRef : null,
+      };
+    });
+  });
 }
 
 interface RunContext {
   later: readonly RunState[];
   earlier: readonly RunState[];
   reverts: readonly FileRevert[];
+  linked: readonly LinkedRepo[];
 }
 
+const placeKey = (runId: string, position: number) => `${runId}\0${position}`;
+
 function revertsOf(reverts: readonly FileRevert[], runs: readonly RunState[]): FileRevert[] {
-  const ids = new Set(runs.map((run) => run.runId));
-  return reverts.filter((revert) => ids.has(revert.runId));
+  const keys = new Set(runs.map((run) => placeKey(run.runId, run.snapshot.position)));
+  return reverts.filter((revert) => keys.has(placeKey(revert.runId, revert.position)));
+}
+
+async function listedFiles(
+  db: Queryable,
+  run: RunState,
+  context: RunContext,
+  listings: RunListingCache | undefined,
+): Promise<ListedFile[]> {
+  const sameRoot = (other: RunState) => other.snapshot.root === run.snapshot.root;
+  const later = context.later.filter(sameRoot);
+  if (run.snapshot.kind !== 'git') return backupListed(db, run, later);
+  const next = later.find((other) => other.snapshot.kind === 'git');
+  const listed = await gitListed(db, run, next, listings);
+  const earlier = revertsByPath(revertsOf(context.reverts, context.earlier.filter(sameRoot)));
+  const own = revertsByPath(revertsOf(context.reverts, [run]));
+  return markUntracked(run.snapshot.root, withoutReverted(listed, { own, earlier }));
 }
 
 async function runFiles(
@@ -236,22 +273,8 @@ async function runFiles(
   context: RunContext,
   listings: RunListingCache | undefined,
 ): Promise<ListedRun | null> {
-  const sameRoot = (other: RunState) => other.snapshot.root === run.snapshot.root;
-  const later = context.later.filter(sameRoot);
   const own = revertsOf(context.reverts, [run]);
-  let files: ListedFile[];
-  if (run.snapshot.kind === 'git') {
-    const listed = await gitListed(
-      db,
-      run,
-      later.find((other) => other.snapshot.kind === 'git'),
-      listings,
-    );
-    const earlier = revertsByPath(revertsOf(context.reverts, context.earlier.filter(sameRoot)));
-    files = withoutReverted(listed, { own: revertsByPath(own), earlier });
-  } else {
-    files = await backupListed(db, run, later);
-  }
+  const files = await listedFiles(db, run, context, listings);
   if (files.length === 0 && own.length === 0) return null;
   return {
     runId: run.runId,
@@ -259,6 +282,8 @@ async function runFiles(
     revertedAt: run.revertedAt?.toISOString() ?? null,
     files,
     ...(own.length > 0 ? { reverted: revertedFiles(own) } : {}),
+    ...repoTag(run.snapshot, context.linked),
+    ...(isPrimary(run) ? {} : { extra: true }),
   };
 }
 
@@ -279,6 +304,7 @@ export async function taskChangeSet(
     db,
     states.map((state) => state.runId),
   );
+  const linked = await linkedRepos(db, task.conversationId);
   const main = await Promise.all(
     states.map((run, index) =>
       copies.has(run.runId)
@@ -286,28 +312,34 @@ export async function taskChangeSet(
         : runFiles(
             db,
             run,
-            { later: states.slice(index + 1), earlier: states.slice(0, index), reverts },
+            { later: states.slice(index + 1), earlier: states.slice(0, index), reverts, linked },
             listings,
           ),
     ),
   );
-  const byRun = new Map(
-    [...main, ...[...copies.values()].map((copy) => copy.changes)].flatMap((run) =>
-      run ? [[run.runId, run] as const] : [],
-    ),
-  );
-  return task.runIds.flatMap((runId) => byRun.get(runId) ?? []);
+  return task.runIds.flatMap((runId) => {
+    const copy = copies.get(runId);
+    if (copy) return copy.changes ? [{ ...copy.changes, ...copyTag(copy.changes, linked) }] : [];
+    return main.filter((run): run is ListedRun => run?.runId === runId);
+  });
+}
+
+function copyTag(run: ListedRun, linked: readonly LinkedRepo[]) {
+  const projectId = linked.find((repo) => repo.root === run.root)?.id ?? null;
+  return repoTag({ position: 0, projectId }, linked);
 }
 
 export function leanChanges(runs: readonly ListedRun[]): TaskChanges {
   return {
-    runs: runs.map(({ runId, revertedAt, name, copy, files }) => ({
-      runId,
-      revertedAt,
-      ...(name ? { name } : {}),
-      ...(copy ? { copy } : {}),
-      files: files.map((entry) => entry.file),
-    })),
+    runs: runs
+      .filter((run) => !run.extra)
+      .map(({ runId, revertedAt, name, copy, files }) => ({
+        runId,
+        revertedAt,
+        ...(name ? { name } : {}),
+        ...(copy ? { copy } : {}),
+        files: files.map((entry) => entry.file),
+      })),
   };
 }
 
