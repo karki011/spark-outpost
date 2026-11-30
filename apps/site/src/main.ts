@@ -12,6 +12,7 @@ import './styles/demos-more.css';
 import { setUpDownloads } from './download/download.ts';
 import { mountBranchGraph } from './features/branch-graph.ts';
 import { mountConnectors } from './features/connectors.ts';
+import { mountDelegation } from './features/delegation.ts';
 import { mountMacControl } from './features/mac-control.ts';
 import { mountMeetingDrop } from './features/meeting-drop.ts';
 import { mountModes } from './features/modes.ts';
@@ -26,6 +27,7 @@ import { reducedMotion } from './motion.ts';
 
 const DEMOS: Record<string, (host: HTMLElement, still: boolean) => void> = {
   modes: mountModes,
+  delegation: mountDelegation,
   branch: mountBranchGraph,
   waterfall: mountWaterfall,
   mac: mountMacControl,
