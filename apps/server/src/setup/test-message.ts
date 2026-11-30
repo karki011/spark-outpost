@@ -127,15 +127,19 @@ function atLimit(reason: string): boolean {
   return kind === 'quota' || kind === 'rate_limited';
 }
 
+function limitedModelText(model: string | null): string {
+  return model ? `The model \`${model}\`` : 'Your default model';
+}
+
 function answeredAfterLimit(
   attempt: { model: string | null; startedAt: number },
   tried: string,
-  reason: string,
+  limited: { model: string | null; reason: string },
 ): TestOutcome {
   const answer = answered(attempt.startedAt, attempt.model ?? tried);
   return {
     ok: true,
-    message: `${answer.message}. Your default model is at its limit: ${redactText(reason)} Pick another model for new chats below.`,
+    message: `${answer.message}. ${limitedModelText(limited.model)} is at its limit: ${redactText(limited.reason)} Pick another model for new chats below.`,
   };
 }
 
@@ -151,7 +155,7 @@ async function testClaudeCli(
   if (!atLimit(first.reason)) return failedWith(first.reason);
   for (const fallback of CLAUDE_FALLBACKS.filter((alias) => alias !== model)) {
     const retry = await askClaudeCli(entry, path, fallback, deps);
-    if (retry.ok) return answeredAfterLimit(retry, fallback, first.reason);
+    if (retry.ok) return answeredAfterLimit(retry, fallback, { model, reason: first.reason });
     if (!atLimit(retry.reason)) break;
   }
   return failedWith(first.reason);

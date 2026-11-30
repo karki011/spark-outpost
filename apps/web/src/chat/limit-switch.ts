@@ -13,9 +13,19 @@ export function reachedLimit(error: string | null): boolean {
   return error !== null && AT_LIMIT.test(error);
 }
 
-function namedIn(model: ModelOption, text: string): boolean {
-  const name = shownModelName(model).split(/\s+/)[0];
-  return name !== undefined && name !== '' && text.toLowerCase().includes(name.toLowerCase());
+function nameWords(model: ModelOption): string[] {
+  return shownModelName(model).toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function sharedFirstWord(models: ModelOption[]): string | null {
+  const firsts = new Set(models.map((model) => nameWords(model)[0]));
+  return models.length > 1 && firsts.size === 1 ? ([...firsts][0] ?? null) : null;
+}
+
+function namedIn(model: ModelOption, text: string, shared: string | null): boolean {
+  const words = nameWords(model);
+  const name = words[0] === shared ? words[1] : words[0];
+  return name !== undefined && text.toLowerCase().includes(name);
 }
 
 export function limitSwitchChoices(
@@ -27,14 +37,15 @@ export function limitSwitchChoices(
   if (!capabilities) return [];
   const current =
     chatModel && chatModel !== AGENT_DEFAULT ? chatModel : capabilities.agentDefaultModel;
-  return capabilities.models
+  const named = capabilities.models.filter((model) => model.id !== AGENT_DEFAULT);
+  const shared = sharedFirstWord(named);
+  return named
     .filter(
       (model) =>
-        model.id !== AGENT_DEFAULT &&
         model.id !== current &&
         model.availability !== 'unusable' &&
         retirementState(model, now) !== 'retired' &&
-        !(details && namedIn(model, details)),
+        !(details && namedIn(model, details, shared)),
     )
     .slice(0, MAX_CHOICES);
 }

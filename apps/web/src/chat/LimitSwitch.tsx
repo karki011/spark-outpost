@@ -40,7 +40,7 @@ export function LimitSwitch(props: LimitSwitchProps) {
   });
   if (!limited) return null;
   const choices = limitSwitchChoices(capabilities.data, props.chatModel, props.details, new Date());
-  if (choices.length === 0) return null;
+  if (choices.length === 0 && !switchModel.isError) return null;
   const busy = switchModel.isPending || switchModel.isSuccess;
   return (
     <div className="timed-out" role="group" aria-label="Switch this chat's model">

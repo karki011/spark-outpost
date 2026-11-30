@@ -103,6 +103,7 @@ describe('sendTestMessage', () => {
     expect(outcome.ok).toBe(true);
     expect(outcome.message).toContain('by claude-opus-5-5');
     expect(outcome.message).toContain(limit);
+    expect(outcome.message).toContain('Your default model is at its limit');
   });
 
   it('stops trying other models when the failure is not a limit', async () => {

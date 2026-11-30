@@ -42,4 +42,16 @@ describe('limit switch', () => {
     const ids = limitSwitchChoices(capabilities, 'opus', null, now).map((model) => model.id);
     expect(ids).toEqual(['fable', 'haiku']);
   });
+
+  it('looks past a vendor word every model name shares', () => {
+    const vendor = {
+      ...capabilities,
+      models: capabilities.models.map((model) =>
+        model.id === 'default' ? model : { ...model, label: `Claude ${model.label}` },
+      ),
+    };
+    const details = "Claude: you've hit your Fable limit.";
+    const ids = limitSwitchChoices(vendor, null, details, now).map((model) => model.id);
+    expect(ids).toEqual(['opus', 'haiku']);
+  });
 });
