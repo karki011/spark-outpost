@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { crewSlugSchema } from './crew-files.ts';
+import { sparkAssignmentsSchema } from './spark-assignment.ts';
 import { workflowScheduleSchema } from './crew-schedule.ts';
 import { workflowTriggersSchema } from './crew-triggers.ts';
 
@@ -28,6 +29,7 @@ export const workflowControlActionSchema = z.object({
   scheduleBefore: workflowScheduleSchema.nullable().optional(),
   triggers: workflowTriggersSchema.omit({ updateBase: true }).optional(),
   triggersBefore: workflowTriggersSchema.nullable().optional(),
+  assignments: sparkAssignmentsSchema.optional(),
 });
 export type WorkflowControlAction = z.infer<typeof workflowControlActionSchema>;
 

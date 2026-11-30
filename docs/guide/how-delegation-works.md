@@ -30,6 +30,8 @@ A sub-agent that gets stuck reports to the lead, which first tries a stronger mo
 | Medium | Writing code and tests to a settled brief                                   |
 | Heavy  | Hard problems, unclear causes, security-sensitive changes and final reviews |
 
+When the lead runs a workflow, it may pick these for a Spark in that run; the step says **set by the chat's agent**.
+
 ## When something goes wrong
 
 | What happens                               | What the lead does                                             |

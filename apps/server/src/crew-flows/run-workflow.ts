@@ -18,6 +18,7 @@ import {
   type Handoff,
   type SettingsPlace,
 } from '../orchestration/spark-child.ts';
+import type { SparkRunSettings } from '../orchestration/spark-settings.ts';
 import { sparkWorkMark } from '../orchestration/spark-work.ts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { draftChatSettings } from '../persistence/chat-settings.ts';
@@ -35,6 +36,7 @@ import type { BaseUpdate } from '../approvals/base-update.ts';
 import { chatBaseUpdate } from '../workflow/step-base.ts';
 import { stepPlaceFor } from './step-place-gather.ts';
 import { stepJobPrompt, type StepNote } from './step-prompt.ts';
+import { applyAssignment, assignFacts, assignmentFor } from './assigned-settings.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
 
 export const SPARK_GONE = 'This step’s Spark no longer exists.';
@@ -163,6 +165,14 @@ async function stepAccess(run: Running, provider: string): Promise<StepAccess> {
   return { editing: offered && turn.edits, updating: base !== null, base };
 }
 
+async function assignedSettings(run: Running, sparkId: string, settings: SparkRunSettings) {
+  const assignment = assignmentFor(run.turn.assignments, sparkId);
+  if (!assignment) return { settings, assigned: null };
+  const { db } = run.h.deps;
+  const facts = await assignFacts(db, run.h.input.workspaceId, settings.provider).catch(() => null);
+  return facts ? applyAssignment(settings, assignment, facts) : { settings, assigned: null };
+}
+
 async function launch(run: Running, step: WorkflowStep, index: number): Promise<StepEnd> {
   const { h, turn } = run;
   const spark = run.sparks.get(step.sparkId);
@@ -171,11 +181,11 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
     return { id: step.id, state: 'failed', note: REVIEW_GONE };
   }
   const reviewRun = turn.run.kind === 'review';
-  const settings = settingsFor(h, spark, {
-    inChat: run.inChat,
-    appliesOwnMode: !reviewRun,
-    place: run.defaults,
-  });
+  const { settings, assigned } = await assignedSettings(
+    run,
+    spark.id,
+    settingsFor(h, spark, { inChat: run.inChat, appliesOwnMode: !reviewRun, place: run.defaults }),
+  );
   const testRun = turn.run.kind === 'test';
   const access = await stepAccess(run, settings.provider);
   const editing = access.editing || access.updating;
@@ -216,6 +226,7 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
             ...work,
             ...(reviewRun ? { review: true } : {}),
             ...settingsRoute(settings),
+            ...(assigned ? { assigned } : {}),
           },
         },
       },

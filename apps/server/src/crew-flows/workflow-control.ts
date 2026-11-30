@@ -48,6 +48,7 @@ async function run(deps: WorkflowControlDeps, action: WorkflowControlAction) {
       projectId: action.project?.id ?? null,
       message: action.message,
       settingsFrom: deps.fromChat ?? null,
+      ...(action.assignments ? { assignments: action.assignments } : {}),
     },
   );
   return {

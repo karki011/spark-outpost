@@ -1,5 +1,6 @@
 import {
   type StartSparkTestRun,
+  type SparkAssignment,
   type StartWorkflowRun,
   type WorkflowRun,
   type WorkflowRunSource,
@@ -49,6 +50,7 @@ export interface StartRun extends StartWorkflowRun {
   trigger?: { kind: WorkflowTriggerKind; diffHash: string | null };
   edits?: boolean;
   settingsFrom?: string | null;
+  assignments?: readonly SparkAssignment[];
 }
 
 export async function existingRun(
@@ -163,6 +165,7 @@ export async function startWorkflowRun(deps: StartRunDeps, start: StartRun): Pro
         ? { triggerKind: start.trigger.kind, diffHash: start.trigger.diffHash }
         : {}),
       edits: start.edits === true,
+      ...(start.assignments ? { assignments: start.assignments } : {}),
     });
   });
   const run =

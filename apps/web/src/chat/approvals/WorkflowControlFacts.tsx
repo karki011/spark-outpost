@@ -1,4 +1,9 @@
-import type { WorkflowControlAction, WorkflowTriggers } from '@spark-outpost/contracts';
+import {
+  DELEGATION_TIER_LABELS,
+  type SparkAssignment,
+  type WorkflowControlAction,
+  type WorkflowTriggers,
+} from '@spark-outpost/contracts';
 import { scheduleSummary } from '../../crew-flows/schedule-model.ts';
 import { hourCycle } from '../../desktop/hour-cycle.ts';
 
@@ -26,6 +31,13 @@ function change(before: string | null, after: string): string {
   return before === null || before === after ? after : `${before} → ${after}`;
 }
 
+function assignmentText(assignment: SparkAssignment): string {
+  const tier = assignment.tier ? DELEGATION_TIER_LABELS[assignment.tier] : null;
+  const choice = [tier, assignment.model].filter(Boolean).join(', else ');
+  const effort = assignment.effort ? `, ${assignment.effort} effort` : '';
+  return `${assignment.name}: ${choice}${effort}`;
+}
+
 export function WorkflowControlFacts({ action }: { action: WorkflowControlAction }) {
   return (
     <dl className="sac-facts">
@@ -35,6 +47,12 @@ export function WorkflowControlFacts({ action }: { action: WorkflowControlAction
         <>
           <dt>Where</dt>
           <dd>A new chat{action.project ? ` in ${action.project.name}` : ''}</dd>
+        </>
+      )}
+      {action.assignments && action.assignments.length > 0 && (
+        <>
+          <dt>Models</dt>
+          <dd>{action.assignments.map(assignmentText).join('; ')}</dd>
         </>
       )}
       {action.message && (

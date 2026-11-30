@@ -19,6 +19,7 @@ import { listProjects } from '../../projects/projects.ts';
 import { actionRun, proposeAction } from '../actions/confirm.ts';
 import type { Performed } from '../actions/performed.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
+import { assignInput, sparkAssignments } from './workflow-assign.ts';
 
 export const WORKFLOW_TOOL = 'spark_workflow';
 
@@ -45,7 +46,7 @@ async function findWorkflow(context: SparkToolContext, reference: string) {
   const flows = await workflowStore().list(new Set(teammates.map((teammate) => teammate.id)));
   const wanted = reference.trim().toLowerCase();
   const found = flows.find((flow) => flow.id === wanted || flow.name.toLowerCase() === wanted);
-  if (found) return found;
+  if (found) return { flow: found, teammates };
   const names = flows.map((flow) => `${flow.name} (${flow.id})`).join(', ') || 'none';
   throw new SparkToolError(`No workflow called ${reference}. Workflows: ${names}.`);
 }
@@ -74,6 +75,7 @@ interface WorkflowArgs {
   run?: string | undefined;
   schedule?: Record<string, unknown> | undefined;
   triggers?: Record<string, unknown> | undefined;
+  assign?: z.infer<typeof assignInput>;
 }
 
 function projectOf(project: { id: string } | null) {
@@ -96,7 +98,7 @@ async function runToStop(context: SparkToolContext, workflowId: string, referenc
 async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
   const { db } = context.deps;
   const { workspaceId } = context.scope;
-  const flow = await findWorkflow(context, args.workflow);
+  const { flow, teammates } = await findWorkflow(context, args.workflow);
   const project = await findProject(context, args.project);
   const base = {
     action: 'workflow_control' as const,
@@ -107,8 +109,10 @@ async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
     project,
   };
   switch (args.action) {
-    case 'run':
-      return { ...base, messageId: newId() };
+    case 'run': {
+      const assignments = await sparkAssignments(context, flow.id, teammates, args.assign);
+      return { ...base, messageId: newId(), ...(assignments.length ? { assignments } : {}) };
+    }
     case 'stop':
       return { ...base, workflowRunId: await runToStop(context, flow.id, args.run) };
     case 'schedule': {
@@ -170,7 +174,7 @@ export const workflowTool = sparkTool({
   acts: true,
   title: 'Run, stop, schedule or trigger a workflow',
   description:
-    'workflow: id or name. run (new chat; message, project), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. Follows your mode.',
+    'workflow: id or name. run (new chat; message, project; assign: [{spark, tier light|medium|heavy or model, effort}] for this run only), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. Follows your mode.',
   input: {
     action: z.enum(['run', 'stop', 'schedule', 'unschedule', 'triggers']),
     workflow: z.string().trim().min(1).max(100),
@@ -179,6 +183,7 @@ export const workflowTool = sparkTool({
     run: z.string().optional(),
     schedule: z.record(z.string(), z.unknown()).optional(),
     triggers: z.record(z.string(), z.unknown()).optional(),
+    assign: assignInput,
   },
   run: (args, context) => control(args, context),
 });
