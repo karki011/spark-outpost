@@ -76,14 +76,96 @@
   font-weight: 400;
 }
 
+.mt-with-ask {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.mt-ask-dock {
+  position: relative;
+  min-width: 0;
+}
+.mt-ask-resize {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.mt-ask-resize:focus-visible {
+  outline: none;
+}
+
+@container mt-detail (min-width: 720px) {
+  .mt-with-ask {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+  .mt-with-ask > .mt-page {
+    flex: 1;
+  }
+  .mt-ask-dock {
+    --mt-ask-cap: max(300px, calc(100cqw - 420px));
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--mt-ask-w, 380px), var(--mt-ask-cap));
+    margin-left: 16px;
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+  .mt-ask-resize {
+    display: block;
+  }
+  .mt-ask-dock:has(.mt-ask-resize:hover),
+  .mt-ask-dock:has(.mt-ask-resize:focus-visible),
+  .mt-ask-dock.dragging {
+    border-left-color: var(--line-strong);
+    box-shadow: inset 1px 0 0 var(--line-strong);
+  }
+  .mt-ask-dock.dragging {
+    user-select: none;
+  }
+  .mt-ask-dock .mt-ask {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .mt-ask-dock .mt-ask-head {
+    flex-wrap: wrap;
+  }
+  .mt-ask-dock .mt-ask-title {
+    flex-wrap: wrap;
+  }
+  .mt-ask-dock .mt-ask-note {
+    flex-basis: 100%;
+    margin-left: 20px;
+  }
+  .mt-ask-dock .mt-ask-presets {
+    margin-top: auto;
+  }
+}
+
 @media (min-width: 900px) and (min-height: 560px) {
-  @container (min-width: 760px) {
-    .mt-fill .mt-page:has(.mt-ask) {
-      grid-template-rows: auto auto minmax(96px, 1fr) auto;
-      overflow-y: auto;
+  @container meetings (min-width: 760px) {
+    .mt-fill .mt-with-ask {
+      flex: 1;
+      min-height: 0;
     }
-    .mt-fill .mt-ask-thread {
-      max-height: 14vh;
+  }
+  @container mt-detail (min-width: 720px) {
+    .mt-fill .mt-ask-dock .mt-ask-thread {
+      flex: 1;
+      max-height: none;
+      min-height: 0;
     }
   }
 }

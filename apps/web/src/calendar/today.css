@@ -140,7 +140,7 @@
 }
 
 .td-meetings {
-  container-type: inline-size;
+  container: meetings / inline-size;
   padding: 14px 2px 18px;
 }
 

@@ -42,10 +42,13 @@ export interface MeetingServiceOptions {
   onEnded?: (meeting: Meeting) => void;
   writeNotes?: (meetingId: string) => Promise<void>;
   linesAnnounceMs?: number;
+  silenceStopMs?: number;
+  readMeeting?: (meetingId: string) => Promise<Meeting | null>;
   now?: () => number;
 }
 
 const LINES_ANNOUNCE_MS = 1_000;
+const SILENCE_STOP_MS = 10 * 60_000;
 
 export interface MeetingService {
   readonly writeNotes: ((meetingId: string) => Promise<void>) | undefined;
@@ -72,6 +75,8 @@ function validLines(lines: readonly NewMeetingLine[]): NewMeetingLine[] {
 export function createMeetingService(options: MeetingServiceOptions): MeetingService {
   const { db, workspaceId, source } = options;
   const linesAnnounceMs = options.linesAnnounceMs ?? LINES_ANNOUNCE_MS;
+  const silenceStopMs = options.silenceStopMs ?? SILENCE_STOP_MS;
+  const silenceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const announce = (meetingId: string) =>
     options.publish(
@@ -115,6 +120,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
       const chunk = accepted.slice(from, from + MEETING_LINES_APPEND_MAX);
       const stored = await appendLines(db, workspaceId, meetingId, chunk);
       if (!stored) return;
+      if (silenceTimers.has(meetingId)) watchSilence(meetingId);
       announceLines(meetingId);
     }
   };
@@ -127,7 +133,39 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     }
   };
 
+  function endSilenceWatch(meetingId: string) {
+    clearTimeout(silenceTimers.get(meetingId));
+    silenceTimers.delete(meetingId);
+  }
+
+  function watchSilence(meetingId: string) {
+    clearTimeout(silenceTimers.get(meetingId));
+    const timer = setTimeout(() => {
+      if (silenceTimers.get(meetingId) !== timer) return;
+      const current = () => silenceTimers.get(meetingId) === timer;
+      void stopQuiet(meetingId, current).then(
+        () => {
+          if (current()) silenceTimers.delete(meetingId);
+        },
+        () => {
+          if (current()) watchSilence(meetingId);
+        },
+      );
+    }, silenceStopMs);
+    timer.unref?.();
+    silenceTimers.set(meetingId, timer);
+  }
+
+  const readMeeting =
+    options.readMeeting ?? ((meetingId: string) => getMeeting(db, workspaceId, meetingId));
+
+  async function stopQuiet(meetingId: string, current: () => boolean): Promise<void> {
+    const meeting = await readMeeting(meetingId);
+    if (current() && meeting?.state === 'recording') await stopSource(meetingId, 'ended');
+  }
+
   async function finish(meetingId: string, state: 'ended' | 'interrupted'): Promise<void> {
+    endSilenceWatch(meetingId);
     words.end(meetingId);
     const ended = await endMeeting(db, workspaceId, meetingId, state);
     if (!ended) return;
@@ -164,6 +202,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
 
   async function startSource(active: MeetingSource, meetingId: string): Promise<void> {
     words.begin(meetingId);
+    watchSilence(meetingId);
     try {
       await active.start(
         meetingId,
@@ -174,6 +213,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
         (heard) => words.push(meetingId, heard),
       );
     } catch (error) {
+      endSilenceWatch(meetingId);
       words.end(meetingId);
       await deleteMeeting(db, workspaceId, meetingId);
       announce(meetingId);

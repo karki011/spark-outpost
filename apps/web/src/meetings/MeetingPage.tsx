@@ -1,8 +1,10 @@
 import './meetings.css';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { Meeting, MeetingDetail } from '@spark-outpost/contracts';
 import { LiveElapsed } from '../ui/LiveElapsed.tsx';
 import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
+import { PanelResizer } from '../ui/PanelResizer.tsx';
+import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
 import { ContextPane } from './ContextPane.tsx';
 import { MeetingAsk } from './MeetingAsk.tsx';
 import { MeetingActions } from './MeetingActions.tsx';
@@ -13,6 +15,13 @@ import { formatStarted, lengthLabel, sourceLabel } from './meeting-format.ts';
 import { useMeeting } from './use-meetings.ts';
 
 type PaneId = 'notes' | 'transcript' | 'context';
+
+const ASK_WIDTH: PanelWidthLimits = {
+  key: 'spark-outpost.meetings.ask.width',
+  min: 300,
+  max: 720,
+  fallback: 380,
+};
 
 interface MeetingPageProps {
   id: string;
@@ -117,25 +126,54 @@ function MeetingView({ id, onStartChat, onDeleted, onOpenChat }: MeetingPageProp
   }
 
   return (
-    <article className="mt-page" aria-label={detail.meeting.title}>
-      <header className="mt-page-head">
-        <MeetingTitle meeting={detail.meeting} />
-        <MetaLine meeting={detail.meeting} />
-        <MeetingActions detail={detail} onStartChat={onStartChat} onDeleted={onDeleted} />
-      </header>
-      <PageTabs base={base} detail={detail} active={pane} onChange={setPane} />
-      <div
-        className="mt-pane"
-        role="tabpanel"
-        id={`${base}-panel`}
-        aria-labelledby={`${base}-${pane}`}
-      >
-        {pane === 'notes' && <NotesPane detail={detail} />}
-        {pane === 'transcript' && <TranscriptPane meeting={detail.meeting} />}
-        {pane === 'context' && <ContextPane detail={detail} />}
-      </div>
-      <MeetingAsk meeting={detail.meeting} onOpenChat={onOpenChat} />
-    </article>
+    <div className="mt-with-ask">
+      <article className="mt-page" aria-label={detail.meeting.title}>
+        <header className="mt-page-head">
+          <MeetingTitle meeting={detail.meeting} />
+          <MetaLine meeting={detail.meeting} />
+          <MeetingActions detail={detail} onStartChat={onStartChat} onDeleted={onDeleted} />
+        </header>
+        <PageTabs base={base} detail={detail} active={pane} onChange={setPane} />
+        <div
+          className="mt-pane"
+          role="tabpanel"
+          id={`${base}-panel`}
+          aria-labelledby={`${base}-${pane}`}
+        >
+          {pane === 'notes' && <NotesPane detail={detail} />}
+          {pane === 'transcript' && <TranscriptPane meeting={detail.meeting} />}
+          {pane === 'context' && <ContextPane detail={detail} />}
+        </div>
+      </article>
+      <AskDock meeting={detail.meeting} onOpenChat={onOpenChat} />
+    </div>
+  );
+}
+
+function AskDock({
+  meeting,
+  onOpenChat,
+}: {
+  meeting: Meeting;
+  onOpenChat: ((id: string) => void) | undefined;
+}) {
+  const [width, setWidth] = useStoredPanelWidth(ASK_WIDTH);
+  const shown = { '--mt-ask-w': `${width ?? ASK_WIDTH.fallback}px` } as CSSProperties;
+  return (
+    <aside className="mt-ask-dock" aria-label="Meeting assistant" style={shown}>
+      <PanelResizer
+        className="mt-ask-resize"
+        label="Resize: Ask about this meeting"
+        panelSelector=".mt-ask-dock"
+        variable="--mt-ask-w"
+        cap="--mt-ask-cap"
+        side="left"
+        limits={ASK_WIDTH}
+        width={width}
+        onWidth={setWidth}
+      />
+      <MeetingAsk meeting={meeting} onOpenChat={onOpenChat} />
+    </aside>
   );
 }
 
