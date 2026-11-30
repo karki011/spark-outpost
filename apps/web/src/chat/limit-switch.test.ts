@@ -54,4 +54,9 @@ describe('limit switch', () => {
     const ids = limitSwitchChoices(vendor, null, details, now).map((model) => model.id);
     expect(ids).toEqual(['opus', 'haiku']);
   });
+
+  it('leaves out the model the agent default stands for', () => {
+    const ids = limitSwitchChoices(capabilities, null, null, now).map((model) => model.id);
+    expect(ids).toEqual(['opus', 'haiku']);
+  });
 });

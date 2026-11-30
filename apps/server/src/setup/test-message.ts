@@ -153,7 +153,7 @@ async function testClaudeCli(
   const first = await askClaudeCli(entry, path, model, deps);
   if (first.ok) return answered(first.startedAt, first.model);
   if (!atLimit(first.reason)) return failedWith(first.reason);
-  for (const fallback of CLAUDE_FALLBACKS.filter((alias) => alias !== model)) {
+  for (const fallback of CLAUDE_FALLBACKS.filter((alias) => !model?.includes(alias))) {
     const retry = await askClaudeCli(entry, path, fallback, deps);
     if (retry.ok) return answeredAfterLimit(retry, fallback, { model, reason: first.reason });
     if (!atLimit(retry.reason)) break;

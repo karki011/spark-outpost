@@ -137,6 +137,7 @@ describe('sendTestMessage', () => {
       secrets: memorySecretStore(),
     });
     expect(calls[0]).toContain('claude-sonnet-5-5');
+    expect(calls).toHaveLength(2);
     expect(outcome.ok).toBe(true);
     expect(outcome.message).toContain('by claude-opus-5-5');
     expect(outcome.message).toContain('The model `claude-sonnet-5-5` is at its limit');

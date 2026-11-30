@@ -28,6 +28,19 @@ function namedIn(model: ModelOption, text: string, shared: string | null): boole
   return name !== undefined && text.toLowerCase().includes(name);
 }
 
+function currentModelTest(
+  capabilities: ProviderCapabilities,
+  chatModel: string | null,
+): (model: ModelOption) => boolean {
+  if (chatModel && chatModel !== AGENT_DEFAULT) return (model) => model.id === chatModel;
+  const agentDefault = capabilities.agentDefaultModel;
+  const defaultOption = capabilities.models.find((model) => model.id === AGENT_DEFAULT);
+  const defaultName = defaultOption ? shownModelName(defaultOption) : null;
+  return (model) =>
+    (agentDefault !== null && agentDefault !== undefined && model.id === agentDefault) ||
+    (defaultName !== null && shownModelName(model) === defaultName);
+}
+
 export function limitSwitchChoices(
   capabilities: ProviderCapabilities | undefined,
   chatModel: string | null,
@@ -35,14 +48,13 @@ export function limitSwitchChoices(
   now: Date,
 ): ModelOption[] {
   if (!capabilities) return [];
-  const current =
-    chatModel && chatModel !== AGENT_DEFAULT ? chatModel : capabilities.agentDefaultModel;
   const named = capabilities.models.filter((model) => model.id !== AGENT_DEFAULT);
   const shared = sharedFirstWord(named);
+  const isCurrent = currentModelTest(capabilities, chatModel);
   return named
     .filter(
       (model) =>
-        model.id !== current &&
+        !isCurrent(model) &&
         model.availability !== 'unusable' &&
         retirementState(model, now) !== 'retired' &&
         !(details && namedIn(model, details, shared)),
