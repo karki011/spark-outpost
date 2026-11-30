@@ -95,6 +95,24 @@ describe('railRows', () => {
     });
   });
 
+  it('adds one line per repo when several repos changed', () => {
+    const repos = [
+      { id: 'r1', name: 'data-plane', files: 2, added: 10, removed: 1 },
+      { id: 'r2', name: 'web-apps', files: 1, added: 3, removed: 0 },
+    ];
+    const row = railRows({ ...base, changes: { files: 3, added: 13, removed: 1, repos } }).find(
+      (entry) => entry.id === 'changes',
+    );
+    expect(row).toMatchObject({ text: '3 files · 2 repos' });
+    expect(row?.repos?.map((repo) => repo.name)).toEqual(['data-plane', 'web-apps']);
+    const single = railRows({
+      ...base,
+      changes: { files: 2, added: 10, removed: 1, repos: repos.slice(0, 1) },
+    }).find((entry) => entry.id === 'changes');
+    expect(single?.text).toBe('2 files');
+    expect(single?.repos).toBeUndefined();
+  });
+
   it('counts changed files and opens the changes', () => {
     const rows = railRows({
       ...base,

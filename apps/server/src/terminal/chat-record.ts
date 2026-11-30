@@ -13,12 +13,12 @@ import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
 import { recordsTerminalLikeChat } from '../persistence/native-terminal-settings.ts';
 import { appendNativeRun, type NativeFence } from '../persistence/native-terminal-turns.ts';
-import { runChanges, snapshotRun } from '../projects/run-changes.ts';
+import { runChanges, snapshotOtherRoots, snapshotRun } from '../projects/run-changes.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
-import { writeKeptRecord } from '../workflow/kept-record-writer.ts';
+import { recordOtherRootEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
 import { startRailFlags } from '../workflow/rail-flags.ts';
 import { createReplyText } from '../workflow/reply-text.ts';
 import type { RunInput } from '../workflow/run-input.ts';
@@ -88,6 +88,7 @@ export async function startChatRecord(
     observations,
   });
   const snapshot = roots[0] ? await snapshotRun(db, runId, roots[0]) : null;
+  if (snapshot) await snapshotOtherRoots(db, runId, roots);
   const rails = await startRailFlags({ db, runId, projectRoots: roots, audit });
   const watch = createRailWatch({
     roots: roots.map((path) => ({ path, ignore: [] })),
@@ -163,6 +164,7 @@ export async function startChatRecord(
       await observations.settled();
       await audit.close();
       if (!snapshot) return;
+      await recordOtherRootEnds(db, input.workspaceId, runId).catch(() => undefined);
       const changes = await runChanges(db, input.workspaceId, runId, true);
       await writeKeptRecord(
         { db, append },

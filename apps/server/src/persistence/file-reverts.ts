@@ -2,13 +2,14 @@ import type { Queryable } from './db.ts';
 
 export interface FileRevert {
   runId: string;
+  position: number;
   path: string;
   beforeBlob: string | null;
   afterBlob: string | null;
   revertedAt: Date;
 }
 
-export type NewFileRevert = Omit<FileRevert, 'runId' | 'revertedAt'>;
+export type NewFileRevert = Omit<FileRevert, 'runId' | 'position' | 'revertedAt'>;
 
 export async function listFileReverts(
   db: Queryable,
@@ -17,17 +18,19 @@ export async function listFileReverts(
   if (runIds.length === 0) return [];
   const { rows } = await db.query<{
     run_id: string;
+    root_position: number;
     path: string;
     before_blob: string | null;
     after_blob: string | null;
     reverted_at: Date;
   }>(
-    `SELECT run_id, path, before_blob, after_blob, reverted_at FROM run_file_reverts
+    `SELECT run_id, root_position, path, before_blob, after_blob, reverted_at FROM run_file_reverts
      WHERE run_id = ANY($1::uuid[]) ORDER BY reverted_at, path`,
     [runIds],
   );
   return rows.map((row) => ({
     runId: row.run_id,
+    position: row.root_position,
     path: row.path,
     beforeBlob: row.before_blob,
     afterBlob: row.after_blob,
@@ -37,18 +40,18 @@ export async function listFileReverts(
 
 export async function saveFileReverts(
   db: Queryable,
-  runId: string,
+  run: { runId: string; position: number },
   reverts: readonly NewFileRevert[],
 ): Promise<Date> {
   let revertedAt = new Date();
   for (const revert of reverts) {
     const { rows } = await db.query<{ reverted_at: Date }>(
-      `INSERT INTO run_file_reverts (run_id, path, before_blob, after_blob)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (run_id, path) DO UPDATE SET before_blob = EXCLUDED.before_blob,
+      `INSERT INTO run_file_reverts (run_id, root_position, path, before_blob, after_blob)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (run_id, root_position, path) DO UPDATE SET before_blob = EXCLUDED.before_blob,
          after_blob = EXCLUDED.after_blob, reverted_at = now(), noted_at = NULL
        RETURNING reverted_at`,
-      [runId, revert.path, revert.beforeBlob, revert.afterBlob],
+      [run.runId, run.position, revert.path, revert.beforeBlob, revert.afterBlob],
     );
     revertedAt = rows[0]?.reverted_at ?? revertedAt;
   }

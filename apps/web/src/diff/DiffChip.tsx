@@ -17,9 +17,10 @@ function typingEndOfInput(event: KeyboardEvent): boolean {
   return Boolean(document.activeElement?.closest(TERMINAL_DOCK_SELECTOR));
 }
 
-export function diffChipLabel(added: number, removed: number, files: number): string {
+export function diffChipLabel(added: number, removed: number, files: number, repos = 1): string {
   const count = (value: number) => value.toLocaleString('en-US');
-  const where = `${count(files)} ${files === 1 ? 'file' : 'files'}`;
+  const inRepos = repos > 1 ? ` across ${count(repos)} repos` : '';
+  const where = `${count(files)} ${files === 1 ? 'file' : 'files'}${inRepos}`;
   return `${count(added)} ${added === 1 ? 'line' : 'lines'} added, ${count(removed)} removed in ${where}`;
 }
 
@@ -74,12 +75,13 @@ interface DiffChipButtonProps {
 function DiffChipButton({ summary, open, onToggle }: DiffChipButtonProps) {
   const tip = useTooltip('Review changes', { keys: DIFF_KEYS });
   const { added, removed, files } = summary;
+  const repos = summary.repos?.length ?? 0;
   return (
     <>
       <button
         type="button"
         className="dchip"
-        aria-label={diffChipLabel(added, removed, files)}
+        aria-label={diffChipLabel(added, removed, files, repos)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts={DIFF_SHORTCUT_ARIA}
@@ -88,6 +90,7 @@ function DiffChipButton({ summary, open, onToggle }: DiffChipButtonProps) {
       >
         <LineTotals added={added} removed={removed} />
         <DiffStat added={added} removed={removed} />
+        {repos > 1 && <span className="dchip-repos">{repos} repos</span>}
       </button>
       {tip.tooltip}
     </>

@@ -202,10 +202,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
       taskId ? (target?: string, file?: ChangeEntry) => openDiff(target ?? taskId, file) : null,
     [taskId, openDiff],
   );
-  const toggleDiff = () => {
-    if (diff.request) diff.close();
-    else diff.open(taskId);
-  };
+  const toggleDiff = () => diff.toggle(taskId);
   const openPanelTab = useStableCallback((tab: WorkTab) => {
     setPanelTab(tab);
     panel.setView('work');
@@ -216,7 +213,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   );
   usePullRequestRefresh(conversationId, running !== null);
   const openAutonomyPanel = useStableCallback(openAutonomy);
-  const reviewChanges = useStableCallback(toggleDiff);
+  const reviewChanges = useStableCallback((repo?: string) => diff.toggle(taskId, repo));
   const workspace = useChatWorkspace(conversationId, Boolean(detail.data?.conversation.branch));
   const chatBranch = workspace.data?.current ?? null;
   const canAudit = (detail.data?.runs.length ?? 0) > 0;
