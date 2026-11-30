@@ -24,7 +24,7 @@ const NEXT_KEYS: Record<string, number> = {
 };
 
 function rowCount(view: ProviderCardsView): number {
-  return view.models.length + view.uncardedModels.length;
+  return view.models.length + view.addedModels.length + view.uncardedModels.length;
 }
 
 function AllMark() {

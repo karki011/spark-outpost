@@ -1,103 +1,151 @@
-import { useId, useState } from 'react';
-import type { ModelCardView } from '@spark-outpost/contracts';
-import { ChevronIcon } from '../ui/icons.tsx';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  DELEGATION_TIER_LABELS,
+  type DelegationTier,
+  type ModelCardView,
+  type ProviderId,
+} from '@spark-outpost/contracts';
+import { ChevronIcon, TickIcon, WarnIcon } from '../ui/icons.tsx';
+import { AddModelDialog } from './AddModelDialog.tsx';
 import { ModelBlob } from './ModelBlob.tsx';
 import { ModelDetails } from './ModelDetails.tsx';
-import {
-  benchmarkBadge,
-  contextLine,
-  effortRange,
-  knowledgeMonth,
-  MISSING,
-  priceCells,
-  purposeLine,
-  retirementTag,
-  staleNote,
-} from './model-list.ts';
+import { blurbLine, retirementTag, rowPrice, staleNote } from './model-list.ts';
 
-export const MODEL_COLUMNS = 10;
+interface ModelRowProps {
+  view: ModelCardView;
+  slots: readonly DelegationTier[];
+}
 
-function Passed({ view }: { view: ModelCardView }) {
-  const badge = benchmarkBadge(view);
-  if (!badge) return <td className="num">{MISSING}</td>;
+function Price({ view }: { view: ModelCardView }) {
+  const price = rowPrice(view.card);
+  if (!price) return <span className="mc-price none">No price listed</span>;
   return (
-    <td className={badge.anecdotal ? 'num mc-anecdotal' : 'num'}>
-      {badge.ratio}
-      {badge.anecdotal && <span className="sr-only"> anecdotal</span>}
-    </td>
+    <span className="mc-price">
+      {price}
+      <span className="sr-only"> per 1M tokens</span>
+    </span>
   );
 }
 
-export function ModelRow({ view }: { view: ModelCardView }) {
+export function ModelRow({ view, slots }: ModelRowProps) {
   const { card } = view;
   const [open, setOpen] = useState(false);
   const detailsId = useId();
-  const purpose = purposeLine(view);
   const retirement = retirementTag(view);
   const stale = staleNote(view);
-  const [input, cached, output] = priceCells(card);
   return (
-    <>
-      <tr className={open ? 'mc-row open' : 'mc-row'}>
-        <th scope="row" className="mc-model dt-pin">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={detailsId}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <ModelBlob provider={card.provider} tier={card.tier} />
-            <span className="mc-label">
-              <span className="mc-name">{card.label}</span>
-              {purpose && <span className="mc-purpose">{purpose}</span>}
-              <span className="mc-tags">
-                {view.isDefault && <span className="mc-tag default">default</span>}
-                {!view.offered && <span className="mc-tag">not offered</span>}
-                {retirement && <span className="mc-tag warn">{retirement}</span>}
-                {stale && <span className="mc-tag warn">{stale.short}</span>}
-              </span>
+    <li className={open ? 'mc-row open' : 'mc-row'}>
+      <button
+        type="button"
+        className="mc-model"
+        aria-expanded={open}
+        aria-controls={detailsId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <ModelBlob provider={card.provider} tier={card.tier} />
+        <span className="mc-label">
+          <span className="mc-title">
+            <span className="mc-name">{card.label}</span>
+            <span className="mc-tags">
+              {view.isDefault && (
+                <span className="mc-tag default">
+                  <TickIcon />
+                  default
+                </span>
+              )}
+              {slots.map((tier) => (
+                <span key={tier} className="mc-tag slot">
+                  {DELEGATION_TIER_LABELS[tier]} work
+                </span>
+              ))}
+              {!view.offered && <span className="mc-tag">not offered</span>}
+              {retirement && (
+                <span className="mc-tag warn">
+                  <WarnIcon />
+                  {retirement}
+                </span>
+              )}
+              {stale && (
+                <span className="mc-tag warn">
+                  <WarnIcon />
+                  {stale.short}
+                </span>
+              )}
             </span>
-            <ChevronIcon />
-          </button>
-        </th>
-        <td>{card.tier}</td>
-        <td className="num">{input}</td>
-        <td className="num">{cached}</td>
-        <td className="num">{output}</td>
-        <td className="num">{contextLine(card)}</td>
-        <td>{card.speed}</td>
-        <td>{effortRange(card)}</td>
-        <td className="num">{knowledgeMonth(card)}</td>
-        <Passed view={view} />
-      </tr>
-      <tr className="mc-detail-row" id={detailsId} hidden={!open}>
-        <td colSpan={MODEL_COLUMNS}>
-          <ModelDetails view={view} />
-        </td>
-      </tr>
-    </>
+          </span>
+          <span className="mc-purpose">{blurbLine(card)}</span>
+        </span>
+        <Price view={view} />
+        <ChevronIcon />
+      </button>
+      <div id={detailsId} hidden={!open}>
+        <ModelDetails view={view} />
+      </div>
+    </li>
   );
 }
 
-export function UncardedRow({ label }: { label: string }) {
+interface UncardedRowProps {
+  provider: ProviderId;
+  model: { id: string; label: string };
+  editable: boolean;
+  focused: boolean;
+  onFocused: () => void;
+  onSaved: () => void;
+}
+
+export function UncardedRow({
+  provider,
+  model,
+  editable,
+  focused,
+  onFocused,
+  onSaved,
+}: UncardedRowProps) {
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    addRef.current?.focus();
+    onFocused();
+  }, [focused, onFocused]);
+  const cancel = () => {
+    setAdding(false);
+    addRef.current?.focus();
+  };
   return (
-    <tr className="mc-row">
-      <th scope="row" className="mc-model dt-pin">
-        <span className="mc-plain">
-          <span className="mc-blob" aria-hidden="true" />
-          <span className="mc-label">
-            <span className="mc-name">{label}</span>
+    <li className="mc-row">
+      <span className="mc-model plain">
+        <span className="mc-blob" aria-hidden="true" />
+        <span className="mc-label">
+          <span className="mc-title">
+            <span className="mc-name">{model.label}</span>
             <span className="mc-tags">
               <span className="mc-tag">No details yet</span>
             </span>
           </span>
         </span>
-      </th>
-      {Array.from({ length: MODEL_COLUMNS - 1 }, (_, index) => (
-        <td key={index} className={index === 0 || index === 5 || index === 6 ? undefined : 'num'}>
-          {MISSING}
-        </td>
-      ))}
-    </tr>
+        {editable && (
+          <button
+            ref={addRef}
+            type="button"
+            className="btn sm line mc-add-btn"
+            aria-label={`Add ${model.label}`}
+            onClick={() => setAdding(true)}
+          >
+            Add
+          </button>
+        )}
+      </span>
+      {adding && (
+        <AddModelDialog
+          provider={provider}
+          model={model}
+          current={null}
+          onSaved={onSaved}
+          onClose={cancel}
+        />
+      )}
+    </li>
   );
 }

@@ -1,5 +1,6 @@
 import type { InvolvementLevel } from '@spark-outpost/contracts';
 import { ASSIGNED_WORK_LINE, delegationPolicy } from '../agents/delegation-policy.ts';
+import type { SpawnModel } from '../delegation-tiers/slots.ts';
 import * as text from './chat-prompt-text.ts';
 
 export interface ChatPromptProject {
@@ -19,6 +20,7 @@ export interface ChatPromptFacts {
   asksWithTool?: boolean;
   builderChat?: { spark: { id: string; name: string } | null };
   customInstructions: string | null;
+  delegationModels?: readonly SpawnModel[];
 }
 
 function placeNote(project: ChatPromptProject): string {
@@ -39,7 +41,7 @@ function whereLines(project: ChatPromptProject): string[] {
 function splitSection(facts: ChatPromptFacts): string {
   return [
     text.SPLIT_HEADING,
-    delegationPolicy(),
+    delegationPolicy(facts.delegationModels),
     ...(facts.subChatsTool ? [text.SPLIT_SUB_CHATS_TOOL] : []),
     facts.asksWithTool ? text.SPLIT_ASK_WITH_TOOL : text.SPLIT_UNCLEAR,
   ].join('\n');

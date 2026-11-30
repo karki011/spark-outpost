@@ -8,6 +8,8 @@ PUT /api/github/review-settings
 GET /api/github/reviews
 POST /api/github/reviews
 POST /api/github/reviews/:id/stop
+PUT /api/delegation-tiers/:provider
+PUT /api/model-cards/:provider/added
 GET /api/meetings/status
 GET /api/meetings/model
 PUT /api/meetings/model

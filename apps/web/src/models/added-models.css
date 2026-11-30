@@ -1,0 +1,87 @@
+.mc-model.plain {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+}
+
+.mc-model .mc-add-btn,
+.mc-added-actions .btn {
+  min-height: 28px;
+  padding: 4px 12px;
+}
+
+.mc-tag.added {
+  color: var(--text);
+}
+
+.mc-added .mc-purpose,
+.mc-added .mc-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.mc-added-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mc-details .mc-added-hint,
+.mc-details .mc-added-error {
+  margin: 0;
+}
+
+.mc-added-error {
+  color: var(--danger);
+}
+
+.mc-add {
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+}
+
+.mc-add h2 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.mc-add-form {
+  display: grid;
+  gap: 14px;
+}
+
+.mc-add-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mc-add-optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.mc-add-hint,
+.mc-add-problem {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.mc-add-problem {
+  color: var(--danger);
+}
+
+.mc-add-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (pointer: coarse) {
+  .mc-model .mc-add-btn,
+  .mc-added-actions .btn {
+    min-height: 44px;
+  }
+}

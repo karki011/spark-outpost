@@ -1,6 +1,7 @@
 import { workflowRunningInLane } from '../crew-flows/run-records.ts';
 import { basename } from 'node:path';
 import { builderChatScope } from '../crew-flows/builder-chat.ts';
+import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { splitsIntoSubChats } from '../sub-chats/availability.ts';
@@ -44,11 +45,12 @@ export async function chatPromptFacts(
   known?: SparkPreferences,
 ): Promise<ChatPromptFacts> {
   const conversationId = input.identity.threadId;
-  const [project, prefs, builderChat, subChatsTool] = await Promise.all([
+  const [project, prefs, builderChat, subChatsTool, delegationModels] = await Promise.all([
     projectFacts(db, input),
     known ?? sparkPreferences(db, input.workspaceId),
     builderChatScope(db, conversationId),
     splitsIntoSubChats(db, conversationId),
+    delegationModelsFor(db, input.workspaceId, input.provider),
   ]);
   return {
     project,
@@ -57,6 +59,7 @@ export async function chatPromptFacts(
     asksWithTool: input.mode === 'do' && input.plansFirst !== true,
     ...(builderChat ? { builderChat } : {}),
     customInstructions: prefs.agentInstructions ?? null,
+    delegationModels,
   };
 }
 

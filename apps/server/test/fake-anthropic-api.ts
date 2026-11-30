@@ -133,6 +133,7 @@ export async function startFakeAnthropicApi() {
     url: `http://127.0.0.1:${port}`,
     requests,
     useTool: (use: ToolUse) => toolUses.push(use),
+    forgetTools: () => toolUses.splice(0).length,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
