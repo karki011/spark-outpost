@@ -132,7 +132,8 @@
         "mode": "adaptive",
         "efforts": ["low", "medium", "high", "xhigh", "max"],
         "defaultEffort": "medium",
-        "note": "The vendor suggests medium for most work, low for chat, short tool tasks and simple high-volume requests, and high for longer agent tasks and strict instruction following."
+        "note": "The vendor suggests medium for most work, low for chat, short tool tasks and simple high-volume requests, and high for longer agent tasks and strict instruction following.",
+        "effortKeepsCache": true
       },
       "strengths": [
         "High-volume, latency-sensitive tasks such as classification, extraction and routing",
@@ -159,7 +160,7 @@
         },
         {
           "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
-          "checkedAt": "2026-10-07"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -168,6 +169,10 @@
         {
           "url": "https://www.anthropic.com/claude-haiku-5-5",
           "checkedAt": "2026-10-07"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -194,7 +199,7 @@
         "mode": "extended",
         "efforts": [],
         "defaultEffort": null,
-        "note": "The API effort parameter is not supported (extended thinking with budget_tokens). How Claude Code maps its effort setting to Haiku is unverified."
+        "note": "The API effort parameter is not supported (extended thinking with budget_tokens), and Claude Code 2.1.326 offers no effort levels for it."
       },
       "strengths": ["Fast, low-price small model", "Sub-agent and high-volume tasks"],
       "weakSpots": [
@@ -296,8 +301,9 @@
       "reasoning": {
         "mode": "adaptive",
         "efforts": ["low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": "high",
-        "note": "Effort levels are recalibrated from Sonnet 5; the vendor suggests medium for well-specified agentic coding and high for harder work."
+        "defaultEffort": "medium",
+        "note": "Claude Code 2.1.326 starts it at medium; the API default is high. Effort levels are recalibrated from Sonnet 5; the vendor suggests medium for well-specified agentic coding and high for harder work.",
+        "effortKeepsCache": true
       },
       "strengths": [
         "Best combination of speed and intelligence",
@@ -322,11 +328,15 @@
         },
         {
           "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
-          "checkedAt": "2026-10-06"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
           "checkedAt": "2026-10-06"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -415,7 +425,8 @@
         "mode": "adaptive-always",
         "efforts": ["low", "medium", "high", "xhigh", "max"],
         "defaultEffort": "high",
-        "note": "Vendor advice: use it when Opus at xhigh or max still falls short."
+        "note": "Vendor advice: use it when Opus at xhigh or max still falls short.",
+        "effortKeepsCache": true
       },
       "strengths": [
         "Frontier-class Claude model until Fable 5.2",
@@ -447,6 +458,10 @@
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
           "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -472,8 +487,8 @@
       "reasoning": {
         "mode": "adaptive-always",
         "efforts": ["low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": "high",
-        "note": "Vendor advice: start at high, step up to xhigh for the hardest long-running work, and reserve max for measuring the ceiling.",
+        "defaultEffort": "medium",
+        "note": "Claude Code 2.1.326 starts it at medium; the API default is high. Vendor advice: start at high, step up to xhigh for the hardest long-running work, and reserve max for measuring the ceiling.",
         "effortKeepsCache": true
       },
       "strengths": [
@@ -510,6 +525,238 @@
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
           "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "provider": "codex",
+      "id": "gpt-6.2-sol",
+      "label": "GPT-6.2 Sol",
+      "match": {
+        "ids": ["gpt-6.2-sol"],
+        "labels": ["6.2 Sol", "GPT-6.2 Sol"]
+      },
+      "tier": "mid",
+      "price": {
+        "inputPerMillion": 2,
+        "cachedInputPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5,
+        "outputPerMillion": 10,
+        "note": "Over 272K input tokens: 2x input and cache, 1.5x output for the whole request."
+      },
+      "contextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "speed": "fast",
+      "reasoning": {
+        "mode": "reasoning-effort",
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "low",
+        "note": "Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at low. The API takes low to max and rejects none; the vendor says start with medium."
+      },
+      "strengths": [
+        "Go-to model for everyday work, from coding to agents at scale",
+        "Codex's recommended model for everyday work",
+        "Same price as 6 Sol, with half its cached-input price"
+      ],
+      "weakSpots": [
+        "Long-context surcharge above 272K input tokens",
+        "The API rejects reasoning effort none"
+      ],
+      "blurb": "go-to everyday coding and agents",
+      "knowledgeCutoff": "2026-06-01",
+      "retiresNotBefore": null,
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/models",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/latest-model",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
+          "checkedAt": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "provider": "codex",
+      "id": "gpt-6.2-astra",
+      "label": "GPT-6.2 Astra",
+      "match": {
+        "ids": ["gpt-6.2-astra"],
+        "labels": ["6.2 Astra", "GPT-6.2 Astra"]
+      },
+      "tier": "frontier",
+      "price": {
+        "inputPerMillion": 8,
+        "cachedInputPerMillion": 0.4,
+        "cacheWritePerMillion": 10,
+        "outputPerMillion": 40,
+        "note": "Over 272K input tokens: 2x input and cache, 1.5x output for the whole request."
+      },
+      "contextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "speed": "fast",
+      "reasoning": {
+        "mode": "reasoning-effort",
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "low",
+        "note": "Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at low. The API takes low to max and rejects none; the vendor says start with medium."
+      },
+      "strengths": [
+        "Most capable OpenAI model, for the hardest projects end to end",
+        "Builds and revises software, uses a computer, works with documents",
+        "20% cheaper than 6 Astra"
+      ],
+      "weakSpots": [
+        "4x 6.2 Sol's price, the same as Fable 5.2",
+        "Long-context surcharge above 272K input tokens",
+        "Frontier tier: never suggested for delegated work"
+      ],
+      "blurb": "hardest projects end to end; costly",
+      "knowledgeCutoff": "2026-05-18",
+      "retiresNotBefore": null,
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/models",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/latest-model",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
+          "checkedAt": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "provider": "codex",
+      "id": "gpt-6.1-sol",
+      "label": "GPT-6.1 Sol",
+      "match": {
+        "ids": ["gpt-6.1-sol"],
+        "labels": ["6.1 Sol", "GPT-6.1 Sol"]
+      },
+      "tier": "mid",
+      "price": {
+        "inputPerMillion": 2,
+        "cachedInputPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5,
+        "outputPerMillion": 10,
+        "note": "Over 272K input tokens: 2x input and cache, 1.5x output for the whole request."
+      },
+      "contextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "speed": "fast",
+      "reasoning": {
+        "mode": "reasoning-effort",
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "low",
+        "note": "Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at low. The API takes low to max (no none), default medium."
+      },
+      "strengths": [
+        "Near-Astra performance for complex work at a lower cost",
+        "Complex coding, computer use and professional work"
+      ],
+      "weakSpots": [
+        "GPT-6.2 Sol is the newer Sol at the same price",
+        "Long-context surcharge above 272K input tokens"
+      ],
+      "blurb": "near-Astra for complex work, lower cost",
+      "knowledgeCutoff": "2026-04-30",
+      "retiresNotBefore": null,
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
+          "checkedAt": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "provider": "codex",
+      "id": "gpt-6.1-terra",
+      "label": "GPT-6.1 Terra",
+      "match": {
+        "ids": ["gpt-6.1-terra"],
+        "labels": ["6.1 Terra", "GPT-6.1 Terra"]
+      },
+      "tier": "mid",
+      "price": {
+        "inputPerMillion": 1,
+        "cachedInputPerMillion": 0.05,
+        "cacheWritePerMillion": 1.25,
+        "outputPerMillion": 5,
+        "note": "Over 272K input tokens: 2x input and cache, 1.5x output for the whole request."
+      },
+      "contextTokens": 1050000,
+      "maxOutputTokens": 128000,
+      "speed": "fast",
+      "reasoning": {
+        "mode": "reasoning-effort",
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "low",
+        "note": "Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at low. The API takes none to max, default medium."
+      },
+      "strengths": [
+        "Fast, efficient: visual reasoning and precise computer use",
+        "Clear, natural writing",
+        "Half 6.2 Sol's price"
+      ],
+      "weakSpots": [
+        "Long-context surcharge above 272K input tokens",
+        "Needs Codex CLI 0.159.0 or later"
+      ],
+      "blurb": "fast, cheap; visual reasoning, writing",
+      "knowledgeCutoff": "2026-06-01",
+      "retiresNotBefore": null,
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/models",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -534,9 +781,9 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
         "defaultEffort": "medium",
-        "note": "Vendor reasoning rating: High."
+        "note": "Vendor reasoning rating: High. Codex offers low to max (no ultra), starting at medium; the API also takes none."
       },
       "strengths": [
         "Most efficient GPT-6 model",
@@ -557,7 +804,7 @@
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -582,9 +829,9 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
         "defaultEffort": "medium",
-        "note": "Vendor reasoning rating: Highest. Codex docs: start with Medium."
+        "note": "Vendor reasoning rating: Highest. Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at medium; the API also takes none."
       },
       "strengths": [
         "Complex coding and agentic workflows",
@@ -593,7 +840,7 @@
       ],
       "weakSpots": [
         "Long-context surcharge above 272K input tokens",
-        "GPT-6.1 Sol is the newer Sol, recommended on its model page"
+        "GPT-6.2 Sol is the newer Sol at the same price"
       ],
       "blurb": "complex coding and agentic work",
       "knowledgeCutoff": "2026-04-20",
@@ -609,7 +856,7 @@
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -634,9 +881,9 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": null,
-        "note": "No 'none' level; the vendor page names no default. Vendor reasoning rating: Highest."
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "medium",
+        "note": "Vendor reasoning rating: Highest. Codex offers low to max plus ultra, a mode that delegates to sub-agents; codex 0.169.0 starts it at medium, while the Codex page says it starts at low. The API has no none level."
       },
       "strengths": [
         "Most capable OpenAI model",
@@ -646,7 +893,7 @@
       "weakSpots": [
         "5x 6 Sol's price, the same as Fable 5.1",
         "GPT-6.2 Astra is newer and costs less ($8/$40 in the API)",
-        "Frontier tier: off the automatic ladder, runs on Auto only when allowed for Codex and Jev is at 0.95 or more"
+        "Frontier tier: never suggested for delegated work"
       ],
       "blurb": "hardest end-to-end work; costly",
       "knowledgeCutoff": "2026-04-30",
@@ -662,7 +909,7 @@
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -687,12 +934,12 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
         "defaultEffort": "medium",
-        "note": "Vendor reasoning rating: High. Roughly the old nano tier."
+        "note": "Vendor reasoning rating: High. Roughly the old nano tier. Codex offers low to max (no ultra), starting at medium; the API also takes none."
       },
       "strengths": ["Cost-sensitive, high-volume work"],
-      "weakSpots": ["Superseded by 6 Luna, which is cheaper", "Not offered by Codex today"],
+      "weakSpots": ["Superseded by 6 Luna, which is cheaper"],
       "blurb": "previous generation, high-volume work",
       "knowledgeCutoff": "2026-02-16",
       "retiresNotBefore": null,
@@ -703,6 +950,10 @@
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
           "checkedAt": "2026-11-29"
         }
       ]
@@ -728,12 +979,12 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
         "defaultEffort": "medium",
-        "note": "Vendor reasoning rating: Higher. Roughly the old mini tier."
+        "note": "Vendor reasoning rating: Higher. Roughly the old mini tier. Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at medium; the API also takes none."
       },
       "strengths": ["Balances intelligence and cost"],
-      "weakSpots": ["Superseded by 6 Sol at a lower output price", "Not offered by Codex today"],
+      "weakSpots": ["Superseded by 6.1 Terra at half the price"],
       "blurb": "previous generation, balanced",
       "knowledgeCutoff": "2026-02-16",
       "retiresNotBefore": null,
@@ -744,6 +995,10 @@
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
           "checkedAt": "2026-11-29"
         }
       ]
@@ -769,15 +1024,14 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": "medium",
-        "note": "Vendor reasoning rating: Highest. Flagship of the 5.6 family."
+        "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "defaultEffort": "low",
+        "note": "Vendor reasoning rating: Highest. Flagship of the 5.6 family. Codex offers low to max plus ultra, a mode that delegates to sub-agents, starting at low; the API also takes none."
       },
       "strengths": ["Flagship for complex professional work (5.6 family)"],
       "weakSpots": [
-        "Superseded by the GPT-6 family",
-        "Promotional price may end after November 30, 2026",
-        "Not offered by Codex today"
+        "Superseded by GPT-6.2 Sol, at half the price",
+        "Promotional price may end after November 30, 2026"
       ],
       "blurb": "previous-generation flagship",
       "knowledgeCutoff": "2026-02-16",
@@ -789,6 +1043,10 @@
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://learn.chatgpt.com/docs/models",
           "checkedAt": "2026-11-29"
         }
       ]
@@ -814,9 +1072,9 @@
       "speed": "fast",
       "reasoning": {
         "mode": "reasoning-effort",
-        "efforts": ["none", "low", "medium", "high", "xhigh"],
+        "efforts": ["low", "medium", "high", "xhigh"],
         "defaultEffort": "medium",
-        "note": "No max level. Vendor reasoning rating: Highest."
+        "note": "No max level. Vendor reasoning rating: Highest. Codex offered low to xhigh, starting at medium; the API also takes none."
       },
       "strengths": [
         "Was the flagship for complex coding and professional work (previous generation)"

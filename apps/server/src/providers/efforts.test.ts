@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { VENDOR_CARDS } from '../model-cards/cards.ts';
 import { firstReportedEffort, reportedEfforts } from './efforts.ts';
 
 const option = (id: string) => ({ id, label: id, description: null });
@@ -14,10 +15,29 @@ describe('reported efforts', () => {
       'low',
       'medium',
       'high',
-    ]);
-    expect(reportedEfforts('claude', [option('default')]).map((effort) => effort.id)).toContain(
+      'xhigh',
       'max',
-    );
+      'ultra',
+    ]);
+    expect(reportedEfforts('claude', [option('default')]).map((effort) => effort.id)).toEqual([
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+      'max',
+    ]);
+  });
+
+  it('falls back to exactly the levels the provider’s carded models offer', () => {
+    for (const provider of ['claude', 'codex', 'zai'] as const) {
+      const fallback = reportedEfforts(provider, null).map((effort) => effort.id);
+      const carded = new Set(
+        VENDOR_CARDS.cards
+          .filter((card) => card.provider === provider)
+          .flatMap((card) => card.reasoning.efforts),
+      );
+      expect(new Set(fallback)).toEqual(carded);
+    }
   });
 });
 

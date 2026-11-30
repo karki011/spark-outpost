@@ -71,7 +71,16 @@ describe('price estimates', () => {
       'gpt-6-astra',
       'gpt-6-luna',
       'gpt-6-sol',
+      'gpt-6.1-sol',
+      'gpt-6.1-terra',
+      'gpt-6.2-astra',
+      'gpt-6.2-sol',
     ]);
+    expect(priceFor('codex', 'gpt-6.2-sol')).toMatchObject({
+      inputPerMillion: 2,
+      cachedInputPerMillion: 0.1,
+      outputPerMillion: 10,
+    });
     expect(priceFor('codex', 'gpt-6-sol')).toMatchObject({
       inputPerMillion: 2,
       cachedInputPerMillion: 0.2,

@@ -51,6 +51,20 @@ describe('tiers from cards', () => {
     expect(cardFor({ id: 'opus[1m]', label: 'Opus 5.5' }, 'claude')?.id).toBe('claude-opus-5-5');
   });
 
+  it('matches the GPT-6.1 and 6.2 models under the labels codex-acp gives them', () => {
+    const offered = [
+      { id: 'gpt-6.2-sol', label: '6.2 Sol', tier: 'mid' },
+      { id: 'gpt-6.2-astra', label: '6.2 Astra', tier: 'frontier' },
+      { id: 'gpt-6.1-sol', label: '6.1 Sol', tier: 'mid' },
+      { id: 'gpt-6.1-terra', label: '6.1 Terra', tier: 'mid' },
+    ];
+    for (const model of offered) {
+      const card = cardFor(model, 'codex');
+      expect(card?.id).toBe(model.id);
+      expect(card?.tier).toBe(model.tier);
+    }
+  });
+
   it('treats a changed label as no card and falls back to the name pattern', () => {
     expect(cardFor({ id: 'sonnet', label: 'Sonnet 9' }, 'claude')).toBeNull();
     expect(tierInfo({ id: 'sonnet', label: 'Sonnet 9' }, 'claude')).toEqual({

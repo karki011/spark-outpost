@@ -323,7 +323,7 @@ test('a model the agent offers without a card is a row marked No details yet', a
   const dialog = await openModels(page);
   const codex = dialog.getByRole('region', { name: 'Codex' });
   await expect(
-    dialog.getByRole('radiogroup').getByRole('radio', { name: /^Codex\s*8 models$/ }),
+    dialog.getByRole('radiogroup').getByRole('radio', { name: /^Codex\s*12 models$/ }),
   ).toBeVisible();
   await expect(codex.getByRole('heading', { name: 'No card yet' })).toBeVisible();
   const nova = modelRow(
