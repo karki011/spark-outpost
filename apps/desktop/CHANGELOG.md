@@ -13,7 +13,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 - **Spark Island is off until you turn it on** in **Settings → Notifications**. A choice you already saved is kept.
 - **Even controls.** Buttons, selects, inputs and segmented controls come in three fixed heights, so controls side by side line up.
 - Attached files keep the order you attached them. New model cards for Fable 5.2, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.2 Astra, and effort pickers show only the chosen model's levels.
-- **Windows alpha:** Spark has its own setup window that opens Spark when it's done, finds the `claude` and `codex` CLIs wherever they are installed, and fixes `PATH` in every terminal.
+- **Windows alpha:** Spark has its own setup window that opens Spark when it's done, finds the `claude` and `codex` CLIs on `PATH` and in their default install folders, and fixes `PATH` in every terminal.
 
 ## 0.1.0
 
