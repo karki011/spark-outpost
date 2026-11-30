@@ -37,7 +37,7 @@ function namedModel(model: SpawnModel): string {
 }
 
 function tierLine(models: readonly SpawnModel[]): string {
-  return `- Rate each slice and pass that model when you delegate: light for searching, listing and running checks; medium for writing or changing code and tests to a brief whose decisions are made; heavy for hard problems (choosing an approach, debugging a cause not yet found, security-sensitive changes, anything where done is a judgement) and for a review you hand to a worker. The user’s models for delegated work: ${models.map(namedModel).join(', ')}. A tier not listed runs on your own model. Use light only when the result can be checked without trusting the worker. When unsure, go one heavier. A model fixed in a sub-agent’s own definition wins.`;
+  return `- Rate each slice and pass that model when you delegate: light for searching, listing and running checks; medium for writing or changing code and tests to a brief whose decisions are made; heavy for hard problems (choosing an approach, debugging a cause not yet found, security-sensitive changes, anything where done is a judgement) and for a review you hand to a worker. The user explicitly chose these models for delegated work in Spark, so set the worker’s model to its tier’s model: ${models.map(namedModel).join(', ')}. A tier not listed runs on your own model. Use light only when the result can be checked without trusting the worker. When unsure, go one heavier. A model fixed in a sub-agent’s own definition wins.`;
 }
 
 export function delegationPolicy(models: readonly SpawnModel[] = []): string {

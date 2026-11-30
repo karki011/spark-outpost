@@ -31,13 +31,11 @@ describe('digestModel', () => {
     expect(digestModel('claude', [offered[0]!], ['low']).model).toBeNull();
   });
 
-  it('skips a retiring model', () => {
+  it('skips a retired model', () => {
     const offered = [{ id: 'gpt-5.5' }, { id: 'gpt-5.6-sol' }];
-    const today = new Date('2026-09-28T00:00:00Z');
-    expect(digestModel('codex', offered, [], undefined, today).model).toBe('gpt-5.6-sol');
     const earlier = new Date('2026-08-01T00:00:00Z');
-    expect(digestModel('codex', [{ id: 'gpt-5.5' }], [], undefined, earlier).model).toBe('gpt-5.5');
-    expect(digestModel('codex', [{ id: 'gpt-5.5' }], [], undefined, today).model).toBeNull();
+    expect(digestModel('codex', offered, [], undefined, earlier).model).toBe('gpt-5.6-sol');
+    expect(digestModel('codex', [{ id: 'gpt-5.5' }], [], undefined, earlier).model).toBeNull();
   });
 
   it('falls back to the cheapest card above the fast tier when nothing is offered yet', () => {

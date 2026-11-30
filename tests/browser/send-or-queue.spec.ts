@@ -51,6 +51,14 @@ async function waitingCrew(page: Page) {
 }
 
 async function noAxeViolations(page: Page, selector: string) {
+  await page.locator(selector).evaluateAll((elements) =>
+    Promise.all(
+      elements
+        .flatMap((element) => element.getAnimations({ subtree: true }))
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .include(selector)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

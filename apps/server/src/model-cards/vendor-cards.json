@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-09-26",
+  "checkedAt": "2026-11-29",
   "providers": [
     {
       "provider": "claude",
@@ -196,31 +196,23 @@
         "defaultEffort": null,
         "note": "The API effort parameter is not supported (extended thinking with budget_tokens). How Claude Code maps its effort setting to Haiku is unverified."
       },
-      "strengths": [
-        "Lowest latency and price in the Claude lineup",
-        "Sub-agent and high-volume tasks",
-        "Near-frontier intelligence per the vendor"
-      ],
+      "strengths": ["Fast, low-price small model", "Sub-agent and high-volume tasks"],
       "weakSpots": [
         "200K context and 64K output, the smallest in the lineup",
         "Oldest knowledge (Feb 2025)",
-        "Retires October 15, 2026; Spark no longer picks it"
+        "Legacy: Haiku 5.5 is the current Haiku and costs less"
       ],
-      "blurb": "retiring 2026-10-15; chat only, never suggested",
+      "blurb": "legacy; retires no sooner than 2026-10-15",
       "knowledgeCutoff": "2025-02",
       "retiresNotBefore": "2026-10-15",
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/haiku-4-5/overview",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-09-26"
-        },
-        {
-          "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -257,7 +249,8 @@
       "weakSpots": [
         "New tokenizer: about 30% more tokens for the same text",
         "Real-time cybersecurity safeguards may refuse security work",
-        "No sampling parameters or prefill"
+        "No sampling parameters or prefill",
+        "Legacy: Sonnet 5.5 is the current Sonnet"
       ],
       "blurb": "everyday coding and agentic tool use",
       "knowledgeCutoff": "2026-01",
@@ -265,19 +258,19 @@
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/overview",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
-          "url": "https://platform.claude.com/docs/en/models/sonnet-5/whats-new-sonnet-5",
-          "checkedAt": "2026-09-26"
+          "url": "https://platform.claude.com/docs/en/models/sonnet-5/overview",
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -379,23 +372,23 @@
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/overview",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://code.claude.com/docs/en/prompt-caching",
-          "checkedAt": "2026-09-30"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -425,34 +418,98 @@
         "note": "Vendor advice: use it when Opus at xhigh or max still falls short."
       },
       "strengths": [
-        "Most capable generally available Claude model",
+        "Frontier-class Claude model until Fable 5.2",
         "Hours-long agentic coding: multi-file features, migrations, debugging, review",
         "Long-context and multistep research"
       ],
       "weakSpots": [
         "Slowest and 2.5x Opus 5.5's price",
         "More whole-file rewrites for small edits",
-        "Fewer parallel tool calls and progress updates"
+        "Fewer parallel tool calls and progress updates",
+        "Legacy: Fable 5.2 costs 20% less"
       ],
-      "blurb": "hardest long-horizon work; slow and costly",
+      "blurb": "legacy; hardest long-horizon work, costly",
       "knowledgeCutoff": "2026-06",
       "retiresNotBefore": "2027-09-01",
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/overview",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
-          "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1",
-          "checkedAt": "2026-09-26"
+          "url": "https://platform.claude.com/docs/en/models/fable-5-1/overview",
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "provider": "claude",
+      "id": "claude-fable-5-2",
+      "label": "Fable 5.2",
+      "match": {
+        "ids": ["claude-fable-5-2[1m]", "claude-fable-5-2"],
+        "labels": ["Fable 5.2"]
+      },
+      "tier": "frontier",
+      "price": {
+        "inputPerMillion": 8,
+        "cachedInputPerMillion": 0.2,
+        "cacheWritePerMillion": 10,
+        "outputPerMillion": 40,
+        "note": "Cache reads are 0.025x input. Flat price across the 1M window. Fast mode is $16/$80."
+      },
+      "contextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "speed": "moderate",
+      "reasoning": {
+        "mode": "adaptive-always",
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high",
+        "note": "Vendor advice: start at high, step up to xhigh for the hardest long-running work, and reserve max for measuring the ceiling.",
+        "effortKeepsCache": true
+      },
+      "strengths": [
+        "Anthropic's most capable model open to all customers",
+        "Demanding reasoning and long-horizon agentic work",
+        "Agent sessions that run for hours and multistep deep research"
+      ],
+      "weakSpots": [
+        "Twice Opus 5.5's price",
+        "Thinks before almost every reply at high and above, whatever the prompt says",
+        "A turn can end before a long task is done, mostly at low and medium effort",
+        "Switching to another model drops its thinking blocks"
+      ],
+      "blurb": "hardest long-horizon work; costly",
+      "knowledgeCutoff": "2026-06",
+      "retiresNotBefore": "2027-11-09",
+      "sources": [
+        {
+          "url": "https://platform.claude.com/docs/en/models/overview",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+          "checkedAt": "2026-11-29"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -492,11 +549,11 @@
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
@@ -534,18 +591,21 @@
         "Everyday coding with stronger factual reliability",
         "Same token price as Sonnet 5"
       ],
-      "weakSpots": ["Long-context surcharge above 272K input tokens"],
+      "weakSpots": [
+        "Long-context surcharge above 272K input tokens",
+        "GPT-6.1 Sol is the newer Sol, recommended on its model page"
+      ],
       "blurb": "complex coding and agentic work",
       "knowledgeCutoff": "2026-04-20",
       "retiresNotBefore": null,
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
@@ -585,7 +645,7 @@
       ],
       "weakSpots": [
         "5x 6 Sol's price, the same as Fable 5.1",
-        "Codex's default model, so an unpinned Codex run costs the most",
+        "GPT-6.2 Astra is newer and costs less ($8/$40 in the API)",
         "Frontier tier: off the automatic ladder, runs on Auto only when allowed for Codex and Jev is at 0.95 or more"
       ],
       "blurb": "hardest end-to-end work; costly",
@@ -594,11 +654,11 @@
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
@@ -639,11 +699,11 @@
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -680,11 +740,11 @@
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -702,7 +762,7 @@
         "cachedInputPerMillion": 0.4,
         "cacheWritePerMillion": 5,
         "outputPerMillion": 20,
-        "note": "Promotional price at least through November 21, 2026. Over 272K input tokens: 2x input, 1.5x output."
+        "note": "Promotional price through November 30, 2026. Over 272K input tokens: 2x input, 1.5x output."
       },
       "contextTokens": 1050000,
       "maxOutputTokens": 128000,
@@ -716,7 +776,7 @@
       "strengths": ["Flagship for complex professional work (5.6 family)"],
       "weakSpots": [
         "Superseded by the GPT-6 family",
-        "Promotional price may end after November 21, 2026",
+        "Promotional price may end after November 30, 2026",
         "Not offered by Codex today"
       ],
       "blurb": "previous-generation flagship",
@@ -725,11 +785,11 @@
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
       ]
     },
@@ -758,25 +818,28 @@
         "defaultEffort": "medium",
         "note": "No max level. Vendor reasoning rating: Highest."
       },
-      "strengths": ["Flagship for complex coding and professional work (previous generation)"],
+      "strengths": [
+        "Was the flagship for complex coding and professional work (previous generation)"
+      ],
       "weakSpots": [
-        "Retires from ChatGPT products (Codex sign-in) on October 14, 2026",
+        "Retired from Codex for ChatGPT sign-ins on October 14, 2026; API-key sessions are unaffected",
         "Oldest knowledge (Dec 2025)",
         "Not offered by Codex today"
       ],
-      "blurb": "retiring flagship; prefer 6 Sol",
+      "blurb": "retired from Codex sign-ins on 2026-10-14",
       "knowledgeCutoff": "2025-12-01",
       "retiresNotBefore": "2026-10-14",
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/models/gpt-5.5",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://learn.chatgpt.com/docs/models",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "provider": "zai",
@@ -818,11 +881,11 @@
       "sources": [
         {
           "url": "https://docs.z.ai/guides/vlm/glm-5.3-flash",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://docs.z.ai/guides/overview/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://docs.z.ai/devpack/tool/claude",
@@ -867,11 +930,11 @@
       "sources": [
         {
           "url": "https://docs.z.ai/guides/llm/glm-5.3",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://docs.z.ai/guides/overview/pricing",
-          "checkedAt": "2026-09-26"
+          "checkedAt": "2026-11-29"
         },
         {
           "url": "https://docs.z.ai/devpack/tool/claude",

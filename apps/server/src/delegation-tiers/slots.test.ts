@@ -62,7 +62,7 @@ describe('providerDelegation', () => {
       tier: 'heavy',
       chosen: 'fable',
       suggested: 'opus[1m]',
-      model: { id: 'fable', label: 'Fable 5.2', cardId: null },
+      model: { id: 'fable', label: 'Fable 5.2', cardId: 'claude-fable-5-2' },
     });
   });
 
@@ -88,7 +88,7 @@ describe('the delegation wording', () => {
   it('names each model by what the delegation tool accepts', () => {
     const models = spawnModels('claude', providerDelegation('claude', CLAUDE, {}, NOW));
     expect(delegationPolicy(models)).toContain(
-      'The user’s models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat).',
+      'The user explicitly chose these models for delegated work in Spark, so set the worker’s model to its tier’s model: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat).',
     );
   });
 

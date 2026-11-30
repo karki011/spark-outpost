@@ -210,6 +210,20 @@ describe('sending attachments', () => {
     );
   });
 
+  it('keeps the order the files were attached in, not the order they finished uploading', async () => {
+    const conversationId = randomUUID();
+    const later = await uploaded(Buffer.from('second'), 'z.txt', 'text/plain');
+    const earlier = await uploaded(PNG, 'a.png', 'image/png');
+    const sent = await send(conversationId, 'Look', [earlier.id, later.id]).expect(201);
+    expect(sent.body.message.attachments).toEqual([earlier, later]);
+    const reply = await eventually(async () => {
+      const response = await get(`/api/conversations/${conversationId}`).expect(200);
+      const body = response.body as ConversationDetail;
+      return body.messages.length === 2 ? body.messages[1]! : null;
+    });
+    expect(reply.content.endsWith(' Attachments: a.png, z.txt.')).toBe(true);
+  });
+
   it('returns the same attachments when a send is retried', async () => {
     const conversationId = randomUUID();
     const notes = await uploaded(Buffer.from('notes'), 'b.txt', 'text/plain');
