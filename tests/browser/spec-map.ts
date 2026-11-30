@@ -25,6 +25,7 @@ export const SPEC_GROUPS = {
     'composer-menus-fit',
     'composer-status',
     'composer-draft',
+    'composer-polish',
     'context-ring',
     'delete-busy-chat',
     'feedback',

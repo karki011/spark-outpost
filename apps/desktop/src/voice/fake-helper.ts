@@ -47,7 +47,7 @@ export function fakeVoiceHelper(): ChildProcessWithoutNullStreams {
           mic: 'granted',
           inputMonitoring: false,
           model: false,
-          fnSetting: 'free',
+          fnSetting: process.env.SPARK_FAKE_VOICE_FN ?? 'free',
           arch: 'arm64',
         });
       case 'load':

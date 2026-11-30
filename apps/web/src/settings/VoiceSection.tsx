@@ -169,11 +169,12 @@ function Shortcut({
           {problem ??
             (picker.recording ? RECORDING_HINT : 'Any modifier with a letter, number or Space.')}
         </p>
-        {fn && blocked && (
+        {blocked && (
           <p className="fda-note">
-            macOS uses the 🌐 key for {FN_USES[status.fnSetting as Exclude<VoiceFnSetting, 'free'>]}
-            , so Spark uses <Keys keys={keys} />. In Keyboard settings, set <b>Press 🌐 key to</b>{' '}
-            Do Nothing and give Dictation another shortcut.{' '}
+            Fn twice isn't available: macOS uses the 🌐 key for{' '}
+            {FN_USES[status.fnSetting as Exclude<VoiceFnSetting, 'free'>]}, so Spark uses{' '}
+            <Keys keys={keys} />. In Keyboard settings, set <b>Press 🌐 key to</b> Do Nothing and
+            give Dictation another shortcut; Spark notices when you come back.{' '}
             <button
               type="button"
               className="btn sm"

@@ -50,13 +50,17 @@ export function useSpeechStatusState() {
     const speech = desktopSpeech();
     if (!speech) return;
     let live = true;
-    void speech.status().then((next) => {
-      if (live) setStatus(next);
-    });
+    const load = () =>
+      void speech.status().then((next) => {
+        if (live) setStatus(next);
+      });
+    load();
     const off = speech.onChange((next) => setStatus(next));
+    window.addEventListener('focus', load);
     return () => {
       live = false;
       off();
+      window.removeEventListener('focus', load);
     };
   }, []);
   return [status, setStatus] as const;

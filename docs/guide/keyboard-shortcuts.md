@@ -28,6 +28,7 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 | **⌘⇧Y**                     | Jump to the card that waits for you                                      |
 | **⌘D**                      | Open the **Changes** drawer                                              |
 | **⌘⇧A**                     | Add selected text to the chat or prompt                                  |
+| **⌃⌘P**                     | [Polish the draft](polish-a-draft.md) in the message box                 |
 | **⌘⇧B**                     | Show or hide the Browser pane (Mac app)                                  |
 | **⌘J**                      | Join, or choose a meeting                                                |
 | **⌃⌥⌘M**                    | Focus the meeting card                                                   |

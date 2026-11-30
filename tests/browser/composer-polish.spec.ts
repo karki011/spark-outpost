@@ -1,0 +1,49 @@
+import { expect, test, type Page } from '@playwright/test';
+import { resetTestDatabase } from './database.ts';
+import { openChats } from './navigation.ts';
+import { seedChats } from './sidebar-seed.ts';
+
+const TITLE = 'Tidy the login fix';
+
+test.beforeEach(async () => {
+  await resetTestDatabase({ onboarded: true });
+  await seedChats([{ title: TITLE }]);
+});
+
+const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
+
+async function openChat(page: Page): Promise<void> {
+  await openChats(page);
+  await page.getByRole('navigation', { name: 'Chats' }).getByText(TITLE).click();
+  await expect(message(page)).toBeVisible();
+}
+
+test('Polish shows a rewrite that Use this puts in the box and ⌘Z takes back', async ({ page }) => {
+  await openChat(page);
+  const polish = page.getByRole('button', { name: /^Polish draft/ });
+  await expect(polish).toBeDisabled();
+  await message(page).fill('make the login thing work');
+  await polish.click();
+  await expect(page.getByText('Not sent · not in the chat')).toBeVisible();
+  await expect(page.getByText('Polished: make the login thing work')).toBeVisible();
+  const use = page.getByRole('button', { name: 'Use this' });
+  await expect(use).toBeFocused();
+  await use.press('Enter');
+  await expect(message(page)).toHaveValue('Polished: make the login thing work');
+  await expect(message(page)).toBeFocused();
+  await expect(page.locator('.chat-turn, .md', { hasText: 'Polished:' })).toHaveCount(0);
+  await message(page).press('ControlOrMeta+z');
+  await expect(message(page)).toHaveValue('make the login thing work');
+});
+
+test('⌃⌘P polishes and Keep mine leaves the draft alone', async ({ page }) => {
+  await openChat(page);
+  await message(page).fill('keep my words');
+  await message(page).press('Control+Meta+p');
+  const keep = page.getByRole('button', { name: 'Keep mine' });
+  await expect(keep).toBeVisible();
+  await keep.click();
+  await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);
+  await expect(message(page)).toHaveValue('keep my words');
+  await expect(message(page)).toBeFocused();
+});

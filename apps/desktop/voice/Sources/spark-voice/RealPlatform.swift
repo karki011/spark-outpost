@@ -2,6 +2,8 @@ import Foundation
 import VoiceCore
 
 func fnSetting() -> String {
+    CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
+    CFPreferencesAppSynchronize("com.apple.assistant.support" as CFString)
     let usage = CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString) as? Int
     let dictation = CFPreferencesCopyAppValue("Dictation Enabled" as CFString, "com.apple.assistant.support" as CFString) as? Bool ?? false
     switch usage {

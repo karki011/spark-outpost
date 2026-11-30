@@ -1,0 +1,89 @@
+.mpop.polishpop {
+  left: 0;
+  right: 0;
+  width: auto;
+  padding: var(--space-3);
+  transform-origin: bottom center;
+}
+
+.polish-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.polish-head svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.polish-head small,
+.polish-meta {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.polish-working {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.polish-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.polish-text {
+  max-height: 280px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.polish-questions {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
+  background: var(--raise);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.polish-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.polish-meta {
+  margin-left: auto;
+}
+
+.polish-btn[aria-busy='true'] svg {
+  color: var(--accent-text);
+  animation: polish-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes polish-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polish-btn[aria-busy='true'] svg {
+    animation: none;
+  }
+}

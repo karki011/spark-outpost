@@ -39,6 +39,7 @@ import { PlusMenu } from './composer/PlusMenu.tsx';
 import { SendButton } from './composer/SendButton.tsx';
 import { ComposerShell, composerRows } from './composer/ComposerShell.tsx';
 import { MicButton } from '../voice/MicButton.tsx';
+import { PolishButton } from './composer/polish/PolishButton.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 import { useSendAfterDictation } from '../voice/use-send-after-dictation.ts';
 import { useVoicePressTarget } from '../voice/press-target.ts';
@@ -371,6 +372,7 @@ export function Composer({
               chipSlot={modeSlot}
             />
           )}
+          <PolishButton draft={draft} provider={provider} input={textareaRef} />
           <MicButton dictation={voice.dictation} />
           <SendButton
             busy={busy}

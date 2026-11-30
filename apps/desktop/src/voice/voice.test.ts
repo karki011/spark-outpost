@@ -351,6 +351,17 @@ describe('Voice', () => {
     scene.voice.dispose();
   });
 
+  it('starts watching Fn twice once macOS stops using the 🌐 key', async () => {
+    vi.stubEnv('SPARK_FAKE_VOICE_FN', 'emoji');
+    const scene = await setup({ enabled: true });
+    await scene.voice.update({ shortcutMode: 'fn' });
+    expect((await scene.voice.status()).fnActive).toBe(false);
+    vi.stubEnv('SPARK_FAKE_VOICE_FN', 'free');
+    expect((await scene.voice.status()).fnActive).toBe(true);
+    vi.unstubAllEnvs();
+    scene.voice.dispose();
+  });
+
   it('refuses file input unless the dev host allowed it', async () => {
     const scene = await setup({ enabled: true });
     expect(await scene.voice.listen(1, 'command', '', '/tmp/a.wav')).toEqual({
