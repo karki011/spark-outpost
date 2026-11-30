@@ -86,11 +86,11 @@ export interface SuggestionOptions {
 
 export function useSuggestion({ text, input, repos, conversationId, off }: SuggestionOptions) {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
-  const remote = useRemoteClient().remote;
+  const { session } = useRemoteClient();
   const paneFocused = usePaneFocused();
   const caret = useCaret(input);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const on = setup.data?.profile.suggestAsYouType === true && !remote;
+  const on = setup.data?.profile.suggestAsYouType === true && session?.remote === false;
   const live = on && !off && paneFocused && caret.focused && caret.atEnd && !caret.composing;
   const token = lastToken(text);
   const files = useFileSearch(repos, token, live && looksLikePath(token));
@@ -117,6 +117,8 @@ export function useSuggestion({ text, input, repos, conversationId, off }: Sugge
 
   const handleKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
     if (rest === null || event.nativeEvent.isComposing) return false;
+    const { selectionStart, selectionEnd, value } = event.currentTarget;
+    if (selectionStart !== value.length || selectionEnd !== value.length) return false;
     if (isTakeKey(event)) {
       event.preventDefault();
       take(rest);

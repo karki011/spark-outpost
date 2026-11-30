@@ -132,7 +132,8 @@ function PolishPanel({ polish, focused }: { polish: Polish; focused: boolean }) 
 }
 
 export function PolishButton(props: PolishButtonProps) {
-  return useRemoteClient().remote ? null : <MacPolishButton {...props} />;
+  const { session } = useRemoteClient();
+  return session && !session.remote ? <MacPolishButton {...props} /> : null;
 }
 
 function MacPolishButton({ draft, provider, input }: PolishButtonProps) {

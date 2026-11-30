@@ -55,6 +55,16 @@ test('Tab takes the rest of a project path and ⌘Z takes it back', async ({ pag
   await expect(message(page)).toHaveValue('Fix tests/browser/sign-i');
 });
 
+test('Tab right after the caret leaves the end adds nothing', async ({ page }) => {
+  await openChat(page);
+  await message(page).click();
+  await page.keyboard.type('run pnpm');
+  await expect(ghost(page)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Tab');
+  await expect(message(page)).toHaveValue('run pnpm');
+});
+
 test('a word key takes one word of a line you typed before', async ({ page }) => {
   await openChat(page);
   await message(page).click();
