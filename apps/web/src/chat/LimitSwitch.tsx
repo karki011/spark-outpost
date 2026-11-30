@@ -8,6 +8,7 @@ import { limitSwitchChoices, reachedLimit } from './limit-switch.ts';
 interface LimitSwitchProps {
   conversationId: string;
   provider: string;
+  chatProvider: string | null;
   chatModel: string | null;
   error: string | null;
   details: string | null;
@@ -16,7 +17,8 @@ interface LimitSwitchProps {
 
 export function LimitSwitch(props: LimitSwitchProps) {
   const provider = providerIdSchema.safeParse(props.provider);
-  const limited = reachedLimit(props.error) && provider.success;
+  const limited =
+    reachedLimit(props.error) && provider.success && props.chatProvider === props.provider;
   const capabilities = useQuery({
     ...capabilitiesQuery(provider.data ?? 'claude'),
     staleTime: CAPABILITIES_STALE_MS,

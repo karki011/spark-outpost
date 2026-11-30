@@ -47,12 +47,13 @@ afterEach(() => {
   calls.order = [];
 });
 
-function mount(error: string) {
+function mount(error: string, chatProvider = 'claude') {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LimitSwitch
         conversationId="c1"
         provider="claude"
+        chatProvider={chatProvider}
         chatModel={null}
         error={error}
         details="You've hit your Fable limit · resets 11am."
@@ -70,6 +71,11 @@ describe('LimitSwitch', () => {
     fireEvent.click(button);
     await waitFor(() => expect(calls.order).toEqual(['model opus', 'send Fix the build']));
     expect(button).toHaveProperty('disabled', true);
+  });
+
+  it('shows nothing once the chat has moved to another provider', () => {
+    mount("Claude has reached this account's usage limit. Wait for it to reset.", 'codex');
+    expect(screen.queryByRole('group')).toBeNull();
   });
 
   it('shows nothing for a failure that is not a limit', () => {

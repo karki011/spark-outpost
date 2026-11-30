@@ -442,6 +442,7 @@ export function SoloTurn({
         <LimitSwitch
           conversationId={conversationId}
           provider={provider}
+          chatProvider={detail.settings.provider}
           chatModel={detail.settings.model}
           error={error}
           details={shown.errorDetails ?? null}
