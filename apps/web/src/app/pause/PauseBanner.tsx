@@ -13,7 +13,7 @@ export function PauseBanner() {
       <small>Automatic work is held. Messages you send still run.</small>
       <button
         type="button"
-        className="btn line sm"
+        className="btn line xs"
         disabled={saving}
         onClick={() => setPaused(false)}
       >

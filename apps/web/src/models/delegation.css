@@ -24,11 +24,6 @@
   color: var(--text);
 }
 
-.mc-deleg-head .btn {
-  min-height: 28px;
-  padding: 4px 10px;
-}
-
 .mc-deleg-lede,
 .mc-deleg-none {
   margin: 0;

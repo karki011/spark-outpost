@@ -266,8 +266,9 @@ test('opening a chat reuses its hover request and keeps a draft while history lo
     release = resolve;
   });
   let requests = 0;
+  let released = false;
   await page.route(`**/api/conversations/${id}`, async (route) => {
-    requests += 1;
+    if (!released) requests += 1;
     await held;
     await route.continue();
   });
@@ -291,6 +292,7 @@ test('opening a chat reuses its hover request and keeps a draft while history lo
     path: testInfo.outputPath('loading-context.png'),
     animations: 'disabled',
   });
+  released = true;
   release();
   await expect(page.locator('.bubble', { hasText: 'History loading fixture' })).toBeVisible();
   await expect(input).toHaveValue('Keep this draft while loading');

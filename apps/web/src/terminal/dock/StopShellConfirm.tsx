@@ -42,7 +42,7 @@ export function StopShellConfirm({ command, name, onStop, onKeep }: StopShellCon
         holdingHint="Keep holding. Let go now to cancel."
         releasedHint="Released early. It’s still running."
         adornment={
-          <button type="button" className="btn line" onClick={onKeep}>
+          <button type="button" className="btn line sm" onClick={onKeep}>
             Keep running
           </button>
         }
