@@ -66,6 +66,7 @@ interface ProfileRow {
   mac_control: boolean;
   code_mode: boolean;
   collapse_finished_turns: boolean;
+  suggest_as_you_type: boolean;
   compact_idle_conversations: boolean;
 }
 
@@ -113,7 +114,7 @@ async function ensureProfile(db: Queryable, workspaceId: string): Promise<Profil
        morning_brief, compact_warn_percent, compact_at_percent, auto_compact,
        compact_at_break,
        heartbeat, wide_window, busy_enter, archive_inactive_days, terminal_record_like_chat,
-       mac_control, code_mode, collapse_finished_turns, compact_idle_conversations,
+       mac_control, code_mode, collapse_finished_turns, suggest_as_you_type, compact_idle_conversations,
        week_recap, week_recap_day, to_char(week_recap_time, 'HH24:MI') AS week_recap_time,
        to_char(morning_brief_time, 'HH24:MI') AS morning_brief_time
      FROM profiles WHERE workspace_id = $1`,
@@ -221,6 +222,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     codeMode: profile.code_mode && process.env.SPARK_CODE_MODE !== '0',
     ...(process.env.SPARK_CODE_MODE === '0' ? { codeModeUnavailable: true } : {}),
     collapseFinishedTurns: profile.collapse_finished_turns,
+    suggestAsYouType: profile.suggest_as_you_type,
     compactIdleConversations: profile.compact_idle_conversations,
   };
   return { profile: result, providers, advisors };
@@ -289,6 +291,7 @@ export async function updateProfile(
        pr_follow_up_bots = COALESCE($35::text[], pr_follow_up_bots),
        compact_at_break = COALESCE($36, compact_at_break),
        compact_idle_conversations = COALESCE($37, compact_idle_conversations),
+       suggest_as_you_type = COALESCE($38, suggest_as_you_type),
        updated_at = now()
      WHERE workspace_id = $1`,
     [
@@ -329,6 +332,7 @@ export async function updateProfile(
       update.prFollowUpBots ?? null,
       update.compactAtBreak ?? null,
       update.compactIdleConversations ?? null,
+      update.suggestAsYouType ?? null,
     ],
   );
 }
@@ -368,20 +372,6 @@ export async function morningBriefSetting(
 ): Promise<MorningBriefSetting> {
   const profile = await ensureProfile(db, workspaceId);
   return { enabled: profile.morning_brief, time: profile.morning_brief_time };
-}
-
-export async function claimMorningBrief(
-  db: Queryable,
-  workspaceId: string,
-  day: string,
-): Promise<boolean> {
-  const { rowCount } = await db.query(
-    `UPDATE profiles SET morning_brief_tried_on = $2::date
-     WHERE workspace_id = $1
-       AND (morning_brief_tried_on IS NULL OR morning_brief_tried_on < $2::date)`,
-    [workspaceId, day],
-  );
-  return rowCount === 1;
 }
 
 export async function autoContinueSeconds(

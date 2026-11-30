@@ -244,3 +244,15 @@
     color: CanvasText;
   }
 }
+
+.md-ghost {
+  color: var(--faint);
+}
+
+.md-ghost::after {
+  content: 'Tab';
+  margin-left: var(--space-1);
+  font-size: 12px;
+  color: var(--faint);
+  opacity: 0.6;
+}

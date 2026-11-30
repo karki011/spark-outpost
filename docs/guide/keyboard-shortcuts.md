@@ -29,6 +29,7 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 | **⌘D**                      | Open the **Changes** drawer                                              |
 | **⌘⇧A**                     | Add selected text to the chat or prompt                                  |
 | **⌃⌘P**                     | [Polish the draft](polish-a-draft.md) in the message box                 |
+| **Tab**, **⌥→**             | [Take a suggestion](suggestions-as-you-type.md), or one word of it       |
 | **⌘⇧B**                     | Show or hide the Browser pane (Mac app)                                  |
 | **⌘J**                      | Join, or choose a meeting                                                |
 | **⌃⌥⌘M**                    | Focus the meeting card                                                   |

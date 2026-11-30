@@ -38,6 +38,7 @@ interface MarkdownInputProps extends TextareaProps {
   ref: RefObject<HTMLTextAreaElement | null>;
   value: string;
   formatting: boolean;
+  ghost?: string | null;
 }
 
 interface Selection {
@@ -74,6 +75,7 @@ export function MarkdownInput({
   ref,
   value,
   formatting,
+  ghost = null,
   id,
   onKeyDown,
   onPaste,
@@ -189,7 +191,10 @@ export function MarkdownInput({
         />
       )}
       <div className="mdf-field">
-        <MarkdownMirror text={value} mirrorRef={mirrorRef} />
+        <MarkdownMirror text={value} mirrorRef={mirrorRef} ghost={ghost} />
+        <span className="sr-only" aria-live="polite">
+          {ghost ? 'Suggestion available. Tab to accept.' : ''}
+        </span>
         <textarea
           {...textareaProps}
           ref={ref}

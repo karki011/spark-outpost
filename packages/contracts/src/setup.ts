@@ -178,6 +178,7 @@ export const profileSchema = z.object({
   macControl: z.boolean().default(false),
   codeMode: z.boolean().default(true),
   collapseFinishedTurns: z.boolean().default(true),
+  suggestAsYouType: z.boolean().default(true),
   compactIdleConversations: z.boolean().default(false),
   codeModeUnavailable: z.boolean().optional(),
 });
@@ -233,6 +234,7 @@ export const updateProfileRequestSchema = z
     macControl: z.boolean(),
     codeMode: z.boolean(),
     collapseFinishedTurns: z.boolean(),
+    suggestAsYouType: z.boolean(),
     compactIdleConversations: z.boolean(),
   })
   .partial();

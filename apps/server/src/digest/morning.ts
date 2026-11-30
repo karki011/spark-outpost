@@ -1,6 +1,7 @@
 import type { Db } from '../persistence/db.ts';
 import { asLast, latestDigests } from '../persistence/digests.ts';
-import { claimMorningBrief, morningBriefSetting } from '../persistence/setup.ts';
+import { claimMorningBrief } from '../persistence/morning-brief.ts';
+import { morningBriefSetting } from '../persistence/setup.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import { morningDue } from './policy.ts';
 import { requestDigest } from './service.ts';
