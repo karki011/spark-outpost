@@ -275,7 +275,7 @@ describe('connections and defaults', () => {
       .send('patch', '/api/providers/claude/defaults', { model: 'claude-sonnet-5', effort: 'max' })
       .expect(200);
     await app.send('patch', '/api/providers/claude/defaults', { model: 'gpt-5' }).expect(400);
-    await app.send('patch', '/api/providers/codex/defaults', { effort: 'max' }).expect(400);
+    await app.send('patch', '/api/providers/codex/defaults', { effort: 'none' }).expect(400);
 
     const { body } = await app.get('/api/setup');
     expect(body.providers[0].connection).toMatchObject({ model: 'claude-sonnet-5', effort: 'max' });
