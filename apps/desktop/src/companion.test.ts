@@ -51,7 +51,7 @@ function setup(initial: Partial<CompanionSettings> = {}, taken: string[] = []) {
 
 describe('desktop companion lifecycle', () => {
   it('is off by default: no island window and no global shortcuts until turned on', () => {
-    const { effects, registered, islands } = effectsFor();
+    const { effects, registered } = effectsFor();
     const companion = createCompanion(parseSettings(null), effects);
     expect(companion.status()).toMatchObject({ enabled: false });
     companion.resume();
