@@ -29,7 +29,7 @@ public protocol Platform: AnyObject {
     func stopSystemAudio()
     func speak(text: String, voice: String?, done: @escaping (Bool) -> Void)
     func hush()
-    func watchKeys(fn: Bool, hold: Bool, onKey: @escaping (KeyEvent) -> Void) -> Bool
+    func watchKeys(fn: Bool, hold: Bool, take: Bool, onKey: @escaping (KeyEvent) -> Void) -> KeyWatch?
 }
 
 public func sha256(ofFile path: String) -> String? {

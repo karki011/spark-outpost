@@ -60,7 +60,9 @@ export function createVoice(effects: VoiceEffects) {
   let registered: string | null = null;
   let shortcutFailed = false;
   let fnActive = false;
+  let fnTaken = false;
   let inputMonitoring = false;
+  let accessibility = false;
   let fnSetting: VoiceFnSetting = 'emoji';
   const listens = new Map<string, number>();
   let speaking: { id: string; owner: number } | null = null;
@@ -80,8 +82,10 @@ export function createVoice(effects: VoiceEffects) {
     settings: { ...settings },
     mic: effects.micStatus(),
     inputMonitoring,
+    accessibility,
     fnSetting,
     fnActive,
+    fnTaken,
     shortcutFailed,
     model: store.state(settings.model).state,
     models: store.snapshot(),
@@ -100,6 +104,7 @@ export function createVoice(effects: VoiceEffects) {
       const answer = await helper.ask({ op: 'status' }, (message) => message.event === 'status');
       if (answer.event !== 'status') return;
       inputMonitoring = answer.inputMonitoring;
+      accessibility = answer.accessibility === true;
       fnSetting = answer.fnSetting;
     } catch (error) {
       effects.log(`Voice status failed: ${(error as Error).message}`);
@@ -132,15 +137,19 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const watchKeys = async () => {
-    const want = settings.enabled && settings.shortcutMode === 'fn' && fnSetting === 'free';
+    const take = fnSetting !== 'free';
+    const want = settings.enabled && settings.shortcutMode === 'fn' && (!take || accessibility);
     if (!want && !fnActive) return;
     if (!effects.helperExists()) return;
     const answer = await helper
-      .ask({ op: 'keys', fn: want, hold: settings.hold }, (message) =>
+      .ask({ op: 'keys', fn: want, hold: settings.hold, take: want && take }, (message) =>
         ['keys', 'error'].includes(message.event),
       )
       .catch(() => null);
-    fnActive = want && answer?.event === 'keys';
+    const watching = want && answer?.event === 'keys';
+    fnTaken = watching && answer?.event === 'keys' && answer.taking === true;
+    fnActive = watching && (!take || fnTaken);
+    if (watching && !fnActive) helper.send({ op: 'keys', fn: false, hold: false, take: false });
   };
 
   const applyKeys = async () => {
@@ -215,7 +224,10 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const route = (message: VoiceHelperMessage) => {
-    if (message.event === 'fn_twice' || message.event === 'key_down') return press();
+    if (message.event === 'fn_twice' || message.event === 'key_down') {
+      if (fnActive) press();
+      return;
+    }
     if (message.event === 'key_up') return release();
     if (message.id === null) return;
     const id = message.id;
@@ -257,12 +269,15 @@ export function createVoice(effects: VoiceEffects) {
     listens.clear();
     speaking = null;
     fnActive = false;
+    fnTaken = false;
     if (!disposed && settings.enabled && settings.shortcutMode === 'fn') void applyKeys();
   });
 
   return {
     async status(): Promise<VoiceStatus> {
+      const before = `${fnSetting} ${accessibility}`;
       await refreshHelperStatus();
+      if (`${fnSetting} ${accessibility}` !== before || !fnActive) await watchKeys();
       await store.refresh();
       return snapshot();
     },

@@ -47,13 +47,19 @@ export function fakeVoiceHelper(): ChildProcessWithoutNullStreams {
           mic: 'granted',
           inputMonitoring: false,
           model: false,
-          fnSetting: 'free',
+          fnSetting: process.env.SPARK_FAKE_VOICE_FN ?? 'free',
+          accessibility: process.env.SPARK_FAKE_VOICE_AX === '1',
           arch: 'arm64',
         });
       case 'load':
         return say({ id, event: 'loaded' });
-      case 'keys':
-        return say({ id, event: 'keys' });
+      case 'keys': {
+        const tapped = process.env.SPARK_FAKE_VOICE_TAP !== 'listen';
+        say({ id, event: 'keys', taking: request.take === true && tapped });
+        if (request.fn === true && process.env.SPARK_FAKE_VOICE_PRESS_FN === '1')
+          setTimeout(() => say({ id, event: 'fn_twice' }), 20);
+        return;
+      }
       case 'listen': {
         hush();
         const text = typeof request.file === 'string' ? request.file : transcript;

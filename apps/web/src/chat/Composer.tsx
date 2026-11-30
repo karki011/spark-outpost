@@ -39,6 +39,9 @@ import { PlusMenu } from './composer/PlusMenu.tsx';
 import { SendButton } from './composer/SendButton.tsx';
 import { ComposerShell, composerRows } from './composer/ComposerShell.tsx';
 import { MicButton } from '../voice/MicButton.tsx';
+import { PolishButton } from './composer/polish/PolishButton.tsx';
+import { useSuggestion } from './composer/suggest/use-suggestion.ts';
+import { ComposerNotices } from './composer/ComposerNotices.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 import { useSendAfterDictation } from '../voice/use-send-after-dictation.ts';
 import { useVoicePressTarget } from '../voice/press-target.ts';
@@ -280,9 +283,17 @@ export function Composer({
     : 'You can type while this chat opens';
   const typedNote = typedCommandNote(parseSlash(draft), slash.all, agentName);
 
+  const suggestion = useSuggestion({
+    text: voice.value,
+    input: textareaRef,
+    repos,
+    conversationId,
+    off: slash.open || mention.open || voice.dictation.active,
+  });
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (slash.handleKey(event)) return;
     if (mention.handleKey(event)) return;
+    if (suggestion.handleKey(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       const inCode = codeBlockEnter(event, event.currentTarget);
       if (inCode === 'newline') return;
@@ -371,6 +382,7 @@ export function Composer({
               chipSlot={modeSlot}
             />
           )}
+          <PolishButton draft={voice.value} provider={provider} input={textareaRef} />
           <MicButton dictation={voice.dictation} />
           <SendButton
             busy={busy}
@@ -394,19 +406,7 @@ export function Composer({
         onRetry={attachments.retry}
         onAllowSlackChannel={attachments.allowSlackChannel}
       />
-      <p className="composer-notice" role="status">
-        {attachments.notice}
-      </p>
-      {notice && (
-        <p className="composer-notice" role="status">
-          {notice}
-        </p>
-      )}
-      {typedNote && !slash.open && (
-        <p className="composer-notice" role="status">
-          {typedNote}
-        </p>
-      )}
+      <ComposerNotices live={attachments.notice} more={[notice, slash.open ? null : typedNote]} />
       <label className="sr-only" htmlFor={inputId}>
         Message
       </label>
@@ -465,6 +465,7 @@ export function Composer({
       <MarkdownInput
         ref={textareaRef}
         formatting={formatting}
+        ghost={suggestion.ghost}
         id={inputId}
         autoFocus={autoFocus}
         value={voice.value}

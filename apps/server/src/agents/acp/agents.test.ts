@@ -165,7 +165,9 @@ describe('Claude session options', () => {
     expect(supportsDo(agentDefinitions.claude)).toBe(true);
   });
 
-  it('offers bypass only to Do sessions and the capability probe, never to chats or Ask', () => {
+  it('offers bypass only to Do sessions and the capability probe, never to chats, Ask or Polish', () => {
+    const polish = optionsOf(agentDefinitions.claude.polishSessionMeta);
+    expect([polish.allowDangerouslySkipPermissions, polish.tools]).toEqual([false, []]);
     const probe = optionsOf(agentDefinitions.claude.probeSessionMeta);
     expect(probe.allowDangerouslySkipPermissions).toBe(true);
     expect(probe.tools).toEqual([]);

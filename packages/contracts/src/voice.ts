@@ -83,6 +83,8 @@ export const VOICE_MICROPHONE_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone';
 export const VOICE_INPUT_MONITORING_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
+export const VOICE_ACCESSIBILITY_SETTINGS_URL =
+  'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
 export const VOICE_KEYBOARD_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.Keyboard-Settings.extension';
 
@@ -126,6 +128,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
     fnSetting: voiceFnSettingSchema,
     arch: z.enum(['arm64', 'x64']),
     systemAudio: z.boolean().optional(),
+    accessibility: z.boolean().optional(),
   }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
@@ -154,7 +157,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({ id, event: z.literal('spoken') }),
   z.object({ id, event: z.literal('interrupted') }),
   z.object({ id, event: z.literal('hushed') }),
-  z.object({ id, event: z.literal('keys') }),
+  z.object({ id, event: z.literal('keys'), taking: z.boolean().optional() }),
   z.object({ id, event: z.enum(['fn_twice', 'key_down', 'key_up']) }),
   z.object({
     id: id.nullable(),
@@ -203,8 +206,10 @@ export interface VoiceStatus {
   settings: VoiceSettings;
   mic: VoiceMicPermission;
   inputMonitoring: boolean;
+  accessibility: boolean;
   fnSetting: VoiceFnSetting;
   fnActive: boolean;
+  fnTaken: boolean;
   shortcutFailed: boolean;
   model: VoiceModelState;
   models: VoiceModelStatuses;

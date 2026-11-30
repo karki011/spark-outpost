@@ -6,6 +6,18 @@ public enum KeyEvent: String, Sendable {
     case keyUp = "key_up"
 }
 
+public enum KeyWatch: Sendable {
+    case off
+    case listening
+    case taking
+}
+
+public let fnKeyCode: Int64 = 63
+
+public func dropsKeyEvent(flagsChanged: Bool, keyCode: Int64, taking: Bool) -> Bool {
+    taking && flagsChanged && keyCode == fnKeyCode
+}
+
 public struct FnTwice {
     public static let window: Double = 0.4
 

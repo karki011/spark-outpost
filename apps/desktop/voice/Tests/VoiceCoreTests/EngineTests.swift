@@ -186,7 +186,14 @@ import Testing
         scene.send(#"{"id":"k","op":"keys","fn":true,"hold":false}"#)
         scene.platform.onKey?(.fnTwice)
         #expect(scene.sent.map(\.0) == ["k", "k"])
-        #expect(scene.events == [.keys, .key(.fnTwice)])
+        #expect(scene.events == [.keys(taking: false), .key(.fnTwice)])
+    }
+
+    @Test func keysReportWhenFnIsTakenFromMacOS() {
+        let scene = Scene()
+        scene.platform.keysTaken = true
+        scene.send(#"{"id":"k","op":"keys","fn":true,"hold":false,"take":true}"#)
+        #expect(scene.events == [.keys(taking: true)])
     }
 
     @Test func keysWithoutInputMonitoringFail() {
