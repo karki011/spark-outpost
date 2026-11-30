@@ -186,6 +186,10 @@
   white-space: nowrap;
 }
 
+.dd-repo-files {
+  flex-shrink: 0;
+}
+
 .dd-untracked {
   flex-shrink: 0;
   padding: 0 5px;

@@ -44,6 +44,11 @@
   transform: none;
 }
 
+.dd-repo-pop .mopt > span:not(.mi, .dd-repo-n) {
+  flex: 1;
+  min-width: 0;
+}
+
 .dd-repo-pop .dd-repo-n {
   flex-shrink: 0;
   font-size: 12px;

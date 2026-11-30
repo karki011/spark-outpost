@@ -92,7 +92,8 @@ export const RepoRowView = memo(function RepoRowView(props: RepoRowViewProps) {
         </span>
         <span className="dd-repo-meta">
           <BranchIcon />
-          <span className="dd-repo-where">{where}</span>
+          {repo?.branch && <span className="dd-repo-where">{repo.branch}</span>}
+          <span className="dd-repo-files">{filesLabel(count)}</span>
         </span>
       </div>
       {tip.tooltip}
