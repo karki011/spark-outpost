@@ -448,6 +448,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/server/src/codemode/', groups: ['chat', 'docs-help', 'tickets', 'ship-pr'] },
   { prefix: 'apps/server/src/compaction/', groups: ['chat'] },
   { prefix: 'apps/server/src/companion/', groups: ['home', 'island-desktop'] },
+  { prefix: 'apps/server/src/composer-polish/', groups: ['chat'] },
   { prefix: 'apps/server/src/digest/', groups: ['home'] },
   { prefix: 'apps/server/src/recap/', groups: ['home'] },
   { prefix: 'apps/server/src/find/', groups: ['sparks', 'chat'] },
