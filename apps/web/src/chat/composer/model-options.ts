@@ -105,6 +105,23 @@ export function effortsOfModel<T extends { id: string }>(
   return levels ? efforts.filter((effort) => levels.includes(effort.id)) : [...efforts];
 }
 
+export function effortFallback(
+  effort: string | null,
+  capabilities: Pick<ProviderCapabilities, 'models' | 'defaultModel' | 'efforts'> | undefined,
+  modelId: string | null | undefined,
+): string | null {
+  if (!effort || effort === AGENT_DEFAULT) return null;
+  const id = !modelId || modelId === AGENT_DEFAULT ? capabilities?.defaultModel : modelId;
+  const model = capabilities?.models.find((option) => option.id === id);
+  if (!model?.efforts || model.efforts.includes(effort)) return null;
+  const labelOf = (level: string) =>
+    capabilities?.efforts.find((option) => option.id === level)?.label ?? level;
+  const fallback = model.defaultEffort
+    ? `its default effort, ${labelOf(model.defaultEffort)}`
+    : 'its default effort';
+  return `${labelOf(effort)} isn’t offered by ${shortLabel(model.label)}; using ${fallback}.`;
+}
+
 export function currentModel(
   settings: Pick<ChatSettings, 'model'>,
   capabilities: ProviderCapabilities | undefined,

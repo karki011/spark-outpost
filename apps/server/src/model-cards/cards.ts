@@ -84,11 +84,20 @@ export interface Retirement {
   on: string | null;
 }
 
+interface LifecycleModel extends CardModel {
+  retiresNotBefore?: string | null | undefined;
+  retired?: boolean | undefined;
+}
+
 export function retirementOf(
-  model: CardModel,
+  model: LifecycleModel,
   provider: string | null = null,
   now: Date = new Date(),
 ): Retirement | null {
+  if (model.retiresNotBefore !== undefined || model.retired) {
+    const own = retirementState(model, now);
+    return own ? { state: own, on: model.retiresNotBefore ?? null } : null;
+  }
   const card = cardFor(model, provider);
   const state = card ? retirementState(card, now) : null;
   return card && state ? { state, on: card.retiresNotBefore } : null;

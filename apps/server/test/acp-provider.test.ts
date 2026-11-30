@@ -103,7 +103,7 @@ describe('ACP provider against a fake agent over stdio', { timeout: 20_000 }, ()
       .filter((output) => output.kind === 'step_started')
       .map((output) => output.name);
     expect(notes).toContain("Using Fake's default model; gpt-9 isn't offered by the agent");
-    expect(notes).toContain("Using Fake's default effort; max isn't offered by the agent");
+    expect(notes).toContain("max isn't offered by Fast One; using its default effort, Medium");
   });
 
   it('declares notice, failure, sub-agent and background task support when it initializes', async () => {

@@ -197,6 +197,7 @@ export const SPEC_GROUPS = {
     'mcp-settings',
     'model-availability',
     'model-default',
+    'model-lifecycle',
     'models',
     'models-added',
     'models-scale',

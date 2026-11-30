@@ -15,6 +15,7 @@ import {
   cleanDescription,
   effortNote,
   optionLabel,
+  effortFallback,
   effortsOfModel,
   selectableEfforts,
   type UnusableChoice,
@@ -147,6 +148,7 @@ export function ProviderDefaults({ provider, connection }: ProviderDefaultsProps
     useDefaultChoices(provider, connection);
 
   const issue = defaultIssue(capabilities.data);
+  const fallback = effortFallback(connection.effort, capabilities.data, selectedModel);
   return (
     <>
       <dl className="conn-details pdefaults">
@@ -204,6 +206,7 @@ export function ProviderDefaults({ provider, connection }: ProviderDefaultsProps
               onChange={(id) => mutation.mutate({ effort: id === PER_CHAT ? null : id })}
             />
             {effort && <small className="note">New chats start at this effort.</small>}
+            {fallback && <small className="note">{fallback}</small>}
           </dd>
         </div>
       </dl>

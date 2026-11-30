@@ -1,0 +1,82 @@
+# Delegation
+
+How a chat's agent splits work across models today, what Spark adds and what it leaves to the agent. This file describes `main`; the history of how Spark got here is in [SIMPLE_ORCHESTRATION.md](SIMPLE_ORCHESTRATION.md), model sizes and the Models screen in [MODEL_CARDS.md](MODEL_CARDS.md), and sub-chats in [SUB_CHATS.md](SUB_CHATS.md). Paths without a prefix are under `apps/server/src/`.
+
+## The rule in one paragraph
+
+One chat is one agent session, and the user's message goes to it as typed. Spark adds standing instructions to that session; it does not split the turn, route it, check it or cap it. The agent is the **lead**: for implementation work it hands bounded **slices** to its provider's own sub-agents (Claude's Task tool, Codex `spawn_agent`), on the models the user chose for **Light**, **Medium** and **Heavy** work, and it owns the plan, the integration and the final report. Questions and planning need no workers. Parts of a job that ship separately on their own branch or repository become **sub-chats** instead.
+
+## Who does what
+
+|                             | Spark                                                                                                                | The lead agent                                                           | A worker (provider sub-agent)                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Decides whether to delegate | No                                                                                                                   | Yes                                                                      | No: it executes its slice and never delegates again just to satisfy the policy                  |
+| Picks the model for a slice | Names the user's Light, Medium and Heavy models in the instructions                                                  | Rates each slice and passes the model                                    | Runs on the model it was given; one fixed in its own definition wins                            |
+| Done criteria               | Asks for them in every brief                                                                                         | Writes them: the outcome, the check that proves it, what must not change | Works to them and never changes the check to pass                                               |
+| A failing check             | Counts nothing                                                                                                       | Decides what to do with a blocked slice (below)                          | Up to three tries with different approaches, then reports **blocked** to the lead, not the user |
+| What the user sees          | The delegation table and Agent TV (each worker's model, **Different model** tag), the run's usage and cost           | Writes the table: Slice, Worker, Model, Done when, and Status at the end | Reports starting with **done**, **blocked** or **partial**                                      |
+| Permissions                 | The approval gate, Spark's rules, the safety floor and the audit apply to every worker's tool call, as to the lead's | The chat's agent mode applies                                            | Inherits the chat's agent mode                                                                  |
+| Limits                      | None: no budget, cap, timer or count                                                                                 | —                                                                        | —                                                                                               |
+
+## How a delegated turn runs
+
+```mermaid
+flowchart TD
+  U[User message, as typed] --> L{Lead: does this need building?}
+  L -- question, plan, review --> A[Lead answers or plans itself]
+  L -- implementation --> P[Lead plans the slices<br/>done criteria per slice<br/>names what would make the plan wrong]
+  P --> T[Table to the user:<br/>Slice · Worker · Model · Done when]
+  T --> R{Rate each slice}
+  R -- search, list, run checks --> LI[Light model]
+  R -- code to a settled brief --> ME[Medium model]
+  R -- hard problem, judgement, review --> HE[Heavy model]
+  LI & ME & HE --> W[Worker runs its check<br/>up to 3 tries]
+  W -- done --> I[Lead integrates and checks the seams]
+  W -- blocked, brief was clear --> UP[Lead hands it fresh<br/>to the next heavier tier]
+  UP --> W
+  W -- blocked again, or brief unclear --> D{Lead decides}
+  D -- clarify --> W
+  D -- do it itself --> I
+  D -- the decision is the user's --> Q[Lead asks the user]
+  P -. a re-plan condition happens .-> P
+  I --> F[Final report + table with Status<br/>done · blocked · partial]
+```
+
+1. **Instructions.** Each turn's standing instructions (`workflow/chat-prompt.ts`, section _How to split work_) carry `delegationPolicy()` from `agents/delegation-policy.ts`. With the user's models known, it adds the tier line naming them (`delegation-tiers/load.ts`, `delegationModelsFor`). The model names are part of the session's instructions, so changing a choice reopens the session, with resume, on its next turn.
+2. **Plan.** The lead settles decisions that span slices, writes each slice's done criteria, and names what would make the plan wrong: a check that fails twice, an interface that doesn't behave as assumed, a decision nobody settled. When one of those happens it stops handing out slices and revises the plan and the affected briefs.
+3. **Rate and hand out.** Light for searching, listing and running checks; Medium for writing code and tests to a brief whose decisions are made; Heavy for choosing an approach, debugging an unknown cause, security-sensitive changes, anything where done is a judgement, and reviews. Light only when the result can be checked without trusting the worker; when unsure, one heavier.
+4. **Show it.** As soon as workers start, the lead writes the table; it repeats it with a Status column at the end. Agent TV shows each worker with the model that ran.
+5. **Blocked.** A worker stops after three failed tries, or at once when the brief is unclear, and reports blocked with what it tried. If the brief was clear, the lead first hands the slice fresh to the next heavier tier (Light to Medium, Medium to Heavy, or a stronger model when no tiers are named), naming the files already changed. Only if that also comes back blocked, or the brief was the problem, does it clarify the brief or do the slice itself. It asks the user only when the decision is theirs.
+6. **Finish.** The lead integrates, checks the seams between slices on the combined change, and reports what it verified and what it skipped.
+
+## The models for delegated work
+
+Settings → AI providers → **Models** → **Delegated work** holds one Light, Medium and Heavy choice per provider (`delegation_tiers`, changed on the Mac only). Spark suggests the provider's small, mid and top model by their cards; a frontier model is never suggested. The tier line says the user chose a model only for tiers they actually picked. A provider whose delegation tool can't name a model gets no tier line:
+
+- **Claude:** the Task tool takes only the aliases `haiku`, `sonnet`, `opus` and `fable`, so only models with one of those names can be offered.
+- **Codex:** `spawn_agent` takes a model id. Codex 0.169's own rule spawns sub-agents only when the user, or AGENTS.md or skill instructions, ask for delegation, and sets `model` only on the user's choice; Spark's lines reach it as developer instructions, so Codex delegates when the user's message asks for it.
+- **Z.ai and custom endpoints:** no slots.
+
+## What sits next to delegation
+
+```mermaid
+flowchart LR
+  C[Chat turn] -->|in-turn slices| SA[Provider sub-agents<br/>same worktree]
+  C -->|parts that ship separately| SC[Sub-chats<br/>own worktree, branch, PR]
+  C -.->|outside the turn| WF[Workflows<br/>Spark steps, schedules, triggers]
+  C -.->|outside the turn| PR[PR follow-up rounds<br/>own session]
+```
+
+- **Sub-chats** (`spark_sub_chats`): one ordinary chat per piece, each with its own worktree, `spark/*` branch and pull request, optionally stacked. Only the agent starts them, one level deep. See [SUB_CHATS.md](SUB_CHATS.md).
+- **Workflows**: user-built step graphs of Sparks that run beside the chat's turns, never on the chat's session. See [CREW_WORKFLOWS_PLAN.md](CREW_WORKFLOWS_PLAN.md).
+- **PR follow-up rounds**: fix failing checks and answer review on the chat's own pull request, on their own session. See [PR_FOLLOW_UP.md](PR_FOLLOW_UP.md).
+
+## What Spark deliberately does not do
+
+- It never splits a turn into roles, routes a message to a model, or swaps the chat's model mid-turn.
+- It checks no brief, enforces no tier and counts no tries. The policy is guidance the agent follows; the evidence is the table, Agent TV and the run's usage.
+- It adds no budget, cap, timer or concurrency limit.
+
+## Evidence
+
+Live runs with `apps/server/test/delegation.live.test.ts` (`pnpm test:live`, real logins) are recorded in [MODEL_CARDS.md](MODEL_CARDS.md) under _Live runs_: Claude delegated building to Medium and listing to Light with both tables, and a blocked worker reported to the lead without changing the test. Each case ran once or twice: evidence that the path works, not a rate.

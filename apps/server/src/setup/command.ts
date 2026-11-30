@@ -15,14 +15,21 @@ export type RunCommand = (
   timeoutMs: number,
 ) => Promise<CommandResult>;
 
-export const runCommand: RunCommand = (file, args, timeoutMs) =>
+const DEFAULT_MAX_BUFFER = 1024 * 1024;
+
+export const runCommandWithBuffer = (
+  file: string,
+  args: string[],
+  timeoutMs: number,
+  maxBuffer: number,
+): Promise<CommandResult> =>
   new Promise((resolve) => {
     const env = childEnvironment(process.env);
     const run = commandRun(file, args, process.platform, cliDeps(env));
     const child = execFile(
       run.file,
       run.args,
-      { timeout: timeoutMs, maxBuffer: 1024 * 1024, env, ...verbatimOption(run) },
+      { timeout: timeoutMs, maxBuffer, env, ...verbatimOption(run) },
       (error, stdout, stderr) => {
         const code = error ? (typeof error.code === 'number' ? error.code : -1) : 0;
         resolve({
@@ -35,3 +42,6 @@ export const runCommand: RunCommand = (file, args, timeoutMs) =>
     );
     child.stdin?.end();
   });
+
+export const runCommand: RunCommand = (file, args, timeoutMs) =>
+  runCommandWithBuffer(file, args, timeoutMs, DEFAULT_MAX_BUFFER);

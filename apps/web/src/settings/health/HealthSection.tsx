@@ -8,6 +8,7 @@ import { healthSummary } from './health-summary.ts';
 import type { HealthFix, HealthItem } from './health-model.ts';
 import { useHealth, type HealthSource } from './use-health.ts';
 import { hostWords } from '../../desktop/host-words.ts';
+import { SwitchPicksButton } from '../../models/SwitchPicksButton.tsx';
 
 interface OpenChat {
   onOpenChat: (conversationId: string) => void;
@@ -15,6 +16,13 @@ interface OpenChat {
 
 function FixAction({ fix, onOpenChat }: { fix: HealthFix } & OpenChat) {
   if (fix.kind === 'note') return <p className="health-note">{fix.text}</p>;
+  if (fix.kind === 'switch') {
+    return (
+      <div className="health-fix-group">
+        <SwitchPicksButton {...fix} className="btn line sm health-fix" />
+      </div>
+    );
+  }
   const open = () => {
     if (fix.kind === 'chat') {
       onOpenChat(fix.conversationId);
@@ -30,11 +38,17 @@ function FixAction({ fix, onOpenChat }: { fix: HealthFix } & OpenChat) {
   );
 }
 
+const STATUS_WORDS: Record<HealthItem['status'], string> = {
+  broken: 'Broken',
+  ignored: 'Ignored',
+  retiring: 'Retiring',
+};
+
 function StatusWord({ status }: { status: HealthItem['status'] }) {
   return (
     <span className="health-status" data-status={status}>
       {status === 'broken' ? <WarnIcon /> : <InfoIcon />}
-      {status === 'broken' ? 'Broken' : 'Ignored'}
+      {STATUS_WORDS[status]}
     </span>
   );
 }
@@ -110,7 +124,7 @@ export function HealthSection({ onOpenChat }: OpenChat) {
     <>
       <p className="lede">
         What’s broken or quietly ignored: rules, repo settings, plugins, Terminal mods, failed
-        turns, sign-ins and helpers, each with where to fix it.
+        turns, sign-ins, helpers and saved picks of retiring models, each with where to fix it.
       </p>
       {remote ? (
         <p className="set-hint">Health is on your {hostWords().computer}.</p>

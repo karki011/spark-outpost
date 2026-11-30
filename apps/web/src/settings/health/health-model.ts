@@ -6,7 +6,9 @@ import {
   type ConversationSummary,
   type MacControlStatus,
   type Project,
+  type ProviderId,
   type ProviderSetup,
+  type RetiringPick,
   type RepoAgentConfig,
   type SparkRules,
   type UserPlugin,
@@ -22,12 +24,14 @@ import { PLUGINS_LABEL } from '../PluginsSettings.tsx';
 import { OUTSIDE_TITLE } from '../RulesOutsideNotice.tsx';
 import { unusedEntriesTitle } from '../spark-rules/rule-rows.ts';
 import type { SettingsSection } from '../section-ids.ts';
+import { retiringPickTitle } from '../../models/retiring-picks.ts';
 
-export type HealthStatus = 'broken' | 'ignored';
+export type HealthStatus = 'broken' | 'ignored' | 'retiring';
 
 export type HealthFix =
   | { kind: 'section'; section: SettingsSection; focus?: string; label: string }
   | { kind: 'chat'; conversationId: string; label: string }
+  | { kind: 'switch'; provider: ProviderId; from: string; to: string; label: string }
   | { kind: 'note'; text: string };
 
 export interface HealthItem {
@@ -294,4 +298,24 @@ export function helpersHealth({ macControl, voice, calendar }: HelperStates): He
     items.push(missingHelper('calendar', 'desktop:calendar'));
   }
   return items;
+}
+
+export function modelsHealth(picks: readonly RetiringPick[]): HealthItem[] {
+  return picks.map((pick) => ({
+    key: `models:${pick.provider}:${pick.model}`,
+    status: pick.state === 'retired' ? 'broken' : 'retiring',
+    title: retiringPickTitle(pick),
+    detail: pick.successor
+      ? `Switch moves every saved pick of it to ${pick.successor.label} at once.`
+      : 'No other model of this agent can take over. Pick one on the Models tab.',
+    fix: pick.successor
+      ? {
+          kind: 'switch',
+          provider: pick.provider,
+          from: pick.model,
+          to: pick.successor.id,
+          label: `Switch to ${pick.successor.label}`,
+        }
+      : { kind: 'section', section: 'models', label: 'Open Models' },
+  }));
 }

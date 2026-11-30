@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { providerDelegationSchema } from './delegation-tiers.ts';
+import { modelRefSchema } from './model-access.ts';
 import { providerIdSchema } from './setup.ts';
 
 export const MODEL_TIERS = ['small', 'mid', 'top', 'frontier'] as const;
@@ -177,8 +178,26 @@ export const providerCardsViewSchema = z.object({
 });
 export type ProviderCardsView = z.infer<typeof providerCardsViewSchema>;
 
+export const retiringPickSchema = z.object({
+  provider: providerIdSchema,
+  model: z.string(),
+  label: z.string(),
+  state: z.enum(['retiring', 'retired']),
+  on: isoDateSchema.nullable(),
+  count: z.number().int().positive(),
+  successor: modelRefSchema.nullable(),
+});
+export type RetiringPick = z.infer<typeof retiringPickSchema>;
+
+export const switchPicksRequestSchema = z.object({
+  from: z.string().min(1).max(200),
+  to: z.string().min(1).max(200),
+});
+export type SwitchPicksRequest = z.infer<typeof switchPicksRequestSchema>;
+
 export const modelCardsResponseSchema = z.object({
   checkedAt: isoDateSchema,
   providers: z.array(providerCardsViewSchema),
+  retiringPicks: z.array(retiringPickSchema).default([]),
 });
 export type ModelCardsResponse = z.infer<typeof modelCardsResponseSchema>;

@@ -26,7 +26,12 @@ import { ModeOptions } from './ModeOptions.tsx';
 import { PickerNav, type PickerRow, type PickerSection } from './PickerNav.tsx';
 import { ProviderSwitch } from './ProviderSwitch.tsx';
 import { ExitingInert } from './ExitingInert.tsx';
-import { currentModel, selectableEfforts, unusableChoice } from './model-options.ts';
+import {
+  currentModel,
+  effortFallback,
+  selectableEfforts,
+  unusableChoice,
+} from './model-options.ts';
 import { useChatSettingsUpdate, type PickerRequest } from './use-picker-command.ts';
 import { permissionState } from './mode-summary.ts';
 import { unlistedPinName } from './shown-model.ts';
@@ -284,6 +289,11 @@ export function ModelPicker({
                         <EffortOptions
                           efforts={efforts}
                           selected={settings.effort}
+                          fallback={effortFallback(
+                            settings.effort,
+                            capabilities,
+                            model?.id ?? settings.model,
+                          )}
                           onSelect={(next) => update.mutate({ effort: next })}
                         />
                       )}

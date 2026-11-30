@@ -10,7 +10,7 @@ import { startAgentProcess, type AgentProcess } from './agent-process.ts';
 import { agentEnvironment } from './agent-env.ts';
 import { cliEnvironment, type CliLocator } from './agent-cli.ts';
 import { prepareCodexLaunch } from './codex-launch.ts';
-import type { ProviderAccount } from '@spark-outpost/contracts';
+import type { ModelFactsMap, ProviderAccount } from '@spark-outpost/contracts';
 import { AUTH_STATUS_METHOD, parseAuthStatus } from './auth-status.ts';
 import {
   capabilitiesFrom,
@@ -19,6 +19,7 @@ import {
   sessionCapabilities,
 } from './capabilities.ts';
 import { findOption } from './session-config.ts';
+import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
 import { deleteQuietly } from './session-open.ts';
@@ -43,8 +44,9 @@ async function readReport(
   ctx: acp.ClientContext,
   session: acp.NewSessionResponse,
   withAccess: WithAccess,
+  catalog: ModelFactsMap | null,
 ): Promise<ProviderCapabilityReport> {
-  const report = sessionCapabilities(session);
+  const report = { ...sessionCapabilities(session), ...(catalog ? { facts: catalog } : {}) };
   const initial = session.configOptions ?? [];
   if (report.efforts.length > 0) return withAccess(report, initial);
   const modelOption = findOption(initial, 'model');
@@ -80,6 +82,9 @@ export async function probeCapabilities(
       ...(await agentEnvironment({ ...options, definition, codexProfiles: profiles }, workdir)),
       ...cli,
     };
+    const catalog = located.CODEX_PATH
+      ? readCodexModelFacts(located.CODEX_PATH)
+      : Promise.resolve(null);
     agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env);
     const running = agent;
     let account: ProviderAccount | null = null;
@@ -110,7 +115,7 @@ export async function probeCapabilities(
         _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
       });
       try {
-        return await readReport(ctx, session, withAccess);
+        return await readReport(ctx, session, withAccess, await catalog);
       } finally {
         await deleteQuietly(ctx, init, session.sessionId);
       }

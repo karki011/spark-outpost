@@ -32,7 +32,7 @@ It goes lighter than the chat's model only when the decisions are made and the r
 
 Every part gets done criteria: the outcome, the check that proves it and what must not change.
 
-A sub-agent that can't pass its check after three tries reports blocked to the agent, which decides what to do next. It asks you only when the decision is yours.
+A sub-agent stuck after three tries reports blocked. The agent hands that part to the next heavier model first, and asks you only when the decision is yours.
 
 > **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins. Codex uses sub-agents only when your message asks it to.
 

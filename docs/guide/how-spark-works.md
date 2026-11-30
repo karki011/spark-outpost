@@ -22,7 +22,7 @@ One chat is one agent session. Your message goes to the agent as typed; Spark ad
 
 The lead delegates implementation slices to available provider sub-agents, choosing roles, count and slices per worker.
 
-Each slice gets done criteria and a [light, medium or heavy model](delegated-work-models.md). A worker that can't pass its check after three tries reports blocked to the lead.
+Each slice gets done criteria and a [light, medium or heavy model](delegated-work-models.md). A worker that can't pass its check after three tries reports blocked to the lead. See [how the agent splits work](how-delegation-works.md).
 
 | Responsibility     | Work                                                                 |
 | ------------------ | -------------------------------------------------------------------- |

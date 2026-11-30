@@ -3,13 +3,18 @@ import {
   addedModelUpdateSchema,
   delegationTierUpdateSchema,
   providerIdSchema,
+  switchPicksRequestSchema,
 } from '@spark-outpost/contracts';
 import { providerDelegation } from '../delegation-tiers/slots.ts';
 import { cardFor } from '../model-cards/cards.ts';
 import { loadModelCards } from '../model-cards/load.ts';
+import { SwitchRefusedError, switchPicks } from '../model-cards/retiring-picks.ts';
 import { saveAddedModel } from '../persistence/added-models.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
-import type { Db } from '../persistence/db.ts';
+import { withTransaction, type Db } from '../persistence/db.ts';
+import { followTeammateSettings } from '../persistence/teammate-chats.ts';
+import { getTeammate } from '../persistence/teammates.ts';
+import { recordRemoteAudit } from '../remote/store.ts';
 import { setTierChoice } from '../persistence/delegation-tiers.ts';
 import { BadRequestError, parseBody } from './validation.ts';
 
@@ -55,6 +60,33 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
     }
     const added = tier === null ? null : { tier, note };
     await saveAddedModel(db, workspaceId, provider.data, model, added);
+    res.json(await loadModelCards(db, workspaceId, new Date()));
+  });
+
+  router.post('/model-cards/:provider/switch-picks', async (req, res) => {
+    const provider = providerIdSchema.safeParse(req.params.provider);
+    if (!provider.success) throw new BadRequestError('Unknown provider.');
+    const { from, to } = parseBody(switchPicksRequestSchema, req);
+    const switched = await withTransaction(db, (client) =>
+      switchPicks(client, workspaceId, provider.data, from, to, new Date()),
+    ).catch((error: unknown) => {
+      if (error instanceof SwitchRefusedError) throw new BadRequestError(error.message);
+      throw error;
+    });
+    for (const id of switched.sparks) {
+      const teammate = await getTeammate(db, workspaceId, id);
+      await followTeammateSettings(db, workspaceId, teammate, { model: to });
+    }
+    await recordRemoteAudit(db, workspaceId, {
+      action: 'models_switched',
+      detail: {
+        provider: provider.data,
+        from,
+        to,
+        ...switched,
+        sparks: switched.sparks.length,
+      },
+    });
     res.json(await loadModelCards(db, workspaceId, new Date()));
   });
 

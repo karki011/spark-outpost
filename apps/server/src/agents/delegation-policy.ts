@@ -22,7 +22,10 @@ const DONE_CRITERIA_LINE =
   '- State each slice’s done criteria in three parts: the outcome, the check that proves it (a command, a test or a behaviour with inputs and outputs) and what must not change. A one-line slice needs only the outcome. Settle decisions that span slices yourself before delegating and put them in each brief; if you cannot state the outcome, the slice is not ready to hand over.';
 
 const BLOCKED_LINE =
-  '- Put this in every brief: when the check fails, the worker may try up to three times, each with a different approach; after that, or as soon as the brief is unclear, it stops and reports blocked to you with what it tried. It never changes the check or the done criteria to pass, and it asks you, not the user. You then decide: clarify the brief, hand the slice fresh to a stronger model naming the files already changed, or do it yourself. Ask the user only when the decision is theirs.';
+  '- Put this in every brief: when the check fails, the worker may try up to three times, each with a different approach; after that, or as soon as the brief is unclear, it stops and reports blocked to you with what it tried. It never changes the check or the done criteria to pass, and it asks you, not the user. When a slice comes back blocked and the brief was clear, first hand it fresh to the next heavier tier (light to medium, medium to heavy, or a stronger model when no tiers are named), naming the files already changed and what was tried. Only if that also comes back blocked, or the brief was the problem, clarify the brief or do it yourself. Ask the user only when the decision is theirs.';
+
+const REPLAN_LINE =
+  '- Before delegating, name what would make the plan wrong: a check that fails twice, an interface that does not behave as assumed, or a decision nobody settled. When one happens, stop handing out slices, revise the plan and the affected briefs, then continue.';
 
 const TABLE_LINE =
   '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. End your report with the same table and a Status column (done, blocked or partial). Skip both when you delegated nothing.';
@@ -60,6 +63,7 @@ export function delegationPolicy(models: readonly SpawnModel[] = []): string {
     '- Give each worker a goal, owned paths and boundaries, required and provided interfaces, dependencies, done criteria and verification expectations. Avoid overlapping edits; a worker may receive several related slices. Make the handoff explicit.',
     DONE_CRITERIA_LINE,
     ...(models.length > 0 ? [tierLine(models)] : []),
+    REPLAN_LINE,
     BLOCKED_LINE,
     STATUS_LINE,
     TABLE_LINE,
