@@ -1,4 +1,5 @@
 import { el, frame } from '../dom.ts';
+import { onceVisible, scenePlayer } from '../motion.ts';
 
 type Tier = 'Light' | 'Medium' | 'Heavy';
 type Status = 'Waiting' | 'Working' | 'Done' | 'Blocked';
@@ -103,7 +104,6 @@ export function mountDelegation(host: HTMLElement, still: boolean): void {
   const table = el('ul', 'slices');
   table.setAttribute('aria-live', 'polite');
   const closing = el('li', 'bubble agent lead-final');
-  let generation = 0;
 
   const show = (scene: Scene) => {
     table.replaceChildren(...scene.slices.map(sliceRow));
@@ -111,19 +111,8 @@ export function mountDelegation(host: HTMLElement, still: boolean): void {
     closing.textContent = scene.lead ?? '';
   };
 
-  const play = (name: ScenarioName) => {
-    const scenes = SCENARIOS[name]();
-    const mine = ++generation;
-    if (still) {
-      show(scenes.at(-1)!);
-      return;
-    }
-    scenes.forEach((scene, index) => {
-      window.setTimeout(() => {
-        if (mine === generation) show(scene);
-      }, index * 1100);
-    });
-  };
+  const player = scenePlayer(show, still);
+  const play = (name: ScenarioName) => player(SCENARIOS[name]());
 
   for (const name of Object.keys(SCENARIOS) as ScenarioName[]) {
     const toggle = el('button', 'segment', name);
@@ -149,5 +138,6 @@ export function mountDelegation(host: HTMLElement, still: boolean): void {
   controls.append(scenarios);
   body.append(controls, transcript);
   host.append(root);
-  play('Everything passes');
+  show(passes()[0]!);
+  onceVisible(host, () => play('Everything passes'));
 }

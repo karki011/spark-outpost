@@ -1,0 +1,72 @@
+.status-held .slice-status::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+
+.status-ready-for-review .slice-status::before {
+  background: var(--success);
+}
+
+.branch-name {
+  color: var(--muted);
+  font: 12px var(--font-mono);
+}
+
+.pr-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.pr-line {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: 10px;
+}
+
+.pr-line.latest {
+  animation: rise 360ms var(--out) both;
+}
+
+.pr-who {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tone-bad {
+  border-left-color: var(--danger);
+}
+
+.tone-agent {
+  border-left-color: var(--accent);
+}
+
+.tone-good {
+  border-left-color: var(--success);
+}
+
+.pr-clean {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--success);
+  border-radius: 10px;
+  font-weight: 650;
+}
+
+.pr-clean::before {
+  content: '✓ ';
+  color: var(--success);
+}
+
+.pr-merge {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
