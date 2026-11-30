@@ -86,3 +86,17 @@ test('Regenerate asks again for the same draft', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
   await expect(message(page)).toHaveValue('try twice');
 });
+
+test('Space presses the focused panel buttons instead of typing', async ({ page }) => {
+  await openChat(page);
+  await message(page).fill('space keys');
+  await page.getByRole('button', { name: /^Polish draft/ }).click();
+  await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
+  await page.getByRole('button', { name: 'Regenerate' }).focus();
+  const asked = page.waitForRequest((request) => request.url().includes('/api/composer/polish'));
+  await page.keyboard.press('Space');
+  await asked;
+  await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(message(page)).toHaveValue('Polished: space keys');
+});

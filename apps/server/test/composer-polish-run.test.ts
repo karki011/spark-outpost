@@ -66,6 +66,27 @@ describe('polish run against a fake agent', { timeout: 20_000 }, () => {
     expect(await gone(agentPid(log))).toBe(true);
   });
 
+  it('ends a child the agent left behind when it exited at once', async () => {
+    const pidFile = join(mkdtempSync(join(tmpdir(), 'acp-polish-')), 'child.pid');
+    const leaver = [
+      "const { spawn } = require('node:child_process');",
+      "const { writeFileSync } = require('node:fs');",
+      "const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });",
+      'writeFileSync(process.env.CHILD_PID_FILE, String(child.pid));',
+      'process.exit(0);',
+    ].join('\n');
+    const error = await runPolish(definition, 'tidy', {
+      model: null,
+      signal: new AbortController().signal,
+      launch: { command: process.execPath, args: ['-e', leaver] },
+      env: { ...childEnvironment(process.env), CHILD_PID_FILE: pidFile },
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ProviderError);
+    const child = Number(readFileSync(pidFile, 'utf8'));
+    expect(child).toBeGreaterThan(0);
+    expect(await gone(child)).toBe(true);
+  });
+
   it('ends an agent that never answers once the time is up', async () => {
     const log = methodLog();
     const error = await polish('#hang', log, { timeoutMs: 1_500 }).catch(

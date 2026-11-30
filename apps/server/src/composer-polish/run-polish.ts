@@ -89,7 +89,7 @@ export async function runPolish(
       ...cli,
     };
     if (options.signal.aborted) throw new ProviderError('Polish stopped.');
-    agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env);
+    agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env, undefined, true);
     const running = agent;
     const recordTree = setInterval(() => running.stopping(), TREE_RECORD_MS);
     timer.signal.addEventListener('abort', () => clearInterval(recordTree), { once: true });

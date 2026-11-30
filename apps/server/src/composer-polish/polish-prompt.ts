@@ -29,16 +29,11 @@ export function polishPrompt(context: PolishContext): string {
   return `${INSTRUCTIONS}\n\nAgent: ${context.agent}\n\n<draft>\n${context.draft}\n</draft>`;
 }
 
-function tagged(reply: string, tag: string): string | null {
-  const open = reply.indexOf(`<${tag}>`);
-  const close = reply.lastIndexOf(`</${tag}>`);
-  if (open === -1 || close < open) return null;
-  return reply.slice(open + tag.length + 2, close).trim();
-}
-
-function before(reply: string, tag: string): string {
-  const at = reply.lastIndexOf(`<${tag}>`);
-  return at === -1 ? reply : reply.slice(0, at);
+function between(text: string, open: string, close: string): string | null {
+  const start = text.indexOf(open);
+  const end = text.lastIndexOf(close);
+  if (start === -1 || end < start) return null;
+  return text.slice(start + open.length, end).trim();
 }
 
 function questionLines(block: string | null): string[] {
@@ -50,6 +45,12 @@ function questionLines(block: string | null): string[] {
 }
 
 export function parsePolish(reply: string): PolishedDraft {
-  const text = tagged(before(reply, 'questions'), 'prompt') ?? reply.trim();
-  return { text, questions: questionLines(tagged(reply, 'questions')) };
+  const closed = reply.lastIndexOf('</prompt>');
+  if (closed === -1) return { text: reply.trim(), questions: [] };
+  const text = between(reply.slice(0, closed + '</prompt>'.length), '<prompt>', '</prompt>');
+  const rest = reply.slice(closed + '</prompt>'.length);
+  return {
+    text: text ?? reply.trim(),
+    questions: questionLines(between(rest, '<questions>', '</questions>')),
+  };
 }

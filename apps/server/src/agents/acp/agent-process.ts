@@ -1,7 +1,12 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
-import { isAlive, killProcessTree, processTreeNow } from '../../terminal/process-group.ts';
+import {
+  isAlive,
+  killProcessTree,
+  processTreeNow,
+  signalGroup,
+} from '../../terminal/process-group.ts';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import type { AgentLaunch } from './agents.ts';
 import { tapStream } from './protocol-tap.ts';
@@ -34,11 +39,14 @@ export function startAgentProcess(
   cwd: string,
   env: Record<string, string>,
   observer?: ProtocolObserver,
+  ownGroup = false,
 ): AgentProcess {
+  const grouped = ownGroup && process.platform !== 'win32';
   const child: ChildProcessWithoutNullStreams = spawn(launch.command, launch.args, {
     cwd,
     env: { ...env, ...launch.env },
     stdio: ['pipe', 'pipe', 'pipe'],
+    detached: grouped,
   });
   let stderr = '';
   child.stderr.setEncoding('utf8');
@@ -72,9 +80,11 @@ export function startAgentProcess(
       if (killing) return killing;
       if (pid === undefined) return Promise.resolve();
       const running = child.exitCode === null && child.signalCode === null;
-      killing = running
+      if (grouped) signalGroup(pid, 'SIGHUP');
+      const ending = running
         ? killProcessTree(pid, undefined, undefined, startedBeforeStop)
         : killOrphans(startedBeforeStop);
+      killing = grouped ? ending.then(() => void signalGroup(pid, 'SIGKILL')) : ending;
       return killing;
     },
   };

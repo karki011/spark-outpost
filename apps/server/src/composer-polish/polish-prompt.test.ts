@@ -27,6 +27,22 @@ describe('parsePolish', () => {
     });
   });
 
+  it('keeps literal questions tags the draft quoted inside the prompt', () => {
+    const reply =
+      '<prompt>Keep "<questions>" and "</questions>" unchanged.</prompt><questions>\n- Why?\n</questions>';
+    expect(parsePolish(reply)).toEqual({
+      text: 'Keep "<questions>" and "</questions>" unchanged.',
+      questions: ['Why?'],
+    });
+  });
+
+  it('gives no questions when only the prompt quotes a questions tag', () => {
+    expect(parsePolish('<prompt>Keep "<questions>" as is.</prompt>')).toEqual({
+      text: 'Keep "<questions>" as is.',
+      questions: [],
+    });
+  });
+
   it('gives no questions for an empty block', () => {
     expect(parsePolish('<prompt>ok</prompt><questions>\n</questions>').questions).toEqual([]);
   });
