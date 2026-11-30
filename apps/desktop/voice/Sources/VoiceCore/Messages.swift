@@ -28,7 +28,7 @@ public enum Request: Equatable, Sendable {
     case cancel
     case speak(text: String, voice: String?)
     case hush
-    case keys(fn: Bool, hold: Bool)
+    case keys(fn: Bool, hold: Bool, take: Bool)
 }
 
 public struct Envelope: Equatable, Sendable {
@@ -54,12 +54,14 @@ public struct HelperStatus: Equatable, Sendable {
     public var fnSetting: String
     public var arch: String
     public var systemAudio: Bool
+    public var accessibility: Bool
 
     public init(
         mic: String, inputMonitoring: Bool, model: Bool, fnSetting: String, arch: String,
-        systemAudio: Bool = false
+        systemAudio: Bool = false, accessibility: Bool = false
     ) {
         self.systemAudio = systemAudio
+        self.accessibility = accessibility
         self.mic = mic
         self.inputMonitoring = inputMonitoring
         self.model = model
@@ -79,7 +81,7 @@ public enum Message: Equatable, Sendable {
     case spoken
     case interrupted
     case hushed
-    case keys
+    case keys(taking: Bool)
     case key(KeyEvent)
     case meetingStarted
     case meetingSystem(Bool)
@@ -138,7 +140,9 @@ private func request(op: String, object: [String: Any]) -> Request? {
         guard let text = string(object, "text"), !text.isEmpty else { return nil }
         return .speak(text: String(text.prefix(4_000)), voice: string(object, "voice"))
     case "keys":
-        return .keys(fn: object["fn"] as? Bool ?? false, hold: object["hold"] as? Bool ?? false)
+        return .keys(
+            fn: object["fn"] as? Bool ?? false, hold: object["hold"] as? Bool ?? false,
+            take: object["take"] as? Bool ?? false)
     default:
         return nil
     }
@@ -155,6 +159,7 @@ public func encode(id: String?, _ message: Message) -> String {
         object["fnSetting"] = status.fnSetting
         object["arch"] = status.arch
         object["systemAudio"] = status.systemAudio
+        object["accessibility"] = status.accessibility
     case .loaded: object["event"] = "loaded"
     case .level(let level):
         object["event"] = "level"
@@ -171,7 +176,9 @@ public func encode(id: String?, _ message: Message) -> String {
     case .spoken: object["event"] = "spoken"
     case .interrupted: object["event"] = "interrupted"
     case .hushed: object["event"] = "hushed"
-    case .keys: object["event"] = "keys"
+    case .keys(let taking):
+        object["event"] = "keys"
+        object["taking"] = taking
     case .key(let key): object["event"] = key.rawValue
     case .meetingStarted: object["event"] = "meeting_started"
     case .meetingSystem(let on):

@@ -2,6 +2,16 @@ import Foundation
 import Testing
 @testable import VoiceCore
 
+@Suite struct FnDropTests {
+    @Test func dropsOnlyTheFnModifierChangeWhileTaking() {
+        #expect(dropsKeyEvent(flagsChanged: true, keyCode: fnKeyCode, taking: true))
+        #expect(!dropsKeyEvent(flagsChanged: true, keyCode: fnKeyCode, taking: false))
+        #expect(!dropsKeyEvent(flagsChanged: true, keyCode: 56, taking: true))
+        #expect(!dropsKeyEvent(flagsChanged: false, keyCode: 117, taking: true))
+        #expect(!dropsKeyEvent(flagsChanged: false, keyCode: 123, taking: true))
+    }
+}
+
 @Suite struct FnTwiceTests {
     @Test func twoPressesWithinTheWindowCount() {
         var keys = FnTwice(hold: false)

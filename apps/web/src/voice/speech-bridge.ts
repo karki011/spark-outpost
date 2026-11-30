@@ -10,7 +10,7 @@ import type {
 
 type Unsubscribe = () => void;
 
-export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard';
+export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
   status(): Promise<VoiceStatus | null>;

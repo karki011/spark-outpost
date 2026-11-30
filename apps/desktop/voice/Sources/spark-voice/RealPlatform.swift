@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 import VoiceCore
 
@@ -41,7 +42,8 @@ final class RealPlatform: Platform {
     func status() -> HelperStatus {
         HelperStatus(
             mic: Microphone.permission(), inputMonitoring: KeyMonitor.allowed(), model: false,
-            fnSetting: fnSetting(), arch: currentArch(), systemAudio: SystemAudio.supported)
+            fnSetting: fnSetting(), arch: currentArch(), systemAudio: SystemAudio.supported,
+            accessibility: AXIsProcessTrusted())
     }
 
     func loadModel(path: String, vad: String) -> SpeechModel? {
@@ -93,14 +95,14 @@ final class RealPlatform: Platform {
         DispatchQueue.main.async { [self] in speaker?.hush() }
     }
 
-    func watchKeys(fn: Bool, hold: Bool, onKey: @escaping (KeyEvent) -> Void) -> Bool {
+    func watchKeys(fn: Bool, hold: Bool, take: Bool, onKey: @escaping (KeyEvent) -> Void) -> KeyWatch? {
         let queue = self.queue
         return DispatchQueue.main.sync {
             guard fn else {
                 keys.stop()
-                return true
+                return .off
             }
-            return keys.watch(hold: hold) { key in queue.async { onKey(key) } }
+            return keys.watch(hold: hold, take: take) { key in queue.async { onKey(key) } }
         }
     }
 }

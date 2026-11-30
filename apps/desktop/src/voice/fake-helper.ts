@@ -48,12 +48,13 @@ export function fakeVoiceHelper(): ChildProcessWithoutNullStreams {
           inputMonitoring: false,
           model: false,
           fnSetting: process.env.SPARK_FAKE_VOICE_FN ?? 'free',
+          accessibility: process.env.SPARK_FAKE_VOICE_AX === '1',
           arch: 'arm64',
         });
       case 'load':
         return say({ id, event: 'loaded' });
       case 'keys':
-        return say({ id, event: 'keys' });
+        return say({ id, event: 'keys', taking: request.take === true });
       case 'listen': {
         hush();
         const text = typeof request.file === 'string' ? request.file : transcript;

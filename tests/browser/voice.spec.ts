@@ -70,7 +70,7 @@ test('Settings: Voice starts off, Speak answers starts off, turning on asks the 
   const models = settings.getByRole('region', { name: 'Speech model' });
   await expect(models.getByText('Parakeet', { exact: true })).toBeVisible();
   await expect(models).toContainText('Ready');
-  const blocked = settings.getByText(/isn't available: macOS uses the 🌐 key for Show Emoji/);
+  const blocked = settings.getByText(/available yet: macOS uses the 🌐 key for Show Emoji/);
   await expect(blocked).toBeVisible();
   await settings.getByRole('radio', { name: 'Use Fn twice' }).check();
   await expect(blocked).toBeVisible();

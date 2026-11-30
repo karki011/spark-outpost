@@ -15,7 +15,7 @@ About 2 minutes.
 
 With a chat on screen in Spark, the shortcut dictates into its message box; elsewhere it opens the island.
 
-To use **Fn twice** instead, set **Press 🌐 key to** to **Do Nothing** in macOS Keyboard settings and give Dictation another shortcut. Otherwise Fn twice opens macOS Dictation, and **Shortcut** says why.
+For **Fn twice**, pick it under **Shortcut** and allow Accessibility for Spark Outpost; while Voice uses Fn, 🌐 opens no Emoji, input source or Dictation. Or set **Press 🌐 key to** to **Do Nothing** and give Dictation another shortcut.
 
 Live words appear; the final text counts. **Enter** or **Send** while dictating stops and sends with the final words. Esc restores drafts.
 

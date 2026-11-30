@@ -1,0 +1,69 @@
+import type { VoiceFnSetting, VoiceStatus } from '@spark-outpost/contracts';
+import { Keys } from '../ui/Keys.tsx';
+import { desktopSpeech, type PrivacyPage } from '../voice/speech-bridge.ts';
+
+const FN_USES: Record<Exclude<VoiceFnSetting, 'free'>, string> = {
+  emoji: 'Show Emoji & Symbols',
+  input_source: 'Change Input Source',
+  dictation: 'Dictation',
+};
+
+function OpenSettings({ page, label }: { page: PrivacyPage; label: string }) {
+  return (
+    <button
+      type="button"
+      className="btn sm"
+      onClick={() => void desktopSpeech()?.openSettings(page)}
+    >
+      {label}
+    </button>
+  );
+}
+
+export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] }) {
+  const fn = status.settings.shortcutMode === 'fn';
+  if (status.fnSetting === 'free') {
+    if (!fn) return null;
+    if (!status.inputMonitoring) {
+      return (
+        <p className="fda-note">
+          Fn twice needs Input Monitoring for Spark Outpost.{' '}
+          <OpenSettings page="input-monitoring" label="Open Input Monitoring settings" />
+        </p>
+      );
+    }
+    return status.fnActive ? (
+      <p>
+        Fn twice starts listening. <Keys keys={keys} /> still works.
+      </p>
+    ) : null;
+  }
+  const use = FN_USES[status.fnSetting];
+  if (fn && status.fnTaken) {
+    return (
+      <p>
+        Fn twice starts listening. While Voice uses it, Spark takes the 🌐 key from macOS, so
+        pressing 🌐 won't open {use} or Dictation in any app. Pick <Keys keys={keys} /> to give it
+        back.
+      </p>
+    );
+  }
+  if (status.accessibility) {
+    return (
+      <p className="voice-keys-hint">
+        macOS uses the 🌐 key for {use}. Picking Fn twice lets Spark take 🌐 while Voice is on, so
+        it won't open {use} or Dictation.
+      </p>
+    );
+  }
+  return (
+    <p className="fda-note">
+      Fn twice isn't available yet: macOS uses the 🌐 key for {use}, so Spark uses{' '}
+      <Keys keys={keys} />. Allow Accessibility for Spark Outpost so Spark can take 🌐 while Voice
+      uses it, or set <b>Press 🌐 key to</b> Do Nothing and give Dictation another shortcut. Spark
+      notices when you come back.{' '}
+      <OpenSettings page="accessibility" label="Open Accessibility settings" />{' '}
+      <OpenSettings page="keyboard" label="Open Keyboard settings" />
+    </p>
+  );
+}

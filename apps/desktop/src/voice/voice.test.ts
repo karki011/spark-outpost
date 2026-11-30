@@ -362,6 +362,17 @@ describe('Voice', () => {
     scene.voice.dispose();
   });
 
+  it('takes the 🌐 key for Fn twice when macOS uses it and Accessibility is allowed', async () => {
+    vi.stubEnv('SPARK_FAKE_VOICE_FN', 'emoji');
+    vi.stubEnv('SPARK_FAKE_VOICE_AX', '1');
+    const scene = await setup({ enabled: true });
+    await scene.voice.update({ shortcutMode: 'fn' });
+    const status = await scene.voice.status();
+    expect([status.fnActive, status.fnTaken]).toEqual([true, true]);
+    vi.unstubAllEnvs();
+    scene.voice.dispose();
+  });
+
   it('refuses file input unless the dev host allowed it', async () => {
     const scene = await setup({ enabled: true });
     expect(await scene.voice.listen(1, 'command', '', '/tmp/a.wav')).toEqual({

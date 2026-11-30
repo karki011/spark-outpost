@@ -1,27 +1,17 @@
 import { useId, useRef, useState } from 'react';
-import {
-  VOICE_DEFAULT_SHORTCUT,
-  type VoiceFnSetting,
-  type VoiceStatus,
-} from '@spark-outpost/contracts';
+import { VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
 import { shortcutKeys } from '../desktop/shortcut-keys.ts';
 import { CheckIcon } from '../ui/icons.tsx';
-import { Keys } from '../ui/Keys.tsx';
 import { desktopSpeech, useSpeechStatusState } from '../voice/speech-bridge.ts';
 import { SettingRow } from './SettingRow.tsx';
 import { RECORDING_HINT, ShortcutPicker, useShortcutPicker } from './ShortcutPicker.tsx';
 import { SPEECH_MODEL_LABEL, SpeechModels } from './SpeechModels.tsx';
 import { useSettingFocus } from './setting-focus.ts';
+import { FnNotes } from './FnNotes.tsx';
 import '../providers/providers.css';
 import './full-disk-access.css';
 import './mac-control.css';
-
-const FN_USES: Record<Exclude<VoiceFnSetting, 'free'>, string> = {
-  emoji: 'Show Emoji & Symbols',
-  input_source: 'Change Input Source',
-  dictation: 'Dictation',
-};
 
 const VOICE_INFO = {
   lead: 'Push to talk: press the shortcut or a mic button, speak, and Spark turns it into text on this Mac.',
@@ -118,7 +108,6 @@ function Shortcut({
 }) {
   const speech = desktopSpeech()!;
   const fn = status.settings.shortcutMode === 'fn';
-  const blocked = status.fnSetting !== 'free';
   const keys = shortcutKeys(status.settings.shortcut);
   const hintId = useId();
   const picker = useShortcutPicker(async (next) => (await speech.setShortcut(next))?.error ?? null);
@@ -169,38 +158,7 @@ function Shortcut({
           {problem ??
             (picker.recording ? RECORDING_HINT : 'Any modifier with a letter, number or Space.')}
         </p>
-        {blocked && (
-          <p className="fda-note">
-            Fn twice isn't available: macOS uses the 🌐 key for{' '}
-            {FN_USES[status.fnSetting as Exclude<VoiceFnSetting, 'free'>]}, so Spark uses{' '}
-            <Keys keys={keys} />. In Keyboard settings, set <b>Press 🌐 key to</b> Do Nothing and
-            give Dictation another shortcut; Spark notices when you come back.{' '}
-            <button
-              type="button"
-              className="btn sm"
-              onClick={() => void speech.openSettings('keyboard')}
-            >
-              Open Keyboard settings
-            </button>
-          </p>
-        )}
-        {fn && !blocked && !status.inputMonitoring && (
-          <p className="fda-note">
-            Fn twice needs Input Monitoring for Spark Outpost.{' '}
-            <button
-              type="button"
-              className="btn sm"
-              onClick={() => void speech.openSettings('input-monitoring')}
-            >
-              Open Input Monitoring settings
-            </button>
-          </p>
-        )}
-        {fn && status.fnActive && (
-          <p>
-            Fn twice starts listening. <Keys keys={keys} /> still works.
-          </p>
-        )}
+        <FnNotes status={status} keys={keys} />
       </div>
     </section>
   );
