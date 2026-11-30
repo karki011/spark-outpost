@@ -30,8 +30,14 @@ export function usePolish(
   provider: ProviderId | null,
   input: React.RefObject<HTMLTextAreaElement | null>,
 ) {
-  const [state, setState] = useState<PolishState>({ phase: 'idle' });
+  const [state, setState] = useState<PolishState>(IDLE);
+  const [seenDraft, setSeenDraft] = useState(draft);
   const running = useRef<AbortController | null>(null);
+  const runningFrom = useRef<string | null>(null);
+  if (draft !== seenDraft) {
+    setSeenDraft(draft);
+    if (state.phase !== 'idle') setState(IDLE);
+  }
   const canPolish = provider !== null && draft.trim().length > 0;
 
   const stop = useCallback(() => {
@@ -55,6 +61,7 @@ export function usePolish(
     }
     const controller = new AbortController();
     running.current = controller;
+    runningFrom.current = draft;
     const from = draft;
     setState({ phase: 'working', from });
     polishApi
@@ -92,15 +99,13 @@ export function usePolish(
     });
   }, [input, state]);
 
-  const from = state.phase === 'working' || state.phase === 'ready' ? state.from : null;
-  const stale = from !== null && draft !== from;
   useEffect(() => {
-    if (stale) stop();
-  }, [stale, stop]);
+    if (running.current && runningFrom.current !== draft) stop();
+  }, [draft, stop]);
 
   useEffect(() => stop, [stop]);
 
-  return { state: stale ? IDLE : state, canPolish, start, stop: close, use };
+  return { state, canPolish, start, stop: close, use };
 }
 
 export type Polish = ReturnType<typeof usePolish>;

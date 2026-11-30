@@ -59,3 +59,29 @@ test('a draft holding a secret is never sent to the polisher', async ({ page }) 
   await expect(page.getByText(/looks like it holds a secret/)).toBeVisible();
   expect(sent).toEqual([]);
 });
+
+test('typing while the result shows keeps your draft, and an undo does not bring it back', async ({
+  page,
+}) => {
+  await openChat(page);
+  await message(page).fill('first words');
+  await page.getByRole('button', { name: /^Polish draft/ }).click();
+  await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
+  await page.keyboard.type(' more');
+  await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);
+  await expect(message(page)).toHaveValue('first words more');
+  await message(page).press('ControlOrMeta+z');
+  await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);
+});
+
+test('Regenerate asks again for the same draft', async ({ page }) => {
+  await openChat(page);
+  await message(page).fill('try twice');
+  await page.getByRole('button', { name: /^Polish draft/ }).click();
+  await expect(page.getByText('Polished: try twice')).toBeVisible();
+  const asked = page.waitForRequest((request) => request.url().includes('/api/composer/polish'));
+  await page.getByRole('button', { name: 'Regenerate' }).click();
+  await asked;
+  await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
+  await expect(message(page)).toHaveValue('try twice');
+});

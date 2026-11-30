@@ -38,6 +38,11 @@ function usePolishKey(polish: Polish, focused: boolean) {
   }, [focused]);
 }
 
+function typesIntoDraft(event: React.KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey) return false;
+  return event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete';
+}
+
 function PolishPanel({ polish }: { polish: Polish }) {
   const confirmButton = useRef<HTMLButtonElement>(null);
   const { state } = polish;
@@ -46,6 +51,10 @@ function PolishPanel({ polish }: { polish: Polish }) {
   }, [state.phase]);
   if (state.phase === 'idle') return null;
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (typesIntoDraft(event)) {
+      polish.stop();
+      return;
+    }
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
@@ -95,6 +104,16 @@ function PolishPanel({ polish }: { polish: Polish }) {
         <button type="button" className="btn sm" onClick={polish.stop}>
           {state.phase === 'ready' ? 'Keep mine' : state.phase === 'working' ? 'Stop' : 'Close'}
         </button>
+        {state.phase !== 'working' && (
+          <button
+            type="button"
+            className="btn sm ghost"
+            disabled={!polish.canPolish}
+            onClick={polish.start}
+          >
+            Regenerate
+          </button>
+        )}
         {state.phase === 'ready' && (
           <small className="polish-meta">
             {[state.result.model, `${(state.result.ms / 1000).toFixed(1)} s`]
