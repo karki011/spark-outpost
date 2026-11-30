@@ -34,7 +34,7 @@ flowchart TD
   W -- done --> I[Lead integrates and checks the seams]
   W -- blocked, brief clear, a heavier model exists --> UP[Lead hands it fresh<br/>to the next heavier tier]
   UP --> W
-  W -- blocked again, Heavy already, or brief unclear --> D{Lead decides}
+  W -- blocked again, no heavier model, or brief unclear --> D{Lead decides}
   D -- clarify --> W
   D -- do it itself --> I
   D -- the decision is the user's --> Q[Lead asks the user]

@@ -32,12 +32,12 @@ A sub-agent that gets stuck reports to the lead, which first tries a stronger mo
 
 ## When something goes wrong
 
-| What happens                              | What the lead does                                             |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| A sub-agent reports blocked               | Hands that part to the next heavier model, with what was tried |
-| Blocked again, on Heavy, or brief unclear | Clarifies the brief or does the part itself                    |
-| The decision is yours                     | Asks you                                                       |
-| Something it named up front goes wrong    | Stops, revises the plan, then continues                        |
+| What happens                               | What the lead does                                             |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| A sub-agent reports blocked                | Hands that part to the next heavier model, with what was tried |
+| Blocked again, nothing heavier, or unclear | Clarifies the brief or does the part itself                    |
+| The decision is yours                      | Asks you                                                       |
+| Something it named up front goes wrong     | Stops, revises the plan, then continues                        |
 
 ## What you see
 
