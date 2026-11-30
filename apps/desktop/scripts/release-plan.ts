@@ -56,11 +56,20 @@ function latestDmgs(version: string): { source: string; name: string }[] {
 
 function windowsInstallers(
   version: string,
+  built: (name: string) => boolean,
 ): { source: string; name: string; cacheControl: string }[] {
-  const source = `Spark-Outpost-${version}-windows-alpha-x64.exe`;
+  const installer = `Spark-Outpost-${version}-windows-alpha-x64.exe`;
+  const setup = `Spark-Outpost-${version}-windows-alpha-x64-setup.exe`;
+  const versioned = [installer, setup].filter(built);
+  const latest = built(setup) ? setup : installer;
+  if (!built(latest)) return [];
   return [
-    { source, name: source, cacheControl: ARTIFACT_CACHE },
-    { source, name: 'Spark-Outpost-latest-windows-alpha-x64.exe', cacheControl: CHANNEL_CACHE },
+    ...versioned.map((source) => ({ source, name: source, cacheControl: ARTIFACT_CACHE })),
+    {
+      source: latest,
+      name: 'Spark-Outpost-latest-windows-alpha-x64.exe',
+      cacheControl: CHANNEL_CACHE,
+    },
   ];
 }
 
@@ -143,9 +152,8 @@ export function releasePlan(input: PlanInput): ReleasePlan {
       const size = sizes.get(alias.source);
       if (size !== undefined) uploads.push({ ...alias, size, cacheControl: CHANNEL_CACHE });
     }
-    for (const installer of windowsInstallers(version)) {
-      const size = sizes.get(installer.source);
-      if (size !== undefined) uploads.push({ ...installer, size });
+    for (const installer of windowsInstallers(version, (name) => sizes.has(name))) {
+      uploads.push({ ...installer, size: sizes.get(installer.source)! });
     }
   }
   for (const name of channelFiles(version, mode)) {
