@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  SPARK_JOB_WORKFLOW_ID,
   workflowControlActionSchema,
   workflowScheduleSchema,
   workflowTriggersSchema,
@@ -19,6 +20,7 @@ import { listProjects } from '../../projects/projects.ts';
 import { actionRun, proposeAction } from '../actions/confirm.ts';
 import type { Performed } from '../actions/performed.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
+import { assignInput, findSpark, sparkAssignments, workflowSparks } from './workflow-assign.ts';
 
 export const WORKFLOW_TOOL = 'spark_workflow';
 
@@ -45,7 +47,7 @@ async function findWorkflow(context: SparkToolContext, reference: string) {
   const flows = await workflowStore().list(new Set(teammates.map((teammate) => teammate.id)));
   const wanted = reference.trim().toLowerCase();
   const found = flows.find((flow) => flow.id === wanted || flow.name.toLowerCase() === wanted);
-  if (found) return found;
+  if (found) return { flow: found, teammates };
   const names = flows.map((flow) => `${flow.name} (${flow.id})`).join(', ') || 'none';
   throw new SparkToolError(`No workflow called ${reference}. Workflows: ${names}.`);
 }
@@ -68,12 +70,14 @@ function parsed<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
 
 interface WorkflowArgs {
   action: WorkflowControlAction['op'];
-  workflow: string;
+  workflow?: string | undefined;
+  spark?: string | undefined;
   message?: string | undefined;
   project?: string | undefined;
   run?: string | undefined;
   schedule?: Record<string, unknown> | undefined;
   triggers?: Record<string, unknown> | undefined;
+  assign?: z.infer<typeof assignInput>;
 }
 
 function projectOf(project: { id: string } | null) {
@@ -93,10 +97,37 @@ async function runToStop(context: SparkToolContext, workflowId: string, referenc
   return found.id;
 }
 
+const SPARK_JOB = {
+  needsSpark: 'spark needs spark (a Spark name) and message (the job).',
+  noChat: 'A Spark job reports back to a chat. Ask from a chat.',
+};
+
+async function sparkJobAction(context: SparkToolContext, args: WorkflowArgs) {
+  const message = args.message?.trim() ?? '';
+  if (!args.spark || !message) throw new SparkToolError(SPARK_JOB.needsSpark);
+  if (!context.scope.conversationId) throw new SparkToolError(SPARK_JOB.noChat);
+  const teammates = await listTeammates(context.deps.db, context.scope.workspaceId);
+  const spark = findSpark(teammates, args.spark);
+  const assignments = await sparkAssignments(context, [spark], args.assign);
+  return {
+    action: 'workflow_control' as const,
+    op: 'spark' as const,
+    workflowId: SPARK_JOB_WORKFLOW_ID,
+    name: spark.name,
+    message,
+    project: null,
+    sparkId: spark.id,
+    messageId: newId(),
+    ...(assignments.length ? { assignments } : {}),
+  };
+}
+
 async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
+  if (args.action === 'spark') return sparkJobAction(context, args);
+  if (!args.workflow) throw new SparkToolError('workflow needs a workflow id or name.');
   const { db } = context.deps;
   const { workspaceId } = context.scope;
-  const flow = await findWorkflow(context, args.workflow);
+  const { flow, teammates } = await findWorkflow(context, args.workflow);
   const project = await findProject(context, args.project);
   const base = {
     action: 'workflow_control' as const,
@@ -107,8 +138,11 @@ async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
     project,
   };
   switch (args.action) {
-    case 'run':
-      return { ...base, messageId: newId() };
+    case 'run': {
+      const used = args.assign?.length ? await workflowSparks(flow.id, teammates) : [];
+      const assignments = await sparkAssignments(context, used, args.assign);
+      return { ...base, messageId: newId(), ...(assignments.length ? { assignments } : {}) };
+    }
     case 'stop':
       return { ...base, workflowRunId: await runToStop(context, flow.id, args.run) };
     case 'schedule': {
@@ -135,7 +169,7 @@ async function control(args: WorkflowArgs, context: SparkToolContext) {
   const { db } = context.deps;
   const refused = await crewEditRefusal(db, context.scope);
   if (refused) throw new SparkToolError(CREW_EDIT_REFUSALS[refused]);
-  if (args.action === 'run' && (await workflowTurn(db, run.runId))) {
+  if ((args.action === 'run' || args.action === 'spark') && (await workflowTurn(db, run.runId))) {
     throw new SparkToolError(WORKFLOW_TURN);
   }
   const action = parsed(
@@ -168,17 +202,19 @@ export const workflowTool = sparkTool({
   name: WORKFLOW_TOOL,
   needs: 'crew_flows',
   acts: true,
-  title: 'Run, stop, schedule or trigger a workflow',
+  title: 'Run a workflow or hand a job to a Spark',
   description:
-    'workflow: id or name. run (new chat; message, project), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. Follows your mode.',
+    'workflow: id or name. run (new chat; message, project), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. spark: hand one job (message) to a Spark (spark); its reply comes back to this chat. run and spark take assign: [{spark, tier light|medium|heavy or model, effort}] for that run only. Follows your mode.',
   input: {
-    action: z.enum(['run', 'stop', 'schedule', 'unschedule', 'triggers']),
-    workflow: z.string().trim().min(1).max(100),
+    action: z.enum(['run', 'stop', 'schedule', 'unschedule', 'triggers', 'spark']),
+    workflow: z.string().trim().min(1).max(100).optional(),
+    spark: z.string().trim().min(1).max(100).optional(),
     message: z.string().max(4000).optional(),
     project: z.string().optional(),
     run: z.string().optional(),
     schedule: z.record(z.string(), z.unknown()).optional(),
     triggers: z.record(z.string(), z.unknown()).optional(),
+    assign: assignInput,
   },
   run: (args, context) => control(args, context),
 });

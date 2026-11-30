@@ -65,6 +65,98 @@ describe('spark_workflow', () => {
     expect(runs[0]!.conversation_id).not.toBe(chat.conversationId);
   });
 
+  it('keeps the models the lead assigned with the run', async () => {
+    await crew.setRun('bypassPermissions');
+    const result = await call('spark_workflow', {
+      action: 'run',
+      workflow: 'Nightly',
+      assign: [{ spark: scout.name, model: 'sonnet', effort: 'low' }],
+    });
+    expect(result.facts).toMatchObject({ outcome: 'done' });
+    const { rows } = await t.db.query<{ assignments: unknown }>(
+      `SELECT assignments FROM workflow_runs WHERE source = 'agent'`,
+    );
+    expect(rows[0]?.assignments).toEqual([
+      { sparkId: scout.id, name: scout.name, model: 'sonnet', effort: 'low' },
+    ]);
+  });
+
+  it('refuses an assignment for a Spark outside the workflow or with no model', async () => {
+    await crew.setRun('bypassPermissions');
+    const stranger = await call('spark_workflow', {
+      action: 'run',
+      workflow: 'Nightly',
+      assign: [{ spark: 'Nobody', tier: 'light' }],
+    });
+    expect(stranger.text).toContain(`Nobody is not a Spark in this job. Sparks: ${scout.name}.`);
+    const empty = await call('spark_workflow', {
+      action: 'run',
+      workflow: 'Nightly',
+      assign: [{ spark: scout.name, effort: 'low' }],
+    });
+    expect(empty.text).toContain(`${scout.name}: give a tier or a model.`);
+    await t.db.query(
+      `INSERT INTO provider_capabilities (workspace_id, provider, models, efforts, default_model)
+       VALUES ($1, 'claude', $2, '[]', 'sonnet')
+       ON CONFLICT (workspace_id, provider) DO UPDATE SET models = EXCLUDED.models`,
+      [t.workspaceId, JSON.stringify([{ id: 'sonnet', label: 'Sonnet 5.5', description: null }])],
+    );
+    const unknown = await call('spark_workflow', {
+      action: 'run',
+      workflow: 'Nightly',
+      assign: [{ spark: scout.name, model: 'gpt-9' }],
+    });
+    expect(unknown.text).toContain(`${scout.name} runs on claude.`);
+    expect(unknown.text).toContain('Models: sonnet');
+    expect(await agentRuns()).toHaveLength(0);
+  });
+
+  it('hands one job to a Spark beside this chat, on the tier the lead picked', async () => {
+    await crew.setRun('bypassPermissions');
+    const result = await call('spark_workflow', {
+      action: 'spark',
+      spark: scout.name,
+      message: 'Check the README for typos.',
+      assign: [{ spark: scout.name, model: 'sonnet' }],
+    });
+    expect(result.facts).toMatchObject({ outcome: 'done' });
+    const { rows } = await t.db.query<{
+      conversation_id: string;
+      assignments: unknown;
+      workflow_id: string;
+    }>(
+      `SELECT conversation_id, assignments, workflow_id FROM workflow_runs WHERE source = 'agent'`,
+    );
+    expect(rows).toEqual([
+      {
+        conversation_id: chat.conversationId,
+        workflow_id: 'spark-job',
+        assignments: [{ sparkId: scout.id, name: scout.name, model: 'sonnet' }],
+      },
+    ]);
+  });
+
+  it('asks in Manual before handing a job to a Spark', async () => {
+    const result = await call('spark_workflow', {
+      action: 'spark',
+      spark: scout.name,
+      message: 'Check the README.',
+    });
+    expect(result.text).toContain('waiting_for_user');
+    expect((await pendingCard(t)).title).toBe(`Hand this job to ${scout.name}?`);
+    await confirmCard(t);
+    expect(await agentRuns()).toHaveLength(1);
+  });
+
+  it('refuses a Spark job with no job or an unknown Spark', async () => {
+    await crew.setRun('bypassPermissions');
+    const empty = await call('spark_workflow', { action: 'spark', spark: scout.name });
+    expect(empty.text).toContain('spark needs spark (a Spark name) and message (the job).');
+    const nobody = await call('spark_workflow', { action: 'spark', spark: 'Nobody', message: 'x' });
+    expect(nobody.text).toContain('No Spark called Nobody.');
+    expect(await agentRuns()).toHaveLength(0);
+  });
+
   it('starts one run for the same card done twice', async () => {
     const action: WorkflowControlAction = {
       action: 'workflow_control',

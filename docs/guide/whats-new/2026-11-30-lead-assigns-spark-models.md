@@ -1,0 +1,1 @@
+change: A chat's agent can now hand one job to a Spark, and pick a Light, Medium or Heavy model, or a named one, for a Spark in that job or in a workflow it runs; the Spark keeps its own model otherwise

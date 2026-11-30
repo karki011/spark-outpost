@@ -68,7 +68,7 @@ flowchart LR
 ```
 
 - **Sub-chats** (`spark_sub_chats`): one ordinary chat per piece, each with its own worktree, `spark/*` branch and pull request, optionally stacked. Only the agent starts them, one level deep. See [SUB_CHATS.md](SUB_CHATS.md).
-- **Workflows**: user-built step graphs of Sparks that run beside the chat's turns, never on the chat's session. See [CREW_WORKFLOWS_PLAN.md](CREW_WORKFLOWS_PLAN.md).
+- **Workflows**: user-built step graphs of Sparks that run beside the chat's turns, never on the chat's session. A Spark keeps its own model; the lead may hand a Spark one job (`spark_workflow` `spark`) and set a tier or model per Spark for one run with `assign`, and the tier line tells it so. See [CREW_WORKFLOWS_PLAN.md](CREW_WORKFLOWS_PLAN.md).
 - **PR follow-up rounds**: fix failing checks and answer review on the chat's own pull request, on their own session. See [PR_FOLLOW_UP.md](PR_FOLLOW_UP.md).
 
 ## What Spark deliberately does not do

@@ -1,5 +1,7 @@
 import {
   mergeCostSource,
+  sparkAssignmentsSchema,
+  type SparkAssignment,
   type WorkflowTriggerKind,
   expandedWorkflowSchema,
   type ExpandedWorkflow,
@@ -32,6 +34,7 @@ export interface NewWorkflowRun {
   edits?: boolean;
   gatesRunId?: string;
   pull?: string;
+  assignments?: readonly SparkAssignment[];
 }
 
 async function announce(db: Queryable, workflowRunId: string): Promise<void> {
@@ -74,10 +77,10 @@ export async function insertWorkflowRun(db: Queryable, run: NewWorkflowRun): Pro
   const inserted = await db.query(
     `INSERT INTO workflow_runs (id, workspace_id, workflow_id, workflow_name, definition, kind,
        source, conversation_id, run_id, message, continues, one_spark, trigger_kind, diff_hash,
-       edits, gates_run_id, pull_id, update_base)
+       edits, gates_run_id, pull_id, update_base, assignments)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
        $18 AND COALESCE((SELECT t.update_base FROM workflow_triggers t
-         WHERE t.workspace_id = $2 AND t.workflow_id = $3), false))
+         WHERE t.workspace_id = $2 AND t.workflow_id = $3), false), $19)
      ON CONFLICT (run_id) DO NOTHING`,
     [
       run.id,
@@ -98,6 +101,7 @@ export async function insertWorkflowRun(db: Queryable, run: NewWorkflowRun): Pro
       run.gatesRunId ?? null,
       run.pull ?? (run.kind === 'run' ? await pullOfRun(db, run) : null),
       run.kind === 'run' && run.triggerKind !== 'before_publish',
+      JSON.stringify(run.assignments ?? []),
     ],
   );
   if (inserted.rowCount !== 1) return false;
@@ -130,6 +134,7 @@ interface RunRow {
   stopped_by: string | null;
   pull_id: string | null;
   report_message_id: string | null;
+  assignments: unknown;
   started_at: Date;
   finished_at: Date | null;
 }
@@ -288,6 +293,7 @@ export interface TurnWorkflowRun {
   edits: boolean;
   updateBase: boolean;
   triggerKind: WorkflowTriggerKind | null;
+  assignments: SparkAssignment[];
 }
 
 async function turnRunOf(db: Queryable, row: RunRow | undefined) {
@@ -303,6 +309,7 @@ async function turnRunOf(db: Queryable, row: RunRow | undefined) {
     edits: row.edits,
     updateBase: row.update_base,
     triggerKind: row.trigger_kind,
+    assignments: sparkAssignmentsSchema.catch([]).parse(row.assignments),
   };
 }
 

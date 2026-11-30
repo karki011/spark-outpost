@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  DELEGATION_TIER_LABELS,
   providerIdSchema,
   type AgentModeOption,
   type CrewSpark,
@@ -8,7 +9,9 @@ import {
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 
-export type SparkSettings = Pick<CrewSpark, 'agentMode' | 'agentFrom' | 'modeFrom'>;
+export type SparkSettings = Pick<CrewSpark, 'agentMode' | 'agentFrom' | 'modeFrom' | 'assigned'>;
+
+const ASSIGNED_WORDS = "set by the chat's agent";
 
 const SOURCE_WORDS: Record<Exclude<SparkSettingFrom, 'spark'>, string> = {
   chat: '(from chat)',
@@ -19,7 +22,13 @@ function sourceWords(from: SparkSettingFrom | undefined): string | null {
   return from && from !== 'spark' ? SOURCE_WORDS[from] : null;
 }
 
+function assignedWords(assigned: NonNullable<SparkSettings['assigned']>): string {
+  if (assigned === 'model') return `(${ASSIGNED_WORDS})`;
+  return `(${DELEGATION_TIER_LABELS[assigned]} · ${ASSIGNED_WORDS})`;
+}
+
 export function agentSourceWords(spark: SparkSettings | undefined): string | null {
+  if (spark?.assigned) return assignedWords(spark.assigned);
   if (!spark || spark.agentFrom === spark.modeFrom) return null;
   return sourceWords(spark.agentFrom);
 }

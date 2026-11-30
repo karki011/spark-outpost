@@ -54,8 +54,13 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
 
 const ASK_SPARK_SUB_CHATS = { sub_chats: false, sub_chat_stop: true };
 
-async function hasWorkflow(): Promise<boolean> {
-  return (await workflowStore().ids()).length > 0;
+async function hasWorkflowOrSpark(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
+  if ((await workflowStore().ids()).length > 0) return true;
+  const { rowCount } = await deps.db.query(
+    'SELECT 1 FROM teammates WHERE workspace_id = $1 LIMIT 1',
+    [scope.workspaceId],
+  );
+  return rowCount === 1;
 }
 
 async function chatHasProject(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
@@ -117,7 +122,7 @@ export async function sparkAvailability(
     pluginsRefused,
     crewEditRefused,
     crewRefused,
-    anyWorkflow,
+    anyCrew,
     chatMessages,
     subChats,
   ] = await Promise.all([
@@ -133,7 +138,7 @@ export async function sparkAvailability(
     rulesRunRefusal(deps.db, scope, 'plugins'),
     rulesRunRefusal(deps.db, scope, 'crew'),
     crewReadRefusal(deps.db, scope),
-    hasWorkflow(),
+    hasWorkflowOrSpark(deps, scope),
     scope.assistant ? true : chatMessagesNeed(deps.db, scope),
     scope.assistant ? ASK_SPARK_SUB_CHATS : subChatNeeds(deps.db, scope),
   ]);
@@ -165,7 +170,7 @@ export async function sparkAvailability(
     plugins_edit: pluginsRefused === null,
     crew_read: crewRefused === null,
     crew_edit: crewEditRefused === null,
-    crew_flows: crewEditRefused === null && anyWorkflow,
+    crew_flows: crewEditRefused === null && anyCrew,
     github_review_post: reviewPost?.grant.mayPost === true,
     chat_messages: chatMessages,
     ...subChats,

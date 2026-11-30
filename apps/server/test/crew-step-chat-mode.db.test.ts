@@ -127,6 +127,27 @@ describe('a Spark on Default agent and Default mode in a chat', () => {
   }, 240_000);
 });
 
+describe('a model the chat’s agent assigned for a run', () => {
+  it('runs the step on that model and says who set it', async () => {
+    const pip = await newSpark(t, 'Pip');
+    await saveFlow(t, 'probe', [step('look', pip.id, { prompt: 'Look.' })]);
+    const conversationId = await chatIn('bypassPermissions');
+    harness = startTurnWorker(t);
+    const assignments = [{ sparkId: pip.id, name: 'Pip', model: 'Haiku 4.5' }];
+    const run = await startWorkflowRun(
+      deps(),
+      start({ source: 'trigger', conversationId, assignments }),
+    );
+    await driveToEnd(t, conversationId, run.runId!, allowOnce, 120_000);
+    const record = await recordOf(t, run.runId!);
+    const { rows } = await t.db.query<{ model: string | null; spark: CrewSpark }>(
+      `SELECT model, route->'spark' AS spark FROM runs WHERE id = $1`,
+      [record!.steps[0]!.runId],
+    );
+    expect(rows[0]).toMatchObject({ model: 'haiku', spark: { assigned: 'model' } });
+  }, 240_000);
+});
+
 describe('where a step’s inherited settings come from', () => {
   async function readOnlyStepIn(agentMode: string): Promise<string> {
     const conversationId = await chatIn(agentMode);
