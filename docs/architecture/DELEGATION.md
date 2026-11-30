@@ -32,7 +32,7 @@ flowchart TD
   R -- hard problem, judgement, review --> HE[Heavy model]
   LI & ME & HE --> W[Worker runs its check<br/>up to 3 tries]
   W -- done --> I[Lead integrates and checks the seams]
-  W -- blocked, brief clear, not on Heavy --> UP[Lead hands it fresh<br/>to the next heavier tier]
+  W -- blocked, brief clear, a heavier model exists --> UP[Lead hands it fresh<br/>to the next heavier tier]
   UP --> W
   W -- blocked again, Heavy already, or brief unclear --> D{Lead decides}
   D -- clarify --> W
