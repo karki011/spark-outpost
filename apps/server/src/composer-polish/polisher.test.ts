@@ -26,10 +26,13 @@ function hanging(killed: string[]): PolishRunner {
 
 describe('polisher', () => {
   it('asks for the Medium model and names it in the result', async () => {
-    const run = vi.fn<PolishRunner>(async () => ({
-      text: '<prompt>Fix the login.</prompt><questions>- Which login?</questions>',
-      model: 'sonnet',
-    }));
+    const run = vi.fn<PolishRunner>(async (_definition, prompt) => {
+      const fence = /<prompt-([0-9a-f]+)>/.exec(prompt)?.[1] ?? '';
+      return {
+        text: `<prompt-${fence}>Fix the login.</prompt-${fence}><questions-${fence}>- Which login?</questions-${fence}>`,
+        model: 'sonnet',
+      };
+    });
     const polisher = createPolisher({ ...base, run });
     const result = await polisher.polish(request, new AbortController().signal);
     expect(run.mock.calls[0]?.[2].model).toBe('sonnet');

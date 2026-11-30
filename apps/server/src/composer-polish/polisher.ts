@@ -5,7 +5,7 @@ import { agentDefinitions, type AgentDefinition } from '../agents/acp/agents.ts'
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import type { Db } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { parsePolish, polishPrompt } from './polish-prompt.ts';
+import { parsePolish, polishFence, polishPrompt } from './polish-prompt.ts';
 import { runPolish, type PolishReply, type PolishRunOptions } from './run-polish.ts';
 
 export type PolishRunner = (
@@ -34,8 +34,9 @@ export const FAKE_POLISH_PREFIX = 'Polished: ';
 
 export const fakePolishRunner: PolishRunner = async (_definition, prompt) => {
   const draft = /<draft>\n([\s\S]*)\n<\/draft>/.exec(prompt)?.[1] ?? '';
+  const fence = /<prompt-([0-9a-f]+)>/.exec(prompt)?.[1] ?? '';
   return {
-    text: `<prompt>${FAKE_POLISH_PREFIX}${draft}</prompt><questions></questions>`,
+    text: `<prompt-${fence}>${FAKE_POLISH_PREFIX}${draft}</prompt-${fence}><questions-${fence}></questions-${fence}>`,
     model: null,
   };
 };
@@ -55,7 +56,8 @@ export function createPolisher(deps: PolisherDeps): Polisher {
     const tiers = await delegationModelsFor(deps.db, deps.workspaceId, request.provider);
     if (stop.signal.aborted) throw new ProviderError('Polish stopped.');
     const model = tiers.find((tier) => tier.tier === 'medium')?.id ?? null;
-    const prompt = polishPrompt({ draft: request.draft, agent: definition.name });
+    const fence = polishFence(request.draft);
+    const prompt = polishPrompt({ draft: request.draft, agent: definition.name, fence });
     const reply = await run(definition, prompt, {
       model,
       signal: stop.signal,
@@ -63,7 +65,7 @@ export function createPolisher(deps: PolisherDeps): Polisher {
       ...(deps.locateCli ? { locateCli: deps.locateCli } : {}),
     });
     const label = tiers.find((tier) => tier.id === reply.model)?.label ?? null;
-    return { ...parsePolish(reply.text), model: label, ms: Math.max(0, now() - started) };
+    return { ...parsePolish(reply.text, fence), model: label, ms: Math.max(0, now() - started) };
   };
 
   return {
