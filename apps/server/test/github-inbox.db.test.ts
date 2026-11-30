@@ -287,7 +287,9 @@ describe('the GitHub inbox', () => {
     expect(githubInboxSchema.parse(wide.body)).toMatchObject({ windowDays: 30 });
     expect(groups(githubInboxSchema.parse(wide.body))).toEqual({ 9: 'ready_to_merge' });
     expect((await inbox()).windowDays).toBe(30);
-    await send('put', '/api/github/inbox/window', { windowDays: 7 }).expect(400);
+    const narrow = await send('put', '/api/github/inbox/window', { windowDays: 7 }).expect(200);
+    expect(groups(githubInboxSchema.parse(narrow.body))).toEqual({});
+    await send('put', '/api/github/inbox/window', { windowDays: 60 }).expect(400);
   });
 
   it('refuses a malformed seen mark', async () => {
@@ -304,8 +306,10 @@ describe('inbox storage', () => {
     expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(14);
     await saveInboxWindowDays(t.db, t.workspaceId, 30);
     expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(30);
+    await saveInboxWindowDays(t.db, t.workspaceId, 7);
+    expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(7);
     await expect(
-      t.db.query('UPDATE profiles SET github_inbox_days = 7 WHERE workspace_id = $1', [
+      t.db.query('UPDATE profiles SET github_inbox_days = 60 WHERE workspace_id = $1', [
         t.workspaceId,
       ]),
     ).rejects.toThrow();

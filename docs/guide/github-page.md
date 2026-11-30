@@ -12,20 +12,20 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 
 ## Find your pull requests
 
-1. Select **GitHub** in the left bar. A dot on it means something new.
+1. Select **GitHub** in the left bar. A dot means something new.
 2. Pick a group: **Review requested**, **Needs fixes**, **Ready to merge**, **Waiting on others**, **Reviewed by you** or **Approved by you**. Arrow keys move between them.
-3. Narrow with **Last 14 days** or **Last 30 days**, and with **All projects** or one project.
+3. Narrow by time (**Last 7 days**, **14** or **30**) and by project.
 4. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
 Rows show author, ticket, checks (**Passing**, **Failing**, **Running**, **Conflict**, **Draft**), **New commits**, the latest review, labels, and opened and updated dates.
 
 Pull requests you review come from every repository; your own from linked projects.
 
-Bot pull requests share one **Dependency updates** row.
+Bot pull requests share a **Dependency updates** row.
 
 ## Search
 
-Press / or select **Search pull requests**. Each word must match a title, number, repository, author, branch, label, ticket or the description's first 2,000 characters. Esc clears.
+Press / or select **Search pull requests**. Each word must match a title, number, repository, author, branch, label, ticket or the description's first 2,000 characters. A pasted pull request address finds it. Esc clears.
 
 ## Open a pull request
 

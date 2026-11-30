@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
 import { GROUP_LABEL, GROUPS, sortItems } from './github-model.ts';
-import type { ItemMatch } from './github-search.ts';
+import { hasPullUrl, type ItemMatch } from './github-search.ts';
 import { GithubRow } from './GithubRow.tsx';
 import { moveBetweenRows } from './row-keys.ts';
 
@@ -34,7 +34,9 @@ export function GithubSearchList(props: GithubSearchListProps) {
   if (sections.length === 0) {
     return (
       <p className="gh-none" role="status">
-        No pull requests match.
+        {hasPullUrl(terms)
+          ? 'That pull request isn’t on this page. It may be older than the time window, closed, or not waiting on you.'
+          : 'No pull requests match.'}
       </p>
     );
   }

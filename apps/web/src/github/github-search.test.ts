@@ -26,6 +26,30 @@ describe('searching the GitHub page', () => {
     expect(matchItem(pull, searchTerms('docs'))).not.toBeNull();
   });
 
+  it('finds a pull request by its GitHub address, with or without a tab or query', () => {
+    const pull = inboxItem({
+      id: 'acme/api#567',
+      repo: 'acme/api',
+      number: 567,
+      url: 'https://github.com/Acme/api/pull/567',
+    });
+    const other = inboxItem({
+      id: 'acme/api#5678',
+      repo: 'acme/api',
+      number: 5678,
+      url: 'https://github.com/acme/api/pull/5678',
+    });
+    const find = (query: string) =>
+      searchItems([pull, other], searchTerms(query)).map((match) => match.item.id);
+    expect(find('https://github.com/acme/api/pull/567')).toEqual(['acme/api#567']);
+    expect(find('https://github.com/acme/api/pull/567/files?w=1')).toEqual(['acme/api#567']);
+    expect(find('https://github.com/acme/web/pull/567')).toEqual([]);
+    expect(
+      find('https://github.com/acme/api/pull/567 https://github.com/acme/api/pull/5678'),
+    ).toEqual(['acme/api#567', 'acme/api#5678']);
+    expect(matchItem(pull, searchTerms('https://github.com/acme/api/pull/567'))?.hidden).toBeNull();
+  });
+
   it('says when the match is only in the branch', () => {
     const pull = inboxItem({ headRef: 'spark/held-chats', baseRef: 'main' });
     expect(matchItem(pull, searchTerms('held'))?.hidden).toEqual({

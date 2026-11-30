@@ -14,7 +14,8 @@ export async function inboxWindowDays(
     'SELECT github_inbox_days FROM profiles WHERE workspace_id = $1',
     [workspaceId],
   );
-  return rows[0]?.github_inbox_days === 30 ? 30 : 14;
+  const days = rows[0]?.github_inbox_days;
+  return days === 7 || days === 30 ? days : 14;
 }
 
 export async function saveInboxWindowDays(
