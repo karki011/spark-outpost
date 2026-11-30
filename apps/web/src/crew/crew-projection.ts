@@ -105,6 +105,7 @@ function sparkOf(spark: CrewSpark): NonNullable<CrewAgent['spark']> {
     ...(spark.agentMode !== undefined ? { agentMode: spark.agentMode } : {}),
     ...(spark.agentFrom ? { agentFrom: spark.agentFrom } : {}),
     ...(spark.modeFrom ? { modeFrom: spark.modeFrom } : {}),
+    ...(spark.assigned ? { assigned: spark.assigned } : {}),
   };
 }
 

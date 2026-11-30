@@ -104,6 +104,7 @@ export * from './sub-chat-stack.ts';
 export * from './chat-ref.ts';
 export * from './composer-polish.ts';
 export * from './composer-suggest.ts';
+export * from './spark-assignment.ts';
 export * from './send-to-chat-action.ts';
 export * from './start-sub-chats-action.ts';
 export * from './sub-chats.ts';
