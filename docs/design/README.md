@@ -19,6 +19,9 @@
 - `ux/spark-outpost-ux-flow.md`: the UX flow and interaction spec (still-general sections only; see the note in that file for screens it no longer covers).
 - `ACCESSIBILITY.md`: the WCAG 2.2 AA colour, typography, focus, target and motion rules, and how `pnpm a11y:contrast` checks them.
 - `RESPONSIVE.md`: the phone, tablet and touch queries, and where each lives.
+- `SPACING.md`: the proposed 4px spacing scale and tokens, an audit of the spacing the app uses today, and before-and-after screenshots (`spacing/`) of adopting it.
+- `TRENDS_2026.md`: the 2026 UI trends checked against Spark, with mocks (`trends/`) of trust states on a turn and chips in the prompt bar.
+- `BUTTONS.md`: button guidelines from Apple, Material, WCAG, Carbon, Red Hat, NN/g and Atlassian, a measurement of the app's buttons (`buttons/`) and the proposed three sizes.
 - `accessibility-report.html`: per-theme contrast ratios before and after the AA pass, with swatches and pass/fail status.
 
 Screenshots of shipped features (buttons, connectors, GitHub, inputs, MCP, models, reset, settings, Spark, Home, Tickets, etc.) were removed from this folder because they went stale. Regenerate them from the `*-shots` Playwright specs (`tests/browser/home-shots.spec.ts`, `tests/browser/spark-shots.spec.ts`) with `SPARK_SHOTS` set to an output folder.
