@@ -41,7 +41,7 @@ export function defaultShortcuts(
 export const DEFAULT_SHORTCUTS = defaultShortcuts(process.platform);
 
 export const DEFAULT_SETTINGS: CompanionSettings = {
-  enabled: true,
+  enabled: false,
   shortcuts: { ...DEFAULT_SHORTCUTS },
   position: { docked: true },
   sound: false,

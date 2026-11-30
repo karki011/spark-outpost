@@ -37,7 +37,12 @@ function effectsFor(taken: string[] = []) {
 function setup(initial: Partial<CompanionSettings> = {}, taken: string[] = []) {
   const { effects, registered, islands, gone } = effectsFor(taken);
   const companion = createCompanion(
-    { ...DEFAULT_SETTINGS, shortcuts: { ...DEFAULT_SETTINGS.shortcuts }, ...initial },
+    {
+      ...DEFAULT_SETTINGS,
+      enabled: true,
+      shortcuts: { ...DEFAULT_SETTINGS.shortcuts },
+      ...initial,
+    },
     effects,
   );
   companion.resume();
@@ -45,10 +50,18 @@ function setup(initial: Partial<CompanionSettings> = {}, taken: string[] = []) {
 }
 
 describe('desktop companion lifecycle', () => {
-  it('is on by default and waits for the host before opening the island', () => {
-    const { effects, registered, islands } = effectsFor();
+  it('is off by default: no island window and no global shortcuts until turned on', () => {
+    const { effects, registered } = effectsFor();
     const companion = createCompanion(parseSettings(null), effects);
-    expect(companion.status()).toMatchObject({ enabled: true });
+    expect(companion.status()).toMatchObject({ enabled: false });
+    companion.resume();
+    expect(effects.openIsland).not.toHaveBeenCalled();
+    expect(registered.size).toBe(0);
+  });
+
+  it('waits for the host before opening the island', () => {
+    const { effects, registered, islands } = effectsFor();
+    const companion = createCompanion(parseSettings(JSON.stringify({ enabled: true })), effects);
     expect(effects.openIsland).not.toHaveBeenCalled();
     expect(registered.size).toBe(0);
 
