@@ -131,3 +131,15 @@
 .wfc-step-open {
   margin-left: auto;
 }
+
+.wfc-item .prc-fact.plain {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container main (max-width: 480px) {
+  .wfc-item .prc-fact.plain {
+    display: none;
+  }
+}

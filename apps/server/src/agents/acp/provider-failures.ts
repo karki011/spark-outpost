@@ -64,7 +64,7 @@ const ZAI_NO_BALANCE = '1113';
 const ZAI_RATE_LIMITS = new Set(['1302', '1305']);
 
 const QUOTA_TEXT =
-  /usage limit|insufficient_quota|exceeded your current quota|credit balance is too low|billing_error/i;
+  /usage limit|hit your (?:[\w.-]+ )?limit|insufficient_quota|exceeded your current quota|credit balance is too low|billing_error/i;
 const RATE_LIMIT_TEXT = /\b429\b|rate[\s_-]?limit|too many requests/i;
 const AUTH_TEXT =
   /\b401\b|authentication_error|invalid_api_key|token[_ ]expired|token has expired|access token could not be refreshed|unauthorized/i;

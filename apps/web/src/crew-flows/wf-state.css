@@ -1,0 +1,32 @@
+.wf-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wf-state svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.wf-state[data-state='succeeded'] {
+  color: var(--success);
+}
+
+.wf-state[data-state='failed'] {
+  color: var(--danger);
+}
+
+.wf-state[data-state='asking'],
+.wf-state[data-state='outcome_unknown'] {
+  color: var(--warn);
+}
+
+.wf-state[data-state='running'] {
+  color: var(--accent-text);
+}

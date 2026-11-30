@@ -48,6 +48,7 @@ import { shownSteps, streamLeads, viewSteps, type RunProjection } from './run-pr
 import { ErrorLine, ModelSwitchNote } from './ModelSwitchNote.tsx';
 import { retryableMessage } from './retry-turn.ts';
 import { providerName } from './provider-name.ts';
+import { LimitSwitch } from './LimitSwitch.tsx';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
 import { TurnActivity } from './turn/TurnActivity.tsx';
 import { useWorkflowCardFocus } from './workflow-card/card-focus.ts';
@@ -437,6 +438,17 @@ export function SoloTurn({
         }}
         retry={retryTurn ? { conversationId, content: retryTurn } : null}
       />
+      {finished && run.status === 'failed' && isLatestTurn(detail, run.id) && (
+        <LimitSwitch
+          conversationId={conversationId}
+          provider={provider}
+          chatProvider={detail.settings.provider}
+          chatModel={detail.settings.model}
+          error={error}
+          details={shown.errorDetails ?? null}
+          retryContent={retryTurn}
+        />
+      )}
       <TurnActivity
         run={run}
         subagents={subagents}
