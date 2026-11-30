@@ -76,7 +76,7 @@ export function renderIndex(releases: Release[], dates: Map<string, string | und
     '',
     REQUIREMENT,
     '',
-    'The full history is in the [changelog](../apps/desktop/CHANGELOG.md).',
+    'Release notes for each version are in the [changelog](../apps/desktop/CHANGELOG.md).',
     '',
     '| Version | Released | Apple silicon | Intel |',
     '| --- | --- | --- | --- |',
