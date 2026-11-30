@@ -70,3 +70,10 @@
   color: var(--muted);
   font-size: 13px;
 }
+
+@media (pointer: coarse) {
+  .segment,
+  .replay {
+    min-height: 44px;
+  }
+}
