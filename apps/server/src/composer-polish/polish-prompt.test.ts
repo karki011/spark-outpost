@@ -49,6 +49,11 @@ describe('parsePolish', () => {
     );
   });
 
+  it('refuses an unclosed or empty rewrite', () => {
+    expect(() => parsePolish(`<prompt-${F}>rewrite`, F)).toThrow('without a rewritten draft');
+    expect(() => parsePolish(reply('  ', ''), F)).toThrow('without a rewritten draft');
+  });
+
   it('gives no questions for an empty block', () => {
     expect(parsePolish(reply('ok', '\n'), F).questions).toEqual([]);
   });

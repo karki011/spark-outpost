@@ -62,7 +62,8 @@ function questionLines(block: string | null): string[] {
 export function parsePolish(reply: string, fence: string): PolishedDraft {
   const text = between(reply, `prompt-${fence}`);
   const questions = between(reply, `questions-${fence}`);
-  if (text === null && reply.includes(`<questions-${fence}>`))
+  const tagged = reply.includes(`prompt-${fence}>`) || reply.includes(`questions-${fence}>`);
+  if (tagged && !text)
     throw new ProviderError('The polish came back without a rewritten draft. Try again.');
   return { text: text ?? reply.trim(), questions: questionLines(questions) };
 }
