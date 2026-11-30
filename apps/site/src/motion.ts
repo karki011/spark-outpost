@@ -55,3 +55,23 @@ export function scrollProgress(element: HTMLElement, update: (progress: number) 
 export function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export function scenePlayer<T>(
+  show: (scene: T) => void,
+  still: boolean,
+  stepMs = 1100,
+): (scenes: T[]) => void {
+  let generation = 0;
+  return (scenes) => {
+    const mine = ++generation;
+    if (still) {
+      show(scenes.at(-1)!);
+      return;
+    }
+    scenes.forEach((scene, index) => {
+      window.setTimeout(() => {
+        if (mine === generation) show(scene);
+      }, index * stepMs);
+    });
+  };
+}

@@ -308,3 +308,86 @@
 .phone-card code {
   font-size: max(12px, 0.88em);
 }
+
+.slices-item {
+  list-style: none;
+}
+
+.slices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slice {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 240ms var(--out);
+}
+
+.slice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.tier {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tier-heavy {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.slice-status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.slice-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.status-working .slice-status::before {
+  background: var(--accent);
+}
+
+.status-done .slice-status::before {
+  background: var(--success);
+}
+
+.status-blocked {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+}
+
+.status-blocked .slice-status::before {
+  background: var(--warn);
+}
+
+.slice-done,
+.slice-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.slice-note {
+  color: var(--text);
+}
