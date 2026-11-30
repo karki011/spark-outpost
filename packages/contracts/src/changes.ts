@@ -34,13 +34,11 @@ export const taskChangesSchema = z.object({
 });
 export type TaskChanges = z.infer<typeof taskChangesSchema>;
 
-export const changeEntrySchema = changedFileSchema
-  .omit({ oldText: true, newText: true })
-  .extend({
-    runId: z.uuid(),
-    repo: z.string().max(200).optional(),
-    untracked: z.boolean().optional(),
-  });
+export const changeEntrySchema = changedFileSchema.omit({ oldText: true, newText: true }).extend({
+  runId: z.uuid(),
+  repo: z.string().max(200).optional(),
+  untracked: z.boolean().optional(),
+});
 export type ChangeEntry = z.infer<typeof changeEntrySchema>;
 
 export const revertedFileSchema = z.object({
