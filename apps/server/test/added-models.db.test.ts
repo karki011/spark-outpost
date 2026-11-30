@@ -61,6 +61,7 @@ describe('models the user adds', () => {
       label: '7 Nova',
       name: 'gpt-7-nova',
       id: 'gpt-7-nova',
+      chosen: false,
     });
   });
 
