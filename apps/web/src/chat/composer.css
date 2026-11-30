@@ -132,8 +132,18 @@
   opacity: 0.6;
 }
 
-.mpop.session-menu {
-  width: 300px;
+.session-chip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.mpop.left.session-menu {
+  width: 368px;
+}
+
+.session-menu .mopt > span:not(.mi, .tick) {
+  flex: 1;
+  min-width: 0;
 }
 
 .mbtn .meffort {
