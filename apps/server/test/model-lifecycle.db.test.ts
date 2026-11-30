@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ModelFactsMap } from '@spark-outpost/contracts';
+import { markModelRejected } from '../src/model-access/store.ts';
 import { refreshStaleModelLists } from '../src/model-cards/refresh-sweep.ts';
 import {
   addedModels,
@@ -59,6 +60,28 @@ afterEach(async () => {
 });
 
 describe('model facts the agent reports', () => {
+  it('never suggests a model the agent reports retired in place of one the sign-in cannot use', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'codex',
+      models: [
+        { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', description: null },
+        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', description: null },
+        { id: 'gpt-6-luna', label: 'GPT-6 Luna', description: null },
+      ],
+      efforts,
+      defaultModel: 'gpt-6-luna',
+      facts: { 'gpt-6.2-sol': { retiresOn: inDays(-1) } },
+    });
+    await markModelRejected(t.db, t.workspaceId, 'codex', {
+      id: 'gpt-6.1-sol',
+      label: 'GPT-6.1 Sol',
+    });
+    const caps = await getCapabilities(t.db, t.workspaceId, 'codex');
+    const rejected = caps?.models.find((model) => model.id === 'gpt-6.1-sol');
+    expect(rejected?.availability).toBe('unusable');
+    expect(rejected?.switchTo?.id).toBe('gpt-6-luna');
+  });
+
   it('keeps the facts when a turn saves a list without them', async () => {
     await saveCodex(facts());
     await saveCodex(undefined);

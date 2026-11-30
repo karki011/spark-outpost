@@ -333,16 +333,19 @@ export async function getCapabilities(
   const adapterDefault = selectableDefault(row.models, offered, row.default_model);
   const defaultModel = effectiveDefaultModel(provider, offered, adapterDefault);
   const facts = storedModelFacts(row.model_facts);
+  const models = row.models.map((model) => ({
+    ...model,
+    ...modelLifecycle(model, provider, facts[model.id]),
+  }));
   return {
     provider,
-    models: row.models.map((model) => {
+    models: models.map((model) => {
       const availability = availabilityOf(access, model.id);
       return {
         ...model,
-        ...modelLifecycle(model, provider, facts[model.id]),
         availability,
         ...(availability === 'unusable'
-          ? { switchTo: replacementFor(provider, access, row.models, model) }
+          ? { switchTo: replacementFor(provider, access, models, model) }
           : {}),
       };
     }),
@@ -352,7 +355,7 @@ export async function getCapabilities(
       provider,
       providerName: catalogEntry(provider).name,
       access,
-      models: row.models,
+      models,
       defaultModel: usableDefault(provider, row.connection_model) ?? defaultModel,
     }),
     agentDefaultModel: row.default_model,
