@@ -48,9 +48,9 @@ function usable(file: string, deps: WindowsLocateDeps): string | null {
   if (!BATCH.test(file)) return null;
   const text = deps.read(file);
   const target = text ? shimTarget(text, file) : null;
-  if (!target || !deps.exists(target)) return null;
-  if (EXECUTABLE.test(target)) return deps.isProgram(target) ? target : null;
-  return file;
+  if (!target || !EXECUTABLE.test(target)) return file;
+  if (!deps.exists(target)) return null;
+  return deps.isProgram(target) ? target : null;
 }
 
 export function locateWindowsCli(cli: string, deps: WindowsLocateDeps): string | null {

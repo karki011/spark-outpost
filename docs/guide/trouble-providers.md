@@ -10,13 +10,13 @@ In **Settings → AI providers**, select the provider's tile: the message under 
 
 ## A provider won't connect
 
-| You see                                                  | Fix                                                                                                                                                                                    |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "The `claude` CLI isn't installed or isn't on your PATH" | `npm i -g @anthropic-ai/claude-code` (Codex: `npm i -g @openai/codex`), then **Try again**. On Windows, run `irm https://claude.ai/install.ps1 \| iex` in PowerShell and reopen Spark. |
-| "API key mode also needs the `claude` CLI installed"     | Install the CLI above; Z.ai and API keys use it.                                                                                                                                       |
-| "You're not logged in to the `claude` CLI"               | `claude auth login` (or `codex login`), then **Try again**.                                                                                                                            |
-| "Couldn't reach …"                                       | Check your connection.                                                                                                                                                                 |
-| In a chat: "… isn't signed in" or "… couldn't sign in"   | Reconnect the provider, then resend.                                                                                                                                                   |
+| You see                                                  | Fix                                                                                                                                                                                           |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "The `claude` CLI isn't installed or isn't on your PATH" | `npm i -g @anthropic-ai/claude-code` (Codex: `npm i -g @openai/codex`), then **Try again**. On Windows, use [Anthropic's installer](connect-a-provider.md#before-you-start) and reopen Spark. |
+| "API key mode also needs the `claude` CLI installed"     | Install the CLI above; Z.ai and API keys use it.                                                                                                                                              |
+| "You're not logged in to the `claude` CLI"               | `claude auth login` (or `codex login`), then **Try again**.                                                                                                                                   |
+| "Couldn't reach …"                                       | Check your connection.                                                                                                                                                                        |
+| In a chat: "… isn't signed in" or "… couldn't sign in"   | Reconnect the provider, then resend.                                                                                                                                                          |
 
 Still stuck? **Detect and verify** (**Local CLI**) reruns every check.
 

@@ -83,6 +83,14 @@ describe('locateWindowsCli', () => {
     expect(found).toBe(`${NPM}\\codex.cmd`);
   });
 
+  it("keeps a .cmd that isn't in npm's shim format, like npm's own npm.cmd", () => {
+    const npmCmd = 'C:\\Program Files\\nodejs\\npm.cmd';
+    const text = ':: Created by npm\r\n"%NODE_EXE%" "%NPM_CLI_JS%" %*\r\n';
+    expect(locateWindowsCli('npm', deps({ [npmCmd]: text }, 'C:\\Program Files\\nodejs'))).toBe(
+      npmCmd,
+    );
+  });
+
   it('reports nothing when the CLI is not installed', () => {
     expect(locateWindowsCli('claude', deps({}, 'C:\\Windows'))).toBeNull();
   });

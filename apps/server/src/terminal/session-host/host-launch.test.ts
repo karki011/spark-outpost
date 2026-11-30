@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { WINDOWS_SHELL_ENV } from '../../setup/environment.ts';
 import { HOST_ENTRY, nodeLauncher } from './host-launch.ts';
+
+const PLATFORM_ENV = process.platform === 'win32' ? WINDOWS_SHELL_ENV : {};
 
 const running = {
   execPath: '/usr/local/bin/node',
@@ -14,7 +17,7 @@ describe('starting the session host process', () => {
     const launcher = nodeLauncher(running);
     expect(launcher.file).toBe('/usr/local/bin/node');
     expect(launcher.args).toEqual(['--import', 'tsx', HOST_ENTRY]);
-    expect(launcher.env).toEqual({ PATH: '/usr/bin', HOME: '/Users/me' });
+    expect(launcher.env).toEqual({ ...PLATFORM_ENV, PATH: '/usr/bin', HOME: '/Users/me' });
   });
 
   it('runs the host entry through the server bootstrap in the packaged app', () => {
