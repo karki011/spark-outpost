@@ -76,13 +76,13 @@ Spark-Outpost-<v>-x64.zip, Spark-Outpost-<v>-arm64.zip        what the updater d
 Spark-Outpost-<v>-x64.zip.blockmap, ...-arm64.zip.blockmap    for differential downloads
 Spark-Outpost-<v>-x64.dmg, Spark-Outpost-<v>-arm64.dmg        first installs and manual reinstalls
 release-notes.html        rendered from apps/desktop/CHANGELOG.md; linked from Settings › Updates
-Spark-Outpost-latest-x64.dmg, Spark-Outpost-latest-arm64.dmg  copies of the newest Beta dmgs; the website's download links
+Spark-Outpost-latest-x64.dmg, Spark-Outpost-latest-arm64.dmg  copies of the newest Beta dmgs; the website's beta links
 Spark-Outpost-<v>-windows-alpha-x64.exe                       unsigned Windows alpha installer, when it is in the release folder
 Spark-Outpost-<v>-windows-alpha-x64-setup.exe                 the same installer inside Spark's setup window, when it is there
 Spark-Outpost-latest-windows-alpha-x64.exe                    copy of the setup window (the plain installer without one); the website's Windows link
 ```
 
-The two `latest` dmgs are not written by electron-builder: `pnpm desktop:release` uploads a copy of each versioned dmg under those names on every publish to Beta (`publish` and `--beta-only`, not `--promote`), so the website's download links always fetch the newest Beta build. They follow the Beta channel for now; when Stable has its own downloads, give it its own names.
+The two `latest` dmgs are not written by electron-builder: `pnpm desktop:release` uploads a copy of each versioned dmg under those names on every publish to Beta (`publish` and `--beta-only`, not `--promote`), so the website's beta links always fetch the newest Beta build. The website's main download buttons link the newest stable version's own dmgs, named from the changelog when the site is built, so redeploy the site (`pnpm --filter site deploy`) after a stable release. The deploy first checks that those dmgs and the `latest` ones are on the feed (`pnpm --filter site check:downloads`) and stops when one is missing, so deploy only after `pnpm desktop:release --yes`. A stable publish also moves the `latest` dmgs, and a stable build starts on the Stable channel, so the beta line tells people to choose Beta in Settings → Updates if it isn't already.
 
 The Windows alpha has no update channel: the installer is built by the **installer** job of `.github/workflows/windows.yml` (run it by hand on the release commit and download the `windows-installer-unsigned` artifact into `apps/desktop/release/<version>/`). When `Spark-Outpost-<v>-windows-alpha-x64.exe` or its `-setup.exe` is there, `pnpm desktop:release` uploads them and a `latest` copy (of the setup window when it was built) before the channel files; when it is not, the release goes ahead without it. The CI build bakes in no Google, Slack, Microsoft or share client, so those sign-ins and **Share…** are off in it.
 

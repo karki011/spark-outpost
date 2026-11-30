@@ -54,7 +54,13 @@ describe('readArchHints', () => {
 });
 
 describe('dmgUrl', () => {
-  it('points at the stable latest names on the update feed', () => {
+  it('points at a stable version by name', () => {
+    expect(dmgUrl('arm64', '0.1.0')).toBe(
+      'https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.0-arm64.dmg',
+    );
+  });
+
+  it('points at the newest beta through the latest names on the update feed', () => {
     expect(dmgUrl('x64')).toBe(
       'https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-x64.dmg',
     );

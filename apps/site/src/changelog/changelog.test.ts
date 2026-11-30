@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inlineMarkdown, parseChangelog, releasesHtml } from './changelog.ts';
+import { inlineMarkdown, parseChangelog, releasesHtml, stableVersion } from './changelog.ts';
 
 const SAMPLE = `# Spark Outpost changelog
 
@@ -48,5 +48,16 @@ describe('releasesHtml', () => {
     expect(html).toContain('id="v0.1.0-beta.2"');
     expect(html).toContain('<span class="note-area">Calendar</span> Join.');
     expect(html).toContain('<li>Plain.</li>');
+  });
+});
+
+describe('stableVersion', () => {
+  it('skips betas to find the newest stable release', () => {
+    const releases = parseChangelog('## 0.1.1-beta.1\n\n- New.\n\n## 0.1.0\n\n- First.\n');
+    expect(stableVersion(releases)).toBe('0.1.0');
+  });
+
+  it('refuses a changelog with only betas', () => {
+    expect(() => stableVersion(parseChangelog('## 0.1.0-beta.2\n\n- New.\n'))).toThrow();
   });
 });
