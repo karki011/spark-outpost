@@ -17,8 +17,30 @@ const SHOWN = new Set<MatchField>(['title', 'number', 'repo', 'author', 'ticket'
 
 const SNIPPET_SIDE = 40;
 
+const PULL_URL = /^https?:\/\/([^/\s]+)\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)(?:[/?#]\S*)?$/i;
+
 export function searchTerms(query: string): string[] {
   return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+export function pullUrlKey(text: string): string | null {
+  const found = PULL_URL.exec(text);
+  if (!found) return null;
+  const [, host, owner, repo, number] = found;
+  return `${host}/${owner}/${repo}#${Number(number)}`.toLowerCase();
+}
+
+export function textTerms(terms: readonly string[]): string[] {
+  return terms.filter((term) => pullUrlKey(term) === null);
+}
+
+export function hasPullUrl(terms: readonly string[]): boolean {
+  return terms.some((term) => pullUrlKey(term) !== null);
+}
+
+function matchesUrls(item: GithubInboxItem, terms: readonly string[]): boolean {
+  const keys = terms.flatMap((term) => pullUrlKey(term) ?? []);
+  return keys.length === 0 || keys.includes(pullUrlKey(item.url) ?? '');
 }
 
 function fieldsOf(item: GithubInboxItem): [MatchField, string][] {
@@ -43,7 +65,9 @@ function bodySnippet(body: string, term: string): string {
   return `${start > 0 ? '…' : ''}${flat.slice(start, end).trim()}${end < flat.length ? '…' : ''}`;
 }
 
-export function matchItem(item: GithubInboxItem, terms: readonly string[]): ItemMatch | null {
+export function matchItem(item: GithubInboxItem, query: readonly string[]): ItemMatch | null {
+  if (!matchesUrls(item, query)) return null;
+  const terms = textTerms(query);
   if (terms.length === 0) return { item, hidden: null };
   const fields = fieldsOf(item).map(([field, text]) => [field, text.toLowerCase()] as const);
   if (!terms.every((term) => fields.some(([, text]) => text.includes(term)))) return null;

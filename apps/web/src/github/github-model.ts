@@ -1,4 +1,9 @@
-import type { GithubInbox, GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
+import type {
+  GithubInbox,
+  GithubInboxGroup,
+  GithubInboxItem,
+  GithubInboxWindowDays,
+} from '@spark-outpost/contracts';
 
 export const GROUPS: readonly GithubInboxGroup[] = [
   'review_requested',
@@ -17,6 +22,17 @@ export const GROUP_LABEL: Record<GithubInboxGroup, string> = {
   reviewed: 'Reviewed by you',
   approved: 'Approved by you',
 };
+
+export const WINDOW_CHOICES: { id: string; label: string }[] = [
+  { id: '7', label: 'Last 7 days' },
+  { id: '14', label: 'Last 14 days' },
+  { id: '30', label: 'Last 30 days' },
+];
+
+export function windowDaysOf(id: string): GithubInboxWindowDays {
+  if (id === '7') return 7;
+  return id === '30' ? 30 : 14;
+}
 
 export type PrState = 'passing' | 'failing' | 'running' | 'conflict' | 'draft';
 

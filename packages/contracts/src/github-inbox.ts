@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { githubInboxReviewSummarySchema } from './github-review.ts';
 import { pullRequestChecksSchema } from './ticket-development.ts';
 
-export const githubInboxWindowDaysSchema = z.union([z.literal(14), z.literal(30)]);
+export const githubInboxWindowDaysSchema = z.union([z.literal(7), z.literal(14), z.literal(30)]);
 export type GithubInboxWindowDays = z.infer<typeof githubInboxWindowDaysSchema>;
 
 export const githubInboxGroupSchema = z.enum([
