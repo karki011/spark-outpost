@@ -276,6 +276,20 @@ describe('saved picks of a retiring model', () => {
     ]);
   });
 
+  it('saves nothing when part of the switch fails, so a retry finishes it all', async () => {
+    const body = { from: 'gpt-5.6-sol', to: 'gpt-6.2-sol' };
+    const before = await picks();
+    await t.db.query(`CREATE FUNCTION refuse_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'audit down'; END $$`);
+    await t.db.query(`CREATE TRIGGER refuse_audit BEFORE INSERT ON remote_audit
+      FOR EACH ROW EXECUTE FUNCTION refuse_audit()`);
+    await send('/api/model-cards/codex/switch-picks', body).expect(500);
+    expect(await picks()).toEqual(before);
+    await t.db.query('DROP TRIGGER refuse_audit ON remote_audit');
+    await send('/api/model-cards/codex/switch-picks', body).expect(200);
+    expect(await picks()).toMatchObject({ connection: 'gpt-6.2-sol', spark: 'gpt-6.2-sol' });
+  });
+
   it('leaves a pick that changed meanwhile alone', async () => {
     await t.db.query(`UPDATE profiles SET meeting_model = 'gpt-6-luna' WHERE workspace_id = $1`, [
       t.workspaceId,

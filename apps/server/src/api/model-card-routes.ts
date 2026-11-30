@@ -12,7 +12,7 @@ import { SwitchRefusedError, switchPicks } from '../model-cards/retiring-picks.t
 import { saveAddedModel } from '../persistence/added-models.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
-import { followTeammateSettings } from '../persistence/teammate-chats.ts';
+import { followTeammateSettingsIn } from '../persistence/teammate-chats.ts';
 import { getTeammate } from '../persistence/teammates.ts';
 import { recordRemoteAudit } from '../remote/store.ts';
 import { setTierChoice } from '../persistence/delegation-tiers.ts';
@@ -67,29 +67,20 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
     const provider = providerIdSchema.safeParse(req.params.provider);
     if (!provider.success) throw new BadRequestError('Unknown provider.');
     const { from, to } = parseBody(switchPicksRequestSchema, req);
-    const switched = await withTransaction(db, (client) =>
-      switchPicks(client, workspaceId, provider.data, from, to, new Date()),
-    ).catch((error: unknown) => {
+    await withTransaction(db, async (client) => {
+      const switched = await switchPicks(client, workspaceId, provider.data, from, to, new Date());
+      for (const id of switched.sparks) {
+        const teammate = await getTeammate(client, workspaceId, id);
+        await followTeammateSettingsIn(client, workspaceId, teammate);
+      }
+      await recordRemoteAudit(client, workspaceId, {
+        action: 'models_switched',
+        detail: { provider: provider.data, from, to, ...switched, sparks: switched.sparks.length },
+      });
+    }).catch((error: unknown) => {
       if (error instanceof SwitchRefusedError) throw new BadRequestError(error.message);
       throw error;
     });
-    await recordRemoteAudit(db, workspaceId, {
-      action: 'models_switched',
-      detail: {
-        provider: provider.data,
-        from,
-        to,
-        ...switched,
-        sparks: switched.sparks.length,
-      },
-    });
-    for (const id of switched.sparks) {
-      await getTeammate(db, workspaceId, id)
-        .then((teammate) => followTeammateSettings(db, workspaceId, teammate, { model: to }))
-        .catch((error: unknown) => {
-          console.warn(`Couldn't move the chats of Spark ${id} to ${to}`, error);
-        });
-    }
     res.json(await loadModelCards(db, workspaceId, new Date()));
   });
 
