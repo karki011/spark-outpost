@@ -129,6 +129,26 @@ describe('releasePlan', () => {
     expect(names(plan('0.1.0', 'promote').uploads)).toEqual(['latest-mac.yml']);
   });
 
+  it('serves the Windows setup window as the latest download when it was built', () => {
+    const version = '0.1.1-beta.1';
+    const exe = `Spark-Outpost-${version}-windows-alpha-x64.exe`;
+    const setup = `Spark-Outpost-${version}-windows-alpha-x64-setup.exe`;
+    const beta = releasePlan({
+      version,
+      mode: 'publish',
+      files: [...built(version), { name: exe, size: 170 * MB }, { name: setup, size: 171 * MB }],
+      channelText: (name) => (name === 'beta-mac.yml' ? channel(version) : null),
+    });
+    expect(beta.problems).toEqual([]);
+    expect(names(beta.uploads).slice(-4)).toEqual([
+      exe,
+      setup,
+      'Spark-Outpost-latest-windows-alpha-x64.exe',
+      'beta-mac.yml',
+    ]);
+    expect(beta.uploads.at(-2)).toMatchObject({ source: setup, cacheControl: CHANNEL_CACHE });
+  });
+
   it('can hold a stable build on Beta, then promote the same build to Stable', () => {
     expect(names(plan('0.1.0', 'beta-only').uploads).slice(-1)).toEqual(['beta-mac.yml']);
     const promote = plan('0.1.0', 'promote');

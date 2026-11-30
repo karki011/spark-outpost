@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.1-beta.1
+
+- **Models for delegated work.** The **Models** tab is a short list per provider with a **Delegated work** panel, where you pick the Light, Medium and Heavy models a chat's agent gives its sub-agents. Spark checks each agent's model list once a day, **Check for new models** checks now, and **Add** gives a new model a size so Spark can use it.
+- **Clearer delegated work.** The agent writes done criteria for every part it hands over and ends with a table of them. A stuck sub-agent reports back after three tries, and the agent moves that part to the next heavier model first.
+- **Retiring models.** Spark reads each model's effort levels, default effort and retirement date from the agent, and **Settings → Health** warns when a saved pick uses a retiring model, with one **Switch** for all of them.
+- **Changes in every repo.** The Changes drawer (⌘D), the changed-lines chip and the Context panel count every linked repo a chat changed, grouped by repo, and show untracked files.
+- **Spark Island is off until you turn it on** in **Settings → Notifications**. A choice you already saved is kept.
+- **Even controls.** Buttons, selects, inputs and segmented controls come in three fixed heights, so controls side by side line up.
+- Attached files keep the order you attached them. New model cards for Fable 5.2, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.2 Astra, and effort pickers show only the chosen model's levels.
+- **Windows alpha:** Spark has its own setup window that opens Spark when it's done, finds the `claude` and `codex` CLIs on `PATH` and in their default install folders, and fixes `PATH` in every terminal.
+
 ## 0.1.0
 
 The first stable release. It has everything from the betas, plus:
