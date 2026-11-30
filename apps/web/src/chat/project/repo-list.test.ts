@@ -95,4 +95,19 @@ describe('finding projects', () => {
     ]);
     expect(findProjects(projects, new Set(), 'missing')).toEqual([]);
   });
+
+  it('returns every match, not just the five recent ones', () => {
+    const many = Array.from({ length: 7 }, (_, index) =>
+      project(`app-${index}`, `~/CZ/app-${index}`, `2026-09-0${index + 1}T00:00:00.000Z`),
+    );
+    expect(ids(findProjects(many, new Set(), 'app'))).toEqual([
+      'app-6',
+      'app-5',
+      'app-4',
+      'app-3',
+      'app-2',
+      'app-1',
+      'app-0',
+    ]);
+  });
 });

@@ -204,6 +204,19 @@ describe('moving another computer between the main window and its own', () => {
     expect(sessionOf(window).cookies.placed.map((cookie) => cookie.value)).toEqual(['paired']);
   });
 
+  it('uses a sign-in made while the menu was open', async () => {
+    at.bridge.receive({ ...open, code: 'ABCD-1234' });
+    await settle();
+    sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'first');
+    const menu = await openTileMenu(at.main);
+    sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'second');
+    choose(menu, PLACE_LABELS.window);
+    await settle();
+    const window = desk.open()[0]!;
+    expect(remoteView(window).webContents.loaded).toEqual([`https://${HOST}/`]);
+    expect(sessionOf(window).cookies.placed.map((cookie) => cookie.value)).toEqual(['second']);
+  });
+
   it('stays above a Browser pane view added to the main window later', async () => {
     at.bridge.receive(open);
     await settle();

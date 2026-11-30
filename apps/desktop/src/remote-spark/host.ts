@@ -140,7 +140,9 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
       if (choice.to === 'local') from.close();
       else if (choice.to === 'spark') tell({ kind: 'remote-spark:switch', id: choice.id });
       else if (choice.to === 'place') {
-        open({ ...spark, code: null, place: choice.place });
+        const current = shown.get(id);
+        if (!current) return;
+        open({ ...current, code: null, place: choice.place });
         surfaces.get(id)?.focus();
       } else options.openComputers?.(choice.to === 'add');
     };
