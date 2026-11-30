@@ -15,12 +15,12 @@ A sub-agent that gets stuck reports to the lead, which first tries a stronger mo
 
 ## Who does what
 
-| Who        | Does                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| You        | Pick the [Light, Medium and Heavy models](delegated-work-models.md) and send the message                  |
-| Lead agent | Splits the work, writes what "done" means for each part, integrates and reports                           |
-| Sub-agent  | Does one part on its model, up to three tries, then reports **done**, **blocked** or **partial**          |
-| Spark      | Adds the instructions, applies your [agent mode](agent-mode.md) and rules to every step, and caps nothing |
+| Who       | Does                                                                         |
+| --------- | ---------------------------------------------------------------------------- |
+| You       | Pick the [models](delegated-work-models.md) and send the message             |
+| Lead      | Splits the work, says what done means for each part, then reports            |
+| Sub-agent | Does one part, up to three tries, then reports done, blocked or partial      |
+| Spark     | Adds the instructions and applies your [agent mode](agent-mode.md) and rules |
 
 ## Which model gets which part
 
