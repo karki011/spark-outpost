@@ -9,6 +9,7 @@ import {
   MICROSOFT_CLIENT_FILE_ENV,
   ZOOM_CLIENT_FILE_ENV,
   CLOUDFLARE_CLIENT_FILE_ENV,
+  DEFAULT_PACKAGE_NAME,
   packagedHeartbeatUrl,
   packagedShareUrl,
   packagedSlackClientId,
@@ -17,7 +18,9 @@ import {
   type BuildPlatform,
   type MacArch,
 } from './builder-config.ts';
+import { channelConfig } from '../src/channel.ts';
 import { desktopDir, packageDesktop, releaseDir } from './stage.ts';
+import { wrapWinSetups } from './win-setup-bundle.ts';
 
 const { values } = parseArgs({
   options: {
@@ -113,4 +116,15 @@ const artifacts = await packageDesktop({
   outputDir,
   env: process.env,
 });
+if (platform === 'win')
+  artifacts.push(
+    ...(await wrapWinSetups({
+      repoRoot: path.resolve(desktopDir, '../..'),
+      artifacts,
+      unpackedDir: path.join(outputDir, 'win-unpacked'),
+      version,
+      productName: channelConfig('prod').appName,
+      installDir: DEFAULT_PACKAGE_NAME,
+    })),
+  );
 console.log(`Built ${version}:\n${artifacts.map((file) => `  ${file}`).join('\n')}`);

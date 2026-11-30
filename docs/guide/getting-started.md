@@ -10,6 +10,8 @@ First launch to first chat. About 5 minutes.
 
 Only your name and one provider are required. Change the rest in **Settings**.
 
+On Windows, open the setup file and select **Install**. It installs for you only, with no administrator password, and opens Spark Outpost when it's done.
+
 ## Meet Spark and pick a look
 
 1. Type your name under **What should Spark call you?**.
