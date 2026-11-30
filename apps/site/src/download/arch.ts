@@ -13,8 +13,8 @@ export interface ArchGuess {
   sure: boolean;
 }
 
-export function dmgUrl(arch: MacArch): string {
-  return `${FEED_URL}/Spark-Outpost-latest-${arch}.dmg`;
+export function dmgUrl(arch: MacArch, version?: string): string {
+  return `${FEED_URL}/Spark-Outpost-${version ?? 'latest'}-${arch}.dmg`;
 }
 
 export function archLabel(arch: MacArch): string {

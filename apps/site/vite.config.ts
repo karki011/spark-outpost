@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { parseChangelog, releasesHtml } from './src/changelog/changelog.ts';
+import { parseChangelog, releasesHtml, stableVersion } from './src/changelog/changelog.ts';
 import { docsPlugin } from './src/docs/plugin.ts';
 
 const CHANGELOG = resolve(import.meta.dirname, '../desktop/CHANGELOG.md');
@@ -10,6 +10,18 @@ const SPRITE = resolve(import.meta.dirname, 'src/scout-sprite.svg');
 const PARTIALS = resolve(import.meta.dirname, 'src/partials');
 const PARTIAL_SLOT = /<div data-partial="([a-z-]+)"><\/div>/g;
 const SPRITE_SLOT = '<svg class="sprite" data-sprite></svg>';
+const STABLE_SLOT = /\{\{stable\}\}/g;
+
+function stablePlugin(): Plugin {
+  return {
+    name: 'spark-stable-version',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) =>
+        html.replace(STABLE_SLOT, stableVersion(parseChangelog(readFileSync(CHANGELOG, 'utf8')))),
+    },
+  };
+}
 
 function spritePlugin(): Plugin {
   return {
@@ -64,7 +76,7 @@ function changelogPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [partialsPlugin(), spritePlugin(), changelogPlugin(), docsPlugin()],
+  plugins: [partialsPlugin(), stablePlugin(), spritePlugin(), changelogPlugin(), docsPlugin()],
   build: {
     rolldownOptions: {
       input: {

@@ -348,6 +348,15 @@ h2 {
   color: var(--muted);
 }
 
+.footer-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  margin-block: -5px;
+}
+
 .changelog {
   max-width: 760px;
   padding-block: 56px 80px;
