@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useQueries,
-  useQuery,
-  type Query,
-  type QueryKey,
-} from '@tanstack/react-query';
+import { useQueries, useQuery, type Query, type QueryKey } from '@tanstack/react-query';
 import type { ChangeEntry, ChangePage } from '@spark-outpost/contracts';
 import { diffApi, diffKeys, FILE_PAGE_SIZE, type PageParams } from '../diff-api.ts';
 
@@ -17,6 +11,10 @@ function params(
   page: number,
 ): PageParams {
   return { version, q, runs: null, repo, page };
+}
+
+function sameRepo(key: QueryKey, request: PageParams): boolean {
+  return key.at(-2) === (request.repo ?? '');
 }
 
 function samePage(key: QueryKey, request: PageParams): boolean {
@@ -35,7 +33,8 @@ export function useFirstPage(
   return useQuery({
     queryKey: diffKeys.page(taskId, first),
     queryFn: () => diffApi.page(taskId, first),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous: ChangePage | undefined, previousQuery?: Query<ChangePage>) =>
+      previousQuery && sameRepo(previousQuery.queryKey, first) ? previous : undefined,
     staleTime: PAGE_STALE_MS,
   });
 }

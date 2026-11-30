@@ -222,7 +222,7 @@ describe('change sets', () => {
     const cache = new ChangeSetCache(() => Promise.resolve([]));
     const web = findEntry(set, RUN_A, 'notes.txt', 'web')!;
     expect((await cache.fileContents(set, web)).after?.toString()).toBe('web\n');
-    expect(findEntry(set, RUN_A, 'notes.txt')?.repo).toBe('api');
+    expect(findEntry(set, RUN_A, 'notes.txt')).toBeNull();
     const repos = [
       { id: 'api', name: 'api', root: '/api', branch: 'main' },
       { id: 'web', name: 'web', root: '/web', branch: 'feature' },

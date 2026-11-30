@@ -171,14 +171,13 @@ export function findEntry(
   path: string,
   repo?: string,
 ): SetEntry | null {
-  return (
-    set.entries.find(
-      (entry) =>
-        entry.runId === runId &&
-        entry.listed.file.path === path &&
-        (repo === undefined || entry.repo === repo),
-    ) ?? null
+  const matches = set.entries.filter(
+    (entry) => entry.runId === runId && entry.listed.file.path === path,
   );
+  if (repo !== undefined) return matches.find((entry) => entry.repo === repo) ?? null;
+  const untagged = matches.find((entry) => entry.repo === undefined);
+  if (untagged) return untagged;
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 interface Loading {

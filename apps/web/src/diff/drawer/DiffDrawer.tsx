@@ -22,10 +22,17 @@ interface DiffDrawerProps {
   taskId: string | null;
   target: ChangeEntry | null;
   repo?: string | null;
+  requestId?: number;
   onClose(): void;
 }
 
-export function DiffDrawer({ taskId, target, repo = null, onClose }: DiffDrawerProps) {
+export function DiffDrawer({
+  taskId,
+  target,
+  repo = null,
+  requestId = 0,
+  onClose,
+}: DiffDrawerProps) {
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),
@@ -34,15 +41,15 @@ export function DiffDrawer({ taskId, target, repo = null, onClose }: DiffDrawerP
   const [selected, setSelected] = useState<ChangeEntry | null>(target);
   const [seenTarget, setSeenTarget] = useState(target);
   const [picked, setPicked] = useState<string | null>(repo);
-  const [seenRepo, setSeenRepo] = useState(repo);
+  const [seenRequest, setSeenRequest] = useState(requestId);
   if (target !== seenTarget) {
     setSeenTarget(target);
     if (target) setSelected(target);
     if (target && picked !== null && target.repo !== picked) setPicked(null);
   }
-  if (repo !== seenRepo) {
-    setSeenRepo(repo);
-    setPicked(repo);
+  if (requestId !== seenRequest) {
+    setSeenRequest(requestId);
+    if (repo !== null || target === null) setPicked(repo);
   }
   const panel = useRef<HTMLElement>(null);
   const tree = useRef<HTMLDivElement>(null);

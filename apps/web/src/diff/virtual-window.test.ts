@@ -105,4 +105,22 @@ describe('repo rows', () => {
     expect(shut.count).toBe(5);
     expect(shut.at(2)).toMatchObject({ kind: 'repo', id: 'b' });
   });
+
+  it('keeps each file under its own repo when a repo’s files are not contiguous', () => {
+    const split = [
+      { path: '', repo: 'a', start: 0, count: 1 },
+      { path: '', repo: 'b', start: 1, count: 1 },
+      { path: 'src', repo: 'a', start: 2, count: 1 },
+    ];
+    const flat = repoRows(split, new Set(), false);
+    const files = Array.from({ length: flat.count }, (_, row) => flat.at(row))
+      .filter((row) => row.kind === 'file')
+      .map((row) => [row.parent, row.index, row.position]);
+    expect(files).toEqual([
+      [0, 0, 1],
+      [0, 2, 2],
+      [4, 1, 1],
+    ]);
+    expect(flat.rowOfFile(1)).toBe(6);
+  });
 });

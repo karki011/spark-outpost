@@ -107,6 +107,30 @@ function pushFiles(
   }
 }
 
+function pushRepoFiles(
+  into: Builder,
+  folders: readonly ChangeFolder[],
+  count: number,
+  parent: number,
+) {
+  let position = 0;
+  for (const folder of folders) {
+    for (let offset = 0; offset < folder.count; offset++) {
+      position += 1;
+      into.fileRows.set(folder.start + offset, into.rows.length);
+      into.rows.push({
+        kind: 'file',
+        index: folder.start + offset,
+        level: 2,
+        position,
+        setSize: count,
+        folder: null,
+        parent,
+      });
+    }
+  }
+}
+
 function pushFolders(
   into: Builder,
   folders: readonly ChangeFolder[],
@@ -179,7 +203,7 @@ export function repoRows(
     into.rows.push({ kind: 'tail', header });
     if (shut) return;
     if (showFolders) pushFolders(into, group, collapsed, header);
-    else pushFiles(into, group[0]?.start ?? 0, count, 2, null, header);
+    else pushRepoFiles(into, group, count, header);
   });
   return rowModel(into.rows, into.fileRows);
 }

@@ -64,7 +64,7 @@ async function twoRepoTurn() {
   gitIn(web, 'add', 'staged.txt');
   await writeFile(path.join(web, 'later.txt'), 'the user, after the turn\n');
   const facts = await runFacts(t, runId);
-  return { runId, ...facts, api: first, web: second };
+  return { runId, conversationId: conversation.id, ...facts, api: first, web: second };
 }
 
 const get = (app: ReturnType<typeof createTestApp>, route: string) =>
@@ -196,5 +196,18 @@ describe('changes across linked repos', { timeout: 60_000 }, () => {
     } finally {
       await rm(plain, { recursive: true, force: true });
     }
+  });
+
+  it('keeps a file the user made between two turns out of both turns', async () => {
+    const turn = await twoRepoTurn();
+    queue.push({ write: { 'second.txt': 'second turn\n' } });
+    await runTurn(t, turn.conversationId);
+    const paths = (await changeSet(t, turn.taskId)).entries.map((entry) => [
+      entry.repo,
+      entry.runId === turn.runId ? 'first' : 'second',
+      entry.listed.file.path,
+    ]);
+    expect(paths).not.toContainEqual(expect.arrayContaining(['later.txt']));
+    expect(paths).toContainEqual([turn.web.id, 'first', 'notes.txt']);
   });
 });

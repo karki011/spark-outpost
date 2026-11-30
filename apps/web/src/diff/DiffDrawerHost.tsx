@@ -12,6 +12,7 @@ export interface DiffRequest {
   taskId: string | null;
   target: ChangeEntry | null;
   repo: string | null;
+  id: number;
 }
 
 export interface DiffDrawerState {
@@ -24,10 +25,12 @@ export interface DiffDrawerState {
 export function useDiffDrawer(): DiffDrawerState {
   const [request, setRequest] = useState<DiffRequest | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const asked = useRef(0);
   const open = useCallback((taskId: string | null, target?: ChangeEntry, repo?: string) => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !active.closest('.dd')) opener.current = active;
-    setRequest({ taskId, target: target ?? null, repo: repo ?? null });
+    asked.current += 1;
+    setRequest({ taskId, target: target ?? null, repo: repo ?? null, id: asked.current });
   }, []);
   const close = useCallback(() => {
     setRequest(null);
@@ -70,6 +73,7 @@ export function DiffDrawerHost({ state, taskId }: DiffDrawerHostProps) {
         taskId={request.taskId ?? taskId}
         target={request.target}
         repo={request.repo}
+        requestId={request.id}
         onClose={close}
       />
     </Suspense>,

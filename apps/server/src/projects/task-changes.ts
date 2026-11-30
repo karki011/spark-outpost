@@ -121,7 +121,9 @@ export async function gitRunBounds(
   const { root, ref } = run.snapshot;
   if (!ref) return null;
   const source = await snapshotSource(db, run.runId, root, isPrimary(run));
-  const until = next?.snapshot.ref ?? source.end ?? (isPrimary(run) ? null : run.endRef);
+  const until = isPrimary(run)
+    ? (next?.snapshot.ref ?? source.end)
+    : (run.endRef ?? next?.snapshot.ref ?? source.end);
   if (source.gone && !until) return null;
   return { gitRoot: source.gitRoot, until, gone: source.gone };
 }
