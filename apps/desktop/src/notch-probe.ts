@@ -62,6 +62,7 @@ export function emulatedNotch(value: string | undefined): Size | null {
 }
 
 export function readNotches(): Promise<Notches> {
+  if (process.platform !== 'darwin') return Promise.resolve(new Map());
   return new Promise((resolve) => {
     execFile(
       OSASCRIPT,

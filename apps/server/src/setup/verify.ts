@@ -10,6 +10,7 @@ import type { RunCommand } from './command.ts';
 import { modelSummary, parseModels } from './model-list.ts';
 import { ZAI_CHECK_MODEL, zaiFailureReason, zaiModels } from './zai-key.ts';
 import { messagesRequest } from './messages-request.ts';
+import { locateWindowsCli, windowsLocateDeps, type WindowsLocateDeps } from './windows-locate.ts';
 
 export type VerifyStep =
   | { type: 'step_started'; label: string }
@@ -280,7 +281,10 @@ export async function locateCli(
   cli: string,
   run: RunCommand,
   shell: string | null,
+  platform: NodeJS.Platform = process.platform,
+  windowsDeps: () => WindowsLocateDeps = windowsLocateDeps,
 ): Promise<string | null> {
+  if (platform === 'win32') return locateWindowsCli(cli, windowsDeps());
   const direct = await run('/usr/bin/which', [cli], VERSION_TIMEOUT_MS);
   if (direct.code === 0 && direct.stdout.trim()) return direct.stdout.trim();
   if (!shell) return null;

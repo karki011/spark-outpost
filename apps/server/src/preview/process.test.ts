@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { spawnInLoginShell } from './process.ts';
+import { GIT_BASH_MISSING, spawnInLoginShell } from './process.ts';
 
 const ZSH = '/bin/zsh';
 const QUESTION = '[oh-my-zsh] Would you like to update? [Y/n]';
@@ -63,4 +63,18 @@ describe.skipIf(process.platform !== 'darwin')('a command Spark starts in the lo
     expect(ran.output).not.toContain(QUESTION);
     expect(ran.output).toContain(`ran with ${home}/rc-bin:`);
   }, 15_000);
+});
+
+describe('running a command on Windows without Git', () => {
+  it('says Git for Windows is needed instead of failing to start a missing bash', () => {
+    const spawn = spawnInLoginShell(
+      'C:\\Program Files\\Git\\bin\\bash.exe',
+      () => {},
+      'win32',
+      () => false,
+    );
+    expect(() => spawn({ command: 'npm run dev', cwd: 'C:\\work', env: {} })).toThrow(
+      GIT_BASH_MISSING,
+    );
+  });
 });

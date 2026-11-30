@@ -11,6 +11,10 @@ on:
       - 'scripts/windows-installer-smoke.ts'
       - 'apps/desktop/scripts/**'
       - 'apps/server/src/terminal/session-host/**'
+      - 'apps/server/src/terminal/windows-cli*.ts'
+      - 'apps/server/src/setup/windows-*.ts'
+      - 'apps/server/src/setup/default-shell*.ts'
+      - 'apps/desktop/src/windows-path*.ts'
       - 'apps/server/src/cloudflare/tunnel-runner.ts'
       - 'apps/server/test/cloudflare-tunnel-runner.test.ts'
       - 'apps/desktop/src/cloudflared*.ts'
@@ -51,7 +55,7 @@ jobs:
       - name: Session host
         if: always()
         shell: bash
-        run: pnpm exec vitest run --project unit apps/server/src/terminal/session-host apps/server/src/terminal/kept-choice.test.ts apps/server/src/terminal/windows-cli.test.ts apps/server/src/terminal/native-hook-command.test.ts apps/server/src/terminal/chat-port-windows.test.ts
+        run: pnpm exec vitest run --project unit apps/server/src/terminal/session-host apps/server/src/terminal/kept-choice.test.ts apps/server/src/terminal/windows-cli.test.ts apps/server/src/setup/windows-commands.test.ts apps/server/src/setup/windows-locate.test.ts apps/desktop/src/windows-path.test.ts apps/server/src/terminal/native-hook-command.test.ts apps/server/src/terminal/chat-port-windows.test.ts
       - name: Cloudflare tunnel
         if: always()
         shell: bash

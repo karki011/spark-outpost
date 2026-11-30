@@ -25,6 +25,7 @@ export function parseDefaultsFlag(output: string): boolean {
 }
 
 function readFullKeyboardAccess(): Promise<boolean> {
+  if (process.platform !== 'darwin') return Promise.resolve(false);
   return new Promise((resolve) => {
     execFile(
       '/usr/bin/defaults',

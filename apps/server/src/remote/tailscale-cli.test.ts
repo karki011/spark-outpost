@@ -84,3 +84,19 @@ describe('reading Tailscale', () => {
     });
   });
 });
+
+describe('Tailscale on Windows', () => {
+  it('runs tailscale.exe directly, with no /usr/bin/env wrapper', async () => {
+    const calls: string[] = [];
+    const run: RunCommand = async (file, args) => {
+      calls.push(file);
+      if (args.join(' ') === 'status --json') return { code: 0, stdout: STATUS, stderr: '' };
+      if (args.join(' ') === 'serve status --json') return { code: 0, stdout: '{}', stderr: '' };
+      return { code: 0, stdout: '1.80.0\n', stderr: '' };
+    };
+    const reading = await tailscaleCli(run, null, 'win32').read();
+    expect(reading).toMatchObject({ kind: 'ready', hostname: 'mac.tail1234.ts.net' });
+    expect(calls).not.toContain('/usr/bin/env');
+    expect(calls[0]).toMatch(/tailscale\.exe$/i);
+  });
+});
