@@ -1,3 +1,4 @@
+import './wf-state.css';
 import type { WorkflowRunStatus, WorkflowStepState } from '@spark-outpost/contracts';
 import { BellIcon, CheckIcon, InfoIcon, MinusIcon, ResumeIcon, XIcon } from '../ui/icons.tsx';
 import { NEEDS_YOU, RUN_WORDS } from './run-model.ts';

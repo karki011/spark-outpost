@@ -1,3 +1,4 @@
+import './wf-state.css';
 import type { WorkflowStepState } from '@spark-outpost/contracts';
 import { CheckIcon, ClockIcon, MinusIcon, ResumeIcon, XIcon } from '../ui/icons.tsx';
 
