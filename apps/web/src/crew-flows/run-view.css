@@ -5,15 +5,6 @@
   white-space: nowrap;
 }
 
-.wf-state[data-state='asking'],
-.wf-state[data-state='outcome_unknown'] {
-  color: var(--warn);
-}
-
-.wf-state[data-state='running'] {
-  color: var(--accent-text);
-}
-
 .wf-run-status {
   display: flex;
   flex-wrap: wrap;

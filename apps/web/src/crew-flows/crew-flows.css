@@ -37,30 +37,6 @@
   white-space: nowrap;
 }
 
-.wf-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.wf-state svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-
-.wf-state[data-state='succeeded'] {
-  color: var(--success);
-}
-
-.wf-state[data-state='failed'] {
-  color: var(--danger);
-}
-
 .wf-missing {
   display: inline-block;
   flex: none;

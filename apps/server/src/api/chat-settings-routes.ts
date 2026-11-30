@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { ProviderError } from '../providers/provider.ts';
 import {
   providerIdSchema,
   updateChatSettingsRequestSchema,
@@ -109,7 +110,16 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
         .finally(() => probing.delete(provider));
       probing.set(provider, pending);
     }
-    await (lacksModes ? pending.catch(() => undefined) : pending);
+    try {
+      await pending;
+    } catch (error) {
+      if (!lacksModes) {
+        if (!(error instanceof ProviderError)) throw error;
+        console.error(error);
+        res.status(502).json({ error: error.message });
+        return;
+      }
+    }
     res.json(await getCapabilities(db, workspaceId, provider));
   });
 

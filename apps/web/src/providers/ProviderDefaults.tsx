@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, api, capabilitiesQuery, queryKeys } from '../api/client.ts';
 import {
   unavailableText,
   type CapabilityOption,
@@ -96,6 +96,31 @@ export function effortOptions(
   return effortsOfModel(efforts, capabilities, modelId);
 }
 
+function ProbeFailed({ provider, error }: { provider: ProviderSetup; error: Error }) {
+  const queryClient = useQueryClient();
+  const retry = useMutation({
+    mutationFn: () => api.getCapabilities(provider.id, true),
+    onSuccess: (capabilities) =>
+      queryClient.setQueryData(queryKeys.capabilities(provider.id), capabilities),
+  });
+  const reason = retry.error instanceof Error ? retry.error.message : error.message;
+  return (
+    <div className="pconf-actions" role="alert">
+      <small className="pconf-muted">
+        Couldn't read {provider.name}'s models and modes: {reason}
+      </small>
+      <button
+        type="button"
+        className="btn line xs"
+        onClick={() => retry.mutate()}
+        disabled={retry.isPending}
+      >
+        {retry.isPending ? 'Asking…' : 'Try again'}
+      </button>
+    </div>
+  );
+}
+
 interface ProviderDefaultsProps {
   provider: ProviderSetup;
   connection: ProviderConnection;
@@ -149,8 +174,10 @@ export function ProviderDefaults({ provider, connection }: ProviderDefaultsProps
 
   const issue = defaultIssue(capabilities.data);
   const fallback = effortFallback(connection.effort, capabilities.data, selectedModel);
+  const probeError = capabilities.isError && !capabilities.data ? capabilities.error : null;
   return (
     <>
+      {probeError && <ProbeFailed provider={provider} error={probeError} />}
       <dl className="conn-details pdefaults">
         <div className="pdef">
           <dt>Model</dt>

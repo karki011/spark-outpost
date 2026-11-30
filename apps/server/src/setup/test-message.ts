@@ -12,6 +12,7 @@ import { zaiModelId } from '../agents/acp/zai.ts';
 import { floorModel } from '../model-access/floor-model.ts';
 import { readStoredEndpoint, type StoredEndpoint } from '../agents/acp/custom-endpoint.ts';
 import { askEndpoint } from './custom-endpoint-check.ts';
+import { classifyFailure } from '../agents/acp/provider-failures.ts';
 
 export interface TestMessageDeps {
   run: RunCommand;
@@ -90,13 +91,15 @@ function parseClaudeResult(stdout: string): ClaudeResult | null {
   }
 }
 
-async function testClaudeCli(
+type ClaudeAttempt =
+  { ok: true; model: string | null; startedAt: number } | { ok: false; reason: string };
+
+async function askClaudeCli(
   entry: CatalogEntry,
+  path: string,
   model: string | null,
   deps: TestMessageDeps,
-): Promise<TestOutcome> {
-  const path = await locateCli(entry.cli, deps.run, deps.loginShell);
-  if (!path) return failedWith(`\`${entry.cli}\` is no longer on your PATH.`);
+): Promise<ClaudeAttempt> {
   const startedAt = Date.now();
   const result = await deps.run(
     path,
@@ -104,14 +107,58 @@ async function testClaudeCli(
     CLI_TIMEOUT_MS,
   );
   if (result.timedOut) {
-    return failedWith(`\`${entry.cli}\` didn't answer within ${CLI_TIMEOUT_MS / 1000} seconds.`);
+    return {
+      ok: false,
+      reason: `\`${entry.cli}\` didn't answer within ${CLI_TIMEOUT_MS / 1000} seconds.`,
+    };
   }
   const parsed = parseClaudeResult(result.stdout);
   if (result.code !== 0 || !parsed || parsed.is_error) {
     const detail = typeof parsed?.result === 'string' ? parsed.result : result.stderr.trim();
-    return failedWith(detail || `\`${entry.cli}\` exited with code ${result.code}.`);
+    return { ok: false, reason: detail || `\`${entry.cli}\` exited with code ${result.code}.` };
   }
-  return answered(startedAt, firstModel(parsed.modelUsage));
+  return { ok: true, model: firstModel(parsed.modelUsage), startedAt };
+}
+
+const CLAUDE_FALLBACKS = ['sonnet', 'opus', 'haiku'];
+
+function atLimit(reason: string): boolean {
+  const kind = classifyFailure({ text: reason })?.kind;
+  return kind === 'quota' || kind === 'rate_limited';
+}
+
+function limitedModelText(model: string | null): string {
+  return model ? `The model \`${model}\`` : 'Your default model';
+}
+
+function answeredAfterLimit(
+  attempt: { model: string | null; startedAt: number },
+  tried: string,
+  limited: { model: string | null; reason: string },
+): TestOutcome {
+  const answer = answered(attempt.startedAt, attempt.model ?? tried);
+  return {
+    ok: true,
+    message: `${answer.message}. ${limitedModelText(limited.model)} is at its limit: ${redactText(limited.reason)} Pick another model for new chats below.`,
+  };
+}
+
+async function testClaudeCli(
+  entry: CatalogEntry,
+  model: string | null,
+  deps: TestMessageDeps,
+): Promise<TestOutcome> {
+  const path = await locateCli(entry.cli, deps.run, deps.loginShell);
+  if (!path) return failedWith(`\`${entry.cli}\` is no longer on your PATH.`);
+  const first = await askClaudeCli(entry, path, model, deps);
+  if (first.ok) return answered(first.startedAt, first.model);
+  if (!atLimit(first.reason)) return failedWith(first.reason);
+  for (const fallback of CLAUDE_FALLBACKS.filter((alias) => !model?.includes(alias))) {
+    const retry = await askClaudeCli(entry, path, fallback, deps);
+    if (retry.ok) return answeredAfterLimit(retry, fallback, { model, reason: first.reason });
+    if (!atLimit(retry.reason)) break;
+  }
+  return failedWith(first.reason);
 }
 
 function jsonLines(stdout: string): unknown[] {

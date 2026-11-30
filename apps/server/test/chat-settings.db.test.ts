@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ProviderError } from '../src/providers/provider.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,16 +15,19 @@ import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 let t: TestDb;
 let root: string;
 let probes = 0;
+let probeFailure: string | null = null;
 let app: ReturnType<typeof createTestApp>;
 
 beforeEach(async () => {
   t = await createTestDb();
   root = await realpath(await mkdtemp(join(tmpdir(), 'spark-chat-settings-')));
   probes = 0;
+  probeFailure = null;
   app = createTestApp(t, {
     fixedRunProvider: null,
     probeCapabilities: async (provider) => {
       probes += 1;
+      if (probeFailure) throw new ProviderError(probeFailure);
       return {
         provider,
         models: [{ id: 'fast', label: 'Fast', description: 'Quick answers' }],
@@ -277,5 +281,14 @@ describe('provider capabilities', () => {
     expect(first.body.modes.map((mode: { id: string }) => mode.id)).toContain('acceptEdits');
     await send('get', '/api/providers/claude/capabilities').expect(200);
     expect(probes).toBe(1);
+  });
+
+  it('says why the probe failed when nothing is cached', async () => {
+    await connectCliProvider(t, 'claude');
+    probeFailure = 'Claude Code took too long to report its models.';
+    const failed = await send('get', '/api/providers/claude/capabilities').expect(502);
+    expect(failed.body).toEqual({ error: probeFailure });
+    probeFailure = null;
+    await send('get', '/api/providers/claude/capabilities?refresh=1').expect(200);
   });
 });

@@ -31,10 +31,11 @@ Still stuck? **Detect and verify** (**Local CLI**) reruns every check.
 
 ## No models in the picker
 
-| You see                    | Fix                                                   |
-| -------------------------- | ----------------------------------------------------- |
-| **No models reported yet** | Check the tile says **Connected**; reopen the picker. |
-| **Unavailable** on a model | Your sign-in can't use it: **Switch to …**.           |
+| You see                                      | Fix                                                   |
+| -------------------------------------------- | ----------------------------------------------------- |
+| **No models reported yet**                   | Check the tile says **Connected**; reopen the picker. |
+| **Unavailable** on a model                   | Your sign-in can't use it: **Switch to …**.           |
+| "Couldn't read Claude's models and modes: …" | Fix what it names, then **Try again**.                |
 
 ## The test message fails
 
@@ -45,8 +46,13 @@ Still stuck? **Detect and verify** (**Local CLI**) reruns every check.
 | "no default model is selected"                                                   | Pick a **Model** under **Defaults for new chats**.                  |
 | "`claude` is no longer on your PATH"                                             | Reinstall the CLI; **Detect and verify**.                           |
 | "didn't answer within 90 seconds"                                                | Check your connection.                                              |
+| "… is at its limit"                                                              | Pick another **Model**.                                             |
 | Waiting for the keychain                                                         | Answer the macOS [keychain prompt](mac-privacy.md#keychain-prompt). |
 
 ## A provider is rate limited
 
 For "… is rate limited. Try again in a minute.", wait a minute or switch provider in the picker.
+
+## A model is at its usage limit
+
+Select **Switch to …** under the failed turn. It changes this chat's model and resends your message when it can.
