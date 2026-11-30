@@ -69,7 +69,12 @@ export function RevertFileConfirm({
 }: RevertFileConfirmProps) {
   const queryClient = useQueryClient();
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const params = { runId: entry.runId, path: entry.path, ...(version ? { version } : {}) };
+  const params = {
+    runId: entry.runId,
+    path: entry.path,
+    ...(entry.repo ? { repo: entry.repo } : {}),
+    ...(version ? { version } : {}),
+  };
   const check = useQuery({
     queryKey: diffKeys.revertCheck(taskId, params),
     queryFn: () => diffApi.revertCheck(taskId, params),

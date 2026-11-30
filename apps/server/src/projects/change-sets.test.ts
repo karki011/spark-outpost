@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ChangedFile } from '@spark-outpost/contracts';
 import type { ListedFile } from './change-list.ts';
-import { buildChangeSet, ChangeSetCache, changePage, summarize } from './change-sets.ts';
+import { buildChangeSet, ChangeSetCache, changePage, findEntry, summarize } from './change-sets.ts';
 import type { ListedRun } from './task-changes.ts';
 
 const RUN_A = '00000000-0000-4000-8000-00000000000a';
@@ -160,5 +160,89 @@ describe('change sets', () => {
     releases.shift()!();
     expect(await second).toBe(await third);
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps each folder in one group, files before subfolders, each repo in link order', () => {
+    const runs: ListedRun[] = [
+      {
+        runId: RUN_A,
+        root: '/web',
+        revertedAt: null,
+        repo: 'web',
+        order: 1,
+        extra: true,
+        files: [listed('README.md'), listed('src/app.ts')],
+      },
+      {
+        runId: RUN_A,
+        root: '/api',
+        revertedAt: null,
+        repo: 'api',
+        order: 0,
+        files: ['b.ts', 'src/a-b/y.ts', 'a.ts', 'src/z.ts', 'src/a/x.ts'].map((p) => listed(p)),
+      },
+    ];
+    const page = changePage(buildChangeSet('task', runs, 0, 'v1'), { offset: 0, limit: 50 });
+    expect(page.files.map((file) => `${file.repo}:${file.path}`)).toEqual([
+      'api:a.ts',
+      'api:b.ts',
+      'api:src/z.ts',
+      'api:src/a/x.ts',
+      'api:src/a-b/y.ts',
+      'web:README.md',
+      'web:src/app.ts',
+    ]);
+    expect(page.folders.map((folder) => [folder.repo, folder.path, folder.count])).toEqual([
+      ['api', '', 2],
+      ['api', 'src', 1],
+      ['api', 'src/a', 1],
+      ['api', 'src/a-b', 1],
+      ['web', '', 1],
+      ['web', 'src', 1],
+    ]);
+  });
+
+  it('filters a page to one repo and tells the same path in two repos apart', async () => {
+    const part = (repo: string | undefined, order: number, text: string): ListedRun => ({
+      runId: RUN_A,
+      root: `/${repo ?? `gone-${order}`}`,
+      revertedAt: null,
+      ...(repo === undefined ? {} : { repo }),
+      order,
+      files: [
+        {
+          ...listed('notes.txt'),
+          contents: () => Promise.resolve({ before: null, after: Buffer.from(text) }),
+        },
+      ],
+    });
+    const set = buildChangeSet('task', [part('api', 0, 'api\n'), part('web', 1, 'web\n')], 0);
+    const page = changePage(set, { offset: 0, limit: 50, repo: 'web' });
+    expect(page.files.map((file) => [file.repo, file.path])).toEqual([['web', 'notes.txt']]);
+    const cache = new ChangeSetCache(() => Promise.resolve([]));
+    const web = findEntry(set, RUN_A, 'notes.txt', 'web')!;
+    expect((await cache.fileContents(set, web)).after?.toString()).toBe('web\n');
+    expect(findEntry(set, RUN_A, 'notes.txt')).toBeNull();
+    const strays = buildChangeSet(
+      'task',
+      [part(undefined, 2, 'one\n'), part(undefined, 3, 'two\n')],
+      0,
+    );
+    expect(findEntry(strays, RUN_A, 'notes.txt')).toBeNull();
+    const repos = [
+      { id: 'api', name: 'api', root: '/api', branch: 'main' },
+      { id: 'web', name: 'web', root: '/web', branch: 'feature' },
+      { id: 'docs', name: 'docs', root: '/docs', branch: null },
+    ];
+    const summary = await summarize(set, (entry) => entry.listed.contents(), repos);
+    expect(summary.runs).toHaveLength(1);
+    expect(summary.repos?.map((repo) => [repo.name, repo.branch, repo.files])).toEqual([
+      ['api', 'main', 1],
+      ['web', 'feature', 1],
+    ]);
+    expect(summary.quietRepos).toEqual(['docs']);
+    expect(
+      await summarize(set, (entry) => entry.listed.contents(), repos.slice(0, 1)),
+    ).not.toHaveProperty('repos');
   });
 });

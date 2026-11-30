@@ -213,7 +213,7 @@ export function WaitingItems({ items, roots, onReview }: WaitingItemsProps) {
             {approvalId && (
               <button
                 type="button"
-                className="btn primary sm"
+                className="btn primary xs"
                 onClick={() => {
                   onReview?.();
                   scrollToAnchor(approvalAnchor(approvalId));

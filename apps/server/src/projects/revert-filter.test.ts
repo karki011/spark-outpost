@@ -24,7 +24,7 @@ function listed(
 }
 
 function reverted(path: string, beforeBlob: string | null, afterBlob: string | null): FileRevert {
-  return { runId: 'r1', path, beforeBlob, afterBlob, revertedAt: new Date(0) };
+  return { runId: 'r1', position: 0, path, beforeBlob, afterBlob, revertedAt: new Date(0) };
 }
 
 describe('hiding a file revert from the change list', () => {

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { ProviderCardsView } from '@spark-outpost/contracts';
+import type { ProviderCardsView, RetiringPick } from '@spark-outpost/contracts';
 import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
 import { ProviderMark } from '../brand/ProviderMark.tsx';
+import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import {
   cardsNote,
@@ -18,6 +19,8 @@ import { DelegationPanel } from './DelegationPanel.tsx';
 import { ModelList } from './ModelList.tsx';
 import { ProviderChips } from './ProviderChips.tsx';
 import { ProviderSummary } from './ProviderSummary.tsx';
+import { retiringPickTitle } from './retiring-picks.ts';
+import { SwitchPicksButton } from './SwitchPicksButton.tsx';
 import './models.css';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
@@ -25,9 +28,27 @@ import { Skeleton } from '../ui/loading/Skeleton.tsx';
 interface ProviderModelsProps {
   view: ProviderCardsView;
   folded: boolean;
+  picks: readonly RetiringPick[];
 }
 
-function ProviderModels({ view, folded }: ProviderModelsProps) {
+function RetiringPicks({ picks }: { picks: readonly RetiringPick[] }) {
+  const { remote } = useRemoteClient();
+  return picks.map((pick) => (
+    <div key={pick.model} className="mc-warn mc-picks" role="note">
+      <span>{retiringPickTitle(pick)}</span>
+      {pick.successor && !remote && (
+        <SwitchPicksButton
+          provider={pick.provider}
+          from={pick.model}
+          to={pick.successor.id}
+          label={`Switch to ${pick.successor.label}`}
+        />
+      )}
+    </div>
+  ));
+}
+
+function ProviderModels({ view, folded, picks }: ProviderModelsProps) {
   const headingId = useId();
   const bodyId = useId();
   const [open, setOpen] = useState(!folded);
@@ -54,6 +75,7 @@ function ProviderModels({ view, folded }: ProviderModelsProps) {
         <div id={bodyId} className="mc-provider-body">
           <ProviderSummary card={view.provider} />
           {view.connected && <p className="mc-checked">{checkedLine(view.modelsCheckedAt)}</p>}
+          <RetiringPicks picks={picks} />
           <DelegationPanel view={view} />
           <ModelList view={view} />
           {view.uncardedModels.length > 0 && (
@@ -114,6 +136,9 @@ export function ModelsSection() {
           key={`${selected}-${view.provider.provider}`}
           view={view}
           folded={selected === ALL_PROVIDERS && !view.connected}
+          picks={cards.data.retiringPicks.filter(
+            (pick) => pick.provider === view.provider.provider,
+          )}
         />
       ))}
     </div>

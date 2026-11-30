@@ -71,6 +71,26 @@ export function RailSummary({ rows, provider, onAction }: RailSummaryProps) {
                 {body}
               </button>
             )}
+            {row.repos && (
+              <ul className="crail-repos" aria-label="Changes by repo">
+                {row.repos.map((repo) => (
+                  <li key={repo.id}>
+                    <button
+                      type="button"
+                      className="crail-row crail-repo"
+                      aria-label={repo.label}
+                      title={repo.label}
+                      onClick={() => onAction({ kind: 'changes', repo: repo.id })}
+                    >
+                      <span className="crail-main">{repo.name}</span>
+                      <span className="crail-detail">
+                        <Counts added={repo.added} removed={repo.removed} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {!action && (
               <div className={className} title={row.label}>
                 <span className="sr-only">{row.label}</span>

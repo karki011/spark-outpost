@@ -7,12 +7,14 @@ import {
   type ConfigOptionInfo,
   type ConfigValues,
   type InvolvementLevel,
+  type ModelFactsMap,
   type ChatSettings,
   type ProviderCapabilities,
   type ProviderId,
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { cardFor, effectiveDefaultModel, usableDefault } from '../model-cards/cards.ts';
+import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
+import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess, recordSnapshotAccess } from '../model-access/store.ts';
@@ -258,6 +260,7 @@ export interface CapabilitySnapshot {
   modes?: AgentModeOption[];
   defaultMode?: string | null;
   options?: ConfigOptionInfo[];
+  facts?: ModelFactsMap | undefined;
 }
 
 export async function saveCapabilities(
@@ -267,12 +270,14 @@ export async function saveCapabilities(
 ): Promise<void> {
   await db.query(
     `INSERT INTO provider_capabilities
-       (workspace_id, provider, models, efforts, default_model, modes, default_mode, config_options)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       (workspace_id, provider, models, efforts, default_model, modes, default_mode, config_options,
+        model_facts)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::jsonb, '{}'::jsonb))
      ON CONFLICT (workspace_id, provider) DO UPDATE SET
        models = EXCLUDED.models, efforts = EXCLUDED.efforts,
        default_model = EXCLUDED.default_model, modes = EXCLUDED.modes,
        default_mode = EXCLUDED.default_mode, config_options = EXCLUDED.config_options,
+       model_facts = COALESCE($9::jsonb, provider_capabilities.model_facts),
        captured_at = now()`,
     [
       workspaceId,
@@ -283,6 +288,7 @@ export async function saveCapabilities(
       JSON.stringify(snapshot.modes ?? []),
       snapshot.defaultMode ?? null,
       JSON.stringify(snapshot.options ?? []),
+      snapshot.facts ? JSON.stringify(snapshot.facts) : null,
     ],
   );
   if (snapshot.access) {
@@ -294,6 +300,15 @@ export async function saveCapabilities(
       snapshot.access,
     );
   }
+}
+
+function savedDefault(
+  provider: ProviderId,
+  models: readonly CapabilityOption[],
+  saved: string | null,
+): string | null {
+  const listed = saved === null ? undefined : models.find((model) => model.id === saved);
+  return listed && retirementOf(listed, provider) !== null ? null : usableDefault(provider, saved);
 }
 
 export async function getCapabilities(
@@ -309,10 +324,11 @@ export async function getCapabilities(
     modes: AgentModeOption[];
     default_mode: string | null;
     config_options: ConfigOptionInfo[];
+    model_facts: unknown;
     captured_at: Date;
   }>(
     `SELECT cap.models, cap.efforts, cap.default_model, cap.modes, cap.default_mode,
-       cap.config_options, cap.captured_at,
+       cap.config_options, cap.model_facts, cap.captured_at,
        (SELECT pc.model FROM provider_connections pc
         WHERE pc.workspace_id = cap.workspace_id AND pc.provider = cap.provider
           AND pc.disconnected_at IS NULL) AS connection_model
@@ -322,22 +338,23 @@ export async function getCapabilities(
   const row = rows[0];
   if (!row) return null;
   const access = await loadAccess(db, workspaceId, provider);
-  const offered = selectable(row.models, access);
-  const adapterDefault = selectableDefault(row.models, offered, row.default_model);
+  const facts = storedModelFacts(row.model_facts);
+  const models = row.models.map((model) => ({
+    ...model,
+    ...modelLifecycle(model, provider, facts[model.id]),
+  }));
+  const offered = selectable(models, access);
+  const adapterDefault = selectableDefault(models, offered, row.default_model);
   const defaultModel = effectiveDefaultModel(provider, offered, adapterDefault);
   return {
     provider,
-    models: row.models.map((model) => {
-      const card = cardFor(model, provider);
+    models: models.map((model) => {
       const availability = availabilityOf(access, model.id);
       return {
         ...model,
-        retiresNotBefore: card?.retiresNotBefore ?? null,
-        ...(card?.retired ? { retired: true } : {}),
-        ...(card ? { efforts: card.reasoning.efforts } : {}),
         availability,
         ...(availability === 'unusable'
-          ? { switchTo: replacementFor(provider, access, row.models, model) }
+          ? { switchTo: replacementFor(provider, access, models, model) }
           : {}),
       };
     }),
@@ -347,8 +364,8 @@ export async function getCapabilities(
       provider,
       providerName: catalogEntry(provider).name,
       access,
-      models: row.models,
-      defaultModel: usableDefault(provider, row.connection_model) ?? defaultModel,
+      models,
+      defaultModel: savedDefault(provider, models, row.connection_model) ?? defaultModel,
     }),
     agentDefaultModel: row.default_model,
     modes: row.modes,

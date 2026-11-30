@@ -5,7 +5,6 @@
 }
 
 .rules-actions .btn {
-  min-height: 28px;
   gap: 6px;
 }
 
@@ -84,10 +83,6 @@
 
 .rules-choice {
   width: 196px;
-}
-
-.rules-choice .field-button {
-  min-height: 28px;
 }
 
 .rules-choice .field-value {

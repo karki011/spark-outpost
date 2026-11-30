@@ -18,11 +18,9 @@
 .hpanel.recap .seg {
   align-self: flex-start;
   width: 240px;
-  padding: 2px;
 }
 
 .hpanel.recap .seg button {
-  padding: 3px 0;
   font-size: 12px;
 }
 

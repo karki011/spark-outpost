@@ -15,12 +15,20 @@ export interface Ops {
   remove?: string[];
   move?: [string, string][];
   link?: Record<string, string>;
+  writeAt?: Record<string, string>;
 }
 
 async function apply(root: string, ops: Ops): Promise<void> {
-  for (const [name, content] of Object.entries(ops.write ?? {})) {
-    await mkdir(path.dirname(path.join(root, name)), { recursive: true });
-    await writeFile(path.join(root, name), content);
+  const writes: [string, string | Buffer][] = [
+    ...Object.entries(ops.write ?? {}).map(([name, content]): [string, string | Buffer] => [
+      path.join(root, name),
+      content,
+    ]),
+    ...Object.entries(ops.writeAt ?? {}),
+  ];
+  for (const [target, content] of writes) {
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, content);
   }
   for (const name of ops.remove ?? []) await rm(path.join(root, name));
   for (const [from, to] of ops.move ?? []) {
@@ -42,11 +50,11 @@ export function scriptedAgent(queue: Ops[]): Provider {
         ...(ops.remove ?? []),
         ...(ops.move ?? []).flat(),
         ...Object.keys(ops.link ?? {}),
-      ];
-      for (const name of touched) {
+      ].map((name) => path.join(root, name));
+      for (const target of [...touched, ...Object.keys(ops.writeAt ?? {})]) {
         const seen: ProviderOutput = {
           kind: 'file_focus',
-          path: path.join(root, name),
+          path: target,
           line: null,
           limit: null,
           action: 'edit',
@@ -96,12 +104,21 @@ export async function check(
   taskId: string,
   runId: string,
   file: string,
+  repo?: string,
 ): Promise<FileRevertCheck> {
-  return fileRevertCheck(t.db, t.workspaceId, await changeSet(t, taskId), runId, file);
+  const set = await changeSet(t, taskId);
+  return fileRevertCheck(t.db, t.workspaceId, set, { runId, path: file, repo });
 }
 
-export async function revert(t: TestDb, taskId: string, runId: string, file: string) {
-  return revertFile(t.db, t.workspaceId, await changeSet(t, taskId), runId, file);
+export async function revert(
+  t: TestDb,
+  taskId: string,
+  runId: string,
+  file: string,
+  repo?: string,
+) {
+  const set = await changeSet(t, taskId);
+  return revertFile(t.db, t.workspaceId, set, { runId, path: file, repo });
 }
 
 export function gitIn(root: string, ...args: string[]): string {

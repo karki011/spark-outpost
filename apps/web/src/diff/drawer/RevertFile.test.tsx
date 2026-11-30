@@ -48,14 +48,14 @@ function answer(check: FileRevertCheck) {
   return posted;
 }
 
-function show(onReverted = vi.fn()) {
+function show(onReverted = vi.fn(), shown: ChangeEntry = entry) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <DiffPane
         taskId={TASK}
         version="v1"
-        entry={entry}
+        entry={shown}
         mode="unified"
         wrap={false}
         onMode={() => undefined}
@@ -88,6 +88,23 @@ describe('Revert file in the Changes drawer', () => {
 
     await vi.waitFor(() => expect(onReverted).toHaveBeenCalledWith('src/app.ts'));
     expect(posted).toHaveBeenCalledWith({ runId: RUN, path: 'src/app.ts', version: 'v1' });
+  });
+
+  it('sends the repo of a file in a chat with several repos', async () => {
+    const posted = answer(ready);
+    const onReverted = show(vi.fn(), { ...entry, repo: 'r2' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revert file' }));
+    const group = await screen.findByRole('group', { name: 'Revert src/app.ts' });
+    fireEvent.click(await within(group).findByRole('button', { name: 'Revert file' }));
+
+    await vi.waitFor(() => expect(onReverted).toHaveBeenCalled());
+    expect(posted).toHaveBeenCalledWith({
+      runId: RUN,
+      path: 'src/app.ts',
+      repo: 'r2',
+      version: 'v1',
+    });
   });
 
   it('closes on Escape and gives focus back to the button', async () => {

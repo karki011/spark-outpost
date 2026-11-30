@@ -144,9 +144,9 @@ describe('reverting one file of a kept run', { timeout: 60_000 }, () => {
 
     const stale = await changeSet(t, taskId);
     await revert(t, taskId, runId, 'new.txt');
-    await expect(revertFile(t.db, t.workspaceId, stale, runId, 'new.txt')).rejects.toThrow(
-      /already reverted/,
-    );
+    await expect(
+      revertFile(t.db, t.workspaceId, stale, { runId, path: 'new.txt' }),
+    ).rejects.toThrow(/already reverted/);
     expect(await listFileReverts(t.db, [runId])).toHaveLength(1);
   });
 

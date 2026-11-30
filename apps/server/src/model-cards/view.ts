@@ -81,5 +81,6 @@ export function modelCardsView(
   return {
     checkedAt: VENDOR_CARDS.checkedAt,
     providers: snapshots.flatMap((snapshot) => providerView(snapshot, stats, now) ?? []),
+    retiringPicks: [],
   };
 }

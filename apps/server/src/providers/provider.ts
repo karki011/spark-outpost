@@ -9,6 +9,7 @@ import type {
   FileFocus,
   PlanDocumentSource,
   LimitStatus,
+  ModelFactsMap,
   PlanEntry,
   PlanWindowId,
   ProviderAccount,
@@ -209,6 +210,7 @@ export interface ProviderCapabilityReport {
   modes?: AgentModeOption[];
   defaultMode?: string | null;
   options?: ConfigOptionInfo[];
+  facts?: ModelFactsMap;
 }
 
 export type UsageReadings = 'start_and_end' | 'end';

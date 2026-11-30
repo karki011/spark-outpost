@@ -16,10 +16,24 @@ export const capabilityOptionSchema = z.object({
 });
 export type CapabilityOption = z.infer<typeof capabilityOptionSchema>;
 
+const isoDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const modelFactsSchema = z.object({
+  efforts: z.array(z.string().min(1).max(40)).max(20).optional(),
+  defaultEffort: z.string().min(1).max(40).nullable().optional(),
+  retiresOn: isoDaySchema.nullable().optional(),
+  successor: z.string().min(1).max(200).nullable().optional(),
+});
+export type ModelFacts = z.infer<typeof modelFactsSchema>;
+
+export const modelFactsMapSchema = z.record(z.string(), modelFactsSchema);
+export type ModelFactsMap = z.infer<typeof modelFactsMapSchema>;
+
 export const modelOptionSchema = capabilityOptionSchema.extend({
   retiresNotBefore: z.string().nullable().optional(),
   retired: z.boolean().optional(),
   efforts: z.array(z.string()).optional(),
+  defaultEffort: z.string().nullable().optional(),
   availability: modelAvailabilitySchema.optional(),
   switchTo: modelRefSchema.nullable().optional(),
 });

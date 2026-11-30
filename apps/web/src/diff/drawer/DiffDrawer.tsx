@@ -12,7 +12,8 @@ import { DiffPane } from './DiffPane.tsx';
 import { usePaneFocused } from '../../chat/split/chat-pane.ts';
 import { DRAWER_DEFAULT_WIDTH, useDrawerWidth, usePref } from './drawer-prefs.ts';
 import { DrawerResizer } from './DrawerResizer.tsx';
-import { entryKey, FileList } from './FileList.tsx';
+import { entryKey } from './entry-key.ts';
+import { FileList } from './FileList.tsx';
 
 const MODES: readonly DiffMode[] = ['unified', 'split'];
 const WRAPS = ['off', 'on'] as const;
@@ -20,10 +21,18 @@ const WRAPS = ['off', 'on'] as const;
 interface DiffDrawerProps {
   taskId: string | null;
   target: ChangeEntry | null;
+  repo?: string | null;
+  requestId?: number;
   onClose(): void;
 }
 
-export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
+export function DiffDrawer({
+  taskId,
+  target,
+  repo = null,
+  requestId = 0,
+  onClose,
+}: DiffDrawerProps) {
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),
@@ -31,9 +40,16 @@ export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
   });
   const [selected, setSelected] = useState<ChangeEntry | null>(target);
   const [seenTarget, setSeenTarget] = useState(target);
+  const [picked, setPicked] = useState<string | null>(repo);
+  const [seenRequest, setSeenRequest] = useState(requestId);
   if (target !== seenTarget) {
     setSeenTarget(target);
     if (target) setSelected(target);
+    if (target && picked !== null && target.repo !== picked) setPicked(null);
+  }
+  if (requestId !== seenRequest) {
+    setSeenRequest(requestId);
+    if (repo !== null || target === null) setPicked(repo);
   }
   const panel = useRef<HTMLElement>(null);
   const tree = useRef<HTMLDivElement>(null);
@@ -59,6 +75,9 @@ export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
   const shown = width ?? DRAWER_DEFAULT_WIDTH;
   const data = summary.data;
   const empty = taskId === null || data?.files === 0;
+  const repos = data?.repos ?? [];
+  const manyLinked = repos.length + (data?.quietRepos?.length ?? 0) > 1;
+  const pickedRepo = manyLinked && repos.some((entry) => entry.id === picked) ? picked : null;
 
   useEffect(() => {
     (tree.current ?? panel.current)?.focus();
@@ -98,7 +117,9 @@ export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
         <h2>Changes</h2>
         {data && !empty && (
           <span className="dd-total">
-            {filesLabel(data.files)}
+            {repos.length > 1
+              ? `${filesLabel(data.files)} · ${repos.length} repos`
+              : filesLabel(data.files)}
             <Counts added={data.added} removed={data.removed} />
             <DiffStat added={data.added} removed={data.removed} />
           </span>
@@ -125,6 +146,17 @@ export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
             taskId={taskId}
             version={data?.version}
             runs={data?.runs ?? []}
+            scope={{
+              repos,
+              quiet: data?.quietRepos ?? [],
+              total: {
+                files: data?.files ?? 0,
+                added: data?.added ?? 0,
+                removed: data?.removed ?? 0,
+              },
+              picked: pickedRepo,
+              onPick: setPicked,
+            }}
             selected={selected ? entryKey(selected) : null}
             onSelect={select}
             onFresh={refresh}
@@ -134,6 +166,11 @@ export function DiffDrawer({ taskId, target, onClose }: DiffDrawerProps) {
             taskId={taskId}
             version={data?.version}
             entry={selected}
+            repoName={
+              manyLinked && selected?.repo
+                ? (repos.find((entry) => entry.id === selected.repo)?.name ?? null)
+                : null
+            }
             mode={mode}
             wrap={wrap === 'on'}
             onMode={setMode}

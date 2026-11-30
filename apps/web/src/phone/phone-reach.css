@@ -7,7 +7,6 @@
   width: min(320px, 100%);
 }
 .ph-reach .seg button {
-  min-height: 28px;
   font-size: 13px;
 }
 .ph-reach-label,

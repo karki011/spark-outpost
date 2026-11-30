@@ -75,6 +75,18 @@ function usingLabel(options: readonly acp.SessionConfigOption[], agentName: stri
   return parts.length > 0 ? `Using ${parts.join(' · ')}` : `Using ${agentName}'s defaults`;
 }
 
+function effortFallbackNote(
+  options: readonly acp.SessionConfigOption[],
+  effort: string | null,
+  agentName: string,
+): string {
+  const model = currentName(options, 'model');
+  if (!model) return `Using ${agentName}'s default effort; ${effort} isn't offered by the agent`;
+  const current = currentName(options, 'thought_level');
+  if (!current) return `${effort} isn't offered by ${model}; using its default effort`;
+  return `${effort} isn't offered by ${model}; keeping the current effort, ${current}`;
+}
+
 export function modeName(options: readonly acp.SessionConfigOption[], mode: string): string {
   const option = findOption(options, 'mode');
   return option ? choiceName(option, mode) : mode;
@@ -201,7 +213,11 @@ export async function applySessionSettings(
     const plan = planConfig(live.options(), [wish], resumed && reasserted(live.options(), wish));
     if (plan.unmatched.length > 0) {
       if (await resolvedByAgent(live, definition, wish)) continue;
-      notes.push(defaultNote(wish, "isn't offered by the agent"));
+      notes.push(
+        wish.category === 'thought_level'
+          ? effortFallbackNote(live.options(), wish.value, definition.name)
+          : defaultNote(wish, "isn't offered by the agent"),
+      );
       if (wish.category === 'model') live.leaveUnpinned(wish.label ?? wish.value ?? '');
       continue;
     }

@@ -36,6 +36,8 @@ Changes apply to chats that haven't picked their own. **Per chat** effort keeps 
 
 Spark checks each agent's model list daily; **Check for new models** checks now. For a model under **No card yet**, select **Add** and pick its size.
 
+Retirement dates: [When a model retires](retiring-models.md).
+
 For sub-agents' models, see [Choose models for delegated work](delegated-work-models.md).
 
 ## Connect Jev

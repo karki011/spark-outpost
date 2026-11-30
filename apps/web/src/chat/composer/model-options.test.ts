@@ -10,6 +10,7 @@ import {
   selectableEfforts,
   shortLabel,
   visibleModels,
+  effortFallback,
 } from './model-options.ts';
 
 const capabilities = {
@@ -150,5 +151,38 @@ describe('retiring models', () => {
     ).toBe('Retired');
     expect(retiringLabel(models[1]!, now)).toBeNull();
     expect(retiringLabel(models[3]!, now)).toBeNull();
+  });
+});
+
+describe('an effort the chosen model does not offer', () => {
+  const capabilities = {
+    defaultModel: 'gpt-6.2-sol',
+    efforts: [
+      { id: 'medium', label: 'Medium', description: null },
+      { id: 'ultra', label: 'Ultra', description: null },
+    ],
+    models: [
+      { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', description: null, efforts: ['medium', 'ultra'] },
+      {
+        id: 'gpt-6-luna',
+        label: 'GPT-6 Luna',
+        description: null,
+        efforts: ['medium'],
+        defaultEffort: 'medium',
+      },
+      { id: 'gpt-9', label: 'GPT-9', description: null },
+    ],
+  };
+
+  it('says the model’s default effort is used instead', () => {
+    expect(effortFallback('ultra', capabilities, 'gpt-6-luna')).toBe(
+      'Ultra isn’t offered by GPT-6 Luna; using its default effort, Medium.',
+    );
+  });
+
+  it('says nothing when the model offers it, has no known levels, or no effort is saved', () => {
+    expect(effortFallback('ultra', capabilities, null)).toBeNull();
+    expect(effortFallback('ultra', capabilities, 'gpt-9')).toBeNull();
+    expect(effortFallback(null, capabilities, 'gpt-6-luna')).toBeNull();
   });
 });

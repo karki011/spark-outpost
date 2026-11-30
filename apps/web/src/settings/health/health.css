@@ -104,6 +104,12 @@
   white-space: nowrap;
 }
 
+.health-fix-group {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
 @media (max-width: 560px) {
   .health-item {
     grid-template-columns: minmax(0, 1fr);
@@ -112,6 +118,10 @@
 
   .health-note {
     max-width: none;
+  }
+
+  .health-fix-group {
+    justify-items: start;
   }
 
   .health-fix {

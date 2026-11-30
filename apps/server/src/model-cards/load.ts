@@ -5,6 +5,7 @@ import { addedModels } from '../persistence/added-models.ts';
 import { tierChoices } from '../persistence/delegation-tiers.ts';
 import { listModelStats } from '../persistence/model-stats.ts';
 import { catalog } from '../providers/catalog.ts';
+import { retiringPicks } from './retiring-picks.ts';
 import { modelCardsView, type ProviderSnapshot } from './view.ts';
 
 async function connectedProviders(db: Queryable, workspaceId: string): Promise<Set<string>> {
@@ -44,6 +45,10 @@ export async function loadModelCards(
   workspaceId: string,
   now: Date,
 ): Promise<ModelCardsResponse> {
-  const [providers, stats] = await Promise.all([snapshots(db, workspaceId), listModelStats(db)]);
-  return modelCardsView(providers, stats, now);
+  const [providers, stats, picks] = await Promise.all([
+    snapshots(db, workspaceId),
+    listModelStats(db),
+    retiringPicks(db, workspaceId, now),
+  ]);
+  return { ...modelCardsView(providers, stats, now), retiringPicks: picks };
 }

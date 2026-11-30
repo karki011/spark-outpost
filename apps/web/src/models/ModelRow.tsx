@@ -129,7 +129,7 @@ export function UncardedRow({
           <button
             ref={addRef}
             type="button"
-            className="btn sm line mc-add-btn"
+            className="btn xs line mc-add-btn"
             aria-label={`Add ${model.label}`}
             onClick={() => setAdding(true)}
           >

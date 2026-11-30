@@ -21,11 +21,13 @@ export interface PageParams {
   q: string;
   runs: readonly string[] | null;
   page: number;
+  repo?: string | null;
 }
 
 export interface DiffParams {
   version: string | undefined;
   runId: string;
+  repo?: string | undefined;
   path: string;
   lines: number | null;
 }
@@ -42,6 +44,7 @@ export const diffKeys = {
       params.version ?? '',
       params.q,
       params.runs?.join(',') ?? '',
+      params.repo ?? '',
       params.page,
     ] as const,
   file: (taskId: string, params: DiffParams) =>
@@ -49,12 +52,19 @@ export const diffKeys = {
       ...taskKeys.changes(taskId),
       'diff',
       params.version ?? '',
+      params.repo ?? '',
       params.runId,
       params.path,
       params.lines,
     ] as const,
   revertCheck: (taskId: string, params: FileRevertQuery) =>
-    [...taskKeys.changes(taskId), 'revert-file', params.runId, params.path] as const,
+    [
+      ...taskKeys.changes(taskId),
+      'revert-file',
+      params.repo ?? '',
+      params.runId,
+      params.path,
+    ] as const,
 };
 
 function query(values: Record<string, string | number | undefined>): string {
@@ -77,6 +87,7 @@ export const diffApi = {
         limit: FILE_PAGE_SIZE,
         q: params.q,
         runs: params.runs?.join(','),
+        repo: params.repo ?? undefined,
       })}`,
     ),
   file: (taskId: string, params: DiffParams): Promise<ChangeDiff> =>
@@ -85,6 +96,7 @@ export const diffApi = {
       `/tasks/${taskId}/changes/diff?${query({
         version: params.version,
         runId: params.runId,
+        repo: params.repo,
         path: params.path,
         lines: params.lines ?? undefined,
       })}`,
