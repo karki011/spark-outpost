@@ -3,6 +3,7 @@ import type { CommandResult, RunCommand } from '../setup/command.ts';
 import { locateCli } from '../setup/verify.ts';
 
 export const TAILSCALE_APP_CLI = '/Applications/Tailscale.app/Contents/MacOS/Tailscale';
+const TAILSCALE_WINDOWS_CLI = 'C:\\Program Files\\Tailscale\\tailscale.exe';
 export const SERVE_HTTPS_PORT = 443;
 const COMMAND_TIMEOUT_MS = 10_000;
 const ENV = '/usr/bin/env';
@@ -70,14 +71,20 @@ function firstLine(text: string): string {
   );
 }
 
-export function tailscaleCli(launch: RunCommand, shell: string | null): TailscaleCli {
+export function tailscaleCli(
+  launch: RunCommand,
+  shell: string | null,
+  platform: NodeJS.Platform = process.platform,
+): TailscaleCli {
   let found: string | null = null;
+  const windows = platform === 'win32';
+  const appCli = windows ? TAILSCALE_WINDOWS_CLI : TAILSCALE_APP_CLI;
   const run: RunCommand = (file, args, timeoutMs) =>
-    launch(ENV, [CLI_MODE, file, ...args], timeoutMs);
+    windows ? launch(file, args, timeoutMs) : launch(ENV, [CLI_MODE, file, ...args], timeoutMs);
 
   const locate = async (): Promise<string | null> => {
     if (found) return found;
-    const candidates = [await locateCli('tailscale', launch, shell), TAILSCALE_APP_CLI];
+    const candidates = [await locateCli('tailscale', launch, shell, platform), appCli];
     for (const candidate of candidates) {
       if (!candidate) continue;
       const version = await run(candidate, ['version'], COMMAND_TIMEOUT_MS);

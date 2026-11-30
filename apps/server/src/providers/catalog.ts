@@ -35,8 +35,25 @@ const effort = (id: string, label: string, description: string): Choice => ({
 });
 
 const CLAUDE_PACKAGE = '@anthropic-ai/claude-code';
-const CLAUDE_INSTALL_COMMAND = `npm i -g ${CLAUDE_PACKAGE}`;
-const CLAUDE_INSTALL_HINT = `Install it with \`${CLAUDE_INSTALL_COMMAND}\` (or Anthropic's native installer), then try again.`;
+const WINDOWS_CLAUDE_INSTALL =
+  'powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"';
+
+export function claudeInstall(platform: NodeJS.Platform): { command: string; hint: string } {
+  if (platform === 'win32')
+    return {
+      command: WINDOWS_CLAUDE_INSTALL,
+      hint: "Install it with Anthropic's native installer by running `irm https://claude.ai/install.ps1 | iex` in PowerShell, then reopen Spark Outpost.",
+    };
+  const command = `npm i -g ${CLAUDE_PACKAGE}`;
+  return {
+    command,
+    hint: `Install it with \`${command}\` (or Anthropic's native installer), then try again.`,
+  };
+}
+
+const { command: CLAUDE_INSTALL_COMMAND, hint: CLAUDE_INSTALL_HINT } = claudeInstall(
+  process.platform,
+);
 
 const THINKING_EFFORTS: Choice[] = [
   effort('low', 'Low', 'Light thinking, fastest replies'),

@@ -43,8 +43,13 @@ import { decidePlace, namedBranch, type PlaceDecision, type StackOn } from './pl
 const WORKTREE_FAILED =
   "Couldn't set up a worktree for this chat, so nothing was changed. Choose Edit my files to work in place.";
 
-const GIT_MISSING_NOTE =
-  'Git isn’t installed, so this chat works directly in your folder instead of its own worktree. Install Apple’s command line tools with xcode-select --install, then start a new chat to give it its own copy.';
+function gitMissingNote(platform: NodeJS.Platform = process.platform): string {
+  const install =
+    platform === 'win32'
+      ? 'Install Git for Windows from https://git-scm.com/download/win'
+      : 'Install Apple’s command line tools with xcode-select --install';
+  return `Git isn’t installed, so this chat works directly in your folder instead of its own worktree. ${install}, then start a new chat to give it its own copy.`;
+}
 
 export interface ChatPlaceDeps {
   db: Queryable;
@@ -333,7 +338,7 @@ export async function placeChat(
   if (!create) return { input: plain, repoRoot: root, note: null };
   if (!(await isGitWorkTree(root))) {
     const installed = await (deps.gitInstalled ?? gitInstalled)();
-    return { input: plain, repoRoot: root, note: installed ? null : GIT_MISSING_NOTE };
+    return { input: plain, repoRoot: root, note: installed ? null : gitMissingNote() };
   }
   return freshPlace(deps, plain, { conversationId, projectId, root });
 }

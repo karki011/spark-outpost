@@ -9,8 +9,16 @@ export function isSecretEnvName(name: string): boolean {
   return SECRET_WORD.test(name) && !GIT_CONFIG_ENTRY_NAME.test(name);
 }
 
-export function childEnvironment(env: NodeJS.ProcessEnv): Record<string, string> {
-  const clean: Record<string, string> = {};
+export const WINDOWS_SHELL_ENV: Readonly<Record<string, string>> = {
+  CHERE_INVOKING: '1',
+  MSYS2_PATH_TYPE: 'inherit',
+};
+
+export function childEnvironment(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform,
+): Record<string, string> {
+  const clean: Record<string, string> = platform === 'win32' ? { ...WINDOWS_SHELL_ENV } : {};
   for (const [name, value] of Object.entries(env)) {
     if (value === undefined || isSecretEnvName(name)) continue;
     if (PARENT_AGENT_SESSION.test(name) && !KEPT_CLAUDE_SETTINGS.has(name)) continue;

@@ -9,6 +9,7 @@ import {
   cliDeps,
   cliRun,
   cmdLine,
+  commandRun,
   findOnPath,
   shimTarget,
   windowsCliRun,
@@ -177,5 +178,37 @@ describe.skipIf(process.platform !== 'win32')('npm shims on a real Windows PC', 
     });
     await new Promise<void>((resolve) => pty.onExit(() => resolve()));
     expect(output.replace(/\s+/g, '')).toContain('argv:["inapty"]');
+  });
+});
+
+describe('running a bare command name', () => {
+  it('finds npm on the Windows PATH and runs its node script, since Node cannot start npm.cmd', () => {
+    const NPM_CLI = 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js';
+    const npmShim = NPM_JS_SHIM.replace(
+      'node_modules\\@openai\\codex\\bin\\codex.js',
+      'node_modules\\npm\\bin\\npm-cli.js',
+    );
+    const deps = fakeDeps(
+      { 'C:\\Program Files\\nodejs\\npm.cmd': npmShim, [NPM_CLI]: '', [NODE]: '' },
+      'C:\\Program Files\\nodejs',
+    );
+    expect(commandRun('npm', ['ci'], 'win32', deps)).toEqual({
+      file: NODE,
+      args: [NPM_CLI, 'ci'],
+      verbatim: false,
+    });
+  });
+
+  it('leaves the command alone on macOS and when Windows has no match', () => {
+    expect(commandRun('npm', ['ci'], 'darwin')).toEqual({
+      file: 'npm',
+      args: ['ci'],
+      verbatim: false,
+    });
+    expect(commandRun('git', ['status'], 'win32', fakeDeps({}, ''))).toEqual({
+      file: 'git',
+      args: ['status'],
+      verbatim: false,
+    });
   });
 });
