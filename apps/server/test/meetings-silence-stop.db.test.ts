@@ -17,13 +17,14 @@ afterEach(async () => {
 
 const QUIET_MS = 300;
 
-function setup() {
+function setup(loseOnStart = false) {
   const stopped: string[] = [];
   let deliver: (lines: NewMeetingLine[]) => Promise<void> = async () => undefined;
   const source: MeetingSource = {
     state: () => ({ available: true, reason: null }),
-    start: async (_id, give) => {
+    start: async (_id, give, lost) => {
       deliver = give;
+      if (loseOnStart) lost();
     },
     stop: async (id) => {
       stopped.push(id);
@@ -83,5 +84,13 @@ describe('a recording with no transcript', () => {
     await pause(QUIET_MS * 2);
     expect(stopped).toEqual([meeting.id]);
     expect(await stateOf(meeting.id)).toBe('ended');
+  });
+
+  it('arms no stop for a meeting whose capture was lost while starting', async () => {
+    const { meetings, stopped } = setup(true);
+    const meeting = await meetings.start({ title: 'Lost at once' });
+    expect(await settled(meeting.id)).toBe('interrupted');
+    await pause(QUIET_MS * 2);
+    expect(stopped).toEqual([]);
   });
 });

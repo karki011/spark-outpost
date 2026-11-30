@@ -144,6 +144,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
       silenceTimers.delete(meetingId);
       void stopQuiet(meetingId).catch(() => undefined);
     }, silenceStopMs);
+    timer.unref?.();
     silenceTimers.set(meetingId, timer);
   }
 
@@ -190,6 +191,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
 
   async function startSource(active: MeetingSource, meetingId: string): Promise<void> {
     words.begin(meetingId);
+    watchSilence(meetingId);
     try {
       await active.start(
         meetingId,
@@ -200,6 +202,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
         (heard) => words.push(meetingId, heard),
       );
     } catch (error) {
+      endSilenceWatch(meetingId);
       words.end(meetingId);
       await deleteMeeting(db, workspaceId, meetingId);
       announce(meetingId);
@@ -237,7 +240,6 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
         const meeting = await createRecording(request);
         announce(meeting.id);
         await startSource(source, meeting.id);
-        watchSilence(meeting.id);
         return (await getMeeting(db, workspaceId, meeting.id)) ?? meeting;
       } finally {
         settle();

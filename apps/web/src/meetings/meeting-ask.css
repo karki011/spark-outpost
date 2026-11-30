@@ -100,7 +100,7 @@
   outline: none;
 }
 
-@container (min-width: 760px) {
+@container mt-detail (min-width: 720px) {
   .mt-with-ask {
     display: flex;
     align-items: stretch;
@@ -110,7 +110,7 @@
     flex: 1;
   }
   .mt-ask-dock {
-    --mt-ask-cap: max(300px, calc(100cqw - 720px));
+    --mt-ask-cap: max(300px, calc(100cqw - 420px));
     flex: none;
     display: flex;
     flex-direction: column;
@@ -155,11 +155,13 @@
 }
 
 @media (min-width: 900px) and (min-height: 560px) {
-  @container (min-width: 760px) {
+  @container meetings (min-width: 760px) {
     .mt-fill .mt-with-ask {
       flex: 1;
       min-height: 0;
     }
+  }
+  @container mt-detail (min-width: 720px) {
     .mt-fill .mt-ask-dock .mt-ask-thread {
       flex: 1;
       max-height: none;
