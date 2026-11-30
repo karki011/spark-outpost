@@ -1,0 +1,1 @@
+change: Buttons, selects, inputs and segmented controls now come in three fixed heights, so controls side by side line up and their labels sit evenly; the model picker in the message box matches the buttons beside it

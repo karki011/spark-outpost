@@ -44,9 +44,6 @@ body[data-app-lock='locked'] > :not(.lock-host) * {
   align-items: center;
   width: 100%;
 }
-.lock-entry .btn {
-  min-height: 36px;
-}
 .lock-label {
   margin-bottom: 10px;
   font-size: 13px;

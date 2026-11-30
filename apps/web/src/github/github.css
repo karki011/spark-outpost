@@ -56,8 +56,6 @@
 .gh-pick .field-button {
   width: auto;
   min-width: 132px;
-  min-height: 30px;
-  padding: 5px 30px 5px 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
   corner-shape: round;
