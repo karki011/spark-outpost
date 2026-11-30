@@ -106,6 +106,43 @@ describe('sendTestMessage', () => {
     expect(outcome.message).toContain('Your default model is at its limit');
   });
 
+  it('names the model at its limit when it is not the default', async () => {
+    const limit = "You've hit your Sonnet limit · resets 11am.";
+    const calls: string[][] = [];
+    const run: RunCommand = async (file, args) => {
+      if (file === '/usr/bin/which')
+        return { code: 0, stdout: '/usr/local/bin/claude\n', stderr: '' };
+      calls.push(args);
+      if (args.some((arg) => arg.includes('sonnet'))) {
+        return { code: 1, stdout: JSON.stringify({ is_error: true, result: limit }), stderr: '' };
+      }
+      return {
+        code: 0,
+        stdout: JSON.stringify({ result: 'OK', modelUsage: { 'claude-opus-5-5': {} } }),
+        stderr: '',
+      };
+    };
+    const named = {
+      ...connection,
+      model: 'claude-opus-5-5',
+      models: [
+        { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
+        { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+      ],
+    } as ProviderConnection;
+    const outcome = await sendTestMessage('claude', named, {
+      run,
+      loginShell: null,
+      endpoints: {} as never,
+      secrets: memorySecretStore(),
+    });
+    expect(calls[0]).toContain('claude-sonnet-5-5');
+    expect(outcome.ok).toBe(true);
+    expect(outcome.message).toContain('by claude-opus-5-5');
+    expect(outcome.message).toContain('The model `claude-sonnet-5-5` is at its limit');
+    expect(outcome.message).not.toContain('default model');
+  });
+
   it('stops trying other models when the failure is not a limit', async () => {
     let calls = 0;
     const run: RunCommand = async (file) => {
