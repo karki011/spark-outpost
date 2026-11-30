@@ -91,7 +91,7 @@ export function AddedRow({
               <button
                 ref={changeRef}
                 type="button"
-                className="btn sm line"
+                className="btn xs line"
                 aria-label={`Change ${model.label}`}
                 onClick={() => setEditing(true)}
               >
@@ -99,7 +99,7 @@ export function AddedRow({
               </button>
               <button
                 type="button"
-                className="btn sm ghost"
+                className="btn xs ghost"
                 aria-label={`Remove ${model.label}`}
                 disabled={remove.isPending}
                 onClick={() => remove.mutate({ model: model.id, tier: null, note: '' })}

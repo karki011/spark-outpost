@@ -39,9 +39,6 @@
   align-items: center;
   gap: 6px;
 }
-.pairing-prompt-actions .btn {
-  min-height: 28px;
-}
 .pairing-prompt-problem {
   flex-basis: 100%;
   margin: 0;

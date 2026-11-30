@@ -43,11 +43,9 @@
 .an-range .seg {
   width: 460px;
   max-width: 100%;
-  padding: 2px;
 }
 
 .an-range .seg button {
-  padding: 4px 0;
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;

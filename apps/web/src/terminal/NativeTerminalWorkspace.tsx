@@ -276,7 +276,7 @@ export function NativeTerminalWorkspace({
               adornment={
                 <button
                   type="button"
-                  className="btn line"
+                  className="btn line sm"
                   onClick={() => {
                     setConfirm(false);
                     menuButton.current?.focus();

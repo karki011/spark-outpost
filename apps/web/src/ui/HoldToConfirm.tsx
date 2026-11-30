@@ -99,7 +99,7 @@ export function HoldToConfirm({
       <div className="hold-row">
         <button
           type="button"
-          className="btn line hold-btn"
+          className="btn line sm hold-btn"
           data-phase={phase}
           disabled={disabled}
           aria-describedby={hintId}
