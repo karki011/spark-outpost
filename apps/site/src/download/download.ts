@@ -6,13 +6,13 @@ function otherArch(guess: ArchGuess): 'arm64' | 'x64' {
 
 function applyGuess(guess: ArchGuess): void {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) {
-    link.href = dmgUrl(guess.arch);
+    link.href = dmgUrl(guess.arch, link.dataset.version);
     const label = link.querySelector('[data-download-arch]');
     if (label) label.textContent = archLabel(guess.arch);
   }
   const other = otherArch(guess);
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-download-other]')) {
-    link.href = dmgUrl(other);
+    link.href = dmgUrl(other, link.dataset.version);
     link.textContent = guess.sure ? `Download for ${archLabel(other)}` : `${archLabel(other)} Mac?`;
   }
 }

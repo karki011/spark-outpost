@@ -21,6 +21,12 @@ export function parseChangelog(markdown: string): Release[] {
   return releases.filter((release) => release.notes.length > 0);
 }
 
+export function stableVersion(releases: Release[]): string {
+  const stable = releases.find((release) => !release.version.includes('-'));
+  if (!stable) throw new Error('The changelog has no stable release.');
+  return stable.version;
+}
+
 export function escapeHtml(text: string): string {
   return text
     .replaceAll('&', '&amp;')
