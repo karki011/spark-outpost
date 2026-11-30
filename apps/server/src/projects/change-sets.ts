@@ -175,9 +175,9 @@ export function findEntry(
     (entry) => entry.runId === runId && entry.listed.file.path === path,
   );
   if (repo !== undefined) return matches.find((entry) => entry.repo === repo) ?? null;
-  const untagged = matches.find((entry) => entry.repo === undefined);
-  if (untagged) return untagged;
-  return matches.length === 1 ? matches[0]! : null;
+  const untagged = matches.filter((entry) => entry.repo === undefined);
+  const only = untagged.length > 0 ? untagged : matches;
+  return only.length === 1 ? only[0]! : null;
 }
 
 interface Loading {

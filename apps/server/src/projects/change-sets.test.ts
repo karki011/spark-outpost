@@ -203,11 +203,11 @@ describe('change sets', () => {
   });
 
   it('filters a page to one repo and tells the same path in two repos apart', async () => {
-    const part = (repo: string, order: number, text: string): ListedRun => ({
+    const part = (repo: string | undefined, order: number, text: string): ListedRun => ({
       runId: RUN_A,
-      root: `/${repo}`,
+      root: `/${repo ?? `gone-${order}`}`,
       revertedAt: null,
-      repo,
+      ...(repo === undefined ? {} : { repo }),
       order,
       files: [
         {
@@ -223,6 +223,12 @@ describe('change sets', () => {
     const web = findEntry(set, RUN_A, 'notes.txt', 'web')!;
     expect((await cache.fileContents(set, web)).after?.toString()).toBe('web\n');
     expect(findEntry(set, RUN_A, 'notes.txt')).toBeNull();
+    const strays = buildChangeSet(
+      'task',
+      [part(undefined, 2, 'one\n'), part(undefined, 3, 'two\n')],
+      0,
+    );
+    expect(findEntry(strays, RUN_A, 'notes.txt')).toBeNull();
     const repos = [
       { id: 'api', name: 'api', root: '/api', branch: 'main' },
       { id: 'web', name: 'web', root: '/web', branch: 'feature' },
