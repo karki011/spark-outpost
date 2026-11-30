@@ -59,4 +59,10 @@ describe('limit switch', () => {
     const ids = limitSwitchChoices(capabilities, null, null, now).map((model) => model.id);
     expect(ids).toEqual(['opus', 'haiku']);
   });
+
+  it("leaves out Spark's default model when the chat has none of its own", () => {
+    const sparkDefault = { ...capabilities, defaultModel: 'opus' };
+    const ids = limitSwitchChoices(sparkDefault, null, null, now).map((model) => model.id);
+    expect(ids).toEqual(['fable', 'haiku']);
+  });
 });

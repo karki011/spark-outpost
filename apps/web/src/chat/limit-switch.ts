@@ -32,7 +32,8 @@ function currentModelTest(
   capabilities: ProviderCapabilities,
   chatModel: string | null,
 ): (model: ModelOption) => boolean {
-  if (chatModel && chatModel !== AGENT_DEFAULT) return (model) => model.id === chatModel;
+  const effective = chatModel ?? capabilities.defaultModel;
+  if (effective && effective !== AGENT_DEFAULT) return (model) => model.id === effective;
   const agentDefault = capabilities.agentDefaultModel;
   const defaultOption = capabilities.models.find((model) => model.id === AGENT_DEFAULT);
   const defaultName = defaultOption ? shownModelName(defaultOption) : null;
