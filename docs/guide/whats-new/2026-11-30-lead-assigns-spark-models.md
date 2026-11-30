@@ -1,1 +1,1 @@
-change: When a chat's agent runs a workflow, it can now pick a Light, Medium or Heavy model, or a named model, for each Spark in that run; the Spark keeps its own model otherwise
+change: A chat's agent can now hand one job to a Spark, and pick a Light, Medium or Heavy model, or a named one, for a Spark in that job or in a workflow it runs; the Spark keeps its own model otherwise

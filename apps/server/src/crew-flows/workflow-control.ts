@@ -5,7 +5,7 @@ import { requestCancel } from '../persistence/runs.ts';
 import { getWorkflowRun } from './run-records.ts';
 import { getTriggers } from './trigger-records.ts';
 import { deleteSchedule } from './schedule-records.ts';
-import { startWorkflowRun } from './start-run.ts';
+import { startSparkJob, startWorkflowRun } from './start-run.ts';
 import { setWorkflowSchedule, setWorkflowTriggers } from './workflow-settings.ts';
 import { workflowStore, type WorkflowStore } from './workflow-store.ts';
 
@@ -57,6 +57,30 @@ async function run(deps: WorkflowControlDeps, action: WorkflowControlAction) {
   };
 }
 
+async function sparkJob(deps: WorkflowControlDeps, action: WorkflowControlAction) {
+  const conversationId = required(deps.fromChat ?? undefined, 'chat');
+  const started = await startSparkJob(
+    {
+      db: deps.db,
+      workspaceId: deps.workspaceId,
+      store: deps.store ?? workflowStore(),
+      runTarget: (id) => resolveRunTarget({ db: deps.db, workspaceId: deps.workspaceId }, id),
+      chatFolders: deps.chatFolders,
+    },
+    {
+      sparkId: required(action.sparkId, 'Spark'),
+      conversationId,
+      messageId: required(action.messageId, 'message id'),
+      message: action.message,
+      ...(action.assignments ? { assignments: action.assignments } : {}),
+    },
+  );
+  return {
+    message: `Handed the job to ${action.name}. Its reply comes back to this chat as a workflow report.`,
+    output: { workflowRunId: started.id },
+  };
+}
+
 async function stop(deps: WorkflowControlDeps, action: WorkflowControlAction) {
   const id = required(action.workflowRunId, 'workflow run');
   const found = await getWorkflowRun(deps.db, deps.workspaceId, id);
@@ -81,6 +105,8 @@ export async function controlWorkflow(
       return run(deps, action);
     case 'stop':
       return stop(deps, action);
+    case 'spark':
+      return sparkJob(deps, action);
     case 'schedule':
       await setWorkflowSchedule(
         db,

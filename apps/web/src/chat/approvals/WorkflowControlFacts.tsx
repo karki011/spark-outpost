@@ -41,8 +41,14 @@ function assignmentText(assignment: SparkAssignment): string {
 export function WorkflowControlFacts({ action }: { action: WorkflowControlAction }) {
   return (
     <dl className="sac-facts">
-      <dt>Workflow</dt>
+      <dt>{action.op === 'spark' ? 'Spark' : 'Workflow'}</dt>
       <dd>{action.name}</dd>
+      {action.op === 'spark' && (
+        <>
+          <dt>Where</dt>
+          <dd>Beside this chat; the reply comes back here</dd>
+        </>
+      )}
       {action.op === 'run' && (
         <>
           <dt>Where</dt>
@@ -57,7 +63,7 @@ export function WorkflowControlFacts({ action }: { action: WorkflowControlAction
       )}
       {action.message && (
         <>
-          <dt>Message</dt>
+          <dt>{action.op === 'spark' ? 'Job' : 'Message'}</dt>
           <dd>{action.message}</dd>
         </>
       )}

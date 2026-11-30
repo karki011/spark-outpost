@@ -10,7 +10,10 @@ export const workflowControlOpSchema = z.enum([
   'schedule',
   'unschedule',
   'triggers',
+  'spark',
 ]);
+
+export const SPARK_JOB_WORKFLOW_ID = 'spark-job';
 export type WorkflowControlOp = z.infer<typeof workflowControlOpSchema>;
 
 export const workflowControlActionSchema = z.object({
@@ -30,6 +33,7 @@ export const workflowControlActionSchema = z.object({
   triggers: workflowTriggersSchema.omit({ updateBase: true }).optional(),
   triggersBefore: workflowTriggersSchema.nullable().optional(),
   assignments: sparkAssignmentsSchema.optional(),
+  sparkId: z.uuid().optional(),
 });
 export type WorkflowControlAction = z.infer<typeof workflowControlActionSchema>;
 
@@ -54,5 +58,7 @@ export function workflowControlQuestion(action: WorkflowControlAction): string {
       return `Turn off the ${name} workflow’s schedule?`;
     case 'triggers':
       return `Change the ${name} workflow’s triggers?`;
+    case 'spark':
+      return `Hand this job to ${name}?`;
   }
 }

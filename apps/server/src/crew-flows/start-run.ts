@@ -1,4 +1,6 @@
 import {
+  SPARK_JOB_WORKFLOW_ID,
+  type ExpandedWorkflow,
   type StartSparkTestRun,
   type SparkAssignment,
   type StartWorkflowRun,
@@ -115,6 +117,45 @@ export async function startWorkflowRun(deps: StartRunDeps, start: StartRun): Pro
       oneSpark: false,
     });
   }
+  return startInChat(deps, workflow, start);
+}
+
+export interface StartSparkJob {
+  sparkId: string;
+  conversationId: string;
+  messageId: string;
+  message: string;
+  assignments?: readonly SparkAssignment[];
+}
+
+export async function startSparkJob(deps: StartRunDeps, job: StartSparkJob): Promise<WorkflowRun> {
+  const repeated = await existingRun(deps, job.messageId);
+  if (repeated) return repeated;
+  const spark = (await stepSparks(deps.db, deps.workspaceId, [job.sparkId])).get(job.sparkId);
+  if (!spark) throw new SparkNotFoundError();
+  const [step] = oneSparkWorkflow(spark).steps;
+  const workflow: ExpandedWorkflow = {
+    id: SPARK_JOB_WORKFLOW_ID,
+    name: spark.name,
+    steps: [{ ...step!, id: SPARK_JOB_WORKFLOW_ID }],
+  };
+  return startInChat(deps, workflow, {
+    kind: 'run',
+    workflowId: SPARK_JOB_WORKFLOW_ID,
+    messageId: job.messageId,
+    source: 'agent',
+    conversationId: job.conversationId,
+    projectId: null,
+    message: job.message,
+    ...(job.assignments ? { assignments: job.assignments } : {}),
+  });
+}
+
+async function startInChat(
+  deps: StartRunDeps,
+  workflow: ExpandedWorkflow,
+  start: StartRun,
+): Promise<WorkflowRun> {
   const assistantChat = await assistantConversationId(deps.db, deps.workspaceId);
   if (start.conversationId !== null && start.conversationId === assistantChat) {
     throw new BadRequestError('A workflow can’t run in the Ask Spark chat.');

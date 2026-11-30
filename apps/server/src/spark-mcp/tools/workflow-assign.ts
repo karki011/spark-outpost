@@ -58,7 +58,7 @@ function sparkNamed(used: readonly Teammate[], wanted: string): Teammate {
   const found = used.find((teammate) => teammate.id === wanted || sameText(teammate.name, wanted));
   if (found) return found;
   const names = used.map((teammate) => teammate.name).join(', ');
-  throw new SparkToolError(`${wanted} is not a Spark in this workflow. Sparks: ${names}.`);
+  throw new SparkToolError(`${wanted} is not a Spark in this job. Sparks: ${names}.`);
 }
 
 async function chatProvider(context: SparkToolContext): Promise<string | null> {
@@ -87,14 +87,28 @@ function stepProvider(
   return fallback;
 }
 
-export async function sparkAssignments(
-  context: SparkToolContext,
+export function findSpark(teammates: readonly Teammate[], wanted: string): Teammate {
+  const found = teammates.find(
+    (teammate) => teammate.id === wanted || sameText(teammate.name, wanted),
+  );
+  if (found) return found;
+  const names = teammates.map((teammate) => teammate.name).join(', ') || 'none';
+  throw new SparkToolError(`No Spark called ${wanted}. Sparks: ${names}.`);
+}
+
+export async function workflowSparks(
   workflowId: string,
   teammates: readonly Teammate[],
+): Promise<Teammate[]> {
+  return stepSparks(workflowId, teammates);
+}
+
+export async function sparkAssignments(
+  context: SparkToolContext,
+  used: readonly Teammate[],
   args: AssignArgs | undefined,
 ): Promise<SparkAssignment[]> {
   if (!args || args.length === 0) return [];
-  const used = await stepSparks(workflowId, teammates);
   const fallback = await chatProvider(context);
   const connected = await connectedProviders(context);
   const assignments: SparkAssignment[] = [];

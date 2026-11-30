@@ -72,7 +72,7 @@ See [Use a workflow as a step](workflow-as-step.md).
 | Tool              | Does                                                                                                        | Asks                                                                                             |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `spark_crew`      | Lists Sparks with skills, workflows and waiting drafts; reads a Spark's file list, one file or one workflow | Never                                                                                            |
-| `spark_workflow`  | Runs a workflow in a new chat, stops a run, sets or turns off its schedule, sets its triggers               | [Follows the agent's mode](build-with-an-agent.md#when-it-asks)                                  |
+| `spark_workflow`  | Runs a workflow in a new chat or hands a Spark one job, stops a run, sets its schedule and triggers         | [Follows the agent's mode](build-with-an-agent.md#when-it-asks)                                  |
 | `spark_crew_edit` | New, changed or deleted files for one Spark, or a new, changed or deleted workflow; withdraws its drafts    | [Follows the agent's mode](build-with-an-agent.md#when-it-asks), with each file before and after |
 
 In `spark_workflow`, `triggers` takes `chatStarted`, `turnChanged`, `beforePublish`, `holdOnFindings`, `commit`, `branchGlob`, `pullRequest`, `debounceMinutes` and `edits`; fields you leave out keep their value.
