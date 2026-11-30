@@ -43,6 +43,6 @@ When the lead hands a Spark a job or runs a workflow, it may pick these for that
 
 ## What you see
 
-A table of the parts (worker, model, what done means) as soon as work starts, the same table with a status at the end, and each worker in Agent TV with its model.
+A table of the parts (worker, model, what done means) when work starts, a line per changed part meanwhile, the table with a status in the final reply, and each worker in Agent TV with its model.
 
 Questions and plans need no sub-agents and show no table. Parts that ship separately become [sub-chats](sub-chats.md).

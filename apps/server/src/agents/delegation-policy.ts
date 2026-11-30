@@ -28,7 +28,7 @@ const REPLAN_LINE =
   '- Before delegating, name what would make the plan wrong: a check that fails twice, an interface that does not behave as assumed, or a decision nobody settled. When one happens, stop handing out slices, revise the plan and the affected briefs, then continue.';
 
 const TABLE_LINE =
-  '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. End your report with the same table and a Status column (done, blocked or partial). Skip both when you delegated nothing.';
+  '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. While workers are still running, give each update as one short line per slice that changed, never a table. Only your final reply, once every slice is done, blocked or partial, ends with the same table and a Status column. So the table appears at most twice per job. Skip both when you delegated nothing.';
 
 const STATUS_LINE =
   '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done.';

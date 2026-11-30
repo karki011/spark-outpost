@@ -1,4 +1,4 @@
-import { WebContentsView } from 'electron';
+import { WebContentsView, type BaseWindow } from 'electron';
 import {
   remoteSparkOrigin,
   sparkPairingEntry,
@@ -18,12 +18,12 @@ import { guardRemoteNavigation } from './navigation.ts';
 import { remoteSparkSession, watchPairAnswer, type RemoteSparkGuards } from './partition.ts';
 import { trackPhase } from './phase.ts';
 import {
+  framePage,
+  isTileMenu,
   SIGN_IN_NOTE,
-  stripAction,
   stripLayout,
-  stripPage,
   stripSession,
-  type StripAction,
+  tilePage,
 } from './strip.ts';
 
 export type RemoteSparkOpen = Extract<RemoteSparkBridgeToHost, { kind: 'remote-spark:open' }>;
@@ -34,12 +34,13 @@ export interface RemoteSparkSurfaceHooks extends DeviceCookieEvents {
   accessChanged(value: string | null): void;
   openExternal(url: string): void;
   phase(phase: RemoteSparkPhase | null): void;
-  action(action: StripAction): void;
+  menu(movable: boolean): void;
   closed(): void;
 }
 
 export interface RemoteSparkSurface {
   place: RemoteSparkPlace;
+  window(): BaseWindow | null;
   raise?(): void;
   focus(): void;
   close(): void;
@@ -74,13 +75,12 @@ export function createRemoteSparkViews(
   frame: SurfaceFrame,
 ): RemoteSparkViews {
   const { hostname } = spark;
-  const { place } = frame;
   const target = remoteSparkSession(spark.id, hostname, hooks.guards);
-  const strip = new WebContentsView({
-    webPreferences: { ...GUARDED, session: stripSession(), javascript: false },
-  });
+  const local = { ...GUARDED, session: stripSession(), javascript: false };
+  const frameView = new WebContentsView({ webPreferences: local });
+  const tile = new WebContentsView({ webPreferences: local });
   const remote = new WebContentsView({ webPreferences: { ...GUARDED, session: target } });
-  const all = [strip, remote];
+  const all = [frameView, remote, tile];
   const origin = remoteSparkOrigin(hostname);
   let current = '';
   let disposed = false;
@@ -89,12 +89,12 @@ export function createRemoteSparkViews(
     changed(value) {
       hooks.changed(value);
       phase.signInChanged();
-      showStrip();
+      showFrame();
     },
     signedOut() {
       hooks.signedOut();
       phase.signInChanged();
-      showStrip();
+      showFrame();
     },
   });
   const access = watchAccessCookie(target.cookies as CookieJar, hostname, hooks.accessChanged);
@@ -107,28 +107,30 @@ export function createRemoteSparkViews(
   const layOut = () => {
     const [width = 0, height = 0] = frame.size();
     const bounds = stripLayout(width, height, phase.signingIn());
-    strip.setBounds(bounds.strip);
+    frameView.setBounds(bounds.frame);
     remote.setBounds(bounds.remote);
+    tile.setBounds(bounds.tile);
   };
-  const showStrip = () => {
-    if (strip.webContents.isDestroyed()) return;
+  let shownNote: string | null | undefined;
+  const showFrame = () => {
     const note = phase.signingIn() ? SIGN_IN_NOTE : null;
-    void strip.webContents
-      .loadURL(stripPage(spark.name, hostname, { place, note, movable: watch.holds() }))
-      .catch(() => undefined);
+    if (note === shownNote || frameView.webContents.isDestroyed()) return;
+    shownNote = note;
+    void frameView.webContents.loadURL(framePage(note)).catch(() => undefined);
   };
   const act = (url: string) => {
-    const action = stripAction(url, place, watch.holds());
-    if (action !== null) hooks.action(action);
+    if (isTileMenu(url)) hooks.menu(watch.holds());
   };
-  strip.webContents.setWindowOpenHandler(({ url }) => {
-    act(url);
-    return { action: 'deny' };
-  });
-  strip.webContents.on('will-navigate', (event, url) => {
-    event.preventDefault();
-    act(url);
-  });
+  for (const view of [frameView, tile]) {
+    view.webContents.setWindowOpenHandler(({ url }) => {
+      if (view === tile) act(url);
+      return { action: 'deny' };
+    });
+    view.webContents.on('will-navigate', (event, url) => {
+      event.preventDefault();
+      if (view === tile) act(url);
+    });
+  }
   guardRemoteNavigation(remote.webContents, hostname, hooks.openExternal, () => current);
 
   const pairingEntry = (code: string | null) => sparkPairingEntry(hostname, spark.deviceName, code);
@@ -157,7 +159,7 @@ export function createRemoteSparkViews(
       void remote.webContents.insertCSS(SIGN_IN_PAGE_CSS).catch(() => undefined);
     }
     if (phase.signingIn() === noted) return;
-    showStrip();
+    showFrame();
     layOut();
   };
   remote.webContents.on('did-fail-load', (_event, code, _text, url, isMainFrame) => {
@@ -190,7 +192,10 @@ export function createRemoteSparkViews(
   const start = async () => {
     if (spark.access !== null) await access.place(spark.access).catch(() => undefined);
     const paired = await signedIn();
-    showStrip();
+    showFrame();
+    if (!tile.webContents.isDestroyed()) {
+      void tile.webContents.loadURL(tilePage(spark.name, hostname)).catch(() => undefined);
+    }
     if (!paired) entry = pairingEntry(spark.code);
     await load(entry);
   };

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CONVERSATION_PROJECTS_MAX } from '@spark-outpost/contracts';
-import { applyRepoChange, interleave, recentProjects, repoSummary } from './repo-list.ts';
+import {
+  applyRepoChange,
+  findProjects,
+  interleave,
+  recentProjects,
+  repoSummary,
+} from './repo-list.ts';
 
 describe('repo list changes', () => {
   const ids = ['a', 'b', 'c'];
@@ -52,5 +58,41 @@ describe('recent repos', () => {
     const ids = (list: { id: string }[]) => list.map((entry) => entry.id);
     expect(ids(recentProjects(projects, new Set(), 5))).toEqual(['zeta', 'gamma', 'beta', 'alpha']);
     expect(ids(recentProjects(projects, new Set(['gamma']), 2))).toEqual(['zeta', 'beta']);
+  });
+});
+
+describe('finding projects', () => {
+  const project = (id: string, displayPath: string, createdAt: string) => ({
+    id,
+    name: id,
+    displayPath,
+    createdAt,
+  });
+  const projects = [
+    project('feature-ai-entities', '~/CZ/feature-ai-entities', '2026-09-01T00:00:00.000Z'),
+    project('Feature-Web-Apps', '~/CZ/feature-web-apps', '2026-09-03T00:00:00.000Z'),
+    project('spark-outpost', '~/spark-outpost', '2026-09-02T00:00:00.000Z'),
+    project('notes', '~/CZ/notes', '2026-09-04T00:00:00.000Z'),
+  ];
+  const ids = (list: { id: string }[]) => list.map((entry) => entry.id);
+
+  it('searches every project by name or path, ignoring case, newest first and without a cap', () => {
+    expect(ids(findProjects(projects, new Set(), 'FEATURE'))).toEqual([
+      'Feature-Web-Apps',
+      'feature-ai-entities',
+    ]);
+    expect(ids(findProjects(projects, new Set(), ' ~/cz '))).toEqual([
+      'notes',
+      'Feature-Web-Apps',
+      'feature-ai-entities',
+    ]);
+  });
+
+  it('leaves out linked projects and finds nothing for an unknown name', () => {
+    expect(ids(findProjects(projects, new Set(['notes']), 'cz'))).toEqual([
+      'Feature-Web-Apps',
+      'feature-ai-entities',
+    ]);
+    expect(findProjects(projects, new Set(), 'missing')).toEqual([]);
   });
 });

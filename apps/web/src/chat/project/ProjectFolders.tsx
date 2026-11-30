@@ -1,5 +1,5 @@
 import './context-bar.css';
-import { useEffect, useId, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Project } from '@spark-outpost/contracts';
 import { FolderIcon } from '../../ui/icons.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
@@ -7,7 +7,13 @@ import { useAddFolder } from '../../projects/use-add-folder.tsx';
 import type { usePopover } from '../../ui/use-popover.ts';
 import { RepoMenu } from './RepoMenu.tsx';
 import { onProjectMenuRequest } from './project-menu-request.ts';
-import { PICK_PROJECT_HINT, recentProjects, repoSummary, type RepoChange } from './repo-list.ts';
+import {
+  PICK_PROJECT_HINT,
+  findProjects,
+  recentProjects,
+  repoSummary,
+  type RepoChange,
+} from './repo-list.ts';
 import { useChatRepos, useProjects } from './use-chat-repos.ts';
 
 type RepoPopover = ReturnType<typeof usePopover<HTMLButtonElement, HTMLDivElement>>;
@@ -43,7 +49,12 @@ export function ProjectFolders({
   const menuId = useId();
   const primary = repos[0] ?? null;
   const linkedIds = new Set(repos.map((repo) => repo.id));
-  const recent = recentProjects(projects.data ?? [], linkedIds, RECENT_LIMIT);
+  const [query, setQuery] = useState('');
+  const unlinked = (projects.data ?? []).filter((project) => !linkedIds.has(project.id)).length;
+  const searching = query.trim() !== '';
+  const shown = searching
+    ? findProjects(projects.data ?? [], linkedIds, query)
+    : recentProjects(projects.data ?? [], linkedIds, RECENT_LIMIT);
   const names = repos.map((repo) => repo.name);
   const projectTip = useTooltip(
     primary ? repos.map((repo) => repo.rootPath).join(', ') : PICK_PROJECT_HINT,
@@ -52,6 +63,7 @@ export function ProjectFolders({
   useEffect(
     () =>
       onProjectMenuRequest(conversationId, () => {
+        setQuery('');
         setOpen(true);
         anchorRef.current?.focus();
       }),
@@ -94,6 +106,7 @@ export function ProjectFolders({
         {...projectTip.triggerProps}
         onClick={() => {
           change.reset();
+          setQuery('');
           toggle();
         }}
       >
@@ -129,7 +142,8 @@ export function ProjectFolders({
         open={open}
         panelRef={panelRef}
         linked={repos}
-        recent={recent}
+        shown={shown}
+        search={unlinked > RECENT_LIMIT ? { query, searching, onQuery: setQuery } : null}
         busy={change.isPending || adder.busy}
         error={error ?? (projects.isError ? projects.error.message : null)}
         actions={adder.actions.map((action) => ({

@@ -301,3 +301,24 @@ test('the empty Map keeps the git choice open after its first project appears', 
   await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toHaveCount(0);
   await keepPlainFolder(page, 'first-map');
 });
+
+test('the composer menu finds any project past the five recent ones', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true, connected: ['claude'] });
+  for (const name of ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf']) {
+    const linked = await page.request.post('/api/projects', { data: { rootPath: gitRepo(name) } });
+    expect(linked.ok()).toBe(true);
+  }
+  const composer = await openHomeComposer(page);
+  await composer.getByRole('button', { name: 'Choose project' }).click();
+  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await expect(menu.getByRole('button', { name: /^alpha/ })).toHaveCount(0);
+  const search = menu.getByRole('searchbox', { name: 'Find a project' });
+  await search.fill('ALP');
+  await expect(menu.getByRole('button', { name: /^alpha/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^golf/ })).toHaveCount(0);
+  await search.fill('nothing-here');
+  await expect(menu.getByRole('status')).toHaveText('No project matches “nothing-here”.');
+  await search.fill('alpha');
+  await menu.getByRole('button', { name: /^alpha/ }).click();
+  await expect(composer.getByRole('button', { name: /^Project folders: alpha/ })).toBeVisible();
+});

@@ -33,6 +33,7 @@ export function openRemoteSparkWindow(
 
   return {
     place: 'window',
+    window: () => (window.isDestroyed() ? null : window),
     focus() {
       if (window.isDestroyed()) return;
       if (window.isMinimized()) window.restore();

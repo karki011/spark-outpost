@@ -1,16 +1,23 @@
-import type { RefObject } from 'react';
+import { useId, type RefObject } from 'react';
 import type { Project } from '@spark-outpost/contracts';
 import { FolderIcon, PlusIcon, TickIcon, XIcon } from '../../ui/icons.tsx';
 import { AllowlistEditor } from './AllowlistEditor.tsx';
 import type { PickerAction } from '../../ui/ChoicePicker.tsx';
 import type { RepoChange } from './repo-list.ts';
 
+interface ProjectSearch {
+  query: string;
+  searching: boolean;
+  onQuery: (query: string) => void;
+}
+
 interface RepoMenuProps {
   id: string;
   open: boolean;
   panelRef: RefObject<HTMLDivElement | null>;
   linked: Project[];
-  recent: Project[];
+  shown: Project[];
+  search: ProjectSearch | null;
   busy: boolean;
   error: string | null;
   actions: readonly PickerAction[];
@@ -74,12 +81,15 @@ export function RepoMenu({
   open,
   panelRef,
   linked,
-  recent,
+  shown,
+  search,
   busy,
   error,
   actions,
   onChange,
 }: RepoMenuProps) {
+  const searchId = useId();
+  const searching = search?.searching ?? false;
   return (
     <div
       ref={panelRef}
@@ -105,8 +115,32 @@ export function RepoMenu({
           <AllowlistEditor project={linked[0]!} />
         </>
       )}
-      {recent.length > 0 && <div className="mgroup">Recent</div>}
-      {recent.map((project) => (
+      {search && (
+        <>
+          <label htmlFor={searchId} className="sr-only">
+            Find a project
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            className="inp repo-search"
+            placeholder="Find a project"
+            autoComplete="off"
+            spellCheck={false}
+            value={search.query}
+            onChange={(event) => search.onQuery(event.target.value)}
+          />
+        </>
+      )}
+      {(shown.length > 0 || searching) && (
+        <div className="mgroup">{searching ? 'Projects' : 'Recent'}</div>
+      )}
+      {searching && shown.length === 0 && (
+        <p className="eff-note repo-empty" role="status">
+          No project matches “{search?.query.trim()}”.
+        </p>
+      )}
+      {shown.map((project) => (
         <button
           key={project.id}
           type="button"

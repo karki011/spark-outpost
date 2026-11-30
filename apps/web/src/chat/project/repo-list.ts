@@ -50,4 +50,15 @@ export function recentProjects<T extends Pick<Project, 'id' | 'createdAt' | 'las
     .slice(0, limit);
 }
 
+export function findProjects<
+  T extends Pick<Project, 'id' | 'name' | 'displayPath' | 'createdAt' | 'lastUsedAt'>,
+>(projects: readonly T[], linkedIds: ReadonlySet<string>, query: string): T[] {
+  const needle = query.trim().toLowerCase();
+  return recentProjects(projects, linkedIds, Infinity).filter(
+    (project) =>
+      project.name.toLowerCase().includes(needle) ||
+      project.displayPath.toLowerCase().includes(needle),
+  );
+}
+
 export const PICK_PROJECT_HINT = 'Pick a project to work in your code.';

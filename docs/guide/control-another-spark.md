@@ -18,7 +18,7 @@ On this computer:
 
 3. Open **Remote control → Other computers** and select **Add a computer**.
 4. Paste the link into **Pairing link or address** and add a **Name**. No code to type.
-5. Its Spark opens in the main window, under a **Remote control** strip.
+5. Its Spark opens in the main window, in a coloured frame.
 
 On the other computer:
 
@@ -26,18 +26,18 @@ On the other computer:
 
 **Computers** tops the left bar: each Spark's status and waiting requests; choose one. A paired phone gets links: [**See your other computers**](use-your-phone.md).
 
-| Fact                    | Detail                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| The strip               | The computer's name switches computers; **Open in new window**; a window has **Show in main window** |
-| Where work runs         | On the other computer: its folders, AI sign-ins and rules                                            |
-| This computer may do    | What any [paired device](answer-remotely.md) may                                                     |
-| Sign-in                 | In this computer's keychain only                                                                     |
-| Agents here             | Can't see or use it                                                                                  |
-| Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting                |
-| **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                               |
-| Asleep or off           | **Try again** on its page                                                                            |
-| Cloudflare sign-in page | Only the emailed code works; other buttons are hidden                                                |
-| Not available           | Downloads, notifications, adding a Spark from a paired device                                        |
+| Fact                    | Detail                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| The frame and tile      | Drawn by Spark, out of the page's reach; the tile's menu switches computers or windows |
+| Where work runs         | On the other computer: its folders, AI sign-ins and rules                              |
+| This computer may do    | What any [paired device](answer-remotely.md) may                                       |
+| Sign-in                 | In this computer's keychain only                                                       |
+| Agents here             | Can't see or use it                                                                    |
+| Status and counts       | Each minute; **Waiting for sign-in** or **Waiting for confirmation** while connecting  |
+| **Actions**             | **Open in new window**, **Rename**, **Change icon…** (icons stay here)                 |
+| Asleep or off           | **Try again** on its page                                                              |
+| Cloudflare sign-in page | Only the emailed code works; other buttons are hidden                                  |
+| Not available           | Downloads, notifications, adding a Spark from a paired device                          |
 
 **Custom domain.** Without Tailscale, choose **Custom domain**: [use Cloudflare](reach-with-cloudflare.md), or type your **Domain** and point your proxy at **Forward requests to**.
 

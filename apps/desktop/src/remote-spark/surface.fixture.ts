@@ -10,6 +10,7 @@ import {
   type FakeWindow,
 } from './electron.fixture.ts';
 import { startRemoteSparkHost, type RemoteSparkHost } from './host.ts';
+import { tileMenuUrl } from './strip.ts';
 
 export const ID = '11111111-2222-4333-8444-555555555555';
 export const OTHER_ID = '22222222-3333-4444-8555-666666666666';
@@ -76,11 +77,20 @@ export const remoteView = (window: FakeWindow): FakeView => {
   expect(found).toHaveLength(1);
   return found[0]!;
 };
-export const stripView = (window: FakeWindow): FakeView => {
+const localViews = (window: FakeWindow): FakeView[] => {
   const found = window.views.filter((view) => !isRemote(view));
-  expect(found).toHaveLength(1);
-  return found[0]!;
+  expect(found).toHaveLength(2);
+  return found;
 };
-export const stripHtml = (window: FakeWindow): string =>
-  decodeURIComponent(stripView(window).webContents.loaded.at(-1)!);
+export const frameView = (window: FakeWindow): FakeView => localViews(window)[0]!;
+export const tileView = (window: FakeWindow): FakeView => localViews(window)[1]!;
+const lastPage = (view: FakeView) => decodeURIComponent(view.webContents.loaded.at(-1) ?? '');
+export const frameHtml = (window: FakeWindow): string => lastPage(frameView(window));
+export const openTileMenu = async (window: FakeWindow) => {
+  const before = desk.menus.length;
+  tileView(window).webContents.navigates(tileMenuUrl());
+  await settle();
+  expect(desk.menus).toHaveLength(before + 1);
+  return desk.menus.at(-1)!;
+};
 export const sessionOf = (window: FakeWindow) => remoteView(window).options.webPreferences.session;
