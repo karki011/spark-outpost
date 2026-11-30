@@ -9,7 +9,7 @@ import type { MacArch } from './builder-config.ts';
 const run = promisify(execFile);
 const MIN_DOTNET = 8;
 
-function dotnet(args: string[]): Promise<void> {
+export function dotnet(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn('dotnet', args, { stdio: 'inherit' });
     child.once('error', reject);
@@ -27,14 +27,17 @@ export function winHelperBuiltDir(repoRoot: string, arch: MacArch): string {
   return path.join(repoRoot, '.local/win-helper', arch);
 }
 
-export function dotnetProblem(platform: NodeJS.Platform, version: string | null): string | null {
-  if (platform !== 'win32')
-    return 'The Windows helper builds only on Windows: Native AOT cannot cross-compile it from here.';
+export function dotnetProblem(
+  platform: NodeJS.Platform,
+  version: string | null,
+  what = 'The Windows helper',
+): string | null {
+  if (platform !== 'win32') return `${what} builds only on Windows.`;
   if (version === null)
-    return `The Windows helper needs the .NET ${MIN_DOTNET} SDK or newer, and dotnet was not found. Install it from https://dot.net.`;
+    return `${what} needs the .NET ${MIN_DOTNET} SDK or newer, and dotnet was not found. Install it from https://dot.net.`;
   const major = Number.parseInt(version, 10);
   if (!Number.isFinite(major) || major < MIN_DOTNET)
-    return `The Windows helper needs the .NET ${MIN_DOTNET} SDK or newer; dotnet ${version.trim()} is installed.`;
+    return `${what} needs the .NET ${MIN_DOTNET} SDK or newer; dotnet ${version.trim()} is installed.`;
   return null;
 }
 
@@ -45,8 +48,15 @@ async function dotnetVersion(): Promise<string | null> {
   );
 }
 
-async function requireDotnet(platform: NodeJS.Platform = process.platform): Promise<void> {
-  const problem = dotnetProblem(platform, platform === 'win32' ? await dotnetVersion() : null);
+export async function requireDotnet(
+  what?: string,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
+  const problem = dotnetProblem(
+    platform,
+    platform === 'win32' ? await dotnetVersion() : null,
+    what,
+  );
   if (problem) throw new Error(problem);
 }
 

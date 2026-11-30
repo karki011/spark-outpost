@@ -29,6 +29,7 @@ const HEARTBEAT_URL = '';
 const SHARE_URL = '';
 const GITHUB_APP_CLIENT_ID = 'Iv23li7XhI8fUF6WSltL';
 const GITHUB_APP_SLUG = 'spark-outpost';
+export const DEFAULT_PACKAGE_NAME = 'spark-outpost';
 const SLACK_CLIENT_ID = '12090759669655.12602512337571';
 
 export type MacArch = 'x64' | 'arm64';
@@ -315,7 +316,7 @@ export function builderConfig(options: BuilderOptions): Configuration {
     electronVersion: options.electronVersion,
     extraMetadata: {
       version: options.version,
-      name: options.packageName ?? 'spark-outpost',
+      name: options.packageName ?? DEFAULT_PACKAGE_NAME,
       ...(heartbeat ? { heartbeatUrl: heartbeat } : {}),
       ...(share ? { shareUrl: share } : {}),
       ...(githubApp ? { githubApp } : {}),
