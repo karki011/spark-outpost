@@ -74,4 +74,52 @@ describe('sendTestMessage', () => {
     });
     expect(calls[1]).not.toContain('--model');
   });
+
+  it('tries another Claude model when the default one is at its limit', async () => {
+    const calls: string[][] = [];
+    const limit = "You've hit your Fable limit · resets 11am (America/Port-au-Prince).";
+    const run: RunCommand = async (file, args) => {
+      if (file === '/usr/bin/which')
+        return { code: 0, stdout: '/usr/local/bin/claude\n', stderr: '' };
+      calls.push(args);
+      if (!args.includes('--model') || args.includes('sonnet')) {
+        return { code: 1, stdout: JSON.stringify({ is_error: true, result: limit }), stderr: '' };
+      }
+      return {
+        code: 0,
+        stdout: JSON.stringify({ result: 'OK', modelUsage: { 'claude-opus-5-5': {} } }),
+        stderr: '',
+      };
+    };
+    const outcome = await sendTestMessage('claude', connection, {
+      run,
+      loginShell: null,
+      endpoints: {} as never,
+      secrets: memorySecretStore(),
+    });
+    const modelOf = (args: string[]) =>
+      args.includes('--model') ? args[args.indexOf('--model') + 1] : 'default';
+    expect(calls.map(modelOf)).toEqual(['default', 'sonnet', 'opus']);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.message).toContain('by claude-opus-5-5');
+    expect(outcome.message).toContain(limit);
+  });
+
+  it('stops trying other models when the failure is not a limit', async () => {
+    let calls = 0;
+    const run: RunCommand = async (file) => {
+      if (file === '/usr/bin/which')
+        return { code: 0, stdout: '/usr/local/bin/claude\n', stderr: '' };
+      calls += 1;
+      return { code: 1, stdout: '', stderr: 'Not logged in' };
+    };
+    const outcome = await sendTestMessage('claude', connection, {
+      run,
+      loginShell: null,
+      endpoints: {} as never,
+      secrets: memorySecretStore(),
+    });
+    expect(calls).toBe(1);
+    expect(outcome).toEqual({ ok: false, message: 'The test message failed: Not logged in' });
+  });
 });

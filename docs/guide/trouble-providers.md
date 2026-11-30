@@ -31,10 +31,11 @@ Still stuck? **Detect and verify** (**Local CLI**) reruns every check.
 
 ## No models in the picker
 
-| You see                    | Fix                                                   |
-| -------------------------- | ----------------------------------------------------- |
-| **No models reported yet** | Check the tile says **Connected**; reopen the picker. |
-| **Unavailable** on a model | Your sign-in can't use it: **Switch to …**.           |
+| You see                                      | Fix                                                   |
+| -------------------------------------------- | ----------------------------------------------------- |
+| **No models reported yet**                   | Check the tile says **Connected**; reopen the picker. |
+| **Unavailable** on a model                   | Your sign-in can't use it: **Switch to …**.           |
+| "Couldn't read Claude's models and modes: …" | Fix what it names, then **Try again**.                |
 
 ## The test message fails
 
@@ -45,6 +46,7 @@ Still stuck? **Detect and verify** (**Local CLI**) reruns every check.
 | "no default model is selected"                                                   | Pick a **Model** under **Defaults for new chats**.                  |
 | "`claude` is no longer on your PATH"                                             | Reinstall the CLI; **Detect and verify**.                           |
 | "didn't answer within 90 seconds"                                                | Check your connection.                                              |
+| "Your default model is at its limit" after the answer                            | Claude tried Sonnet, Opus, then Haiku; pick a **Model** that works. |
 | Waiting for the keychain                                                         | Answer the macOS [keychain prompt](mac-privacy.md#keychain-prompt). |
 
 ## A provider is rate limited
