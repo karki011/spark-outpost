@@ -57,6 +57,15 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
       </p>
     );
   }
+  if (fn && status.accessibility) {
+    return (
+      <p className="fda-note">
+        Spark couldn't take the 🌐 key from macOS, so Fn twice is off and <Shortcut keys={keys} />{' '}
+        starts Voice. Quit and reopen Spark to try again, or set <b>Press 🌐 key to</b> Do Nothing.{' '}
+        <OpenSettings page="keyboard" label="Open Keyboard settings" />
+      </p>
+    );
+  }
   if (status.accessibility) {
     return (
       <p className="voice-keys-hint">

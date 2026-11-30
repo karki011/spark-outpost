@@ -43,6 +43,12 @@ describe('parsePolish', () => {
     });
   });
 
+  it('refuses a reply that has questions but no rewrite', () => {
+    expect(() => parsePolish(`<questions-${F}>- Which file?</questions-${F}>`, F)).toThrow(
+      'without a rewritten draft',
+    );
+  });
+
   it('gives no questions for an empty block', () => {
     expect(parsePolish(reply('ok', '\n'), F).questions).toEqual([]);
   });

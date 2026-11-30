@@ -146,8 +146,10 @@ export function createVoice(effects: VoiceEffects) {
         ['keys', 'error'].includes(message.event),
       )
       .catch(() => null);
-    fnActive = want && answer?.event === 'keys';
-    fnTaken = fnActive && answer?.event === 'keys' && answer.taking === true;
+    const watching = want && answer?.event === 'keys';
+    fnTaken = watching && answer?.event === 'keys' && answer.taking === true;
+    fnActive = watching && (!take || fnTaken);
+    if (watching && !fnActive) helper.send({ op: 'keys', fn: false, hold: false, take: false });
   };
 
   const applyKeys = async () => {
@@ -222,7 +224,10 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const route = (message: VoiceHelperMessage) => {
-    if (message.event === 'fn_twice' || message.event === 'key_down') return press();
+    if (message.event === 'fn_twice' || message.event === 'key_down') {
+      if (fnActive) press();
+      return;
+    }
     if (message.event === 'key_up') return release();
     if (message.id === null) return;
     const id = message.id;

@@ -17,6 +17,8 @@ With a chat on screen in Spark, the shortcut dictates into its message box; else
 
 For **Fn twice**, pick it under **Shortcut** and allow Accessibility for Spark Outpost; while Voice uses Fn, 🌐 opens no Emoji, input source or Dictation. Or set **Press 🌐 key to** to **Do Nothing** and give Dictation another shortcut.
 
+If Spark can't take 🌐, Settings → Voice says so and your key shortcut starts Voice.
+
 Live words appear; the final text counts. **Enter** or **Send** while dictating stops and sends with the final words. Esc restores drafts.
 
 Ask Spark [acts](companion-quick-chat.md#let-ask-spark-act) as with typing. Send with **Enter**, or say "send" after pressing again.

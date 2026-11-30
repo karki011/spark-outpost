@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { ProviderError } from '../providers/provider.ts';
 
 export interface PolishContext {
   draft: string;
@@ -59,8 +60,9 @@ function questionLines(block: string | null): string[] {
 }
 
 export function parsePolish(reply: string, fence: string): PolishedDraft {
-  return {
-    text: between(reply, `prompt-${fence}`) ?? reply.trim(),
-    questions: questionLines(between(reply, `questions-${fence}`)),
-  };
+  const text = between(reply, `prompt-${fence}`);
+  const questions = between(reply, `questions-${fence}`);
+  if (text === null && reply.includes(`<questions-${fence}>`))
+    throw new ProviderError('The polish came back without a rewritten draft. Try again.');
+  return { text: text ?? reply.trim(), questions: questionLines(questions) };
 }

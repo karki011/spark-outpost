@@ -39,7 +39,7 @@ function usePolishKey(polish: Polish, focused: boolean) {
 }
 
 function typesIntoDraft(event: React.KeyboardEvent): boolean {
-  if (event.metaKey || event.ctrlKey) return false;
+  if (event.metaKey || event.ctrlKey) return !event.altKey && event.key.toLowerCase() === 'v';
   if (event.key === ' ' && event.target instanceof HTMLButtonElement) return false;
   return event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete';
 }

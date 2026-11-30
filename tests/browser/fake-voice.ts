@@ -10,6 +10,7 @@ export interface FakeVoiceOptions {
   downloaded?: boolean;
   downloadStepMs?: number;
   accessibility?: boolean;
+  tapFails?: boolean;
 }
 
 export interface VoiceCall {
@@ -54,8 +55,10 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
       inputMonitoring: false,
       accessibility: settings.accessibility ?? false,
       fnSetting: 'emoji',
-      fnActive: state.shortcutMode === 'fn' && (settings.accessibility ?? false),
-      fnTaken: state.shortcutMode === 'fn' && (settings.accessibility ?? false),
+      fnActive:
+        state.shortcutMode === 'fn' && (settings.accessibility ?? false) && !settings.tapFails,
+      fnTaken:
+        state.shortcutMode === 'fn' && (settings.accessibility ?? false) && !settings.tapFails,
       shortcutFailed: false,
       model: row.state,
       models: { [modelId]: { ...row } },

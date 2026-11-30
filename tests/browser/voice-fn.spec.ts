@@ -25,3 +25,16 @@ test('with Accessibility, Fn twice says Spark takes 🌐 while Voice uses it', a
   await settings.getByRole('radio', { name: 'Use Fn twice' }).check();
   await expect(settings.getByText(/Spark takes the 🌐 key from macOS/)).toBeVisible();
 });
+
+test('when Spark cannot take 🌐, Fn twice says it is off and names the key shortcut', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { enabled: true, accessibility: true, tapFails: true });
+  await page.goto('/');
+  await openSettingsTab(page, 'Voice');
+  const settings = page.getByRole('dialog', { name: 'Voice' });
+  await settings.getByRole('radio', { name: 'Use Fn twice' }).check();
+  await expect(settings.getByText(/Spark couldn't take the 🌐 key from macOS/)).toBeVisible();
+  await expect(settings.getByText(/Picking Fn twice lets Spark take 🌐/)).toHaveCount(0);
+});

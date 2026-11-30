@@ -100,3 +100,15 @@ test('Space presses the focused panel buttons instead of typing', async ({ page 
   await page.keyboard.press('Space');
   await expect(message(page)).toHaveValue('Polished: space keys');
 });
+
+test('pasting while the result shows puts the text in your draft', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openChat(page);
+  await message(page).fill('paste here');
+  await page.getByRole('button', { name: /^Polish draft/ }).click();
+  await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
+  await page.evaluate(() => navigator.clipboard.writeText(' and more'));
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(message(page)).toHaveValue('paste here and more');
+  await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);
+});

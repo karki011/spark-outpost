@@ -16,7 +16,6 @@ import { assertProtocolVersion, toProviderError } from '../agents/acp/errors.ts'
 import { deleteQuietly } from '../agents/acp/session-open.ts';
 
 export const POLISH_TIMEOUT_MS = 120_000;
-const TREE_RECORD_MS = 1_000;
 
 export interface PolishRunOptions {
   model: string | null;
@@ -91,8 +90,6 @@ export async function runPolish(
     if (options.signal.aborted) throw new ProviderError('Polish stopped.');
     agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env, undefined, true);
     const running = agent;
-    const recordTree = setInterval(() => running.stopping(), TREE_RECORD_MS);
-    timer.signal.addEventListener('abort', () => clearInterval(recordTree), { once: true });
     const client = acp
       .client(CLIENT_INFO)
       .onRequest(acp.methods.client.session.requestPermission, () => ({
