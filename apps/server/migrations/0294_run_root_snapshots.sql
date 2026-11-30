@@ -5,6 +5,7 @@ CREATE TABLE run_root_snapshots (
   project_id uuid REFERENCES projects (id) ON DELETE SET NULL,
   kind text NOT NULL CHECK (kind IN ('git', 'files')),
   ref text,
+  end_ref text,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (run_id, root),
   UNIQUE (run_id, position)

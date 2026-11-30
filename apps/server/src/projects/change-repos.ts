@@ -44,10 +44,13 @@ export async function taskRepoFacts(db: Queryable, taskId: string): Promise<Repo
 }
 
 export function repoTag(
-  snapshot: Pick<RootSnapshot, 'position' | 'projectId'>,
+  snapshot: Pick<RootSnapshot, 'position' | 'projectId' | 'root'>,
   linked: readonly LinkedRepo[],
 ): RepoTag {
-  const repo = snapshot.projectId ?? (snapshot.position === 0 ? linked[0]?.id : undefined);
+  const repo =
+    snapshot.projectId ??
+    linked.find((each) => each.root === snapshot.root)?.id ??
+    (snapshot.position === 0 ? linked[0]?.id : undefined);
   const index = repo ? linked.findIndex((each) => each.id === repo) : -1;
   const order = index >= 0 ? index : linked.length + snapshot.position;
   return repo ? { repo, order } : { order };

@@ -13,6 +13,7 @@ import type { Worker } from '../src/workflow/worker.ts';
 import { createTestApp, LOCAL_HEADERS } from './app-support.ts';
 import {
   changeSet,
+  check,
   gitIn,
   revert,
   runFacts,
@@ -50,12 +51,17 @@ async function twoRepoTurn() {
   const first = (await createProject(t.db, t.workspaceId, api)).project;
   const second = (await createProject(t.db, t.workspaceId, web)).project;
   await setConversationProjects(t.db, t.workspaceId, conversation.id, [first.id, second.id]);
-  queue.push({ write: { 'notes.txt': 'api notes\n' } });
+  queue.push({
+    write: { 'notes.txt': 'api notes\n' },
+    writeAt: {
+      [path.join(web, 'notes.txt')]: 'web notes\n',
+      [path.join(web, 'fresh.txt')]: 'not added yet\n',
+      [path.join(web, 'staged.txt')]: 'added to the index\n',
+    },
+  });
   const runId = await runTurn(t, conversation.id);
-  await writeFile(path.join(web, 'notes.txt'), 'web notes\n');
-  await writeFile(path.join(web, 'fresh.txt'), 'not added yet\n');
-  await writeFile(path.join(web, 'staged.txt'), 'added to the index\n');
   gitIn(web, 'add', 'staged.txt');
+  await writeFile(path.join(web, 'later.txt'), 'the user, after the turn\n');
   const facts = await runFacts(t, runId);
   return { runId, ...facts, api: first, web: second };
 }
@@ -138,6 +144,9 @@ describe('changes across linked repos', { timeout: 60_000 }, () => {
       ).rows;
     const before = await rows();
     expect(before.map((row) => row.project_id)).toEqual([turn.api.id, turn.web.id]);
+    expect(before[1]?.ref).toBe(
+      gitIn(web, 'rev-parse', `refs/spark-outpost/runs/${turn.runId}-1`).trim(),
+    );
     await snapshotOtherRoots(t.db, turn.runId, [turn.root, web]);
     expect(await rows()).toEqual(before);
   });
@@ -147,5 +156,17 @@ describe('changes across linked repos', { timeout: 60_000 }, () => {
     await t.db.query('DELETE FROM run_root_snapshots WHERE run_id = $1', [turn.runId]);
     const set = await changeSet(t, turn.taskId);
     expect(tagged(set.entries)).toEqual([[turn.api.id, 'notes.txt', undefined]]);
+  });
+
+  it('refuses to revert a file in another repo that the user changed after the turn', async () => {
+    const turn = await twoRepoTurn();
+    await writeFile(path.join(web, 'notes.txt'), 'the user kept going\n');
+    expect(await check(t, turn.taskId, turn.runId, 'notes.txt', turn.web.id)).toMatchObject({
+      revertible: false,
+      reason: expect.stringContaining('changed after this run'),
+    });
+    expect(await check(t, turn.taskId, turn.runId, 'notes.txt', turn.api.id)).toMatchObject({
+      revertible: true,
+    });
   });
 });

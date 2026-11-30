@@ -18,7 +18,7 @@ import type { ProviderOutput } from '../providers/provider.ts';
 import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
-import { writeKeptRecord } from '../workflow/kept-record-writer.ts';
+import { recordOtherRootEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
 import { startRailFlags } from '../workflow/rail-flags.ts';
 import { createReplyText } from '../workflow/reply-text.ts';
 import type { RunInput } from '../workflow/run-input.ts';
@@ -164,6 +164,7 @@ export async function startChatRecord(
       await observations.settled();
       await audit.close();
       if (!snapshot) return;
+      await recordOtherRootEnds(db, input.workspaceId, runId).catch(() => undefined);
       const changes = await runChanges(db, input.workspaceId, runId, true);
       await writeKeptRecord(
         { db, append },

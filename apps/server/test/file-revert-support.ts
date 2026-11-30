@@ -15,12 +15,17 @@ export interface Ops {
   remove?: string[];
   move?: [string, string][];
   link?: Record<string, string>;
+  writeAt?: Record<string, string>;
 }
 
 async function apply(root: string, ops: Ops): Promise<void> {
-  for (const [name, content] of Object.entries(ops.write ?? {})) {
-    await mkdir(path.dirname(path.join(root, name)), { recursive: true });
-    await writeFile(path.join(root, name), content);
+  const writes = [
+    ...Object.entries(ops.write ?? {}).map(([name, content]) => [path.join(root, name), content]),
+    ...Object.entries(ops.writeAt ?? {}),
+  ] as const;
+  for (const [target, content] of writes) {
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, content);
   }
   for (const name of ops.remove ?? []) await rm(path.join(root, name));
   for (const [from, to] of ops.move ?? []) {

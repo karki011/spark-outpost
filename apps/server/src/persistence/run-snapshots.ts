@@ -24,6 +24,7 @@ export interface FileBackup {
 export interface RootSnapshot extends RunSnapshot {
   position: number;
   projectId: string | null;
+  endRef: string | null;
 }
 
 export async function saveSnapshot(
@@ -66,7 +67,10 @@ interface RootSnapshotRow {
   project_id: string | null;
   kind: SnapshotKind;
   ref: string | null;
+  end_ref: string | null;
 }
+
+const ROOT_COLUMNS = 'position, root, project_id, kind, ref, end_ref';
 
 function rootSnapshot(row: RootSnapshotRow): RootSnapshot {
   return {
@@ -75,6 +79,18 @@ function rootSnapshot(row: RootSnapshotRow): RootSnapshot {
     root: row.root,
     position: row.position,
     projectId: row.project_id,
+    endRef: row.end_ref,
+  };
+}
+
+function primaryOf(state: RunSnapshotState, rows: readonly RootSnapshotRow[]): RootSnapshot | null {
+  if (!state.snapshot) return null;
+  const row = rows.find((each) => each.position === 0 && each.root === state.snapshot?.root);
+  return {
+    ...state.snapshot,
+    position: 0,
+    projectId: row?.project_id ?? null,
+    endRef: state.endRef,
   };
 }
 
@@ -84,8 +100,7 @@ export async function savedRootSnapshot(
   root: string,
 ): Promise<RootSnapshot | null> {
   const { rows } = await db.query<RootSnapshotRow>(
-    `SELECT position, root, project_id, kind, ref FROM run_root_snapshots
-     WHERE run_id = $1 AND root = $2`,
+    `SELECT ${ROOT_COLUMNS} FROM run_root_snapshots WHERE run_id = $1 AND root = $2`,
     [runId, root],
   );
   return rows[0] ? rootSnapshot(rows[0]) : null;
@@ -99,12 +114,25 @@ export async function listRootSnapshots(
   const state = await getSnapshot(db, workspaceId, runId);
   if (!state) return null;
   const { rows } = await db.query<RootSnapshotRow>(
-    `SELECT position, root, project_id, kind, ref FROM run_root_snapshots
-     WHERE run_id = $1 ORDER BY position`,
+    `SELECT ${ROOT_COLUMNS} FROM run_root_snapshots WHERE run_id = $1 ORDER BY position`,
     [runId],
   );
-  const legacy = state.snapshot ? [{ ...state.snapshot, position: 0, projectId: null }] : [];
-  return { ...state, roots: rows.length > 0 ? rows.map(rootSnapshot) : legacy };
+  const primary = primaryOf(state, rows);
+  const others = rows.filter((row) => row.position > 0).map(rootSnapshot);
+  return { ...state, roots: primary ? [primary, ...others] : others };
+}
+
+export async function saveRootSnapshotEnd(
+  db: Queryable,
+  runId: string,
+  position: number,
+  ref: string,
+): Promise<void> {
+  await db.query('UPDATE run_root_snapshots SET end_ref = $3 WHERE run_id = $1 AND position = $2', [
+    runId,
+    position,
+    ref,
+  ]);
 }
 
 export async function savedSnapshot(

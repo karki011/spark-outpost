@@ -121,7 +121,7 @@ export async function gitRunBounds(
   const { root, ref } = run.snapshot;
   if (!ref) return null;
   const source = await snapshotSource(db, run.runId, root, isPrimary(run));
-  const until = next?.snapshot.ref ?? source.end;
+  const until = next?.snapshot.ref ?? source.end ?? (isPrimary(run) ? null : run.endRef);
   if (source.gone && !until) return null;
   return { gitRoot: source.gitRoot, until, gone: source.gone };
 }
@@ -231,7 +231,7 @@ export async function runStates(
         runId,
         snapshot,
         revertedAt: primary ? state.revertedAt : null,
-        endRef: primary ? state.endRef : null,
+        endRef: snapshot.endRef,
       };
     });
   });
@@ -319,14 +319,11 @@ export async function taskChangeSet(
   );
   return task.runIds.flatMap((runId) => {
     const copy = copies.get(runId);
-    if (copy) return copy.changes ? [{ ...copy.changes, ...copyTag(copy.changes, linked) }] : [];
-    return main.filter((run): run is ListedRun => run?.runId === runId);
+    if (!copy) return main.filter((run): run is ListedRun => run?.runId === runId);
+    if (!copy.changes) return [];
+    const where = { position: 0, projectId: null, root: copy.changes.root };
+    return [{ ...copy.changes, ...repoTag(where, linked) }];
   });
-}
-
-function copyTag(run: ListedRun, linked: readonly LinkedRepo[]) {
-  const projectId = linked.find((repo) => repo.root === run.root)?.id ?? null;
-  return repoTag({ position: 0, projectId }, linked);
 }
 
 export function leanChanges(runs: readonly ListedRun[]): TaskChanges {

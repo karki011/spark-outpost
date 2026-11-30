@@ -158,9 +158,10 @@ export async function takeGitEndSnapshot(
   root: string,
   runId: string,
   start: string,
+  refName: string = runId,
 ): Promise<string> {
   const commit = await commitWorkingTree(root, [start], `Spark Outpost: after run ${runId}`);
-  await git(root, ['update-ref', `${END_REF_PREFIX}${runId}`, commit]);
+  await git(root, ['update-ref', `${END_REF_PREFIX}${refName}`, commit]);
   return commit;
 }
 

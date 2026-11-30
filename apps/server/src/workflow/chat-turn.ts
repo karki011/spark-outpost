@@ -19,6 +19,7 @@ import { failSafely, finishRun } from './execute-run.ts';
 import { planNote } from './plan-recorder.ts';
 import { noteProjectMove } from './project-move.ts';
 import { keepChatFiles, withChatFolder } from './chat-folder.ts';
+import { recordOtherRootEnds } from './kept-record-writer.ts';
 import { runAppender } from './run-appender.ts';
 import { runEvents } from './run-events.ts';
 import { noteRevertedFiles } from './revert-note.ts';
@@ -55,6 +56,9 @@ async function afterReply(
   if (!hooks.changesKept || input.mode !== 'do' || result.outcome === 'lease_lost') return result;
   const changes = await runChanges(deps.db, input.workspaceId, lease.runId, true);
   seen.changes = changes;
+  await recordOtherRootEnds(deps.db, input.workspaceId, lease.runId).catch((error: unknown) =>
+    console.error('Could not record where the other projects ended', error),
+  );
   if (changes.files.length > 0) await hooks.changesKept(turn, changes.files);
   await hooks.turnEnded?.(turn, changes.files.length > 0);
   return result;
