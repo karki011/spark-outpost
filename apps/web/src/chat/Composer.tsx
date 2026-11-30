@@ -372,7 +372,7 @@ export function Composer({
               chipSlot={modeSlot}
             />
           )}
-          <PolishButton draft={draft} provider={provider} input={textareaRef} />
+          <PolishButton draft={voice.value} provider={provider} input={textareaRef} />
           <MicButton dictation={voice.dictation} />
           <SendButton
             busy={busy}

@@ -30,8 +30,15 @@ export function polishPrompt(context: PolishContext): string {
 }
 
 function tagged(reply: string, tag: string): string | null {
-  const match = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(reply);
-  return match?.[1]?.trim() ?? null;
+  const open = reply.indexOf(`<${tag}>`);
+  const close = reply.lastIndexOf(`</${tag}>`);
+  if (open === -1 || close < open) return null;
+  return reply.slice(open + tag.length + 2, close).trim();
+}
+
+function before(reply: string, tag: string): string {
+  const at = reply.lastIndexOf(`<${tag}>`);
+  return at === -1 ? reply : reply.slice(0, at);
 }
 
 function questionLines(block: string | null): string[] {
@@ -43,6 +50,6 @@ function questionLines(block: string | null): string[] {
 }
 
 export function parsePolish(reply: string): PolishedDraft {
-  const text = tagged(reply, 'prompt') ?? reply.trim();
+  const text = tagged(before(reply, 'questions'), 'prompt') ?? reply.trim();
   return { text, questions: questionLines(tagged(reply, 'questions')) };
 }

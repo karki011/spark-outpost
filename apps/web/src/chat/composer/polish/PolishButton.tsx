@@ -40,14 +40,19 @@ function usePolishKey(polish: Polish, focused: boolean) {
 
 function typesIntoDraft(event: React.KeyboardEvent): boolean {
   if (event.metaKey || event.ctrlKey) return false;
+  if (event.key === ' ' && event.target instanceof HTMLButtonElement) return false;
   return event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete';
 }
 
-function PolishPanel({ polish }: { polish: Polish }) {
+function PolishPanel({ polish, focused }: { polish: Polish; focused: boolean }) {
   const confirmButton = useRef<HTMLButtonElement>(null);
   const { state } = polish;
+  const owned = useRef(focused);
   useEffect(() => {
-    if (state.phase === 'ready') confirmButton.current?.focus();
+    owned.current = focused;
+  });
+  useEffect(() => {
+    if (state.phase === 'ready' && owned.current) confirmButton.current?.focus();
   }, [state.phase]);
   if (state.phase === 'idle') return null;
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -132,13 +137,14 @@ export function PolishButton(props: PolishButtonProps) {
 
 function MacPolishButton({ draft, provider, input }: PolishButtonProps) {
   const polish = usePolish(draft, provider, input);
-  usePolishKey(polish, usePaneFocused());
+  const focused = usePaneFocused();
+  usePolishKey(polish, focused);
   const working = polish.state.phase === 'working';
   const again = polish.again && polish.canPolish && !working;
   const label = `${again ? 'Polish again' : 'Polish draft'} (${POLISH_KEYS})`;
   return (
     <>
-      <PolishPanel polish={polish} />
+      <PolishPanel polish={polish} focused={focused} />
       <button
         type="button"
         className={again ? 'btn sm ghost polish-btn' : 'icon-btn polish-btn'}

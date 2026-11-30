@@ -272,7 +272,7 @@ export function createVoice(effects: VoiceEffects) {
     async status(): Promise<VoiceStatus> {
       const before = `${fnSetting} ${accessibility}`;
       await refreshHelperStatus();
-      if (`${fnSetting} ${accessibility}` !== before) await watchKeys();
+      if (`${fnSetting} ${accessibility}` !== before || !fnActive) await watchKeys();
       await store.refresh();
       return snapshot();
     },

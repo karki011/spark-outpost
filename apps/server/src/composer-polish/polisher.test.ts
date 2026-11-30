@@ -66,6 +66,16 @@ describe('polisher', () => {
     await Promise.all(runs);
   });
 
+  it('refuses new polishes once Spark is shutting down', async () => {
+    const run = vi.fn<PolishRunner>();
+    const polisher = createPolisher({ ...base, run });
+    await polisher.stopAll();
+    await expect(polisher.polish(request, new AbortController().signal)).rejects.toThrow(
+      'shutting down',
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('echoes the draft in the fake runner used by browser tests', async () => {
     const polisher = createPolisher({ ...base, run: fakePolishRunner });
     const result = await polisher.polish(request, new AbortController().signal);

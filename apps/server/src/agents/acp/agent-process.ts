@@ -63,7 +63,9 @@ export function startAgentProcess(
     exited,
     stderrTail: () => stderr,
     stopping() {
-      if (child.pid !== undefined && !killing) startedBeforeStop = processTreeNow(child.pid);
+      if (child.pid === undefined || killing) return;
+      const tree = processTreeNow(child.pid);
+      if (tree.length > 0) startedBeforeStop = tree;
     },
     kill() {
       const pid = child.pid;

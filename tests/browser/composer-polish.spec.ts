@@ -67,9 +67,9 @@ test('typing while the result shows keeps your draft, and an undo does not bring
   await message(page).fill('first words');
   await page.getByRole('button', { name: /^Polish draft/ }).click();
   await expect(page.getByRole('button', { name: 'Use this' })).toBeFocused();
-  await page.keyboard.type(' more');
+  await page.keyboard.type('! more');
   await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);
-  await expect(message(page)).toHaveValue('first words more');
+  await expect(message(page)).toHaveValue('first words! more');
   await expect(page.getByRole('button', { name: /^Polish again/ })).toBeVisible();
   await message(page).press('ControlOrMeta+z');
   await expect(page.getByText('Not sent · not in the chat')).toHaveCount(0);

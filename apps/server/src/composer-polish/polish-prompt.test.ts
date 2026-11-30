@@ -19,6 +19,14 @@ describe('parsePolish', () => {
     });
   });
 
+  it('keeps a literal closing tag the draft quoted', () => {
+    const reply = '<prompt>Keep "</prompt>" unchanged.</prompt><questions>\n- Why?\n</questions>';
+    expect(parsePolish(reply)).toEqual({
+      text: 'Keep "</prompt>" unchanged.',
+      questions: ['Why?'],
+    });
+  });
+
   it('gives no questions for an empty block', () => {
     expect(parsePolish('<prompt>ok</prompt><questions>\n</questions>').questions).toEqual([]);
   });

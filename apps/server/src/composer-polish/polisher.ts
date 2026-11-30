@@ -1,4 +1,5 @@
 import type { PolishRequest, PolishResult } from '@spark-outpost/contracts';
+import { ProviderError } from '../providers/provider.ts';
 import type { CliLocator } from '../agents/acp/agent-cli.ts';
 import { agentDefinitions, type AgentDefinition } from '../agents/acp/agents.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
@@ -43,34 +44,42 @@ export function createPolisher(deps: PolisherDeps): Polisher {
   const inFlight = new Map<AbortController, Promise<unknown>>();
   const run = deps.run ?? (deps.fake ? fakePolishRunner : runPolish);
   const now = deps.now ?? Date.now;
+  let closed = false;
+
+  const polishOnce = async (
+    request: PolishRequest,
+    stop: AbortController,
+  ): Promise<PolishResult> => {
+    const started = now();
+    const definition = agentDefinitions[request.provider];
+    const tiers = await delegationModelsFor(deps.db, deps.workspaceId, request.provider);
+    if (stop.signal.aborted) throw new ProviderError('Polish stopped.');
+    const model = tiers.find((tier) => tier.tier === 'medium')?.id ?? null;
+    const prompt = polishPrompt({ draft: request.draft, agent: definition.name });
+    const reply = await run(definition, prompt, {
+      model,
+      signal: stop.signal,
+      secrets: deps.secrets,
+      ...(deps.locateCli ? { locateCli: deps.locateCli } : {}),
+    });
+    const label = tiers.find((tier) => tier.id === reply.model)?.label ?? null;
+    return { ...parsePolish(reply.text), model: label, ms: Math.max(0, now() - started) };
+  };
+
   return {
     async polish(request, signal) {
-      const started = now();
-      const definition = agentDefinitions[request.provider];
-      const tiers = await delegationModelsFor(deps.db, deps.workspaceId, request.provider);
-      const model = tiers.find((tier) => tier.tier === 'medium')?.id ?? null;
+      if (closed) throw new ProviderError('Spark is shutting down.');
       const stop = new AbortController();
       const forward = () => stop.abort();
       signal.addEventListener('abort', forward, { once: true });
       if (signal.aborted) stop.abort();
-      const prompt = polishPrompt({
-        draft: request.draft,
-        agent: definition.name,
-      });
-      const replying = run(definition, prompt, {
-        model,
-        signal: stop.signal,
-        secrets: deps.secrets,
-        ...(deps.locateCli ? { locateCli: deps.locateCli } : {}),
-      });
+      const polishing = polishOnce(request, stop);
       inFlight.set(
         stop,
-        replying.catch(() => undefined),
+        polishing.catch(() => undefined),
       );
       try {
-        const reply = await replying;
-        const label = tiers.find((tier) => tier.id === reply.model)?.label ?? null;
-        return { ...parsePolish(reply.text), model: label, ms: Math.max(0, now() - started) };
+        return await polishing;
       } finally {
         inFlight.delete(stop);
         signal.removeEventListener('abort', forward);
@@ -78,6 +87,7 @@ export function createPolisher(deps: PolisherDeps): Polisher {
     },
     running: () => inFlight.size,
     async stopAll() {
+      closed = true;
       const settling = [...inFlight.entries()].map(([stop, settled]) => {
         stop.abort();
         return settled;
