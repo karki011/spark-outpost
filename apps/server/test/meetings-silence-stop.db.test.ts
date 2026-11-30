@@ -17,7 +17,7 @@ afterEach(async () => {
 
 const QUIET_MS = 300;
 
-function setup(loseOnStart = false) {
+function setup({ loseOnStart = false, stopFails = false } = {}) {
   const stopped: string[] = [];
   let deliver: (lines: NewMeetingLine[]) => Promise<void> = async () => undefined;
   const source: MeetingSource = {
@@ -28,6 +28,7 @@ function setup(loseOnStart = false) {
     },
     stop: async (id) => {
       stopped.push(id);
+      if (stopFails) throw new Error('capture did not stop');
     },
   };
   const meetings = createMeetingService({
@@ -87,10 +88,18 @@ describe('a recording with no transcript', () => {
   });
 
   it('arms no stop for a meeting whose capture was lost while starting', async () => {
-    const { meetings, stopped } = setup(true);
+    const { meetings, stopped } = setup({ loseOnStart: true });
     const meeting = await meetings.start({ title: 'Lost at once' });
     expect(await settled(meeting.id)).toBe('interrupted');
     await pause(QUIET_MS * 2);
     expect(stopped).toEqual([]);
+  });
+
+  it('still ends the meeting, once, when stopping capture fails', async () => {
+    const { meetings, stopped } = setup({ stopFails: true });
+    const meeting = await meetings.start({ title: 'Stuck capture' });
+    expect(await settled(meeting.id)).toBe('ended');
+    await pause(QUIET_MS * 3);
+    expect(stopped).toEqual([meeting.id]);
   });
 });
