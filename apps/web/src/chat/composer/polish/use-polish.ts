@@ -32,10 +32,13 @@ export function usePolish(
 ) {
   const [state, setState] = useState<PolishState>(IDLE);
   const [seenDraft, setSeenDraft] = useState(draft);
+  const [again, setAgain] = useState(false);
   const running = useRef<AbortController | null>(null);
   const runningFrom = useRef<string | null>(null);
   if (draft !== seenDraft) {
     setSeenDraft(draft);
+    if (state.phase === 'ready') setAgain(true);
+    if (draft.trim() === '') setAgain(false);
     if (state.phase !== 'idle') setState(IDLE);
   }
   const canPolish = provider !== null && draft.trim().length > 0;
@@ -51,9 +54,15 @@ export function usePolish(
     input.current?.focus({ preventScroll: true });
   }, [input, stop]);
 
+  const editInstead = useCallback(() => {
+    if (state.phase === 'ready') setAgain(true);
+    close();
+  }, [close, state.phase]);
+
   const start = useCallback(() => {
     if (!canPolish || provider === null) return;
     stop();
+    setAgain(false);
     const secrets = pastedSecretKinds(draft);
     if (secrets.length > 0) {
       setState({ phase: 'failed', message: secretMessage(secrets) });
@@ -88,6 +97,7 @@ export function usePolish(
     const textarea = input.current;
     const text = state.result.text;
     setState(IDLE);
+    setAgain(false);
     if (!textarea) return;
     const end = textarea.value.length;
     applyEdit(textarea, {
@@ -105,7 +115,7 @@ export function usePolish(
 
   useEffect(() => stop, [stop]);
 
-  return { state, canPolish, start, stop: close, use };
+  return { state, again, canPolish, start, stop: close, editInstead, use };
 }
 
 export type Polish = ReturnType<typeof usePolish>;

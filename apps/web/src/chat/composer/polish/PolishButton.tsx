@@ -52,7 +52,7 @@ function PolishPanel({ polish }: { polish: Polish }) {
   if (state.phase === 'idle') return null;
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (typesIntoDraft(event)) {
-      polish.stop();
+      polish.editInstead();
       return;
     }
     if (event.key !== 'Escape') return;
@@ -134,13 +134,14 @@ function MacPolishButton({ draft, provider, input }: PolishButtonProps) {
   const polish = usePolish(draft, provider, input);
   usePolishKey(polish, usePaneFocused());
   const working = polish.state.phase === 'working';
-  const label = `Polish draft (${POLISH_KEYS})`;
+  const again = polish.again && polish.canPolish && !working;
+  const label = `${again ? 'Polish again' : 'Polish draft'} (${POLISH_KEYS})`;
   return (
     <>
       <PolishPanel polish={polish} />
       <button
         type="button"
-        className="icon-btn polish-btn"
+        className={again ? 'btn sm ghost polish-btn' : 'icon-btn polish-btn'}
         aria-label={label}
         title={label}
         aria-busy={working || undefined}
@@ -148,6 +149,7 @@ function MacPolishButton({ draft, provider, input }: PolishButtonProps) {
         onClick={working ? polish.stop : polish.start}
       >
         <SparkleIcon />
+        {again && 'Polish again'}
       </button>
     </>
   );

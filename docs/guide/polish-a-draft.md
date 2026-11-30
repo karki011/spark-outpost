@@ -14,7 +14,7 @@ About 1 minute.
 1. Type your message.
 2. Select **Polish draft** (the sparkle beside **Dictate**) or press **⌃⌘P**.
 3. Read the **Polished draft**. Lines under it are guesses the polisher wants you to check.
-4. Select **Use this** to put it in the message box, **Keep mine**, or **Regenerate** for another try. **⌘Z** brings your text back.
+4. Select **Use this** to put it in the message box, **Keep mine**, or **Regenerate** for another try. **⌘Z** brings your text back. After you edit, **Polish again** polishes the new text.
 5. Press **Enter** to send as usual.
 
 **Esc** or **Stop** stops a polish that is still working. Typing stops it too, and typing while the result shows keeps your draft and closes it.
