@@ -10,7 +10,9 @@ import type { Queryable } from '../persistence/db.ts';
 import {
   getSnapshot,
   listBackups,
+  listRootSnapshots,
   saveBackupEnds,
+  saveRootSnapshotEnd,
   saveSnapshotEnd,
 } from '../persistence/run-snapshots.ts';
 import { readIfPresent } from '../projects/run-changes.ts';
@@ -137,4 +139,22 @@ export async function writeKeptRecord(
   );
   await deps.append(runEvents.approvalRequested(kept));
   await deps.append(runEvents.approvalDecided(kept));
+}
+
+export async function recordOtherRootEnds(
+  db: Queryable,
+  workspaceId: string,
+  runId: string,
+): Promise<void> {
+  const state = await listRootSnapshots(db, workspaceId, runId);
+  const roots = state?.roots ?? [];
+  const primaryFiles = roots.some((root) => root.position === 0 && root.kind === 'files');
+  const otherFiles = roots.some((root) => root.position > 0 && root.kind === 'files');
+  if (otherFiles && !primaryFiles) await recordFilesEnd(db, runId);
+  for (const root of roots) {
+    if (root.position === 0 || root.kind !== 'git' || !root.ref) continue;
+    const name = `${runId}-${root.position}`;
+    const end = await takeGitEndSnapshot(root.root, runId, root.ref, name).catch(() => null);
+    if (end) await saveRootSnapshotEnd(db, runId, root.position, end);
+  }
 }

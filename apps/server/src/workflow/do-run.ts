@@ -2,7 +2,7 @@ import { modeKind, modePosture, type AgentModeOption } from '@spark-outpost/cont
 import type { Db } from '../persistence/db.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { saveSnapshot, savedSnapshot, type RunSnapshot } from '../persistence/run-snapshots.ts';
-import { backupBeforeEdit, snapshotRun } from '../projects/run-changes.ts';
+import { backupBeforeEdit, snapshotOtherRoots, snapshotRun } from '../projects/run-changes.ts';
 import type { QuestionGate } from '../providers/provider.ts';
 import type { Append } from './agent-turn.ts';
 import {
@@ -130,9 +130,7 @@ type SnapshotOptions = Pick<
   'db' | 'runId' | 'projectRoots' | 'keepsCopies' | 'snapshot'
 >;
 
-export async function doRunSnapshot(options: SnapshotOptions): Promise<RunSnapshot | undefined> {
-  const root = options.projectRoots[0];
-  if (!root || options.keepsCopies === false) return undefined;
+async function primarySnapshot(options: SnapshotOptions, root: string): Promise<RunSnapshot> {
   return (
     options.snapshot ??
     (await savedSnapshot(options.db, options.runId, root)) ??
@@ -140,17 +138,38 @@ export async function doRunSnapshot(options: SnapshotOptions): Promise<RunSnapsh
   );
 }
 
+async function doRunSnapshots(options: SnapshotOptions): Promise<RunSnapshot[]> {
+  const root = options.projectRoots[0];
+  if (!root || options.keepsCopies === false) return [];
+  const [primary, others] = await Promise.all([
+    primarySnapshot(options, root),
+    snapshotOtherRoots(options.db, options.runId, options.projectRoots),
+  ]);
+  return [primary, ...others];
+}
+
+export async function doRunSnapshot(options: SnapshotOptions): Promise<RunSnapshot | undefined> {
+  return (await doRunSnapshots(options))[0];
+}
+
+async function backupEverywhere(
+  db: Db,
+  runIds: readonly string[],
+  snapshots: readonly RunSnapshot[],
+  paths: readonly string[],
+): Promise<void> {
+  for (const runId of runIds) {
+    for (const snapshot of snapshots) await backupBeforeEdit(db, runId, snapshot, paths);
+  }
+}
+
 export async function prepareDoRun(options: DoRunOptions): Promise<ApprovalGate | undefined> {
   if (!options.projectRoots[0]) return undefined;
-  const snapshot = await doRunSnapshot(options);
-  if (!snapshot) return createApprovalGate(doGate(options, async () => {}));
+  const snapshots = await doRunSnapshots(options);
+  if (snapshots.length === 0) return createApprovalGate(doGate(options, async () => {}));
+  const runIds = options.backupAlsoFor ? [options.runId, options.backupAlsoFor] : [options.runId];
   return createApprovalGate(
-    doGate(options, async (paths) => {
-      await backupBeforeEdit(options.db, options.runId, snapshot, paths);
-      if (options.backupAlsoFor) {
-        await backupBeforeEdit(options.db, options.backupAlsoFor, snapshot, paths);
-      }
-    }),
+    doGate(options, (paths) => backupEverywhere(options.db, runIds, snapshots, paths)),
   );
 }
 

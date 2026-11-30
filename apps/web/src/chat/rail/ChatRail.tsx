@@ -60,7 +60,7 @@ interface ChatRailProps {
   onCollapse(collapsed: boolean): void;
   onTab(tab: WorkTab): void;
   onAutonomy(): void;
-  onChanges(): void;
+  onChanges(repo?: string): void;
 }
 
 const RAIL_ID = 'chat-rail';
@@ -229,7 +229,7 @@ function OpenRail({
     if (action.kind === 'project') requestProjectMenu(conversationId);
     if (action.kind === 'tab') onTab(action.tab);
     if (action.kind === 'autonomy') onAutonomy();
-    if (action.kind === 'changes') onChanges();
+    if (action.kind === 'changes') onChanges(action.repo);
   };
 
   const showArtifact = (page: ArtifactPage) => {

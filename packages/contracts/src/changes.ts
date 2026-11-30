@@ -34,9 +34,11 @@ export const taskChangesSchema = z.object({
 });
 export type TaskChanges = z.infer<typeof taskChangesSchema>;
 
-export const changeEntrySchema = changedFileSchema
-  .omit({ oldText: true, newText: true })
-  .extend({ runId: z.uuid() });
+export const changeEntrySchema = changedFileSchema.omit({ oldText: true, newText: true }).extend({
+  runId: z.uuid(),
+  repo: z.string().max(200).optional(),
+  untracked: z.boolean().optional(),
+});
 export type ChangeEntry = z.infer<typeof changeEntrySchema>;
 
 export const revertedFileSchema = z.object({
@@ -57,6 +59,16 @@ export const changeRunSummarySchema = z.object({
 });
 export type ChangeRunSummary = z.infer<typeof changeRunSummarySchema>;
 
+export const changeRepoSchema = z.object({
+  id: z.string().max(200),
+  name: z.string(),
+  branch: z.string().nullable(),
+  files: z.number().int().nonnegative(),
+  added: z.number().int().nonnegative(),
+  removed: z.number().int().nonnegative(),
+});
+export type ChangeRepo = z.infer<typeof changeRepoSchema>;
+
 export const changeSummarySchema = z.object({
   version: z.string(),
   files: z.number().int().nonnegative(),
@@ -65,11 +77,14 @@ export const changeSummarySchema = z.object({
   runs: z.array(changeRunSummarySchema),
   top: z.array(changeEntrySchema),
   core: coreImpactSchema.nullable().optional(),
+  repos: z.array(changeRepoSchema).optional(),
+  quietRepos: z.array(z.string()).optional(),
 });
 export type ChangeSummary = z.infer<typeof changeSummarySchema>;
 
 export const changeFolderSchema = z.object({
   path: z.string(),
+  repo: z.string().max(200).optional(),
   start: z.number().int().nonnegative(),
   count: z.number().int().positive(),
 });
@@ -81,6 +96,7 @@ export const changePageQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(CHANGE_PAGE_MAX).default(200),
   q: z.string().max(512).optional(),
   runs: z.string().max(4096).optional(),
+  repo: z.string().max(200).optional(),
 });
 
 export const changePageSchema = z.object({
@@ -94,6 +110,7 @@ export type ChangePage = z.infer<typeof changePageSchema>;
 
 export const changeDiffQuerySchema = z.object({
   runId: z.uuid(),
+  repo: z.string().max(200).optional(),
   path: z.string().min(1).max(4096),
   version: z.string().max(64).optional(),
   lines: z.coerce.number().int().positive().optional(),
@@ -110,6 +127,7 @@ export type ChangeDiff = z.infer<typeof changeDiffSchema>;
 
 export const fileRevertQuerySchema = z.object({
   runId: z.uuid(),
+  repo: z.string().max(200).optional(),
   path: z.string().min(1).max(4096),
   version: z.string().max(64).optional(),
 });

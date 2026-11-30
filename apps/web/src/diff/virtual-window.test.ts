@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { flatRows, groupedRows, fileIndexAt, parentRow } from './file-rows.ts';
+import {
+  flatRows,
+  folderKey,
+  groupedRows,
+  fileIndexAt,
+  landingRow,
+  parentRow,
+  repoKey,
+  repoRows,
+} from './file-rows.ts';
 import { pagesInRange, revealScrollTop, visibleRange } from './virtual-window.ts';
 
 describe('virtual window', () => {
@@ -60,5 +69,58 @@ describe('file rows', () => {
     expect(model.at(0)).toMatchObject({ kind: 'folder', collapsed: true });
     expect(model.rowOfFile(0)).toBeNull();
     expect(fileIndexAt(model, 2)).toBe(2);
+  });
+});
+
+describe('repo rows', () => {
+  const folders = [
+    { path: '', repo: 'a', start: 0, count: 1 },
+    { path: 'src', repo: 'a', start: 1, count: 2 },
+    { path: 'src', repo: 'b', start: 3, count: 1 },
+  ];
+
+  it('puts a two-slot header above each repo, then its folders and files', () => {
+    const model = repoRows(folders, new Set(), true);
+    expect(model.count).toBe(11);
+    expect(model.at(0)).toMatchObject({ kind: 'repo', id: 'a', count: 3, position: 1 });
+    expect(model.at(1)).toMatchObject({ kind: 'tail', header: 0 });
+    expect(model.at(2)).toMatchObject({ kind: 'folder', path: '', level: 2, parent: 0 });
+    expect(model.at(3)).toMatchObject({ kind: 'file', index: 0, level: 3, parent: 2 });
+    expect(model.at(7)).toMatchObject({ kind: 'repo', id: 'b', position: 2, setSize: 2 });
+    expect(parentRow(model, 2)).toBe(0);
+    expect(landingRow(model, 8, 1)).toBe(9);
+    expect(landingRow(model, 8, -1)).toBe(7);
+  });
+
+  it('collapses a folder in one repo without touching the same folder in another', () => {
+    const model = repoRows(folders, new Set([folderKey({ path: 'src', repo: 'a' })]), true);
+    expect(model.rowOfFile(1)).toBeNull();
+    expect(model.rowOfFile(3)).not.toBeNull();
+  });
+
+  it('lists files right under the repo without folders and hides a collapsed repo', () => {
+    const flat = repoRows(folders, new Set(), false);
+    expect(flat.at(2)).toMatchObject({ kind: 'file', index: 0, level: 2, setSize: 3, parent: 0 });
+    const shut = repoRows(folders, new Set([repoKey('a')]), false);
+    expect(shut.count).toBe(5);
+    expect(shut.at(2)).toMatchObject({ kind: 'repo', id: 'b' });
+  });
+
+  it('keeps each file under its own repo when a repo’s files are not contiguous', () => {
+    const split = [
+      { path: '', repo: 'a', start: 0, count: 1 },
+      { path: '', repo: 'b', start: 1, count: 1 },
+      { path: 'src', repo: 'a', start: 2, count: 1 },
+    ];
+    const flat = repoRows(split, new Set(), false);
+    const files = Array.from({ length: flat.count }, (_, row) => flat.at(row))
+      .filter((row) => row.kind === 'file')
+      .map((row) => [row.parent, row.index, row.position]);
+    expect(files).toEqual([
+      [0, 0, 1],
+      [0, 2, 2],
+      [4, 1, 1],
+    ]);
+    expect(flat.rowOfFile(1)).toBe(6);
   });
 });

@@ -30,6 +30,7 @@ function filesRun(root: string) {
         saved.push({ path: values[1] as string, content: values[3] as Buffer | null });
         return { rows: [] };
       }
+      if (sql.includes('FROM run_root_snapshots')) return { rows: [] };
       return {
         rows: [
           { snapshot_kind: 'files', snapshot_ref: null, snapshot_root: root, status: 'running' },
