@@ -11,21 +11,23 @@ const DiffDrawer = lazy(() =>
 export interface DiffRequest {
   taskId: string | null;
   target: ChangeEntry | null;
+  repo: string | null;
 }
 
 export interface DiffDrawerState {
   request: DiffRequest | null;
-  open(taskId: string | null, target?: ChangeEntry): void;
+  open(taskId: string | null, target?: ChangeEntry, repo?: string): void;
   close(): void;
+  toggle(taskId: string | null, repo?: string): void;
 }
 
 export function useDiffDrawer(): DiffDrawerState {
   const [request, setRequest] = useState<DiffRequest | null>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const open = useCallback((taskId: string | null, target?: ChangeEntry) => {
+  const open = useCallback((taskId: string | null, target?: ChangeEntry, repo?: string) => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !active.closest('.dd')) opener.current = active;
-    setRequest({ taskId, target: target ?? null });
+    setRequest({ taskId, target: target ?? null, repo: repo ?? null });
   }, []);
   const close = useCallback(() => {
     setRequest(null);
@@ -33,7 +35,14 @@ export function useDiffDrawer(): DiffDrawerState {
     opener.current = null;
     if (back?.isConnected) requestAnimationFrame(() => back.focus());
   }, []);
-  return { request, open, close };
+  const toggle = useCallback(
+    (taskId: string | null, repo?: string) => {
+      if (request && !repo) close();
+      else open(taskId, undefined, repo);
+    },
+    [request, open, close],
+  );
+  return { request, open, close, toggle };
 }
 
 function DrawerShell() {
@@ -57,7 +66,12 @@ export function DiffDrawerHost({ state, taskId }: DiffDrawerHostProps) {
   if (!request) return null;
   return createPortal(
     <Suspense fallback={<DrawerShell />}>
-      <DiffDrawer taskId={request.taskId ?? taskId} target={request.target} onClose={close} />
+      <DiffDrawer
+        taskId={request.taskId ?? taskId}
+        target={request.target}
+        repo={request.repo}
+        onClose={close}
+      />
     </Suspense>,
     document.body,
   );

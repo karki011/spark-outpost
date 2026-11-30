@@ -1,9 +1,10 @@
 import '../../ui/loading/loading.css';
 import { memo, type CSSProperties } from 'react';
-import type { ChangeEntry } from '@spark-outpost/contracts';
+import type { ChangeEntry, ChangeRepo } from '@spark-outpost/contracts';
 import { changeTag, splitPath } from '../../chat/changes/FileChangeList.tsx';
-import { formatCount } from '../../chat/changes/change-rules.ts';
-import { ChevronIcon } from '../../ui/icons.tsx';
+import { filesLabel, formatCount } from '../../chat/changes/change-rules.ts';
+import { BranchIcon, ChevronIcon } from '../../ui/icons.tsx';
+import { useTooltip } from '../../ui/Tooltip.tsx';
 import type { FileRow } from '../file-rows.ts';
 
 const STATUS = {
@@ -11,7 +12,11 @@ const STATUS = {
   modified: { letter: 'M', label: 'modified' },
   deleted: { letter: 'D', label: 'deleted' },
   renamed: { letter: 'R', label: 'renamed' },
+  untracked: { letter: 'U', label: 'untracked' },
 } as const;
+
+const UNTRACKED_NOTE = 'New file git isn’t tracking yet';
+const REPO_NOTE = 'Uncommitted changes on this branch';
 
 const SKELETON_WIDTHS = ['58%', '72%', '46%', '64%', '52%', '68%'];
 
@@ -20,17 +25,19 @@ function place(top: number): CSSProperties {
 }
 
 function status(entry: ChangeEntry) {
+  if (entry.untracked) return STATUS.untracked;
   return STATUS[entry.oldPath ? 'renamed' : entry.change];
 }
 
-function rowLabel(entry: ChangeEntry, run: string | null): string {
-  const parts = [entry.path, changeTag(entry) ?? 'modified'];
+function rowLabel(entry: ChangeEntry, run: string | null, repo: string | null): string {
+  const parts = [entry.path, entry.untracked ? UNTRACKED_NOTE : (changeTag(entry) ?? 'modified')];
   if (entry.added === null || entry.removed === null) parts.push('binary');
   else {
     parts.push(`${entry.added.toLocaleString('en-US')} added`);
     parts.push(`${entry.removed.toLocaleString('en-US')} removed`);
   }
   if (run) parts.push(run);
+  if (repo) parts.push(`in ${repo}`);
   return parts.join(', ');
 }
 
@@ -43,20 +50,73 @@ interface Placed {
   onActivate(index: number): void;
 }
 
+interface RepoRowViewProps extends Placed {
+  repo: ChangeRepo | null;
+  fallback: string;
+  count: number;
+  collapsed: boolean;
+}
+
+export const RepoRowView = memo(function RepoRowView(props: RepoRowViewProps) {
+  const { index, top, active, position, setSize, onActivate, repo, fallback, count } = props;
+  const tip = useTooltip(REPO_NOTE);
+  const name = repo?.name ?? fallback;
+  const where = [repo?.branch, filesLabel(count)].filter(Boolean).join(' · ');
+  return (
+    <>
+      <div
+        id={`dd-row-${index}`}
+        className={active ? 'dd-row dd-repo active' : 'dd-row dd-repo'}
+        role="treeitem"
+        aria-level={1}
+        aria-posinset={position}
+        aria-setsize={setSize}
+        aria-expanded={!props.collapsed}
+        aria-selected={false}
+        aria-label={`${name}, ${where}. ${REPO_NOTE}`}
+        style={place(top)}
+        {...tip.triggerProps}
+        onClick={() => onActivate(index)}
+      >
+        <span className="dd-repo-line">
+          <span className={props.collapsed ? 'dd-chev' : 'dd-chev open'} aria-hidden="true">
+            <ChevronIcon />
+          </span>
+          <b className="dd-repo-name">{name}</b>
+          {repo && (
+            <span className="dd-n">
+              <span className="plus">+{formatCount(repo.added)}</span>
+              <span className="minus">−{formatCount(repo.removed)}</span>
+            </span>
+          )}
+        </span>
+        <span className="dd-repo-meta">
+          <BranchIcon />
+          <span className="dd-repo-where">{where}</span>
+        </span>
+      </div>
+      {tip.tooltip}
+    </>
+  );
+});
+
 interface FolderRowViewProps extends Placed {
+  level: 1 | 2;
   path: string;
   count: number;
   collapsed: boolean;
 }
 
 export const FolderRowView = memo(function FolderRowView(props: FolderRowViewProps) {
-  const { index, top, active, position, setSize, onActivate, path, count, collapsed } = props;
+  const { index, top, active, position, setSize, onActivate, level, path, count, collapsed } =
+    props;
+  const classes = ['dd-row', 'dd-folder', level === 2 ? 'nested' : '', active ? 'active' : ''];
   return (
     <div
       id={`dd-row-${index}`}
-      className={active ? 'dd-row dd-folder active' : 'dd-row dd-folder'}
+      className={classes.filter(Boolean).join(' ')}
       role="treeitem"
-      aria-level={1}
+      aria-level={level}
       aria-posinset={position}
       aria-setsize={setSize}
       aria-expanded={!collapsed}
@@ -74,17 +134,20 @@ export const FolderRowView = memo(function FolderRowView(props: FolderRowViewPro
 });
 
 interface FileRowViewProps extends Placed {
-  level: 1 | 2;
+  level: 1 | 2 | 3;
   entry: ChangeEntry;
   selected: boolean;
   run: string | null;
+  repo: string | null;
 }
+
+const NESTING = { 1: '', 2: 'nested', 3: 'nested deep' } as const;
 
 export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
   const { index, top, active, position, setSize, onActivate, level, entry, selected, run } = props;
   const [dir, name] = splitPath(entry.path);
   const mark = status(entry);
-  const classes = ['dd-row', 'dd-file', level === 2 ? 'nested' : '', active ? 'active' : ''];
+  const classes = ['dd-row', 'dd-file', NESTING[level], active ? 'active' : ''];
   return (
     <div
       id={`dd-row-${index}`}
@@ -94,7 +157,7 @@ export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
       aria-posinset={position}
       aria-setsize={setSize}
       aria-selected={selected}
-      aria-label={rowLabel(entry, run)}
+      aria-label={rowLabel(entry, run, props.repo)}
       title={entry.oldPath ? `${entry.oldPath} → ${entry.path}` : entry.path}
       style={place(top)}
       onClick={() => onActivate(index)}
@@ -106,6 +169,11 @@ export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
         {level === 1 && dir && <span className="dd-dir">{dir}</span>}
         {name}
       </span>
+      {entry.untracked && (
+        <span className="dd-untracked" aria-hidden="true" title={UNTRACKED_NOTE}>
+          untracked
+        </span>
+      )}
       {run && <span className="dd-run">{run}</span>}
       {entry.added !== null && entry.removed !== null ? (
         <span className="dd-n">
@@ -130,7 +198,7 @@ export function SkeletonRow({ id, row, top }: SkeletonRowProps) {
   return (
     <div
       id={id}
-      className={row?.level === 2 ? 'dd-row dd-file nested' : 'dd-row dd-file'}
+      className={`dd-row dd-file ${row ? NESTING[row.level] : ''}`}
       role="treeitem"
       aria-level={row?.level ?? 1}
       aria-selected={false}

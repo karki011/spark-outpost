@@ -1,0 +1,74 @@
+.dd-repo-pick {
+  position: relative;
+  padding: 0 10px 4px;
+}
+
+.dd-repo-btn {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.dd-repo-btn-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-repo-btn-count {
+  color: var(--faint);
+}
+
+.dd-repo-chev {
+  display: inline-flex;
+  color: var(--faint);
+}
+
+.dd-repo-chev svg {
+  transform: rotate(90deg);
+}
+
+.mpop.dd-repo-pop {
+  top: calc(100% + 2px);
+  bottom: auto;
+  left: 10px;
+  width: min(340px, calc(100vw - 32px));
+  transform-origin: top left;
+  transform: scale(0.94) translateY(-6px);
+}
+
+.mpop.dd-repo-pop.open {
+  transform: none;
+}
+
+.dd-repo-pop .dd-repo-n {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.dd-repo-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.dd-repo-quiet {
+  white-space: normal;
+}
+
+.dd-pane-repo {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--raise);
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -208,6 +208,25 @@
   font-size: 12px;
 }
 
+.crail-repos {
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+}
+
+.crail-row.crail-repo {
+  padding-left: 30px;
+}
+
+.crail-repo .crail-main {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.crail-repo:hover .crail-main {
+  color: var(--text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crail {
     animation: none;
