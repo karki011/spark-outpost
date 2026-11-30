@@ -3,6 +3,7 @@ import { useId } from 'react';
 import type { Profile } from '@spark-outpost/contracts';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { AUTO_REVIEW_ROWS, AutoReviewControls } from '../github/AutoReviewControls.tsx';
+import { WINDOW_CHOICES, windowDaysOf } from '../github/github-model.ts';
 import { useGithubInbox } from '../github/use-github-inbox.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
@@ -13,11 +14,6 @@ import type { SettingsClient } from './settings-sections.tsx';
 import { hostWords } from '../desktop/host-words.ts';
 
 const SHOW_FROM = 'Show pull requests from';
-
-const WINDOWS = [
-  { id: '14', label: 'Last 14 days' },
-  { id: '30', label: 'Last 30 days' },
-];
 
 export function githubRows({ remote }: SettingsClient): readonly string[] {
   return remote ? PULL_REQUEST_ROWS : [SHOW_FROM, ...AUTO_REVIEW_ROWS, ...PULL_REQUEST_ROWS];
@@ -35,9 +31,9 @@ function InboxWindowSetting() {
       <Segmented
         ariaLabel={SHOW_FROM}
         describedBy={hintId}
-        options={WINDOWS}
+        options={WINDOW_CHOICES}
         value={String(value)}
-        onChange={(id) => windowDays.mutate(id === '30' ? 30 : 14)}
+        onChange={(id) => windowDays.mutate(windowDaysOf(id))}
       />
     </SettingRow>
   );

@@ -5,6 +5,7 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { RefreshIcon, XIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
 import { AutoReviewChip } from './AutoReviewChip.tsx';
+import { WINDOW_CHOICES, windowDaysOf } from './github-model.ts';
 
 interface GithubHeaderProps {
   connected: boolean;
@@ -65,11 +66,6 @@ function SearchField({
   );
 }
 
-const WINDOWS = [
-  { id: '14', label: 'Last 14 days' },
-  { id: '30', label: 'Last 30 days' },
-];
-
 export function GithubHeader(props: GithubHeaderProps) {
   return (
     <header className="gh-head">
@@ -92,8 +88,8 @@ export function GithubHeader(props: GithubHeaderProps) {
             <ChoicePicker
               label="Time window"
               value={String(props.windowDays)}
-              choices={WINDOWS}
-              onChange={(id) => props.onWindow(id === '30' ? 30 : 14)}
+              choices={WINDOW_CHOICES}
+              onChange={(id) => props.onWindow(windowDaysOf(id))}
             />
           </div>
           <div className={props.projectId ? 'gh-pick on' : 'gh-pick'}>
