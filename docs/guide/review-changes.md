@@ -18,6 +18,10 @@ Read what the agent changed and keep or undo it. About 2 minutes.
 
 ![The Changes drawer with the file list and a diff](images/chats-and-modes-diff-drawer-light.png)
 
+When the chat changed files in several linked repos, the list groups them by repo, each with its branch. **All repos** narrows it to one.
+
+A new file git isn't tracking yet shows **U** and **untracked**.
+
 Big, generated and binary files stay folded until you select **Load full file** or **Show diff**.
 
 ## Keep or revert
