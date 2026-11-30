@@ -22,6 +22,7 @@ export interface SpawnModel {
   label: string;
   name: string;
   id: string;
+  chosen: boolean;
 }
 
 const AGENT_DEFAULT_MODEL = 'default';
@@ -83,7 +84,15 @@ export function spawnModels(provider: string, delegation: ProviderDelegation): S
   return delegation.slots.flatMap((slot) => {
     const name = slot.model ? spawnName(provider, slot.model.id) : null;
     return slot.model && name
-      ? [{ tier: slot.tier, label: slot.model.label, name, id: slot.model.id }]
+      ? [
+          {
+            tier: slot.tier,
+            label: slot.model.label,
+            name,
+            id: slot.model.id,
+            chosen: slot.chosen !== null,
+          },
+        ]
       : [];
   });
 }
