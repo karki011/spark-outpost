@@ -334,6 +334,7 @@ export async function getCapabilities(
         ...model,
         retiresNotBefore: card?.retiresNotBefore ?? null,
         ...(card?.retired ? { retired: true } : {}),
+        ...(card ? { efforts: card.reasoning.efforts } : {}),
         availability,
         ...(availability === 'unusable'
           ? { switchTo: replacementFor(provider, access, row.models, model) }

@@ -1,0 +1,1 @@
+change: Files attached to a message stay in the order you attached them, in the chat and in what the agent receives; Fable 5.2, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.2 Astra have model cards, model cards list the effort levels each agent offers and the effort pickers show only the chosen model's levels, and GPT-5.5 is shown as retired

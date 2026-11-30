@@ -62,7 +62,7 @@ describe('providerDelegation', () => {
       tier: 'heavy',
       chosen: 'fable',
       suggested: 'opus[1m]',
-      model: { id: 'fable', label: 'Fable 5.2', cardId: null },
+      model: { id: 'fable', label: 'Fable 5.2', cardId: 'claude-fable-5-2' },
     });
   });
 
@@ -87,9 +87,24 @@ describe('providerDelegation', () => {
 describe('the delegation wording', () => {
   it('names each model by what the delegation tool accepts', () => {
     const models = spawnModels('claude', providerDelegation('claude', CLAUDE, {}, NOW));
-    expect(delegationPolicy(models)).toContain(
-      'The user’s models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat).',
+    const policy = delegationPolicy(models);
+    expect(policy).toContain(
+      'Set the worker’s model to its tier’s model. The models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat). A tier not listed',
     );
+    expect(policy).not.toContain('explicitly chose');
+  });
+
+  it('says the user chose a model only for the tiers they picked', () => {
+    const some = spawnModels(
+      'claude',
+      providerDelegation('claude', CLAUDE, { heavy: 'fable' }, NOW),
+    );
+    expect(delegationPolicy(some)).toContain(
+      'heavy = Fable 5.2 (model "fable"). The user explicitly chose the heavy model in Spark.',
+    );
+    const all = { light: 'haiku', medium: 'sonnet', heavy: 'fable' };
+    const every = spawnModels('claude', providerDelegation('claude', CLAUDE, all, NOW));
+    expect(delegationPolicy(every)).toContain('The user explicitly chose all of them in Spark.');
   });
 
   it('says nothing about tiers when no model can be named', () => {

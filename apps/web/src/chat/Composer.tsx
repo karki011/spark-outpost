@@ -148,6 +148,7 @@ export function Composer({
   const picker = usePickerCommand({
     conversationId,
     capabilities: capabilities.data,
+    model: settings?.model ?? null,
     agentName: providerLabel ?? 'This agent',
     notify: attachments.notify,
   });

@@ -86,7 +86,7 @@ export async function attachmentsForMessages(
   if (messageIds.length === 0) return new Map();
   const { rows } = await db.query<AttachmentRow>(
     `SELECT ${COLUMNS} FROM attachments WHERE message_id = ANY($1::uuid[])
-     ORDER BY created_at, id`,
+     ORDER BY position NULLS LAST, created_at, id`,
     [messageIds],
   );
   return groupByMessage(rows, toAttachment);
@@ -99,7 +99,7 @@ export async function attachmentFilesForMessages(
   if (messageIds.length === 0) return new Map();
   const { rows } = await db.query<AttachmentRow & { data: Buffer }>(
     `SELECT ${COLUMNS}, data FROM attachments WHERE message_id = ANY($1::uuid[])
-     ORDER BY created_at, id`,
+     ORDER BY position NULLS LAST, created_at, id`,
     [messageIds],
   );
   return groupByMessage(rows, (row) => ({ ...toAttachment(row), data: row.data }));
@@ -115,10 +115,11 @@ export async function linkAttachments(
   if (ids.length === 0) return [];
   await validateQueuedAttachments(db, conversationId, messageId, ids);
   const { rows } = await db.query<{ id: string }>(
-    `UPDATE attachments SET message_id = $1
-     WHERE id = ANY($2::uuid[]) AND message_id IS NULL
-       AND workspace_id = (SELECT workspace_id FROM conversations WHERE id = $3)
-     RETURNING id`,
+    `UPDATE attachments a SET message_id = $1, position = chosen.position
+     FROM unnest($2::uuid[]) WITH ORDINALITY AS chosen (id, position)
+     WHERE a.id = chosen.id AND a.message_id IS NULL
+       AND a.workspace_id = (SELECT workspace_id FROM conversations WHERE id = $3)
+     RETURNING a.id`,
     [messageId, ids, conversationId],
   );
   if (rows.length !== ids.length) {

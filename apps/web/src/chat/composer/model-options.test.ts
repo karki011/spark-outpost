@@ -79,6 +79,26 @@ describe('composer model options', () => {
     expect(meterLevel(efforts, 'unknown')).toBe(0);
   });
 
+  it('offers only the efforts the chosen model has, and every one for a model with no card', () => {
+    const withLevels = {
+      ...capabilities,
+      defaultModel: 'opus',
+      models: [
+        { id: 'haiku', label: 'Haiku 4.5', description: null, efforts: [] },
+        { id: 'sonnet', label: 'Sonnet 5.5', description: null, efforts: ['low', 'high'] },
+        { id: 'opus', label: 'Opus 5.5', description: null, efforts: ['low', 'high', 'max'] },
+        { id: 'new', label: 'New model', description: null },
+      ],
+    };
+    const ids = (model: string | null) =>
+      selectableEfforts(withLevels, model).map((effort) => effort.id);
+    expect(ids('haiku')).toEqual([]);
+    expect(ids('sonnet')).toEqual(['low', 'high']);
+    expect(ids('new')).toEqual(['low', 'high', 'max']);
+    expect(ids('default')).toEqual(['low', 'high', 'max']);
+    expect(ids(null)).toEqual(['low', 'high', 'max']);
+  });
+
   it('formats token counts', () => {
     expect(formatTokens(950)).toBe('950');
     expect(formatTokens(18_783)).toBe('18.8K');

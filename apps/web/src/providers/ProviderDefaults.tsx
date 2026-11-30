@@ -15,6 +15,7 @@ import {
   cleanDescription,
   effortNote,
   optionLabel,
+  effortsOfModel,
   selectableEfforts,
   type UnusableChoice,
 } from '../chat/composer/model-options.ts';
@@ -84,10 +85,14 @@ const PER_CHAT_NOTE = 'Each chat keeps its own effort.';
 export function effortOptions(
   provider: ProviderSetup,
   capabilities: ProviderCapabilities | undefined,
+  modelId?: string | null,
 ): CapabilityOption[] {
   const reported = selectableEfforts(capabilities);
-  if (reported.length > 0) return reported;
-  return provider.efforts.map(({ id, label, description }) => ({ id, label, description }));
+  const efforts =
+    reported.length > 0
+      ? reported
+      : provider.efforts.map(({ id, label, description }) => ({ id, label, description }));
+  return effortsOfModel(efforts, capabilities, modelId);
 }
 
 interface ProviderDefaultsProps {
@@ -101,10 +106,10 @@ function useDefaultChoices(provider: ProviderSetup, connection: ProviderConnecti
     staleTime: CAPABILITIES_STALE_MS,
   });
   const models = modelChoices(connection, capabilities.data);
-  const efforts = effortOptions(provider, capabilities.data);
-  const effort = efforts.find((choice) => choice.id === connection.effort) ?? null;
   const offered = models.some((model) => model.id === connection.model);
   const selectedModel = offered ? connection.model : (capabilities.data?.defaultModel ?? null);
+  const efforts = effortOptions(provider, capabilities.data, selectedModel);
+  const effort = efforts.find((choice) => choice.id === connection.effort) ?? null;
   const agentMode = connection.agentMode ?? capabilities.data?.defaultMode ?? null;
   const modes = modeChoices(capabilities.data, agentMode);
   return { capabilities, models, efforts, effort, selectedModel, agentMode, modes };

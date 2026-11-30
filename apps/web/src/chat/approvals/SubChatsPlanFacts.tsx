@@ -98,7 +98,10 @@ function PiecePickers({ piece, edit, disabled, onChange }: PieceProps) {
     modelName(options, model),
   );
   const efforts = withCurrent(
-    selectableEfforts(capabilities.data).map((option) => ({ id: option.id, label: option.label })),
+    selectableEfforts(capabilities.data, model).map((option) => ({
+      id: option.id,
+      label: option.label,
+    })),
     effort,
     effort ?? '',
   );

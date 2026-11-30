@@ -76,7 +76,7 @@ describe('card text for Jev', () => {
   });
 
   it('drops price and blurb once the vendor facts are older than 120 days', () => {
-    const later = new Date('2027-02-01T00:00:00Z');
+    const later = new Date('2027-04-01T00:00:00Z');
     expect(staleness(sonnet, later)).toMatchObject({ checkStale: true, factsExpired: true });
     expect(cardText(sonnet, null, later)).toBe('Sonnet 5: mid tier, fast');
   });

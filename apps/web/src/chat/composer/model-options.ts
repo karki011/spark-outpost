@@ -89,8 +89,20 @@ export function unusableChoice(
 
 export function selectableEfforts(
   capabilities: ProviderCapabilities | undefined,
+  modelId?: string | null,
 ): CapabilityOption[] {
-  return (capabilities?.efforts ?? []).filter((effort) => effort.id !== AGENT_DEFAULT);
+  const efforts = (capabilities?.efforts ?? []).filter((effort) => effort.id !== AGENT_DEFAULT);
+  return effortsOfModel(efforts, capabilities, modelId);
+}
+
+export function effortsOfModel<T extends { id: string }>(
+  efforts: readonly T[],
+  capabilities: Pick<ProviderCapabilities, 'models' | 'defaultModel'> | undefined,
+  modelId: string | null | undefined,
+): T[] {
+  const id = !modelId || modelId === AGENT_DEFAULT ? capabilities?.defaultModel : modelId;
+  const levels = capabilities?.models.find((model) => model.id === id)?.efforts;
+  return levels ? efforts.filter((effort) => levels.includes(effort.id)) : [...efforts];
 }
 
 export function currentModel(

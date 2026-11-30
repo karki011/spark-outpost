@@ -116,7 +116,13 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
       : [];
   const modelValue =
     settings.modelChoice === 'pick' ? (settings.model ?? '') : settings.modelChoice;
-  const efforts = provider ? effortOptions(provider, capabilities.data) : [];
+  const efforts = provider
+    ? effortOptions(
+        provider,
+        capabilities.data,
+        settings.modelChoice === 'pick' ? settings.model : null,
+      )
+    : [];
   const fastEffort = view.runsOn?.fastEffort ?? null;
   const defaultEffortLabel =
     settings.modelChoice === 'fast' && fastEffort

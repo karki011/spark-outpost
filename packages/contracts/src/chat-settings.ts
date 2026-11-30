@@ -19,6 +19,7 @@ export type CapabilityOption = z.infer<typeof capabilityOptionSchema>;
 export const modelOptionSchema = capabilityOptionSchema.extend({
   retiresNotBefore: z.string().nullable().optional(),
   retired: z.boolean().optional(),
+  efforts: z.array(z.string()).optional(),
   availability: modelAvailabilitySchema.optional(),
   switchTo: modelRefSchema.nullable().optional(),
 });

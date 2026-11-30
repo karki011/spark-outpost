@@ -56,11 +56,13 @@ function ProviderModels({
   });
   const models = provider.connection ? modelChoices(provider.connection, capabilities.data) : [];
   const modes = modeChoices(capabilities.data, draft.agentMode);
-  const efforts = effortOptions(provider, capabilities.data).map(({ id, label, description }) => ({
-    id,
-    label,
-    ...(description ? { description } : {}),
-  }));
+  const efforts = effortOptions(provider, capabilities.data, draft.model).map(
+    ({ id, label, description }) => ({
+      id,
+      label,
+      ...(description ? { description } : {}),
+    }),
+  );
   return (
     <>
       <div className="field">

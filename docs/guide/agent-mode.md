@@ -28,6 +28,8 @@ The agent picks a model for each sub-agent from your [Light, Medium and Heavy ch
 1. Select the **Effort** tab.
 2. Pick a level, from **Low** (quick) to **Max** (deepest, slowest and costliest).
 
+The tab lists only the levels the chosen model has, so a model with none, such as Haiku 4.5, shows no levels.
+
 ## Pick the agent's mode
 
 1. Select the **Permissions** tab, or the mode chip under the box.
