@@ -128,7 +128,7 @@ export function isFrontier(model: CardModel, provider: string | null = null): bo
 
 export function effectiveDefaultModel(
   provider: string,
-  models: readonly CardModel[],
+  models: readonly LifecycleModel[],
   adapterDefault: string | null,
   now: Date = new Date(),
 ): string | null {
@@ -136,7 +136,7 @@ export function effectiveDefaultModel(
   if (everyday) {
     const offered = models.find((model) => {
       const card = cardFor(model, provider);
-      return card?.id === everyday && !cardRetiring(card, now);
+      return card?.id === everyday && retirementOf(model, provider, now) === null;
     });
     if (offered) return offered.id;
   }
@@ -146,7 +146,10 @@ export function effectiveDefaultModel(
   if (!retiring && (!fallback || !isFrontier(fallback, provider))) return adapterDefault;
   const usable = models
     .map((model) => ({ model, card: cardFor(model, provider) }))
-    .filter(({ card }) => card !== null && card.tier !== 'frontier' && !cardRetiring(card, now))
+    .filter(
+      ({ model, card }) =>
+        card !== null && card.tier !== 'frontier' && retirementOf(model, provider, now) === null,
+    )
     .sort((a, b) => TIER_RANK[b.card!.tier] - TIER_RANK[a.card!.tier]);
   return usable[0]?.model.id ?? adapterDefault;
 }

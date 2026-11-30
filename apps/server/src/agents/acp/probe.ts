@@ -10,7 +10,7 @@ import { startAgentProcess, type AgentProcess } from './agent-process.ts';
 import { agentEnvironment } from './agent-env.ts';
 import { cliEnvironment, type CliLocator } from './agent-cli.ts';
 import { prepareCodexLaunch } from './codex-launch.ts';
-import type { ModelFactsMap, ProviderAccount } from '@spark-outpost/contracts';
+import type { ProviderAccount } from '@spark-outpost/contracts';
 import { AUTH_STATUS_METHOD, parseAuthStatus } from './auth-status.ts';
 import {
   capabilitiesFrom,
@@ -44,9 +44,8 @@ async function readReport(
   ctx: acp.ClientContext,
   session: acp.NewSessionResponse,
   withAccess: WithAccess,
-  catalog: ModelFactsMap | null,
 ): Promise<ProviderCapabilityReport> {
-  const report = { ...sessionCapabilities(session), ...(catalog ? { facts: catalog } : {}) };
+  const report = sessionCapabilities(session);
   const initial = session.configOptions ?? [];
   if (report.efforts.length > 0) return withAccess(report, initial);
   const modelOption = findOption(initial, 'model');
@@ -115,7 +114,8 @@ export async function probeCapabilities(
         _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
       });
       try {
-        return await readReport(ctx, session, withAccess, await catalog);
+        const [report, facts] = await Promise.all([readReport(ctx, session, withAccess), catalog]);
+        return facts ? { ...report, facts } : report;
       } finally {
         await deleteQuietly(ctx, init, session.sessionId);
       }

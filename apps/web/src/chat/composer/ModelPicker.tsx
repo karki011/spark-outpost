@@ -289,11 +289,7 @@ export function ModelPicker({
                         <EffortOptions
                           efforts={efforts}
                           selected={settings.effort}
-                          fallback={effortFallback(
-                            settings.effort,
-                            capabilities,
-                            model?.id ?? settings.model,
-                          )}
+                          fallback={effortFallback(settings.effort, capabilities, settings.model)}
                           onSelect={(next) => update.mutate({ effort: next })}
                         />
                       )}

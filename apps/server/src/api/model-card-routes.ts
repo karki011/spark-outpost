@@ -73,10 +73,6 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
       if (error instanceof SwitchRefusedError) throw new BadRequestError(error.message);
       throw error;
     });
-    for (const id of switched.sparks) {
-      const teammate = await getTeammate(db, workspaceId, id);
-      await followTeammateSettings(db, workspaceId, teammate, { model: to });
-    }
     await recordRemoteAudit(db, workspaceId, {
       action: 'models_switched',
       detail: {
@@ -87,6 +83,13 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
         sparks: switched.sparks.length,
       },
     });
+    for (const id of switched.sparks) {
+      await getTeammate(db, workspaceId, id)
+        .then((teammate) => followTeammateSettings(db, workspaceId, teammate, { model: to }))
+        .catch((error: unknown) => {
+          console.warn(`Couldn't move the chats of Spark ${id} to ${to}`, error);
+        });
+    }
     res.json(await loadModelCards(db, workspaceId, new Date()));
   });
 

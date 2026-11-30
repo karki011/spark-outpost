@@ -82,6 +82,27 @@ describe('model facts the agent reports', () => {
     expect(rejected?.switchTo?.id).toBe('gpt-6-luna');
   });
 
+  it('never starts a chat on a model the agent reports retired', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'codex',
+      models: [
+        { id: 'gpt-6-sol', label: 'GPT-6 Sol', description: null },
+        { id: 'gpt-6-luna', label: 'GPT-6 Luna', description: null },
+      ],
+      efforts,
+      defaultModel: 'gpt-6-sol',
+      facts: { 'gpt-6-sol': { retiresOn: inDays(-1) } },
+    });
+    await t.db.query(
+      `UPDATE provider_connections SET model = 'gpt-6-sol' WHERE workspace_id = $1`,
+      [t.workspaceId],
+    );
+    await markModelRejected(t.db, t.workspaceId, 'codex', { id: 'gpt-6-sol', label: 'GPT-6 Sol' });
+    const capabilities = await getCapabilities(t.db, t.workspaceId, 'codex');
+    expect(capabilities?.defaultModel).toBe('gpt-6-luna');
+    expect(capabilities?.access?.defaultIssue).toBeNull();
+  });
+
   it('keeps the facts when a turn saves a list without them', async () => {
     await saveCodex(facts());
     await saveCodex(undefined);
@@ -141,6 +162,24 @@ describe('added models that now have a card', () => {
     expect([...((await addedModels(t.db, t.workspaceId)).get('codex')?.keys() ?? [])]).toEqual([
       'gpt-7-nova',
     ]);
+  });
+
+  it('keeps an added model the agent no longer offers', async () => {
+    const offer = (list: typeof models) =>
+      saveCapabilities(t.db, t.workspaceId, {
+        provider: 'codex',
+        models: list,
+        efforts,
+        defaultModel: 'gpt-6.2-sol',
+      });
+    await offer([
+      ...models.slice(0, 1),
+      { id: 'gpt-6-luna', label: 'Luna Preview', description: null },
+    ]);
+    await saveAddedModel(t.db, t.workspaceId, 'codex', 'gpt-6-luna', { tier: 'small', note: '' });
+    await offer(models.slice(0, 1));
+    expect(await dropCardedAddedModels(t.db, t.workspaceId)).toBe(0);
+    expect((await addedModels(t.db, t.workspaceId)).get('codex')?.has('gpt-6-luna')).toBe(true);
   });
 });
 
@@ -247,6 +286,26 @@ describe('saved picks of a retiring model', () => {
     }).expect(200);
     expect((await picks()).meeting).toBe('gpt-6-luna');
     expect((await picks()).connection).toBe('gpt-6.2-sol');
+  });
+
+  it('names a successor delegated work can use, and refuses one it cannot', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'codex',
+      models: [{ id: 'default', label: 'Default', description: null }, ...models],
+      efforts,
+      defaultModel: 'gpt-6.2-sol',
+      facts: { ...facts(), 'gpt-5.6-sol': { retiresOn: inDays(10), successor: 'default' } },
+    });
+    const response = await send('/api/model-cards').expect(200);
+    expect(response.body.retiringPicks[0].successor.id).not.toBe('default');
+    await send('/api/model-cards/codex/switch-picks', {
+      from: 'gpt-5.6-sol',
+      to: 'default',
+    }).expect(400);
+    expect(await picks()).toMatchObject({ connection: 'gpt-5.6-sol', tier: 'gpt-5.6-sol' });
+    await t.db.query(`DELETE FROM delegation_tiers WHERE workspace_id = $1`, [t.workspaceId]);
+    const others = await send('/api/model-cards').expect(200);
+    expect(others.body.retiringPicks[0].successor.id).toBe('default');
   });
 
   it('refuses a successor the agent does not offer or that is retiring itself', async () => {

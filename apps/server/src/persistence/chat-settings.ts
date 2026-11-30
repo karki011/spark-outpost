@@ -13,7 +13,7 @@ import {
   type ProviderId,
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { effectiveDefaultModel, usableDefault } from '../model-cards/cards.ts';
+import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
 import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
@@ -302,6 +302,15 @@ export async function saveCapabilities(
   }
 }
 
+function savedDefault(
+  provider: ProviderId,
+  models: readonly CapabilityOption[],
+  saved: string | null,
+): string | null {
+  const listed = saved === null ? undefined : models.find((model) => model.id === saved);
+  return listed && retirementOf(listed, provider) !== null ? null : usableDefault(provider, saved);
+}
+
 export async function getCapabilities(
   db: Queryable,
   workspaceId: string,
@@ -329,14 +338,14 @@ export async function getCapabilities(
   const row = rows[0];
   if (!row) return null;
   const access = await loadAccess(db, workspaceId, provider);
-  const offered = selectable(row.models, access);
-  const adapterDefault = selectableDefault(row.models, offered, row.default_model);
-  const defaultModel = effectiveDefaultModel(provider, offered, adapterDefault);
   const facts = storedModelFacts(row.model_facts);
   const models = row.models.map((model) => ({
     ...model,
     ...modelLifecycle(model, provider, facts[model.id]),
   }));
+  const offered = selectable(models, access);
+  const adapterDefault = selectableDefault(models, offered, row.default_model);
+  const defaultModel = effectiveDefaultModel(provider, offered, adapterDefault);
   return {
     provider,
     models: models.map((model) => {
@@ -356,7 +365,7 @@ export async function getCapabilities(
       providerName: catalogEntry(provider).name,
       access,
       models,
-      defaultModel: usableDefault(provider, row.connection_model) ?? defaultModel,
+      defaultModel: savedDefault(provider, models, row.connection_model) ?? defaultModel,
     }),
     agentDefaultModel: row.default_model,
     modes: row.modes,

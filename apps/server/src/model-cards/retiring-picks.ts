@@ -14,19 +14,19 @@ import { cardFor } from './cards.ts';
 import { modelLifecycle, successorFor } from './model-facts.ts';
 
 const SAVED_PICKS = `
-  SELECT provider, model, count(*)::int AS count FROM (
-    SELECT provider, model FROM provider_connections
+  SELECT provider, model, count(*)::int AS count, bool_or(tier) AS tier FROM (
+    SELECT provider, model, false AS tier FROM provider_connections
       WHERE workspace_id = $1 AND disconnected_at IS NULL AND model IS NOT NULL
     UNION ALL
-    SELECT provider, model FROM delegation_tiers WHERE workspace_id = $1
+    SELECT provider, model, true FROM delegation_tiers WHERE workspace_id = $1
     UNION ALL
-    SELECT provider, model FROM teammates
+    SELECT provider, model, false FROM teammates
       WHERE workspace_id = $1 AND provider IS NOT NULL AND model IS NOT NULL
     UNION ALL
-    SELECT meeting_provider, meeting_model FROM profiles
+    SELECT meeting_provider, meeting_model, false FROM profiles
       WHERE workspace_id = $1 AND meeting_provider IS NOT NULL AND meeting_model IS NOT NULL
     UNION ALL
-    SELECT assistant_provider, assistant_model FROM profiles
+    SELECT assistant_provider, assistant_model, false FROM profiles
       WHERE workspace_id = $1 AND assistant_model_choice = 'pick'
         AND assistant_provider IS NOT NULL AND assistant_model IS NOT NULL
   ) picks GROUP BY provider, model ORDER BY provider, model`;
@@ -48,6 +48,13 @@ async function providerModels(
   return { models: capabilities?.models ?? [], facts };
 }
 
+function spawnable(provider: ProviderId, models: readonly ModelOption[], now: Date): ModelOption[] {
+  const ids = new Set(
+    providerDelegation(provider, models, {}, now).options.map((model) => model.id),
+  );
+  return models.filter((model) => ids.has(model.id));
+}
+
 function pickedModel(provider: ProviderId, id: string, known: ProviderModels): ModelOption {
   const listed = known.models.find((model) => model.id === id);
   if (listed) return listed;
@@ -60,9 +67,12 @@ export async function retiringPicks(
   workspaceId: string,
   now: Date,
 ): Promise<RetiringPick[]> {
-  const { rows } = await db.query<{ provider: string; model: string; count: number }>(SAVED_PICKS, [
-    workspaceId,
-  ]);
+  const { rows } = await db.query<{
+    provider: string;
+    model: string;
+    count: number;
+    tier: boolean;
+  }>(SAVED_PICKS, [workspaceId]);
   const cache = new Map<ProviderId, ProviderModels>();
   const picks: RetiringPick[] = [];
   for (const row of rows) {
@@ -75,6 +85,7 @@ export async function retiringPicks(
     const state = retirementState(model, now);
     if (!state) continue;
     const label = cardFor(model, provider.data)?.label ?? shortModelLabel(model.label);
+    const candidates = row.tier ? spawnable(provider.data, known.models, now) : known.models;
     picks.push({
       provider: provider.data,
       model: model.id,
@@ -82,7 +93,7 @@ export async function retiringPicks(
       state,
       on: model.retiresNotBefore ?? null,
       count: row.count,
-      successor: successorFor(provider.data, model, known.facts, known.models, now),
+      successor: successorFor(provider.data, model, known.facts, candidates, now),
     });
   }
   return picks;
@@ -111,22 +122,26 @@ export async function switchPicks(
   if (!target || target.availability === 'unusable' || retirementState(target, now) !== null) {
     throw new SwitchRefusedError('That model can’t take over these settings.');
   }
-  const spawnable = providerDelegation(provider, models, {}, now).options.some(
-    (option) => option.id === to,
-  );
   const update = async (sql: string) =>
     (await db.query(sql, [workspaceId, provider, from, to])).rowCount ?? 0;
+  if (!spawnable(provider, models, now).some((model) => model.id === to)) {
+    const tiers = await db.query(
+      `SELECT 1 FROM delegation_tiers WHERE workspace_id = $1 AND provider = $2 AND model = $3`,
+      [workspaceId, provider, from],
+    );
+    if ((tiers.rowCount ?? 0) > 0) {
+      throw new SwitchRefusedError('That model can’t take over delegated work.');
+    }
+  }
   return {
     connections: await update(
       `UPDATE provider_connections SET model = $4
        WHERE workspace_id = $1 AND provider = $2 AND model = $3 AND disconnected_at IS NULL`,
     ),
-    tiers: spawnable
-      ? await update(
-          `UPDATE delegation_tiers SET model = $4, updated_at = now()
-           WHERE workspace_id = $1 AND provider = $2 AND model = $3`,
-        )
-      : 0,
+    tiers: await update(
+      `UPDATE delegation_tiers SET model = $4, updated_at = now()
+       WHERE workspace_id = $1 AND provider = $2 AND model = $3`,
+    ),
     sparks: (
       await db.query<{ id: string }>(
         `UPDATE teammates SET model = $4, updated_at = now()

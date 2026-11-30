@@ -83,7 +83,8 @@ function effortFallbackNote(
   const model = currentName(options, 'model');
   if (!model) return `Using ${agentName}'s default effort; ${effort} isn't offered by the agent`;
   const current = currentName(options, 'thought_level');
-  return `${effort} isn't offered by ${model}; using its default effort${current ? `, ${current}` : ''}`;
+  if (!current) return `${effort} isn't offered by ${model}; using its default effort`;
+  return `${effort} isn't offered by ${model}; keeping the current effort, ${current}`;
 }
 
 export function modeName(options: readonly acp.SessionConfigOption[], mode: string): string {

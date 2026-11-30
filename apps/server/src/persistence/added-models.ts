@@ -62,7 +62,9 @@ export async function dropCardedAddedModels(db: Queryable, workspaceId: string):
      WHERE a.workspace_id = $1`,
     [workspaceId],
   );
-  const carded = rows.filter((row) => cardFor({ id: row.model, label: row.label }, row.provider));
+  const carded = rows.filter(
+    (row) => row.label !== null && cardFor({ id: row.model, label: row.label }, row.provider),
+  );
   for (const row of carded) {
     await saveAddedModel(db, workspaceId, row.provider, row.model, null);
   }

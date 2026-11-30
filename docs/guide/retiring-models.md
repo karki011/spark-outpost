@@ -11,7 +11,7 @@ You'll move your saved model picks off a model the vendor is retiring. About 1 m
 
 ## Where the facts come from
 
-A model's effort levels, default effort and retirement date come from the agent when it reports them, and from Spark's model card otherwise. A model neither knows offers every level.
+A model's effort levels and default effort come from the agent when it reports them, and from Spark's model card otherwise. A model neither knows offers every level. When both give a retirement date, the earlier one counts.
 
 If your effort isn't offered by the model you pick, one line says its default effort is used instead.
 
