@@ -1,0 +1,206 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Composer polish and suggestions</title>
+<link rel="stylesheet" href="../../../apps/web/public/theme.css" />
+<style>
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; }
+  .page { padding: 32px; width: 1180px; box-sizing: border-box; }
+  h1 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+  .lede { margin: 0 0 28px; color: var(--muted); font-size: 13px; max-width: 760px; }
+  h2 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+  h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+  .section { margin-bottom: 40px; }
+  .section > p { margin: 0 0 16px; color: var(--muted); max-width: 820px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid.two { grid-template-columns: 1.25fr 1fr; }
+  .frame { background: var(--rail); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+  .cap { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .cap b { color: var(--text); font-weight: 600; }
+
+  .composer { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 12px 12px 8px; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .input { min-height: 44px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+  .caret { display: inline-block; width: 1.5px; height: 17px; background: var(--accent); vertical-align: -3px; margin: 0 0 0 1px; }
+  .ghost { color: var(--faint); opacity: .6; }
+  .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 18px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: 12px; color: var(--muted); background: var(--raise); vertical-align: 1px; margin-left: 6px; font-weight: 500; }
+  .kbd.tab { border: 0; background: none; color: var(--faint); opacity: .5; font-size: 12px; min-width: 0; padding: 0 2px; margin-left: 4px; }
+  .mention { color: var(--accent-text); background: var(--accent-soft); border-radius: 4px; padding: 0 3px; }
+  .bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 8px; color: var(--muted); font-size: 12.5px; border: 1px solid transparent; }
+  .chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .chip.out { border-color: var(--line); }
+  .chip.on { color: var(--accent-text); background: var(--accent-soft); }
+  .spacer { flex: 1; }
+  .send { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+  .send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .hint { display: flex; gap: 14px; margin-top: 8px; color: var(--faint); font-size: 12px; padding-left: 2px; }
+  .hint .kbd { margin: 0 4px 0 0; }
+  .src { display: inline-flex; align-items: center; gap: 5px; color: var(--faint); font-size: 12px; }
+  .src svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+  .polish { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; overflow: hidden; }
+  .ph { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .ph .t { font-weight: 600; }
+  .ph .d { color: var(--faint); font-size: 12px; }
+  .ph svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .tabs { display: flex; gap: 2px; margin-left: auto; background: var(--raise); border-radius: 8px; padding: 2px; }
+  .tabs span { padding: 3px 9px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+  .tabs .sel { background: var(--panel); color: var(--text); }
+  .pb { padding: 10px 14px; font-size: 13px; line-height: 1.55; }
+  .pb p { margin: 0 0 6px; }
+  .pb ul { margin: 0 0 6px; padding-left: 18px; }
+  .del { color: var(--danger); text-decoration: line-through; background: var(--danger-soft); border-radius: 3px; }
+  .add { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); border-radius: 3px; }
+  .lbl { color: var(--faint); font-size: 12px; font-weight: 600; margin: 8px 0 2px; }
+  .q { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; margin-top: 6px; background: var(--raise); border-radius: var(--r-sm); font-size: 12.5px; }
+  .q svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--warn); stroke-width: 1.6; margin-top: 1px; }
+  .pf { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--line-strong); color: var(--text); background: var(--panel); }
+  .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn .kbd { margin-left: 2px; height: 16px; min-width: 18px; font-size: 12px; }
+  .btn.pri .kbd { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent-ink) 45%, transparent); background: transparent; }
+  .meta { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .working { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; padding: 8px 2px 2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .dim { opacity: .55; }
+
+  .settings { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+  .srow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .srow:first-child { border-top: 0; }
+  .srow .l { flex: 1; }
+  .srow .n { font-weight: 550; }
+  .srow small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+  .seg { display: flex; background: var(--raise); border-radius: 8px; padding: 2px; }
+  .seg span { padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+  .seg .sel { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .pop { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 12.5px; }
+
+  .phone { width: 300px; margin: 0 auto; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 30px; padding: 14px 12px 18px; }
+  .phone .composer { box-shadow: none; }
+  .accept { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; font-weight: 550; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+  .rules li::before { content: '•'; color: var(--faint); margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <h1>Composer: Polish and Suggestions</h1>
+  <p class="lede">Two helpers in the message box. Neither touches the chat: the draft goes to the provider in a separate throwaway session, never as a chat message, a turn or part of the chat agent's session. The chat's agent only ever sees what you send.</p>
+
+  <div class="section">
+    <h2>1 · Suggestions as you type</h2>
+    <p>Dimmed text after the caret, only when the caret is at the end of a line. <b>Tab</b> takes it, <b>⌥→</b> takes one word, <b>Esc</b> or typing something else drops it. An open slash or @ menu keeps Tab. Phase 1 is local only: your files, your earlier messages, slash commands, chats and ticket keys. Nothing leaves the Mac.</p>
+    <div class="grid">
+      <div>
+        <h3>Path from the project</h3>
+        <div class="frame">
+          <div class="composer">
+            <div class="input">Fix the flaky test in tests/browser/sign-ins<span class="caret"></span><span class="ghost">.spec.ts</span><span class="kbd tab">Tab</span></div>
+            <div class="bar"><span class="src"><svg viewBox="0 0 16 16"><path d="M3 2h6l4 4v8H3z"/><path d="M9 2v4h4"/></svg>From your files</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap"><b>Instant.</b> Matched against the chat's projects, like Voice matches names today.</p>
+      </div>
+      <div>
+        <h3>From your earlier messages</h3>
+        <div class="frame">
+          <div class="composer">
+            <div class="input">Run pnpm check and <span class="caret"></span><span class="ghost">fix anything it reports, then commit</span><span class="kbd tab">Tab</span></div>
+            <div class="bar"><span class="src"><svg viewBox="0 0 16 16"><path d="M8 4v4l2.5 2"/><circle cx="8" cy="8" r="6"/></svg>You wrote this 6 times</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap"><b>Your own phrases.</b> Prefix match on messages you typed in this project, newest first.</p>
+      </div>
+      <div>
+        <h3>Phase 2 · model (opt-in)</h3>
+        <div class="frame">
+          <div class="composer">
+            <div class="input">Add a retry to <span class="mention">@spark_push</span> so it <span class="caret"></span><span class="ghost">waits and tries again when the remote rejects</span><span class="kbd tab">Tab</span></div>
+            <div class="bar"><span class="src"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Suggested by Haiku · draft sent</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap"><b>Off by default.</b> Sends the draft (not the chat) after a 400 ms pause to a fast model. Only with an API key or custom endpoint; the CLIs are too slow.</p>
+      </div>
+    </div>
+    <div class="hint"><span><span class="kbd">Tab</span>Take it</span><span><span class="kbd">⌥→</span>Take one word</span><span><span class="kbd">Esc</span>Drop it</span><span>Hidden while composing with an input method, in split chat for the unfocused pane, and to VoiceOver (it reads "Suggestion available").</span></div>
+  </div>
+
+  <div class="section">
+    <h2>2 · Polish</h2>
+    <p>A button in the composer bar (and <b>⌃⌘P</b>) sends the draft alone to your <b>Medium</b> model in a throwaway session: no tools, no chat history, closed straight after. The result comes back as a preview above the box, never a silent replace. Use it and ⌘Z still brings your text back.</p>
+    <div class="grid two">
+      <div>
+        <h3>Preview</h3>
+        <div class="frame">
+          <div class="polish">
+            <div class="ph"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg><span class="t">Polished draft</span><span class="d">Not sent · not in the chat</span><span class="tabs"><span class="sel">Changes</span><span>Result</span></span></div>
+            <div class="pb">
+              <p><span class="del">make the login thing not break when token expires</span></p>
+              <p><span class="add">When a Google Calendar access token expires mid-sync, renew it with the stored refresh token and retry the request once, instead of showing "Sign in again".</span></p>
+              <div class="lbl">Done when</div>
+              <ul><li><span class="add">A sync that hits a 401 renews the token and succeeds without user action.</span></li><li><span class="add">A refused refresh token (<code>invalid_grant</code>) still shows Sign in again.</span></li><li><span class="add">A unit test covers both paths.</span></li></ul>
+              <div class="lbl">Don't change</div>
+              <ul><li><span class="add">The keychain layout or the sign-in flow.</span></li></ul>
+              <div class="q"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.5 6.2a1.6 1.6 0 1 1 2.2 1.5c-.5.2-.7.6-.7 1.1M8 11h.01"/></svg><span>"The login thing" could also mean Microsoft or Zoom sign-in. I assumed Google Calendar; change it if not.</span></div>
+            </div>
+            <div class="pf"><span class="btn pri">Use this <span class="kbd">↩</span></span><span class="btn">Edit</span><span class="btn">Keep mine <span class="kbd">Esc</span></span><span class="meta">Sonnet · 4.1 s · $0.006</span></div>
+          </div>
+          <div class="composer dim">
+            <div class="input">make the login thing not break when token expires</div>
+            <div class="bar"><span class="chip on"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Polish</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap"><b>Shows what was added.</b> Anything the polisher had to guess is a question line, not a silent requirement.</p>
+      </div>
+      <div>
+        <h3>While it works</h3>
+        <div class="frame">
+          <div class="composer">
+            <div class="input">make the login thing not break when token expires</div>
+            <div class="working"><span class="dot"></span>Polishing with Sonnet… <span class="kbd">Esc</span> to stop</div>
+            <div class="bar"><span class="chip on"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Polish</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap"><b>The box stays editable.</b> Typing again cancels the polish.</p>
+
+        <h3 style="margin-top:22px">What the polisher keeps</h3>
+        <ul class="rules">
+          <li>Your intent and language</li><li>@mentions, /commands, code</li>
+          <li>File paths and names as typed</li><li>Short asks stay short</li>
+          <li>Adds done criteria</li><li>Guesses become questions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>3 · Settings and phone</h2>
+    <div class="grid two">
+      <div>
+        <h3>Settings → Chats &amp; autonomy</h3>
+        <div class="settings">
+          <div class="srow"><div class="l"><span class="n">Suggest as I type</span><small>Local keeps your draft on this Mac. Model sends it after each pause.</small></div><div class="seg"><span>Off</span><span class="sel">Local</span><span>Local + model</span></div></div>
+          <div class="srow"><div class="l"><span class="n">Polish uses</span><small>Your Medium model for delegated work, in a session with no tools and no chat history.</small></div><span class="pop">Medium · Sonnet 5.5 ▾</span></div>
+          <div class="srow"><div class="l"><span class="n">Show Polish button</span><small>⌃⌘P works either way.</small></div><span class="seg"><span class="sel">On</span><span>Off</span></span></div>
+        </div>
+      </div>
+      <div>
+        <h3>Paired phone (no Tab)</h3>
+        <div class="phone">
+          <div class="composer">
+            <div class="input">Run pnpm check and <span class="caret"></span><span class="ghost">fix anything it reports…</span></div>
+            <div class="bar"><span class="accept">Accept suggestion</span><span class="spacer"></span><span class="send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div>
+          </div>
+        </div>
+        <p class="cap" style="text-align:center"><b>A 44 px chip replaces Tab.</b> Local suggestions only.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const skin = new URLSearchParams(location.search).get('skin') || 'light';
+  document.documentElement.setAttribute('data-skin', skin);
+</script>
+</body>
+</html>

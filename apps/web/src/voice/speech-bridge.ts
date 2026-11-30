@@ -10,7 +10,7 @@ import type {
 
 type Unsubscribe = () => void;
 
-export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard';
+export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
   status(): Promise<VoiceStatus | null>;
@@ -50,13 +50,23 @@ export function useSpeechStatusState() {
     const speech = desktopSpeech();
     if (!speech) return;
     let live = true;
-    void speech.status().then((next) => {
-      if (live) setStatus(next);
+    let latest = 0;
+    const load = () => {
+      const asked = ++latest;
+      void speech.status().then((next) => {
+        if (live && asked === latest) setStatus(next);
+      });
+    };
+    load();
+    const off = speech.onChange((next) => {
+      latest += 1;
+      setStatus(next);
     });
-    const off = speech.onChange((next) => setStatus(next));
+    window.addEventListener('focus', load);
     return () => {
       live = false;
       off();
+      window.removeEventListener('focus', load);
     };
   }, []);
   return [status, setStatus] as const;

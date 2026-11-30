@@ -12,7 +12,7 @@ export type VoiceHelperRequest =
   | { op: 'hush' }
   | { op: 'meeting.start'; language: string }
   | { op: 'meeting.stop' }
-  | { op: 'keys'; fn: boolean; hold: boolean };
+  | { op: 'keys'; fn: boolean; hold: boolean; take: boolean };
 
 export type SpawnVoiceHelper = () => ChildProcessWithoutNullStreams;
 

@@ -116,6 +116,7 @@ export interface AgentDefinition {
     home?: string | null,
   ) => Record<string, unknown>;
   probeSessionMeta?: Record<string, unknown>;
+  polishSessionMeta?: Record<string, unknown>;
   askMode: string;
   doMode?: string;
   doPrimaryRootOnly?: boolean;
@@ -345,6 +346,7 @@ const claudeSessions = {
   conversationSessionMeta: (repo?: ClaudeRepoOptions | null) =>
     claudeSessionMeta(CLAUDE_QUESTION_TOOLS, [], repo ?? null),
   probeSessionMeta: claudeSessionMeta([], [], null, false, true),
+  polishSessionMeta: claudeSessionMeta([], [], null),
   projectSessionMeta: (
     extraRoots: readonly string[],
     repo?: ClaudeRepoOptions | null,

@@ -5,6 +5,7 @@ import { createApp, type AppOptions } from '../src/api/app.ts';
 import { RunEventHub } from '../src/api/run-event-hub.ts';
 import type { CommandResult, RunCommand } from '../src/setup/command.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
+import { createPolisher, fakePolishRunner } from '../src/composer-polish/polisher.ts';
 import { loginShellSpawner } from '../src/terminal/pty.ts';
 import { TerminalSessions } from '../src/terminal/sessions.ts';
 import { PreviewServers } from '../src/preview/servers.ts';
@@ -63,7 +64,14 @@ export const installedClis: RunCommand = async (file, args) => {
 
 export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOptions {
   const port = options.port ?? PORT;
+  const secrets = options.secrets ?? memorySecretStore();
   return {
+    polisher: createPolisher({
+      db: t.db,
+      workspaceId: t.workspaceId,
+      secrets,
+      run: fakePolishRunner,
+    }),
     db: t.db,
     hub: options.hub ?? new RunEventHub(),
     workspaceId: t.workspaceId,
@@ -73,7 +81,7 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
     port,
     allowedOrigins: [ORIGIN],
     apiToken: API_TOKEN,
-    secrets: options.secrets ?? memorySecretStore(),
+    secrets,
     endpoints: {
       anthropicBaseUrl: 'https://anthropic.test',
       openaiBaseUrl: 'https://openai.test',

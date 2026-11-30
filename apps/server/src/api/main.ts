@@ -77,6 +77,7 @@ import { CALENDAR_WRITTEN_CHANNEL, agentCalendarHosts } from '../calendar/agent/
 import { startSlackSocket } from '../slack/socket.ts';
 import { startSlackServices } from './slack-services.ts';
 import { armShutdownWatchdog, runShutdownSteps } from './shutdown-steps.ts';
+import { createPolisher } from '../composer-polish/polisher.ts';
 import { schedulePrune, sweepAtStart, type PruneSchedule } from './startup-prune.ts';
 import { cloneJobsFor } from './project-clone-routes.ts';
 import { connectDesktopBrowser } from '../browser/host-client.ts';
@@ -318,12 +319,12 @@ const shares = shareWiring({ db, secrets, origin: config.SPARK_SHARE_URL });
 const tunnelRunner = existsSync(config.SPARK_CLOUDFLARED_BIN)
   ? createTunnelRunner({ bin: config.SPARK_CLOUDFLARED_BIN })
   : null;
-const agentProbe = agentProbes(
-  config.AGENT_RUNTIME === 'fake',
-  secrets,
-  loginShellLocator(loginShell),
-);
+const fake = config.AGENT_RUNTIME === 'fake';
+const cliLocator = loginShellLocator(loginShell);
+const agentProbe = agentProbes(fake, secrets, cliLocator);
+const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
 const { app, reconcileRemote } = createAppParts({
+  polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,
   chatPorts,
@@ -442,6 +443,7 @@ const shutdown = async (keepTerminals = false) => {
   armShutdownWatchdog((code) => process.exit(code));
   await runShutdownSteps([
     ['clones', () => clones.stopAll()],
+    ['polish runs', () => polisher.stopAll()],
     [
       'Terminal sessions',
       () => (keepTerminals ? nativeTerminals.detach() : nativeTerminals.dispose()),

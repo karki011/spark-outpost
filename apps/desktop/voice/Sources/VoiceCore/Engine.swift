@@ -88,11 +88,15 @@ public final class Engine {
         case .hush:
             hush()
             emit(id, .hushed)
-        case .keys(let fn, let hold):
-            let watching = platform.watchKeys(fn: fn, hold: hold) { [weak self] key in
+        case .keys(let fn, let hold, let take):
+            let watch = platform.watchKeys(fn: fn, hold: hold, take: take) { [weak self] key in
                 self?.emit(id, .key(key))
             }
-            emit(id, watching || !fn ? .keys : .error(.failed, "Input Monitoring is not allowed"))
+            if let watch {
+                emit(id, .keys(taking: watch == .taking))
+            } else {
+                emit(id, .error(.failed, "Input Monitoring is not allowed"))
+            }
         }
     }
 

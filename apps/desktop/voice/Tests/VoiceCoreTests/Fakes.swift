@@ -103,9 +103,13 @@ final class FakePlatform: Platform {
         done?(true)
     }
 
-    func watchKeys(fn: Bool, hold: Bool, onKey: @escaping (KeyEvent) -> Void) -> Bool {
+    var keysTaken = false
+
+    func watchKeys(fn: Bool, hold: Bool, take: Bool, onKey: @escaping (KeyEvent) -> Void) -> KeyWatch? {
         self.onKey = onKey
-        return keysAllowed
+        guard keysAllowed else { return nil }
+        guard fn else { return .off }
+        return take && keysTaken ? .taking : .listening
     }
 }
 

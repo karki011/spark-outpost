@@ -9,6 +9,8 @@ GET /api/github/reviews
 POST /api/github/reviews
 POST /api/github/reviews/:id/stop
 PUT /api/delegation-tiers/:provider
+POST /api/composer/polish
+GET /api/composer/phrases
 PUT /api/model-cards/:provider/added
 POST /api/model-cards/:provider/switch-picks
 GET /api/meetings/status

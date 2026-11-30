@@ -12,6 +12,7 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron';
 import {
+  VOICE_ACCESSIBILITY_SETTINGS_URL,
   VOICE_INPUT_MONITORING_SETTINGS_URL,
   VOICE_KEYBOARD_SETTINGS_URL,
   VOICE_MICROPHONE_SETTINGS_URL,
@@ -74,6 +75,7 @@ const PRIVACY_PAGES: Record<string, string> = {
   microphone: VOICE_MICROPHONE_SETTINGS_URL,
   'input-monitoring': VOICE_INPUT_MONITORING_SETTINGS_URL,
   keyboard: VOICE_KEYBOARD_SETTINGS_URL,
+  accessibility: VOICE_ACCESSIBILITY_SETTINGS_URL,
 };
 
 function micStatus(): VoiceMicPermission {
