@@ -101,7 +101,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin: 0 2px 8px;
-  padding: 3px;
+  padding: 2px;
   background: var(--raise);
   border-radius: var(--r-sm);
 }
@@ -113,8 +113,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 0;
+  height: var(--control-xs);
+  padding: 0;
   font-size: 13px;
+  line-height: var(--control-line);
   color: var(--muted);
   transition: color 0.2s;
 }
@@ -142,10 +144,10 @@
 
 .tab-ind {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / 2);
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 2);
   border-radius: calc(var(--r-sm) - 2px);
   background: var(--panel);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);

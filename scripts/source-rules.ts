@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { CONTROL_SIZE_FILES, findControlSizeOverrides } from './control-sizes.ts';
 import { FONT_FLOOR_PX, findSmallFonts, isDecorative } from './font-floor.ts';
 
 export const MAX_LINES = 500;
@@ -110,6 +111,15 @@ export function findFontsBelowFloor(file: string, text: string): SourceViolation
     }));
 }
 
+export function findControlSizes(file: string, text: string): SourceViolation[] {
+  if (CONTROL_SIZE_FILES.includes(file)) return [];
+  return findControlSizeOverrides(text).map((found) => ({
+    file,
+    line: found.line,
+    message: `${found.property} on a shared control (${found.selector}); use its size class, see docs/design/BUTTONS.md`,
+  }));
+}
+
 export function checkSource(file: string, text: string): SourceViolation[] {
   const violations: SourceViolation[] = [];
   const lines = lineCount(text);
@@ -126,6 +136,7 @@ export function checkSource(file: string, text: string): SourceViolation[] {
   if (file.startsWith('apps/web/') && file.endsWith('.css')) {
     violations.push(...findStrayPhoneQueries(file, text));
     violations.push(...findFontsBelowFloor(file, text));
+    violations.push(...findControlSizes(file, text));
   }
   if (file.endsWith('.sql')) violations.push(...findBlockComments(file, text, /^\s*--.*$/gm));
   if (file.endsWith('.sh')) violations.push(...findBlockComments(file, text, /^\s*#(?!!).*$/gm));

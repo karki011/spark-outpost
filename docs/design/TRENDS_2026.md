@@ -38,3 +38,18 @@ Three to five chips under the Home and New chat box, built from what Spark alrea
 ![Prompt bar chips mock](trends/prompt-chips.png)
 
 Both should use the `--space-*` tokens proposed in [SPACING.md](SPACING.md).
+
+## Looking at 2027
+
+Source: [UI/UX design trends 2027](https://uiux.studio/blog/ui-ux-design-trends-2027), UIUX Studio editorial team (an agency blog; no date shown). Its six trends are mostly about working with AI, not looks:
+
+| Trend | What it says | Spark today |
+| --- | --- | --- |
+| Agentic interfaces | Hand a task to an agent and supervise it: goals, plan previews, approvals of key steps, activity logs, undo | This is Spark's core: modes, approval cards, the audit, plans. Undo on a turn is the gap (trust states above) |
+| Generative UI | Screens assembled at runtime from a component library | Artifacts and MCP Apps resource links; no runtime-built Spark screens |
+| AI-ready design systems | Tokens, components and written rules that AI tools can read | This folder plus `AGENTS.md`; the new `--space-*` and `--control-*` tokens and the size check move it forward |
+| Conversation and voice beside screens | Ask in words, get an adjustable visual result | Chat, Ask Spark and Voice already open prefilled screens rather than acting blind |
+| Accessibility by law | The European Accessibility Act applies from 28 June 2025 | WCAG 2.2 AA pass and checks in `ACCESSIBILITY.md` |
+| Calmer interfaces | Show what needs attention, explain why, hide the rest | The attention state (Needs you versus updates) and the island |
+
+Its style notes match the direction here: one strong accent, motion that explains change, light and dark treated as equals. Its warnings: no chat bolted on where it isn't needed, no fully autonomous agents for high-risk tasks.

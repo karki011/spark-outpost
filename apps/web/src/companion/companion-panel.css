@@ -256,6 +256,4 @@
 .cmp-corner .seg button {
   display: grid;
   place-items: center;
-  min-height: 24px;
-  padding: 2px 0;
 }

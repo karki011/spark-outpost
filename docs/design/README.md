@@ -22,6 +22,7 @@
 - `SPACING.md`: the proposed 4px spacing scale and tokens, an audit of the spacing the app uses today, and before-and-after screenshots (`spacing/`) of adopting it.
 - `TRENDS_2026.md`: the 2026 UI trends checked against Spark, with mocks (`trends/`) of trust states on a turn and chips in the prompt bar.
 - `BUTTONS.md`: button guidelines from Apple, Material, WCAG, Carbon, Red Hat, NN/g and Atlassian, a measurement of the app's buttons (`buttons/`) and the proposed three sizes.
+- `CORNERS_AND_SHADOWS.md`: corner-radius and shadow guidance from five sources, an audit of the app's corners and shadows, and a proposed radius and elevation scale.
 - `accessibility-report.html`: per-theme contrast ratios before and after the AA pass, with swatches and pass/fail status.
 
 Screenshots of shipped features (buttons, connectors, GitHub, inputs, MCP, models, reset, settings, Spark, Home, Tickets, etc.) were removed from this folder because they went stale. Regenerate them from the `*-shots` Playwright specs (`tests/browser/home-shots.spec.ts`, `tests/browser/spark-shots.spec.ts`) with `SPARK_SHOTS` set to an output folder.
@@ -36,6 +37,7 @@ For every surface:
 
 - Text is never under 12px.
 - Controls are at least 28px on the Mac and 44px on touch. This is stricter than the 24px WCAG minimum the chat-screen browser test enforces ([ACCESSIBILITY.md](ACCESSIBILITY.md#focus-and-targets)).
+- Buttons and form controls use the shared sizes (28, 32 or 40px) from their size class, never a height or vertical padding set in feature CSS; spacing uses the `--space-*` tokens. See [BUTTONS.md](BUTTONS.md) and [SPACING.md](SPACING.md).
 - Status is an icon plus a word, never colour alone, and each colour has one meaning.
 - Corners are squircles: `app/base.css` sets `corner-shape: squircle` on every element, and every circle or pill (`border-radius: 50%` or `999px`) adds `corner-shape: round` beside it. Browsers without `corner-shape` keep plain round corners.
 

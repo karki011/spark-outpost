@@ -168,13 +168,16 @@
 }
 .lf .field-button,
 .lf-q {
-  padding: 6px 10px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
   corner-shape: round;
   background: var(--panel);
   font-size: 13px;
   color: var(--text);
+}
+.lf-q {
+  padding-block: 6px;
 }
 .lf .choice-picker {
   max-width: 100%;

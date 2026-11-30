@@ -1,6 +1,6 @@
 # Spacing
 
-Status: proposal (2026-11-29). Nothing here is applied yet. It covers what the sources say, what the app does today, a proposed scale and what happens on screen if we adopt it.
+Status (2026-11-29): the `--space-*` tokens are in `apps/web/src/ui/tokens.css` and the shared buttons and controls use them ([BUTTONS.md](BUTTONS.md)); the rest of the app is not migrated yet. It covers what the sources say, what the app does today, a proposed scale and what happens on screen if we adopt it.
 
 ## Sources
 
@@ -55,7 +55,7 @@ A strict 8pt grid doesn't fit this app: the kit's Mac control minimum is 28px (4
 
 ### Tokens
 
-Added to `apps/web/public/theme.css` beside the colours, shared by every theme:
+In `apps/web/src/ui/tokens.css`, shared by every theme (`theme.css` stays colours only):
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ Following the 4px baseline (Dahl) means line-heights of 16, 20 or 24px. Today's 
 
 ## Adopting it
 
-1. Add the `--space-*` tokens to `theme.css`.
+1. ~~Add the `--space-*` tokens~~ (done, `ui/tokens.css`).
 2. Add a source rule to `pnpm check` that fails on a new off-grid `padding`, `margin` or `gap` value in feature CSS (1 and 2px allowed, local named variables allowed).
 3. Migrate one feature at a time, worst first (`today.css`, `analytics.css`, `settings.css`, `ticket-detail.css`), setting row heights with `min-height` before changing padding, and compare against the browser screenshot specs.
 4. Regenerate the guide screenshots with `pnpm docs:screenshots` once the shared surfaces are done.

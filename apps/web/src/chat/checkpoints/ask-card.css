@@ -201,8 +201,6 @@
   padding: 8px 0;
 }
 .ck-questions .ck-foot .btn {
-  min-height: 28px;
-  padding: 3px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   corner-shape: round;

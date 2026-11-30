@@ -1,6 +1,6 @@
 # Buttons
 
-Status: research and proposal (2026-11-29). Nothing here is applied yet. It sits on the spacing scale in [SPACING.md](SPACING.md).
+Status: shipped (2026-11-29). The rules under [The rules](#the-rules) are in force: `pnpm check` and `tests/browser/control-sizes.spec.ts` fail when they are broken. The audit below is the state before the fix. It sits on the spacing scale in [SPACING.md](SPACING.md).
 
 ## Short answer
 
@@ -31,13 +31,13 @@ Where they agree:
 
 ## What the app does today
 
-Measured in the running app (seeded demo, 1280 × 800, light) across Home, New chat and six Settings pages: 520 buttons, 178 distinct, 120 with a text label. Outlines below are green when a button is exactly 28, 32 or 44px and red otherwise; list rows (the left bar, the Settings sidebar) show red because they are rows, not buttons.
+Measured in the running app (seeded demo, 1280 × 800, light) across Home, New chat and six Settings pages: 520 buttons, 178 distinct, 120 with a text label. Outlines below are green when a button is exactly 28, 32, 40 or 44px and red otherwise; list rows (the left bar, the Settings sidebar, the chat list) show red because they are rows, not buttons. Left is before the fix, right is after.
 
-![New chat with button heights](buttons/new-chat-heights.png)
+![New chat, before and after](buttons/new-chat-before-after.png)
 
-![Settings, Chats and autonomy, with button heights](buttons/settings-heights.png)
+![Settings, Chats and autonomy, before and after](buttons/settings-before-after.png)
 
-![Settings, Spark rules, with button heights](buttons/spark-rules-heights.png)
+![Settings, Spark rules, before and after](buttons/spark-rules-before-after.png)
 
 | Button | Padding | Font / line-height | Height |
 | --- | --- | --- | --- |
@@ -58,30 +58,30 @@ What causes it:
 - **Icons and gaps vary.** Icons are 16, 14 and 12px; the gap between icon and label is 6, 10, 5 or 8px.
 - **Five font sizes** on text buttons: 14, 12.5, 13.5, 12 and 13px. Five radii: 10, 16, 13, 6px and pills.
 
-## Proposal
+## The rules
 
-Three button heights, set with `height` (or `min-height` where a label can wrap), with `line-height` equal to the height minus borders so text is always centred on a whole pixel:
+The shared controls live in `apps/web/src/ui/buttons.css` (`.btn`, `.seg`, `.field-button`) and `apps/web/src/ui/controls.css` (`.inp`), on the tokens in `apps/web/src/ui/tokens.css`.
 
-| Size | Height | Side padding | Icon | Icon–label gap | Label | Use |
-| --- | --- | --- | --- | --- | --- | --- |
-| Small | 28px | 12px (`--space-3`) | 14px | 4px (`--space-1`) | 12px | Default on the Mac: toolbars, rows, segmented controls, pickers, the context row |
-| Regular | 32px | 12px (`--space-3`) | 16px | 8px (`--space-2`) | 13px | Dialog and form actions, the message box's buttons, selects |
-| Touch | 44px | 16px (`--space-4`) | 16px | 8px (`--space-2`) | 14px | Phone and touch layouts (`ui/touch.css`) |
+| Size | Height | Classes | Side padding | Use |
+| --- | --- | --- | --- | --- |
+| Extra small | 28px (`--control-xs`) | `btn xs`, `field-button xs`, each `.seg` button | 12px | Banners, compact card actions, segmented options |
+| Small | 32px (`--control-sm`) | `btn sm`, `field-button`, `.inp`, `.seg`, the message box's buttons | 12px | The default: dialog and form actions, selects, inputs |
+| Medium | 40px (`--control-md`) | `btn` with no size | 16px | Onboarding and other single prominent actions |
 
-Rules:
+1. **Pick a size class; never size a shared control in feature CSS.** No `height`, `min-height`, `line-height` or top and bottom padding on `.btn`, `.seg`, `.field-button` or `.inp` outside the shared files. Side padding, colour, type and margins are fine. Touch layouts (`ui/touch.css`) keep the visual size and grow the hit area to 44px with a `::before`.
+2. **Height is set, text is centred by it.** Every size sets `height` and a whole-pixel `line-height` (`--control-line`, 20px), with no top or bottom padding, so the label lands on a whole pixel whatever its font size.
+3. **Same row, same size.** The message box's **+**, model picker and send are all 32px; a segmented control (32px track, 28px options) lines up with a select or input (32px).
+4. **A new kind of button** either uses `.btn` with a size class or sets its own `height` from `--control-*` and `line-height: var(--control-line)`, as `.mbtn` and the chat list's Active and History tabs do.
+5. **Icon and gap**: 16px icons with an 8px gap (`--space-2`); 4px (`--space-1`) on `xs`.
+6. **Between buttons**: 8px (`--space-2`) in a group, 12px (`--space-3`) between groups.
+7. **Hierarchy**: one filled primary per area, on the outside of the group; never the destructive action, which uses danger styling and never answers Return; secondary outlined; tertiary plain.
+8. **Labels**: a verb, sentence case, at most 3 words where possible, no punctuation except the ellipsis the app already uses for a button that opens a dialog (**Add folder…**).
 
-1. **Same row, same size.** The message box's +, model picker and send are all Regular; a segmented control and a select in one column are the same size.
-2. **Set height, never vertical padding.** Vertical padding is 0; the height and line-height do the work.
-3. **Icon-only buttons are square** at the same three heights.
-4. **One radius per size** from the existing `--r-sm`; pills only for chips.
-5. **Between buttons**: 8px (`--space-2`) in a group, 12px (`--space-3`) between groups.
-6. **Hierarchy**: one filled primary per area, on the outside of the group; never the destructive action, which uses danger styling and never answers Return; secondary outlined; tertiary plain.
-7. **Labels**: a verb, sentence case, at most 3 words where possible, no punctuation except the ellipsis the app already uses for a button that opens a dialog (**Add folder…**).
-8. **Type**: whole-pixel label sizes only (12, 13, 14). The broader type scale stays a separate decision, as in [SPACING.md](SPACING.md#out-of-scope-the-type-scale).
+Font sizes were left as they were (14, 13 and 12.5px); with whole-pixel line-heights they no longer move a button's height. Moving to whole-pixel type is part of the type-scale decision in [SPACING.md](SPACING.md#out-of-scope-the-type-scale).
 
-## Adopting it
+Rows that act as buttons (the left bar, the Settings sidebar, the chat list) are rows, not buttons, and are not covered here yet.
 
-1. Define the three sizes once in `ui/controls.css` (`.btn` plus `data-size="small|regular|touch"`, and the same for `.seg`, `.field-button` and icon buttons) on the `--space-*` tokens.
-2. Remove feature-level padding and height overrides, starting with Settings, the message box and the segmented controls.
-3. Add a browser check that every visible button is exactly 28, 32 or 44px tall (rows excluded), using the measurement behind these screenshots.
-4. Regenerate the guide screenshots afterwards.
+## How it is checked
+
+- `pnpm check` runs `scripts/control-sizes.ts` through the source rules: a size property on a shared control in any other CSS file fails, except inside a media query.
+- `tests/browser/control-sizes.spec.ts` measures every visible shared control on Home, New chat and four Settings pages and fails on any height outside the sizes above, or when buttons that share a row have different heights.

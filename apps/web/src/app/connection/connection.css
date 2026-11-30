@@ -265,7 +265,6 @@
   color: var(--muted);
 }
 .reconnect .btn {
-  padding: 4px 11px;
   border-radius: 999px;
   corner-shape: round;
   font-size: 12.5px;

@@ -6,7 +6,6 @@
   margin: 8px 0 2px;
 }
 .btn.reply-option {
-  min-height: 28px;
   max-width: 100%;
   justify-content: flex-start;
   color: var(--text);
