@@ -19,10 +19,13 @@ export interface Ops {
 }
 
 async function apply(root: string, ops: Ops): Promise<void> {
-  const writes = [
-    ...Object.entries(ops.write ?? {}).map(([name, content]) => [path.join(root, name), content]),
+  const writes: [string, string | Buffer][] = [
+    ...Object.entries(ops.write ?? {}).map(([name, content]): [string, string | Buffer] => [
+      path.join(root, name),
+      content,
+    ]),
     ...Object.entries(ops.writeAt ?? {}),
-  ] as const;
+  ];
   for (const [target, content] of writes) {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);

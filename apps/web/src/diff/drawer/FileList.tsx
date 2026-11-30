@@ -237,7 +237,7 @@ export function FileList({
     if (row.kind === 'folder') {
       rows.push(
         <FolderRowView
-          key={`f:${row.key}`}
+          key={`f:${row.key}:${row.position}`}
           {...placed}
           level={row.level}
           path={row.path}
