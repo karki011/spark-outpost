@@ -4,6 +4,12 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.1-beta.2
+
+- **Polish a draft.** Press **⌃⌘P**, or select the sparkle beside **Dictate**, and your Medium model rewrites your message so the agent gets it on the first read. It runs in a separate, short-lived session that never touches the chat. **Use this**, **Keep mine** or **Regenerate**; **⌘Z** brings your text back.
+- **Suggestions as you type.** The message box offers the rest of a project file path, or a line you typed before in the project's chats, in faint text. **Tab** takes it, **⌥→** takes one word, **Esc** drops it. Nothing leaves the Mac; turn it off with **Suggest as I type** in **Settings → Chats & autonomy**.
+- **Fn twice when macOS uses 🌐.** With Accessibility allowed, Spark takes the 🌐 key while Voice uses it, so Fn twice starts Voice instead of Emoji or Dictation. Spark also notices when you change the 🌐 setting, without a restart.
+
 ## 0.1.1-beta.1
 
 - **Models for delegated work.** The **Models** tab is a short list per provider with a **Delegated work** panel, where you pick the Light, Medium and Heavy models a chat's agent gives its sub-agents. Spark checks each agent's model list once a day, **Check for new models** checks now, and **Add** gives a new model a size so Spark can use it.
