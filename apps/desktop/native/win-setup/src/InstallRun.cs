@@ -90,6 +90,7 @@ public sealed class InstallRun
 
     private int Execute(string installer, DateTime started)
     {
+        var entryGone = !Registered();
         var start = new ProcessStartInfo(installer, "/S") { UseShellExecute = false, CreateNoWindow = true };
         using var process = Process.Start(start) ?? throw new Win32Exception("The installer did not start.");
         var root = InstallRoot(info);
@@ -98,11 +99,13 @@ public sealed class InstallRun
             info.ProductName + ".lnk");
         while (!process.WaitForExit(250))
         {
+            var registered = Registered();
+            entryGone |= !registered;
             Publish(new InstallSnapshot
             {
                 Bytes = NewBytes(root, started),
                 Shortcut = WrittenSince(shortcut, started),
-                Registered = Registered(),
+                Registered = registered && entryGone,
             });
         }
         return process.ExitCode;
