@@ -21,7 +21,7 @@ import { createDb, POOL_MAX } from '../persistence/db.ts';
 import { ActiveWork, startLagMonitor } from '../diagnostics/event-loop-lag.ts';
 import { startOutcomeSweep } from '../outcomes/sweep.ts';
 import { startArchiveSweep } from '../workflow/archive-inactive.ts';
-import { startModelListSweep, type ProbeCapabilities } from '../model-cards/refresh-sweep.ts';
+import { startModelListSweep } from '../model-cards/refresh-sweep.ts';
 import { configuredBackup } from '../persistence/startup-backup.ts';
 import { migrateOrExit } from '../persistence/migrate-startup.ts';
 import { listen } from '../persistence/notifications.ts';
@@ -45,10 +45,8 @@ import { PreviewServers } from '../preview/servers.ts';
 import { attachTerminalSockets } from '../terminal/websocket.ts';
 import { agentTerminalRuntime } from '../terminal/agent-terminal-process.ts';
 import { AgentTerminals } from '../terminal/agent-terminals.ts';
-import { agentDefinitions } from '../agents/acp/agents.ts';
-import { probeCapabilities } from '../agents/acp/probe.ts';
+import { agentProbes } from '../agents/acp/agent-probes.ts';
 import { loginShellLocator } from '../agents/acp/agent-cli.ts';
-import { fakeCapabilities } from '../providers/fake.ts';
 import { AppEventFeed, listenForAppEvents } from './app-events.ts';
 import { createAppParts } from './app.ts';
 import { takeLaunchToken } from './launch-token.ts';
@@ -320,15 +318,11 @@ const shares = shareWiring({ db, secrets, origin: config.SPARK_SHARE_URL });
 const tunnelRunner = existsSync(config.SPARK_CLOUDFLARED_BIN)
   ? createTunnelRunner({ bin: config.SPARK_CLOUDFLARED_BIN })
   : null;
-const probeProvider: ProbeCapabilities = async (provider) => ({
-  provider,
-  ...(config.AGENT_RUNTIME === 'fake'
-    ? fakeCapabilities(provider)
-    : await probeCapabilities(agentDefinitions[provider], {
-        secrets,
-        locateCli: loginShellLocator(loginShell),
-      })),
-});
+const agentProbe = agentProbes(
+  config.AGENT_RUNTIME === 'fake',
+  secrets,
+  loginShellLocator(loginShell),
+);
 const { app, reconcileRemote } = createAppParts({
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,
@@ -341,7 +335,7 @@ const { app, reconcileRemote } = createAppParts({
   endpoints,
   sparkPorts,
   runCommand,
-  probeCapabilities: probeProvider,
+  probeCapabilities: agentProbe.probe,
   agentRuntime: config.AGENT_RUNTIME,
   loginShell,
   chatFolders,
@@ -393,7 +387,9 @@ const outcomeSweep = startOutcomeSweep(db, workspaceId, {
 });
 const archiveSweep = config.ARCHIVE_SWEEP ? startArchiveSweep(db, workspaceId) : null;
 const modelListSweep =
-  config.AGENT_RUNTIME === 'fake' ? null : startModelListSweep(db, workspaceId, probeProvider);
+  config.AGENT_RUNTIME === 'fake'
+    ? null
+    : startModelListSweep(db, workspaceId, agentProbe.probe, agentProbe.readFacts);
 const morningBrief = config.MORNING_BRIEF
   ? startMorningBrief(db, workspaceId, () =>
       loadInbox({

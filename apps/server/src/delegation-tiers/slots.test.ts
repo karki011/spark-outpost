@@ -113,4 +113,13 @@ describe('the delegation wording', () => {
     expect(policy).toContain('try up to three times');
     expect(policy).toContain('done, blocked or partial');
   });
+
+  it('moves a blocked slice one tier up before anything else, and names when to re-plan', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).toContain('first hand it fresh to the next heavier tier');
+    expect(policy).toContain(
+      'A heavy slice, or one with no heavier model to go to, skips that step.',
+    );
+    expect(policy).toContain('name what would make the plan wrong');
+  });
 });

@@ -1,5 +1,6 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { api, queryKeys } from '../../api/client.ts';
+import { modelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { useCalendarStatus } from '../../calendar/use-calendar.ts';
 import { agentConfigQuery } from '../../chat/project/use-agent-config.ts';
@@ -14,6 +15,7 @@ import {
   cloudflareHealth,
   failedChatsHealth,
   helpersHealth,
+  modelsHealth,
   pluginsHealth,
   projectsHealth,
   providersHealth,
@@ -117,6 +119,7 @@ export function useHealth(): HealthSource[] {
   const projects = useProjectsSource();
   const helpers = useHelpersSource();
   const cloudflare = useCloudflareSource();
+  const modelCards = useQuery({ queryKey: modelCardsKey, queryFn: modelCardsApi.get });
   return [
     source('rules', 'Spark rules', rules, rulesHealth),
     projects,
@@ -124,6 +127,7 @@ export function useHealth(): HealthSource[] {
     source('terminals', 'Terminal sessions', chats, terminalsHealth),
     source('chats', 'Chats', chats, failedChatsHealth),
     source('providers', 'AI providers', setup, (data) => providersHealth(data.providers)),
+    source('models', 'Models', modelCards, (data) => modelsHealth(data.retiringPicks)),
     cloudflare,
     helpers,
   ];

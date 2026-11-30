@@ -343,6 +343,7 @@ export const remoteAuditActionSchema = z.enum([
   'notification_sent',
   'push_contact_changed',
   'folder_created',
+  'models_switched',
   'request',
   'refused',
 ]);

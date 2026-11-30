@@ -10,6 +10,7 @@ POST /api/github/reviews
 POST /api/github/reviews/:id/stop
 PUT /api/delegation-tiers/:provider
 PUT /api/model-cards/:provider/added
+POST /api/model-cards/:provider/switch-picks
 GET /api/meetings/status
 GET /api/meetings/model
 PUT /api/meetings/model

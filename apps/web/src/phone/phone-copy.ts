@@ -163,6 +163,12 @@ function notificationLine(entry: RemoteAuditEntry): string {
   return `Sent a notification to ${device}`;
 }
 
+function modelsSwitchedLine(entry: RemoteAuditEntry): string {
+  const { from, to } = entry.detail;
+  if (typeof from !== 'string' || typeof to !== 'string') return 'Saved model choices were moved';
+  return `Saved model choices moved from ${from} to ${to}`;
+}
+
 export function activityLine(entry: RemoteAuditEntry): string {
   const device = named(entry);
   switch (entry.action) {
@@ -212,6 +218,8 @@ export function activityLine(entry: RemoteAuditEntry): string {
       return 'The notification sender contact was changed';
     case 'folder_created':
       return `${device} made a new folder`;
+    case 'models_switched':
+      return modelsSwitchedLine(entry);
     case 'request':
       return `${device} made a change`;
     case 'refused':

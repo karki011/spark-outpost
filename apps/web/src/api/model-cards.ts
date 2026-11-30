@@ -4,6 +4,7 @@ import {
   type DelegationTierUpdate,
   type ModelCardsResponse,
   type ProviderId,
+  type SwitchPicksRequest,
 } from '@spark-outpost/contracts';
 import { request } from './client.ts';
 
@@ -22,6 +23,11 @@ export const modelCardsApi = {
   setAddedModel: (provider: ProviderId, update: AddedModelUpdate): Promise<ModelCardsResponse> =>
     request(modelCardsResponseSchema, `/model-cards/${provider}/added`, {
       method: 'PUT',
+      body: JSON.stringify(update),
+    }),
+  switchPicks: (provider: ProviderId, update: SwitchPicksRequest): Promise<ModelCardsResponse> =>
+    request(modelCardsResponseSchema, `/model-cards/${provider}/switch-picks`, {
+      method: 'POST',
       body: JSON.stringify(update),
     }),
 };

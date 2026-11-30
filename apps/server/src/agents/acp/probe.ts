@@ -19,6 +19,7 @@ import {
   sessionCapabilities,
 } from './capabilities.ts';
 import { findOption } from './session-config.ts';
+import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
 import { deleteQuietly } from './session-open.ts';
@@ -80,6 +81,9 @@ export async function probeCapabilities(
       ...(await agentEnvironment({ ...options, definition, codexProfiles: profiles }, workdir)),
       ...cli,
     };
+    const catalog = located.CODEX_PATH
+      ? readCodexModelFacts(located.CODEX_PATH)
+      : Promise.resolve(null);
     agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env);
     const running = agent;
     let account: ProviderAccount | null = null;
@@ -110,7 +114,8 @@ export async function probeCapabilities(
         _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
       });
       try {
-        return await readReport(ctx, session, withAccess);
+        const [report, facts] = await Promise.all([readReport(ctx, session, withAccess), catalog]);
+        return facts ? { ...report, facts } : report;
       } finally {
         await deleteQuietly(ctx, init, session.sessionId);
       }

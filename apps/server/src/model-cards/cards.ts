@@ -84,11 +84,20 @@ export interface Retirement {
   on: string | null;
 }
 
+interface LifecycleModel extends CardModel {
+  retiresNotBefore?: string | null | undefined;
+  retired?: boolean | undefined;
+}
+
 export function retirementOf(
-  model: CardModel,
+  model: LifecycleModel,
   provider: string | null = null,
   now: Date = new Date(),
 ): Retirement | null {
+  if (model.retiresNotBefore !== undefined || model.retired) {
+    const own = retirementState(model, now);
+    return own ? { state: own, on: model.retiresNotBefore ?? null } : null;
+  }
   const card = cardFor(model, provider);
   const state = card ? retirementState(card, now) : null;
   return card && state ? { state, on: card.retiresNotBefore } : null;
@@ -119,7 +128,7 @@ export function isFrontier(model: CardModel, provider: string | null = null): bo
 
 export function effectiveDefaultModel(
   provider: string,
-  models: readonly CardModel[],
+  models: readonly LifecycleModel[],
   adapterDefault: string | null,
   now: Date = new Date(),
 ): string | null {
@@ -127,7 +136,7 @@ export function effectiveDefaultModel(
   if (everyday) {
     const offered = models.find((model) => {
       const card = cardFor(model, provider);
-      return card?.id === everyday && !cardRetiring(card, now);
+      return card?.id === everyday && retirementOf(model, provider, now) === null;
     });
     if (offered) return offered.id;
   }
@@ -137,7 +146,12 @@ export function effectiveDefaultModel(
   if (!retiring && (!fallback || !isFrontier(fallback, provider))) return adapterDefault;
   const usable = models
     .map((model) => ({ model, card: cardFor(model, provider) }))
-    .filter(({ card }) => card !== null && card.tier !== 'frontier' && !cardRetiring(card, now))
+    .filter(
+      ({ model, card }) =>
+        card !== null && card.tier !== 'frontier' && retirementOf(model, provider, now) === null,
+    )
     .sort((a, b) => TIER_RANK[b.card!.tier] - TIER_RANK[a.card!.tier]);
-  return usable[0]?.model.id ?? adapterDefault;
+  if (usable[0]) return usable[0].model.id;
+  if (!retiring || models.length === 0) return adapterDefault;
+  return models.find((model) => retirementOf(model, provider, now) === null)?.id ?? null;
 }
