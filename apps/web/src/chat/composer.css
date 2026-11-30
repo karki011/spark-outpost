@@ -141,6 +141,10 @@
   width: 368px;
 }
 
+.mpop.left.session-menu:not(.open) {
+  display: none;
+}
+
 .session-menu .mopt > span:not(.mi, .tick) {
   flex: 1;
   min-width: 0;
