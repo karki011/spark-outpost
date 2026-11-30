@@ -147,7 +147,11 @@ export async function recordOtherRootEnds(
   runId: string,
 ): Promise<void> {
   const state = await listRootSnapshots(db, workspaceId, runId);
-  for (const root of state?.roots ?? []) {
+  const roots = state?.roots ?? [];
+  const primaryFiles = roots.some((root) => root.position === 0 && root.kind === 'files');
+  const otherFiles = roots.some((root) => root.position > 0 && root.kind === 'files');
+  if (otherFiles && !primaryFiles) await recordFilesEnd(db, runId);
+  for (const root of roots) {
     if (root.position === 0 || root.kind !== 'git' || !root.ref) continue;
     const name = `${runId}-${root.position}`;
     const end = await takeGitEndSnapshot(root.root, runId, root.ref, name).catch(() => null);

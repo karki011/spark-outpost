@@ -105,7 +105,7 @@ export function FileList({
   const first = useFirstPage(taskId, version, q, repo);
   const total = first.data?.total ?? 0;
   const folders = first.data?.folders;
-  const manyRepos = scope.repos.length > 1;
+  const manyRepos = scope.repos.length + scope.quiet.length > 1;
   const headers = manyRepos && repo === null;
   const model = useMemo(() => {
     if (headers && folders) return repoRows(folders, collapsed, grouped);
@@ -259,6 +259,7 @@ export function FileList({
           selected={selected === entryKey(entry)}
           run={labels.get(entry.runId) ?? null}
           repo={manyRepos && entry.repo ? (repoById.get(entry.repo)?.name ?? null) : null}
+          inFolder={row.folder !== null}
         />
       ) : (
         <SkeletonRow key={`s:${row.index}`} id={id} row={row} top={top} />

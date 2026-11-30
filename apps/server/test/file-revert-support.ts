@@ -50,11 +50,11 @@ export function scriptedAgent(queue: Ops[]): Provider {
         ...(ops.remove ?? []),
         ...(ops.move ?? []).flat(),
         ...Object.keys(ops.link ?? {}),
-      ];
-      for (const name of touched) {
+      ].map((name) => path.join(root, name));
+      for (const target of [...touched, ...Object.keys(ops.writeAt ?? {})]) {
         const seen: ProviderOutput = {
           kind: 'file_focus',
-          path: path.join(root, name),
+          path: target,
           line: null,
           limit: null,
           action: 'edit',

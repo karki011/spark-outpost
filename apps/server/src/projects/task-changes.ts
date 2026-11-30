@@ -8,7 +8,7 @@ import { listBackups, listRootSnapshots, type RootSnapshot } from '../persistenc
 import { getTaskDetail } from '../persistence/task-views.ts';
 import { TaskNotFoundError } from '../persistence/tasks.ts';
 import { pairRenames } from './change-renames.ts';
-import { linkedRepos, repoTag, type LinkedRepo } from './change-repos.ts';
+import { linkedRepos, repoTag, strayRoots, type LinkedRepo } from './change-repos.ts';
 import { gitRangeFiles, shownFor, type FileContents, type ListedFile } from './change-list.ts';
 import { copyChanges } from './copy-changes.ts';
 import { countChangedLines, lineCount, type LineCounts } from './line-counts.ts';
@@ -242,6 +242,7 @@ interface RunContext {
   earlier: readonly RunState[];
   reverts: readonly FileRevert[];
   linked: readonly LinkedRepo[];
+  strays: readonly string[];
 }
 
 const placeKey = (runId: string, position: number) => `${runId}\0${position}`;
@@ -282,7 +283,7 @@ async function runFiles(
     revertedAt: run.revertedAt?.toISOString() ?? null,
     files,
     ...(own.length > 0 ? { reverted: revertedFiles(own) } : {}),
-    ...repoTag(run.snapshot, context.linked),
+    ...repoTag(run.snapshot, context.linked, context.strays),
     ...(isPrimary(run) ? {} : { extra: true }),
   };
 }
@@ -305,6 +306,10 @@ export async function taskChangeSet(
     states.map((state) => state.runId),
   );
   const linked = await linkedRepos(db, task.conversationId);
+  const strays = strayRoots(
+    states.map((state) => state.snapshot),
+    linked,
+  );
   const main = await Promise.all(
     states.map((run, index) =>
       copies.has(run.runId)
@@ -312,7 +317,13 @@ export async function taskChangeSet(
         : runFiles(
             db,
             run,
-            { later: states.slice(index + 1), earlier: states.slice(0, index), reverts, linked },
+            {
+              later: states.slice(index + 1),
+              earlier: states.slice(0, index),
+              reverts,
+              linked,
+              strays,
+            },
             listings,
           ),
     ),
@@ -322,7 +333,7 @@ export async function taskChangeSet(
     if (!copy) return main.filter((run): run is ListedRun => run?.runId === runId);
     if (!copy.changes) return [];
     const where = { position: 0, projectId: null, root: copy.changes.root };
-    return [{ ...copy.changes, ...repoTag(where, linked) }];
+    return [{ ...copy.changes, ...repoTag(where, linked, strays) }];
   });
 }
 

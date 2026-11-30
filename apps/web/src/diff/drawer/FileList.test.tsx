@@ -189,4 +189,19 @@ describe('Changes drawer file list with several repos', () => {
     fireEvent.click(rows[0]!);
     expect(onSelect).toHaveBeenCalledWith(allFiles[0]);
   });
+
+  it('keeps the repo header and picker when only one of two linked repos changed', async () => {
+    show(scope({ repos: [repos[1]!], quiet: ['data-plane'] }));
+    expect(await screen.findByRole('treeitem', { name: /^web-apps/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Showing changes in all repos' })).toBeTruthy();
+  });
+
+  it('shows each file’s folder when Folders is off under repo headers', async () => {
+    show(scope());
+    await screen.findByRole('treeitem', { name: /^data-plane/ });
+    fireEvent.click(screen.getByRole('button', { name: /Folders/ }));
+    await vi.waitFor(() => expect(document.querySelectorAll('.dd-folder')).toHaveLength(0));
+    const dirs = Array.from(document.querySelectorAll('.dd-file .dd-dir'));
+    expect(dirs.map((dir) => dir.textContent)).toEqual(['src/', 'src/', 'src/']);
+  });
 });

@@ -140,6 +140,7 @@ interface FileRowViewProps extends Placed {
   selected: boolean;
   run: string | null;
   repo: string | null;
+  inFolder: boolean;
 }
 
 const NESTING = { 1: '', 2: 'nested', 3: 'nested deep' } as const;
@@ -167,7 +168,7 @@ export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
         {mark.letter}
       </span>
       <span className="dd-file-name">
-        {level === 1 && dir && <span className="dd-dir">{dir}</span>}
+        {!props.inFolder && dir && <span className="dd-dir">{dir}</span>}
         {name}
       </span>
       {entry.untracked && (

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -168,5 +169,32 @@ describe('changes across linked repos', { timeout: 60_000 }, () => {
     expect(await check(t, turn.taskId, turn.runId, 'notes.txt', turn.api.id)).toMatchObject({
       revertible: true,
     });
+  });
+
+  it('refuses to revert a file in a plain linked folder that the user changed after the turn', async () => {
+    const plain = await realpath(await mkdtemp(path.join(os.tmpdir(), 'spark-plain-')));
+    try {
+      await writeFile(path.join(plain, 'plan.md'), 'first plan\n');
+      const conversation = await createConversation(t.db, t.workspaceId, randomUUID());
+      const first = (await createProject(t.db, t.workspaceId, api)).project;
+      const second = (await createProject(t.db, t.workspaceId, plain)).project;
+      await setConversationProjects(t.db, t.workspaceId, conversation.id, [first.id, second.id]);
+      queue.push({
+        write: { 'notes.txt': 'api notes\n' },
+        writeAt: { [path.join(plain, 'plan.md')]: 'the agent’s plan\n' },
+      });
+      const runId = await runTurn(t, conversation.id);
+      const turn = await runFacts(t, runId);
+      expect(await check(t, turn.taskId, runId, 'plan.md', second.id)).toMatchObject({
+        revertible: true,
+      });
+      await writeFile(path.join(plain, 'plan.md'), 'the user kept going\n');
+      expect(await check(t, turn.taskId, runId, 'plan.md', second.id)).toMatchObject({
+        revertible: false,
+        reason: expect.stringContaining('changed after this run'),
+      });
+    } finally {
+      await rm(plain, { recursive: true, force: true });
+    }
   });
 });

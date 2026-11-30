@@ -69,7 +69,8 @@ export function DiffDrawer({ taskId, target, repo = null, onClose }: DiffDrawerP
   const data = summary.data;
   const empty = taskId === null || data?.files === 0;
   const repos = data?.repos ?? [];
-  const pickedRepo = repos.length > 1 && repos.some((entry) => entry.id === picked) ? picked : null;
+  const manyLinked = repos.length + (data?.quietRepos?.length ?? 0) > 1;
+  const pickedRepo = manyLinked && repos.some((entry) => entry.id === picked) ? picked : null;
 
   useEffect(() => {
     (tree.current ?? panel.current)?.focus();
@@ -159,7 +160,7 @@ export function DiffDrawer({ taskId, target, repo = null, onClose }: DiffDrawerP
             version={data?.version}
             entry={selected}
             repoName={
-              repos.length > 1 && selected?.repo
+              manyLinked && selected?.repo
                 ? (repos.find((entry) => entry.id === selected.repo)?.name ?? null)
                 : null
             }

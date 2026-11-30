@@ -43,16 +43,36 @@ export async function taskRepoFacts(db: Queryable, taskId: string): Promise<Repo
   );
 }
 
-export function repoTag(
-  snapshot: Pick<RootSnapshot, 'position' | 'projectId' | 'root'>,
-  linked: readonly LinkedRepo[],
-): RepoTag {
-  const repo =
+type TaggedRoot = Pick<RootSnapshot, 'position' | 'projectId' | 'root'>;
+
+function linkedRepoOf(snapshot: TaggedRoot, linked: readonly LinkedRepo[]): string | undefined {
+  return (
     snapshot.projectId ??
     linked.find((each) => each.root === snapshot.root)?.id ??
-    (snapshot.position === 0 ? linked[0]?.id : undefined);
+    (snapshot.position === 0 ? linked[0]?.id : undefined)
+  );
+}
+
+export function strayRoots(
+  snapshots: readonly TaggedRoot[],
+  linked: readonly LinkedRepo[],
+): string[] {
+  const roots = snapshots
+    .filter((snapshot) => linkedRepoOf(snapshot, linked) === undefined)
+    .map((snapshot) => snapshot.root);
+  return [...new Set(roots)].sort();
+}
+
+export function repoTag(
+  snapshot: TaggedRoot,
+  linked: readonly LinkedRepo[],
+  strays: readonly string[] = [],
+): RepoTag {
+  const repo = linkedRepoOf(snapshot, linked);
   const index = repo ? linked.findIndex((each) => each.id === repo) : -1;
-  const order = index >= 0 ? index : linked.length + snapshot.position;
+  if (index >= 0) return { repo: repo!, order: index };
+  const stray = strays.indexOf(snapshot.root);
+  const order = linked.length + (stray >= 0 ? stray : strays.length);
   return repo ? { repo, order } : { order };
 }
 
