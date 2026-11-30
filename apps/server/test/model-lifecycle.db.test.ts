@@ -10,6 +10,7 @@ import {
   saveAddedModel,
 } from '../src/persistence/added-models.ts';
 import { getCapabilities, saveCapabilities } from '../src/persistence/chat-settings.ts';
+import { getConversationDetail, sendUserMessage } from '../src/persistence/conversations.ts';
 import { loadModelFacts } from '../src/persistence/model-facts.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
@@ -276,18 +277,58 @@ describe('saved picks of a retiring model', () => {
     ]);
   });
 
+  async function idleLinkedChat() {
+    const conversationId = randomUUID();
+    await request(app)
+      .put(`/api/conversations/${conversationId}/teammate`)
+      .send({ teammateId })
+      .set(LOCAL_HEADERS)
+      .set('Origin', ORIGIN)
+      .expect(200);
+    const sent = await sendUserMessage(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: 'Review my branch' },
+      { provider: 'codex' },
+    );
+    await t.db.query(`UPDATE runs SET status = 'succeeded' WHERE id = $1`, [sent.run.id]);
+    await t.db.query(
+      `INSERT INTO provider_sessions
+         (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash)
+       VALUES ($1, $2, 'codex', 'chat:chat', $3, '/work', 'h')`,
+      [randomUUID(), conversationId, randomUUID()],
+    );
+    return conversationId;
+  }
+
+  async function chatState(conversationId: string) {
+    const detail = await getConversationDetail(t.db, conversationId);
+    const { rows } = await t.db.query<{ open: boolean }>(
+      'SELECT closed_at IS NULL AS open FROM provider_sessions WHERE conversation_id = $1',
+      [conversationId],
+    );
+    return {
+      model: detail?.settings.model,
+      sessionOpen: rows[0]!.open,
+      notes: (detail?.topics ?? []).filter((topic) => topic.kind === 'spark_settings').length,
+    };
+  }
+
   it('saves nothing when part of the switch fails, so a retry finishes it all', async () => {
     const body = { from: 'gpt-5.6-sol', to: 'gpt-6.2-sol' };
-    const before = await picks();
+    const chat = await idleLinkedChat();
+    const before = { picks: await picks(), chat: await chatState(chat) };
+    expect(before.chat).toMatchObject({ sessionOpen: true, notes: 0 });
     await t.db.query(`CREATE FUNCTION refuse_audit() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN RAISE EXCEPTION 'audit down'; END $$`);
     await t.db.query(`CREATE TRIGGER refuse_audit BEFORE INSERT ON remote_audit
       FOR EACH ROW EXECUTE FUNCTION refuse_audit()`);
     await send('/api/model-cards/codex/switch-picks', body).expect(500);
-    expect(await picks()).toEqual(before);
+    expect({ picks: await picks(), chat: await chatState(chat) }).toEqual(before);
     await t.db.query('DROP TRIGGER refuse_audit ON remote_audit');
     await send('/api/model-cards/codex/switch-picks', body).expect(200);
     expect(await picks()).toMatchObject({ connection: 'gpt-6.2-sol', spark: 'gpt-6.2-sol' });
+    expect(await chatState(chat)).toEqual({ model: 'gpt-6.2-sol', sessionOpen: false, notes: 1 });
   });
 
   it('leaves a pick that changed meanwhile alone', async () => {

@@ -151,6 +151,12 @@ describe('effective default model', () => {
     expect(effectiveDefaultModel('claude', claude, 'haiku', earlier)).toBe('opus[1m]');
     const onlyRetiring = [{ id: 'gpt-5.5', label: 'GPT-5.5' }, ...codex];
     expect(effectiveDefaultModel('codex', onlyRetiring, 'gpt-5.5', today)).toBe('gpt-6-sol');
+    const agentRetired = [
+      { id: 'house-model', label: 'House', retiresNotBefore: '2026-09-01' },
+      { id: 'house-next', label: 'House Next' },
+    ];
+    expect(effectiveDefaultModel('zai', agentRetired, 'house-model', today)).toBe('house-next');
+    expect(effectiveDefaultModel('zai', agentRetired.slice(0, 1), 'house-model', today)).toBeNull();
     expect(usableDefault('claude', 'claude-haiku-4-5', today)).toBeNull();
     expect(usableDefault('claude', 'sonnet', today)).toBe('sonnet');
     expect(usableDefault('zai', 'haiku', today)).toBe('haiku');

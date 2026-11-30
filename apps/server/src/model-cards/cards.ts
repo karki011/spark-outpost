@@ -151,5 +151,7 @@ export function effectiveDefaultModel(
         card !== null && card.tier !== 'frontier' && retirementOf(model, provider, now) === null,
     )
     .sort((a, b) => TIER_RANK[b.card!.tier] - TIER_RANK[a.card!.tier]);
-  return usable[0]?.model.id ?? adapterDefault;
+  if (usable[0]) return usable[0].model.id;
+  if (!retiring || models.length === 0) return adapterDefault;
+  return models.find((model) => retirementOf(model, provider, now) === null)?.id ?? null;
 }
