@@ -43,6 +43,7 @@ export interface MeetingServiceOptions {
   writeNotes?: (meetingId: string) => Promise<void>;
   linesAnnounceMs?: number;
   silenceStopMs?: number;
+  readMeeting?: (meetingId: string) => Promise<Meeting | null>;
   now?: () => number;
 }
 
@@ -142,7 +143,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     const timer = setTimeout(() => {
       if (silenceTimers.get(meetingId) !== timer) return;
       const current = () => silenceTimers.get(meetingId) === timer;
-      void stopQuiet(meetingId).then(
+      void stopQuiet(meetingId, current).then(
         () => {
           if (current()) silenceTimers.delete(meetingId);
         },
@@ -155,9 +156,12 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     silenceTimers.set(meetingId, timer);
   }
 
-  async function stopQuiet(meetingId: string): Promise<void> {
-    const meeting = await getMeeting(db, workspaceId, meetingId);
-    if (meeting?.state === 'recording') await stopSource(meetingId, 'ended');
+  const readMeeting =
+    options.readMeeting ?? ((meetingId: string) => getMeeting(db, workspaceId, meetingId));
+
+  async function stopQuiet(meetingId: string, current: () => boolean): Promise<void> {
+    const meeting = await readMeeting(meetingId);
+    if (current() && meeting?.state === 'recording') await stopSource(meetingId, 'ended');
   }
 
   async function finish(meetingId: string, state: 'ended' | 'interrupted'): Promise<void> {

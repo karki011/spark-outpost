@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { NewMeetingLine } from '@spark-outpost/contracts';
+import type { Meeting, NewMeetingLine } from '@spark-outpost/contracts';
 import { createMeetingService } from '../src/meetings/service.ts';
 import type { MeetingSource } from '../src/meetings/source.ts';
 import { getMeeting } from '../src/meetings/store.ts';
@@ -17,7 +17,13 @@ afterEach(async () => {
 
 const QUIET_MS = 300;
 
-function setup({ loseOnStart = false, stopFails = false } = {}) {
+type ReadMeeting = (id: string) => Promise<Meeting | null>;
+
+function setup({
+  loseOnStart = false,
+  stopFails = false,
+  readMeeting,
+}: { loseOnStart?: boolean; stopFails?: boolean; readMeeting?: ReadMeeting } = {}) {
   const stopped: string[] = [];
   let deliver: (lines: NewMeetingLine[]) => Promise<void> = async () => undefined;
   const source: MeetingSource = {
@@ -37,9 +43,20 @@ function setup({ loseOnStart = false, stopFails = false } = {}) {
     source,
     publish: () => undefined,
     silenceStopMs: QUIET_MS,
+    ...(readMeeting ? { readMeeting } : {}),
   });
   const say = (text: string) => deliver([{ speaker: 'you', text, startMs: 0, endMs: 500 }]);
   return { meetings, stopped, say };
+}
+
+function heldRead() {
+  const waiting: (() => void)[] = [];
+  const read: ReadMeeting = async (id) => {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+    return getMeeting(t.db, t.workspaceId, id);
+  };
+  const releaseAll = () => waiting.splice(0).forEach((resolve) => resolve());
+  return { read, waiting, releaseAll };
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -100,6 +117,56 @@ describe('a recording with no transcript', () => {
     const meeting = await meetings.start({ title: 'Stuck capture' });
     expect(await settled(meeting.id)).toBe('ended');
     await pause(QUIET_MS * 3);
+    expect(stopped).toEqual([meeting.id]);
+  });
+
+  it('checks again after a failed status read', async () => {
+    let failed = 0;
+    const { meetings, stopped } = setup({
+      readMeeting: async (id) => {
+        failed += 1;
+        if (failed === 1) throw new Error('database away');
+        return getMeeting(t.db, t.workspaceId, id);
+      },
+    });
+    const meeting = await meetings.start({ title: 'Flaky read' });
+    expect(await settled(meeting.id)).toBe('ended');
+    expect(failed).toBe(2);
+    expect(stopped).toEqual([meeting.id]);
+  });
+
+  it('keeps recording when a line arrives while a check is reading', async () => {
+    const held = heldRead();
+    const { meetings, stopped, say } = setup({ readMeeting: held.read });
+    const meeting = await meetings.start({ title: 'Late line' });
+    await pause(QUIET_MS + 50);
+    expect(held.waiting).toHaveLength(1);
+    await say('Spoken just in time.');
+    held.releaseAll();
+    await pause(50);
+    expect(await stateOf(meeting.id)).toBe('recording');
+    expect(stopped).toEqual([]);
+    await meetings.stop(meeting.id);
+    held.releaseAll();
+  });
+
+  it('starts no new check when the user stops during a pending read', async () => {
+    let reads = 0;
+    const held = heldRead();
+    const { meetings, stopped } = setup({
+      readMeeting: async (id) => {
+        reads += 1;
+        if (reads === 1) throw await held.read(id).then(() => new Error('read failed'));
+        return getMeeting(t.db, t.workspaceId, id);
+      },
+    });
+    const meeting = await meetings.start({ title: 'Stopped mid-check' });
+    await pause(QUIET_MS + 50);
+    expect(held.waiting).toHaveLength(1);
+    await meetings.stop(meeting.id);
+    held.releaseAll();
+    await pause(QUIET_MS * 2);
+    expect(reads).toBe(1);
     expect(stopped).toEqual([meeting.id]);
   });
 });
