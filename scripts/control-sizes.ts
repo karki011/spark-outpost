@@ -29,11 +29,26 @@ function blankOut(match: string): string {
   return match.replace(/[^\n]/g, ' ');
 }
 
+function splitValues(value: string): string[] {
+  const values: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of value) {
+    if (char === '(') depth += 1;
+    if (char === ')') depth -= 1;
+    if (/\s/.test(char) && depth === 0) {
+      if (current) values.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current) values.push(current);
+  return values;
+}
+
 function blockPadding(value: string): boolean {
-  const [top = '0', , bottom = top] = value
-    .replace(/!important/, '')
-    .trim()
-    .split(/\s+/);
+  const [top = '0', , bottom = top] = splitValues(value.replace(/!important/, '').trim());
   return [top, bottom].some((side) => !/^0(px)?$/.test(side));
 }
 
@@ -61,12 +76,31 @@ export function findControlSizeOverrides(text: string): ControlSizeOverride[] {
   const found: ControlSizeOverride[] = [];
   const stack: string[] = [];
   let start = 0;
+  const check = (segment: string, offset: number) => {
+    const selector = stack.at(-1) ?? '';
+    const inAtRule = stack.slice(0, -1).some((entry) => entry.startsWith('@'));
+    if (selector.startsWith('@') || inAtRule || !sizesControl(selector)) return;
+    for (const part of segment.split(';')) {
+      const colon = part.indexOf(':');
+      const property = colon > 0 ? part.slice(0, colon).trim().toLowerCase() : '';
+      if (
+        SIZE_PROPERTIES.has(property) ||
+        (property === 'padding' && blockPadding(part.slice(colon + 1)))
+      ) {
+        const lead = part.length - part.trimStart().length;
+        const line = source.slice(0, offset + lead).split('\n').length;
+        found.push({ line, selector, property });
+      }
+      offset += part.length + 1;
+    }
+  };
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
     if (char !== '{' && char !== '}') continue;
     const segment = source.slice(start, index);
     if (char === '{') {
       const lastBreak = segment.lastIndexOf(';');
+      if (lastBreak >= 0) check(segment.slice(0, lastBreak + 1), start);
       stack.push(
         segment
           .slice(lastBreak + 1)
@@ -74,26 +108,8 @@ export function findControlSizeOverrides(text: string): ControlSizeOverride[] {
           .replace(/\s+/g, ' '),
       );
     } else {
-      const selector = stack.pop() ?? '';
-      const inAtRule = stack.some((entry) => entry.startsWith('@'));
-      if (!selector.startsWith('@') && !inAtRule && sizesControl(selector)) {
-        let offset = start;
-        for (const part of segment.split(';')) {
-          const colon = part.indexOf(':');
-          if (colon > 0) {
-            const property = part.slice(0, colon).trim().toLowerCase();
-            if (
-              SIZE_PROPERTIES.has(property) ||
-              (property === 'padding' && blockPadding(part.slice(colon + 1)))
-            ) {
-              const lead = part.length - part.trimStart().length;
-              const line = source.slice(0, offset + lead).split('\n').length;
-              found.push({ line, selector, property });
-            }
-          }
-          offset += part.length + 1;
-        }
-      }
+      check(segment, start);
+      stack.pop();
     }
     start = index + 1;
   }

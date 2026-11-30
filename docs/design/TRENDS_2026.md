@@ -25,7 +25,7 @@ The article covers components and interactions, not layout. Its test for any tre
 One turn footer, built as variants of one component, so every agent reply that changed something shows where it came from and how to reverse it.
 
 - **Source row**: what the turn read that Spark counts as untrusted (a page, a ticket, Slack), using the send flag's existing record. Names only, never content.
-- **Undo**: **Undo these changes** restores the files from the turn's Changes kept record when the chat's branch has not moved since; otherwise it is disabled with the reason. It never touches a push or a pull request.
+- **Undo**: **Undo these changes** restores the files from the turn's Changes kept record when the chat's branch has not moved since and each file still matches what the turn left; a file edited since the turn stays as it is and is named. Otherwise it is disabled with the reason. It never touches a push or a pull request.
 - **Failure card**: a failed turn names what failed and offers the manual path (Retry, Open the file, Open the terminal) instead of only a status line.
 - No confidence label: Spark has no honest confidence number to show, and an invented one would undercut the point.
 
@@ -37,7 +37,7 @@ Three to five chips under the Home and New chat box, built from what Spark alrea
 
 ![Prompt bar chips mock](trends/prompt-chips.png)
 
-Both should use the `--space-*` tokens proposed in [SPACING.md](SPACING.md).
+Both should use the `--space-*` tokens in `ui/tokens.css` ([SPACING.md](SPACING.md)).
 
 ## Looking at 2027
 

@@ -177,7 +177,8 @@
   color: var(--text);
 }
 .lf-q {
-  padding-block: 6px;
+  height: var(--control-sm);
+  line-height: var(--control-line);
 }
 .lf .choice-picker {
   max-width: 100%;

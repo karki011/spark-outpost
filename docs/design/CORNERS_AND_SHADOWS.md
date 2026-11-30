@@ -61,7 +61,7 @@ Measured in the running app on Home, New chat and four Settings pages (66 distin
 | Icon buttons in the Settings window | Window (22px) | 15px | 10px | 7px |
 | The message field in the message box | Message box (16px) | 1px | 10px | 15px |
 
-Every element also gets `corner-shape: squircle` from `app/base.css`, which already gives Apple-like continuous corners where the browser supports it.
+Every element gets `corner-shape: squircle` from `app/base.css`, which gives Apple-like continuous corners where the browser supports it, except where feature CSS sets `corner-shape: round` (252 rules in 138 files, mostly pills and circles); a migration keeps those overrides.
 
 ### Shadows
 

@@ -4,10 +4,13 @@ import { openChats } from './navigation.ts';
 import { clickSettings } from './rail-menu.ts';
 
 const SIZES: Record<string, number[]> = {
-  '.btn:not(.wrap)': [28, 32, 40],
+  '.btn:not(.wrap, .sm, .xs)': [40],
+  '.btn.sm:not(.wrap)': [32],
+  '.btn.xs:not(.wrap)': [28],
   '.seg': [32],
   '.seg > button': [28],
-  '.field-button': [28, 32],
+  '.field-button:not(.xs)': [32],
+  '.field-button.xs': [28],
   'input.inp:not(.big)': [32],
   '.mbtn': [32],
   '.tabs': [32],

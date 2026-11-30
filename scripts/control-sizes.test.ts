@@ -51,6 +51,16 @@ describe('shared control sizes', () => {
     expect(checkSource('apps/web/src/ui/buttons.css', '.btn {\n  height: 32px;\n}\n')).toEqual([]);
   });
 
+  it('keeps function arguments together in padding', () => {
+    expect(lines('.x .btn {\n  padding: 0 var(--space-3, 12px);\n}\n')).toEqual([]);
+    expect(lines('.x .btn {\n  padding: var(--space-1, 4px) 0;\n}\n')).toEqual([2]);
+  });
+
+  it('checks declarations before a nested rule', () => {
+    const css = '.x .btn {\n  height: 30px;\n  &:hover {\n    color: red;\n  }\n}\n';
+    expect(lines(css)).toEqual([2]);
+  });
+
   it('names the property and the guide in the message', () => {
     const [violation] = checkSource(FILE, '.x .btn {\n  height: 30px;\n}\n');
     expect(violation?.message).toContain('height on a shared control (.x .btn)');
