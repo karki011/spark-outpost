@@ -14,8 +14,7 @@ import {
 } from './partition.ts';
 import { startRemoteSparkWatcher } from './watcher.ts';
 import { showRemoteSparkHere } from './in-place.ts';
-import type { StripAction } from './strip.ts';
-import { popUpSwitchMenu, switchMenuItems, type SwitchChoice } from './switch-menu.ts';
+import { popUpTileMenu, tileMenuItems, type SwitchChoice } from './switch-menu.ts';
 import type { RemoteSparkOpen, RemoteSparkSurface, RemoteSparkSurfaceHooks } from './views.ts';
 import { openRemoteSparkWindow } from './window.ts';
 
@@ -99,7 +98,7 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
       tell({ kind: 'remote-spark:signed-out', id });
     },
     phase: (phase) => tell({ kind: 'remote-spark:phase', id, phase }),
-    action: (action) => setImmediate(() => act(id, surface(), action)),
+    menu: (movable) => setImmediate(() => showMenu(id, surface(), movable)),
     closed() {
       if (surfaces.get(id) !== surface()) return;
       surfaces.delete(id);
@@ -131,32 +130,30 @@ export function startRemoteSparkHost(options: RemoteSparkHostOptions): RemoteSpa
     shown.set(spark.id, spark);
   };
 
-  const act = (id: string, from: RemoteSparkSurface | undefined, action: StripAction) => {
+  const showMenu = (id: string, from: RemoteSparkSurface | undefined, movable: boolean) => {
     const spark = shown.get(id);
     if (!spark || from === undefined || surfaces.get(id) !== from) return;
-    if (action === 'switch') showSwitchMenu(spark, from);
-    else {
-      open({ ...spark, code: null, place: action });
-      surfaces.get(id)?.focus();
-    }
-  };
-
-  const showSwitchMenu = (spark: RemoteSparkOpen, from: RemoteSparkSurface) => {
-    const window = mainWindow();
+    const window = from.window();
     if (!window) return;
     const choose = (choice: SwitchChoice) => {
       if (surfaces.get(spark.id) !== from) return;
       if (choice.to === 'local') from.close();
       else if (choice.to === 'spark') tell({ kind: 'remote-spark:switch', id: choice.id });
-      else options.openComputers?.(choice.to === 'add');
+      else if (choice.to === 'place') {
+        const current = shown.get(id);
+        if (!current) return;
+        open({ ...current, code: null, place: choice.place });
+        surfaces.get(id)?.focus();
+      } else options.openComputers?.(choice.to === 'add');
     };
-    const menu = {
+    const computers = {
       local: spark.deviceName,
       current: spark.id,
       sparks: spark.sparks,
-      offline: (id: string) => offline.has(id),
+      offline: (other: string) => offline.has(other),
     };
-    popUpSwitchMenu(window, switchMenuItems(menu, choose));
+    const menu = { hostname: spark.hostname, place: from.place, movable, computers };
+    popUpTileMenu(window, tileMenuItems(menu, choose));
   };
 
   const endSession = async (id: string) => {

@@ -405,6 +405,7 @@ export interface FakeMenuItem {
   label?: string;
   type?: string;
   checked?: boolean;
+  enabled?: boolean;
   click?: () => void;
 }
 

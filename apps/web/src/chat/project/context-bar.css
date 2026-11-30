@@ -65,6 +65,15 @@
   width: 420px;
   max-width: calc(100cqw - 24px);
 }
+.repopop .repo-search {
+  width: calc(100% - 2 * var(--space-2));
+  margin: var(--space-2);
+  box-sizing: border-box;
+}
+.repopop .repo-empty {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+}
 .repopop .mopt > span:not(.mi) {
   flex: 1;
   min-width: 0;

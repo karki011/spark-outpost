@@ -122,4 +122,10 @@ describe('the delegation wording', () => {
     );
     expect(policy).toContain('name what would make the plan wrong');
   });
+
+  it('keeps the slice table out of progress updates', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).toContain('one short line per slice that changed, never a table');
+    expect(policy).toContain('Only your final reply');
+  });
 });

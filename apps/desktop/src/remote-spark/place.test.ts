@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REMOTE_DEVICE_COOKIE, REMOTE_SPARK_PARTITION_PREFIX } from '@spark-outpost/contracts';
 import { desk } from './electron.fixture.ts';
-import { STRIP_HEIGHT, STRIP_PARTITION, stripActionUrl } from './strip.ts';
+import { FRAME_WIDTH, STRIP_PARTITION, TILE_HEIGHT, TILE_WIDTH } from './strip.ts';
+import { PLACE_LABELS } from './switch-menu.ts';
 import {
   HOST,
   ID,
@@ -11,18 +12,21 @@ import {
   sessionOf,
   settle,
   startDesk,
-  stripHtml,
-  stripView,
+  frameView,
+  openTileMenu,
+  tileView,
   type Desk,
 } from './surface.fixture.ts';
 
 vi.mock('electron', async () => (await import('./electron.fixture.ts')).fakeElectron);
 
 let at: Desk;
-const clickStrip = async (window: Parameters<typeof stripView>[0], action: string) => {
-  const allowed = stripView(window).webContents.navigates(action);
-  await settle();
-  return allowed;
+const labels = (menu: { label?: string; type?: string }[]) =>
+  menu.map((item) => item.label ?? item.type);
+const choose = (menu: { label?: string; click?: () => void }[], label: string) => {
+  const item = menu.find((entry) => entry.label === label);
+  expect(item).toBeDefined();
+  item!.click!();
 };
 
 beforeEach(() => {
@@ -34,7 +38,7 @@ describe('showing another computer in the main window', () => {
     at.bridge.receive(open);
     await settle();
     expect(desk.open()).toEqual([]);
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
     const { session, ...preferences } = remoteView(at.main).options.webPreferences;
     expect(session.partition).toBe(`${REMOTE_SPARK_PARTITION_PREFIX}${ID}`);
     expect(preferences).toEqual({
@@ -43,29 +47,37 @@ describe('showing another computer in the main window', () => {
       nodeIntegration: false,
       devTools: false,
     });
-    expect(stripView(at.main).options.webPreferences.session.partition).toBe(STRIP_PARTITION);
+    expect(frameView(at.main).options.webPreferences.session.partition).toBe(STRIP_PARTITION);
+    expect(tileView(at.main).options.webPreferences.session.partition).toBe(STRIP_PARTITION);
+    expect(at.main.views.at(-1)).toBe(tileView(at.main));
     expect(remoteView(at.main).webContents.loaded).toEqual([
       `https://${HOST}/#name=Desk%20Mac&kind=spark`,
     ]);
     expect(remoteView(at.main).webContents.focused).toBe(1);
   });
 
-  it('covers the whole content area and follows the window’s size', async () => {
+  it('frames the remote page, keeps the tile over its top-left corner, and follows the window’s size', async () => {
     at.bridge.receive(open);
     await settle();
-    expect(stripView(at.main).bounds).toEqual({ x: 0, y: 0, width: 1440, height: STRIP_HEIGHT });
+    expect(frameView(at.main).bounds).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
+    expect(tileView(at.main).bounds).toEqual({
+      x: FRAME_WIDTH,
+      y: FRAME_WIDTH,
+      width: TILE_WIDTH,
+      height: TILE_HEIGHT,
+    });
     expect(remoteView(at.main).bounds).toEqual({
-      x: 0,
-      y: STRIP_HEIGHT,
-      width: 1440,
-      height: 900 - STRIP_HEIGHT,
+      x: FRAME_WIDTH,
+      y: FRAME_WIDTH,
+      width: 1440 - 2 * FRAME_WIDTH,
+      height: 900 - 2 * FRAME_WIDTH,
     });
     at.main.resizeTo(1000, 700);
     expect(remoteView(at.main).bounds).toEqual({
-      x: 0,
-      y: STRIP_HEIGHT,
-      width: 1000,
-      height: 700 - STRIP_HEIGHT,
+      x: FRAME_WIDTH,
+      y: FRAME_WIDTH,
+      width: 1000 - 2 * FRAME_WIDTH,
+      height: 700 - 2 * FRAME_WIDTH,
     });
   });
 
@@ -100,7 +112,7 @@ describe('showing another computer in the main window', () => {
 
     at.bridge.receive({ ...open, id: OTHER_ID, hostname: 'laptop.tail1234.ts.net' });
     await settle();
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
     expect(first.webContents.closed).toBe(true);
     expect(sessionOf(at.main).partition).toBe(`${REMOTE_SPARK_PARTITION_PREFIX}${OTHER_ID}`);
   });
@@ -110,7 +122,7 @@ describe('showing another computer in the main window', () => {
     await settle();
     const views = [...at.main.views];
     at.main.destroy();
-    expect(views.map((view) => view.webContents.closed)).toEqual([true, true]);
+    expect(views.map((view) => view.webContents.closed)).toEqual([true, true, true]);
     at.bridge.receive(open);
     await settle();
     expect(desk.open()).toHaveLength(1);
@@ -145,53 +157,64 @@ describe('moving another computer between the main window and its own', () => {
     at.bridge.receive({ ...open, cookie: 'saved-value' });
     await settle();
     expect(desk.open()).toEqual([]);
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
   });
 
   it('offers only the switcher until the computer is paired, so a waiting pairing is never dropped', async () => {
     at.bridge.receive(open);
     await settle();
-    const waiting = stripHtml(at.main);
-    expect(waiting).toContain(stripActionUrl('switch'));
-    expect(waiting).not.toContain('Open in new window');
-    expect(await clickStrip(at.main, stripActionUrl('window'))).toBe(false);
+    expect(labels(await openTileMenu(at.main))).not.toContain(PLACE_LABELS.window);
     expect(desk.open()).toEqual([]);
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
 
     sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'paired');
     await settle();
-    expect(stripHtml(at.main)).toContain('Open in new window');
+    expect(labels(await openTileMenu(at.main))).toContain(PLACE_LABELS.window);
   });
 
-  it('offers the switcher and Open in new window in place, and Show in main window in a window', async () => {
+  it('offers the switcher and Open in new window in place, and only Show in main window in a window', async () => {
     at.bridge.receive({ ...open, cookie: 'saved-value' });
     await settle();
-    const here = stripHtml(at.main);
-    expect(here).toContain(`href="${stripActionUrl('switch')}" aria-haspopup="menu"`);
-    expect(here).toContain(`href="${stripActionUrl('window')}" aria-label="Open in new window"`);
-    expect(here).not.toContain('Show in main window');
+    const here = await openTileMenu(at.main);
+    expect(labels(here)).toContain('Desk Mac');
+    expect(labels(here)).not.toContain(PLACE_LABELS.here);
 
-    expect(await clickStrip(at.main, stripActionUrl('window'))).toBe(false);
+    choose(here, PLACE_LABELS.window);
+    await settle();
     expect(at.main.views).toEqual([]);
     const window = desk.open()[0]!;
-    const there = stripHtml(window);
-    expect(there).toContain(`<a href="${stripActionUrl('here')}">Show in main window</a>`);
-    expect(there).not.toContain(stripActionUrl('switch'));
+    const there = await openTileMenu(window);
+    expect(labels(there)).toEqual([HOST, 'separator', PLACE_LABELS.here]);
 
-    expect(stripView(window).webContents.windowOpen(stripActionUrl('here'))).toBe('deny');
+    expect(tileView(window).webContents.windowOpen('https://example.com/')).toBe('deny');
+    choose(there, PLACE_LABELS.here);
     await settle();
     expect(desk.open()).toEqual([]);
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
   });
 
   it('carries a sign-in made since it opened, and not the used pairing code', async () => {
     at.bridge.receive({ ...open, code: 'ABCD-1234' });
     await settle();
     sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'paired');
-    await clickStrip(at.main, stripActionUrl('window'));
+    choose(await openTileMenu(at.main), PLACE_LABELS.window);
+    await settle();
     const window = desk.open()[0]!;
     expect(remoteView(window).webContents.loaded).toEqual([`https://${HOST}/`]);
     expect(sessionOf(window).cookies.placed.map((cookie) => cookie.value)).toEqual(['paired']);
+  });
+
+  it('uses a sign-in made while the menu was open', async () => {
+    at.bridge.receive({ ...open, code: 'ABCD-1234' });
+    await settle();
+    sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'first');
+    const menu = await openTileMenu(at.main);
+    sessionOf(at.main).cookies.hostSets(REMOTE_DEVICE_COOKIE, HOST, 'second');
+    choose(menu, PLACE_LABELS.window);
+    await settle();
+    const window = desk.open()[0]!;
+    expect(remoteView(window).webContents.loaded).toEqual([`https://${HOST}/`]);
+    expect(sessionOf(window).cookies.placed.map((cookie) => cookie.value)).toEqual(['second']);
   });
 
   it('stays above a Browser pane view added to the main window later', async () => {
@@ -221,8 +244,7 @@ describe('moving another computer between the main window and its own', () => {
     await settle();
     const session = sessionOf(at.main);
     const page = remoteView(at.main).webContents;
-    await clickStrip(at.main, stripActionUrl('switch'));
-    desk.menus[0]![0]!.click!();
+    choose(await openTileMenu(at.main), 'Desk Mac');
     expect(at.main.views).toEqual([]);
     expect(desk.open()).toEqual([]);
     expect(page.closed).toBe(true);
@@ -234,16 +256,21 @@ describe('moving another computer between the main window and its own', () => {
 
     at.bridge.receive({ ...open, cookie: 'saved-value' });
     await settle();
-    expect(at.main.views).toHaveLength(2);
+    expect(at.main.views).toHaveLength(3);
   });
 
-  it('ignores a strip link that is not offered in that place, and any other address', async () => {
+  it('opens no menu for any address but the tile’s own, and the frame does nothing', async () => {
     at.bridge.receive({ ...open, place: 'window' });
     await settle();
     const window = desk.open()[0]!;
-    await clickStrip(window, stripActionUrl('switch'));
-    await clickStrip(window, stripActionUrl('window'));
-    await clickStrip(window, `https://${HOST}/`);
+    expect(tileView(window).webContents.navigates(`https://${HOST}/`)).toBe(false);
+    expect(
+      tileView(window).webContents.navigates('https://strip.spark-outpost.invalid/window'),
+    ).toBe(false);
+    expect(
+      frameView(window).webContents.navigates('https://strip.spark-outpost.invalid/menu'),
+    ).toBe(false);
+    await settle();
     expect(desk.open()).toEqual([window]);
     expect(desk.menus).toEqual([]);
     expect(at.main.views).toEqual([]);
@@ -256,19 +283,19 @@ describe('another computer in the main window and the privacy screen', () => {
     at.bridge.receive(open);
     await settle();
     at.lock(true);
-    expect(at.main.views.map((view) => view.visible)).toEqual([false, false]);
+    expect(at.main.views.map((view) => view.visible)).toEqual([false, false, false]);
     expect(at.main.webContents.focused).toBe(1);
     at.lock(false);
-    expect(at.main.views.map((view) => view.visible)).toEqual([true, true]);
+    expect(at.main.views.map((view) => view.visible)).toEqual([true, true, true]);
   });
 
   it('opens hidden while locked', async () => {
     at.lock(true);
     at.bridge.receive(open);
     await settle();
-    expect(at.main.views.map((view) => view.visible)).toEqual([false, false]);
+    expect(at.main.views.map((view) => view.visible)).toEqual([false, false, false]);
     expect(remoteView(at.main).webContents.focused).toBe(0);
     at.bridge.receive(open);
-    expect(at.main.views.map((view) => view.visible)).toEqual([false, false]);
+    expect(at.main.views.map((view) => view.visible)).toEqual([false, false, false]);
   });
 });

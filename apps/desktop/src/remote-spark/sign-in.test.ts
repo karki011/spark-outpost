@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REMOTE_DEVICE_COOKIE } from '@spark-outpost/contracts';
-import { SIGN_IN_NOTE, STRIP_HEIGHT, STRIP_NOTE_HEIGHT } from './strip.ts';
+import { FRAME_WIDTH, NOTE_HEIGHT, SIGN_IN_NOTE } from './strip.ts';
 import {
   CUSTOM,
   ID,
@@ -10,8 +10,8 @@ import {
   settle,
   SIGN_IN,
   startDesk,
-  stripHtml,
-  stripView,
+  frameHtml,
+  frameView,
   type Desk,
 } from './surface.fixture.ts';
 
@@ -50,27 +50,25 @@ describe('Cloudflare’s sign-in page in a remote Spark view', () => {
     expect(at.external).toEqual(['https://example.com/docs']);
   });
 
-  it('shows a note in a taller strip while signing in, and clears it after', () => {
-    expect(stripHtml(at.main)).not.toContain('<p>');
+  it('shows a note band inside the frame while signing in, and clears it after', () => {
+    expect(frameHtml(at.main)).not.toContain('<p>');
     page().shows(SIGN_IN);
-    expect(stripHtml(at.main)).toContain(`<p>${SIGN_IN_NOTE}</p>`);
-    const noted = STRIP_HEIGHT + STRIP_NOTE_HEIGHT;
-    expect(stripView(at.main).bounds?.height).toBe(noted);
+    expect(frameHtml(at.main)).toContain(`<p>${SIGN_IN_NOTE}</p>`);
+    const top = FRAME_WIDTH + NOTE_HEIGHT;
     expect(remoteView(at.main).bounds).toEqual({
-      x: 0,
-      y: noted,
-      width: 1440,
-      height: 900 - noted,
+      x: FRAME_WIDTH,
+      y: top,
+      width: 1440 - 2 * FRAME_WIDTH,
+      height: 900 - top - FRAME_WIDTH,
     });
 
-    const loads = stripView(at.main).webContents.loaded.length;
+    const loads = frameView(at.main).webContents.loaded.length;
     page().shows(`${new URL(SIGN_IN).origin}/cdn-cgi/access/verify-code`);
-    expect(stripView(at.main).webContents.loaded).toHaveLength(loads);
+    expect(frameView(at.main).webContents.loaded).toHaveLength(loads);
 
     page().shows(`https://${CUSTOM}/`);
-    expect(stripHtml(at.main)).not.toContain('<p>');
-    expect(stripView(at.main).bounds?.height).toBe(STRIP_HEIGHT);
-    expect(remoteView(at.main).bounds?.y).toBe(STRIP_HEIGHT);
+    expect(frameHtml(at.main)).not.toContain('<p>');
+    expect(remoteView(at.main).bounds?.y).toBe(FRAME_WIDTH);
   });
 
   it('hides the other sign-in options on that page only', () => {
