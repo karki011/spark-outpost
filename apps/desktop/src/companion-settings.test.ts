@@ -42,19 +42,19 @@ describe('companion shortcut config', () => {
 });
 
 describe('companion settings file', () => {
-  it('is on by default with the default shortcuts and a docked island', () => {
+  it('is off by default with the default shortcuts and a docked island', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('not json')).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS).toMatchObject({ enabled: true, sound: false });
+    expect(DEFAULT_SETTINGS).toMatchObject({ enabled: false, sound: false });
   });
 
   it('keeps a choice the user already saved, ignores the old Calm mode flag', () => {
-    expect(parseSettings(JSON.stringify({ enabled: false, calm: false }))).toEqual({
+    expect(parseSettings(JSON.stringify({ enabled: true, calm: false }))).toEqual({
       ...DEFAULT_SETTINGS,
-      enabled: false,
+      enabled: true,
     });
     expect(parseSettings(JSON.stringify({ position: { docked: true } }))).toMatchObject({
-      enabled: true,
+      enabled: false,
     });
   });
 
