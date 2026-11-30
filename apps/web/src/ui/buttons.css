@@ -77,6 +77,13 @@
   padding: 0 var(--space-3);
   font-size: 12.5px;
 }
+.btn.wrap {
+  height: auto;
+  min-height: var(--control-sm);
+  padding-block: calc((var(--control-sm) - var(--control-line) - 2px) / 2);
+  white-space: normal;
+  text-align: start;
+}
 
 .seg {
   position: relative;

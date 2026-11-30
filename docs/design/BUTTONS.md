@@ -72,6 +72,7 @@ The shared controls live in `apps/web/src/ui/buttons.css` (`.btn`, `.seg`, `.fie
 2. **Height is set, text is centred by it.** Every size sets `height` and a whole-pixel `line-height` (`--control-line`, 20px), with no top or bottom padding, so the label lands on a whole pixel whatever its font size.
 3. **Same row, same size.** The message box's **+**, model picker and send are all 32px; a segmented control (32px track, 28px options) lines up with a select or input (32px).
 4. **A new kind of button** either uses `.btn` with a size class or sets its own `height` from `--control-*` and `line-height: var(--control-line)`, as `.mbtn` and the chat list's Active and History tabs do.
+   A button whose label may wrap (the chat's reply options) adds `wrap`: it keeps its size class's height as a minimum and grows with its text.
 5. **Icon and gap**: 16px icons with an 8px gap (`--space-2`); 4px (`--space-1`) on `xs`.
 6. **Between buttons**: 8px (`--space-2`) in a group, 12px (`--space-3`) between groups.
 7. **Hierarchy**: one filled primary per area, on the outside of the group; never the destructive action, which uses danger styling and never answers Return; secondary outlined; tertiary plain.

@@ -36,7 +36,7 @@ function OptionButtons({ options, conversationId }: Omit<OptionReplyProps, 'text
         <button
           key={option}
           type="button"
-          className="btn line sm reply-option"
+          className="btn line sm wrap reply-option"
           onClick={() => queueOption(conversationId, option, options)}
         >
           {option}

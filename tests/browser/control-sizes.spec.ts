@@ -4,7 +4,7 @@ import { openChats } from './navigation.ts';
 import { clickSettings } from './rail-menu.ts';
 
 const SIZES: Record<string, number[]> = {
-  '.btn': [28, 32, 40],
+  '.btn:not(.wrap)': [28, 32, 40],
   '.seg': [32],
   '.seg > button': [28],
   '.field-button': [28, 32],
@@ -44,7 +44,7 @@ async function measure(page: Page): Promise<Measured[]> {
 async function mixedRows(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const rows = new Map<Element, { name: string; height: number }[]>();
-    for (const button of Array.from(document.querySelectorAll('.btn'))) {
+    for (const button of Array.from(document.querySelectorAll('.btn:not(.wrap)'))) {
       const box = button.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || !button.parentElement) continue;
       const height = parseFloat(getComputedStyle(button).height);
