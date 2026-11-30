@@ -46,12 +46,35 @@ async function check(name: string, required: boolean, run: () => Promise<string>
   }
 }
 
-async function installer(): Promise<string> {
+async function releaseFile(pattern: string, what: string): Promise<string> {
   const found: string[] = [];
-  for await (const file of glob('apps/desktop/release/*/Spark-Outpost-*-windows-alpha-x64.exe'))
-    found.push(file);
-  if (found.length !== 1) throw new Error(`expected one installer, found ${found.length}`);
+  for await (const file of glob(pattern)) found.push(file);
+  if (found.length !== 1) throw new Error(`expected one ${what}, found ${found.length}`);
   return path.resolve(found[0]!);
+}
+
+function installer(): Promise<string> {
+  return releaseFile('apps/desktop/release/*/Spark-Outpost-*-windows-alpha-x64.exe', 'installer');
+}
+
+async function installWithSetup(): Promise<string> {
+  const file = await releaseFile(
+    'apps/desktop/release/*/Spark-Outpost-*-windows-alpha-x64-setup.exe',
+    'setup file',
+  );
+  const size = Math.round((await stat(file)).size / 1024 / 1024);
+  const setupLog = path.join(tmpdir(), 'Spark Outpost Setup.log');
+  try {
+    await runFile(file, ['--auto'], { timeout: 300_000 });
+    await stat(APP_EXE);
+  } catch (error) {
+    const log = await readFile(setupLog, 'utf8').catch(() => 'no setup log');
+    throw new Error(
+      `${(error as Error).message}\n${log.trim().split(/\r?\n/).slice(-10).join('\n')}`,
+      { cause: error },
+    );
+  }
+  return `${path.basename(file)} (${size} MB) showed its window, installed and closed itself`;
 }
 
 async function exists(file: string): Promise<string> {
@@ -199,6 +222,8 @@ if (results[0]!.ok) {
   });
   await check('Launch the installed app', false, launch);
   await check('Uninstall silently', true, uninstall);
+  await check('Install with the setup window', true, installWithSetup);
+  await check('Uninstall after the setup window', true, uninstall);
 }
 
 const lines = [

@@ -16,6 +16,7 @@
     "voice": "node --import tsx scripts/build-voice-cli.ts",
     "no-activate": "node --import tsx scripts/build-no-activate-cli.ts",
     "win-helper": "node --import tsx scripts/build-win-helper-cli.ts",
+    "win-setup": "node --import tsx scripts/build-win-setup-cli.ts",
     "dev-app": "node --import tsx scripts/dev-app-cli.ts",
     "e2e:update": "node --import tsx scripts/e2e-update.ts",
     "release": "node --import tsx scripts/release.ts",
