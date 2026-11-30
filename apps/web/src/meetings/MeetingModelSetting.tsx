@@ -87,7 +87,7 @@ function MeetingModelRows({ view, connected }: MeetingModelRowsProps) {
     provider?.connection && capabilities.data
       ? modelChoices(provider.connection, capabilities.data)
       : [];
-  const efforts = provider ? effortOptions(provider, capabilities.data) : [];
+  const efforts = provider ? effortOptions(provider, capabilities.data, settings.model) : [];
 
   return (
     <>

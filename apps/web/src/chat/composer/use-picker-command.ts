@@ -30,6 +30,7 @@ export function useChatSettingsUpdate(conversationId: string) {
 interface PickerCommandOptions {
   conversationId: string;
   capabilities: ProviderCapabilities | undefined;
+  model: string | null;
   agentName: string;
   notify: (message: string) => void;
 }
@@ -37,6 +38,7 @@ interface PickerCommandOptions {
 export function usePickerCommand({
   conversationId,
   capabilities,
+  model,
   agentName,
   notify,
 }: PickerCommandOptions) {
@@ -46,7 +48,7 @@ export function usePickerCommand({
   const run = (section: 'model' | 'effort', value: string) => {
     const wanted = value.trim().toLowerCase();
     const options =
-      section === 'effort' ? selectableEfforts(capabilities) : (capabilities?.models ?? []);
+      section === 'effort' ? selectableEfforts(capabilities, model) : (capabilities?.models ?? []);
     const match = wanted
       ? options.find(
           (option) =>

@@ -56,7 +56,7 @@ describe('provider default effort', () => {
     expect(await storedEffort()).toBe('medium');
     expect(await freshChatEffort()).toBe('medium');
 
-    await setEffort('xhigh').expect(400);
+    await setEffort('ultra').expect(400);
     await send('get', '/api/providers/claude/capabilities').expect(200);
     expect(await freshChatEffort()).toBeNull();
     await setEffort('high').expect(400);

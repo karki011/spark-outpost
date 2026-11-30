@@ -107,7 +107,7 @@ export function ModelPicker({
   const setup = providers.find((entry) => entry.id === provider);
   const capabilities = capabilitiesFor(provider);
   const model = currentModel(settings, capabilities);
-  const efforts = selectableEfforts(capabilities);
+  const efforts = selectableEfforts(capabilities, model?.id ?? settings.model);
   const level = settings.level ?? DEFAULT_INVOLVEMENT_LEVEL;
   const permission = permissionState(settings, capabilities);
   const permissionHint = combinationLine({
