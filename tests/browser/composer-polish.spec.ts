@@ -47,3 +47,15 @@ test('⌃⌘P polishes and Keep mine leaves the draft alone', async ({ page }) =
   await expect(message(page)).toHaveValue('keep my words');
   await expect(message(page)).toBeFocused();
 });
+
+test('a draft holding a secret is never sent to the polisher', async ({ page }) => {
+  await openChat(page);
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/composer/polish')) sent.push(request.url());
+  });
+  await message(page).fill('deploy with ghp_abcdefghijklmnopqrstuvwxyz0123 please');
+  await page.getByRole('button', { name: /^Polish draft/ }).click();
+  await expect(page.getByText(/looks like it holds a secret/)).toBeVisible();
+  expect(sent).toEqual([]);
+});

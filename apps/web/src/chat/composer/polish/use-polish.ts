@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PolishResult, ProviderId } from '@spark-outpost/contracts';
+import { pastedSecretKinds, type PolishResult, type ProviderId } from '@spark-outpost/contracts';
 import { polishApi } from '../../../api/polish.ts';
 import { applyEdit } from '../markdown/apply-edit.ts';
 
@@ -10,6 +10,10 @@ export type PolishState =
   | { phase: 'failed'; message: string };
 
 const IDLE: PolishState = { phase: 'idle' };
+
+export function secretMessage(kinds: readonly string[]): string {
+  return `Your draft looks like it holds a secret (${kinds.join(', ')}), so Polish won't send it. Remove it, then polish again.`;
+}
 
 export function isPolishKey(event: KeyboardEvent): boolean {
   return (
@@ -44,6 +48,11 @@ export function usePolish(
   const start = useCallback(() => {
     if (!canPolish || provider === null) return;
     stop();
+    const secrets = pastedSecretKinds(draft);
+    if (secrets.length > 0) {
+      setState({ phase: 'failed', message: secretMessage(secrets) });
+      return;
+    }
     const controller = new AbortController();
     running.current = controller;
     const from = draft;
@@ -54,6 +63,7 @@ export function usePolish(
         if (running.current === controller) setState({ phase: 'ready', from, result });
       })
       .catch((error: unknown) => {
+        if (running.current !== controller && running.current !== null) return;
         if (controller.signal.aborted) {
           setState((now) => (now.phase === 'working' && now.from === from ? IDLE : now));
           return;

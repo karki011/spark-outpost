@@ -109,7 +109,7 @@ export async function runPolish(
         .buildSession({
           cwd: workdir,
           mcpServers: [],
-          _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
+          _meta: definition.polishSessionMeta ?? null,
         })
         .start();
       try {
