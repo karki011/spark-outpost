@@ -68,6 +68,13 @@
   }
 }
 
+.dchip-repos {
+  padding-left: 2px;
+  font-family: inherit;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   .dd {
     top: auto;

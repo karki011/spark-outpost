@@ -16,7 +16,9 @@ import {
   listBackups,
   markReverted,
   saveBackup,
+  saveRootSnapshot,
   saveSnapshot,
+  savedRootSnapshot,
   type FileBackup,
   type RunSnapshot,
 } from '../persistence/run-snapshots.ts';
@@ -70,8 +72,10 @@ export async function snapshotSource(
   db: Queryable,
   runId: string,
   root: string,
+  primary = true,
 ): Promise<SnapshotSource> {
   if (await exists(root)) return { gitRoot: root, end: null, gone: false };
+  if (!primary) return { gitRoot: root, end: null, gone: true };
   const lane = await laneOfRun(db, runId);
   return { gitRoot: lane?.repoRoot ?? root, end: lane?.resultCommit ?? null, gone: true };
 }
@@ -86,6 +90,45 @@ export async function snapshotRun(
     : { kind: 'files', ref: null, root };
   await saveSnapshot(db, runId, snapshot);
   return snapshot;
+}
+
+async function takeRootSnapshot(root: string, runId: string, position: number) {
+  try {
+    if (!(await isGitWorkTree(root))) return null;
+    return await takeGitSnapshot(root, runId, `${runId}-${position}`);
+  } catch (error) {
+    console.error(`Could not take a git snapshot of another project for run ${runId}`, error);
+    return null;
+  }
+}
+
+async function snapshotOtherRoot(
+  db: Queryable,
+  runId: string,
+  root: string,
+  position: number,
+): Promise<RunSnapshot> {
+  const saved = await savedRootSnapshot(db, runId, root);
+  if (saved) return saved;
+  const ref = await takeRootSnapshot(root, runId, position);
+  const snapshot: RunSnapshot = ref
+    ? { kind: 'git', ref, root }
+    : { kind: 'files', ref: null, root };
+  await saveRootSnapshot(db, runId, position, snapshot);
+  return (await savedRootSnapshot(db, runId, root)) ?? snapshot;
+}
+
+export async function snapshotOtherRoots(
+  db: Queryable,
+  runId: string,
+  roots: readonly string[],
+): Promise<RunSnapshot[]> {
+  const others = roots.flatMap((root, position) =>
+    position > 0 && roots.indexOf(root) === position ? [{ root, position }] : [],
+  );
+  return Promise.all(
+    others.map(({ root, position }) => snapshotOtherRoot(db, runId, root, position)),
+  );
 }
 
 export async function readIfPresent(target: string): Promise<Buffer | null> {

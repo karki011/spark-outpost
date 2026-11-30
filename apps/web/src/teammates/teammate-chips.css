@@ -6,8 +6,8 @@
   min-width: 0;
 }
 
-.mpop.talkpop {
-  width: 280px;
+.mpop.left.talkpop {
+  width: 380px;
 }
 
 .talkpop .mopt > span:not(.mi) {

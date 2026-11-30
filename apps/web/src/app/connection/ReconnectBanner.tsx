@@ -38,7 +38,7 @@ export function ReconnectBanner() {
       <small>{remote ? remoteNote(retry.failedAttempts) : 'Your chat stays open.'}</small>
       <button
         type="button"
-        className="btn line sm"
+        className="btn line xs"
         onClick={retry.retryNow}
         disabled={retry.retrying}
       >

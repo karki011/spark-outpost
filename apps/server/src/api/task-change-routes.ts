@@ -10,6 +10,7 @@ import {
 import type { Db } from '../persistence/db.ts';
 import { taskCoreImpact } from '../map/impact.ts';
 import { changeDiff, canShowText } from '../projects/change-diff.ts';
+import { taskRepoFacts } from '../projects/change-repos.ts';
 import {
   ChangeSetCache,
   changePage,
@@ -44,9 +45,9 @@ export function taskChangeRoutes({ db, workspaceId }: TaskChangeRouteDeps): Rout
 
   router.get('/tasks/:id/changes/summary', async (req, res) => {
     const taskId = paramId(req);
-    const set = await sets.fresh(taskId);
+    const [set, repos] = await Promise.all([sets.fresh(taskId), taskRepoFacts(db, taskId)]);
     const summary: ChangeSummary = {
-      ...(await summarize(set, (entry) => sets.fileContents(set, entry))),
+      ...(await summarize(set, (entry) => sets.fileContents(set, entry), repos)),
       core: await taskCoreImpact(db, taskId, leanChanges(set.runs)),
     };
     res.json(summary);
@@ -63,9 +64,9 @@ export function taskChangeRoutes({ db, workspaceId }: TaskChangeRouteDeps): Rout
   router.get('/tasks/:id/changes/diff', async (req, res) => {
     const query = changeDiffQuerySchema.safeParse(req.query);
     if (!query.success) throw new BadRequestError('Pass a runId and a path.');
-    const { runId, path, version, lines } = query.data;
+    const { runId, repo, path, version, lines } = query.data;
     const set = await sets.get(paramId(req), version);
-    const found = findEntry(set, runId, path);
+    const found = findEntry(set, runId, path, repo);
     if (!found) {
       res.status(404).json({ error: 'That file has no changes in this task.' });
       return;
@@ -79,15 +80,15 @@ export function taskChangeRoutes({ db, workspaceId }: TaskChangeRouteDeps): Rout
   router.get('/tasks/:id/changes/revert-file', async (req, res) => {
     const query = fileRevertQuerySchema.safeParse(req.query);
     if (!query.success) throw new BadRequestError('Pass a runId and a path.');
-    const { runId, path, version } = query.data;
+    const { runId, repo, path, version } = query.data;
     const set = await sets.get(paramId(req), version);
-    res.json(await fileRevertCheck(db, workspaceId, set, runId, path));
+    res.json(await fileRevertCheck(db, workspaceId, set, { runId, path, repo }));
   });
 
   router.post('/tasks/:id/changes/revert-file', async (req, res) => {
-    const { runId, path, version } = parseBody(fileRevertQuerySchema, req);
+    const { runId, repo, path, version } = parseBody(fileRevertQuerySchema, req);
     const set = await sets.get(paramId(req), version);
-    res.json(await revertFile(db, workspaceId, set, runId, path));
+    res.json(await revertFile(db, workspaceId, set, { runId, path, repo }));
   });
 
   return router;

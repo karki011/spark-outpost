@@ -17,6 +17,7 @@ export interface ListedFile {
   file: ChangedFile;
   revision?: string;
   blobs?: { before: string | null; after: string | null };
+  untracked?: boolean;
   contents(): Promise<FileContents>;
 }
 

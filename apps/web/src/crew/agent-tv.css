@@ -123,10 +123,8 @@
 .tv-h .seg {
   width: 78px;
   margin-right: 2px;
-  padding: 2px;
 }
 .tv-h .seg button {
-  padding: 2px 0;
   font-size: 12px;
 }
 .tv-h .seg .seg-ind {

@@ -28,7 +28,7 @@ export type RailAction =
   | { kind: 'project' }
   | { kind: 'tab'; tab: WorkTab }
   | { kind: 'autonomy' }
-  | { kind: 'changes' }
+  | { kind: 'changes'; repo?: string }
   | { kind: 'link'; href: string };
 
 export type RailTone = 'ok' | 'warn' | 'bad';
@@ -41,6 +41,15 @@ export interface RailRow {
   action: RailAction | null;
   tone?: RailTone;
   counts?: { added: number; removed: number };
+  repos?: readonly RailRepoRow[];
+}
+
+export interface RailRepoRow {
+  id: string;
+  name: string;
+  added: number;
+  removed: number;
+  label: string;
 }
 
 export interface RailFacts {
@@ -50,7 +59,14 @@ export interface RailFacts {
   model: string | null;
   mode: string;
   autonomy: InvolvementLevel | null;
-  changes: { files: number; added: number; removed: number } | null;
+  changes: {
+    files: number;
+    added: number;
+    removed: number;
+    repos?:
+      | readonly { id: string; name: string; files: number; added: number; removed: number }[]
+      | undefined;
+  } | null;
   watch: Pick<PrWatch, 'repo' | 'number' | 'url' | 'prState' | 'draft' | 'checks'> | null;
   pulls?: number;
   usage: ConversationUsage;
@@ -149,6 +165,33 @@ function followingRow(files: readonly string[]): RailRow | null {
   };
 }
 
+function changesRow(changes: NonNullable<RailFacts['changes']>): RailRow {
+  const { files, added, removed } = changes;
+  const repos = changes.repos ?? [];
+  const many = repos.length > 1;
+  const text = many ? `${filesLabel(files)} · ${repos.length} repos` : filesLabel(files);
+  const where = many ? ` in ${repos.length} repos` : '';
+  return {
+    id: 'changes',
+    text,
+    detail: null,
+    label: `${filesLabel(files)} changed${where}, ${formatTotal(added)} added, ${formatTotal(removed)} removed. Review changes`,
+    action: { kind: 'changes' },
+    counts: { added, removed },
+    ...(many
+      ? {
+          repos: repos.map((repo) => ({
+            id: repo.id,
+            name: repo.name,
+            added: repo.added,
+            removed: repo.removed,
+            label: `${repo.name}: ${filesLabel(repo.files)} changed, ${formatTotal(repo.added)} added, ${formatTotal(repo.removed)} removed. Review changes in ${repo.name}`,
+          })),
+        }
+      : {}),
+  };
+}
+
 export function railRows(facts: RailFacts): RailRow[] {
   const rows: RailRow[] = [projectRow(facts)];
   const agent = [facts.provider, facts.model].filter(Boolean).join(' · ');
@@ -172,17 +215,7 @@ export function railRows(facts: RailFacts): RailRow[] {
       action: { kind: 'autonomy' },
     });
   }
-  if (facts.changes && facts.changes.files > 0) {
-    const { files, added, removed } = facts.changes;
-    rows.push({
-      id: 'changes',
-      text: filesLabel(files),
-      detail: null,
-      label: `${filesLabel(files)} changed, ${formatTotal(added)} added, ${formatTotal(removed)} removed. Review changes`,
-      action: { kind: 'changes' },
-      counts: { added, removed },
-    });
-  }
+  if (facts.changes && facts.changes.files > 0) rows.push(changesRow(facts.changes));
   if (facts.watch) rows.push(pullRow(facts.watch, facts.pulls ?? 1, facts.hasTask));
   const usage = usageRow(facts);
   if (usage) rows.push(usage);

@@ -17,6 +17,7 @@ import { CodeDiff } from './CodeDiff.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
 import type { DiffMode } from './code-view.ts';
 import { RevertFileButton, RevertFileConfirm } from './RevertFile.tsx';
+import { entryKey } from './entry-key.ts';
 
 const MODES = [
   { id: 'unified', label: 'Unified' },
@@ -48,7 +49,7 @@ function DiffBody({ taskId, version, entry, mode, wrap }: DiffBodyProps) {
   const canReveal = view === 'huge' || view === 'generated';
   const showing = note === null || (revealed && canReveal);
   const lines = full ? null : DIFF_FIRST_LINES;
-  const params = { version, runId: entry.runId, path: entry.path, lines };
+  const params = { version, runId: entry.runId, repo: entry.repo, path: entry.path, lines };
   const diff = useQuery({
     queryKey: diffKeys.file(taskId, params),
     queryFn: () => diffApi.file(taskId, params),
@@ -113,6 +114,7 @@ interface DiffPaneProps {
   taskId: string;
   version: string | undefined;
   entry: ChangeEntry | null;
+  repoName?: string | null;
   mode: DiffMode;
   wrap: boolean;
   onMode(mode: DiffMode): void;
@@ -125,6 +127,7 @@ export function DiffPane({
   taskId,
   version,
   entry,
+  repoName = null,
   mode,
   wrap,
   onMode,
@@ -152,7 +155,7 @@ export function DiffPane({
       </section>
     );
   }
-  const key = `${entry.runId}:${entry.path}`;
+  const key = entryKey(entry);
   const open = confirming === key;
   const cancel = () => {
     setConfirming(null);
@@ -163,6 +166,11 @@ export function DiffPane({
   return (
     <section className="dd-pane" aria-label={`Diff of ${entry.path}`}>
       <header className="dd-pane-head">
+        {repoName && (
+          <span className="dd-pane-repo" title={`Repo ${repoName}`}>
+            {repoName}
+          </span>
+        )}
         <span className="dd-pane-path" title={entry.path}>
           {entry.oldPath && <span className="dd-dir">{entry.oldPath} → </span>}
           <span className="dd-dir">{dir}</span>

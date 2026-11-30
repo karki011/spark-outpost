@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Db } from '../persistence/db.ts';
-import { getSnapshot, type RunSnapshot } from '../persistence/run-snapshots.ts';
+import { listRootSnapshots, type RunSnapshot } from '../persistence/run-snapshots.ts';
 import { readBefore, readBeforeNow, type FileBefore } from '../projects/file-before.ts';
 import { backupBeforeEdit } from '../projects/run-changes.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
@@ -34,20 +34,23 @@ export function createObservedEdits(options: ObservedEditsOptions): ObservedEdit
   const runIds = options.alsoFor ? [runId, options.alsoFor] : [runId];
   const started = new Set<string>();
   const pending: Promise<void>[] = [];
-  let loaded: Promise<RunSnapshot | null> | null = null;
-  const snapshot = () => {
-    loaded ??= getSnapshot(db, workspaceId, runId).then((state) => state?.snapshot ?? null);
+  let loaded: Promise<RunSnapshot[]> | null = null;
+  const snapshots = () => {
+    loaded ??= listRootSnapshots(db, workspaceId, runId).then((state) => state?.roots ?? []);
     return loaded;
   };
   const backUp = async (
     target: string,
     early: { file: string; before: Promise<FileBefore> } | null,
   ) => {
-    const taken = await snapshot();
-    if (taken?.kind !== 'files') return;
-    const file = path.resolve(taken.root, target);
+    const taken = await snapshots();
+    const primary = taken[0];
+    if (!primary) return;
+    const file = path.resolve(primary.root, target);
     const read = early?.file === file ? () => early.before : readBefore;
-    for (const id of runIds) await backupBeforeEdit(db, id, taken, [file], read);
+    for (const snapshot of taken.filter((each) => each.kind === 'files')) {
+      for (const id of runIds) await backupBeforeEdit(db, id, snapshot, [file], read);
+    }
   };
   const capture = (target: string) => {
     const file = options.root ? path.resolve(options.root, target) : target;

@@ -11,7 +11,7 @@
 .ck-note {
   margin: 12px 0 0;
 }
-.ck-note .inp {
+.ck-note textarea.inp {
   display: block;
   min-height: 64px;
   resize: vertical;

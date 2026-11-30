@@ -208,6 +208,7 @@ export const SPEC_GROUPS = {
     'settings',
     'codemode-setting',
     'user-plugins',
+    'control-sizes',
     'settings-groups',
     'settings-health',
     'settings-sheet',

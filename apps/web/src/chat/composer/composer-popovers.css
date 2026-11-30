@@ -14,9 +14,11 @@
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  padding: 5px 8px 5px 10px;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
   border-radius: var(--r-sm);
   font-size: 13px;
+  line-height: var(--control-line);
   min-width: 0;
   transition: background 0.15s;
 }

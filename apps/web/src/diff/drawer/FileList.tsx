@@ -9,26 +9,41 @@ import {
   type RefObject,
   type UIEvent,
 } from 'react';
-import type { ChangeEntry, ChangeRunSummary } from '@spark-outpost/contracts';
+import type { ChangeEntry, ChangeRepo, ChangeRunSummary } from '@spark-outpost/contracts';
 import { useDebouncedValue } from '../../ui/use-debounced-value.ts';
 import { FILE_PAGE_SIZE } from '../diff-api.ts';
-import { fileIndexAt, flatRows, groupedRows, parentRow, type TreeRow } from '../file-rows.ts';
+import {
+  fileIndexAt,
+  flatRows,
+  groupedRows,
+  landingRow,
+  parentRow,
+  repoRows,
+  type TreeRow,
+} from '../file-rows.ts';
 import { pagesInRange, revealScrollTop, visibleRange } from '../virtual-window.ts';
-import { FileRowView, FolderRowView, SkeletonRow } from './FileRows.tsx';
+import { FileRowView, FolderRowView, RepoRowView, SkeletonRow } from './FileRows.tsx';
+import { RepoPicker } from './RepoPicker.tsx';
+import { entryKey } from './entry-key.ts';
 import { useFilePages, useFirstPage } from './use-file-pages.ts';
 
 const ROW_HEIGHT = 30;
 const OVERSCAN = 8;
 const FIRST_SKELETONS = 12;
 
-export function entryKey(entry: Pick<ChangeEntry, 'runId' | 'path'>): string {
-  return `${entry.runId}:${entry.path}`;
+export interface RepoScope {
+  repos: readonly ChangeRepo[];
+  quiet: readonly string[];
+  total: { files: number; added: number; removed: number };
+  picked: string | null;
+  onPick(repo: string | null): void;
 }
 
 interface FileListProps {
   taskId: string;
   version: string | undefined;
   runs: readonly ChangeRunSummary[];
+  scope: RepoScope;
   selected: string | null;
   onSelect(entry: ChangeEntry): void;
   onFresh(entry: ChangeEntry): void;
@@ -71,6 +86,7 @@ export function FileList({
   taskId,
   version,
   runs,
+  scope,
   selected,
   onSelect,
   onFresh,
@@ -81,23 +97,27 @@ export function FileList({
   const [grouped, setGrouped] = useState(true);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [active, setActive] = useState(0);
-  const [shownQuery, setShownQuery] = useState(q);
+  const repo = scope.picked;
+  const listing = `${repo ?? ''}\u0000${q}`;
+  const [shownListing, setShownListing] = useState(listing);
   const scroller = useRef<HTMLDivElement>(null);
   const { view, onScroll } = useViewport(scroller);
-  const first = useFirstPage(taskId, version, q);
+  const first = useFirstPage(taskId, version, q, repo);
   const total = first.data?.total ?? 0;
   const folders = first.data?.folders;
-  const model = useMemo(
-    () => (grouped && folders ? groupedRows(folders, collapsed) : flatRows(total)),
-    [grouped, folders, collapsed, total],
-  );
-  if (shownQuery !== q) {
-    setShownQuery(q);
+  const manyRepos = scope.repos.length + scope.quiet.length > 1;
+  const headers = manyRepos && repo === null;
+  const model = useMemo(() => {
+    if (headers && folders) return repoRows(folders, collapsed, grouped);
+    return grouped && folders ? groupedRows(folders, collapsed) : flatRows(total);
+  }, [headers, grouped, folders, collapsed, total]);
+  if (shownListing !== listing) {
+    setShownListing(listing);
     setActive(0);
   }
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
-  }, [q, grouped]);
+  }, [listing, grouped]);
   const range = visibleRange({
     scrollTop: view.top,
     viewport: view.height,
@@ -106,9 +126,10 @@ export function FileList({
     overscan: OVERSCAN,
   });
   const pages = pagesInRange(range, (row) => fileIndexAt(model, row), FILE_PAGE_SIZE);
-  const fileAt = useFilePages(taskId, version, q, first.data, pages);
+  const fileAt = useFilePages(taskId, version, q, repo, first.data, pages);
   const labels = runLabels(runs);
-  const current = Math.min(active, Math.max(0, model.count - 1));
+  const repoById = new Map(scope.repos.map((entry) => [entry.id, entry]));
+  const current = model.count === 0 ? 0 : landingRow(model, Math.min(active, model.count - 1), -1);
 
   const reveal = (row: number) => {
     const element = scroller.current;
@@ -116,24 +137,24 @@ export function FileList({
     const top = revealScrollTop(row, ROW_HEIGHT, element.scrollTop, element.clientHeight);
     if (top !== element.scrollTop) element.scrollTop = top;
   };
-  const move = (row: number) => {
+  const move = (row: number, step = 1) => {
     if (model.count === 0) return;
-    const next = Math.min(model.count - 1, Math.max(0, row));
+    const next = landingRow(model, Math.min(model.count - 1, Math.max(0, row)), step);
     setActive(next);
     reveal(next);
   };
-  const toggleFolder = (path: string, open: boolean) => {
+  const toggleGroup = (key: string, open: boolean) => {
     setCollapsed((shut) => {
       const next = new Set(shut);
-      if (open) next.delete(path);
-      else next.add(path);
+      if (open) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
   const activate = (row: TreeRow, index: number) => {
     setActive(index);
-    if (row.kind === 'folder') toggleFolder(row.path, row.collapsed);
-    else {
+    if (row.kind === 'folder' || row.kind === 'repo') toggleGroup(row.key, row.collapsed);
+    else if (row.kind === 'file') {
       const entry = fileAt(row.index);
       if (entry) onSelect(entry);
     }
@@ -152,23 +173,27 @@ export function FileList({
     if (model.count === 0) return;
     const row = model.at(current);
     const page = Math.max(1, Math.floor(view.height / ROW_HEIGHT) - 1);
+    const group = row.kind === 'folder' || row.kind === 'repo' ? row : null;
     const moves: Record<string, () => void> = {
       ArrowDown: () => move(current + 1),
-      ArrowUp: () => move(current - 1),
+      ArrowUp: () => move(current - 1, -1),
       Home: () => move(0),
-      End: () => move(model.count - 1),
+      End: () => move(model.count - 1, -1),
       PageDown: () => move(current + page),
-      PageUp: () => move(current - page),
+      PageUp: () => move(current - page, -1),
       Enter: () => activate(row, current),
       ' ': () => activate(row, current),
       ArrowRight: () => {
-        if (row.kind === 'folder' && row.collapsed) toggleFolder(row.path, true);
-        else if (row.kind === 'folder') move(current + 1);
+        if (group?.collapsed) toggleGroup(group.key, true);
+        else if (group) move(current + 1);
       },
       ArrowLeft: () => {
-        if (row.kind === 'folder' && !row.collapsed) toggleFolder(row.path, false);
+        if (group && !group.collapsed) {
+          toggleGroup(group.key, false);
+          return;
+        }
         const parent = parentRow(model, current);
-        if (parent !== null) move(parent);
+        if (parent !== null) move(parent, -1);
       },
     };
     const action = moves[event.key];
@@ -179,8 +204,12 @@ export function FileList({
 
   const rows = [];
   let shownSelected: ChangeEntry | null = null;
-  for (let index = range.start; index < range.end; index++) {
+  for (let slot = range.start; slot < range.end; slot++) {
+    const found = model.at(slot);
+    if (found.kind === 'tail' && found.header >= range.start) continue;
+    const index = found.kind === 'tail' ? found.header : slot;
     const row = model.at(index);
+    if (row.kind === 'tail') continue;
     const id = `dd-row-${index}`;
     const top = index * ROW_HEIGHT;
     const isActive = index === current;
@@ -192,11 +221,25 @@ export function FileList({
       setSize: row.setSize,
       onActivate: onRowClick,
     };
+    if (row.kind === 'repo') {
+      rows.push(
+        <RepoRowView
+          key={`r:${row.id}`}
+          {...placed}
+          repo={repoById.get(row.id) ?? null}
+          fallback={row.id}
+          count={row.count}
+          collapsed={row.collapsed}
+        />,
+      );
+      continue;
+    }
     if (row.kind === 'folder') {
       rows.push(
         <FolderRowView
-          key={`f:${row.path}`}
+          key={`f:${row.key}:${row.position}`}
           {...placed}
+          level={row.level}
           path={row.path}
           count={row.count}
           collapsed={row.collapsed}
@@ -215,6 +258,8 @@ export function FileList({
           entry={entry}
           selected={selected === entryKey(entry)}
           run={labels.get(entry.runId) ?? null}
+          repo={manyRepos && entry.repo ? (repoById.get(entry.repo)?.name ?? null) : null}
+          inFolder={row.folder !== null}
         />
       ) : (
         <SkeletonRow key={`s:${row.index}`} id={id} row={row} top={top} />
@@ -248,6 +293,15 @@ export function FileList({
           Folders
         </button>
       </div>
+      {manyRepos && (
+        <RepoPicker
+          repos={scope.repos}
+          quiet={scope.quiet}
+          total={scope.total}
+          value={repo}
+          onChange={scope.onPick}
+        />
+      )}
       <p className="dd-files-count" aria-live="polite">
         {loading ? '' : `${total.toLocaleString('en-US')} ${total === 1 ? 'file' : 'files'}`}
       </p>

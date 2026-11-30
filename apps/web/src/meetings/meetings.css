@@ -3,7 +3,6 @@
   color: var(--text);
 }
 .mt .btn {
-  min-height: 28px;
   font-weight: 400;
 }
 .mt .btn.primary {
@@ -130,7 +129,6 @@
 }
 .mt-search .inp {
   padding-left: 32px;
-  min-height: 30px;
 }
 .mt-take {
   display: inline-flex;

@@ -56,7 +56,7 @@ function ConfirmOn({
         releasedHint="Released early. Nothing happened."
         onConfirm={onConfirm}
         adornment={
-          <button type="button" className="btn ghost" onClick={onCancel}>
+          <button type="button" className="btn ghost sm" onClick={onCancel}>
             Cancel
           </button>
         }

@@ -92,7 +92,7 @@ export function DelegationPanel({ view }: { view: ProviderCardsView }) {
       <div className="mc-deleg-head">
         <h5 id={headingId}>Delegated work</h5>
         {!remote && reset.length > 0 && (
-          <button type="button" className="btn sm ghost" onClick={resetAll}>
+          <button type="button" className="btn xs ghost" onClick={resetAll}>
             Reset to suggested
           </button>
         )}

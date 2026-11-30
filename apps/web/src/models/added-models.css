@@ -2,12 +2,6 @@
   grid-template-columns: 26px minmax(0, 1fr) auto;
 }
 
-.mc-model .mc-add-btn,
-.mc-added-actions .btn {
-  min-height: 28px;
-  padding: 4px 12px;
-}
-
 .mc-tag.added {
   color: var(--text);
 }
