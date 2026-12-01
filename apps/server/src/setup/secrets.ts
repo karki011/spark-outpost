@@ -1,6 +1,7 @@
 import type { ConnectableId, TicketSourceId } from '@spark-outpost/contracts';
 import type { Config } from '../config.ts';
 import { keychainCache, nativeKeyring, type Keyring, type KeychainTiming } from './keychain.ts';
+import { fileSecretStore, secretFileKey } from './secret-file.ts';
 
 export type TicketSecretId = `ticket:${TicketSourceId}`;
 export type SlackSecretId = 'slack:bot' | 'slack:user' | 'slack:app';
@@ -102,10 +103,21 @@ export function memorySecretStore(seed: Partial<Record<SecretId, string>> = {}):
   };
 }
 
+function configuredFileStore(config: Pick<Config, 'SECRET_FILE' | 'SECRET_FILE_KEY'>): SecretStore {
+  const key = secretFileKey(config.SECRET_FILE_KEY ?? '');
+  if (!config.SECRET_FILE || !key) {
+    throw new Error('SECRET_STORE=file needs SECRET_FILE and SECRET_FILE_KEY.');
+  }
+  return fileSecretStore(config.SECRET_FILE, key);
+}
+
 export function configuredSecretStore(
-  config: Pick<Config, 'SECRET_STORE' | 'MEMORY_SECRETS' | 'KEYCHAIN_SERVICE'>,
+  config: Pick<
+    Config,
+    'SECRET_STORE' | 'MEMORY_SECRETS' | 'KEYCHAIN_SERVICE' | 'SECRET_FILE' | 'SECRET_FILE_KEY'
+  >,
 ): SecretStore {
-  return config.SECRET_STORE === 'memory'
-    ? memorySecretStore(config.MEMORY_SECRETS)
-    : keychainSecretStore(config.KEYCHAIN_SERVICE);
+  if (config.SECRET_STORE === 'memory') return memorySecretStore(config.MEMORY_SECRETS);
+  if (config.SECRET_STORE === 'file') return configuredFileStore(config);
+  return keychainSecretStore(config.KEYCHAIN_SERVICE);
 }

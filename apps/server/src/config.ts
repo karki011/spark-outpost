@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { connectableIdSchema, shareServiceOrigin } from '@spark-outpost/contracts';
 import { DEFAULT_BRANCH_PREFIX } from './projects/worktrees.ts';
 import { DEFAULT_KEYCHAIN_SERVICE } from './setup/secrets.ts';
+import { secretFileKey } from './setup/secret-file.ts';
 
 const providerUrl = z
   .url()
@@ -64,7 +65,9 @@ const configSchema = z.object({
   OUTCOME_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.2),
   AGENT_RUNTIME: z.enum(['acp', 'fake']).default('acp'),
   FAKE_ACP_AGENT: z.string().min(1).optional(),
-  SECRET_STORE: z.enum(['keychain', 'memory']).default('keychain'),
+  SECRET_STORE: z.enum(['keychain', 'memory', 'file']).default('keychain'),
+  SECRET_FILE: z.string().optional(),
+  SECRET_FILE_KEY: z.string().optional(),
   MEMORY_SECRETS: memorySecrets,
   CLI_LOOKUP_LOGIN_SHELL: z
     .enum(['true', 'false'])
@@ -176,10 +179,28 @@ const configSchema = z.object({
     .transform((value) => value === 'true'),
 });
 
+const checkedConfigSchema = configSchema.superRefine((config, context) => {
+  if (config.SECRET_STORE !== 'file') return;
+  if (!config.SECRET_FILE || !isAbsolute(config.SECRET_FILE)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['SECRET_FILE'],
+      message: 'SECRET_FILE must be an absolute path when SECRET_STORE is file.',
+    });
+  }
+  if (!secretFileKey(config.SECRET_FILE_KEY ?? '')) {
+    context.addIssue({
+      code: 'custom',
+      path: ['SECRET_FILE_KEY'],
+      message: 'SECRET_FILE_KEY must be base64 of 32 bytes when SECRET_STORE is file.',
+    });
+  }
+});
+
 export type Config = z.infer<typeof configSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const result = configSchema.safeParse(env);
+  const result = checkedConfigSchema.safeParse(env);
   if (!result.success) {
     const fields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new Error(
