@@ -25,18 +25,20 @@
   gap: var(--space-2);
   max-width: 240px;
   min-height: 28px;
-  padding: 0 var(--space-2);
+  padding: 0;
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--raise);
+  background: none;
   color: var(--muted);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.tk .tk-crumb:hover {
+.tk .tk-crumb:hover .tk-crumb-title,
+.tk .tk-crumb:focus-visible .tk-crumb-title {
   color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .tk .tk-crumb-type,
@@ -106,16 +108,24 @@
   display: flex;
   align-items: center;
   min-height: 32px;
-  border-radius: var(--r-sm);
 }
 
-.tk .tk-tree-row:hover {
-  background: var(--raise);
+.tk button.tk-tree-open:hover .tk-tree-title,
+.tk button.tk-tree-open:focus-visible .tk-tree-title {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.tk .tk-tree-row.current {
-  background: var(--accent-soft);
+.tk .tk-tree-row.current .tk-tree-title {
   font-weight: 600;
+}
+
+.tk .tk-tree .tk-tree-row .fchip {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .tk .tk-tree-row.current .tk-key {
@@ -201,7 +211,8 @@
 }
 
 .tk .tk-tree-more:hover {
-  background: var(--raise);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .tk .tk-tree-note {
