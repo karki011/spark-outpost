@@ -427,7 +427,7 @@ How a team puts the control plane on the cloud it chose. Sections 6 and 7 cover 
 
 ### What the first step gives
 
-The headless Linux change (pull request 455; nothing below is on `main` until it merges) adds `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
+The headless Linux change added `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
 
 ### What a deployment needs
 
