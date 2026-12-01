@@ -1,0 +1,86 @@
+name: Hosted
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/hosted.yml'
+      - 'infra/hosted/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: infra/hosted/compose.yaml
+  SECRET_ID: signin:00000000-0000-4000-8000-000000000000
+
+jobs:
+  container:
+    name: container (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make throwaway settings
+        run: |
+          password="$(openssl rand -hex 24)"
+          key="$(openssl rand -base64 32)"
+          echo "::add-mask::$password"
+          echo "::add-mask::$key"
+          {
+            echo "SPARK_DB_PASSWORD=$password"
+            echo "SPARK_SECRET_FILE_KEY=$key"
+            echo "ROUND_TRIP_VALUE=$(openssl rand -hex 16)"
+          } >> "$GITHUB_ENV"
+      - name: Build the image
+        run: docker compose build
+      - name: Start and wait for the API health check
+        run: docker compose up --detach --wait --wait-timeout 300
+      - name: Set a secret in the file store
+        run: |
+          docker compose exec -T -e SECRET_ID="$SECRET_ID" -e ROUND_TRIP_VALUE="$ROUND_TRIP_VALUE" spark node --import tsx --input-type=module -e "
+            const { loadConfig } = await import('./src/config.ts');
+            const { configuredSecretStore } = await import('./src/setup/secrets.ts');
+            await configuredSecretStore(loadConfig()).set(process.env.SECRET_ID, process.env.ROUND_TRIP_VALUE);
+          "
+          test "$(docker compose exec -T spark stat -c %a /secrets/secrets.bin)" = 600
+      - name: Restart and wait for the API health check
+        run: |
+          docker compose restart spark
+          docker compose up --detach --wait --wait-timeout 300
+      - name: Read the secret back after the restart
+        run: |
+          docker compose exec -T -e SECRET_ID="$SECRET_ID" -e ROUND_TRIP_VALUE="$ROUND_TRIP_VALUE" spark node --import tsx --input-type=module -e "
+            const { loadConfig } = await import('./src/config.ts');
+            const { configuredSecretStore } = await import('./src/setup/secrets.ts');
+            const store = configuredSecretStore(loadConfig());
+            if ((await store.fresh(process.env.SECRET_ID)) !== process.env.ROUND_TRIP_VALUE) {
+              console.error('The secret did not survive the restart.');
+              process.exit(1);
+            }
+            await store.delete(process.env.SECRET_ID);
+          "
+      - name: Refuse a wrong key
+        run: |
+          wrong="$(openssl rand -base64 32)"
+          if docker compose exec -T -e SECRET_FILE_KEY="$wrong" -e SECRET_ID="$SECRET_ID" spark node --import tsx --input-type=module -e "
+            const { loadConfig } = await import('./src/config.ts');
+            const { configuredSecretStore } = await import('./src/setup/secrets.ts');
+            await configuredSecretStore(loadConfig()).fresh(process.env.SECRET_ID);
+          " 2> wrong-key.txt; then
+            echo 'A wrong key read the secret file.'
+            exit 1
+          fi
+          grep -q 'the key is wrong or the file was changed' wrong-key.txt
+      - name: Server logs
+        if: always()
+        run: docker compose logs --no-color spark db
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes

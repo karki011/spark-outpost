@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.build
+**/.swiftpm
+**/bin/Release
+**/obj
+.git
+.local
+.claude
+.env
+.env.*
+.wrangler
+apps/desktop/release
+coverage
+playwright-report
+test-results

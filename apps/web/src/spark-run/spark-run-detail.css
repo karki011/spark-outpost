@@ -1,0 +1,127 @@
+.sr-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) calc(var(--space-16) + var(--space-8));
+  border-left: 1px solid var(--line-strong);
+  background: var(--panel);
+  animation: sr-pane-in 0.2s var(--out);
+}
+
+@keyframes sr-pane-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.sr-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sr-detail-head h3 {
+  flex: 1;
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sr-detail-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sr-actions .btn {
+  gap: var(--space-2);
+}
+
+.sr-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sr-rename .inp {
+  flex: 1;
+  min-width: 160px;
+}
+
+.sr-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+}
+
+.sr-confirm p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.sr-sub {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sr-quiet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.sr-facts-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: 13px;
+}
+
+.sr-facts-list dt {
+  color: var(--muted);
+}
+
+.sr-facts-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.sr-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sr-history time {
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: right;
+}

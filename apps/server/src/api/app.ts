@@ -83,6 +83,7 @@ import type { NativeRuntime } from '../terminal/native-runtime.ts';
 import { nativeTerminalRoutes } from '../terminal/native-routes.ts';
 import type { PushKeys } from '../remote/push-keys.ts';
 import { subChatRoutes } from './sub-chat-routes.ts';
+import { sparkRunRoutes } from './spark-run-routes.ts';
 import { artifactShareRoutes } from '../artifacts/share-routes.ts';
 import type { ShareService } from '../artifacts/share-service.ts';
 import { cloudflareRoutes, type CloudflareRouteDeps } from '../cloudflare/routes.ts';
@@ -206,6 +207,7 @@ export function createAppParts(options: AppOptions) {
     }),
   );
   app.use('/api', subChatRoutes(options));
+  app.use('/api', sparkRunRoutes(options));
   app.use('/api', taskChangeRoutes(options));
   app.use('/api', shipRoutes(options));
   app.use('/api', githubReviewRoutes(options));
