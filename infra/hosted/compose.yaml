@@ -3,6 +3,7 @@ name: spark-outpost-hosted
 services:
   db:
     image: postgres:17-bookworm
+    restart: unless-stopped
     environment:
       POSTGRES_USER: spark
       POSTGRES_DB: spark_outpost
@@ -20,6 +21,7 @@ services:
       context: ../..
       dockerfile: infra/hosted/Dockerfile
     image: spark-outpost-hosted
+    restart: unless-stopped
     init: true
     depends_on:
       db:
