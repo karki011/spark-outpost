@@ -455,6 +455,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/server/src/recap/', groups: ['home'] },
   { prefix: 'apps/server/src/find/', groups: ['sparks', 'chat'] },
   { prefix: 'apps/server/src/map/', groups: ['map'] },
+  { prefix: 'apps/server/src/spark-run/', groups: ['chat'] },
   { prefix: 'apps/server/src/mcp/', groups: ['settings-providers'] },
   { prefix: 'apps/server/src/model-access/', groups: ['settings-providers'] },
   { prefix: 'apps/server/src/delegation-tiers/', groups: ['settings-providers'] },
