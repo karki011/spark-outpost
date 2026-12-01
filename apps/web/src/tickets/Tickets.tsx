@@ -15,6 +15,7 @@ import { BriefStrip } from './BriefStrip.tsx';
 import { ConnectTickets } from './ConnectTickets.tsx';
 import { InboxSections } from './InboxSections.tsx';
 import { SearchResults } from './SearchResults.tsx';
+import { PendingDetail } from './PendingDetail.tsx';
 import { StartTicketDialog } from './StartTicketDialog.tsx';
 import { TicketDetail, type DetailTicket } from './TicketDetail.tsx';
 import { TicketFilterBar } from './TicketFilterBar.tsx';
@@ -144,6 +145,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
   })();
   const outside = useOutsideTicket(listed || !data ? null : selectedId);
   const detail = listed ?? outside.ticket;
+  const backKey = trail.backTo ? trail.backTo.slice(trail.backTo.indexOf(':') + 1) : null;
 
   const markSeen = useNoticeSeen();
   const opened = detail?.inbox ?? null;
@@ -294,19 +296,19 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   onAssign={() => assigner.request(detail, detail.mine, 'detail')}
                   onStart={() => setStarting(detail)}
                   onOpenChat={onOpenChat}
-                  backTo={trail.backTo ? trail.backTo.slice(trail.backTo.indexOf(':') + 1) : null}
+                  backTo={backKey}
                   onBack={trail.back}
                   onOpenLinked={trail.open}
                   onToast={toaster.show}
                 />
-              ) : outside.loading || outside.error ? (
-                <div className="tk-detail tk-none" aria-busy={outside.loading}>
-                  <p role={outside.error ? 'alert' : 'status'}>
-                    {outside.error
-                      ? `Couldn't open ${selectedId?.slice(selectedId.indexOf(':') + 1)}. ${outside.error.message}`
-                      : `Opening ${selectedId?.slice(selectedId.indexOf(':') + 1)}…`}
-                  </p>
-                </div>
+              ) : selectedId && (outside.loading || outside.error) ? (
+                <PendingDetail
+                  ticketKey={selectedId.slice(selectedId.indexOf(':') + 1)}
+                  error={outside.error}
+                  backTo={backKey}
+                  onBack={trail.back}
+                  onClose={() => trail.jump(null)}
+                />
               ) : (
                 <div className="tk-detail tk-none">
                   <p>

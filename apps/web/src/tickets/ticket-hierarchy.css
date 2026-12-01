@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--space-2);
   max-width: 240px;
-  min-height: 28px;
+  min-height: var(--tree-hit, 28px);
   padding: 0;
   border: 0;
   background: none;
@@ -57,6 +57,18 @@
   white-space: nowrap;
 }
 
+.tk .tk-tree {
+  --tree-row: 32px;
+}
+
+@media (pointer: coarse) {
+  .tk .tk-tree,
+  .tk .tk-crumbs {
+    --tree-row: 44px;
+    --tree-hit: 44px;
+  }
+}
+
 .tk .tk-tree,
 .tk .tk-tree ul {
   margin: 0;
@@ -87,7 +99,7 @@
 }
 
 .tk .tk-tree ul > li::after {
-  top: 16px;
+  top: calc(var(--tree-row) / 2);
   width: 10px;
   border-top: 1px solid var(--line-strong);
 }
@@ -95,7 +107,7 @@
 .tk .tk-tree ul > li:last-child::before {
   bottom: auto;
   width: 10px;
-  height: 18px;
+  height: calc(var(--tree-row) / 2 + 2px);
   border-bottom: 1px solid var(--line-strong);
   border-bottom-left-radius: 5px;
 }
@@ -107,7 +119,7 @@
 .tk .tk-tree-row {
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--tree-row);
 }
 
 .tk button.tk-tree-open:hover .tk-tree-title,
@@ -140,8 +152,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  min-height: 28px;
+  width: var(--tree-hit, 28px);
+  min-height: var(--tree-hit, 28px);
   padding: 0;
   border: 0;
   border-radius: var(--r-sm);
@@ -169,7 +181,7 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  min-height: 32px;
+  min-height: var(--tree-row);
   padding: 0 var(--space-2) 0 0;
   border: 0;
   background: none;
@@ -198,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 28px;
+  min-height: var(--tree-hit, 28px);
   padding: 0 var(--space-2) 0 var(--space-1);
   border: 0;
   border-radius: var(--r-sm);
