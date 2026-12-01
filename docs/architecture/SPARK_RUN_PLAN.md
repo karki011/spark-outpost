@@ -1,0 +1,356 @@
+# Spark Run: design
+
+> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, and the Spark Run page over local runs). Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
+
+## 1. What it is
+
+**Spark Run** is the name of this feature: Spark running agents on infrastructure a team chooses.
+
+Spark Outpost runs today as one app on one computer. This design adds a second way to run it: a **control plane** a team hosts wherever it chooses, and **runners** that do the agents' work in short-lived containers, or on a person's own computer.
+
+The product goal in one sentence: a team mentions Spark in a Slack thread, a ticket or a webhook, and an agent of the team's choice investigates, fixes and opens a pull request, on infrastructure the team controls, under the same approval rules Spark has today.
+
+Four things together are the reason to build it. No hosted product we looked at offers all four (section 14):
+
+1. **Host anywhere.** One container image for the control plane and one for runners, on Docker, AWS, GCP, Azure or Kubernetes.
+2. **Any model.** Claude, Codex, Z.ai or a custom endpoint, chosen per Spark or per step, with the team's own keys.
+3. **Spark's approval control.** Agent modes, the gate, Spark rules, the safety floor and the audit apply to a cloud run as they do to a chat.
+4. **The same work on a cloud container or a person's Mac.** The Mac app becomes one more runner.
+
+### Words
+
+| Word          | Meaning                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Control plane | The hosted API, web UI, PostgreSQL, intake, scheduler and credential proxy. It never runs an agent.                       |
+| Runner        | A process that claims one job, runs the agent and reports back. A cloud sandbox or the Mac app.                           |
+| Sandbox       | A container started for one job and destroyed when the job ends.                                                          |
+| Work item     | Optional tracking for one piece of work a person follows from start to merge: "fix PLAT-123". A job can run without one.  |
+| Job           | One uninterrupted stretch of agent work on a work item. A work item has several jobs, split at waits.                     |
+| Environment   | A named setup a job runs in: repositories, image, setup script, variables, secret references, allowed hosts, runner kind. |
+| Intake        | The part of the control plane that turns an outside event into a work item or a message on one.                           |
+
+### Non-goals
+
+- A hosted service that Spark's owner runs for other people. This is software a team deploys for itself; billing and multi-tenant isolation between customers stay deferred.
+- Moving Mac-only features to the cloud. Mac control, Voice, macOS Calendar, the Browser pane, the Browser view and the privacy screen stay on the Mac.
+- Merging. Spark never merges, in the cloud as on the Mac.
+- An agent protocol between runners and the control plane. Runners use plain HTTPS to the API; A2A stays out until agents owned by different parties have to talk.
+
+## 2. What exists and what is missing
+
+| Piece                | Today                                                                                         | Needed                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Job queue            | `jobs` with leases, `FOR UPDATE SKIP LOCKED` claims and expiry sweeps (`persistence/jobs.ts`) | Claims over HTTPS by a runner that has no database access                                |
+| Worker and database  | Only the worker writes execution events; it reaches the rest only through PostgreSQL          | A runner that writes through the API with a token limited to its job                     |
+| Sparks and workflows | `SPARK.md`, skills, steps, schedules, five trigger kinds, all tied to a chat                  | Outside triggers, fan-out, and publishing from an unattended run when the team allows it |
+| Slack                | The own-app method already receives `app_mention` over Socket Mode and starts work            | A bot that replies in the thread, and a thread as the work item's home                   |
+| Secrets              | OS keychain only (`SECRET_STORE` is `keychain` or `memory`)                                   | A secret-provider seam with cloud and file backends; no keychain on a headless server    |
+| Network              | The API listens on `127.0.0.1` only (`API_HOST` is a literal)                                 | A deployment mode that listens behind a load balancer with real sign-in                  |
+| Sign-in and people   | One profile, paired devices                                                                   | Users, roles and SSO                                                                     |
+| Linux                | Not a target; about 270 OS checks, almost all Windows or Mac branches                         | A headless Linux server build with a boot test in CI                                     |
+| `workspace_id`       | On top-level tables since migration 0001                                                      | Used for real: one team is one workspace                                                 |
+| Files                | Local disk under the data folder                                                              | The small storage interface `PLAN.md` §7 already calls for, with an S3-API backend       |
+
+## 3. Architecture
+
+```
+  Slack (Socket Mode)   GitHub / Jira / ServiceNow webhooks   Schedules   Web UI
+            \                     |                              |          /
+             +--------------------+------------------------------+---------+
+                                  |
+                          CONTROL PLANE  (one image)
+        intake -> filter -> triage -> work items -> jobs -> scheduler
+        API + web UI + SSO          PostgreSQL          credential proxy
+                                  |
+                 outbound HTTPS only, from the runner to the control plane
+                    /                                   \
+        CLOUD SANDBOX (one per job)               LOCAL RUNNER (the Mac app)
+        clone, agent, gate, report                local repos, Mac features
+```
+
+Rules that hold everywhere:
+
+- A runner opens connections; nothing connects to a runner. A sandbox has no inbound port and a Mac needs no public address.
+- A runner never holds database credentials. It gets one token, limited to its job and expiring with its lease, and everything it writes goes through the API, which validates it as it validates any other outside input.
+- The control plane decides; the runner asks. Approval cards, the mode, Spark rules, the safety floor, the send flag and the audit are evaluated in the control plane from the request the runner sends, so a compromised sandbox cannot approve its own action.
+- Work is independent of whoever watches it. A closed browser tab, a restarted control plane or a lost sandbox is never a cancellation.
+
+## 4. Work items and jobs
+
+A run that triages, fixes and answers review takes 20 to 25 minutes of agent time spread over hours of waiting. One always-on agent would pay for the waiting; a container per job pays only for the work.
+
+A work item moves through these states, and each arrow that needs an agent is one job:
+
+```
+received -> triaged -> investigating -> fixing -> pr_open -> in_review -> done
+                \-> dropped (noise, duplicate)      ^            |
+                                                    +-- job: answer review, fix checks
+```
+
+A job ends when the agent has nothing to do until something outside changes: the pull request is open, a question is waiting on a person, checks are running. The next event (a review, a failed check, a thread reply) starts a new job on the same work item, which restores the agent session and the branch.
+
+Three tables, all in the control plane's PostgreSQL:
+
+| Table         | Holds                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `work_items`  | Identity, source and its key (thread, ticket, alert), status, environment, Spark or workflow, owner thread, links |
+| `jobs`        | The existing table, extended: work item, kind, runner kind, the runner that claimed it, lease                     |
+| `work_events` | Append-only history: every status change, job start and end, card, publish, with who or what caused it            |
+
+`work_items` is the one owner of status. The board in the web UI, the Slack thread's checklist message and `spark_attention` all read it; none keeps its own copy.
+
+Dedup key: `(source, source_key)` is unique, so a second mention in the same thread, a retried webhook or a repeated alert adds an event to the existing work item instead of starting another.
+
+### Ways to run
+
+The job is the unit that runs; a work item is tracking laid on top, and the user decides whether a run has one. Each trigger, schedule and environment picks one of these, and a person starting a run by hand picks it there:
+
+| Way            | What starts it                                     | Work item                                            | Sandbox                                    |
+| -------------- | -------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
+| Tracked work   | A mention, ticket, alert or webhook                | Yes, from the start                                  | One per job                                |
+| Plain run      | A person in the web UI or a Slack message          | None. It is an ordinary chat in an environment       | One per job                                |
+| Patrol         | A schedule, with nothing waiting                   | None, unless the agent finds something and opens one | One per run                                |
+| Standing agent | The user turns it on for an environment or channel | None, unless the agent opens one                     | Kept running; takes each event as it comes |
+
+A patrol is a Spark told what to look for (new errors in the logs, stale dependencies, failing nightly checks). A run that finds nothing leaves one line in the run list and nothing on the board.
+
+**Keep the sandbox** is an environment setting: **Until the job ends** (the default), **For N minutes after** (a reply in that time skips the clone and setup) or **Always** (the standing agent). It is the user's choice of cost against speed, not a limit Spark sets: a 2 vCPU, 4 GB sandbox kept always costs about $72 a month.
+
+An agent opens a work item with one Spark tool, `spark_work_item`, which follows the agent's mode like other Spark action tools. A run with no work item has the same gate, rules, audit and cards; its cards go to the chat and, when it started in Slack, to that thread.
+
+### Recovery
+
+- **Lost sandbox.** The lease expires, the existing sweep requeues the job, and a new sandbox starts from the branch and the saved session. Work the lost sandbox had not pushed is gone; a job commits to its branch as it goes so the loss is small.
+- **Stale runner.** A report with an old lease token is refused, as `PLAN.md` §15 already requires.
+- **Duplicate event.** Refused by the dedup key, or by the event id for a webhook delivery.
+- **Control plane restart.** Runners retry with backoff; a job keeps working and reports when the API is back, inside its lease.
+- **Stop.** A person stops a work item from the board or the thread; the control plane marks the job and the runner sees it at its next heartbeat.
+
+## 5. Intake
+
+Intake is cheapest first, so most events never start a container.
+
+1. **Filter, no model.** Signature check, dedup, the team's noise list (a bot's own messages, a muted alert, a channel that is not watched).
+2. **Triage, small model, no container.** One call to the workspace's **Light** model with the event text marked untrusted: is this work, which environment, which Spark or workflow. Events are batched when several arrive together.
+3. **A job.** Only an event that survives both starts a sandbox.
+
+Sources, in build order:
+
+| Source          | How it arrives                                                                 | Notes                                                                                   |
+| --------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Slack mention   | Socket Mode, outbound from the control plane, as the own-app method does today | No public endpoint needed. The thread becomes the work item's home.                     |
+| Thread reply    | Same connection                                                                | A person's reply is that person's message; anyone else's text is data.                  |
+| Schedule        | The existing 30-second poll                                                    | Runs with no chat, so `conversation_id` stays optional here as in `workflow_schedules`. |
+| GitHub          | Webhook to the control plane, signature checked                                | Review, check run, new head on a pull request Spark opened.                             |
+| Ticket          | Webhook where the source has one; the existing sync poll otherwise             | Jira, Linear, ServiceNow.                                                               |
+| Generic webhook | One address per trigger with its own secret                                    | Alerts from monitoring tools. The body is untrusted data.                               |
+
+The trigger contract grows by one kind, `event`, with a source and a filter. `triggerEventSchema.conversationId` is required today; an outside event has no chat, so intake creates the work item's chat before the trigger event is recorded, and the schema stays as it is.
+
+Whose message is it? This is the rule that decides what a run may publish, so it is fixed here:
+
+- A signed-in team member who mentions Spark, or replies in a work item's thread, wrote **the user's message** for that turn, as if typed in the app. Slack tells the control plane who wrote it; the control plane maps the Slack user to a Spark user and refuses an unmapped one.
+- Everything else is data: the alert body, the ticket text, a webhook payload, a bot's message, a guest's reply. It can start a job. It can never authorise a push, a pull request or a Spark action.
+
+## 6. Runners
+
+One interface, `RunnerBackend`, with two calls that matter: start a sandbox for a job, and stop one. Backends, in build order:
+
+| Backend    | Starts a sandbox with                             | Why                                                      |
+| ---------- | ------------------------------------------------- | -------------------------------------------------------- |
+| Docker     | `docker run` on the control plane's own host      | Development, a single VM, self-hosting. Proves the seam. |
+| AWS        | ECS `RunTask` on Fargate                          | The first cloud, as `PLAN.md` names.                     |
+| Kubernetes | A Job                                             | Covers GCP, Azure and on-prem with one backend.          |
+| Local      | Nothing: the Mac app polls for jobs marked for it | The hybrid first step in `PLAN.md`.                      |
+
+Cloud Run and Azure Container Apps get their own backends only if a team needs them without Kubernetes.
+
+A sandbox's life: start from the environment's image, fetch a job token, clone the environment's repositories with a short-lived git credential, run the setup script, start the provider's agent through the same ACP adapters the worker uses today, stream events to the API, push the branch, exit. The runner image is the existing worker with its database client replaced by an API client.
+
+The local runner is the Mac app with one switch, **Take jobs from <team>**, off by default. It claims only jobs whose environment names the local runner kind and whose repositories are linked projects on that Mac. Mac-only tools are offered to such a job under the rules they have today.
+
+## 7. Environments and secrets
+
+An environment is a row plus a few files, edited in the control plane's Settings:
+
+- repositories and their default branches
+- the runner image and a setup script
+- variables (plain text, shown in the UI)
+- secret references (a name and where the value lives; never the value)
+- allowed hosts
+- the runner kind and size
+
+Layering: workspace defaults, then the environment, then a workflow's or a Spark's override. A lower layer can remove a host; it cannot add a secret the environment does not have.
+
+Secrets live behind one interface, `SecretProvider`, with backends for AWS Secrets Manager, GCP Secret Manager, Azure Key Vault, HashiCorp Vault and an encrypted file for a single machine. The keychain backend stays for the Mac app. PostgreSQL holds references only, as `PLAN.md` §7 requires.
+
+How a secret reaches an agent, safest first. A design uses the first that works:
+
+1. **Short-lived credentials.** A GitHub App installation token limited to the environment's repositories, cloud roles through OIDC. They expire with the job.
+2. **Injection at the credential proxy.** The sandbox sends a request with no key; the proxy adds the header for an allowed host. The agent and the model never see the value. Each credential names its auth type and the hosts it applies to.
+3. **An environment variable in the sandbox.** Only for tools that cannot work through a proxy, and the UI says plainly that an agent with a shell can read it.
+
+Network: a sandbox reaches the control plane, the credential proxy and nothing else. The proxy allows the environment's hosts, package registries and the hosts each credential names; private address ranges and cloud metadata endpoints are refused in every configuration. Model provider calls go through the proxy too, so the provider key follows rule 2.
+
+## 8. Approvals with nobody at the keyboard
+
+The agent's mode and the chat's autonomy level keep their meaning. What changes is where a card is answered and what an unattended run may publish.
+
+- **Cards go to the work item's home.** A card is posted in the Slack thread and on the board with the same content as on the Mac. Buttons in Slack are not enough for a card that needs more than yes or no: a hold-to-confirm card, a change shown before and after and a Spark rules card are answered in the web UI, signed in, and the thread links to them.
+- **Who may answer** is a role (section 9), and every answer records who gave it.
+- **A waiting card ends the job.** The sandbox exits; the answer starts the next job. Nothing waits on a running container.
+- **Publishing.** Today a turn a workflow started never publishes. That stays the default. An environment may turn on **Unattended runs may open pull requests**, off by default, which lets a job push its own `spark/*` branch and open its pull request when the work item's chat is at Full auto → PR. It never grants a force push, another branch, a merge or a review, and the recommended Spark rules still apply on top.
+- **The fixed floors hold.** `--no-verify`, a push while a stacked parent is not on the remote and the rules files stay as they are. The company rules file becomes the workspace's rules, changed only by an admin in the web UI.
+
+## 9. Sign-in, roles and the web UI
+
+The control plane serves the same React app. Sign-in is OIDC against the team's identity provider; there is no password store. Three roles to start:
+
+| Role   | May                                                                                |
+| ------ | ---------------------------------------------------------------------------------- |
+| Member | Start work, steer their own work items, answer ordinary cards on work they started |
+| Lead   | Answer any card in their channels, including high-risk ones, stop any work item    |
+| Admin  | Environments, secrets, connectors, rules, roles, the audit export                  |
+
+New screens: **Spark Run**, **Environments** and **Runners**. Everything else is the app as it is, minus the Mac-only pages, which a hosted workspace does not show.
+
+### Spark Run page
+
+One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.
+
+- **Views:** **Runs** (a list, newest first) and **Board** (work items in columns by status; runs with no work item sit in one **No work item** column).
+- **A row shows:** status as an icon plus a word, what started it (person, thread, schedule, webhook), the way it runs, environment, Spark or workflow, agent and model, where it runs (cloud sandbox or whose computer), elapsed time, tokens and cost, branch and pull request, and a waiting card if there is one.
+- **Status words:** the sub-chat vocabulary (Needs you, Working, Held, Ready for review, Done) plus **Queued**, **Failed** and **Stopped**.
+- **Top of the page:** counts for Needs you, Working and Queued, and standing agents with how long each has been up.
+- **Filters:** status, environment, channel, person, Spark, source, date; a saved filter per person.
+- **Opening a run:** the chat with its steps live (the same AG-UI stream as a local chat), the Work panel, the history from `work_events`, and **Stop**, **Run again** and **Open in Slack**.
+- **Who sees what:** a member sees runs in their channels and their own; a lead and an admin see all.
+
+The Mac app shows the same page for a hosted workspace it is signed in to, and its own local-runner jobs carry a **This Mac** tag. Needs you counts from Spark Run join the one attention state.
+
+### An open run
+
+Mock: `docs/design/mocks/spark-run-detail-mock.png` (the list and board are `spark-run-mock.png`).
+
+- **While it works:** the chat with its steps live, a strip of the work item's jobs, and a message box. A message from a signed-in member is steered into the running turn where the agent supports it and queued otherwise; when the sandbox has ended it starts the next job. Replies in the Slack thread arrive in the same chat. Text from a review, an alert or a ticket is shown as data and labelled so.
+- **Beside it:** live elapsed time, tokens, model cost, sandbox cost and tool calls; the branch, pull request and changed files; tags; the history from `work_events`.
+- **When it is done:** the result (Changed, Risks, Blockers, as a sub-chat's report has them), the job's and the work item's totals, where the time went (queued, setup, agent working, waiting on people and checks), what is kept, and what was sent out.
+
+### What a finished job leaves
+
+The sandbox is deleted. Kept in the control plane: the transcript and steps, the Changes kept record, the audit, the agent session for the next job, and one row of measurements per job.
+
+| Measured | Values                                                                                 |
+| -------- | -------------------------------------------------------------------------------------- |
+| Time     | Queued, sandbox start, setup, agent working, waiting on a card, total                  |
+| Model    | Input, output and cached tokens and cost, per model                                    |
+| Compute  | vCPU-seconds, GB-seconds and an estimated cost from the backend's list price           |
+| Work     | Tool calls, cards asked and how long each waited, commits, files changed, pull request |
+| Outcome  | One of the status words, plus `dropped`, with the reason for a failure                 |
+
+These are measured and shown, never capped.
+
+### Tags
+
+A tag is a `key:value` pair. A run's tags are the union of the workspace's, the environment's, the trigger's or schedule's, the Spark's, and any a person adds on the run; Spark adds `environment`, `spark`, `model`, `source`, `way` and `outcome` itself. An agent cannot set tags. Tags are filters on the Spark Run page, attributes on every metric and event, and labels on the sandbox (ECS task tags, Kubernetes labels), so the team's cloud bill splits the same way as Spark's own numbers.
+
+### What is sent out
+
+Both are off until an admin sets a destination, and each destination is an allowed host of the control plane, not of a sandbox.
+
+- **Metrics and traces** over OpenTelemetry (OTLP) to the team's collector: `spark.run.duration_seconds`, `spark.run.tokens`, `spark.run.cost_usd`, `spark.run.tool_calls`, `spark.card.wait_seconds`, with the run's tags as attributes and one trace per work item with a span per job.
+- **Events** as signed webhooks: `run.started`, `run.needs_you`, `run.finished`, `run.failed`, `work_item.opened`, `work_item.closed`.
+
+Neither carries message text, file content, commands or secret values: ids, tags, numbers and status only.
+
+**Runners** is the operator's view: each sandbox, its job, size, age and backend, and any that failed to start, with the reason.
+
+## 10. Slack as a surface
+
+The bot is the team's own Slack app, created from Spark's manifest as the own-app method does today, so no Slack credential of Spark's owner is involved and it works for any self-hosted install.
+
+- A mention starts a work item; the thread is its home.
+- One status message per work item, edited in place: a short checklist, the branch, the pull request link, the current state in the shared vocabulary.
+- A reply in the thread from a mapped member steers the work. A reply while a job runs is steered into the turn where the agent supports it and queued otherwise, as chats do today.
+- The bot posts results and questions only in its own threads and never reads a channel it was not added to.
+
+## 11. Cost
+
+Infrastructure only, on AWS list prices checked in November 2026. Model usage is separate and far larger.
+
+| Setup      | Parts                                                                                | About            |
+| ---------- | ------------------------------------------------------------------------------------ | ---------------- |
+| Single VM  | Docker backend, PostgreSQL on the same machine                                       | $20–40 a month   |
+| Pilot      | RDS micro, one small Fargate service, a load balancer, jobs, no NAT gateway          | $75 a month      |
+| Production | RDS small Multi-AZ, two API tasks, a worker, a load balancer, NAT in two zones, jobs | $270–300 a month |
+
+A 2 vCPU, 4 GB sandbox costs about $0.10 an hour, so a work item with 50 minutes of agent time costs about $0.08 in compute. The control plane is the fixed cost; the sandboxes are noise beside it.
+
+## 12. What this changes in the rules
+
+Each of these needs the owner's decision and an `AGENTS.md` update in the same change that builds it.
+
+| Rule today                                                               | Change                                                                                                      |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| The server listens on `127.0.0.1` alone                                  | A hosted deployment mode listens behind a load balancer. The Mac app is unchanged.                          |
+| A turn a workflow started never publishes                                | An environment switch, off by default, lets an unattended job open its own pull request (section 8).        |
+| `PLAN.md` §17 defers Kubernetes and fully automatic external publication | A Kubernetes runner backend, and the switch above.                                                          |
+| There are no caps, budgets or timers                                     | Proposed to stay. Spend is measured and shown per work item, channel and environment; see decision 4 below. |
+| Sparks and workflows are Mac only, every route `never`                   | In a hosted workspace they are edited in the web UI by an admin. On the Mac nothing changes.                |
+| Cards are answered on the Mac, or on a paired device behind switches     | In a hosted workspace, by role in the web UI or the thread.                                                 |
+
+## 13. Open decisions
+
+1. **Name.** Settled on December 1, 2026: the feature is **Spark Run**, and its page carries the same name. "Run" already means a workflow's **Run** button, **Test run** and the `runs` table, so user-facing text says "Spark Run" for the hosted feature and keeps "run" for one execution.
+2. **First cloud backend.** AWS as `PLAN.md` says, or Kubernetes first so one backend covers three clouds.
+3. **One codebase or two modes.** This design assumes one server with a deployment mode (`local` or `hosted`) that turns Mac-only features and the loopback rule on or off. The alternative is a separate control-plane app that shares packages.
+4. **Budgets.** A hosted team will ask for a spend limit per channel. Keep the no-caps rule and only show spend, or allow a limit an admin sets that pauses new jobs and never stops a running one.
+5. **Unattended publishing.** Whether the switch in section 8 exists at all, and whether it is per environment or per workflow.
+6. **Team memory.** Sparks have `SPARK.md` and skills. Whether a channel also gets notes the agent writes and people can read and correct, and who may edit them.
+7. **The credential proxy.** Build one, or adopt an existing forward proxy with a small policy layer. It is the largest new security surface here.
+8. **Licence and distribution.** Whether the control-plane image is published, and under what terms.
+
+## 14. What others do
+
+Read on November 30, 2026 from public pages only; both products change quickly.
+
+|                 | Viktor                          | Claude Tag                                                          | This design                             |
+| --------------- | ------------------------------- | ------------------------------------------------------------------- | --------------------------------------- |
+| Hosting         | The vendor's cloud only         | Anthropic's cloud; optional self-hosted runners with fewer features | Wherever the team deploys it            |
+| Models          | Several vendors, not selectable | Anthropic only                                                      | Any, per Spark or step                  |
+| Where work runs | A cloud computer per user       | A sandbox per Slack thread, released when quiet                     | A sandbox per job, or a person's Mac    |
+| Credentials     | Connected integrations          | Injected at an egress proxy; the sandbox holds no key               | Short-lived first, then proxy injection |
+| Network         | Not documented                  | Denied by default                                                   | Denied by default                       |
+| Approvals       | Admin picks tools that ask      | Few per action                                                      | Modes, the gate, Spark rules, the audit |
+
+Taken from Claude Tag: the sandbox per thread released when idle, credential injection at a proxy, a network denied by default, and the thread as the place work is posted as it goes.
+
+## 15. Phases
+
+Each phase ships something a person can use and ends with the tests in section 16.
+
+| Phase | Ships                                                                                                            | Size   |
+| ----- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| 0     | Threat model, this document's open decisions settled, `AGENTS.md` and `PLAN.md` updated                          | Small  |
+| 1     | Headless Linux server: a file secret backend, the OS-check audit, a CI job that boots the server on Linux        | Small  |
+| 2     | Runner over the API: job claim, heartbeat, events and reports through HTTPS with a job token; the Docker backend | Large  |
+| 3     | Hybrid: the hosted control plane with sign-in and roles, and the Mac app as a local runner                       | Large  |
+| 4     | Work items, the Work board, Slack threads as intake and home                                                     | Medium |
+| 5     | Environments, the secret providers, the credential proxy, network rules                                          | Large  |
+| 6     | The first cloud backend, the storage interface on S3-API storage                                                 | Medium |
+| 7     | Webhook and ticket intake, the `event` trigger, fan-out, the unattended publish switch                           | Medium |
+
+Phases 1 and 2 are useful on their own and commit to nothing in section 12.
+
+## 16. Tests each phase must pass
+
+- A job whose sandbox is killed mid-run is requeued once and finishes; nothing is published twice.
+- A report with an expired or foreign job token is refused and audited.
+- The same Slack event, webhook delivery or schedule slot delivered twice starts one job.
+- A sandbox cannot reach a host outside its environment, a private address or a metadata endpoint.
+- No secret value appears in a sandbox's environment, a tool result, an event, a log or the database when its credential is proxy-injected.
+- Text from an alert, a ticket or an unmapped Slack user never authorises a push, a pull request or a Spark action, at any level or mode.
+- A card answered in the thread or the web UI records who answered; a member without the role is refused.
+- A stopped work item stops its job at the next heartbeat and starts no new one.
+- The control plane restarts while a job runs; the job finishes and its events replay without duplicates.
+- The Mac app with the local-runner switch off claims nothing.
