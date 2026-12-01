@@ -118,17 +118,18 @@ async function lockIsStale(lock: string): Promise<boolean> {
   }
 }
 
-async function breakStaleLock(lock: string): Promise<void> {
+async function breakStaleLock(lock: string): Promise<boolean> {
   const breaker = `${lock}.break`;
   try {
     await (await open(breaker, 'wx', 0o600)).close();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     if (await lockIsStale(breaker)) await rm(breaker, { force: true });
-    return;
+    return false;
   }
   try {
     if (await lockIsStale(lock)) await rm(lock, { force: true });
+    return true;
   } finally {
     await rm(breaker, { force: true });
   }
@@ -144,10 +145,7 @@ async function withFileLock<T>(file: string, task: () => Promise<T>): Promise<T>
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      if (await lockIsStale(lock)) {
-        await breakStaleLock(lock);
-        continue;
-      }
+      if ((await lockIsStale(lock)) && (await breakStaleLock(lock))) continue;
       if (Date.now() > deadline) {
         throw new Error(`The secret file ${file} is locked by another process.`, {
           cause: error,
