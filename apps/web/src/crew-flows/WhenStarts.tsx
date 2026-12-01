@@ -158,7 +158,12 @@ function startRow(key: StartKey, props: WhenStartsProps): ReactNode {
 
 export function WhenStarts(props: WhenStartsProps) {
   const state = { schedule: props.schedule, triggers: props.triggers };
-  const [shown] = useState(() => START_ORDER.filter((key) => startIsOn(state, key)));
+  const needsFix = (key: StartKey) =>
+    key === 'schedule' &&
+    (problemOf(props.problems, 'every') !== null || problemOf(props.problems, 'hours') !== null);
+  const [shown] = useState(() =>
+    START_ORDER.filter((key) => startIsOn(state, key) || needsFix(key)),
+  );
   const folded = START_ORDER.filter((key) => !shown.includes(key));
   const waits =
     WAITS.some((key) => props.triggers[key]) || problemOf(props.problems, 'wait') !== null;
