@@ -297,6 +297,7 @@ export const SPEC_GROUPS = {
     'phone-passkey',
   ],
   'remote-sparks': ['remote-sparks', 'remote-custom-domain'],
+  'spark-run': ['spark-run'],
   'docs-help': ['docs', 'docs-layout', 'docs-phone', 'help'],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -408,6 +409,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/web/src/ship/', groups: ['ship-pr'] },
   { prefix: 'apps/web/src/slack/', groups: ['slack'] },
   { prefix: 'apps/web/src/spark/', groups: ['sparks'] },
+  { prefix: 'apps/web/src/spark-run/', groups: ['spark-run'] },
   { prefix: 'apps/web/src/sparks-page/', groups: ['sparks'] },
   { prefix: 'apps/web/src/tasks/', groups: ['tasks', 'sub-chats'] },
   { prefix: 'apps/web/src/todo/', groups: ['tasks', 'chat'] },
@@ -455,7 +457,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/server/src/recap/', groups: ['home'] },
   { prefix: 'apps/server/src/find/', groups: ['sparks', 'chat'] },
   { prefix: 'apps/server/src/map/', groups: ['map'] },
-  { prefix: 'apps/server/src/spark-run/', groups: ['chat'] },
+  { prefix: 'apps/server/src/spark-run/', groups: ['spark-run'] },
   { prefix: 'apps/server/src/mcp/', groups: ['settings-providers'] },
   { prefix: 'apps/server/src/model-access/', groups: ['settings-providers'] },
   { prefix: 'apps/server/src/delegation-tiers/', groups: ['settings-providers'] },
