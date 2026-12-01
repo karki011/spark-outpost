@@ -37,6 +37,6 @@ A provider that needs attention shows above it with **Fix**. Slack @mentions sho
 
 **Review** opens the chat and takes it off the list.
 
-**All chats** below opens the chat list. The morning brief is on [Tickets](tickets-inbox.md), and spend is in **Usage**.
+**All chats** below opens the chat list, and [Spark Run](spark-run.md) lists every run with its status. The morning brief is on [Tickets](tickets-inbox.md), and spend is in **Usage**.
 
 Home never starts work on its own; every action opens a chat.

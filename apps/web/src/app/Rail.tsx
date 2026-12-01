@@ -35,6 +35,7 @@ export type AppView =
   | 'tickets'
   | 'github'
   | 'sparks'
+  | 'spark-run'
   | 'map'
   | 'docs'
   | 'phone';
@@ -149,6 +150,18 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
     icon: SPARKS_ICON,
   },
   {
+    id: 'spark-run',
+    label: 'Spark Run',
+    icon: (
+      <svg {...ICON}>
+        <circle cx="5" cy="6" r="1.4" fill="currentColor" />
+        <circle cx="5" cy="12" r="1.4" fill="currentColor" />
+        <circle cx="5" cy="18" r="1.4" fill="currentColor" />
+        <path d="M10 6h10M10 12h10M10 18h7" />
+      </svg>
+    ),
+  },
+  {
     id: 'map',
     label: 'Map',
     icon: (
@@ -173,7 +186,7 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
   },
 ];
 
-const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github']);
+const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github', 'spark-run']);
 const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks']);
 const PHONE_VIEWS = VIEWS.filter((item) => !PHONE_MORE.has(item.id) && !MAC_ONLY.has(item.id));
 const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs']);
@@ -272,8 +285,9 @@ export const Rail = memo(function Rail({
       : browserViewAvailable()
         ? RAIL_VIEWS
         : NO_BROWSER_VIEWS;
-  const shownViews: AppView[] = primary.map((item) => item.id);
+  const shownViews: AppView[] = primary.map((item) => item.id).filter((id) => id !== 'spark-run');
   if (!phone) shownViews.push('analytics', 'docs', 'phone');
+  if (primary.some((item) => item.id === 'spark-run')) shownViews.push('spark-run');
   const keysFor = (id: AppView) => railHint(shownViews.indexOf(id) + 1);
   useRailShortcuts(shownViews, onView);
   const pause = useSparkPause();
@@ -341,7 +355,7 @@ export const Rail = memo(function Rail({
         aria-hidden="true"
         style={box ? { transform: `translateY(${box.top}px)`, height: box.height } : { opacity: 0 }}
       />
-      {primary.map((item, index) => (
+      {primary.map((item) => (
         <button
           key={item.id}
           type="button"
@@ -351,9 +365,9 @@ export const Rail = memo(function Rail({
           title={
             item.id === 'chats' && view === 'chats' && reopens
               ? `Show chats sidebar (${SIDEBAR_HINT})`
-              : railTitle(item.label, index + 1)
+              : railTitle(item.label, shownViews.indexOf(item.id) + 1)
           }
-          aria-keyshortcuts={railAriaKeys(index + 1)}
+          aria-keyshortcuts={railAriaKeys(shownViews.indexOf(item.id) + 1)}
           onPointerEnter={() => onIntent(item.id)}
           onFocus={() => onIntent(item.id)}
           onClick={() => onView(item.id)}
