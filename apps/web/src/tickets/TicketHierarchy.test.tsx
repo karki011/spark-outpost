@@ -94,7 +94,10 @@ describe('TicketHierarchy', () => {
 
   it('shows the other tickets under a parent in their own order when asked', () => {
     renderTree();
-    fireEvent.click(screen.getByRole('button', { name: '2 more under WEB-100' }));
+    const more = screen.getByRole('button', { name: '2 more under WEB-100' });
+    more.focus();
+    fireEvent.click(more);
+    expect(document.activeElement?.textContent).toBe('Show fewer under WEB-100');
     const keys = screen.getAllByText(/^WEB-1[0-9]{2}$/).map((key) => key.textContent);
     expect(keys).toEqual(['WEB-100', 'WEB-131', 'WEB-142', 'WEB-143', 'WEB-144', 'WEB-150']);
     const fewer = screen.getByRole('button', { name: 'Show fewer under WEB-100' });
