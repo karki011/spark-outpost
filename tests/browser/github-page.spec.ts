@@ -24,6 +24,10 @@ test('GitHub page sorts pull requests into groups, opens details and marks them 
   const review = tiles.getByRole('radio', { name: /^Review requested, 4,/ });
   await expect(review).toHaveAccessibleName('Review requested, 4, 1 new');
   await expect(review).toHaveAttribute('aria-checked', 'true');
+  await expect(tiles.getByRole('radio', { name: /^Ready to merge/ })).toHaveAttribute(
+    'data-empty',
+    'true',
+  );
 
   const list = main.getByRole('list', { name: 'Review requested' });
   const rows = list.locator('.gh-main');
@@ -62,7 +66,7 @@ test('GitHub page sorts pull requests into groups, opens details and marks them 
     'aria-checked',
     'true',
   );
-  await expect(main.getByRole('list', { name: 'Needs fixes' })).toContainText('Failing');
+  await expect(main.getByRole('list', { name: 'Needs fixes' })).toContainText(/failing/);
 
   await main.getByRole('button', { name: 'Time window' }).click();
   await page.getByRole('menuitemradio', { name: 'Last 30 days' }).click();

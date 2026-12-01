@@ -236,7 +236,6 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                     openId={openItem?.id ?? null}
                     now={now}
                     onOpen={open}
-                    onOpenChat={onOpenChat}
                   />
                 ) : (
                   <GithubList
@@ -246,7 +245,6 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                     openId={openItem?.id ?? null}
                     now={now}
                     onOpen={open}
-                    onOpenChat={onOpenChat}
                   />
                 )}
               </section>

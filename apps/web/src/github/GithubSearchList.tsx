@@ -12,11 +12,10 @@ interface GithubSearchListProps {
   openId: string | null;
   now: number;
   onOpen: (item: GithubInboxItem) => void;
-  onOpenChat: (conversationId: string) => void;
 }
 
 export function GithubSearchList(props: GithubSearchListProps) {
-  const { matches, terms, openId, now, onOpen, onOpenChat } = props;
+  const { matches, terms, openId, now, onOpen } = props;
   const items = matches.map((match) => match.item);
   const hiddenOf = new Map(matches.map((match) => [match.item.id, match.hidden]));
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) =>
@@ -60,7 +59,6 @@ export function GithubSearchList(props: GithubSearchListProps) {
                   terms={terms}
                   hidden={hiddenOf.get(item.id) ?? null}
                   onOpen={onOpen}
-                  onOpenChat={onOpenChat}
                 />
               ))}
             </ul>

@@ -10,7 +10,6 @@ interface GithubListProps {
   openId: string | null;
   now: number;
   onOpen: (item: GithubInboxItem) => void;
-  onOpenChat: (conversationId: string) => void;
 }
 
 const EMPTY: Record<GithubInboxGroup, string> = {
@@ -22,7 +21,7 @@ const EMPTY: Record<GithubInboxGroup, string> = {
   approved: 'No open pull request you approved is waiting to merge.',
 };
 
-export function GithubList({ group, items, openId, now, onOpen, onOpenChat }: GithubListProps) {
+export function GithubList({ group, items, openId, now, onOpen }: GithubListProps) {
   const [botsOpen, setBotsOpen] = useState(false);
   const [shownFor, setShownFor] = useState<string | null>(null);
   if (openId !== shownFor) {
@@ -52,7 +51,6 @@ export function GithubList({ group, items, openId, now, onOpen, onOpenChat }: Gi
               selected={entry.item.id === openId}
               now={now}
               onOpen={onOpen}
-              onOpenChat={onOpenChat}
             />
           );
         }
@@ -73,7 +71,6 @@ export function GithubList({ group, items, openId, now, onOpen, onOpenChat }: Gi
                   selected={item.id === openId}
                   now={now}
                   onOpen={onOpen}
-                  onOpenChat={onOpenChat}
                 />
               ))
             : []),
