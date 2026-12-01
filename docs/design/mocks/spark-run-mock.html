@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Spark Run mock</title>
+<style>
+:root{--bg:#f6f1ed;--rail:#efe4da;--panel:#fffdfb;--raise:#f5eae1;--line:#ecdfd3;--line-strong:#8f8378;--text:#241a13;--muted:#614a3b;--faint:#6d594a;--accent:#b34f00;--accent-ink:#fff;--accent-text:#a53f00;--accent-soft:rgba(179,79,0,.11);--danger:#ba3129;--danger-soft:rgba(186,49,41,.09);--warn:#7d4e00;--success:#1f7335;--r:20px;--r-sm:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;padding:28px}
+h1{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 10px;letter-spacing:.02em}
+.win{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:34px;box-shadow:0 8px 30px rgba(60,30,10,.07)}
+.rail{width:190px;background:var(--rail);padding:16px 10px;flex:none}
+.brand{font-weight:700;padding:4px 10px 14px;font-size:15px}
+.nav{padding:7px 10px;border-radius:10px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+.nav.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.pill{font-size:12px;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 7px;font-weight:600}
+.sep{height:1px;background:var(--line);margin:10px 6px}
+.main{flex:1;padding:22px 26px 26px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.top h2{margin:0;font-size:22px;font-weight:700}
+.sub{color:var(--faint);font-size:13px}
+.seg{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg span{padding:6px 14px;font-size:13px;color:var(--muted)}
+.seg .on{background:var(--raise);color:var(--text);font-weight:600}
+.btn{height:32px;padding:0 14px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13px;display:flex;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;background:var(--panel)}
+.stat b{font-size:24px;display:block;line-height:1.1}
+.stat span{font-size:12px;color:var(--faint)}
+.stat.need{background:var(--accent-soft);border-color:transparent}
+.stat.need b{color:var(--accent-text)}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:13px;color:var(--muted);background:var(--panel)}
+.chip.search{flex:1;color:var(--faint);min-width:180px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-align:left;color:var(--faint);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+tr.sel td{background:var(--raise)}
+.t{font-weight:600;font-size:14px}
+.m{color:var(--faint);font-size:12px}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.need-c{color:var(--accent-text)}.work-c{color:var(--text)}.ok-c{color:var(--success)}.bad-c{color:var(--danger)}.q-c{color:var(--faint)}.held-c{color:var(--warn)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:1px 7px;color:var(--muted);background:var(--panel);white-space:nowrap}
+.card{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:flex;gap:8px;align-items:center;background:var(--panel);font-size:12px}
+.card .a{margin-left:auto;display:flex;gap:6px}
+.mini{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;font-weight:600;font-size:12px}
+.mini.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.col{background:var(--raise);border-radius:var(--r-sm);padding:10px}
+.col h3{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between}
+.col h3 span{color:var(--faint);font-weight:500}
+.wi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.wi .t{font-size:13px}
+.wi .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.stand{border:1px dashed var(--line-strong)}
+.note{color:var(--faint);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<h1>1 · SPARK RUN — RUNS (every run, with or without a work item)</h1>
+<div class="win">
+  <div class="rail">
+    <div class="brand">Spark Outpost</div>
+    <div class="nav">Home</div><div class="nav">Chats</div>
+    <div class="nav on">Spark Run <span class="pill">2</span></div>
+    <div class="nav">Sparks</div><div class="nav">GitHub</div>
+    <div class="sep"></div>
+    <div class="nav">Environments</div><div class="nav">Runners</div><div class="nav">Settings</div>
+  </div>
+  <div class="main">
+    <div class="top">
+      <h2>Spark Run</h2><span class="sub">Platform team · hosted on AWS us-east-1</span>
+      <div class="seg"><span class="on">Runs</span><span>Board</span></div>
+      <div class="btn">New run</div>
+    </div>
+    <div class="stats">
+      <div class="stat need"><b>2</b><span>Needs you</span></div>
+      <div class="stat"><b>3</b><span>Working</span></div>
+      <div class="stat"><b>1</b><span>Queued</span></div>
+      <div class="stat"><b>1</b><span>Standing agent · up 6 d 4 h</span></div>
+    </div>
+    <div class="filters">
+      <div class="chip search">Search runs</div>
+      <div class="chip">Status: All ▾</div><div class="chip">Environment ▾</div><div class="chip">Channel ▾</div><div class="chip">Person ▾</div><div class="chip">Way ▾</div><div class="chip">Last 7 days ▾</div>
+    </div>
+    <table>
+      <tr><th style="width:120px">Status</th><th>Run</th><th style="width:150px">Started by</th><th style="width:170px">Where</th><th style="width:150px">Agent</th><th style="width:120px">Time · cost</th></tr>
+      <tr class="sel">
+        <td><span class="st need-c">● Needs you</span></td>
+        <td><div class="t">Fix 502s on billing export</div><div class="m">PLAT-482 · <span class="tag">Tracked work</span> · spark/plat-482-export-timeout</div>
+          <div class="card"><span>Push to <b>spark/plat-482-export-timeout</b> and open a pull request?</span><div class="a"><span class="mini">Deny</span><span class="mini p">Allow</span></div></div></td>
+        <td>Maya<div class="m">#platform-alerts thread</div></td>
+        <td>Cloud sandbox<div class="m">billing-api · ended, waiting</div></td>
+        <td>Investigator<div class="m">Codex · gpt-5.2</div></td>
+        <td>18 m<div class="m">$3.10</div></td>
+      </tr>
+      <tr>
+        <td><span class="st need-c">● Needs you</span></td>
+        <td><div class="t">Which region should the retry queue use?</div><div class="m"><span class="tag">Plain run</span> · no work item</div></td>
+        <td>Dev<div class="m">Web</div></td>
+        <td>Dev's computer<div class="m"><span class="tag">This Mac</span></div></td>
+        <td>Claude<div class="m">Sonnet 5.5</div></td>
+        <td>6 m<div class="m">$0.80</div></td>
+      </tr>
+      <tr>
+        <td><span class="st work-c">◐ Working</span></td>
+        <td><div class="t">Answer review on PR #912</div><div class="m">PLAT-477 · <span class="tag">Tracked work</span> · job 3 of 3 · reading 4 comments</div></td>
+        <td>GitHub review<div class="m">from Priya</div></td>
+        <td>Cloud sandbox<div class="m">web-app · 2 vCPU</div></td>
+        <td>Fixer<div class="m">Claude · Opus 5.5</div></td>
+        <td>4 m<div class="m">$1.20</div></td>
+      </tr>
+      <tr>
+        <td><span class="st work-c">◐ Working</span></td>
+        <td><div class="t">Nightly dependency patrol</div><div class="m"><span class="tag">Patrol</span> · no work item · checking 3 repositories</div></td>
+        <td>Schedule<div class="m">every day 02:10</div></td>
+        <td>Cloud sandbox<div class="m">all-repos</div></td>
+        <td>Patrol<div class="m">Z.ai · light</div></td>
+        <td>2 m<div class="m">$0.04</div></td>
+      </tr>
+      <tr>
+        <td><span class="st work-c">◐ Working</span></td>
+        <td><div class="t">#platform-alerts watcher</div><div class="m"><span class="tag">Standing agent</span> · 14 events today · 2 work items opened</div></td>
+        <td>Always on<div class="m">turned on by Sam</div></td>
+        <td>Cloud sandbox<div class="m">kept · up 6 d 4 h</div></td>
+        <td>Triage<div class="m">Claude · Haiku 5.5</div></td>
+        <td>6 d<div class="m">$11.40</div></td>
+      </tr>
+      <tr>
+        <td><span class="st q-c">○ Queued</span></td>
+        <td><div class="t">Investigate slow checkout p95</div><div class="m"><span class="tag">Tracked work</span> · Datadog alert · starting sandbox</div></td>
+        <td>Webhook<div class="m">Datadog</div></td>
+        <td>Cloud sandbox<div class="m">checkout</div></td>
+        <td>Investigator<div class="m">Codex · gpt-5.2</div></td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><span class="st ok-c">✓ Ready for review</span></td>
+        <td><div class="t">Add retry to S3 upload</div><div class="m">PLAT-470 · <span class="tag">Tracked work</span> · PR #915 · checks passing</div></td>
+        <td>Maya<div class="m">#platform thread</div></td>
+        <td>Cloud sandbox<div class="m">ended</div></td>
+        <td>Fixer<div class="m">Claude · Sonnet 5.5</div></td>
+        <td>23 m<div class="m">$4.60</div></td>
+      </tr>
+      <tr>
+        <td><span class="st bad-c">✕ Failed</span></td>
+        <td><div class="t">Rotate staging feature flags</div><div class="m"><span class="tag">Plain run</span> · sandbox could not reach flags.internal (not an allowed host)</div></td>
+        <td>Sam<div class="m">Web</div></td>
+        <td>Cloud sandbox<div class="m">staging</div></td>
+        <td>Claude<div class="m">Sonnet 5.5</div></td>
+        <td>1 m<div class="m">$0.06</div></td>
+      </tr>
+    </table>
+    <div class="note">Opening a row shows the live chat and steps, the Work panel, the history, and Stop · Run again · Open in Slack.</div>
+  </div>
+</div>
+
+<h1>2 · SPARK RUN — BOARD (work items by status; runs without one sit in their own column)</h1>
+<div class="win">
+  <div class="rail">
+    <div class="brand">Spark Outpost</div>
+    <div class="nav">Home</div><div class="nav">Chats</div>
+    <div class="nav on">Spark Run <span class="pill">2</span></div>
+    <div class="nav">Sparks</div><div class="nav">GitHub</div>
+    <div class="sep"></div>
+    <div class="nav">Environments</div><div class="nav">Runners</div><div class="nav">Settings</div>
+  </div>
+  <div class="main">
+    <div class="top">
+      <h2>Spark Run</h2><span class="sub">Platform team</span>
+      <div class="seg"><span>Runs</span><span class="on">Board</span></div>
+      <div class="btn">New run</div>
+    </div>
+    <div class="board">
+      <div class="col"><h3>Needs you <span>1</span></h3>
+        <div class="wi"><div class="t">Fix 502s on billing export</div><div class="m">PLAT-482 · Maya</div><div class="row"><span class="st need-c">● Push and open PR?</span></div></div>
+      </div>
+      <div class="col"><h3>Working <span>2</span></h3>
+        <div class="wi"><div class="t">Answer review on PR #912</div><div class="m">PLAT-477 · job 3 of 3</div><div class="row"><span class="tag">Fixer</span><span class="tag">4 m</span></div></div>
+        <div class="wi"><div class="t">Investigate slow checkout p95</div><div class="m">Datadog alert</div><div class="row"><span class="st q-c">○ Queued</span></div></div>
+      </div>
+      <div class="col"><h3>Ready for review <span>2</span></h3>
+        <div class="wi"><div class="t">Add retry to S3 upload</div><div class="m">PLAT-470 · PR #915</div><div class="row"><span class="st ok-c">✓ Checks passing</span></div></div>
+        <div class="wi"><div class="t">Fix flaky login test</div><div class="m">PLAT-466 · PR #909</div><div class="row"><span class="st held-c">◷ Waiting on review</span></div></div>
+      </div>
+      <div class="col"><h3>Done <span>12</span></h3>
+        <div class="wi"><div class="t">Bump Node to 24 in CI</div><div class="m">PLAT-461 · merged by Priya</div></div>
+        <div class="wi"><div class="t">Mute noisy disk alert</div><div class="m">dropped as duplicate</div></div>
+        <div class="m" style="padding:4px">10 more this week</div>
+      </div>
+      <div class="col"><h3>No work item <span>4</span></h3>
+        <div class="wi stand"><div class="t">#platform-alerts watcher</div><div class="m">Standing agent · up 6 d 4 h</div><div class="row"><span class="st work-c">◐ Working</span></div></div>
+        <div class="wi"><div class="t">Nightly dependency patrol</div><div class="m">Patrol · 02:10 daily</div><div class="row"><span class="st work-c">◐ Working</span></div></div>
+        <div class="wi"><div class="t">Which region for the retry queue?</div><div class="m">Plain run · Dev · This Mac</div><div class="row"><span class="st need-c">● Needs you</span></div></div>
+        <div class="wi"><div class="t">Rotate staging feature flags</div><div class="m">Plain run · Sam</div><div class="row"><span class="st bad-c">✕ Failed</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
