@@ -107,7 +107,7 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
       title="Review"
       className="gh-review"
       summary={summary}
-      attention={finished || Boolean(actionError)}
+      attention={actionError ?? finished}
       actions={
         <>
           {latest && <StateWord review={latest} />}

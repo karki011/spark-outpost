@@ -50,5 +50,8 @@ describe('firstLine', () => {
   it('skips blank lines and Markdown marks', () => {
     expect(firstLine('\n## Summary\nMore')).toBe('Summary');
     expect(firstLine('')).toBe('');
+    expect(firstLine('-1 regression')).toBe('-1 regression');
+    expect(firstLine('*Note* here')).toBe('*Note* here');
+    expect(firstLine('> - quoted item')).toBe('quoted item');
   });
 });

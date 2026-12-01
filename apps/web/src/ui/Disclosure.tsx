@@ -6,7 +6,7 @@ interface DisclosureProps {
   title: string;
   summary?: ReactNode;
   actions?: ReactNode;
-  attention?: boolean;
+  attention?: boolean | string;
   className?: string;
   children: ReactNode;
 }
@@ -20,7 +20,7 @@ export function Disclosure({
   children,
 }: DisclosureProps) {
   const bodyId = useId();
-  const [open, setOpen] = useState(attention);
+  const [open, setOpen] = useState(Boolean(attention));
   const [wanted, setWanted] = useState(attention);
   if (attention !== wanted) {
     setWanted(attention);
