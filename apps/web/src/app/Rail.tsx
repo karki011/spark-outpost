@@ -189,7 +189,7 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
 const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github', 'spark-run']);
 const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks']);
 const PHONE_VIEWS = VIEWS.filter((item) => !PHONE_MORE.has(item.id) && !MAC_ONLY.has(item.id));
-const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs']);
+const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs', 'spark-run']);
 const RAIL_VIEWS = VIEWS.filter((item) => !IN_FLYOUT.has(item.id));
 const REMOTE_VIEWS = RAIL_VIEWS.filter((item) => !MAC_ONLY.has(item.id));
 const NO_BROWSER_VIEWS = RAIL_VIEWS.filter((item) => item.id !== 'browser');
@@ -285,9 +285,9 @@ export const Rail = memo(function Rail({
       : browserViewAvailable()
         ? RAIL_VIEWS
         : NO_BROWSER_VIEWS;
-  const shownViews: AppView[] = primary.map((item) => item.id).filter((id) => id !== 'spark-run');
+  const shownViews: AppView[] = primary.map((item) => item.id);
   if (!phone) shownViews.push('analytics', 'docs', 'phone');
-  if (primary.some((item) => item.id === 'spark-run')) shownViews.push('spark-run');
+  if (!phone && !remote) shownViews.push('spark-run');
   const keysFor = (id: AppView) => railHint(shownViews.indexOf(id) + 1);
   useRailShortcuts(shownViews, onView);
   const pause = useSparkPause();
@@ -355,7 +355,7 @@ export const Rail = memo(function Rail({
         aria-hidden="true"
         style={box ? { transform: `translateY(${box.top}px)`, height: box.height } : { opacity: 0 }}
       />
-      {primary.map((item) => (
+      {primary.map((item, index) => (
         <button
           key={item.id}
           type="button"
@@ -365,9 +365,9 @@ export const Rail = memo(function Rail({
           title={
             item.id === 'chats' && view === 'chats' && reopens
               ? `Show chats sidebar (${SIDEBAR_HINT})`
-              : railTitle(item.label, shownViews.indexOf(item.id) + 1)
+              : railTitle(item.label, index + 1)
           }
-          aria-keyshortcuts={railAriaKeys(shownViews.indexOf(item.id) + 1)}
+          aria-keyshortcuts={railAriaKeys(index + 1)}
           onPointerEnter={() => onIntent(item.id)}
           onFocus={() => onIntent(item.id)}
           onClick={() => onView(item.id)}
@@ -449,6 +449,18 @@ export const Rail = memo(function Rail({
                   shortcut: keysFor('phone'),
                   onSelect: () => onView('phone'),
                 },
+                ...(remote
+                  ? []
+                  : [
+                      {
+                        id: 'spark-run',
+                        label: 'Spark Run',
+                        icon: viewIcon('spark-run'),
+                        current: view === 'spark-run',
+                        shortcut: keysFor('spark-run'),
+                        onSelect: () => onView('spark-run'),
+                      },
+                    ]),
               ],
               [
                 {

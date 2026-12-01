@@ -11,7 +11,7 @@ About 3 minutes. Mac app only. Spark Run lists this computer's runs; nothing lea
 
 ## Find a run
 
-1. Select **Spark Run** in the left bar.
+1. Open **More** in the left bar, then **Spark Run**.
 2. The counts show **Needs you**, **Working** and **Queued**. Select one to filter; select it again to clear.
 3. Narrow by status, way, project, tag or chat title. The time range starts at **Last 7 days**. **Clear filters** resets all of it.
 4. Select a row to open its chat. **Details** opens a panel beside the list; Esc closes it.

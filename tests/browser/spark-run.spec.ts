@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { rail } from './browser-view-support.ts';
 import { resetTestDatabase } from './database.ts';
+import { openRailMenu } from './rail-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 
 const RUN_TESTS = { kind: 'execute', title: 'Run the test suite', command: 'pnpm test' };
@@ -17,9 +17,7 @@ test.beforeEach(async () => {
 
 async function openSparkRun(page: Page) {
   await page.goto('/');
-  await rail(page)
-    .getByRole('button', { name: /^Spark Run/ })
-    .click();
+  await openRailMenu(page, 'Spark Run');
   const main = page.getByRole('main', { name: 'Spark Run' });
   await expect(main.getByRole('list', { name: 'Runs, newest first' })).toBeVisible();
   return main;
