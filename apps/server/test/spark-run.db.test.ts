@@ -205,6 +205,52 @@ describe('Spark Run list', () => {
     expect(run.measures.cardWaitMs).toBeGreaterThanOrEqual(3000);
   });
 
+  it('adds the usage of child runs to the run that started them', async () => {
+    const chat = await chatWithRun(t, 'Workflow', 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET input_tokens = 10, total_tokens = 10, cost_usd = 0.1,
+         cost_source = 'reported', tool_call_count = 1 WHERE id = $1`,
+      [chat.runId],
+    );
+    for (const cost of [0.2, 0.3]) {
+      const child = await addRun(t, chat.conversationId, 'succeeded', 5);
+      await t.db.query(
+        `UPDATE runs SET parent_run_id = $2, role = 'spark', source = NULL,
+           user_message_id = (SELECT user_message_id FROM runs WHERE id = $2),
+           input_tokens = 100, total_tokens = 100, cost_usd = $3, cost_source = 'estimated',
+           tool_call_count = 2
+         WHERE id = $1`,
+        [child, chat.runId, cost],
+      );
+    }
+
+    const run = await runById(chat.runId);
+    expect(run.measures.tokens).toMatchObject({ input: 210, total: 210, output: null });
+    expect(run.measures.costUsd).toBeCloseTo(0.6);
+    expect(run.measures.costSource).toBe('estimated');
+    expect(run.measures.toolCalls).toBe(5);
+  });
+
+  it('keeps a card that was waiting when its run was stopped or recovered', async () => {
+    const chat = await chatWithRun(t, 'Stopped with a card', 'cancelled');
+    const stopped = await raiseCard(t, chat.runId);
+    const automatic = await raiseCard(t, chat.runId);
+    await t.db.query(
+      `UPDATE approvals SET status = 'expired', decided_by = 'stop', decided_at = now()
+       WHERE id = $1`,
+      [stopped],
+    );
+    await t.db.query(
+      `UPDATE approvals SET status = 'allowed', decided_by = 'policy', decided_at = now()
+       WHERE id = $1`,
+      [automatic],
+    );
+
+    const run = await runById(chat.runId);
+    expect(run.measures.cardsAsked).toBe(1);
+    expect(run.measures.cardWaitMs).toBeGreaterThanOrEqual(3000);
+  });
+
   it('returns nothing for a cursor that names no run', async () => {
     await chatWithRun(t, 'Only');
     expect(await runs({ cursor: randomUUID() })).toEqual([]);

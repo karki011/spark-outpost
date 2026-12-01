@@ -27,7 +27,23 @@ const RUN_AND_CHILDREN = `(SELECT r.id UNION ALL
     SELECT child.id FROM runs child WHERE child.parent_run_id = r.id)`;
 
 const ASKED_CARD = `a.run_id IN ${RUN_AND_CHILDREN}
-    AND (a.status = 'pending' OR a.decided_by IN ('user', 'timeout'))`;
+    AND (a.status = 'pending' OR a.decided_by IN ('user', 'timeout')
+      OR (a.status = 'expired' AND a.decided_by IN ('stop', 'recovery')))`;
+
+const RUN_SPEND = `LEFT JOIN LATERAL (
+    SELECT sum(u.input_tokens)::float8 AS input_tokens,
+      sum(u.output_tokens)::float8 AS output_tokens,
+      sum(u.cached_read_tokens)::float8 AS cached_read_tokens,
+      sum(u.cached_write_tokens)::float8 AS cached_write_tokens,
+      sum(u.thought_tokens)::float8 AS thought_tokens,
+      sum(u.total_tokens)::float8 AS total_tokens,
+      sum(u.subagent_tokens)::text AS subagent_tokens,
+      sum(u.cost_usd)::float8 AS cost_usd,
+      CASE WHEN bool_or(u.cost_source = 'estimated') THEN 'estimated'
+           WHEN bool_or(u.cost_source = 'reported') THEN 'reported' END AS cost_source,
+      sum(u.tool_call_count)::int AS tool_call_count
+    FROM runs u WHERE u.id = r.id OR u.parent_run_id = r.id
+  ) spend ON true`;
 
 export const RUN_COLUMNS = `r.id, r.conversation_id, c.title AS chat_title,
     c.archived_at IS NOT NULL AS chat_archived, c.session_type = 'terminal' AS terminal,
@@ -52,9 +68,9 @@ export const RUN_COLUMNS = `r.id, r.conversation_id, c.title AS chat_title,
       COALESCE(r.started_at, r.finished_at, now()) - r.created_at)) * 1000)::bigint AS queued_ms,
     CASE WHEN r.started_at IS NOT NULL THEN floor(EXTRACT(EPOCH FROM (
       COALESCE(r.finished_at, now()) - r.started_at)) * 1000)::bigint END AS working_ms,
-    r.input_tokens, r.output_tokens, r.cached_read_tokens, r.cached_write_tokens,
-    r.thought_tokens, r.total_tokens, r.subagent_tokens, r.cost_usd::float8 AS cost_usd,
-    r.cost_source, r.tool_call_count,
+    spend.input_tokens, spend.output_tokens, spend.cached_read_tokens,
+    spend.cached_write_tokens, spend.thought_tokens, spend.total_tokens, spend.subagent_tokens,
+    spend.cost_usd, spend.cost_source, spend.tool_call_count,
     (SELECT count(*) FROM approvals a WHERE ${ASKED_CARD})::int AS cards_asked,
     (SELECT COALESCE(sum(floor(EXTRACT(EPOCH FROM (
        COALESCE(a.decided_at, now()) - a.created_at)) * 1000)), 0)
@@ -77,7 +93,8 @@ export const RUN_FROM = `FROM runs r
   LEFT JOIN LATERAL (
     SELECT w.url, w.number, w.pr_state FROM pr_watches w
     WHERE w.conversation_id = c.id ORDER BY w.created_at DESC, w.id DESC LIMIT 1
-  ) pull ON true`;
+  ) pull ON true
+  ${RUN_SPEND}`;
 
 export const LISTED_RUN = `${LISTED_CHAT} AND r.parent_run_id IS NULL`;
 
