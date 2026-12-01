@@ -187,6 +187,11 @@ describe('tickets', () => {
     const view = ticketViewSchema.parse((await get('/api/tickets/linear/ENG-12').expect(200)).body);
     expect(view.ticket).toMatchObject({ key: 'ENG-12', comments: [{ author: 'Sam' }] });
     expect(view.work).toEqual([]);
+    expect(view.mine).toBe(true);
+    const theirs = ticketViewSchema.parse(
+      (await get('/api/tickets/linear/ENG-15').expect(200)).body,
+    );
+    expect(theirs.mine).toBe(false);
     await get('/api/tickets/linear/ENG-999').expect(404);
     await get('/api/tickets/linear/not a key').expect(400);
     const recordNumber = await get('/api/tickets/linear/INC0010023').expect(400);

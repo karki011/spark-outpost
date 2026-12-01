@@ -145,6 +145,7 @@ export const ticketViewSchema = z.object({
   ticket: ticketDetailSchema,
   work: z.array(ticketWorkSchema),
   development: ticketDevelopmentSchema.optional(),
+  mine: z.boolean().optional(),
 });
 export type TicketView = z.infer<typeof ticketViewSchema>;
 

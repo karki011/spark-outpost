@@ -171,7 +171,8 @@
   transition: transform 0.2s var(--out);
 }
 
-.tk .tk-tree-fold[aria-expanded='true'] .chev {
+.tk .tk-tree-fold[aria-expanded='true'] .chev,
+.tk .tk-tree-more[aria-expanded='true'] .chev {
   transform: rotate(90deg);
 }
 

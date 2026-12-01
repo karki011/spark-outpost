@@ -71,28 +71,27 @@ export function TicketHierarchy(props: HierarchyProps) {
   const childrenOf = (level: TreeLevel, index: number): ReactNode[] => {
     const below = levels[index + 1];
     if (!below) return level.children.map(leaf);
-    if (expanded.has(level.item.key)) {
-      return level.children.map((child) =>
-        child.key === level.pathChild ? branch(index + 1) : leaf(child),
-      );
-    }
     const hidden = level.children.length - 1;
+    const open = expanded.has(level.item.key);
+    const rows = open
+      ? level.children.map((child) =>
+          child.key === level.pathChild ? branch(index + 1) : leaf(child),
+        )
+      : [branch(index + 1)];
+    if (hidden <= 0) return rows;
     return [
-      branch(index + 1),
-      ...(hidden > 0
-        ? [
-            <li key="more">
-              <button
-                type="button"
-                className="tk-tree-more"
-                onClick={() => setExpanded(flip(expanded, level.item.key))}
-              >
-                <ChevronIcon />
-                {hidden} more under {level.item.key}
-              </button>
-            </li>,
-          ]
-        : []),
+      ...rows,
+      <li key="more">
+        <button
+          type="button"
+          className="tk-tree-more"
+          aria-expanded={open}
+          onClick={() => setExpanded(flip(expanded, level.item.key))}
+        >
+          <ChevronIcon />
+          {open ? `Show fewer under ${level.item.key}` : `${hidden} more under ${level.item.key}`}
+        </button>
+      </li>,
     ];
   };
 

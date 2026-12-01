@@ -23,6 +23,7 @@ import { Glyph, PriorityGlyph } from './ticket-icons.tsx';
 import { TicketBody } from './TicketBody.tsx';
 import { TicketCrumbs, TicketHierarchy } from './TicketHierarchy.tsx';
 import { useAncestors } from './ticket-ancestors.ts';
+import { useFocusOnOpen } from './use-focus-on-open.ts';
 import { pullUrl, safeUrl } from './ticket-model.ts';
 import { createdText, exactDate } from './ticket-status.ts';
 import { Development, LinkedWork } from './TicketPulls.tsx';
@@ -49,6 +50,7 @@ interface TicketDetailProps {
   onStart: () => void;
   onOpenChat: (conversationId: string) => void;
   backTo: string | null;
+  focusOnOpen: boolean;
   onBack: () => void;
   onOpenLinked: (source: TicketSourceId, key: string) => void;
   onToast: (toast: ToastSpec) => void;
@@ -118,6 +120,7 @@ export function TicketDetail({
   onStart,
   onOpenChat,
   backTo,
+  focusOnOpen,
   onBack,
   onOpenLinked,
   onToast,
@@ -128,6 +131,7 @@ export function TicketDetail({
     queryFn: () => ticketsApi.view(ticket.source, ticket.key),
   });
   const ancestors = useAncestors(ticket.source, view.data?.ticket);
+  const heading = useFocusOnOpen<HTMLHeadingElement>(focusOnOpen);
   const openKey = (key: string) => onOpenLinked(ticket.source, key);
   const inbox = ticket.inbox;
   const chat = inbox?.chat;
@@ -185,10 +189,12 @@ export function TicketDetail({
         </div>
         <TicketCrumbs
           chain={ancestors.chain}
-          nearest={view.data?.ticket.parent ?? ticket.parentRef ?? null}
+          nearest={view.data ? (view.data.ticket.parent ?? null) : (ticket.parentRef ?? null)}
           onOpen={openKey}
         />
-        <h3>{ticket.title}</h3>
+        <h3 ref={heading} tabIndex={-1}>
+          {ticket.title}
+        </h3>
         <div className="tk-actions">
           {!ticket.mine && (
             <button

@@ -97,6 +97,12 @@ describe('TicketHierarchy', () => {
     fireEvent.click(screen.getByRole('button', { name: '2 more under WEB-100' }));
     const keys = screen.getAllByText(/^WEB-1[0-9]{2}$/).map((key) => key.textContent);
     expect(keys).toEqual(['WEB-100', 'WEB-131', 'WEB-142', 'WEB-143', 'WEB-144', 'WEB-150']);
+    const fewer = screen.getByRole('button', { name: 'Show fewer under WEB-100' });
+    expect(fewer.getAttribute('aria-expanded')).toBe('true');
+    fewer.focus();
+    fireEvent.click(fewer);
+    expect(document.activeElement?.textContent).toBe('2 more under WEB-100');
+    expect(screen.queryByText('WEB-131')).toBeNull();
   });
 
   it('folds and unfolds a branch', () => {

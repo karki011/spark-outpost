@@ -297,6 +297,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   onStart={() => setStarting(detail)}
                   onOpenChat={onOpenChat}
                   backTo={backKey}
+                  focusOnOpen={trail.focusPane}
                   onBack={trail.back}
                   onOpenLinked={trail.open}
                   onToast={toaster.show}
@@ -306,6 +307,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   ticketKey={selectedId.slice(selectedId.indexOf(':') + 1)}
                   error={outside.error}
                   backTo={backKey}
+                  focusOnOpen={trail.focusPane}
                   onBack={trail.back}
                   onClose={() => trail.jump(null)}
                 />

@@ -1,15 +1,19 @@
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import { useFocusOnOpen } from './use-focus-on-open.ts';
 
 interface PendingDetailProps {
   ticketKey: string;
   error: Error | null;
   backTo: string | null;
+  focusOnOpen: boolean;
   onBack: () => void;
   onClose: () => void;
 }
 
-export function PendingDetail({ ticketKey, error, backTo, onBack, onClose }: PendingDetailProps) {
+export function PendingDetail(props: PendingDetailProps) {
+  const { ticketKey, error, backTo, onBack, onClose } = props;
+  const heading = useFocusOnOpen<HTMLSpanElement>(props.focusOnOpen);
   return (
     <aside className="tk-detail" aria-label={`${ticketKey} details`} aria-busy={!error}>
       <div className="tk-detail-in">
@@ -24,7 +28,9 @@ export function PendingDetail({ ticketKey, error, backTo, onBack, onClose }: Pen
               ← {backTo}
             </button>
           )}
-          <span className="tk-key">{ticketKey}</span>
+          <span className="tk-key" ref={heading} tabIndex={-1}>
+            {ticketKey}
+          </span>
           <button type="button" className="icon-btn" aria-label="Close details" onClick={onClose}>
             <CloseIcon />
           </button>
