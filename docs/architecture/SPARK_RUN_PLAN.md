@@ -420,3 +420,50 @@ Each stage ships by itself and changes no behaviour for the Mac app.
 1. **Live sessions do not survive a container per job.** A chat's agent process lives through idle minutes and background waits today; a sandbox that exits makes every job a session resume, which needs the provider's own session files. Check first: a resume from a fresh container, with the fake agent and with each real CLI. If it fails, **Keep the sandbox** needs a longer default.
 2. **Requeue is new work** (section 4, Recovery).
 3. **A sandbox can lie about files.** Gate rules that read file or git facts would trust a compromised sandbox. Publish and push targets must be anchored on control-plane records, and each rule that reads file facts listed and judged.
+
+## 18. Deploying it
+
+How a team puts the control plane on the cloud it chose. Sections 6 and 7 cover where jobs run and where secrets live; this covers installing, reaching and upgrading the control plane itself.
+
+### What is built today
+
+`infra/hosted/` holds one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a workflow that proves the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
+
+### What a deployment needs
+
+The same six things on every cloud. Only the right-hand column changes.
+
+| Need                  | Single machine                | AWS                     | GCP                       | Azure                          | Kubernetes anywhere          |
+| --------------------- | ----------------------------- | ----------------------- | ------------------------- | ------------------------------ | ---------------------------- |
+| Run the image         | Docker Compose                | ECS on Fargate          | Cloud Run                 | Container Apps                 | A Deployment                 |
+| PostgreSQL 17         | The compose service           | RDS                     | Cloud SQL                 | Database for PostgreSQL        | An operator or a managed one |
+| Files and checkpoints | A volume                      | S3                      | Cloud Storage (S3 API)    | Blob Storage through a gateway | MinIO or the cloud's bucket  |
+| Secrets               | The encrypted file            | Secrets Manager         | Secret Manager            | Key Vault                      | Vault or the cloud's store   |
+| An address with TLS   | A reverse proxy such as Caddy | A load balancer and ACM | The service's own address | The app's own address          | An Ingress with cert-manager |
+| Sign-in               | The team's OIDC provider      | The same                | The same                  | The same                       | The same                     |
+
+### Three supported ways to install
+
+Each is a folder under `infra/` with a README, and each ends with the same check: open the address, sign in, start a plain run.
+
+1. **Docker Compose** (`infra/hosted/`): one machine on any cloud or on-prem. Compose adds a reverse proxy for TLS. Jobs use the Docker runner backend on the same machine. This is the path for a pilot.
+2. **Helm chart** (`infra/helm/`): any Kubernetes cluster, which covers EKS, GKE, AKS and on-prem with one chart. Jobs are Kubernetes Jobs. Values name the database, the bucket, the secret store and the OIDC provider.
+3. **Terraform for AWS** (`infra/aws/`): the network, RDS, the bucket, the ECS service, the load balancer and the roles, for a team that has no cluster. Jobs are ECS tasks. Modules for GCP and Azure follow only when a team asks for them without Kubernetes.
+
+There is no installer that reaches into a team's cloud account for them: the team runs Compose, Helm or Terraform with its own credentials, and Spark never holds a cloud admin credential.
+
+### Configuration
+
+Everything is environment variables read by `apps/server/src/config.ts`, validated at start, with a failed check stopping the start and naming the setting. A deployment sets: the database address, the deployment mode, the public address, the secret store and its settings, the storage bucket, the OIDC issuer and client, and the runner backend. No setting is read from a file inside the image, and no secret value is baked into it.
+
+### Upgrades, backups and moving
+
+- **Upgrade:** deploy the new image tag. Migrations run at start under the advisory lock the server already takes, so two instances starting together are safe. A failed migration stops the start and leaves the old schema.
+- **Roll back:** to the previous tag only while no migration ran in between; the release notes of each version say whether it migrates.
+- **Back up:** the database and the bucket. The secret store is the cloud's own, or the encrypted file plus its key kept apart from it.
+- **Move clouds:** restore the database and copy the bucket, set the secrets in the new store, deploy. Nothing in the data names the cloud it ran on.
+- **Images:** published per release with the version and a digest; the charts and modules pin a digest.
+
+### Order of work
+
+Sign-in and the hosted listening mode (phase 3) first. Then the Compose path with a reverse proxy, which needs nothing else new. Then the storage and secret backends (phases 5 and 6), which the Helm chart and the AWS module need. Each path gets a workflow like `hosted.yml` that installs it and runs the closing check.
