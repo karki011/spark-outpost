@@ -186,9 +186,19 @@ Secrets live behind one interface, `SecretProvider`, with backends for AWS Secre
 
 How a secret reaches an agent, safest first. A design uses the first that works:
 
-1. **Short-lived credentials.** A GitHub App installation token limited to the environment's repositories, cloud roles through OIDC. They expire with the job.
+1. **Short-lived credentials.** A GitHub App installation token limited to the environment's repositories with read access only, cloud roles through OIDC. They expire with the job. A sandbox never holds a credential that can write to a repository (see Pushing, below).
 2. **Injection at the credential proxy.** The sandbox sends a request with no key; the proxy adds the header for an allowed host. The agent and the model never see the value. Each credential names its auth type and the hosts it applies to.
 3. **An environment variable in the sandbox.** Only for tools that cannot work through a proxy, and the UI says plainly that an agent with a shell can read it.
+
+### Pushing
+
+The publish decision is enforced where the write happens, not in the sandbox. The sandbox's git remote for pushes is the control plane's own git endpoint, reached with the job token. The control plane accepts a push only when all of these hold, and then forwards it with a write credential the sandbox never sees:
+
+- the ref is the job's own `spark/*` branch, or the pull request branch a person adopted for that chat, as the control plane recorded it;
+- the update is a fast-forward (a force push is refused here whatever Spark's rules say);
+- the publish rules allow it for this turn: the user's message, the chat's level, the agent's mode, a follow-up round, or the environment's unattended switch (section 8), and any card it needed was answered Allow.
+
+A pull request is opened by the control plane the same way, from its own record of the branch. The credential proxy refuses git writes to a repository host from a sandbox on every other path, so a denied push cannot be made around the control plane.
 
 Network: a sandbox reaches the control plane, the credential proxy and nothing else. The proxy allows the environment's hosts, package registries and the hosts each credential names; private address ranges and cloud metadata endpoints are refused in every configuration. Model provider calls go through the proxy too, so the provider key follows rule 2.
 
@@ -198,9 +208,15 @@ The agent's mode and the chat's autonomy level keep their meaning. What changes 
 
 - **Cards go to the work item's home.** A card is posted in the Slack thread and on the board with the same content as on the Mac. Buttons in Slack are not enough for a card that needs more than yes or no: a hold-to-confirm card, a change shown before and after and a Spark rules card are answered in the web UI, signed in, and the thread links to them.
 - **Who may answer** is a role (section 9), and every answer records who gave it.
-- **A waiting card ends the job.** The sandbox exits; the answer starts the next job. Nothing waits on a running container.
+- **A waiting card ends the job.** The sandbox exits; the answer starts the next job. Nothing waits on a running container. Before it exits, the runner saves a checkpoint (below), so no edit is lost.
 - **Publishing.** Today a turn a workflow started never publishes. That stays the default. An environment may turn on **Unattended runs may open pull requests**, off by default, which lets a job push its own `spark/*` branch and open its pull request when the work item's chat is at Full auto → PR. It never grants a force push, another branch, a merge or a review, and the recommended Spark rules still apply on top.
 - **The fixed floors hold.** `--no-verify`, a push while a stacked parent is not on the remote and the rules files stay as they are. The company rules file becomes the workspace's rules, changed only by an admin in the web UI.
+
+### Checkpoints
+
+A sandbox is deleted when its job ends, and a job can end with work that was never pushed: a card is waiting, the level does not publish, or the job failed. Before a sandbox exits, and at each commit the agent makes, the runner sends the control plane a **checkpoint**: a git bundle of the branch's unpushed commits plus one more commit, on no branch, holding the working tree as it is, untracked files included and ignored files left out. The control plane stores it with the work item's files (section 2, storage interface), keeps the latest per chat, and hands it to the next job, which restores the commits and then the working tree before the agent resumes.
+
+A checkpoint is not a publish: it never reaches the repository's remote, so it needs no card and is not a send. Its content gets the same secret-value scrub as an artifact, and a file listed as a secret file is left out and named in the next job's first line, so the agent knows it is missing. A checkpoint is deleted with its chat, and when its work item closes.
 
 ## 9. Sign-in, roles and the web UI
 
@@ -344,6 +360,8 @@ Phases 1 and 2 are useful on their own and commit to nothing in section 12.
 
 ## 16. Tests each phase must pass
 
+- A job that ends at a waiting card with uncommitted and untracked files is followed by a job that sees the same files.
+- A push from a sandbox to another branch, a force push, and a push after a denied card are refused at the control plane's git endpoint and audited.
 - A job whose sandbox is killed mid-run ends as Failed with nothing published twice; once requeue exists, it is requeued once and finishes.
 - A report with an expired or foreign job token is refused and audited.
 - The same Slack event, webhook delivery or schedule slot delivered twice starts one job.

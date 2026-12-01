@@ -140,7 +140,7 @@ tr.sel td{background:var(--raise)}
 <div class="bar"><i style="width:1%;background:#8f8378"></i><i style="width:2%;background:#d9a066"></i><i style="width:12%;background:#b34f00"></i><i style="width:85%;background:#ecdfd3"></i></div>
 <div class="legend"><span><span class="dot" style="background:#8f8378"></span>Queued 1 m</span><span><span class="dot" style="background:#d9a066"></span>Setup 2 m</span><span><span class="dot" style="background:#b34f00"></span>Agent working 28 m</span><span><span class="dot" style="background:#ecdfd3"></span>Waiting on people and checks 3 h 19 m (no sandbox, no cost)</span></div></div>
 <div class="box"><h4>SENT OUT WHEN THE JOB ENDED</h4>
-<div class="emit">event   spark.run.finished  → webhook, Slack thread
+<div class="emit">event   run.finished        → webhook, Slack thread
 metrics spark.run.duration_seconds{phase="agent"}   468
         spark.run.tokens{kind="input"}              391204
         spark.run.cost_usd{kind="model"}            2.14
