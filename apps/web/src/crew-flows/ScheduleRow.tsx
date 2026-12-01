@@ -65,6 +65,7 @@ export function ScheduleRow({ schedule, problems, lastRunCostUsd, onChange }: Sc
       switchLabel="Run on a schedule"
       hint={state}
       checked={schedule.enabled}
+      keepOpen={everyProblem !== null || hoursProblem !== null}
       onChange={(enabled) => edit({ enabled })}
     >
       <div className="wf-sched-line">

@@ -9,11 +9,12 @@ interface StartRowProps {
   tip?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  keepOpen?: boolean;
   children?: ReactNode;
 }
 
 export function StartRow(props: StartRowProps) {
-  const { label, hint, tip, checked, onChange, children } = props;
+  const { label, hint, tip, checked, onChange, keepOpen = false, children } = props;
   const id = useId();
   return (
     <li className="wf-start">
@@ -35,7 +36,7 @@ export function StartRow(props: StartRowProps) {
             />
           </span>
         </div>
-        {checked && children && <div className="wf-start-body">{children}</div>}
+        {(checked || keepOpen) && children && <div className="wf-start-body">{children}</div>}
       </div>
     </li>
   );

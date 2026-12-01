@@ -160,7 +160,8 @@ export function WhenStarts(props: WhenStartsProps) {
   const state = { schedule: props.schedule, triggers: props.triggers };
   const [shown] = useState(() => START_ORDER.filter((key) => startIsOn(state, key)));
   const folded = START_ORDER.filter((key) => !shown.includes(key));
-  const waits = WAITS.some((key) => props.triggers[key]);
+  const waits =
+    WAITS.some((key) => props.triggers[key]) || problemOf(props.problems, 'wait') !== null;
   return (
     <section className="wf-card-box" role="group" aria-label="Starts">
       <header className="wf-card-head">
