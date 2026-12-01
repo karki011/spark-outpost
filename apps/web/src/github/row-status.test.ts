@@ -54,5 +54,7 @@ describe('firstLine', () => {
     expect(firstLine('*Note* here')).toBe('*Note* here');
     expect(firstLine('> - quoted item')).toBe('quoted item');
     expect(firstLine('>5 retries')).toBe('>5 retries');
+    expect(firstLine('>\n> > quoted')).toBe('quoted');
+    expect(firstLine('>> nested')).toBe('nested');
   });
 });
