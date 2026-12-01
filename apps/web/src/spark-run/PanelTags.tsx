@@ -29,6 +29,7 @@ export function PanelTags({ conversationId, snapshot }: PanelTagsProps) {
           <TagChip
             key={`${tag.key}:${tag.value}`}
             tag={tag}
+            disabled={save.isPending}
             onRemove={() => save.mutate(removeUserTag(userTags, tag))}
           />
         ))}

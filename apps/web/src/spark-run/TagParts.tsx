@@ -4,9 +4,11 @@ import { XIcon } from '../ui/icons.tsx';
 
 export function TagChip({
   tag,
+  disabled = false,
   onRemove,
 }: {
   tag: Pick<SparkRunTag, 'key' | 'value'> & { derived?: boolean };
+  disabled?: boolean;
   onRemove?: () => void;
 }) {
   const text = `${tag.key}:${tag.value}`;
@@ -19,6 +21,7 @@ export function TagChip({
           className="sr-tag-x"
           aria-label={`Remove tag ${text}`}
           title={`Remove tag ${text}`}
+          disabled={disabled}
           onClick={onRemove}
         >
           <XIcon />

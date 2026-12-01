@@ -2,6 +2,7 @@ import type {
   BoardCard,
   BoardChat,
   SparkRun,
+  SparkRunBoardResponse,
   SparkRunStatus,
   SparkRunTag,
 } from '@spark-outpost/contracts';
@@ -49,4 +50,30 @@ export function targetOfCard(card: BoardCard): Target {
     workItemId: card.workItem.id,
     title: card.workItem.title,
   };
+}
+
+function boardTarget(target: Target, board: SparkRunBoardResponse): Target | null {
+  for (const column of board.columns) {
+    const card = column.cards.find(
+      (candidate) => candidate.chat.conversationId === target.conversationId,
+    );
+    if (card) return targetOfCard(card);
+  }
+  const chat = board.noWorkItem.find(
+    (candidate) => candidate.conversationId === target.conversationId,
+  );
+  return chat ? targetOfChat(chat) : null;
+}
+
+export function freshTarget(
+  target: Target,
+  runs: readonly SparkRun[],
+  board: SparkRunBoardResponse | undefined,
+): Target {
+  const run =
+    runs.find((candidate) => candidate.id === target.run?.id) ??
+    (target.run ? undefined : runs.find((c) => c.conversationId === target.conversationId));
+  const fresh = run ? targetOfRun(run) : board ? boardTarget(target, board) : null;
+  if (!fresh) return target;
+  return { ...fresh, workItemId: target.workItemId, title: target.title };
 }

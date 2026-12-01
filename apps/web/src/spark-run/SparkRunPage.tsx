@@ -18,7 +18,7 @@ import {
   summaryQuery,
   type RunFilters,
 } from './spark-run-model.ts';
-import type { Target } from './targets.ts';
+import { freshTarget, type Target } from './targets.ts';
 import { useSparkRunBoard, useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
 import { readSavedView, saveView, type SparkRunView } from './view-choice.ts';
 import './spark-run.css';
@@ -70,6 +70,10 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
   const summary = useSparkRunSummary(useMemo(() => summaryQuery(counted, now), [counted, now]));
   const board = useSparkRunBoard(!onRuns);
   const rows = useMemo(() => runs.data?.pages.flatMap((page) => page.runs) ?? [], [runs.data]);
+  const shown = useMemo(
+    () => target && freshTarget(target, onRuns ? rows : [], onRuns ? undefined : board.data),
+    [target, onRuns, rows, board.data],
+  );
 
   const setView = (next: SparkRunView) => {
     setViewState(next);
@@ -160,10 +164,10 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
             />
           )}
         </section>
-        {target && (
+        {shown && (
           <DetailPanel
-            key={target.conversationId}
-            target={target}
+            key={shown.conversationId}
+            target={shown}
             now={now}
             onClose={closeDetails}
             onOpenChat={onOpenChat}
