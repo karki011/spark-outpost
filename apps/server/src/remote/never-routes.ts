@@ -1,4 +1,13 @@
 export const NEVER_ROUTES = `
+GET /api/spark-run/runs
+GET /api/spark-run/summary
+GET /api/spark-run/board
+POST /api/spark-run/work-items
+GET /api/spark-run/work-items/:id
+PATCH /api/spark-run/work-items/:id
+DELETE /api/spark-run/work-items/:id
+GET /api/conversations/:id/tags
+PUT /api/conversations/:id/tags
 GET /api/github/inbox
 GET /api/github/inbox/details
 POST /api/github/inbox/seen

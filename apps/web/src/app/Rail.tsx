@@ -35,6 +35,7 @@ export type AppView =
   | 'tickets'
   | 'github'
   | 'sparks'
+  | 'spark-run'
   | 'map'
   | 'docs'
   | 'phone';
@@ -149,6 +150,18 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
     icon: SPARKS_ICON,
   },
   {
+    id: 'spark-run',
+    label: 'Spark Run',
+    icon: (
+      <svg {...ICON}>
+        <circle cx="5" cy="6" r="1.4" fill="currentColor" />
+        <circle cx="5" cy="12" r="1.4" fill="currentColor" />
+        <circle cx="5" cy="18" r="1.4" fill="currentColor" />
+        <path d="M10 6h10M10 12h10M10 18h7" />
+      </svg>
+    ),
+  },
+  {
     id: 'map',
     label: 'Map',
     icon: (
@@ -173,10 +186,10 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
   },
 ];
 
-const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github']);
+const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github', 'spark-run']);
 const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks']);
 const PHONE_VIEWS = VIEWS.filter((item) => !PHONE_MORE.has(item.id) && !MAC_ONLY.has(item.id));
-const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs']);
+const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs', 'spark-run']);
 const RAIL_VIEWS = VIEWS.filter((item) => !IN_FLYOUT.has(item.id));
 const REMOTE_VIEWS = RAIL_VIEWS.filter((item) => !MAC_ONLY.has(item.id));
 const NO_BROWSER_VIEWS = RAIL_VIEWS.filter((item) => item.id !== 'browser');
@@ -274,6 +287,7 @@ export const Rail = memo(function Rail({
         : NO_BROWSER_VIEWS;
   const shownViews: AppView[] = primary.map((item) => item.id);
   if (!phone) shownViews.push('analytics', 'docs', 'phone');
+  if (!phone && !remote) shownViews.push('spark-run');
   const keysFor = (id: AppView) => railHint(shownViews.indexOf(id) + 1);
   useRailShortcuts(shownViews, onView);
   const pause = useSparkPause();
@@ -435,6 +449,18 @@ export const Rail = memo(function Rail({
                   shortcut: keysFor('phone'),
                   onSelect: () => onView('phone'),
                 },
+                ...(remote
+                  ? []
+                  : [
+                      {
+                        id: 'spark-run',
+                        label: 'Spark Run',
+                        icon: viewIcon('spark-run'),
+                        current: view === 'spark-run',
+                        shortcut: keysFor('spark-run'),
+                        onSelect: () => onView('spark-run'),
+                      },
+                    ]),
               ],
               [
                 {

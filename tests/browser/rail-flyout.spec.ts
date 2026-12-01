@@ -24,6 +24,7 @@ test('More holds pause, places and settings, each on one line', async ({ page })
     /^Analytics/,
     /^Docs/,
     /^Remote control/,
+    /^Spark Run/,
     /^Settings…/,
     'What’s new',
     'Send feedback',

@@ -67,6 +67,7 @@ import {
   preloadView,
   SettingsDialog,
   SparksPage,
+  SparkRunPage,
   Tickets,
   Today,
 } from './lazy-views.tsx';
@@ -344,6 +345,11 @@ function ChatShell({ entering }: { entering: boolean }) {
         {view === 'sparks' && (
           <Suspense fallback={<main className="main" aria-label="Sparks" aria-busy="true" />}>
             <SparksPage />
+          </Suspense>
+        )}
+        {view === 'spark-run' && (
+          <Suspense fallback={<PageWait label="Spark Run" />}>
+            <SparkRunPage onOpenChat={openChat} />
           </Suspense>
         )}
         {view === 'map' && (

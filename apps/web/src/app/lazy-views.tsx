@@ -18,6 +18,9 @@ const loadBrowser = () =>
 const loadSparks = () =>
   import('../sparks-page/SparksPage.tsx').then((module) => ({ default: module.SparksPage }));
 
+const loadSparkRun = () =>
+  import('../spark-run/SparkRunPage.tsx').then((module) => ({ default: module.SparkRunPage }));
+
 export const Analytics = lazy(loadAnalytics);
 export const Tickets = lazy(loadTickets);
 export const Phone = lazy(loadPhone);
@@ -25,6 +28,7 @@ export const Today = lazy(loadToday);
 export const GithubPage = lazy(loadGithub);
 export const BrowserView = lazy(loadBrowser);
 export const SparksPage = lazy(loadSparks);
+export const SparkRunPage = lazy(loadSparkRun);
 export const MapPage = lazy(() =>
   import('../map/MapPage.tsx').then((module) => ({ default: module.MapPage })),
 );
@@ -44,6 +48,7 @@ const VIEW_LOADERS: Partial<Record<AppView, () => Promise<unknown>>> = {
   github: loadGithub,
   browser: loadBrowser,
   sparks: loadSparks,
+  'spark-run': loadSparkRun,
 };
 
 export function preloadView(view: AppView): void {

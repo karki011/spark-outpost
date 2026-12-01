@@ -12,6 +12,7 @@ const VIEWS: readonly AppView[] = [
   'tickets',
   'github',
   'sparks',
+  'spark-run',
   'map',
   'docs',
   'phone',
@@ -21,7 +22,7 @@ function isAppView(value: string | null): value is AppView {
   return VIEWS.some((view) => view === value);
 }
 
-const MAC_ONLY_VIEWS: readonly AppView[] = ['today', 'github', 'browser'];
+const MAC_ONLY_VIEWS: readonly AppView[] = ['today', 'github', 'browser', 'spark-run'];
 
 interface ViewPlace {
   phone: boolean;
