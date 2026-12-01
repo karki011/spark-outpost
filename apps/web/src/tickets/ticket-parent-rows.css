@@ -2,7 +2,7 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 26px;
   min-height: 32px;
   padding-right: 18px;
   border-bottom: 1px solid var(--line);
@@ -12,21 +12,8 @@
 }
 
 .tk .tk-prow-fold {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
   color: var(--faint);
-  cursor: pointer;
-}
-
-.tk .tk-prow-fold:hover {
-  color: var(--text);
 }
 
 .tk .tk-prow-fold .chev {
@@ -84,7 +71,7 @@
 .tk .irow.kid::after {
   content: '';
   position: absolute;
-  left: 14px;
+  left: 15px;
   pointer-events: none;
 }
 
@@ -117,13 +104,8 @@
     min-height: 44px;
   }
 
-  .tk .tk-prow-fold,
   .tk .tk-prow-open {
     min-height: 44px;
-  }
-
-  .tk .tk-prow-fold {
-    width: 44px;
   }
 }
 

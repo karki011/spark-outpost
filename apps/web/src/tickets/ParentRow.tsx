@@ -29,7 +29,7 @@ export function ParentRow({ source, parent, open, onToggle, onOpen }: ParentRowP
     <li className="tk-prow">
       <button
         type="button"
-        className="tk-prow-fold"
+        className="icon-btn tk-prow-fold"
         aria-expanded={open}
         aria-label={`${open ? 'Hide' : 'Show'} your tickets under ${parent.key}`}
         onClick={onToggle}
