@@ -425,9 +425,9 @@ Each stage ships by itself and changes no behaviour for the Mac app.
 
 How a team puts the control plane on the cloud it chose. Sections 6 and 7 cover where jobs run and where secrets live; this covers installing, reaching and upgrading the control plane itself.
 
-### What is built today
+### What the first step gives
 
-`infra/hosted/` holds one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a workflow that proves the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
+The headless Linux change (pull request 455; nothing below is on `main` until it merges) adds `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
 
 ### What a deployment needs
 
@@ -458,8 +458,8 @@ Everything is environment variables read by `apps/server/src/config.ts`, validat
 
 ### Upgrades, backups and moving
 
-- **Upgrade:** deploy the new image tag. Migrations run at start under the advisory lock the server already takes, so two instances starting together are safe. A failed migration stops the start and leaves the old schema.
-- **Roll back:** to the previous tag only while no migration ran in between; the release notes of each version say whether it migrates.
+- **Upgrade:** deploy the new image tag. Migrations run at start under the advisory lock the server already takes, so two instances starting together are safe. Each migration commits by itself: a failed one is rolled back and stops the start, but migrations before it in the same release stay applied, so the fix is a corrected image, not the old one.
+- **Roll back:** to the previous tag only while no migration of the new version was applied, a failed upgrade included; the release notes of each version say whether it migrates. Otherwise restore the backup taken before the upgrade.
 - **Back up:** the database and the bucket. The secret store is the cloud's own, or the encrypted file plus its key kept apart from it.
 - **Move clouds:** restore the database and copy the bucket, set the secrets in the new store, deploy. Nothing in the data names the cloud it ran on.
 - **Images:** published per release with the version and a digest; the charts and modules pin a digest.
