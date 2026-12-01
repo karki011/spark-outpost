@@ -21,9 +21,7 @@ First [connect a tracker](tickets-and-github.md#connect-a-ticket-tracker).
 
 Snooze hides a ticket until later. **Dismiss** clears a **Needs you** ticket until something changes.
 
-Select a ticket for **Development**, including linked pull requests.
-
-**Linked** shows a ticket's parent, subtasks and relations.
+Select a ticket for **Development**, a **Hierarchy** of parents and subtasks, and **Linked** tickets, which open here.
 
 Spark lists up to 500 Jira tickets, newest first, and says if more exist.
 

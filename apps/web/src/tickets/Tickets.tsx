@@ -41,6 +41,7 @@ import { useTicketInbox } from './use-ticket-inbox.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { useTicketSearch } from './use-ticket-search.ts';
 import { useTicketView } from './use-ticket-view.ts';
+import { useOutsideTicket, useTicketTrail } from './use-ticket-trail.ts';
 import './tickets.css';
 import './ticket-flow.css';
 import './ticket-views.css';
@@ -90,6 +91,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<TicketSection>>(new Set(['done']));
   const [selectedId, setSelectedId] = useState(() => (focusId ? inboxIdOf(focusId) : null));
   const [starting, setStarting] = useState<DetailTicket | null>(null);
+  const trail = useTicketTrail(selectedId, setSelectedId);
   const [density, setDensity] = useDensity();
   const [detailWidth, setDetailWidth] = useDetailWidth();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -130,17 +132,18 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
     search.clear();
   };
 
-  const loadedIds = useMemo(() => new Set((data?.tickets ?? []).map(ticketId)), [data]);
   const findInbox = (id: string) => data?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
   const findResult = (id: string) =>
     search.results?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
-  const detail = ((): DetailTicket | null => {
+  const listed = ((): DetailTicket | null => {
     if (!selectedId) return null;
     const mine = findInbox(selectedId);
     const found = search.active ? findResult(selectedId) : null;
     if (found) return { ...found, inbox: mine };
     return mine ? { ...mine, mine: true, inbox: mine } : null;
   })();
+  const outside = useOutsideTicket(listed || !data ? null : selectedId);
+  const detail = listed ?? outside.ticket;
 
   const markSeen = useNoticeSeen();
   const opened = detail?.inbox ?? null;
@@ -167,9 +170,9 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
       return next;
     }),
   );
-  const selectTicket = useStableCallback((ticket: InboxTicket) => setSelectedId(ticketId(ticket)));
+  const selectTicket = useStableCallback((ticket: InboxTicket) => trail.jump(ticketId(ticket)));
 
-  const selectResult = (ticket: TicketSearchResult) => setSelectedId(ticketId(ticket));
+  const selectResult = (ticket: TicketSearchResult) => trail.jump(ticketId(ticket));
   const loading = connections.isPending || (connected && inbox.isPending);
   const authProblems = (data?.errors ?? []).filter((problem) => problem.kind === 'auth');
 
@@ -287,14 +290,23 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   onWidth={setDetailWidth}
                   onConfirm={() => void assigner.confirm(detail)}
                   onCancelConfirm={assigner.cancel}
-                  onClose={() => setSelectedId(null)}
+                  onClose={() => trail.jump(null)}
                   onAssign={() => assigner.request(detail, detail.mine, 'detail')}
                   onStart={() => setStarting(detail)}
                   onOpenChat={onOpenChat}
-                  loaded={loadedIds}
-                  onOpenLinked={(source, key) => setSelectedId(ticketId({ source, key }))}
+                  backTo={trail.backTo ? trail.backTo.slice(trail.backTo.indexOf(':') + 1) : null}
+                  onBack={trail.back}
+                  onOpenLinked={trail.open}
                   onToast={toaster.show}
                 />
+              ) : outside.loading || outside.error ? (
+                <div className="tk-detail tk-none" aria-busy={outside.loading}>
+                  <p role={outside.error ? 'alert' : 'status'}>
+                    {outside.error
+                      ? `Couldn't open ${selectedId?.slice(selectedId.indexOf(':') + 1)}. ${outside.error.message}`
+                      : `Opening ${selectedId?.slice(selectedId.indexOf(':') + 1)}…`}
+                  </p>
+                </div>
               ) : (
                 <div className="tk-detail tk-none">
                   <p>

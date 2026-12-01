@@ -195,6 +195,10 @@ const server = createServer((req, res) => {
   if (path === '/tickets-test/servicenow' && req.method === 'POST') {
     return void serviceNowFaults(req, res);
   }
+  if (path === '/tickets-test/hierarchy') {
+    tickets.hierarchy();
+    return send(res, 200, { ok: true });
+  }
   if (path === '/tickets-test/volume') {
     tickets.volume();
     return send(res, 200, { ok: true });

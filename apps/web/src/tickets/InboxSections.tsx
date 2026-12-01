@@ -72,6 +72,7 @@ function InboxRowView({
       source={ticket.source}
       ticketKey={ticket.key}
       title={ticket.title}
+      parent={ticket.parentRef}
       priorityRank={ticket.priorityRank}
       status={ticket.status}
       statusName={ticket.statusName}

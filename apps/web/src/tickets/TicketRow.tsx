@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TicketSourceId, TicketStatus } from '@spark-outpost/contracts';
+import type { TicketParentRef, TicketSourceId, TicketStatus } from '@spark-outpost/contracts';
 import { useTooltip, type TipContent } from '../ui/Tooltip.tsx';
 import { UserAvatar } from '../brand/UserAvatar.tsx';
 import { StatusBadge } from './StatusChip.tsx';
@@ -20,6 +20,7 @@ export interface TicketRowProps {
   source: TicketSourceId;
   ticketKey: string;
   title: string;
+  parent?: TicketParentRef | null | undefined;
   priorityRank: number;
   status: TicketStatus;
   statusName: string;
@@ -80,7 +81,16 @@ export function TicketRow(props: TicketRowProps) {
         {props.source === 'servicenow' && <span className="sr-only">ServiceNow </span>}
         <span className="tk-key">{props.ticketKey}</span>
         <StatusBadge status={props.status} name={props.statusName} />
-        <span className="tk-title">{props.title}</span>
+        <span className="tk-title">
+          {props.title}
+          {props.parent && (
+            <span className="tk-parent" title={`Under ${props.parent.key} ${props.parent.title}`}>
+              <span aria-hidden="true">↳ </span>
+              <span className="sr-only">, under </span>
+              {props.parent.key} {props.parent.title}
+            </span>
+          )}
+        </span>
         <span className="why-r">
           {props.reason !== null && (
             <>
