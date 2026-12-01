@@ -120,7 +120,7 @@ An agent opens a work item with one Spark tool, `spark_work_item`, which follows
 
 ### Recovery
 
-- **Lost sandbox.** The lease expires, the existing sweep requeues the job, and a new sandbox starts from the branch and the saved session. Work the lost sandbox had not pushed is gone; a job commits to its branch as it goes so the loss is small.
+- **Lost sandbox.** Today a lost lease is never retried: `workflow/recovery.ts` marks the run `outcome_unknown`, expires its pending cards and records that nothing was retried, as `PLAN.md` §7 requires. That stays the default. Requeueing a lost job is new work: it is safe only once a push and a pull request that already happened can be recognised from control-plane records, so the new sandbox continues from the branch instead of repeating them. Until then a lost sandbox shows as **Failed** with **Run again**.
 - **Stale runner.** A report with an old lease token is refused, as `PLAN.md` §15 already requires.
 - **Duplicate event.** Refused by the dedup key, or by the event id for a webhook delivery.
 - **Control plane restart.** Runners retry with backoff; a job keeps working and reports when the API is back, inside its lease.
@@ -165,7 +165,7 @@ One interface, `RunnerBackend`, with two calls that matter: start a sandbox for 
 
 Cloud Run and Azure Container Apps get their own backends only if a team needs them without Kubernetes.
 
-A sandbox's life: start from the environment's image, fetch a job token, clone the environment's repositories with a short-lived git credential, run the setup script, start the provider's agent through the same ACP adapters the worker uses today, stream events to the API, push the branch, exit. The runner image is the existing worker with its database client replaced by an API client.
+A sandbox's life: start from the environment's image, fetch a job token, clone the environment's repositories with a short-lived git credential, run the setup script, start the provider's agent through the same ACP adapters the worker uses today, stream events to the API, push the branch, exit. The runner is not today's worker with another client: the worker process also runs schedulers, sweeps and follow-up work that belong to the control plane (section 17).
 
 The local runner is the Mac app with one switch, **Take jobs from <team>**, off by default. It claims only jobs whose environment names the local runner kind and whose repositories are linked projects on that Mac. Mac-only tools are offered to such a job under the rules they have today.
 
@@ -344,7 +344,7 @@ Phases 1 and 2 are useful on their own and commit to nothing in section 12.
 
 ## 16. Tests each phase must pass
 
-- A job whose sandbox is killed mid-run is requeued once and finishes; nothing is published twice.
+- A job whose sandbox is killed mid-run ends as Failed with nothing published twice; once requeue exists, it is requeued once and finishes.
 - A report with an expired or foreign job token is refused and audited.
 - The same Slack event, webhook delivery or schedule slot delivered twice starts one job.
 - A sandbox cannot reach a host outside its environment, a private address or a metadata endpoint.
@@ -354,3 +354,51 @@ Phases 1 and 2 are useful on their own and commit to nothing in section 12.
 - A stopped work item stops its job at the next heartbeat and starts no new one.
 - The control plane restarts while a job runs; the job finishes and its events replay without duplicates.
 - The Mac app with the local-runner switch off claims nothing.
+
+## 17. Runner over the API: what it takes
+
+Read from the code on December 1, 2026 by a planning pass; counts are of files in the import closure, not call sites, and the publish internals and the Spark tools were classified by search, not read one by one.
+
+A chat turn's import closure from `workflow/chat-turn.ts` is 885 files, 255 of which run SQL. With the gate's decision, the Spark tools, usage, audit and attention kept in the control plane, the sandbox side is still about 416 files, 129 with SQL. So phase 2 is a staged refactor, not a client swap.
+
+### What runs where
+
+| In the sandbox                                                                          | In the control plane                                                                                   |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The ACP process and its stdio                                                           | The approval decision (`approvals/decide.ts` is pure once it has file facts), card storage and waiting |
+| The clone and worktree: placement, snapshots, observed edits, the diff, commit and push | Usage, audit and attention, derived from what the runner streams up                                    |
+| File facts the gate asks for                                                            | Most Spark tools: the host is already HTTP with a per-run bearer token                                 |
+| Redaction of secret-file values, which reads project files                              | Schedulers, sweeps, PR follow-up, code scan and the map, which the worker process runs today           |
+
+Spark tools that need the sandbox (terminal, find, project, publish, artifact, repository and clone tools) need a runner-side half. Browser, Mac control and calendar tools are not offered to a cloud sandbox.
+
+### Protocol
+
+| Message                    | What it does                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /runner/claim`       | Runner credential in; job token, run input and short-lived git and provider credentials out                                          |
+| `POST /jobs/:id/heartbeat` | Renews the lease; returns whether it is held, a stop request, mode changes and steered messages                                      |
+| `POST /jobs/:id/events`    | A numbered batch of events with an optional status change, assistant message, artifact and todo, applied in one transaction as today |
+| `POST /jobs/:id/gate`      | A permission request with file facts; returns a verdict, the facts still missing, or a card to wait on                               |
+| `GET /jobs/:id/cards/:id`  | Long poll for a card's or a question's answer                                                                                        |
+| Spark tools                | Proxied by the runner to the control plane's host with the run's own token                                                           |
+
+The job token is bound to the job, its lease token and its attempt, and is valid only while the lease is held: the same test that refuses a stale worker today. The control plane keeps assigning event sequence numbers; a unique `(job, attempt, batch)` makes a retried post return the earlier numbers instead of inserting twice.
+
+### Stages
+
+| Stage | What                                                                                                      | Size                   | Proved by                                                                      |
+| ----- | --------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------ |
+| 0     | Split the job executor out of `workflow/main.ts`, leaving schedulers and sweeps where they are            | Small, about 5 files   | Today's worker and storage tests, unchanged                                    |
+| 1     | A `RunStore` interface backed by PostgreSQL for lease, events, signals, cards, session, usage and audit   | Large, 40 to 60 files  | The queue, worker, approval and stop storage tests, unchanged                  |
+| 2     | The gate decides through `RunStore` with a file-fact round trip; Spark tools reached by address and token | Medium, 15 to 25 files | The `approvals/decide-*` tests and the approval storage tests                  |
+| 3     | `RunStore` over HTTP with the API in the same process                                                     | Medium, about 15 files | The same storage suites through HTTP with the fake agent; a killed-runner test |
+| 4     | The Docker backend                                                                                        | Medium                 | One container turn against local PostgreSQL with no database address inside    |
+
+Each stage ships by itself and changes no behaviour for the Mac app.
+
+### Risks, and what to check first
+
+1. **Live sessions do not survive a container per job.** A chat's agent process lives through idle minutes and background waits today; a sandbox that exits makes every job a session resume, which needs the provider's own session files. Check first: a resume from a fresh container, with the fake agent and with each real CLI. If it fails, **Keep the sandbox** needs a longer default.
+2. **Requeue is new work** (section 4, Recovery).
+3. **A sandbox can lie about files.** Gate rules that read file or git facts would trust a compromised sandbox. Publish and push targets must be anchored on control-plane records, and each rule that reads file facts listed and judged.
