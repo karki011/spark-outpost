@@ -97,6 +97,16 @@ describe('fileSecretStore', () => {
     expect(await store.get('claude')).toBe('kept');
   });
 
+  it('keeps every set when several stores find the same dead lock', async () => {
+    writeFileSync(`${file}.lock`, '');
+    utimesSync(`${file}.lock`, new Date(0), new Date(0));
+    const ids = ['claude', 'codex', 'github', 'slack:bot', 'slack:user', 'slack:app'] as const;
+    await Promise.all(ids.map((id) => fileSecretStore(file, key).set(id, `value-${id}`)));
+    const reader = fileSecretStore(file, key);
+    for (const id of ids) expect(await reader.get(id)).toBe(`value-${id}`);
+    expect(readdirSync(dir)).toEqual(['secrets.bin']);
+  });
+
   it('keeps a secret another store wrote when it sets its own', async () => {
     const api = fileSecretStore(file, key);
     const worker = fileSecretStore(file, key);

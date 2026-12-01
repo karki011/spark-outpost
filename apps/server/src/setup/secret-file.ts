@@ -118,6 +118,22 @@ async function lockIsStale(lock: string): Promise<boolean> {
   }
 }
 
+async function breakStaleLock(lock: string): Promise<void> {
+  const breaker = `${lock}.break`;
+  try {
+    await (await open(breaker, 'wx', 0o600)).close();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (await lockIsStale(breaker)) await rm(breaker, { force: true });
+    return;
+  }
+  try {
+    if (await lockIsStale(lock)) await rm(lock, { force: true });
+  } finally {
+    await rm(breaker, { force: true });
+  }
+}
+
 async function withFileLock<T>(file: string, task: () => Promise<T>): Promise<T> {
   const lock = `${file}.lock`;
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
@@ -129,7 +145,7 @@ async function withFileLock<T>(file: string, task: () => Promise<T>): Promise<T>
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       if (await lockIsStale(lock)) {
-        await rm(lock, { force: true });
+        await breakStaleLock(lock);
         continue;
       }
       if (Date.now() > deadline) {
@@ -158,13 +174,13 @@ export function fileSecretStore(file: string, key: Buffer): SecretStore {
     return next;
   };
 
-  const remember = async (secrets: Secrets) => {
-    cached = secrets;
-    cachedStamp = await fileStamp(file);
-    return secrets;
-  };
-
-  const load = () => inTurn(async () => remember(await readSecrets(file, key)));
+  const load = () =>
+    inTurn(async () => {
+      const stamp = await fileStamp(file);
+      cached = await readSecrets(file, key);
+      cachedStamp = stamp;
+      return cached;
+    });
 
   const current = async () => (cached && cachedStamp === (await fileStamp(file)) ? cached : load());
 
@@ -173,7 +189,8 @@ export function fileSecretStore(file: string, key: Buffer): SecretStore {
       withFileLock(file, async () => {
         const secrets = await readSecrets(file, key);
         if (apply(secrets)) await writeSecrets(file, key, secrets);
-        await remember(secrets);
+        cached = secrets;
+        cachedStamp = await fileStamp(file);
       }),
     );
 
