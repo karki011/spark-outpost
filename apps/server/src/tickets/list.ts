@@ -5,7 +5,7 @@ import type {
   TicketView,
 } from '@spark-outpost/contracts';
 import { cacheTickets, ticketRef, ticketWork } from '../persistence/tickets.ts';
-import { connectedSources, requireSource, type TicketDeps } from './connections.ts';
+import { accountIdOf, connectedSources, requireSource, type TicketDeps } from './connections.ts';
 import { viewDevelopment, type DevelopmentDeps } from './development.ts';
 import { summaryOf } from './source.ts';
 
@@ -49,6 +49,14 @@ export async function ticketView(
   await cacheTickets(deps.db, deps.workspaceId, [summaryOf(ticket)]);
   const work = await ticketWork(deps.db, deps.workspaceId, [ticket]);
   const linked = work.get(ticketRef(ticket.source, ticket.key)) ?? [];
-  const development = await viewDevelopment(deps, open, ticket, linked);
-  return { ticket, work: linked, ...(development ? { development } : {}) };
+  const [development, me] = await Promise.all([
+    viewDevelopment(deps, open, ticket, linked),
+    accountIdOf(deps, open).catch(() => null),
+  ]);
+  return {
+    ticket,
+    work: linked,
+    ...(development ? { development } : {}),
+    ...(me !== null ? { mine: ticket.assignedTo?.id === me } : {}),
+  };
 }

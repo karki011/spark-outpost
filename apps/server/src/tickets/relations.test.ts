@@ -169,6 +169,75 @@ describe('Jira ticket relations', () => {
     expect(oneBad.relations?.map((link) => link.key)).toEqual(['WEB-7']);
     expect(oneBad.subtasks.map((sub) => sub.key)).toEqual(['WEB-2']);
   });
+
+  it('lists the work under an epic by searching for its children when it has no subtasks', async () => {
+    const searched: unknown[] = [];
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      if (url.includes('/remotelink')) return new Response('[]', { status: 200 });
+      if (url.includes('/search/jql')) {
+        searched.push(JSON.parse(String(init?.body)));
+        const story = jiraIssue({ issuetype: { name: 'Story' } });
+        return new Response(
+          JSON.stringify({ issues: [{ ...story, key: 'WEB-5' }], nextPageToken: null }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(jiraIssue({ issuetype: { name: 'Epic' } })), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+    const source = jiraSource(
+      { siteUrl: SITE, email: 'a@b.test', apiToken: 'token' },
+      moves,
+      fetchImpl,
+    );
+
+    const ticket = await source.getTicket('WEB-1');
+
+    expect(searched).toEqual([
+      expect.objectContaining({ jql: 'parent = "WEB-1" ORDER BY rank ASC' }),
+    ]);
+    expect(ticket.type).toBe('Epic');
+    expect(ticket.subtasks).toEqual([
+      expect.objectContaining({ key: 'WEB-5', type: 'Story', url: `${SITE}/browse/WEB-5` }),
+    ]);
+  });
+
+  it('still shows the ticket when the search for its children fails', async () => {
+    const fetchImpl = (async (url: string) => {
+      if (url.includes('/remotelink')) return new Response('[]', { status: 200 });
+      if (url.includes('/search/jql')) return new Response('nope', { status: 500 });
+      return new Response(JSON.stringify(jiraIssue({})), { status: 200 });
+    }) as unknown as typeof fetch;
+    const source = jiraSource(
+      { siteUrl: SITE, email: 'a@b.test', apiToken: 'token' },
+      moves,
+      fetchImpl,
+    );
+    await expect(source.getTicket('WEB-1')).resolves.toMatchObject({ subtasks: [] });
+  });
+
+  it('gives each listed ticket its type and parent', async () => {
+    const fetchImpl = (async () =>
+      new Response(
+        JSON.stringify(
+          jiraIssue({
+            issuetype: { name: 'Sub-task' },
+            parent: jiraRef('WEB-100', 'CSV epic'),
+          }),
+        ),
+        { status: 200 },
+      )) as unknown as typeof fetch;
+    const source = jiraSource(
+      { siteUrl: SITE, email: 'a@b.test', apiToken: 'token' },
+      moves,
+      fetchImpl,
+    );
+    await expect(source.getSummary('WEB-1')).resolves.toMatchObject({
+      type: 'Sub-task',
+      parentRef: { key: 'WEB-100', title: 'CSV epic' },
+    });
+  });
 });
 
 describe('Linear ticket relations', () => {
@@ -212,6 +281,7 @@ describe('Linear ticket relations', () => {
       expect.objectContaining({ key: 'ENG-2', url: 'https://linear.app/acme/issue/ENG-2' }),
     ]);
     expect(ticket.subtasksMore).toBe(false);
+    expect(ticket.parentRef).toEqual({ key: 'ENG-100', title: 'Charts project' });
   });
 
   it('flags more children when Linear says there is another page', async () => {

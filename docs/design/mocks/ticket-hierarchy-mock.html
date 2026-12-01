@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Ticket hierarchy mock</title><style>
+:root{--bg:#f6f1ed;--rail:#efe4da;--panel:#fffdfb;--raise:#f5eae1;--line:#ecdfd3;--line-strong:#8f8378;--text:#241a13;--muted:#614a3b;--faint:#6d594a;--accent:#b34f00;--accent-ink:#fff;--accent-text:#a53f00;--accent-soft:rgba(179,79,0,.11);--success:#1f7335;--success-soft:rgba(31,115,53,.1);--info:#1f5f9e;--info-soft:rgba(31,95,158,.1);--r:20px;--r-sm:12px}
+:root[data-theme="dark"]{--bg:#17120f;--rail:#1e1814;--panel:#221b16;--raise:#2c231d;--line:#3a2f27;--line-strong:#8a7b6e;--text:#f3e9e1;--muted:#d4c2b4;--faint:#b5a292;--accent:#ff8a3d;--accent-ink:#1a0f07;--accent-text:#ffa262;--accent-soft:rgba(255,138,61,.14);--success:#6fd08a;--success-soft:rgba(111,208,138,.13);--info:#8cc0f5;--info-soft:rgba(140,192,245,.13)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;padding:28px;width:1460px}
+h1{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 10px;letter-spacing:.02em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:0 8px 30px rgba(60,30,10,.07)}
+.dhead{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:12px;font-weight:600}
+.dhead .ic{margin-left:auto;display:flex;gap:4px}
+.ib{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--faint);border:1px solid transparent}
+h3{margin:6px 0 10px;font-size:18px;line-height:1.3}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.btn{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;background:var(--panel);color:var(--text)}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+dl{display:grid;grid-template-columns:96px 1fr;gap:7px 10px;margin:0 0 14px;font-size:13px}
+dt{color:var(--faint)} dd{margin:0}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:7px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.todo{color:var(--faint);background:var(--raise)}
+.st.prog{color:var(--info);background:var(--info-soft)}
+.st.done{color:var(--success);background:var(--success-soft)}
+.st.rev{color:var(--accent-text);background:var(--accent-soft)}
+.sec h4{margin:14px 0 6px;font-size:13px}
+.sec h5{margin:8px 0 4px;font-size:12px;color:var(--faint);font-weight:600}
+.row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;font-size:13px;min-height:32px}
+.row .k{font:600 12px ui-monospace,SFMono-Regular,monospace;color:var(--faint);white-space:nowrap}
+.row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ext{color:var(--faint);font-size:12px}
+.fold{height:110px;border:1px dashed var(--line-strong);border-radius:10px;display:grid;place-items:center;color:var(--faint);font-size:12px;margin:10px 0}
+.bad{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+.callout{font-size:12px;color:var(--accent-text);font-weight:600;margin-top:6px}
+
+.crumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;margin:8px 0 2px}
+.crumb{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:8px;background:var(--raise);color:var(--muted);max-width:230px;min-height:28px}
+.crumb .k{white-space:nowrap;font:600 12px ui-monospace,SFMono-Regular,monospace;color:var(--faint)}
+.crumb .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb .typ{font-size:12px;color:var(--faint)}
+.sepc{color:var(--faint)}
+
+.tree{border:1px solid var(--line);border-radius:var(--r-sm);padding:6px}
+.tree .row{position:relative}
+.tree .row.l1{margin-left:18px}.tree .row.l2{margin-left:36px}.tree .row.l3{margin-left:54px}
+.tree .row.anc .t{color:var(--muted)}
+.tree .row.me{background:var(--accent-soft);font-weight:600}
+.tree .row.me .k{color:var(--accent-text)}
+.tree .row .tw{width:16px;color:var(--faint);text-align:center;flex:none}
+.tree .row.hover{background:var(--raise)}
+.typ-chip{font-size:12px;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.more{display:flex;align-items:center;gap:6px;margin-left:36px;padding:6px 8px;font-size:12px;color:var(--accent-text);font-weight:600;min-height:28px}
+.progress{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint);margin:2px 8px 6px}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--raise);overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:var(--success)}
+
+.tr{border:1px solid var(--line);border-radius:var(--r-sm);padding:6px}
+.tr ul{list-style:none;margin:0;padding:0}
+.tr ul ul{padding-left:22px}
+.tr ul ul>li{position:relative}
+.tr ul ul>li::before{content:"";position:absolute;left:-8px;top:-2px;bottom:0;border-left:1px solid var(--line-strong)}
+.tr ul ul>li::after{content:"";position:absolute;left:-8px;top:16px;width:10px;border-top:1px solid var(--line-strong)}
+.tr ul ul>li:last-child::before{bottom:auto;height:18px;width:10px;border-bottom:1px solid var(--line-strong);border-bottom-left-radius:5px}
+.tr ul ul>li:last-child::after{content:none}
+.tr .row{padding:0 8px 0 4px;gap:7px}
+.tr .chev{width:20px;height:28px;display:grid;place-items:center;color:var(--faint);flex:none;font-size:11px}
+.tr .chev.leaf{visibility:hidden}
+.tr .row.anc .t{color:var(--muted)}
+.tr .row.me{background:var(--accent-soft);font-weight:600}
+.tr .row.me .k{color:var(--accent-text)}
+.tr .row.hover{background:var(--raise)}
+.tr .cnt{font-size:12px;color:var(--faint);white-space:nowrap}
+.tr .more{margin:0;padding:0 8px 0 4px}
+.right{display:flex;flex-direction:column;gap:28px}
+.panes2{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.inbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ir{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ir:last-child{border-bottom:0}
+.ir .k{font:600 12px ui-monospace,SFMono-Regular,monospace;color:var(--faint);width:70px;padding-top:2px}
+.ir .b{flex:1;min-width:0}
+.ir .tt{font-weight:600}
+.ir .par{font-size:12px;color:var(--faint);margin-top:2px;display:flex;gap:5px;align-items:center}
+.ir .par b{font:600 12px ui-monospace,SFMono-Regular,monospace;font-weight:600}
+.grp{padding:8px 16px;background:var(--raise);font-size:12px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+.grp span{color:var(--faint);font-weight:500}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;font-size:13px}
+.notes h2{font-size:14px;margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:4px 0}
+.notes code{font-size:12px;background:var(--raise);padding:0 4px;border-radius:4px}
+.later{font-size:12px;font-weight:600;color:var(--accent-text);background:var(--accent-soft);padding:1px 7px;border-radius:7px;margin-left:6px}
+</style></head><body>
+
+<div class="grid">
+  <div>
+    <h1>Today</h1>
+    <div class="pane">
+      <div class="dhead">Jira · WEB-142 <div class="ic"><span class="ib">↗</span><span class="ib">✕</span></div></div>
+      <h3>Export the report table as CSV</h3>
+      <div class="acts"><span class="btn p">▶ Start work</span><span class="btn">Move ▾</span></div>
+      <dl>
+        <dt>Status</dt><dd><span class="st prog">In Progress</span></dd>
+        <dt>Priority</dt><dd>High</dd>
+        <dt>Project</dt><dd>WEB</dd>
+        <dt>Sprint</dt><dd>Sprint 48</dd>
+        <dt>Assignee</dt><dd>You</dd>
+      </dl>
+      <div class="fold">Description, comments, attachments…</div>
+      <div class="sec">
+        <h4>Linked</h4>
+        <div class="bad">
+          <h5>Parent</h5>
+          <div class="row"><span class="k">WEB-100</span><span class="t">CSV and Excel exports</span><span class="st prog">In Progress</span></div>
+        </div>
+        <div class="callout">Parent is at the very bottom, one level only, and opens in Jira unless it's in your inbox.</div>
+        <h5>Subtasks</h5>
+        <div class="row"><span class="k">WEB-143</span><span class="t">Escape commas and quotes</span><span class="st done">Done</span></div>
+        <div class="row"><span class="k">WEB-144</span><span class="t">Download button</span><span class="st todo">To Do</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="panes2">
+      <div>
+        <h1>Proposed · breadcrumb + hierarchy</h1>
+        <div class="pane">
+          <div class="dhead">Jira · WEB-142 <div class="ic"><span class="ib">↗</span><span class="ib">✕</span></div></div>
+          <nav class="crumbs" aria-label="Parents">
+            <span class="crumb"><span class="typ">Epic</span><span class="k">WEB-12</span><span class="t">Reporting v2</span></span>
+            <span class="sepc">›</span>
+            <span class="crumb"><span class="typ">Story</span><span class="k">WEB-100</span><span class="t">CSV and Excel exports</span></span>
+            <span class="sepc">›</span>
+          </nav>
+          <h3>Export the report table as CSV</h3>
+          <div class="acts"><span class="btn p">▶ Start work</span><span class="btn">Move ▾</span></div>
+          <dl>
+            <dt>Status</dt><dd><span class="st prog">In Progress</span></dd>
+            <dt>Priority</dt><dd>High</dd>
+            <dt>Sprint</dt><dd>Sprint 48</dd>
+            <dt>Assignee</dt><dd>You</dd>
+          </dl>
+          <div class="sec">
+            <h4>Hierarchy</h4>
+            <div class="tr" role="tree"><ul>
+              <li><div class="row anc"><span class="chev">▾</span><span class="typ-chip">Epic</span><span class="k">WEB-12</span><span class="t">Reporting v2</span><span class="st prog">In Progress</span></div>
+                <ul>
+                  <li><div class="row anc hover"><span class="chev">▾</span><span class="typ-chip">Story</span><span class="k">WEB-100</span><span class="t">CSV and Excel exports</span><span class="st prog">In Progress</span></div>
+                    <ul>
+                      <li><div class="row me" aria-current="true"><span class="chev">▾</span><span class="k">WEB-142</span><span class="t">Export the report table as CSV</span><span class="st prog">In Progress</span></div>
+                        <ul>
+                          <li><div class="row"><span class="chev leaf">·</span><span class="k">WEB-143</span><span class="t">Escape commas and quotes</span><span class="st done">Done</span></div></li>
+                          <li><div class="row"><span class="chev leaf">·</span><span class="k">WEB-144</span><span class="t">Download button</span><span class="st todo">To Do</span></div></li>
+                        </ul>
+                      </li>
+                      <li><div class="row more"><span class="chev">▸</span>3 more under WEB-100</div></li>
+                    </ul>
+                  </li>
+                  <li><div class="row more"><span class="chev">▸</span>4 more under WEB-12</div></li>
+                </ul>
+              </li>
+            </ul></div>
+          </div>
+          <div class="fold" style="height:70px">Description, comments, other links (Blocks, Relates to)…</div>
+        </div>
+      </div>
+
+      <div>
+        <h1>Everything expanded · any row opens in Spark</h1>
+        <div class="pane">
+          <div class="sec" style="margin-top:-8px">
+            <h4>Hierarchy</h4>
+            <div class="tr" role="tree"><ul>
+              <li><div class="row anc"><span class="chev">▾</span><span class="typ-chip">Epic</span><span class="k">WEB-12</span><span class="t">Reporting v2</span><span class="cnt">3 of 7</span></div>
+                <ul>
+                  <li><div class="row"><span class="chev">▸</span><span class="typ-chip">Story</span><span class="k">WEB-90</span><span class="t">Saved report views</span><span class="cnt">4 of 4</span><span class="st done">Done</span></div></li>
+                  <li><div class="row anc"><span class="chev">▾</span><span class="typ-chip">Story</span><span class="k">WEB-100</span><span class="t">CSV and Excel exports</span><span class="cnt">2 of 5</span><span class="st prog">In Progress</span></div>
+                    <ul>
+                      <li><div class="row"><span class="chev leaf">·</span><span class="k">WEB-131</span><span class="t">Excel export (xlsx)</span><span class="st done">Done</span></div></li>
+                      <li><div class="row me"><span class="chev">▸</span><span class="k">WEB-142</span><span class="t">Export the report table as CSV</span><span class="cnt">1 of 2</span><span class="st prog">In Progress</span></div></li>
+                      <li><div class="row hover"><span class="chev leaf">·</span><span class="k">WEB-150</span><span class="t">Large exports in the background</span><span class="st rev">In Review</span></div></li>
+                      <li><div class="row"><span class="chev leaf">·</span><span class="k">WEB-151</span><span class="t">Export permissions</span><span class="st todo">To Do</span></div></li>
+                      <li><div class="row"><span class="chev leaf">·</span><span class="k">WEB-138</span><span class="t">Docs for exports</span><span class="st done">Done</span></div></li>
+                    </ul>
+                  </li>
+                  <li><div class="row"><span class="chev">▸</span><span class="typ-chip">Story</span><span class="k">WEB-115</span><span class="t">Scheduled email reports</span><span class="cnt">0 of 3</span><span class="st todo">To Do</span></div></li>
+                </ul>
+              </li>
+            </ul></div>
+            <p style="font-size:12px;color:var(--faint);margin:8px 2px 0">Click a row: opens that ticket in this pane (Back returns). ↗ on hover opens it in Jira. ← → collapse and expand, ↑ ↓ move.</p>
+          </div>
+        </div>
+
+        <h1 style="margin-top:24px">Inbox rows <span class="later">Later</span></h1>
+        <div class="inbox">
+          <div class="ir"><span class="k">WEB-142</span><div class="b"><div class="tt">Export the report table as CSV</div><div class="par">↳ <b>WEB-100</b> CSV and Excel exports</div></div><span class="st prog">In Progress</span></div>
+          <div class="ir"><span class="k">WEB-150</span><div class="b"><div class="tt">Large exports run in the background</div><div class="par">↳ <b>WEB-100</b> CSV and Excel exports</div></div><span class="st rev">In Review</span></div>
+          <div class="ir"><span class="k">WEB-201</span><div class="b"><div class="tt">Fix date picker timezone</div></div><span class="st todo">To Do</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h2>What changes</h2>
+      <ul>
+        <li><b>Breadcrumb</b> above the title: every ancestor (type, key, title), nearest last. Hidden when there's no parent.</li>
+        <li><b>Hierarchy</b> moves up under the properties and replaces Linked → Parent and Subtasks. Ancestors, this ticket (highlighted), its subtasks, drawn as a tree with connector lines like sub-chat rows (chevron folds, └ on the last child, “3 of 5” done counts). “N more under &lt;parent&gt;” loads siblings on click. Other relations (Blocks, Relates to) stay in Linked.</li>
+        <li><b>Open in Spark:</b> crumbs and rows open the ticket in this pane through <code>GET /tickets/:source/:key</code>, even when it's not in your inbox, with Back. ↗ still goes to Jira or Linear.</li>
+        <li><b>Contract:</b> <code>ancestors: TicketRelated[]</code> (with an issue type) on <code>ticketDetailSchema</code>; siblings from a new lazy <code>GET /tickets/:source/:key/children</code>.</li>
+        <li><b>Jira:</b> <code>parent</code> gives one level, so one more issue fetch per level (Epic › Story › Sub-task is two). <b>Linear:</b> nested <code>parent { parent { … } }</code> in the one query. <b>ServiceNow:</b> no parent mapped today, so no hierarchy (incident → parent incident could come later).</li>
+        <li><b>Inbox rows</b> (later): a <code>↳ parent</code> line needs the parent on the list fetch, which Jira returns cheaply and Linear needs one more field.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body></html>

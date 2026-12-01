@@ -1,0 +1,243 @@
+.tk .tk-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk .tk-crumbs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tk .tk-crumbs li + li::before {
+  content: '›';
+  color: var(--faint);
+}
+
+.tk .tk-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 240px;
+  min-height: var(--tree-hit, 28px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tk .tk-crumb:hover .tk-crumb-title,
+.tk .tk-crumb:focus-visible .tk-crumb-title {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tk .tk-crumb-type,
+.tk .tk-tree-type,
+.tk .tk-crumb .tk-key,
+.tk .tk-tree-row .tk-key {
+  flex: none;
+  color: var(--faint);
+}
+
+.tk .tk-crumb-title,
+.tk .tk-tree-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk .tk-tree {
+  --tree-row: 32px;
+}
+
+@media (pointer: coarse) {
+  .tk .tk-tree,
+  .tk .tk-crumbs {
+    --tree-row: 44px;
+    --tree-hit: 44px;
+  }
+}
+
+.tk .tk-tree,
+.tk .tk-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tk .tk-tree ul {
+  padding-left: 22px;
+}
+
+.tk .tk-tree ul > li {
+  position: relative;
+}
+
+.tk .tk-tree ul > li::before,
+.tk .tk-tree ul > li::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  pointer-events: none;
+}
+
+.tk .tk-tree ul > li::before {
+  top: -2px;
+  bottom: 0;
+  border-left: 1px solid var(--line-strong);
+}
+
+.tk .tk-tree ul > li::after {
+  top: calc(var(--tree-row) / 2);
+  width: 10px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.tk .tk-tree ul > li:last-child::before {
+  bottom: auto;
+  width: 10px;
+  height: calc(var(--tree-row) / 2 + 2px);
+  border-bottom: 1px solid var(--line-strong);
+  border-bottom-left-radius: 5px;
+}
+
+.tk .tk-tree ul > li:last-child::after {
+  content: none;
+}
+
+.tk .tk-tree-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--tree-row);
+}
+
+.tk button.tk-tree-open:hover .tk-tree-title,
+.tk button.tk-tree-open:focus-visible .tk-tree-title {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tk .tk-tree-row.current .tk-tree-title {
+  font-weight: 600;
+}
+
+.tk .tk-tree .tk-tree-row .fchip {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tk .tk-tree-row.current .tk-key {
+  color: var(--accent-text);
+}
+
+.tk .tk-tree-row.ancestor .tk-tree-title {
+  color: var(--muted);
+}
+
+.tk .tk-tree-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tree-hit, 28px);
+  min-height: var(--tree-hit, 28px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.tk .tk-tree-fold:hover {
+  color: var(--text);
+}
+
+.tk .tk-tree-fold .chev,
+.tk .tk-tree-more .chev {
+  transition: transform 0.2s var(--out);
+}
+
+.tk .tk-tree-fold[aria-expanded='true'] .chev,
+.tk .tk-tree-more[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+
+.tk .tk-tree-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--tree-row);
+  padding: 0 var(--space-2) 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.tk button.tk-tree-open {
+  cursor: pointer;
+}
+
+.tk .tk-tree-open .tk-tree-title {
+  flex: 1;
+}
+
+.tk .tk-tree-count {
+  flex: none;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.tk .tk-tree-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tree-hit, 28px);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk .tk-tree-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tk .tk-tree-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk .tk-tree-fold .chev,
+  .tk .tk-tree-more .chev {
+    transition: none;
+  }
+}

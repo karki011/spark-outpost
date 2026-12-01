@@ -220,11 +220,25 @@ export function fakeJira(): FakeJira {
       },
       subtasks: item.subtasks.map((key) => {
         const sub = issues.find((entry) => entry.key === key)!;
-        return { key, fields: { summary: sub.summary, status: statusField(sub) } };
+        return { key, fields: refFields(sub) };
       }),
       ...hierarchyView(item, issues),
+      ...parentView(item),
       ...workView(item, work),
     };
+  }
+
+  function refFields(item: FakeJiraIssue) {
+    return {
+      summary: item.summary,
+      status: statusField(item),
+      issuetype: { name: item.type ?? 'Task' },
+    };
+  }
+
+  function parentView(item: FakeJiraIssue) {
+    const parent = issues.find((entry) => entry.key === item.parent);
+    return parent ? { parent: { key: parent.key, fields: refFields(parent) } } : {};
   }
 
   function assigneeMatches(item: FakeJiraIssue, query: string) {
@@ -238,6 +252,8 @@ export function fakeJira(): FakeJira {
 
   function search(query: string) {
     jql.push(query);
+    const parent = /parent = "([^"]+)"/.exec(query)?.[1];
+    if (parent) return issues.filter((item) => item.parent === parent);
     const project = /project = "([^"]+)"/.exec(query)?.[1];
     const text = /text ~ "([^"]+)"/.exec(query)?.[1]?.toLowerCase();
     const key = /key = "([^"]+)"/.exec(query)?.[1];

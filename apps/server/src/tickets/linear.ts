@@ -24,7 +24,9 @@ import {
   type SourceMoveSettings,
 } from './move-target.ts';
 import {
+  LINEAR_REF_FIELDS,
   LINEAR_RELATIONS_SELECTION,
+  linearParentField,
   linearRelationFields,
   readLinearRelations,
 } from './linear-relations.ts';
@@ -56,6 +58,7 @@ const issueSchema = z.object({
     .object({ name: z.string().nullable().optional(), number: z.number() })
     .nullable()
     .optional(),
+  parent: linearParentField,
 });
 const nodes = <T extends z.ZodType>(item: T) => z.object({ nodes: z.array(item) });
 const detailSchema = issueSchema.extend({
@@ -84,7 +87,7 @@ const successSchema = (field: string) =>
 
 const ISSUE_FIELDS = `id identifier title url updatedAt priorityLabel priority dueDate completedAt
   createdAt creator { name } assignee { id name } labels { nodes { name } }
-  state { name type } team { key } cycle { name number }`;
+  state { name type } team { key } cycle { name number } parent { ${LINEAR_REF_FIELDS} }`;
 
 const VIEWER = 'query { viewer { id name email } }';
 const ASSIGNED = `query Assigned($first: Int!, $filter: IssueFilter) {
@@ -251,6 +254,7 @@ export function linearSource(
       doneAt: issue.completedAt ?? null,
       reporter: issue.creator ? { name: issue.creator.name } : null,
       createdAt: issue.createdAt ?? null,
+      parentRef: issue.parent ? { key: issue.parent.identifier, title: issue.parent.title } : null,
     };
   }
 
