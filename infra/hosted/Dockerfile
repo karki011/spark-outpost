@@ -22,6 +22,6 @@ RUN mkdir -p /data /secrets /app/.local \
   && chmod 700 /data /secrets /app/.local
 USER node
 WORKDIR /app/apps/server
-HEALTHCHECK --interval=5s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=5s --timeout=5s --start-period=180s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:4318/api/health',{headers:{'x-spark-token':require('node:fs').readFileSync('/app/.local/api-token','utf8')}}).then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["bash", "/app/infra/hosted/start.sh"]

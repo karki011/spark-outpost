@@ -44,7 +44,7 @@ jobs:
         run: docker compose up --detach --wait --wait-timeout 300
       - name: Set a secret in the file store
         run: |
-          docker compose exec -T -e SECRET_ID -e ROUND_TRIP_VALUE spark node --import tsx --input-type=module -e "
+          docker compose exec -T -e SECRET_ID="$SECRET_ID" -e ROUND_TRIP_VALUE="$ROUND_TRIP_VALUE" spark node --import tsx --input-type=module -e "
             const { loadConfig } = await import('./src/config.ts');
             const { configuredSecretStore } = await import('./src/setup/secrets.ts');
             await configuredSecretStore(loadConfig()).set(process.env.SECRET_ID, process.env.ROUND_TRIP_VALUE);
@@ -56,7 +56,7 @@ jobs:
           docker compose up --detach --wait --wait-timeout 300
       - name: Read the secret back after the restart
         run: |
-          docker compose exec -T -e SECRET_ID -e ROUND_TRIP_VALUE spark node --import tsx --input-type=module -e "
+          docker compose exec -T -e SECRET_ID="$SECRET_ID" -e ROUND_TRIP_VALUE="$ROUND_TRIP_VALUE" spark node --import tsx --input-type=module -e "
             const { loadConfig } = await import('./src/config.ts');
             const { configuredSecretStore } = await import('./src/setup/secrets.ts');
             const store = configuredSecretStore(loadConfig());
@@ -69,14 +69,15 @@ jobs:
       - name: Refuse a wrong key
         run: |
           wrong="$(openssl rand -base64 32)"
-          if docker compose exec -T -e SECRET_FILE_KEY="$wrong" -e SECRET_ID spark node --import tsx --input-type=module -e "
+          if docker compose exec -T -e SECRET_FILE_KEY="$wrong" -e SECRET_ID="$SECRET_ID" spark node --import tsx --input-type=module -e "
             const { loadConfig } = await import('./src/config.ts');
             const { configuredSecretStore } = await import('./src/setup/secrets.ts');
             await configuredSecretStore(loadConfig()).fresh(process.env.SECRET_ID);
-          "; then
+          " 2> wrong-key.txt; then
             echo 'A wrong key read the secret file.'
             exit 1
           fi
+          grep -q 'the key is wrong or the file was changed' wrong-key.txt
       - name: Server logs
         if: always()
         run: docker compose logs --no-color spark db

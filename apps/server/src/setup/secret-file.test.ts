@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../config.ts';
+import { childEnvironment } from './environment.ts';
 import { fileSecretStore, secretFileKey } from './secret-file.ts';
 import { configuredSecretStore } from './secrets.ts';
 
@@ -189,5 +190,16 @@ describe('SECRET_STORE=file', () => {
   it('needs neither setting for the other stores', () => {
     expect(loadConfig({ DATABASE_URL }).SECRET_STORE).toBe('keychain');
     expect(loadConfig({ DATABASE_URL, SECRET_STORE: 'memory' }).SECRET_STORE).toBe('memory');
+  });
+
+  it('keeps the key out of the environment agents and terminals get', () => {
+    const child = childEnvironment({
+      PATH: '/usr/bin',
+      SECRET_STORE: 'file',
+      SECRET_FILE: file,
+      SECRET_FILE_KEY: encodedKey,
+    });
+    expect(child.PATH).toBe('/usr/bin');
+    expect(Object.values(child)).not.toContain(encodedKey);
   });
 });
