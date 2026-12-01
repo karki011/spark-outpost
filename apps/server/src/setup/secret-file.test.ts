@@ -1,5 +1,13 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -62,6 +70,31 @@ describe('fileSecretStore', () => {
     const restarted = fileSecretStore(file, key);
     expect(await restarted.get('claude')).toBe('one');
     expect(await restarted.get('codex')).toBe('two');
+  });
+
+  it('keeps every concurrent set made through separate stores', async () => {
+    const ids = ['claude', 'codex', 'github', 'slack:bot', 'slack:user', 'slack:app'] as const;
+    await Promise.all(ids.map((id) => fileSecretStore(file, key).set(id, `value-${id}`)));
+    const reader = fileSecretStore(file, key);
+    for (const id of ids) expect(await reader.get(id)).toBe(`value-${id}`);
+    expect(readdirSync(dir)).toEqual(['secrets.bin']);
+  });
+
+  it('sees a write from another store through get', async () => {
+    const reader = fileSecretStore(file, key);
+    expect(await reader.get('github')).toBeNull();
+    await fileSecretStore(file, key).set('github', 'first');
+    expect(await reader.get('github')).toBe('first');
+    await fileSecretStore(file, key).set('github', 'second');
+    expect(await reader.get('github')).toBe('second');
+  });
+
+  it('takes over a lock left by a process that died', async () => {
+    writeFileSync(`${file}.lock`, '');
+    utimesSync(`${file}.lock`, new Date(0), new Date(0));
+    const store = fileSecretStore(file, key);
+    await store.set('claude', 'kept');
+    expect(await store.get('claude')).toBe('kept');
   });
 
   it('keeps a secret another store wrote when it sets its own', async () => {

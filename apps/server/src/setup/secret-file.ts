@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import type { SecretId, SecretStore } from './secrets.ts';
 
@@ -8,6 +9,9 @@ const CIPHER = 'aes-256-gcm';
 const KEY_BYTES = 32;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
+const LOCK_RETRY_MS = 20;
+const LOCK_WAIT_MS = 10_000;
+const LOCK_STALE_MS = 30_000;
 const KEY_PATTERN = /^[A-Za-z0-9+/]{43}=$/;
 
 const secretMapSchema = z.record(z.string(), z.string());
@@ -63,7 +67,7 @@ async function readSecrets(file: string, key: Buffer): Promise<Secrets> {
   try {
     data = await readFile(file);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map();
+    if (missing(error)) return new Map();
     throw error;
   }
   return decrypt(file, key, data);
@@ -91,8 +95,61 @@ async function writeSecrets(file: string, key: Buffer, secrets: Secrets): Promis
   }
 }
 
+function missing(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'ENOENT';
+}
+
+async function fileStamp(file: string): Promise<string> {
+  try {
+    const found = await stat(file);
+    return `${found.ino}:${found.mtimeMs}:${found.size}`;
+  } catch (error) {
+    if (missing(error)) return 'missing';
+    throw error;
+  }
+}
+
+async function lockIsStale(lock: string): Promise<boolean> {
+  try {
+    return Date.now() - (await stat(lock)).mtimeMs > LOCK_STALE_MS;
+  } catch (error) {
+    if (missing(error)) return false;
+    throw error;
+  }
+}
+
+async function withFileLock<T>(file: string, task: () => Promise<T>): Promise<T> {
+  const lock = `${file}.lock`;
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      await (await open(lock, 'wx', 0o600)).close();
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (await lockIsStale(lock)) {
+        await rm(lock, { force: true });
+        continue;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`The secret file ${file} is locked by another process.`, {
+          cause: error,
+        });
+      }
+      await sleep(LOCK_RETRY_MS);
+    }
+  }
+  try {
+    return await task();
+  } finally {
+    await rm(lock, { force: true });
+  }
+}
+
 export function fileSecretStore(file: string, key: Buffer): SecretStore {
   let cached: Secrets | null = null;
+  let cachedStamp = '';
   let queue: Promise<unknown> = Promise.resolve();
 
   const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
@@ -101,18 +158,24 @@ export function fileSecretStore(file: string, key: Buffer): SecretStore {
     return next;
   };
 
-  const load = () =>
-    inTurn(async () => {
-      cached = await readSecrets(file, key);
-      return cached;
-    });
+  const remember = async (secrets: Secrets) => {
+    cached = secrets;
+    cachedStamp = await fileStamp(file);
+    return secrets;
+  };
+
+  const load = () => inTurn(async () => remember(await readSecrets(file, key)));
+
+  const current = async () => (cached && cachedStamp === (await fileStamp(file)) ? cached : load());
 
   const change = (apply: (secrets: Secrets) => boolean) =>
-    inTurn(async () => {
-      const secrets = await readSecrets(file, key);
-      if (apply(secrets)) await writeSecrets(file, key, secrets);
-      cached = secrets;
-    });
+    inTurn(() =>
+      withFileLock(file, async () => {
+        const secrets = await readSecrets(file, key);
+        if (apply(secrets)) await writeSecrets(file, key, secrets);
+        await remember(secrets);
+      }),
+    );
 
   return {
     set: (provider: SecretId, secret: string) =>
@@ -120,7 +183,7 @@ export function fileSecretStore(file: string, key: Buffer): SecretStore {
         secrets.set(provider, secret);
         return true;
       }),
-    get: async (provider) => (cached ?? (await load())).get(provider) ?? null,
+    get: async (provider) => (await current()).get(provider) ?? null,
     fresh: async (provider) => (await load()).get(provider) ?? null,
     delete: (provider) => change((secrets) => secrets.delete(provider)),
     waiting: () => false,
