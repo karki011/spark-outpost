@@ -444,7 +444,7 @@ The same six things on every cloud. Only the right-hand column changes.
 
 ### Three supported ways to install
 
-Each is a folder under `infra/` with a README, and each ends with the same check: open the address, sign in, start a plain run.
+Each is a folder under `infra/` with a README, and each ends with the same check: open the address, sign in, start a plain run. Only `infra/hosted/` exists today, without the reverse proxy and the runner backend described here; `infra/helm/` and `infra/aws/` are planned.
 
 1. **Docker Compose** (`infra/hosted/`): one machine on any cloud or on-prem. Compose adds a reverse proxy for TLS. Jobs use the Docker runner backend on the same machine. This is the path for a pilot.
 2. **Helm chart** (`infra/helm/`): any Kubernetes cluster, which covers EKS, GKE, AKS and on-prem with one chart. Jobs are Kubernetes Jobs. Values name the database, the bucket, the secret store and the OIDC provider.
@@ -460,8 +460,8 @@ Everything is environment variables read by `apps/server/src/config.ts`, validat
 
 - **Upgrade:** deploy the new image tag. Migrations run at start under the advisory lock the server already takes, so two instances starting together are safe. Each migration commits by itself: a failed one is rolled back and stops the start, but migrations before it in the same release stay applied, so the fix is a corrected image, not the old one.
 - **Roll back:** to the previous tag only while no migration of the new version was applied, a failed upgrade included; the release notes of each version say whether it migrates. Otherwise restore the backup taken before the upgrade.
-- **Back up:** the database and the bucket. The secret store is the cloud's own, or the encrypted file plus its key kept apart from it.
-- **Move clouds:** restore the database and copy the bucket, set the secrets in the new store, deploy. Nothing in the data names the cloud it ran on.
+- **Back up:** the database and the bucket, or on a single machine the data volume that holds files and checkpoints in its place. The secret store is the cloud's own, or the encrypted file plus its key kept apart from it.
+- **Move clouds:** restore the database and copy the bucket (from a single machine, copy the data volume's files into the bucket), set the secrets in the new store, deploy. Nothing in the data names the cloud it ran on.
 - **Images:** published per release with the version and a digest; the charts and modules pin a digest.
 
 ### Order of work
