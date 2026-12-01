@@ -354,7 +354,7 @@ Electron is preferred because the backend is Node: the server, the worker, and A
 
 ### Cloud path
 
-The worker reaches the rest of the system only through PostgreSQL, so it can move independently. The likely first hosted step is hybrid: the cloud hosts the database, API, and UI, and a local runner on the user's machine connects outbound and runs agents against local repositories. Fully hosted execution needs isolated sandboxes with repository clones, scoped provider and git credentials, network limits, and cost limits.
+The worker reaches the rest of the system only through PostgreSQL, so it can move independently. The likely first hosted step is hybrid: the cloud hosts the database, API, and UI, and a local runner on the user's machine connects outbound and runs agents against local repositories. Fully hosted execution needs isolated sandboxes with repository clones, scoped provider and git credentials, network limits, and cost limits. The design is in [Spark Run](../architecture/SPARK_RUN_PLAN.md).
 
 ## 17. Explicitly deferred
 

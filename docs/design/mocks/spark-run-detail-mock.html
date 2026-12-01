@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Spark Run detail mock</title><style>
+:root{--bg:#f6f1ed;--rail:#efe4da;--panel:#fffdfb;--raise:#f5eae1;--line:#ecdfd3;--line-strong:#8f8378;--text:#241a13;--muted:#614a3b;--faint:#6d594a;--accent:#b34f00;--accent-ink:#fff;--accent-text:#a53f00;--accent-soft:rgba(179,79,0,.11);--danger:#ba3129;--danger-soft:rgba(186,49,41,.09);--warn:#7d4e00;--success:#1f7335;--r:20px;--r-sm:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;padding:28px}
+h1{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 10px;letter-spacing:.02em}
+.win{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:34px;box-shadow:0 8px 30px rgba(60,30,10,.07)}
+.rail{width:190px;background:var(--rail);padding:16px 10px;flex:none}
+.brand{font-weight:700;padding:4px 10px 14px;font-size:15px}
+.nav{padding:7px 10px;border-radius:10px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+.nav.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.pill{font-size:12px;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 7px;font-weight:600}
+.sep{height:1px;background:var(--line);margin:10px 6px}
+.main{flex:1;padding:22px 26px 26px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.top h2{margin:0;font-size:22px;font-weight:700}
+.sub{color:var(--faint);font-size:13px}
+.seg{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg span{padding:6px 14px;font-size:13px;color:var(--muted)}
+.seg .on{background:var(--raise);color:var(--text);font-weight:600}
+.btn{height:32px;padding:0 14px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13px;display:flex;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;background:var(--panel)}
+.stat b{font-size:24px;display:block;line-height:1.1}
+.stat span{font-size:12px;color:var(--faint)}
+.stat.need{background:var(--accent-soft);border-color:transparent}
+.stat.need b{color:var(--accent-text)}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:13px;color:var(--muted);background:var(--panel)}
+.chip.search{flex:1;color:var(--faint);min-width:180px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-align:left;color:var(--faint);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+tr.sel td{background:var(--raise)}
+.t{font-weight:600;font-size:14px}
+.m{color:var(--faint);font-size:12px}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.need-c{color:var(--accent-text)}.work-c{color:var(--text)}.ok-c{color:var(--success)}.bad-c{color:var(--danger)}.q-c{color:var(--faint)}.held-c{color:var(--warn)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:1px 7px;color:var(--muted);background:var(--panel);white-space:nowrap}
+.card{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:flex;gap:8px;align-items:center;background:var(--panel);font-size:12px}
+.card .a{margin-left:auto;display:flex;gap:6px}
+.mini{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;font-weight:600;font-size:12px}
+.mini.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.col{background:var(--raise);border-radius:var(--r-sm);padding:10px}
+.col h3{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between}
+.col h3 span{color:var(--faint);font-weight:500}
+.wi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.wi .t{font-size:13px}
+.wi .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.stand{border:1px dashed var(--line-strong)}
+.note{color:var(--faint);font-size:12px;margin-top:10px}
+
+.crumb{color:var(--faint);font-size:13px;margin-bottom:8px}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.head h2{margin:0;font-size:20px;font-weight:700}
+.head .r{margin-left:auto;display:flex;gap:8px}
+.ghost{height:32px;padding:0 13px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;font-weight:600;font-size:13px;background:var(--panel)}
+.ghost.stop{color:var(--danger);border-color:var(--danger)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.kv{font-size:12px;border-radius:7px;padding:2px 8px;background:var(--raise);color:var(--muted);white-space:nowrap}
+.kv b{color:var(--text);font-weight:600}
+.split{display:grid;grid-template-columns:1fr 330px;gap:18px}
+.chat{border:1px solid var(--line);border-radius:var(--r-sm);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.jobs{display:flex;gap:6px;font-size:12px;color:var(--faint);align-items:center;flex-wrap:wrap}
+.job{border:1px solid var(--line);border-radius:8px;padding:3px 9px;color:var(--muted)}
+.job.on{background:var(--accent-soft);color:var(--accent-text);border-color:transparent;font-weight:600}
+.msg{border-radius:14px;padding:10px 13px;max-width:86%;font-size:14px}
+.msg.u{background:#fde7d6;align-self:flex-end}
+.msg .who{font-size:12px;color:var(--faint);margin-bottom:2px}
+.ag{font-size:14px;max-width:92%}
+.step{display:flex;gap:8px;font-size:13px;color:var(--muted);padding:5px 10px;border:1px solid var(--line);border-radius:9px;align-items:center}
+.step code{font:12px ui-monospace,Menlo,monospace;color:var(--text)}
+.step .d{margin-left:auto;color:var(--faint);font-size:12px}
+.workline{font-size:13px;color:var(--accent-text);font-weight:600}
+.comp{border:1px solid var(--line-strong);border-radius:14px;padding:11px 13px;display:flex;align-items:center;color:var(--faint);margin-top:4px}
+.comp .send{margin-left:auto;height:28px;padding:0 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:12px;display:flex;align-items:center}
+.hint{font-size:12px;color:var(--faint)}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px}
+.box h4{margin:0 0 8px;font-size:12px;color:var(--faint);font-weight:600;letter-spacing:.02em}
+.row2{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;gap:10px}
+.row2 span:first-child{color:var(--muted)}
+.row2 span:last-child{font-weight:600;text-align:right}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.hist{font-size:12px;color:var(--muted);padding:3px 0;display:flex;gap:8px}
+.hist time{color:var(--faint);width:44px;flex:none}
+.sum{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px;background:var(--raise)}
+.sum h3{margin:0 0 6px;font-size:15px}
+.sum ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mt{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel)}
+.mt b{display:block;font-size:17px}
+.mt span{font-size:12px;color:var(--faint)}
+.bar{height:10px;border-radius:5px;display:flex;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.emit{font:12px/1.5 ui-monospace,Menlo,monospace;background:#faf2eb;border-radius:10px;padding:10px 12px;white-space:pre;overflow:hidden}
+</style></head><body>
+<h1>3 · A RUN, OPEN, WHILE IT WORKS (you can talk to the agent)</h1>
+<div class="win"><div class="rail"><div class="brand">Spark Outpost</div><div class="nav">Home</div><div class="nav">Chats</div><div class="nav on">Spark Run <span class="pill">2</span></div><div class="nav">Sparks</div><div class="nav">GitHub</div><div class="sep"></div><div class="nav">Environments</div><div class="nav">Runners</div><div class="nav">Settings</div></div><div class="main">
+<div class="crumb">Spark Run › PLAT-477</div>
+<div class="head"><h2>Answer review on PR #912</h2><span class="st work-c">◐ Working</span><div class="r"><span class="ghost">Open in Slack</span><span class="ghost">PR #912</span><span class="ghost stop">Stop</span></div></div>
+<div class="meta"><span class="tag">Tracked work</span><span class="kv">Environment <b>web-app</b></span><span class="kv">Fixer · <b>Claude Opus 5.5</b></span><span class="kv">Mode <b>Auto</b></span><span class="kv">Cloud sandbox <b>2 vCPU · 4 GB</b></span><span class="kv">Started by <b>GitHub review from Priya</b></span></div>
+<div class="split">
+<div class="chat">
+<div class="jobs">Jobs: <span class="job">1 · Investigate ✓ 9 m</span><span class="job">2 · Fix and open PR ✓ 11 m</span><span class="job on">3 · Answer review ◐ 4 m</span></div>
+<div class="msg u"><div class="who">GitHub review · Priya · data, not a message from you</div>4 comments on PR #912: the retry should back off, and the test doesn't cover the timeout path.</div>
+<div class="ag">I read the four comments. Two ask for the same thing (exponential backoff), one is the missing timeout test, and one is a naming nit I agree with. Starting with the backoff.</div>
+<div class="step">✓ Read <code>src/upload/retry.ts</code><span class="d">2 s</span></div>
+<div class="step">✓ Edit <code>src/upload/retry.ts</code> · +18 −6<span class="d">5 s</span></div>
+<div class="step">◐ Run <code>pnpm test upload</code><span class="d">running 42 s</span></div>
+<div class="msg u"><div class="who">Maya · from the web</div>Cap the backoff at 30 seconds, the gateway times out at 60.</div>
+<div class="ag">Got it: capping at 30 s with jitter. I'll update the edit once the tests finish.</div>
+<div class="workline">◐ Working · running tests · 4 m 12 s</div>
+<div class="comp">Message the agent<span class="send">Send</span></div>
+<div class="hint">Your message is steered into the running turn. If the sandbox has ended, it starts the next job. Replies in the Slack thread arrive here too.</div>
+</div>
+<div class="side">
+<div class="box"><h4>LIVE</h4>
+<div class="row2"><span>Elapsed</span><span>4 m 12 s</span></div><div class="row2"><span>Tokens</span><span>212k in · 9k out</span></div><div class="row2"><span>Model cost</span><span>$1.20</span></div><div class="row2"><span>Sandbox cost</span><span>$0.01</span></div><div class="row2"><span>Tool calls</span><span>14</span></div><div class="row2"><span>Whole work item</span><span>24 m · $6.90</span></div></div>
+<div class="box"><h4>WORK</h4><div class="row2"><span>Branch</span><span>spark/plat-477-s3-retry</span></div><div class="row2"><span>Pull request</span><span>#912 · changes requested</span></div><div class="row2"><span>Changed</span><span>3 files · +41 −9</span></div></div>
+<div class="box"><h4>TAGS</h4><div class="tags"><span class="kv">team:<b>platform</b></span><span class="kv">service:<b>web-app</b></span><span class="kv">cost-center:<b>eng-412</b></span><span class="kv">ticket:<b>PLAT-477</b></span><span class="kv">source:<b>github-review</b></span><span class="kv">+ Add tag</span></div></div>
+<div class="box"><h4>HISTORY</h4>
+<div class="hist"><time>10:02</time>Ticket PLAT-477 assigned · work item opened</div><div class="hist"><time>10:03</time>Job 1 started · sandbox up in 38 s</div><div class="hist"><time>10:24</time>PR #912 opened · sandbox ended</div><div class="hist"><time>13:40</time>Review from Priya · job 3 queued</div><div class="hist"><time>13:41</time>Job 3 started</div><div class="hist"><time>13:44</time>Maya sent a message</div></div>
+</div></div></div></div>
+
+<h1>4 · THE SAME RUN, DONE (what is kept, measured and sent out)</h1>
+<div class="win"><div class="rail"><div class="brand">Spark Outpost</div><div class="nav">Home</div><div class="nav">Chats</div><div class="nav on">Spark Run <span class="pill">2</span></div><div class="nav">Sparks</div><div class="nav">GitHub</div><div class="sep"></div><div class="nav">Environments</div><div class="nav">Runners</div><div class="nav">Settings</div></div><div class="main">
+<div class="crumb">Spark Run › PLAT-477</div>
+<div class="head"><h2>Answer review on PR #912</h2><span class="st ok-c">✓ Ready for review</span><div class="r"><span class="ghost">Open in Slack</span><span class="ghost">PR #912</span><span class="ghost">Run again</span></div></div>
+<div class="meta"><span class="tag">Tracked work</span><span class="kv">Environment <b>web-app</b></span><span class="kv">Fixer · <b>Claude Opus 5.5</b></span><span class="kv">Sandbox <b>ended and deleted</b></span><span class="kv">Waiting on <b>Priya's review</b></span></div>
+<div class="split">
+<div class="chat">
+<div class="sum"><h3>Result</h3>Pushed 2 commits to <b>spark/plat-477-s3-retry</b> and replied on 4 review threads.
+<ul><li><b>Changed:</b> backoff with jitter capped at 30 s; new timeout test; renamed <code>tries</code> to <code>attempts</code>.</li><li><b>Risks:</b> the cap is below the gateway's 60 s timeout by design; no load test was run.</li><li><b>Blockers:</b> none. Checks are passing.</li></ul></div>
+<div class="grid4"><div class="mt"><b>7 m 48 s</b><span>This job</span></div><div class="mt"><b>$2.14</b><span>Model cost</span></div><div class="mt"><b>$0.01</b><span>Sandbox cost</span></div><div class="mt"><b>0</b><span>Cards asked</span></div></div>
+<div class="box"><h4>WHERE THE TIME WENT · WHOLE WORK ITEM, 3 JOBS, 3 h 50 m START TO NOW</h4>
+<div class="bar"><i style="width:1%;background:#8f8378"></i><i style="width:2%;background:#d9a066"></i><i style="width:12%;background:#b34f00"></i><i style="width:85%;background:#ecdfd3"></i></div>
+<div class="legend"><span><span class="dot" style="background:#8f8378"></span>Queued 1 m</span><span><span class="dot" style="background:#d9a066"></span>Setup 2 m</span><span><span class="dot" style="background:#b34f00"></span>Agent working 28 m</span><span><span class="dot" style="background:#ecdfd3"></span>Waiting on people and checks 3 h 19 m (no sandbox, no cost)</span></div></div>
+<div class="box"><h4>SENT OUT WHEN THE JOB ENDED</h4>
+<div class="emit">event   run.finished        → webhook, Slack thread
+metrics spark.run.duration_seconds{phase="agent"}   468
+        spark.run.tokens{kind="input"}              391204
+        spark.run.cost_usd{kind="model"}            2.14
+        spark.run.cost_usd{kind="compute"}          0.013
+        spark.run.tool_calls                         31
+tags    team=platform service=web-app cost-center=eng-412
+        environment=web-app spark=fixer model=claude-opus-5-5
+        outcome=ready_for_review source=github-review</div>
+<div class="hint" style="margin-top:8px">The same tags are put on the sandbox itself, so your cloud bill can be split the same way.</div></div>
+<div class="comp">Message the agent to start another job<span class="send">Send</span></div>
+</div>
+<div class="side">
+<div class="box"><h4>TOTALS · WORK ITEM</h4><div class="row2"><span>Jobs</span><span>3</span></div><div class="row2"><span>Agent time</span><span>28 m</span></div><div class="row2"><span>Tokens</span><span>1.4M in · 38k out</span></div><div class="row2"><span>Model cost</span><span>$7.84</span></div><div class="row2"><span>Sandbox cost</span><span>$0.05</span></div><div class="row2"><span>Cards · wait</span><span>1 · 6 m</span></div><div class="row2"><span>Commits · files</span><span>4 · 3</span></div></div>
+<div class="box"><h4>KEPT</h4><div class="row2"><span>Transcript and steps</span><span>Open</span></div><div class="row2"><span>Changes</span><span>+41 −9</span></div><div class="row2"><span>Audit</span><span>58 entries</span></div><div class="row2"><span>Agent session</span><span>Saved for the next job</span></div></div>
+<div class="box"><h4>TAGS</h4><div class="tags"><span class="kv">team:<b>platform</b></span><span class="kv">service:<b>web-app</b></span><span class="kv">cost-center:<b>eng-412</b></span><span class="kv">ticket:<b>PLAT-477</b></span><span class="kv">source:<b>github-review</b></span><span class="kv">+ Add tag</span></div></div>
+<div class="box"><h4>NEXT</h4><div class="hist">A new review, a failed check or a message starts job 4.</div><div class="hist">Merging closes the work item. Spark never merges.</div></div>
+</div></div></div></div>
+</body></html>
