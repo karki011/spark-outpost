@@ -31,7 +31,7 @@ import { ticketKeys, ticketsApi } from './tickets-api.ts';
 import { useDismiss } from './use-dismiss.ts';
 
 export type DetailTicket = TicketSummary & {
-  mine: boolean;
+  mine: boolean | null;
   inbox: InboxTicket | null;
 };
 
@@ -196,7 +196,7 @@ export function TicketDetail({
           {ticket.title}
         </h3>
         <div className="tk-actions">
-          {!ticket.mine && (
+          {ticket.mine === false && (
             <button
               type="button"
               className="btn primary sm"

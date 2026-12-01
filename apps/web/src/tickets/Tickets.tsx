@@ -295,7 +295,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   onConfirm={() => void assigner.confirm(detail)}
                   onCancelConfirm={assigner.cancel}
                   onClose={() => trail.jump(null)}
-                  onAssign={() => assigner.request(detail, detail.mine, 'detail')}
+                  onAssign={() => assigner.request(detail, detail.mine === true, 'detail')}
                   onStart={() => setStarting(detail)}
                   onOpenChat={onOpenChat}
                   backTo={backKey}

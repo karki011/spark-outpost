@@ -57,6 +57,6 @@ export async function ticketView(
     ticket,
     work: linked,
     ...(development ? { development } : {}),
-    mine: me !== null && ticket.assignedTo?.id === me,
+    ...(me !== null ? { mine: ticket.assignedTo?.id === me } : {}),
   };
 }

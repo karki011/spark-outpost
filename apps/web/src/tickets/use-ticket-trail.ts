@@ -47,6 +47,6 @@ export function useOutsideTicket(id: string | null) {
     enabled: ref !== null,
   });
   const ticket: DetailTicket | null =
-    ref && view.data ? { ...view.data.ticket, mine: view.data.mine === true, inbox: null } : null;
+    ref && view.data ? { ...view.data.ticket, mine: view.data.mine ?? null, inbox: null } : null;
   return { ticket, loading: ref !== null && view.isPending, error: view.error };
 }

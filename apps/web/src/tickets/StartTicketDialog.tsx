@@ -50,7 +50,7 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
   const [projectId, setProjectId] = useState(NO_PROJECT);
   const adder = useAddFolder({ onAdded: (project) => setProjectId(project.id) });
   const [move, setMove] = useState(true);
-  const [assign, setAssign] = useState(!ticket.mine);
+  const [assign, setAssign] = useState(ticket.mine === false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [contextOpen, setContextOpen] = useState(false);
@@ -59,7 +59,7 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
   const folderOpener = useRef<HTMLElement | null>(null);
   const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   const source = ticketSourceNames[ticket.source];
-  const owner = ticket.assignedTo && !ticket.mine ? ticket.assignedTo.name : null;
+  const owner = ticket.assignedTo && ticket.mine === false ? ticket.assignedTo.name : null;
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -86,7 +86,7 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
     setBusy(true);
     setProblem(null);
     try {
-      if (assign && !ticket.mine) {
+      if (assign && ticket.mine === false) {
         await ticketsApi.assign(ticket.source, ticket.key, {
           to: 'me',
           expectedAssigneeId: ticket.assignedTo?.id ?? null,
@@ -191,7 +191,7 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
               />
               Move {ticket.key} to In progress in {source}
             </label>
-            {!ticket.mine && (
+            {ticket.mine === false && (
               <label className="check-row">
                 <Switch
                   size="sm"
