@@ -1,5 +1,10 @@
-import { memo } from 'react';
-import type { AttentionSettings, InboxTicket, TicketSection } from '@spark-outpost/contracts';
+import { memo, useState, type ReactNode } from 'react';
+import type {
+  AttentionSettings,
+  InboxTicket,
+  TicketSection,
+  TicketSourceId,
+} from '@spark-outpost/contracts';
 import { EmptyScene } from '../brand/EmptyScene.tsx';
 import { rowPreview } from './row-preview.ts';
 import { SectionHeader } from './SectionHeader.tsx';
@@ -17,6 +22,8 @@ import {
   type RowAction,
   type TicketView,
 } from './ticket-model.ts';
+import { groupByParent } from './parent-groups.ts';
+import { ParentRow } from './ParentRow.tsx';
 import { RowLinks } from './RowLinks.tsx';
 import { useProgressiveCount } from '../ui/use-progressive-count.ts';
 import { TicketRow } from './TicketRow.tsx';
@@ -31,6 +38,7 @@ interface InboxSectionsProps {
   onToggle: (section: TicketSection) => void;
   onSelect: (ticket: InboxTicket) => void;
   onAction: (ticket: InboxTicket, action: RowAction) => void;
+  onOpenParent: (source: TicketSourceId, key: string) => void;
 }
 
 const EMPTY_TEXT: Record<TicketView, string> = {
@@ -52,12 +60,14 @@ function syncProblem(ticket: InboxTicket): string | null {
 
 function InboxRowView({
   entry,
+  nested,
   now,
   selected,
   onSelect,
   onAction,
 }: {
   entry: LiveTicket;
+  nested?: 'mid' | 'last' | undefined;
   now: number;
   selected: boolean;
   onSelect: (ticket: InboxTicket) => void;
@@ -72,7 +82,8 @@ function InboxRowView({
       source={ticket.source}
       ticketKey={ticket.key}
       title={ticket.title}
-      parent={ticket.parentRef}
+      parent={nested ? null : ticket.parentRef}
+      nested={nested}
       priorityRank={ticket.priorityRank}
       status={ticket.status}
       statusName={ticket.statusName}
@@ -121,6 +132,7 @@ const InboxRow = memo(
   InboxRowView,
   (before, after) =>
     sameEntry(before.entry, after.entry) &&
+    before.nested === after.nested &&
     before.now === after.now &&
     before.selected === after.selected &&
     before.onSelect === after.onSelect &&
@@ -143,6 +155,46 @@ function withinLimit<T extends { rows: readonly LiveTicket[] }>(groups: T[], lim
 
 export function InboxSections(props: InboxSectionsProps) {
   const { entries, view } = props;
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const toggleGroup = (id: string) =>
+    setFolded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const rowOf = (entry: LiveTicket, nested?: 'mid' | 'last') => (
+    <InboxRow
+      key={ticketId(entry.ticket)}
+      entry={entry}
+      nested={nested}
+      now={props.now}
+      selected={props.selectedId === ticketId(entry.ticket)}
+      onSelect={props.onSelect}
+      onAction={props.onAction}
+    />
+  );
+  const listOf = (section: string, shown: readonly LiveTicket[]): ReactNode[] =>
+    groupByParent(shown).flatMap((item) => {
+      if (item.kind === 'row') return [rowOf(item.entry)];
+      const id = `${section}:${item.source}:${item.parent.key}`;
+      const open = !folded.has(id);
+      return [
+        <ParentRow
+          key={`parent:${id}`}
+          source={item.source}
+          parent={item.parent}
+          open={open}
+          onToggle={() => toggleGroup(id)}
+          onOpen={props.onOpenParent}
+        />,
+        ...(open
+          ? item.entries.map((entry, index) =>
+              rowOf(entry, index === item.entries.length - 1 ? 'last' : 'mid'),
+            )
+          : []),
+      ];
+    });
   const sections =
     view === 'snoozed'
       ? [{ id: 'snoozed' as const, label: 'Snoozed', rule: SNOOZED_RULE }]
@@ -185,16 +237,7 @@ export function InboxSections(props: InboxSectionsProps) {
             {open && rows.length === 0 && <EmptyScene fill>{EMPTY_TEXT[view]}</EmptyScene>}
             {open && rows.length > 0 && (
               <ul id={listId} className="tk-rows with-links">
-                {shown.map((entry) => (
-                  <InboxRow
-                    key={ticketId(entry.ticket)}
-                    entry={entry}
-                    now={props.now}
-                    selected={props.selectedId === ticketId(entry.ticket)}
-                    onSelect={props.onSelect}
-                    onAction={props.onAction}
-                  />
-                ))}
+                {listOf(section.id, shown)}
               </ul>
             )}
           </section>

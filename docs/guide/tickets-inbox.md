@@ -21,9 +21,9 @@ First [connect a tracker](tickets-and-github.md#connect-a-ticket-tracker).
 
 Snooze hides a ticket until later. **Dismiss** clears a **Needs you** ticket until something changes.
 
-Select a ticket for **Development**, a **Hierarchy** of parents and subtasks, and **Linked** tickets, which open here.
+Select a ticket for **Development**, its **Hierarchy** and **Linked** tickets, which open here. Siblings group under a parent.
 
-Spark lists up to 500 Jira tickets, newest first, and says if more exist.
+Spark lists up to 500 Jira tickets, newest first, saying if more exist.
 
 On a Jira or Linear ticket, pick **Move to…** for a status, or type under the description and select **Comment** (⌘↩).
 

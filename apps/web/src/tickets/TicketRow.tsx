@@ -21,6 +21,7 @@ export interface TicketRowProps {
   ticketKey: string;
   title: string;
   parent?: TicketParentRef | null | undefined;
+  nested?: 'mid' | 'last' | undefined;
   priorityRank: number;
   status: TicketStatus;
   statusName: string;
@@ -66,7 +67,12 @@ export function TicketRow(props: TicketRowProps) {
   const { action, pinned, below, links } = props;
   const preview = useTooltip(props.preview ?? '');
   return (
-    <li className={props.selected ? 'irow sel' : 'irow'} data-ticket={props.id}>
+    <li
+      className={['irow', props.selected ? 'sel' : '', props.nested ? `kid ${props.nested}` : '']
+        .filter(Boolean)
+        .join(' ')}
+      data-ticket={props.id}
+    >
       <button
         type="button"
         className="ir-main"

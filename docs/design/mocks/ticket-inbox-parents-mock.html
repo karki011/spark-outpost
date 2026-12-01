@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Inbox parent groups mock</title><style>
+:root{--bg:#f6f1ed;--panel:#fffdfb;--raise:#f5eae1;--line:#ecdfd3;--line-strong:#8f8378;--text:#241a13;--muted:#614a3b;--faint:#6d594a;--accent:#0f7a5c;--accent-text:#0b6b50;--accent-soft:rgba(15,122,92,.1);--warn:#8a5300;--success:#1f7335;--r:20px;--r-sm:12px}
+:root[data-theme="dark"]{--bg:#141210;--panel:#1d1a17;--raise:#27231f;--line:#35302a;--line-strong:#857a6f;--text:#f1ebe5;--muted:#cfc3b8;--faint:#b0a395;--accent:#35c79a;--accent-text:#5bd6ae;--accent-soft:rgba(53,199,154,.13);--warn:#f0b255;--success:#6fd08a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;padding:28px;width:1460px}
+h1{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 10px;letter-spacing:.02em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sec{display:flex;align-items:center;gap:8px;padding:10px 16px 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.sec span{color:var(--faint);font-weight:500}
+.row{display:grid;grid-template-columns:16px 76px 118px minmax(0,1fr) 34px 20px;align-items:center;column-gap:10px;min-height:40px;padding:0 16px;border-top:1px solid var(--line);font-size:13.5px}
+.pri{font-size:11px;color:var(--warn);letter-spacing:-1px}
+.k{font:600 12px ui-monospace,SFMono-Regular,monospace;color:var(--muted);white-space:nowrap}
+.t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{margin-left:8px;color:var(--muted);font-size:12px}
+.age{color:var(--faint);font-size:12px;text-align:right}
+.who{width:18px;height:18px;border-radius:50%;background:var(--raise);border:1px solid var(--line)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.prog{color:var(--accent-text)}.rev{color:var(--warn)}.done{color:var(--success)}.todo{color:var(--faint)}
+.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent-text)}
+
+.parent{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.parent .chev{width:16px;text-align:center;color:var(--faint);font-size:10px}
+.parent .typ{color:var(--faint)}
+.parent .k{color:var(--faint)}
+.parent .pt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.parent .cnt{margin-left:auto;color:var(--faint);white-space:nowrap}
+.parent .pt:hover{text-decoration:underline;text-underline-offset:2px;color:var(--text)}
+.kid{position:relative;padding-left:38px;border-top:0}
+.kid::before{content:"";position:absolute;left:24px;top:0;bottom:0;border-left:1px solid var(--line-strong)}
+.kid::after{content:"";position:absolute;left:24px;top:50%;width:9px;border-top:1px solid var(--line-strong)}
+.kid.last::before{bottom:50%;width:9px;border-bottom:1px solid var(--line-strong);border-bottom-left-radius:5px}
+.kid.last::after{content:none}
+.kid{grid-template-columns:16px 54px 118px minmax(0,1fr) 34px 20px}
+
+.notes{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;font-size:13px}
+.notes h2{font-size:14px;margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:4px 0}
+.cap{font-size:12px;color:var(--faint);margin:8px 2px 0}
+</style></head><body>
+<div class="grid">
+  <div>
+    <h1>Today</h1>
+    <div class="list">
+      <div class="sec">In progress <span>4</span></div>
+      <div class="row sel"><span class="pri">▮▮▮</span><span class="k">API-77</span><span class="st prog">In Progress</span><span class="t">Rate limit headers missing on 429 responses<span class="hint">↳ API-70 Rate limiting for every endpoint</span></span><span class="age">2d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮▮</span><span class="k">ENG-1215</span><span class="st prog">In Progress</span><span class="t">Charts flicker on resize</span><span class="age">3d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮▮</span><span class="k">API-78</span><span class="st prog">In Progress</span><span class="t">Retry-After for burst limits<span class="hint">↳ API-70 Rate limiting for every endpoint</span></span><span class="age">4d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮</span><span class="k">API-84</span><span class="st prog">In Progress</span><span class="t">Document the webhook retries<span class="hint">↳ API-61 Webhooks v2</span></span><span class="age">5d</span><span class="who"></span></div>
+      <div class="sec">In review / PR open <span>2</span></div>
+      <div class="row"><span class="pri">▮▮▮</span><span class="k">API-79</span><span class="st rev">Code Review</span><span class="t">Per-key limits in Redis<span class="hint">↳ API-70 Rate limiting for every endpoint</span></span><span class="age">1d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮▮</span><span class="k">ENG-1221</span><span class="st rev">In Review</span><span class="t">Shrink the 40 MB upload test fixture</span><span class="age">1d</span><span class="who"></span></div>
+    </div>
+    <p class="cap">Two API-70 tickets sit apart; the shared parent repeats on every row.</p>
+  </div>
+
+  <div>
+    <h1>Proposed · group when 2+ share a parent</h1>
+    <div class="list">
+      <div class="sec">In progress <span>4</span></div>
+      <div class="parent"><span class="chev">▾</span><span class="typ">Story</span><span class="k">API-70</span><span class="pt">Rate limiting for every endpoint</span><span class="cnt">1 of 5 done</span></div>
+      <div class="row kid sel"><span class="pri">▮▮▮</span><span class="k">API-77</span><span class="st prog">In Progress</span><span class="t">Rate limit headers missing on 429 responses</span><span class="age">2d</span><span class="who"></span></div>
+      <div class="row kid last"><span class="pri">▮▮</span><span class="k">API-78</span><span class="st prog">In Progress</span><span class="t">Retry-After for burst limits</span><span class="age">4d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮▮</span><span class="k">ENG-1215</span><span class="st prog">In Progress</span><span class="t">Charts flicker on resize</span><span class="age">3d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮</span><span class="k">API-84</span><span class="st prog">In Progress</span><span class="t">Document the webhook retries<span class="hint">↳ API-61 Webhooks v2</span></span><span class="age">5d</span><span class="who"></span></div>
+      <div class="sec">In review / PR open <span>2</span></div>
+      <div class="row"><span class="pri">▮▮▮</span><span class="k">API-79</span><span class="st rev">Code Review</span><span class="t">Per-key limits in Redis<span class="hint">↳ API-70 Rate limiting for every endpoint</span></span><span class="age">1d</span><span class="who"></span></div>
+      <div class="row"><span class="pri">▮▮</span><span class="k">ENG-1221</span><span class="st rev">In Review</span><span class="t">Shrink the 40 MB upload test fixture</span><span class="age">1d</span><span class="who"></span></div>
+    </div>
+    <p class="cap">API-70 shows once with its two tickets under it. API-84 is alone under API-61, so it keeps the hint. API-79 stays in review, not pulled up into In progress.</p>
+  </div>
+
+  <div class="notes">
+    <h2>Rules</h2>
+    <ul>
+      <li><b>Group</b> only when 2 or more of your tickets in the same section share a parent. The group sits where its newest ticket would be.</li>
+      <li><b>Parent header</b> is a quiet label row: type, key, title, and “x of y done” once the parent has been opened (left out until then). It isn't counted, has no Start or Assign, and opens the parent in the details pane. ▾ folds the group.</li>
+      <li><b>One level only</b>: the direct parent. The full Epic › Story chain stays in the details pane.</li>
+      <li><b>No extra requests</b>: rows already carry their parent's key and title.</li>
+      <li><b>Phone width</b>: the header keeps key and title; the lines stay, the count drops.</li>
+    </ul>
+  </div>
+</div>
+</body></html>
