@@ -1,0 +1,126 @@
+.tk .tk-prow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  min-height: 32px;
+  padding-right: 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tk .tk-prow-fold {
+  flex: none;
+  color: var(--faint);
+}
+
+.tk .tk-prow-fold .chev {
+  transition: transform 0.2s var(--out);
+}
+
+.tk .tk-prow-fold[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+
+.tk .tk-prow-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tk .tk-prow-open:hover .tk-prow-title,
+.tk .tk-prow-open:focus-visible .tk-prow-title {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tk .tk-prow-type {
+  flex: none;
+}
+
+.tk .tk-prow-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk .tk-prow-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.tk .irow.kid .srcl {
+  visibility: hidden;
+}
+
+.tk .irow.kid::before,
+.tk .irow.kid::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  pointer-events: none;
+}
+
+.tk .irow.kid::before {
+  top: -1px;
+  bottom: 0;
+  border-left: 1px solid var(--line-strong);
+}
+
+.tk .irow.kid::after {
+  top: calc(var(--row-h) / 2);
+  width: 10px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.tk .irow.kid.last::before {
+  bottom: auto;
+  width: 10px;
+  height: calc(var(--row-h) / 2 + 1px);
+  border-bottom: 1px solid var(--line-strong);
+  border-bottom-left-radius: 5px;
+}
+
+.tk .irow.kid.last::after {
+  content: none;
+}
+
+@media (pointer: coarse) {
+  .tk .tk-prow {
+    min-height: 44px;
+  }
+
+  .tk .tk-prow-open {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk .tk-prow-fold .chev {
+    transition: none;
+  }
+}
+
+@container tk-list (max-width: 760px) {
+  .tk .tk-prow-count {
+    display: none;
+  }
+
+  .tk .irow.kid > .ir-main {
+    padding-left: 34px;
+  }
+}

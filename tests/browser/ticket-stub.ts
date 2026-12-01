@@ -275,8 +275,16 @@ function seedHierarchy(jira: FakeJira) {
       type: 'Story',
       parent: 'API-60',
       status: 'In Progress',
-      subtasks: ['API-77', 'API-72'],
+      subtasks: ['API-77', 'API-79', 'API-72'],
       ...someone,
+    }),
+    jiraIssue({
+      key: 'API-79',
+      summary: 'Per-key limits in Redis',
+      type: 'Sub-task',
+      parent: 'API-70',
+      status: 'Code Review',
+      updated: jiraDaysAgo(2),
     }),
     jiraIssue({
       key: 'API-72',

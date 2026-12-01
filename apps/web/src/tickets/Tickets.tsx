@@ -47,6 +47,7 @@ import './tickets.css';
 import './ticket-flow.css';
 import './ticket-views.css';
 import './ticket-rows.css';
+import './ticket-parent-rows.css';
 import './ticket-search.css';
 import './ticket-detail.css';
 
@@ -276,6 +277,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                       onToggle={toggleSection}
                       onSelect={selectTicket}
                       onAction={act}
+                      onOpenParent={(source, key) => trail.jump(ticketId({ source, key }))}
                     />
                   </>
                 )}

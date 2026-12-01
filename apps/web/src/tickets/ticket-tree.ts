@@ -33,7 +33,7 @@ export function treeLevels(chain: TicketDetail[], current: TicketDetail): TreeLe
   });
 }
 
-export function doneCount(level: TreeLevel): string | null {
+export function doneCount(level: Pick<TreeLevel, 'children' | 'childrenMore'>): string | null {
   if (level.children.length === 0) return null;
   const done = level.children.filter((child) => child.status === 'done').length;
   const total = `${level.children.length}${level.childrenMore ? '+' : ''}`;
