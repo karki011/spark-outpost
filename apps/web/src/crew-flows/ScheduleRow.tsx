@@ -4,7 +4,6 @@ import {
   type ScheduleMissed,
   type ScheduleUnit,
 } from '@spark-outpost/contracts';
-import { Switch } from '../ui/Switch.tsx';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
@@ -20,6 +19,7 @@ import {
 } from './schedule-model.ts';
 import { problemOf, toSchedule, type DraftProblem, type ScheduleDraft } from './workflow-draft.ts';
 import { hostWords } from '../desktop/host-words.ts';
+import { StartRow } from './StartRow.tsx';
 
 const UNITS: { id: ScheduleUnit; label: string }[] = [
   { id: 'minutes', label: 'Minutes' },
@@ -32,14 +32,14 @@ const MISSED: { id: ScheduleMissed; label: string }[] = [
   { id: 'skip', label: 'Skip' },
 ];
 
-interface ScheduleCardProps {
+interface ScheduleRowProps {
   schedule: ScheduleDraft;
   problems: readonly DraftProblem[];
   lastRunCostUsd: number | null;
   onChange: (schedule: ScheduleDraft) => void;
 }
 
-export function ScheduleCard({ schedule, problems, lastRunCostUsd, onChange }: ScheduleCardProps) {
+export function ScheduleRow({ schedule, problems, lastRunCostUsd, onChange }: ScheduleRowProps) {
   const ids = useId();
   const missedLabel = `If the ${hostWords().computer} was asleep or Spark was closed`;
   const minute = useMinuteClock();
@@ -60,22 +60,13 @@ export function ScheduleCard({ schedule, problems, lastRunCostUsd, onChange }: S
     : 'Off · nothing starts on its own';
 
   return (
-    <section className="wf-card-box" role="group" aria-labelledby={`${ids}-title`}>
-      <header className="wf-card-head">
-        <span>
-          <h3 id={`${ids}-title`}>On a schedule</h3>
-          <small id={`${ids}-state`} role="status">
-            {state}
-          </small>
-        </span>
-        <Switch
-          label="Run on a schedule"
-          checked={schedule.enabled}
-          describedBy={`${ids}-state`}
-          onChange={(enabled) => edit({ enabled })}
-        />
-      </header>
-
+    <StartRow
+      label="On a schedule"
+      switchLabel="Run on a schedule"
+      hint={state}
+      checked={schedule.enabled}
+      onChange={(enabled) => edit({ enabled })}
+    >
       <div className="wf-sched-line">
         <label htmlFor={`${ids}-every`}>Every</label>
         <input
@@ -188,11 +179,8 @@ export function ScheduleCard({ schedule, problems, lastRunCostUsd, onChange }: S
           ))}
         </ol>
         {estimate && <p className="wf-hint">{estimate}</p>}
-        <p className="wf-hint">
-          Nothing caps a schedule. This is an estimate, not a limit. A scheduled run is not your
-          message: it can’t ask for a push, a pull request or a Spark action.
-        </p>
+        <p className="wf-hint">Nothing caps a schedule. This is an estimate, not a limit.</p>
       </div>
-    </section>
+    </StartRow>
   );
 }

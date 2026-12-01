@@ -165,22 +165,6 @@
   color: var(--text);
 }
 
-.wf-triggers {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wf-trigger {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-
 .wf-trigger-head {
   display: flex;
   align-items: center;
@@ -236,5 +220,133 @@
   .wf-sched-day {
     width: 44px;
     height: 44px;
+  }
+}
+
+.wf-when-summary {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-sm);
+  background: var(--raise);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wf-starts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-start {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.wf-start-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-starts > .wf-start:first-child {
+  border-top: 0;
+}
+
+.wf-start-ctl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-start-value {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wf-start-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-start-wait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.wf-fold {
+  border-top: 1px solid var(--line);
+}
+
+.wf-fold-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-fold-head:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.wf-fold-head > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wf-fold-head b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.wf-fold-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.wf-fold-head .chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s var(--out);
+}
+
+.wf-fold.open > .wf-fold-head .chev {
+  transform: rotate(90deg);
+}
+
+.wf-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 0 var(--space-3) var(--space-5);
+}
+
+.wf-fold-body .wf-starts > .wf-start:first-child {
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-fold-head .chev {
+    transition: none;
   }
 }

@@ -2,11 +2,11 @@ import './schedule.css';
 import type { ExpandedStep } from '@spark-outpost/contracts';
 import { ForwardIcon } from '../ui/icons.tsx';
 import { ActivityList } from './ActivityList.tsx';
-import { ScheduleCard } from './ScheduleCard.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
-import { TriggersCard } from './TriggersCard.tsx';
 import type { WorkflowActivity } from './use-activity.ts';
-import { MayDoCard, WhereCard } from './WhenSide.tsx';
+import { MoreSettings, WhereCard } from './WhenSide.tsx';
+import { WhenStarts } from './WhenStarts.tsx';
+import { whenSummary } from './when-summary.ts';
 import type { DraftProblem, WorkflowDraft } from './workflow-draft.ts';
 
 const RECENT_SHOWN = 3;
@@ -31,33 +31,25 @@ export function WhenTab(props: WhenTabProps) {
   return (
     <div className="wf-when" role="tabpanel" aria-label="When it runs">
       <div className="wf-when-main">
-        <ScheduleCard
+        <p className="wf-when-summary" role="status">
+          {whenSummary(draft)}
+        </p>
+        <WhenStarts
           schedule={draft.schedule}
-          problems={problems}
-          lastRunCostUsd={props.lastRunCostUsd}
-          onChange={(schedule) => onChange({ ...draft, schedule })}
-        />
-        <TriggersCard
           triggers={draft.triggers}
           problems={problems}
-          onChange={(triggers) => onChange({ ...draft, triggers })}
+          lastRunCostUsd={props.lastRunCostUsd}
+          onSchedule={(schedule) => onChange({ ...draft, schedule })}
+          onTriggers={(triggers) => onChange({ ...draft, triggers })}
         />
       </div>
       <div className="wf-when-side">
         <WhereCard draft={draft} onChange={onChange} />
-        <MayDoCard
+        <MoreSettings
           steps={props.runSteps}
           sparkById={props.sparkById}
-          edits={draft.triggers.edits}
-          onEdits={(edits) => onChange({ ...draft, triggers: { ...draft.triggers, edits } })}
-          updateBase={draft.triggers.updateBase}
-          onUpdateBase={(updateBase) =>
-            onChange({ ...draft, triggers: { ...draft.triggers, updateBase } })
-          }
-          quietWhenClean={draft.triggers.quietWhenClean}
-          onQuietWhenClean={(quietWhenClean) =>
-            onChange({ ...draft, triggers: { ...draft.triggers, quietWhenClean } })
-          }
+          triggers={draft.triggers}
+          onTriggers={(triggers) => onChange({ ...draft, triggers })}
         />
         <section className="wf-card-box" aria-label="Recent">
           <header className="wf-card-head">
