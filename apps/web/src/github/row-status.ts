@@ -44,7 +44,7 @@ export function shortNames(list: readonly string[], shown = 2): string {
 export function firstLine(text: string): string {
   const line = text
     .split('\n')
-    .map((part) => part.replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+)*/, '').trim())
+    .map((part) => part.replace(/^\s*(?:#{1,6}\s+|>\s+|[-*+]\s+)*/, '').trim())
     .find((part) => part.length > 0);
   return line ?? '';
 }

@@ -53,5 +53,6 @@ describe('firstLine', () => {
     expect(firstLine('-1 regression')).toBe('-1 regression');
     expect(firstLine('*Note* here')).toBe('*Note* here');
     expect(firstLine('> - quoted item')).toBe('quoted item');
+    expect(firstLine('>5 retries')).toBe('>5 retries');
   });
 });
