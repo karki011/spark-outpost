@@ -1,4 +1,8 @@
 export const NEVER_ROUTES = `
+GET /api/hosted/sign-in
+GET /api/hosted/callback
+GET /api/hosted/me
+POST /api/hosted/sign-out
 GET /api/spark-run/runs
 GET /api/spark-run/summary
 GET /api/spark-run/board
