@@ -19,7 +19,7 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 
 Rows sit under their repository, which folds, and show title, checks, number, author, age and one status, such as **Conflict** or **Draft**.
 
-Yours and those you review come from every repository GitHub reaches. Bot review requests share a **Dependency updates** row.
+Yours and those you review come from every repository GitHub reaches. Two or more bot review requests share a **Dependency updates** row.
 
 ## Search
 

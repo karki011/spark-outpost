@@ -176,7 +176,10 @@ function FoldRow({ items, label, meta, kind, expanded, onToggle }: FoldRowProps)
           <span className="gh-title">
             <ChevronIcon />
             {label} <span className="gh-n">{items.length}</span>
-            <span className="sr-only"> pull requests</span>
+            <span className="sr-only">
+              {' pull requests'}
+              {items.some(isFresh) ? ', new activity' : ''}
+            </span>
           </span>
           {meta && <span className="gh-meta">{meta}</span>}
         </span>
