@@ -26,9 +26,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - '127.0.0.1:${SPARK_PORT:-4318}:4318'
     environment:
       DATABASE_URL: postgres://spark:${SPARK_DB_PASSWORD:?Set SPARK_DB_PASSWORD}@db:5432/spark_outpost
       SECRET_FILE_KEY: ${SPARK_SECRET_FILE_KEY:?Set SPARK_SECRET_FILE_KEY}
+      SPARK_DEPLOYMENT: hosted
+      API_HOST: 0.0.0.0
+      SPARK_PUBLIC_URL: ${SPARK_PUBLIC_URL:?Set SPARK_PUBLIC_URL}
+      OIDC_ISSUER: ${OIDC_ISSUER:?Set OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      SPARK_ADMIN_EMAILS: ${SPARK_ADMIN_EMAILS:?Set SPARK_ADMIN_EMAILS}
+      SPARK_ALLOWED_EMAILS: ${SPARK_ALLOWED_EMAILS:-}
     volumes:
       - data:/data
       - secrets:/secrets

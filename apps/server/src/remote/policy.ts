@@ -7,14 +7,18 @@ import {
   ROUTE_RULES,
   type RemoteRule,
 } from './route-rules.ts';
+import {
+  matchesRoute,
+  routePattern,
+  routeSegments,
+  type RoutePattern,
+} from '../api/route-match.ts';
 
 const WEB_APP_ROUTE = 'GET /{*path}';
 const API_PREFIX = '/api';
 
-interface Pattern {
+interface Pattern extends RoutePattern {
   route: string;
-  method: string;
-  segments: string[];
   rule: RemoteRule;
 }
 
@@ -29,32 +33,9 @@ export type RemoteDecision =
       retry: boolean;
     };
 
-function segmentsOf(path: string): string[] {
-  return path
-    .replace(/\/+$/, '')
-    .split('/')
-    .slice(1)
-    .map((segment) => segment.toLowerCase());
-}
-
 const PATTERNS: Pattern[] = [...ROUTE_RULES]
   .filter(([route]) => route !== WEB_APP_ROUTE)
-  .map(([route, rule]) => {
-    const [method, path] = route.split(' ') as [string, string];
-    return { route, method, segments: segmentsOf(path), rule };
-  });
-
-function isParam(segment: string): boolean {
-  return segment.startsWith(':');
-}
-
-function matches(pattern: Pattern, method: string, segments: string[]): boolean {
-  if (pattern.method !== method || pattern.segments.length !== segments.length) return false;
-  return pattern.segments.every(
-    (expected, index) =>
-      (isParam(expected) && segments[index]!.length > 0) || expected === segments[index],
-  );
-}
+  .map(([route, rule]) => ({ route, rule, ...routePattern(route) }));
 
 function underApi(segments: string[]): boolean {
   return `/${segments[0] ?? ''}` === API_PREFIX;
@@ -62,12 +43,12 @@ function underApi(segments: string[]): boolean {
 
 function matchedRoutes(method: string, path: string): { route: string; rule: RemoteRule }[] {
   const verb = method === 'HEAD' ? 'GET' : method;
-  const segments = segmentsOf(path);
+  const segments = routeSegments(path);
   if (!underApi(segments)) {
     const rule = ROUTE_RULES.get(WEB_APP_ROUTE);
     return verb === 'GET' && rule ? [{ route: WEB_APP_ROUTE, rule }] : [];
   }
-  return PATTERNS.filter((pattern) => matches(pattern, verb, segments));
+  return PATTERNS.filter((pattern) => matchesRoute(pattern, verb, segments));
 }
 
 function refusal(rule: RemoteRule, switches: RemoteSwitches): string | null {

@@ -5,6 +5,7 @@ import { connectableIdSchema, shareServiceOrigin } from '@spark-outpost/contract
 import { DEFAULT_BRANCH_PREFIX } from './projects/worktrees.ts';
 import { DEFAULT_KEYCHAIN_SERVICE } from './setup/secrets.ts';
 import { secretFileKey } from './setup/secret-file.ts';
+import { hostedConfigIssues, hostedConfigShape } from './hosted/settings.ts';
 
 const providerUrl = z
   .url()
@@ -47,7 +48,7 @@ const memorySecrets = z
 
 const configSchema = z.object({
   DATABASE_URL: z.url(),
-  API_HOST: z.literal('127.0.0.1').default('127.0.0.1'),
+  ...hostedConfigShape,
   API_PORT: z.coerce.number().int().positive().default(4318),
   ALLOWED_ORIGINS: z
     .string()
@@ -180,6 +181,9 @@ const configSchema = z.object({
 });
 
 const checkedConfigSchema = configSchema.superRefine((config, context) => {
+  for (const issue of hostedConfigIssues(config)) {
+    context.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+  }
   if (config.SECRET_STORE !== 'file') return;
   if (!config.SECRET_FILE || !isAbsolute(config.SECRET_FILE)) {
     context.addIssue({
