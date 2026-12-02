@@ -1,6 +1,6 @@
 import { routePattern, type RoutePattern } from '../api/route-match.ts';
 import { oidcClient, type OidcClient } from './oidc-client.ts';
-import type { HostedSettings } from './settings.ts';
+import { hostedSettingsOf, type HostedSettings } from './settings.ts';
 
 export interface HostedAccess {
   settings: HostedSettings;
@@ -48,4 +48,12 @@ export function hostedAccess(settings: HostedSettings, fetchImpl: typeof fetch):
       fetch: fetchImpl,
     }),
   };
+}
+
+export function hostedAccessOf(
+  config: Parameters<typeof hostedSettingsOf>[0],
+  fetchImpl: typeof fetch,
+): HostedAccess | null {
+  const settings = hostedSettingsOf(config);
+  return settings ? hostedAccess(settings, fetchImpl) : null;
 }
