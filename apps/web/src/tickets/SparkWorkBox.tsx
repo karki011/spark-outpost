@@ -49,7 +49,7 @@ export function SparkWorkBox(props: SparkWorkBoxProps) {
           <button
             type="button"
             className="btn line sm"
-            aria-label={`Move ${props.ticketKey} to ${next.label} in ${props.sourceName}`}
+            aria-label={`Move to ${next.label} for ${props.ticketKey} in ${props.sourceName}`}
             disabled={moving.pending}
             onClick={() => moving.move(next.status)}
           >

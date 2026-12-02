@@ -43,7 +43,15 @@ function FilterGroup({
           className="ib-item ib-filter"
           aria-pressed={chosen === item.id}
           tabIndex={item.id === tabStop ? 0 : -1}
-          onClick={() => onChoose(chosen === item.id ? '' : item.id)}
+          onClick={(event) => {
+            if (chosen === item.id && item.count === 0) {
+              event.currentTarget
+                .closest('nav')
+                ?.querySelector<HTMLElement>(':scope > .ib-item[aria-pressed="true"]')
+                ?.focus();
+            }
+            onChoose(chosen === item.id ? '' : item.id);
+          }}
         >
           <Glyph name={glyph} size={15} />
           <span className="l" title={item.label}>

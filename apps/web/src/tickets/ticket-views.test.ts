@@ -123,6 +123,12 @@ describe('nav filters', () => {
     ]);
   });
 
+  it('names a retained ServiceNow table the same way', () => {
+    expect(projectFilters([], { source: 'servicenow', project: 'incident' })).toEqual([
+      { id: 'incident', label: 'Incident', count: 0 },
+    ]);
+  });
+
   it('lists sources only when there are two or more', () => {
     expect(sourceFilters(['jira'], tickets)).toEqual([]);
     expect(sourceFilters(['jira', 'linear'], tickets)).toEqual([

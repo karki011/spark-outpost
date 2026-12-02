@@ -75,7 +75,11 @@ export function projectFilters(
     else found.set(ticket.project, { id: ticket.project, label: placeOf(ticket) ?? '', count: 1 });
   }
   if (filters.project && !found.has(filters.project)) {
-    found.set(filters.project, { id: filters.project, label: filters.project, count: 0 });
+    const label =
+      filters.source === 'all'
+        ? filters.project
+        : (placeOf({ source: filters.source, project: filters.project }) ?? filters.project);
+    found.set(filters.project, { id: filters.project, label, count: 0 });
   }
   return [...found.values()].sort((a, b) => a.label.localeCompare(b.label));
 }

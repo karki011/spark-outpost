@@ -138,7 +138,14 @@
       [pri] 84px [age] 34px [who] 18px [acts] var(--acts-w) [end];
   }
 
-  .tk .ir-main .tk-proj,
+  .tk .ir-main .tk-proj {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .tk .tk-colhead .c-proj {
     display: none;
   }
@@ -151,16 +158,30 @@
       [age] 34px [who] 18px [acts] var(--acts-w) [end];
   }
 
-  .tk .ir-main .tk-pri,
+  .tk .ir-main .tk-pri {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .tk .tk-colhead .c-pri {
     display: none;
   }
 }
 
 @container tk-list (max-width: 760px) {
-  .tk .tk-colhead,
-  .tk .ir-main .tk-due {
+  .tk .tk-colhead {
     display: none;
+  }
+
+  .tk .ir-main .tk-due {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .tk .ir-main .tk-name {
@@ -168,11 +189,19 @@
   }
 
   .tk .ir-main .tk-pri {
-    display: inline-flex;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 
   .tk .tk-pri-l {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .tk .ir-main .fchip {
