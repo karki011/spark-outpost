@@ -10,7 +10,7 @@ import {
   daysAgo,
   KEY_QUERY,
   matchesFilter,
-  SEARCH_PAGE_SIZE,
+  SEARCH_FETCH_SIZE,
   TicketApiError,
   type TicketFilter,
   type TicketSearchFilter,
@@ -306,7 +306,7 @@ export function linearSource(
     },
     async search(filter) {
       const schema = z.object({ issues: nodes(issueSchema) });
-      const variables = { first: SEARCH_PAGE_SIZE, filter: searchFilter(filter) };
+      const variables = { first: SEARCH_FETCH_SIZE, filter: searchFilter(filter) };
       const data = await graphql(schema, SEARCH, variables, 'searching tickets');
       return data.issues.nodes.map(summary);
     },

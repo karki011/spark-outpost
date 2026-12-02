@@ -17,7 +17,7 @@ import {
   isTruncated,
   markTruncated,
   matchesFilter,
-  SEARCH_PAGE_SIZE,
+  SEARCH_FETCH_SIZE,
   TicketApiError,
   type TicketFilter,
   type TicketSearchFilter,
@@ -368,7 +368,7 @@ export function jiraSource(
       );
     },
     async search(filter) {
-      return searchIssues(searchJql(filter), SEARCH_PAGE_SIZE, 'searching tickets');
+      return searchIssues(searchJql(filter), SEARCH_FETCH_SIZE, 'searching tickets');
     },
     async getSummary(key) {
       const issue = await call(

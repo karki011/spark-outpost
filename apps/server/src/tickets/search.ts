@@ -3,6 +3,10 @@ import { accountIdOf, connectedSources, type TicketDeps } from './connections.ts
 import { problemOf } from './inbox.ts';
 import { SEARCH_PAGE_SIZE } from './source.ts';
 
+export function pageOf<T>(found: readonly T[]) {
+  return { tickets: found.slice(0, SEARCH_PAGE_SIZE), truncated: found.length > SEARCH_PAGE_SIZE };
+}
+
 export async function searchTickets(
   deps: TicketDeps,
   query: TicketSearchQuery,
@@ -23,9 +27,13 @@ export async function searchTickets(
             createdBy: query.createdBy,
           }),
         ]);
+        const page = pageOf(found);
         return {
-          tickets: found.map((ticket) => ({ ...ticket, mine: ticket.assignedTo?.id === me })),
-          truncated: found.length >= SEARCH_PAGE_SIZE ? open.connection.source : null,
+          tickets: page.tickets.map((ticket) => ({
+            ...ticket,
+            mine: ticket.assignedTo?.id === me,
+          })),
+          truncated: page.truncated ? open.connection.source : null,
           problem: null,
         };
       } catch (error) {

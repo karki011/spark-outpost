@@ -38,6 +38,7 @@ export interface TicketSearchFilter {
 }
 
 export const SEARCH_PAGE_SIZE = 50;
+export const SEARCH_FETCH_SIZE = SEARCH_PAGE_SIZE + 1;
 export const KEY_QUERY = /^([A-Za-z][A-Za-z0-9_]*)-(\d+)$/;
 
 export interface TransitionResult extends MovePlan {
