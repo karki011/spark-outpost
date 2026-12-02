@@ -47,17 +47,14 @@ export function PullLinkActions({
   if (owner) {
     return (
       <div className="lwork">
-        <p className="wnote">
-          Opened in{' '}
-          <button
-            type="button"
-            className="lopen"
-            aria-label={`Open the chat ${owner.title}`}
-            onClick={() => requestChat(owner.conversationId)}
-          >
-            {owner.title}
-          </button>
-        </p>
+        <button
+          type="button"
+          className="btn line sm"
+          aria-label={`Opened in ${owner.title}, open that chat`}
+          onClick={() => requestChat(owner.conversationId)}
+        >
+          Opened in {owner.title}
+        </button>
       </div>
     );
   }

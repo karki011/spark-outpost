@@ -89,12 +89,13 @@ test('a mentioned pull request can be tracked here, and one another chat has nam
   await expect(
     panel.getByRole('button', { name: 'Work on pull request #2935 in this chat' }),
   ).toHaveCount(0);
-  await expect(panel).toContainText(`Opened in ${OTHER_TITLE}`);
+  const opened = panel.getByRole('button', { name: `Opened in ${OTHER_TITLE}, open that chat` });
+  await expect(opened).toBeVisible();
 
   await trackRename.focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => posts).toEqual([{ url: RENAME }]);
 
-  await panel.getByRole('button', { name: `Open the chat ${OTHER_TITLE}` }).click();
+  await opened.click();
   await expect(page.locator('.chat-title')).toHaveText(OTHER_TITLE);
 });

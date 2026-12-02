@@ -11,6 +11,16 @@ export interface OpenedPull {
   github?: GitHubAccess | undefined;
 }
 
+const LOOKUP_TIMEOUT_MS = 10_000;
+
+function givingUpAfter<T>(ms: number, work: Promise<T>): Promise<T | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 interface Opener {
   conversation_id: string;
   workspace_id: string;
@@ -41,7 +51,9 @@ export async function adoptAgentPullRequest(
   );
   const opener = rows[0];
   if (!opener) return;
-  const facts = opened.head ? null : await factsOf(db, opener, opened);
+  const facts = opened.head
+    ? null
+    : await givingUpAfter(LOOKUP_TIMEOUT_MS, factsOf(db, opener, opened));
   await trackChatPull(db, {
     conversationId: opener.conversation_id,
     url: opened.url,
