@@ -1,6 +1,6 @@
 # Spark Run: design
 
-> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, and the Spark Run page over local runs). Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
+> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, and the Spark Run page over local runs), then phase 3's hosted sign-in (section 9), which changes the loopback rule in section 12 and updates `AGENTS.md` with it. Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
 
 ## 1. What it is
 
@@ -45,8 +45,8 @@ Four things together are the reason to build it. No hosted product we looked at 
 | Sparks and workflows | `SPARK.md`, skills, steps, schedules, five trigger kinds, all tied to a chat                  | Outside triggers, fan-out, and publishing from an unattended run when the team allows it |
 | Slack                | The own-app method already receives `app_mention` over Socket Mode and starts work            | A bot that replies in the thread, and a thread as the work item's home                   |
 | Secrets              | OS keychain only (`SECRET_STORE` is `keychain` or `memory`)                                   | A secret-provider seam with cloud and file backends; no keychain on a headless server    |
-| Network              | The API listens on `127.0.0.1` only (`API_HOST` is a literal)                                 | A deployment mode that listens behind a load balancer with real sign-in                  |
-| Sign-in and people   | One profile, paired devices                                                                   | Users, roles and SSO                                                                     |
+| Network              | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond `127.0.0.1`, only with OIDC sign-in        | A load balancer path per cloud (section 18)                                              |
+| Sign-in and people   | Built: OIDC users, server-side sessions, admin and member stored                              | Lead, and roles that change what a person may do                                         |
 | Linux                | Not a target; about 270 OS checks, almost all Windows or Mac branches                         | A headless Linux server build with a boot test in CI                                     |
 | `workspace_id`       | On top-level tables since migration 0001                                                      | Used for real: one team is one workspace                                                 |
 | Files                | Local disk under the data folder                                                              | The small storage interface `PLAN.md` §7 already calls for, with an S3-API backend       |
@@ -218,6 +218,50 @@ A sandbox is deleted when its job ends, and a job can end with work that was nev
 
 A checkpoint is not a publish: it never reaches the repository's remote, so it needs no card and is not a send. Its content gets the same secret-value scrub as an artifact, and a file listed as a secret file is left out and named in the next job's first line, so the agent knows it is missing. A checkpoint is deleted with its chat, and when its work item closes.
 
+### What the agent gets back in a new container
+
+A checkpoint restores the files. The agent's own memory of the chat is separate: it lives in the provider CLI's session files, and Spark asks the CLI to reopen them. This section says what that needs. It was traced in the code on December 2, 2026; the real-CLI parts are unverified (last paragraph).
+
+**Where Spark's side lives.** The session id, its folder, its settings hash and the last reply hash are rows in the database (`provider_sessions`, read by `turn-resume.ts`), so they survive a container. Spark decides to resume only when the row is under `SESSION_IDLE_MINUTES` old (240 by default, `config.ts:57`, `session-decision.ts:120`), its settings and project roots are unchanged and no other message arrived in between (`session-decision.ts:99-146`). Otherwise the turn starts fresh before any CLI is asked.
+
+**What a fresh session is sent.** Three cases, all in code that does not change here:
+
+1. No stored session, or Spark chose fresh: the chat's earlier user and assistant messages as text, newest first, until 36,000 bytes are used; older ones are dropped with a note saying how many (`conversation-prompt.ts:14`, `:101-118`, note at `:178`). Tool calls, tool output and reasoning are not in it. Attachments of the last three user messages are sent again; earlier ones become `[Earlier attachment: name]` lines (`run-input.ts:147`, `:162`).
+2. Spark chose to resume and the CLI could not: for a chat's own turn, Spark has already built a handoff (`turn-session.ts:110-121`, `session-handoff.ts`), and `afterOpening` sends it instead of the history (`session-open.ts:277-279`). It holds the goal, the agreed plan, open subtasks, the files changed against the base, the last failing check or open review findings, the last three exchanges verbatim (each cut at 2,000 characters; `session-brief.ts:147-168`, `session-handoff.ts:9`), the chat's totals and identifiers it mentioned. Nothing else of the old session survives: no earlier tool results, no file reads, no reasoning, no prompt cache. Turns outside a chat's own session (workflow lanes, follow-up rounds, child runs) get no handoff and fall back to case 1.
+3. Resumed: only the new message, plus a short note of messages the session missed (`session-open.ts:269-275`).
+
+**The reason is recorded.** `openSession` falls back to a fresh session and returns one of five reasons (`session-open.ts:16-22`, `:128-146`); with a CLI that lists sessions it tells "the agent no longer has the earlier session" from "still has it but could not reopen it" (`:152-176`). The turn shows it as "Fresh session (reason)". A container with no session files gives the first.
+
+**Where the files are.** Both adapters resume in a new agent process by reading the CLI's own files (`HARNESS_PLAN.md:353`). On a development Mac they are:
+
+| CLI         | Files needed                                                                                           | Moved by                                  | Size seen on one Mac                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------- |
+| Claude Code | `$CLAUDE_CONFIG_DIR/projects/<working folder, slashes turned to dashes>/<session id>.jsonl`            | `CLAUDE_CONFIG_DIR` (default `~/.claude`) | median 0.6 MB per session, a few over 1 GB after long work |
+| Codex       | `$CODEX_HOME/sessions/<year>/<month>/<day>/rollout-<time>-<thread id>.jsonl` (`native-hooks.ts:57-59`) | `CODEX_HOME` (default `~/.codex`)         | median 0.4 MB per session, a few over 1 GB after long work |
+
+The folder names and sizes were read from a developer's own home folder; the repository only fixes the root names and the Codex file name. Both variables are kept out of the login-shell merge, so they come from the API process's own environment (`agent-env.ts:45`), and Spark already points Claude at its own config folder for Z.ai and custom endpoints (`zai.ts:76`, `custom-endpoint.ts:89`). In a container, set both explicitly to a path on the runner's persistent volume or in the checkpoint.
+
+**Working folder.** Spark's own check requires the stored folder and extra folders to equal the new ones (`sameWorkspace`, `session-open.ts:89-97`, used at `:137`), but a chat's turn on Claude or Codex is marked `anyFolder` and skips it (`turn-session.ts:135`, `agents.ts:339`, `:421`); the CLI is then asked to reopen from the new folder. Claude keys its files by the folder (above), so a different path is expected to fail and fall back; this is the unverified part. A chat with no project uses `<tmpdir>/spark-outpost-sessions/<hash>` (`session-decision.ts:9`, `:68`), so the container's temp folder path must be fixed too.
+
+**What a checkpoint must carry for full-fidelity resume.** The session file of the chat's current session, copied from the one provider folder above (the `projects/<folder>/<id>.jsonl` file or the one `rollout-…-<id>.jsonl`), restored at the same relative path under the same `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, with the work restored at the same absolute folder as before. Pin the container's workspace path (for example `/workspace/<project>`) instead of a per-job path.
+
+**What it must exclude.** Everything else in those folders. They also hold the CLI's sign-in (Codex `auth.json`; Claude's credentials file where it does not use a keychain), its settings and MCP configuration, history and caches. Copy the one session file, never the folder. The transcript itself holds what the agent read and ran, so it gets the artifact scrub of values from secret files; whether a scrubbed transcript still reopens is untested, so scrub by replacing a value with a same-line placeholder, never by dropping lines, and fall back to the handoff when it does not reopen.
+
+**What the fallback loses.** The agent keeps the goal, plan, changed files, last failure and the last three exchanges, and loses its own working memory: what it read, tried and ruled out, and the cached prompt, so the first turn is slower and dearer. Work already on disk is kept by the checkpoint.
+
+**Recommended default for Keep the sandbox.** Keep **Until the job ends** as the default only once the manual test below passes for both CLIs with the session file carried in the checkpoint. Until then ship **For 10 minutes after**: a quick reply, which is the common follow-up and the one that loses most, reuses the live container and its live session, and a later reply resumes from the checkpoint or falls back to the handoff. The setting stays the user's choice; this is only the default.
+
+**Verified by test.** `apps/server/test/acp-resume-container.test.ts` runs the fake agent with an empty session store as the new container: absent files give a fresh session with the history and the "no longer has the earlier session" reason; with a handoff the handoff replaces the history; restoring the store to the same folder resumes with only the new message; the same files from a different folder start fresh ("repos changed") on a turn outside a chat's own session; on a chat's own turn, which skips Spark's folder check, the agent is asked to reopen from the new folder, and the fake agent, which does not key sessions by folder, resumes. What a real CLI does there is step 4 of the manual test.
+
+**Not verified, needs a real CLI in a real container.** Run on a machine with Docker and signed-in Claude Code and Codex, outside CI:
+
+1. In a container with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` set to folders you can copy, and the project at `/workspace/app`, send "remember the word PELICAN" in a Spark Run chat on each CLI, then read the session id from the chat's `provider_sessions` row.
+2. Stop and delete the container. Start a new one that restores `/workspace/app` and only that session's file at the same path under the same variables, send "what word?" and check the turn says it continued (no "Fresh session" line) and the reply says PELICAN.
+3. Repeat with the file left out: expect "Fresh session" with a reason, the handoff in the first message, and the reply naming PELICAN only if it was in the last three exchanges.
+4. Repeat step 2 with the project at `/workspace/other`: record whether each CLI reopens (Claude is expected to fail).
+5. Repeat step 2 with the whole config folder copied into a scratch checkpoint and search it for the sign-in file, to confirm what the exclusion list must name.
+6. Repeat step 2 with a 100 MB session file and record the restore time, to decide whether the checkpoint needs a size cap.
+
 ## 9. Sign-in, roles and the web UI
 
 The control plane serves the same React app. Sign-in is OIDC against the team's identity provider; there is no password store. Three roles to start:
@@ -229,6 +273,17 @@ The control plane serves the same React app. Sign-in is OIDC against the team's 
 | Admin  | Environments, secrets, connectors, rules, roles, the audit export                  |
 
 New screens: **Spark Run**, **Environments** and **Runners**. Everything else is the app as it is, minus the Mac-only pages, which a hosted workspace does not show.
+
+### Hosted sign-in: what is built
+
+Phase 3 started with the server side of sign-in (`apps/server/src/hosted/`, migrations 0301 and 0302). The control plane is the same server: `SPARK_DEPLOYMENT=hosted` (open decision 3, settled as one server with a mode); the default `local` behaves as before.
+
+- **Listening.** Only `hosted` may set `API_HOST` to anything but `127.0.0.1`. The hosted guard replaces the remote gateway and the launch token, which give no access in that mode; paired devices are a `local` feature and their route rules are unchanged (the hosted routes are `never` for them).
+- **Sign-in.** OIDC authorization code with PKCE (S256), `state` and `nonce`, against any issuer through its discovery document, read at the first sign-in, not at start. `state`, `nonce` and the verifier sit only in a `__Host-` cookie in the browser that started the sign-in, for 10 minutes; starting a sign-in writes nothing to the database, so a client that loops on it costs no rows. The provider's single-use code is what stops a replayed callback. The ID token is checked with Node's crypto: RS256, PS256 or ES256 only, the key's type must match, an unknown `kid` fetches the keys once more, then issuer, audience, `azp`, expiry, issue time and nonce. The redirect URI comes from `SPARK_PUBLIC_URL` alone. The client secret comes from the environment and is never logged.
+- **Who may sign in, and roles.** Users are keyed by issuer and subject. An admin email list (`SPARK_ADMIN_EMAILS`), chosen over "the first user is admin" so a race at first start can't decide it, makes admins; `SPARK_ALLOWED_EMAILS` (addresses or `@domain`) makes members; anyone else, or an unverified email, is turned away. Roles are recomputed at each sign-in. Lead waits for cards in the web UI.
+- **Sessions.** Server-side rows holding only a SHA-256 of the token; the cookie is `__Host-spark-session`, `HttpOnly`, `Secure`, `SameSite=Lax` (Lax so the cookie is sent after the provider's cross-site redirect), with the Origin check on writes. Seven days at most, eight hours idle, ended by sign-out.
+- **What a session reaches.** Deny by default, for both roles: the Spark Run routes, `GET /api/hosted/me` and sign-out, plus the web app's pages. Every other route answers 403, so nothing Mac-only (Terminal sessions and their sockets, pairing and remote control, the Browser pane, Mac control, Voice, the Mac calendar) is reachable, and a new route stays closed until it is opened on purpose. The role is stored and changes nothing yet. Without a session every route but `GET /api/health` and the two sign-in routes answers 401, and a page request goes to sign-in; a request for another host is refused.
+- **Not yet.** The web app is not in the image, and the page shell's own boot requests are not on the allowlist, so signing in through a browser and opening the page is unverified; a real identity provider has not been tried; the Mac app as a local runner is the rest of phase 3.
 
 ### Spark Run page
 
@@ -306,20 +361,20 @@ A 2 vCPU, 4 GB sandbox costs about $0.10 an hour, so a work item with 50 minutes
 
 Each of these needs the owner's decision and an `AGENTS.md` update in the same change that builds it.
 
-| Rule today                                                               | Change                                                                                                      |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| The server listens on `127.0.0.1` alone                                  | A hosted deployment mode listens behind a load balancer. The Mac app is unchanged.                          |
-| A turn a workflow started never publishes                                | An environment switch, off by default, lets an unattended job open its own pull request (section 8).        |
-| `PLAN.md` §17 defers Kubernetes and fully automatic external publication | A Kubernetes runner backend, and the switch above.                                                          |
-| There are no caps, budgets or timers                                     | Proposed to stay. Spend is measured and shown per work item, channel and environment; see decision 4 below. |
-| Sparks and workflows are Mac only, every route `never`                   | In a hosted workspace they are edited in the web UI by an admin. On the Mac nothing changes.                |
-| Cards are answered on the Mac, or on a paired device behind switches     | In a hosted workspace, by role in the web UI or the thread.                                                 |
+| Rule today                                                               | Change                                                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| The server listens on `127.0.0.1` alone                                  | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond loopback, only with OIDC sign-in. The Mac app is unchanged. |
+| A turn a workflow started never publishes                                | An environment switch, off by default, lets an unattended job open its own pull request (section 8).           |
+| `PLAN.md` §17 defers Kubernetes and fully automatic external publication | A Kubernetes runner backend, and the switch above.                                                             |
+| There are no caps, budgets or timers                                     | Proposed to stay. Spend is measured and shown per work item, channel and environment; see decision 4 below.    |
+| Sparks and workflows are Mac only, every route `never`                   | In a hosted workspace they are edited in the web UI by an admin. On the Mac nothing changes.                   |
+| Cards are answered on the Mac, or on a paired device behind switches     | In a hosted workspace, by role in the web UI or the thread.                                                    |
 
 ## 13. Open decisions
 
 1. **Name.** Settled on December 1, 2026: the feature is **Spark Run**, and its page carries the same name. "Run" already means a workflow's **Run** button, **Test run** and the `runs` table, so user-facing text says "Spark Run" for the hosted feature and keeps "run" for one execution.
 2. **First cloud backend.** AWS as `PLAN.md` says, or Kubernetes first so one backend covers three clouds.
-3. **One codebase or two modes.** This design assumes one server with a deployment mode (`local` or `hosted`) that turns Mac-only features and the loopback rule on or off. The alternative is a separate control-plane app that shares packages.
+3. **One codebase or two modes.** Settled on December 2, 2026: one server with `SPARK_DEPLOYMENT` (section 9, hosted sign-in). This design assumes one server with a deployment mode (`local` or `hosted`) that turns Mac-only features and the loopback rule on or off. The alternative is a separate control-plane app that shares packages.
 4. **Budgets.** A hosted team will ask for a spend limit per channel. Keep the no-caps rule and only show spend, or allow a limit an admin sets that pauses new jobs and never stops a running one.
 5. **Unattended publishing.** Whether the switch in section 8 exists at all, and whether it is per environment or per workflow.
 6. **Team memory.** Sparks have `SPARK.md` and skills. Whether a channel also gets notes the agent writes and people can read and correct, and who may edit them.
@@ -427,7 +482,7 @@ How a team puts the control plane on the cloud it chose. Sections 6 and 7 cover 
 
 ### What the first step gives
 
-The headless Linux change added `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
+The headless Linux change added `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. Phase 3's sign-in (section 9) then put the image in the `hosted` mode: it listens on `0.0.0.0` inside the container, compose publishes it on the host's `127.0.0.1` for a reverse proxy, and every route but health and sign-in needs an OIDC session, which `hosted.yml` checks. It is not yet a deployment a team can use: compose has no reverse proxy, the web app is not in the image, and a signed-in person reaches only the Spark Run routes. Pairing a device stays a Mac feature.
 
 ### What a deployment needs
 

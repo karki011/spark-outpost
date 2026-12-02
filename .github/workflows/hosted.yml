@@ -37,11 +37,25 @@ jobs:
             echo "SPARK_DB_PASSWORD=$password"
             echo "SPARK_SECRET_FILE_KEY=$key"
             echo "ROUND_TRIP_VALUE=$(openssl rand -hex 16)"
+            echo "SPARK_PUBLIC_URL=https://spark.example.test"
+            echo "OIDC_ISSUER=https://issuer.example.test"
+            echo "OIDC_CLIENT_ID=spark-ci"
+            echo "SPARK_ADMIN_EMAILS=admin@example.test"
           } >> "$GITHUB_ENV"
       - name: Build the image
         run: docker compose build
       - name: Start and wait for the API health check
         run: docker compose up --detach --wait --wait-timeout 300
+      - name: Refuse requests without a session
+        run: |
+          status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(status http://127.0.0.1:4318/api/health)" = 200
+          test "$(status -H 'Host: spark.example.test' http://127.0.0.1:4318/api/spark-run/runs)" = 401
+          test "$(status -H 'Host: spark.example.test' http://127.0.0.1:4318/api/conversations)" = 401
+          test "$(status http://127.0.0.1:4318/api/conversations)" = 403
+          test "$(status -H 'Host: spark.example.test' http://127.0.0.1:4318/)" = 302
+          curl --silent --output /dev/null --dump-header - -H 'Host: spark.example.test' http://127.0.0.1:4318/ \
+            | tr -d '\r' | grep -qix 'Location: /api/hosted/sign-in'
       - name: Set a secret in the file store
         run: |
           docker compose exec -T -e SECRET_ID="$SECRET_ID" -e ROUND_TRIP_VALUE="$ROUND_TRIP_VALUE" spark node --import tsx --input-type=module -e "

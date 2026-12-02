@@ -10,13 +10,10 @@ import { WINDOW_CHOICES, windowDaysOf } from './github-model.ts';
 interface GithubHeaderProps {
   connected: boolean;
   windowDays: GithubInboxWindowDays;
-  projects: readonly { id: string; name: string }[];
-  projectId: string;
   fetchedAt: string | null;
   refreshing: boolean;
   now: number;
   onWindow: (days: GithubInboxWindowDays) => void;
-  onProject: (projectId: string) => void;
   onRefresh: () => void;
   query: string;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -90,18 +87,6 @@ export function GithubHeader(props: GithubHeaderProps) {
               value={String(props.windowDays)}
               choices={WINDOW_CHOICES}
               onChange={(id) => props.onWindow(windowDaysOf(id))}
-            />
-          </div>
-          <div className={props.projectId ? 'gh-pick on' : 'gh-pick'}>
-            <ChoicePicker
-              label="Project"
-              menuClassName="gh-project-menu"
-              value={props.projectId}
-              choices={[
-                { id: '', label: 'All projects' },
-                ...props.projects.map((project) => ({ id: project.id, label: project.name })),
-              ]}
-              onChange={props.onProject}
             />
           </div>
           <button

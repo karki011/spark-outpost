@@ -1,0 +1,59 @@
+import { routePattern, type RoutePattern } from '../api/route-match.ts';
+import { oidcClient, type OidcClient } from './oidc-client.ts';
+import { hostedSettingsOf, type HostedSettings } from './settings.ts';
+
+export interface HostedAccess {
+  settings: HostedSettings;
+  oidc: OidcClient;
+}
+
+export const SIGN_IN_PATH = '/api/hosted/sign-in';
+export const CALLBACK_PATH = '/api/hosted/callback';
+
+export const PUBLIC_ROUTES = [
+  'GET /api/health',
+  `GET ${SIGN_IN_PATH}`,
+  `GET ${CALLBACK_PATH}`,
+] as const;
+
+export const SPARK_RUN_ROUTES = [
+  'GET /api/spark-run/runs',
+  'GET /api/spark-run/summary',
+  'GET /api/spark-run/board',
+  'POST /api/spark-run/work-items',
+  'GET /api/spark-run/work-items/:id',
+  'PATCH /api/spark-run/work-items/:id',
+  'DELETE /api/spark-run/work-items/:id',
+  'GET /api/conversations/:id/tags',
+  'PUT /api/conversations/:id/tags',
+] as const;
+
+export const SIGNED_IN_ROUTES = [
+  'GET /api/hosted/me',
+  'POST /api/hosted/sign-out',
+  ...SPARK_RUN_ROUTES,
+] as const;
+
+export const publicPatterns: readonly RoutePattern[] = PUBLIC_ROUTES.map(routePattern);
+export const signedInPatterns: readonly RoutePattern[] = SIGNED_IN_ROUTES.map(routePattern);
+
+export function hostedAccess(settings: HostedSettings, fetchImpl: typeof fetch): HostedAccess {
+  return {
+    settings,
+    oidc: oidcClient({
+      issuer: settings.issuer,
+      clientId: settings.clientId,
+      clientSecret: settings.clientSecret,
+      redirectUri: `${settings.publicOrigin}${CALLBACK_PATH}`,
+      fetch: fetchImpl,
+    }),
+  };
+}
+
+export function hostedAccessOf(
+  config: Parameters<typeof hostedSettingsOf>[0],
+  fetchImpl: typeof fetch,
+): HostedAccess | null {
+  const settings = hostedSettingsOf(config);
+  return settings ? hostedAccess(settings, fetchImpl) : null;
+}
