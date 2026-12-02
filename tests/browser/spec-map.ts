@@ -319,6 +319,7 @@ export const RUN_ALL_PREFIXES = [
   'apps/server/src/persistence/',
   'apps/server/src/api/',
   'apps/server/src/workflow/',
+  'apps/server/src/run-store/',
   'apps/server/src/orchestration/',
   'apps/server/src/diagnostics/',
   'apps/server/src/agents/',

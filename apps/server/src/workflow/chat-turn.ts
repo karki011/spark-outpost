@@ -7,7 +7,8 @@ import { recordKeptChanges } from '../outcomes/record.ts';
 import { isWrapUp } from '../sub-chats/user-asked.ts';
 import { replyToWrapUp } from '../sub-chats/wrap-up-turn.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
 import { runChanges } from '../projects/run-changes.ts';
@@ -20,7 +21,7 @@ import { planNote } from './plan-recorder.ts';
 import { noteProjectMove } from './project-move.ts';
 import { keepChatFiles, withChatFolder } from './chat-folder.ts';
 import { recordOtherRootEnds } from './kept-record-writer.ts';
-import { runAppender } from './run-appender.ts';
+import { storeAppender } from './run-appender.ts';
 import { runEvents } from './run-events.ts';
 import { noteRevertedFiles } from './revert-note.ts';
 import { loadRunInput, type RunInput } from './run-input.ts';
@@ -89,7 +90,7 @@ async function runWorkflowLane(start: Start, input: RunInput): Promise<void> {
 }
 
 async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): Promise<void> {
-  const append = runAppender(deps.db, lease);
+  const append = storeAppender(runStoreOf(deps), lease);
   const control = startControl(deps, lease);
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};

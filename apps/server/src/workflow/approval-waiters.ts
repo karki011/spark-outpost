@@ -1,6 +1,5 @@
 import type { Approval } from '@spark-outpost/contracts';
-import { getApproval } from '../persistence/approvals.ts';
-import type { Queryable } from '../persistence/db.ts';
+import type { RunCards } from '../run-store/run-store.ts';
 
 export class ApprovalWaiters {
   private readonly waiting = new Map<string, Set<() => void>>();
@@ -36,7 +35,7 @@ export class ApprovalWaiters {
 export type WaitResult = Approval | 'aborted' | 'timeout';
 
 export interface WaitOptions {
-  db: Queryable;
+  cards: Pick<RunCards, 'getCard'>;
   waiters: ApprovalWaiters;
   signal: AbortSignal;
   timeoutMs: number;
@@ -49,7 +48,7 @@ export async function waitForApproval(id: string, options: WaitOptions): Promise
   for (;;) {
     const due = options.settleDue ? await options.settleDue() : null;
     if (due) return due;
-    const current = await getApproval(options.db, id);
+    const current = await options.cards.getCard(id);
     if (current && current.status !== 'pending') return current;
     if (options.signal.aborted) return 'aborted';
     const remaining = deadline - Date.now();

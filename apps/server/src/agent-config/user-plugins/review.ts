@@ -1,12 +1,13 @@
 import { digestModelFor } from '../../digest/service.ts';
 import type { Db } from '../../persistence/db.ts';
 import type { Lease } from '../../persistence/jobs.ts';
-import { LeaseLostError } from '../../persistence/run-events.ts';
+import { LeaseLostError } from '../../run-store/run-store.ts';
+import { runStoreOf } from '../../run-store/pg-run-store.ts';
 import { getSetupState } from '../../persistence/setup.ts';
 import type { Provider, ProviderOutput } from '../../providers/provider.ts';
 import type { TurnDeps, TurnResult } from '../../workflow/agent-turn.ts';
 import { finishRun } from '../../workflow/execute-run.ts';
-import { runAppender } from '../../workflow/run-appender.ts';
+import { storeAppender } from '../../workflow/run-appender.ts';
 import { startControl } from '../../workflow/run-control.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import { loadRunInput, type RunInput } from '../../workflow/run-input.ts';
@@ -141,7 +142,7 @@ async function reviewOutcome(deps: TurnDeps, lease: Lease, input: RunInput, sign
 
 export async function executePluginReview(deps: TurnDeps, lease: Lease): Promise<void> {
   const input = await loadRunInput(deps.db, lease.runId);
-  const append = runAppender(deps.db, lease);
+  const append = storeAppender(runStoreOf(deps), lease);
   const control = startControl(deps, lease);
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });

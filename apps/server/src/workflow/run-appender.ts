@@ -1,10 +1,11 @@
 import { EventType, isTerminalRunEvent, type RunEvent } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { appendRunEvents, type AppendOptions } from '../persistence/run-events.ts';
+import type { AppendOptions } from '../persistence/run-events.ts';
+import { pgRunStore } from '../run-store/pg-run-store.ts';
+import type { RunStore } from '../run-store/run-store.ts';
 import type { Append } from './agent-turn.ts';
 import { trackOpenSpans } from './open-spans.ts';
-import { withRunUsage } from './run-usage.ts';
 
 export const TEXT_FLUSH_MS = 50;
 export const TEXT_FLUSH_CHARS = 8_192;
@@ -122,10 +123,17 @@ export function bufferingText(write: Write, options: TextBufferOptions = {}): Ap
   };
 }
 
-export function runAppender(db: Db, lease: Lease, options: TextBufferOptions = {}): Append {
+export function storeAppender(
+  store: RunStore,
+  lease: Lease,
+  options: TextBufferOptions = {},
+): Append {
   return bufferingText(
-    async (events, appendOptions) =>
-      appendRunEvents(db, lease, await withRunUsage(db, lease.runId, events), appendOptions),
+    (events, appendOptions) => store.appendEvents(lease, events, appendOptions),
     options,
   );
+}
+
+export function runAppender(db: Db, lease: Lease, options: TextBufferOptions = {}): Append {
+  return storeAppender(pgRunStore(db), lease, options);
 }
