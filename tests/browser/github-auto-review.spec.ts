@@ -123,7 +123,7 @@ async function openGithub(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  await expect(main.locator('.gh-main').first()).toBeVisible();
+  await expect(main.locator('.gh-main[data-id]').first()).toBeVisible();
   return main;
 }
 

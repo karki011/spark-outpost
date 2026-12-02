@@ -8,13 +8,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import type {
-  GithubInboxGroup,
-  GithubInboxItem,
-  GithubInboxProblem,
-} from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import type { GithubInboxItem, GithubInboxProblem } from '@spark-outpost/contracts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { PanelResizer } from '../ui/PanelResizer.tsx';
@@ -25,26 +19,31 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { GithubDetail } from './GithubDetail.tsx';
 import { GithubHeader } from './GithubHeader.tsx';
 import { GithubList } from './GithubList.tsx';
+import { ColumnHead } from './GithubRow.tsx';
 import { GithubSearchList } from './GithubSearchList.tsx';
-import { GithubTiles } from './GithubTiles.tsx';
-import { defaultGroup, filterByProject, GROUPS, groupItems, isFresh } from './github-model.ts';
-import { matchCounts, searchItems, searchTerms } from './github-search.ts';
+import { GithubSections } from './GithubSections.tsx';
+import { GithubViews } from './GithubViews.tsx';
+import { GROUPS, groupItems, isFresh } from './github-model.ts';
+import { searchItems, searchTerms } from './github-search.ts';
 import {
   initialPull,
   readRemembered,
   rememberOpen,
   SIDE_BY_SIDE_WIDTH,
 } from './github-selection.ts';
+import { filterByRepo, inView, repoCounts, viewCounts, type GithubView } from './github-views.ts';
 import { useGithubInbox } from './use-github-inbox.ts';
 import './github.css';
 import './github-layout.css';
 import './github-search.css';
+import './github-columns.css';
+import './github-nav.css';
 
-const LIST_WIDTH: PanelWidthLimits = {
-  key: 'spark.github.listWidth',
-  min: 280,
-  max: 720,
-  fallback: 400,
+const DETAIL_WIDTH: PanelWidthLimits = {
+  key: 'spark.github.detailWidth',
+  min: 360,
+  max: 820,
+  fallback: 460,
 };
 
 interface GithubPageProps {
@@ -123,9 +122,8 @@ function focusRow(id: string) {
 
 export function GithubPage({ onOpenChat }: GithubPageProps) {
   const { inbox, refresh, seen, windowDays } = useGithubInbox();
-  const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
-  const [projectId, setProjectId] = useState('');
-  const [picked, setPicked] = useState<GithubInboxGroup | null>(null);
+  const [view, setView] = useState<GithubView>('all');
+  const [repo, setRepo] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   const [query, setQuery] = useState('');
   const [remembered] = useState(readRemembered);
@@ -133,21 +131,29 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const sideBySide = useSideBySide(pageRef);
   useSlashToSearch(searchRef);
-  const [listWidth, setListWidth] = useStoredPanelWidth(LIST_WIDTH);
-  const shownWidth = { '--gh-list-w': `${listWidth ?? LIST_WIDTH.fallback}px` } as CSSProperties;
+  const [detailWidth, setDetailWidth] = useStoredPanelWidth(DETAIL_WIDTH);
+  const shownWidth = {
+    '--gh-detail-w': `${detailWidth ?? DETAIL_WIDTH.fallback}px`,
+  } as CSSProperties;
   const now = useMinuteClock();
   const data = inbox.data;
 
-  const items = useMemo(() => filterByProject(data?.items ?? [], projectId), [data, projectId]);
+  const everything = useMemo(() => data?.items ?? [], [data]);
+  const repos = useMemo(() => repoCounts(everything), [everything]);
+  const activeRepo = repo && repos.some((entry) => entry.repo === repo) ? repo : null;
+  if (repo !== activeRepo && data) setRepo(null);
+  const items = useMemo(() => filterByRepo(everything, activeRepo), [everything, activeRepo]);
   const grouped = useMemo(() => groupItems(items), [items]);
   const terms = useMemo(() => searchTerms(query), [query]);
   const matches = useMemo(() => searchItems(items, terms), [items, terms]);
   const searching = terms.length > 0;
+  const counts = viewCounts(searching ? matches.map((match) => match.item) : items);
   if (openId === undefined && data && sideBySide !== null) {
-    setOpenId(sideBySide ? (initialPull(grouped, remembered)?.id ?? null) : null);
+    setOpenId(sideBySide ? (initialPull(groupItems(everything), remembered)?.id ?? null) : null);
   }
-  const openItem = openId ? items.find((item) => item.id === openId) : undefined;
-  const group = picked ?? openItem?.group ?? defaultGroup(grouped);
+  const openItem = openId
+    ? items.find((item) => item.id === openId && inView(item, view))
+    : undefined;
 
   const open = (item: GithubInboxItem) => {
     setOpenId(item.id);
@@ -157,7 +163,6 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const close = () => {
     if (!openItem) return;
     const id = openItem.id;
-    if (!searching) setPicked((current) => current ?? group);
     setOpenId(null);
     rememberOpen(null);
     focusRow(id);
@@ -168,35 +173,25 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
     event.preventDefault();
     close();
   };
-  const pickGroup = (next: GithubInboxGroup | null) => {
-    setPicked(next);
-    if (!searching) setOpenId(null);
+  const onQuery = (next: string) => {
+    if (!searching && searchTerms(next).length > 0) setView('all');
+    setQuery(next);
   };
-  const searchGroups = searching && picked ? [picked] : GROUPS;
+  const openRowId = openItem?.id ?? null;
 
   return (
     <main ref={pageRef} className="page gh" aria-labelledby="gh-title" onKeyDown={onKeyDown}>
       <GithubHeader
         connected={data?.connected ?? false}
         windowDays={data?.windowDays ?? 14}
-        projects={projects.data ?? []}
-        projectId={projectId}
         fetchedAt={data?.fetchedAt ?? null}
         refreshing={refresh.isPending}
         now={now}
         onWindow={(days) => windowDays.mutate(days)}
-        onProject={(id) => {
-          setProjectId(id);
-          setOpenId(null);
-          rememberOpen(null);
-        }}
         onRefresh={() => refresh.mutate()}
         query={query}
         searchRef={searchRef}
-        onQuery={(next) => {
-          setQuery(next);
-          setPicked(searchTerms(next).length === 0 ? (openItem?.group ?? null) : null);
-        }}
+        onQuery={onQuery}
       />
       {data === undefined ? (
         <div className="gh-wait">
@@ -210,61 +205,74 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
       ) : (
         <>
           <Problems problems={data.problems} />
-          <GithubTiles
-            grouped={grouped}
-            value={searching ? picked : group}
-            matches={searching ? matchCounts(matches) : null}
-            now={now}
-            onChange={(next) => pickGroup(searching && next === picked ? null : next)}
-          />
-          {searching && (
-            <p className="gh-search-note" role="status">
-              {matches.length === 1
-                ? '1 pull request matches'
-                : `${matches.length} pull requests match`}{' '}
-              “{query.trim()}”
-            </p>
-          )}
-          <div className="gh-split" data-open={openItem ? '' : undefined}>
-            <div className="gh-list-wrap" style={shownWidth}>
+          <div className="gh-body">
+            <GithubViews
+              counts={counts}
+              fresh={grouped.review_requested.filter((item) => item.unseen).length}
+              searching={searching}
+              view={view}
+              repos={repos}
+              repo={activeRepo}
+              onView={setView}
+              onRepo={setRepo}
+            />
+            <div className="gh-split" data-open={openItem ? '' : undefined}>
               <section className="gh-list" aria-label="Pull requests">
+                {searching && (
+                  <p className="gh-search-note" role="status">
+                    {matches.length === 1
+                      ? '1 pull request matches'
+                      : `${matches.length} pull requests match`}{' '}
+                    “{query.trim()}”
+                  </p>
+                )}
+                <ColumnHead />
                 {searching ? (
                   <GithubSearchList
                     matches={matches}
-                    groups={searchGroups}
+                    groups={view === 'all' ? GROUPS : [view]}
+                    showRepo={activeRepo === null}
                     terms={terms}
-                    openId={openItem?.id ?? null}
+                    openId={openRowId}
+                    now={now}
+                    onOpen={open}
+                  />
+                ) : view === 'all' ? (
+                  <GithubSections
+                    showRepo={activeRepo === null}
+                    grouped={grouped}
+                    openId={openRowId}
                     now={now}
                     onOpen={open}
                   />
                 ) : (
                   <GithubList
-                    key={group}
-                    group={group}
-                    items={grouped[group]}
-                    openId={openItem?.id ?? null}
+                    key={view}
+                    group={view}
+                    items={grouped[view]}
+                    openId={openRowId}
                     now={now}
                     onOpen={open}
                   />
                 )}
               </section>
               {openItem && (
-                <PanelResizer
-                  className="gh-resize"
-                  label="Resize pull request list"
-                  panelSelector=".gh-list-wrap"
-                  variable="--gh-list-w"
-                  cap="--gh-list-cap"
-                  side="right"
-                  limits={LIST_WIDTH}
-                  width={listWidth}
-                  onWidth={setListWidth}
-                />
+                <div className="gh-detail-wrap" style={shownWidth}>
+                  <PanelResizer
+                    className="gh-resize"
+                    label="Resize pull request details"
+                    panelSelector=".gh-detail-wrap"
+                    variable="--gh-detail-w"
+                    cap="--gh-detail-cap"
+                    side="left"
+                    limits={DETAIL_WIDTH}
+                    width={detailWidth}
+                    onWidth={setDetailWidth}
+                  />
+                  <GithubDetail item={openItem} now={now} onClose={close} onOpenChat={onOpenChat} />
+                </div>
               )}
             </div>
-            {openItem && (
-              <GithubDetail item={openItem} now={now} onClose={close} onOpenChat={onOpenChat} />
-            )}
           </div>
         </>
       )}

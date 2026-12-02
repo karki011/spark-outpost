@@ -1,5 +1,4 @@
-import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
-import { GROUPS } from './github-model.ts';
+import type { GithubInboxItem } from '@spark-outpost/contracts';
 
 type MatchField = 'title' | 'number' | 'repo' | 'author' | 'branch' | 'ticket' | 'label' | 'body';
 
@@ -89,15 +88,6 @@ export function searchItems(
   terms: readonly string[],
 ): ItemMatch[] {
   return items.flatMap((item) => matchItem(item, terms) ?? []);
-}
-
-export function matchCounts(matches: readonly ItemMatch[]): Record<GithubInboxGroup, number> {
-  const counts = Object.fromEntries(GROUPS.map((group) => [group, 0])) as Record<
-    GithubInboxGroup,
-    number
-  >;
-  for (const match of matches) counts[match.item.group] += 1;
-  return counts;
 }
 
 export interface TextPart {

@@ -67,15 +67,6 @@
   border-color: var(--faint);
 }
 
-.gh-pick.on .field-button {
-  border-color: var(--accent-text);
-  background: var(--accent-soft);
-}
-
-.choice-menu.gh-project-menu {
-  min-width: min(320px, calc(100vw - 16px));
-}
-
 .gh-problems {
   display: flex;
   align-items: flex-start;
@@ -89,69 +80,6 @@
   margin-top: 2px;
 }
 
-.gh-tiles {
-  display: flex;
-  gap: var(--space-1);
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.gh-tile {
-  position: relative;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-.gh-tile:hover {
-  color: var(--text);
-}
-
-.gh-tile[aria-checked='true'] {
-  border-bottom-color: var(--accent-text);
-  color: var(--accent-text);
-}
-
-.gh-tile[data-empty]:not([aria-checked='true']) .gh-tile-label {
-  font-weight: 450;
-}
-
-.gh-tile-label {
-  font-weight: 600;
-}
-
-.gh-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--faint);
-}
-
-.gh-tile[aria-checked='true'] .gh-count {
-  color: inherit;
-}
-
-.gh-tile-line {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.gh-tile-line.fresh {
-  color: var(--accent-text);
-}
-
 .gh-dot {
   width: 8px;
   height: 8px;
@@ -160,30 +88,8 @@
   corner-shape: round;
 }
 
-.gh-tile-line .gh-dot,
 .gh-dot[data-on] {
   background: var(--accent);
-}
-
-.gh-split {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.gh-split[data-open] {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-.gh-list {
-  container: gh-list / inline-size;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 6px 12px 18px;
 }
 
 .gh-rows {
@@ -201,10 +107,6 @@
 
 .gh-row {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 8px;
   border-top: 1px solid var(--line);
   border-radius: var(--r-sm);
 }
@@ -232,36 +134,48 @@
   background: color-mix(in srgb, var(--accent-text) 60%, transparent);
 }
 
-.gh-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--space-3);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
+.gh-row.fold .chev {
+  flex: none;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition: transform 0.3s var(--out);
 }
 
-.gh-row.nested .gh-main {
-  padding-left: var(--space-8);
+.gh-row.fold [aria-expanded='false'] .chev {
+  transform: none;
 }
 
-.gh-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.gh-row.fold .gh-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gh-row.fold.bots {
+  background: var(--raise);
+}
+
+.gh-fresh {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.gh-owner {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-row.fold .chev {
+    transition: none;
+  }
 }
 
 .gh-title {
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: 6rem;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 450;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -273,16 +187,6 @@
 
 .gh-n {
   font-weight: 400;
-  color: var(--muted);
-}
-
-.gh-meta {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) 6px;
-  font-size: 12px;
   color: var(--muted);
 }
 

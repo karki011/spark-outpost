@@ -10,7 +10,7 @@ You'll run your reviewer on a pull request and read what it wrote. About 2 minut
 
 ## Run a review
 
-1. On the **GitHub** page, select a pull request. Its details end with **Review**.
+1. On the **GitHub** page, select a pull request. Its details start with the **Review** box; select **Review** to open it.
 2. Select **Review now**. The state shows **Queued**, then **Reviewing**.
 3. Select **Stop** to end it early; the state shows **Stopped**.
 
@@ -25,7 +25,7 @@ A workflow you run in a chat counts too when your message has the pull request's
 3. If the reviewer posted it, select **View on GitHub** to open it there.
 4. Select **Copy review** to copy it as Markdown, or **Send to chat** to attach it to the pull request's chat (or a new one) as untrusted text. Nothing sends until you do.
 
-**Failed** shows the error; select **Review again** to retry. In the list, each row shows the latest review, such as **Reviewing** or **Reviewed**.
+**Failed** shows the error; select **Review again** to retry. In the list, each row's **Status** shows the latest review, such as **Reviewing** or **Reviewed**.
 
 With **Review automatically** on, a review that could not start is tried again after 10 minutes; one you stopped is not.
 
