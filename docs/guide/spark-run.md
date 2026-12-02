@@ -7,18 +7,18 @@ order: 785
 summary: See every run on this computer, filter them, track a chat as a work item on a board and tag chats, from the Spark Run page.
 ---
 
-About 3 minutes. Mac app only. Spark Run lists this computer's runs; nothing leaves it.
+About 3 minutes. Mac app only. Runs stay on this computer.
 
 ## Find a run
 
 1. Open **More** in the left bar, then **Spark Run**.
 2. The counts show **Needs you**, **Working** and **Queued**. Select one to filter; select it again to clear.
-3. Narrow by status, way, project, tag or chat title. The time range starts at **Last 7 days**. **Clear filters** resets all of it.
-4. Select a row to open its chat. **Details** opens a panel beside the list; Esc closes it.
+3. Narrow by status, way, project, tag or chat title. The range starts at **Last 7 days**. **Clear filters** resets all.
+4. Select a row to open its chat. **Details** opens a panel beside the list; Esc closes it. If the run leaves the list, the panel says so.
 
 A row shows the status as an icon and a word: **Needs you**, **Working**, **Queued**, **Held**, **Ready for review**, **Done**, **Failed** or **Stopped**.
 
-It also shows the way (**Tracked work** or **Plain run**), branch, pull request, provider, model, working time and cost when known. A waiting card is named on its row; answer it in the chat.
+It shows the way (**Tracked work** or **Plain run**), branch, pull request, provider, model, working time and cost when known. A waiting card is named on its row; answer it in the chat.
 
 **Load more** shows older runs.
 
