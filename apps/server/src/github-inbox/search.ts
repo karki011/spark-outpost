@@ -102,12 +102,14 @@ export function inboxQuery(
   return `query { viewer { login } ${searchField('mine', `${filters('author', since)}${scope}`, after)} }`;
 }
 
-export function reviewQuery(
-  part: 'review' | 'reviewed',
-  since: string,
-  after: string | null = null,
-): string {
-  const kind = part === 'review' ? 'review-requested' : 'reviewed-by';
+const GLOBAL_FILTER = {
+  review: 'review-requested',
+  reviewed: 'reviewed-by',
+  mine: 'author',
+} as const;
+
+export function globalQuery(part: InboxPart, since: string, after: string | null = null): string {
+  const kind = GLOBAL_FILTER[part];
   return `query { viewer { login } ${searchField(part, filters(kind, since), after)} }`;
 }
 

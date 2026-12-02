@@ -12,26 +12,24 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 
 ## Find your pull requests
 
-1. Select **GitHub** in the left bar. A dot means new activity.
-2. Pick a tab: **Review requested**, **Needs fixes**, **Ready to merge**, **Waiting on others**, **Reviewed by you** or **Approved by you**. Arrow keys move between them.
-3. Narrow by time (**Last 7 days**, **14** or **30**) and by project.
-4. Spark checks every 2 minutes; **Refresh pull requests** checks now.
+1. Select **GitHub** in the left bar; a dot means new activity.
+2. **All pull requests** shows a folding section per group, **Needs your review** first.
+3. Under **Views**, pick one group, such as **Needs fixes**; its rows sit under their repository. Arrow keys move through the side column.
+4. Under **Repositories**, select one to filter; select it again to clear.
+5. Pick **Last 7 days**, **14** or **30**. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
-Rows show the title, checks, repository, author, age and one status, such as **Conflict**, **Review failed** or **Draft**.
-
-Pull requests you review come from every repository; your own from linked projects. Bot pull requests share a **Dependency updates** row.
+Columns show checks, status, author and age. Yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
 
 ## Search
 
-Press / or select **Search pull requests**. Each word must match a title, number, repository, author, branch, label, ticket or the description's start. A pasted pull request address finds it. Esc clears.
+Press / or select **Search pull requests**. Each word must match a title, number, repository, author, branch, label, ticket or the description's start. Paste an address to find it. Esc clears.
 
 ## Open a pull request
 
 1. Select a row, or press ↓, ↑ and Return. This marks it seen.
-2. Details show branches, checks, size, who it waits on and the ticket. **Review**, **Description**, **Changed files** and **More details** stay folded until opened or needed.
-3. **Open chat** goes to its chat. **Start chat** makes one on its branch; outside linked projects, one without it. **Open on GitHub** opens it.
+2. Details start with the **Review** box, then **Open chat** (or **Start chat**, on its branch where it can) and **Open on GitHub**, then checks, size, the ticket and folded **Description**, **Changed files** and **More details**.
 
-Wide windows reopen on the pull request you last viewed, or the newest. Esc closes.
+Drag the details' edge to resize. Wide windows reopen the last one viewed. Esc closes.
 
 ## Review with a Spark or workflow
 
