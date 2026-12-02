@@ -10,6 +10,7 @@ import { planVersions } from '../persistence/artifacts.ts';
 import { addTaskLink, TaskNotFoundError } from '../persistence/tasks.ts';
 import { getTaskDetail } from '../persistence/task-views.ts';
 import { agreedPlans } from '../plans/agreed-plans.ts';
+import { linkedPullFacts } from '../pr-tracking/linked.ts';
 import { findPullRequests } from '../tasks/pr-links.ts';
 import { paramId, parseBody } from './validation.ts';
 
@@ -27,6 +28,7 @@ export function taskRoutes({ db }: TaskRouteDeps): Router {
     if (!task) throw new TaskNotFoundError(paramId(req));
     res.json({
       ...task,
+      links: await linkedPullFacts(db, task.conversationId, task.links),
       agreedPlans: await agreedPlans(db, task.conversationId),
       advisors: await advisorUsageForRuns(db, task.runIds),
     });

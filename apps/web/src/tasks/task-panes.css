@@ -276,3 +276,8 @@
 .lwork .wnote {
   margin: 0;
 }
+
+.lwork.lacts {
+  flex-direction: row;
+  flex-wrap: wrap;
+}

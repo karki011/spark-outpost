@@ -58,7 +58,14 @@ export type PrChecks = z.infer<typeof prChecksSchema>;
 export const prReviewSchema = z.enum(['none', 'approved', 'changes_requested']);
 export type PrReview = z.infer<typeof prReviewSchema>;
 
-export const prOpenedViaSchema = z.enum(['ship', 'agent', 'terminal', 'discovery', 'adopted']);
+export const prOpenedViaSchema = z.enum([
+  'ship',
+  'agent',
+  'terminal',
+  'discovery',
+  'adopted',
+  'linked',
+]);
 export type PrOpenedVia = z.infer<typeof prOpenedViaSchema>;
 
 export const prFailingCheckSchema = z.object({ name: z.string(), url: z.string().nullable() });
@@ -197,6 +204,11 @@ export const prRefreshResultSchema = prWatchListSchema.extend({
   problem: prRefreshProblemSchema.nullable(),
 });
 export type PrRefreshResult = z.infer<typeof prRefreshResultSchema>;
+
+export const trackPullRequestSchema = z.object({
+  url: z.url({ protocol: /^https$/ }).max(2000),
+});
+export type TrackPullRequest = z.infer<typeof trackPullRequestSchema>;
 
 export const feedbackTriageLabels: Record<FeedbackTriage, string> = {
   fix: 'Fix',
