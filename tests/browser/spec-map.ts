@@ -167,6 +167,7 @@ export const SPEC_GROUPS = {
     'tickets-detail',
     'tickets-development',
     'tickets-flow',
+    'tickets-hierarchy',
     'tickets-notice',
     'tickets-rows',
   ],
