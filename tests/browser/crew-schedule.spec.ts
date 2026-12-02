@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { saveButton } from './crew-editor-kit.ts';
+import { openFold, saveButton } from './crew-editor-kit.ts';
 import { addSpark, fakeWorkflowApi, PANEL_PATH, step } from './crew-flows-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
@@ -85,6 +85,7 @@ async function openSchedule(page: Page) {
   await row.getByRole('button', { name: `Edit ${NAME}` }).click();
   const editor = page.getByRole('region', { name: `Workflow ${NAME}` });
   await editor.getByRole('tab', { name: /^When it runs/ }).click();
+  await openFold(page, 'More ways to start');
   return {
     workflows,
     editor,
@@ -101,7 +102,11 @@ test('a workflow runs every 30 minutes on weekdays, shows what is next and turns
   const toggle = form.getByRole('switch', { name: 'Run on a schedule' });
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(form).toContainText('Off · nothing starts on its own');
+  await expect(form.getByLabel('Every')).toHaveCount(0);
 
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await form.getByLabel('Every').fill('30');
   await form.getByRole('radio', { name: 'Minutes' }).click();
   for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
@@ -113,16 +118,19 @@ test('a workflow runs every 30 minutes on weekdays, shows what is next and turns
 
   const next = form.getByRole('list', { name: 'Next runs' }).getByRole('listitem');
   await expect(next).toHaveText([/^Today · 11:00/, /^Today · 11:30/, /^Today · 12:00/]);
+  await expect(form).toContainText(/On · next run Today · 11:00/);
   await expect(form).toContainText(
     'About 19 runs a day · about $3.80 a day at the last run’s cost',
   );
-  await expect(editor.getByRole('status').filter({ hasText: '5 unsaved changes' })).toBeVisible();
+  await expect(editor.getByRole('status').filter({ hasText: '6 unsaved changes' })).toBeVisible();
+  await expect(editor.locator('[data-chip="schedule"]')).toHaveCount(0);
 
   await saveButton(page, NAME).click();
   await expect(saved).toBeVisible();
   expect(workflows.log).toEqual(['schedule']);
+  expect(when.scheduleSaves).toHaveLength(1);
   expect(when.scheduleSaves.at(-1)).toMatchObject({
-    enabled: false,
+    enabled: true,
     every: 30,
     unit: 'minutes',
     days: [1, 2, 3, 4, 5],
@@ -132,17 +140,6 @@ test('a workflow runs every 30 minutes on weekdays, shows what is next and turns
     missed: 'run_once',
     message: 'Review what merged since the last run.',
   });
-  await expect(editor.locator('[data-chip="schedule"]')).toHaveCount(0);
-
-  await toggle.focus();
-  await page.keyboard.press('Space');
-  await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await expect(form).toContainText(/On · next run Today · 11:00/);
-  expect(when.scheduleSaves).toHaveLength(1);
-  await expect(editor.locator('[data-chip="schedule"]')).toHaveCount(0);
-  await saveButton(page, NAME).click();
-  await expect(saved).toBeVisible();
-  expect(when.scheduleSaves.at(-1)?.enabled).toBe(true);
   await expect(editor.locator('[data-chip="schedule"]')).toContainText('Every 30 min · weekdays');
 
   const recent = page.getByRole('list', { name: 'Recent runs' }).getByRole('listitem');
@@ -187,6 +184,7 @@ test('a schedule that cannot be saved says why beside the field, and days and we
   const { form, workflows } = await openSchedule(page);
   const save = saveButton(page, NAME);
 
+  await form.getByRole('switch', { name: 'Run on a schedule' }).click();
   await expect(form.getByLabel('at', { exact: true })).toHaveValue('09:00');
   await form.getByRole('radio', { name: 'Hours' }).click();
   await form.getByLabel('From').fill('18:00');
@@ -220,6 +218,6 @@ test('a schedule that cannot be saved says why beside the field, and days and we
       }),
   ).toBeVisible();
   expect(workflows.when.scheduleSaves).toEqual([
-    expect.objectContaining({ every: 2, unit: 'weeks', to: null, enabled: false }),
+    expect.objectContaining({ every: 2, unit: 'weeks', to: null, enabled: true }),
   ]);
 });

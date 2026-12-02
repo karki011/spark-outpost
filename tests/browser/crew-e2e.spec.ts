@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { crewFileSchema, sparkFolderSchema } from '../../packages/contracts/src/crew-files.ts';
 import { workflowRunSchema } from '../../packages/contracts/src/crew-run.ts';
 import { workflowFileSchema } from '../../packages/contracts/src/crew-workflow.ts';
+import { openFold } from './crew-editor-kit.ts';
 import { addSpark, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 
@@ -112,6 +113,7 @@ test('a Spark with a skill and a two-step workflow are built on the page and run
   await runView.getByRole('button', { name: 'Back to the workflow' }).click();
 
   await open.getByRole('tab', { name: /^When it runs/ }).click();
+  await openFold(page, 'More ways to start');
   const onCommit = open.getByRole('switch', { name: 'A new commit on the branch' });
   await onCommit.click();
   await open.getByRole('switch', { name: 'Run on a schedule' }).click();

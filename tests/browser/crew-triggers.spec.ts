@@ -6,6 +6,7 @@ import {
   editor,
   graphNodes,
   inspector,
+  openFold,
   pickSpark,
   runNow,
   saveButton,
@@ -58,7 +59,9 @@ test('a new workflow gets a trigger and a schedule before its first save, and on
   await pickSpark(page, 'Add the first step', 'Security');
 
   await tab(page, /^When it runs/).click();
-  const triggers = page.getByRole('group', { name: 'When something happens' });
+  const triggers = page.getByRole('group', { name: 'Starts', exact: true });
+  await expect(page.getByRole('button', { name: /^More ways to start/ })).toContainText('all off');
+  await openFold(page, 'More ways to start');
   await triggers.getByRole('switch', { name: 'A pull request opens or updates' }).click();
   await triggers.getByRole('switch', { name: 'Before publish' }).click();
   await triggers.getByRole('checkbox', { name: /^Hold the publish/ }).check();
@@ -66,8 +69,11 @@ test('a new workflow gets a trigger and a schedule before its first save, and on
   const schedule = page.getByRole('group', { name: 'On a schedule' });
   await schedule.getByRole('switch', { name: 'Run on a schedule' }).click();
   await expect(tab(page, /^When it runs/)).toHaveText('When it runs 3');
-  await expect(page.getByRole('group', { name: 'What these runs may do' })).toContainText(
-    'Security',
+  await expect(page.getByRole('button', { name: /^Agents/ })).toContainText(
+    'The step uses the chat’s agent, model and mode',
+  );
+  await expect(page.getByRole('tabpanel', { name: 'When it runs' })).toContainText(
+    'Runs when you start it, and on a schedule, when a pull request opens or updates and before publish.',
   );
 
   await tab(page, /^Steps/).click();
@@ -80,6 +86,11 @@ test('a new workflow gets a trigger and a schedule before its first save, and on
   await expect(
     triggers.getByRole('switch', { name: 'A pull request opens or updates' }),
   ).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: /^More ways to start/ })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(triggers.getByRole('switch', { name: 'A chat starts' })).toHaveCount(0);
   await expect(triggers.getByLabel('Wait')).toHaveValue('2');
   await expect(schedule.getByRole('switch', { name: 'Run on a schedule' })).toHaveAttribute(
     'aria-checked',
@@ -127,7 +138,8 @@ test('one leave guard covers a trigger change, and a bad pattern or wait says wh
 }) => {
   const { api, open } = await savedWorkflow(page);
   await tab(page, /^When it runs/).click();
-  const triggers = page.getByRole('group', { name: 'When something happens' });
+  const triggers = page.getByRole('group', { name: 'Starts', exact: true });
+  await openFold(page, 'More ways to start');
   await triggers.getByRole('switch', { name: 'A new commit on the branch' }).click();
   await expect(triggers).toContainText('Every branch.');
 
@@ -156,14 +168,11 @@ test('one leave guard covers a trigger change, and a bad pattern or wait says wh
   await triggers.getByLabel('Wait').fill('5');
   await expect(saveButton(page, 'Review')).toBeEnabled();
 
-  await page
-    .getByRole('group', { name: 'What these runs may do' })
+  const mayDo = await openFold(page, 'What runs may do');
+  await mayDo
     .getByRole('switch', { name: 'Triggered and scheduled runs may change files' })
     .click();
-  await page
-    .getByRole('group', { name: 'What these runs may do' })
-    .getByRole('switch', { name: 'Steps may update the branch from its base' })
-    .click();
+  await mayDo.getByRole('switch', { name: 'Steps may update the branch from its base' }).click();
   await saveButton(page, 'Review').click();
   await expect(open.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
   expect(api.log).toEqual(['triggers']);
@@ -175,6 +184,7 @@ test('one leave guard covers a trigger change, and a bad pattern or wait says wh
     updateBase: true,
   });
 
+  await openFold(page, 'More ways to start');
   await triggers.getByRole('switch', { name: 'A chat starts' }).click();
   await open.getByRole('button', { name: 'Workflows' }).click();
   await leave.getByRole('button', { name: 'Discard changes' }).click();
@@ -189,6 +199,7 @@ test('a save that half works says which part did not save and keeps the draft', 
   api.when.scheduleFailure = 'That project is not in Spark.';
   await open.getByRole('textbox', { name: 'Workflow name' }).fill('Review twice');
   await tab(page, /^When it runs/).click();
+  await openFold(page, 'More ways to start');
   await page.getByRole('switch', { name: 'Run on a schedule' }).click();
   await page.getByRole('switch', { name: 'A turn changes files' }).click();
   await saveButton(page, 'Review twice').click();
@@ -214,6 +225,7 @@ test('a save that half works says which part did not save and keeps the draft', 
 test('Run saves an unsaved draft first, and can take a message', async ({ page }) => {
   const { api } = await savedWorkflow(page);
   await tab(page, /^When it runs/).click();
+  await openFold(page, 'More ways to start');
   await page.getByRole('switch', { name: 'A chat starts' }).click();
   await runNow(page, 'Review', 'Save and run with a message and project…');
   expect(api.log).toEqual(['triggers']);
@@ -226,6 +238,7 @@ test('Run saves an unsaved draft first, and can take a message', async ({ page }
 
   await page.getByRole('button', { name: 'Back to the workflow' }).click();
   await expect(tab(page, /^When it runs/)).toHaveAttribute('aria-selected', 'true');
+  await openFold(page, 'More ways to start');
   await page.getByRole('switch', { name: 'A turn changes files' }).click();
   await runNow(page, 'Review', 'Save and run now');
   await expect(page.getByRole('region', { name: 'Run of Review' })).toBeVisible();

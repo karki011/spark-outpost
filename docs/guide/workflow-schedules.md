@@ -10,11 +10,11 @@ summary: Have a workflow start by itself every N minutes, hours, days or weeks, 
 A scheduled workflow starts on its own while Spark is open on your Mac. About 2 minutes.
 
 1. Open **Sparks**, then **Workflows**, and choose **Edit** on a workflow.
-2. Open **When it runs**. Under **On a schedule**, set **Every** and its unit.
-3. Pick days under **Only on** if it shouldn't run every day.
+2. Open **When it runs**. Turn on **On a schedule**, under **More ways to start** if folded.
+3. Set **Every** and its unit. Pick days under **Only on** if it shouldn't run every day.
 4. For minutes and hours, set the hours it runs **between**. For days and weeks, set the time.
 5. Write **What to tell the workflow**. Under **Where**, pick a **Project**.
-6. Turn on **Run on a schedule**, then choose **Save**.
+6. Choose **Save**.
 
 **Next runs** lists the next three times and an estimate of runs and cost a day. The estimate is not a limit.
 

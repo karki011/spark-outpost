@@ -48,3 +48,9 @@ export async function tabTo(page: Page, target: Locator, key = 'Tab') {
   }
   await expect(target).toBeFocused();
 }
+
+export async function openFold(page: Page, title: string) {
+  const head = page.getByRole('button', { name: new RegExp(`^${title}`) });
+  if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
+  return page.getByRole('group', { name: title, exact: true });
+}
