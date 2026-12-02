@@ -2,8 +2,10 @@ import { isPluginReviewRun } from '../agent-config/user-plugins/review-store.ts'
 import { isMeetingNotesRun } from '../meetings/notes-model.ts';
 import type { Db } from '../persistence/db.ts';
 import { isDigestRun } from '../persistence/digests.ts';
+import { insertChildRun, loadOrchestration } from '../persistence/orchestrations.ts';
 import { recapRunKind } from '../persistence/week-recaps.ts';
 import { drainQueue, type ResolveTarget } from '../workflow/queue-drain.ts';
+import type { RunChildren } from './run-children.ts';
 import type { RunDispatch, RunKind } from './run-dispatch.ts';
 
 async function runKind(db: Db, runId: string): Promise<RunKind> {
@@ -27,9 +29,11 @@ async function sendNextQueued(db: Db, runId: string, target: ResolveTarget): Pro
   );
 }
 
-export function pgRunDispatch(db: Db, target: ResolveTarget): RunDispatch {
+export function pgRunDispatch(db: Db, target: ResolveTarget): RunDispatch & RunChildren {
   return {
     runKind: (runId) => runKind(db, runId),
     sendNextQueued: (runId) => sendNextQueued(db, runId, target),
+    startChildRun: (child, leaseSeconds) => insertChildRun(db, child, leaseSeconds),
+    orchestration: (runId) => loadOrchestration(db, runId),
   };
 }

@@ -1,7 +1,6 @@
 import { ORCHESTRATION_ACTIVITY, type InvolvementLevel } from '@spark-outpost/contracts';
 import type { Lease } from '../persistence/jobs.ts';
-import { insertChildRun, loadOrchestration, type NewChild } from '../persistence/orchestrations.ts';
-import { requestCancel } from '../persistence/runs.ts';
+import type { NewChild } from '../persistence/orchestrations.ts';
 import type { MentionableSpark } from '../persistence/spark-mentions.ts';
 import type { Append, RunControl, TurnResult } from '../workflow/agent-turn.ts';
 import type { ChatTurnDeps } from '../workflow/chat-turn-hooks.ts';
@@ -21,7 +20,7 @@ export interface Handoff {
 }
 
 export async function publishOrchestration(h: Handoff): Promise<void> {
-  const view = await loadOrchestration(h.deps.db, h.lease.runId);
+  const view = await h.deps.runStore.orchestration(h.lease.runId);
   if (view)
     await h.append(runEvents.activity(ORCHESTRATION_ACTIVITY, ORCHESTRATION_ACTIVITY, view));
 }
@@ -84,20 +83,20 @@ export async function runSparkChild(
   child: Omit<NewChild, 'parentRunId' | 'level'>,
   started?: (runId: string) => Promise<void>,
 ): Promise<TurnResult> {
-  const lease = await insertChildRun(
-    h.deps.db,
+  const store = h.deps.runStore;
+  const lease = await store.startChildRun(
     { ...child, parentRunId: h.lease.runId, level: SPARK_CHILD_LEVEL },
     h.deps.leaseSeconds,
   );
   const stopNow = new AbortController();
   const cancel = () => {
     stopNow.abort();
-    void requestCancel(h.deps.db, lease.runId).catch(() => undefined);
+    void store.requestStop(lease.runId).catch(() => undefined);
   };
   h.control.signal.addEventListener('abort', cancel, { once: true });
   if (h.control.signal.aborted) {
     stopNow.abort();
-    await requestCancel(h.deps.db, lease.runId);
+    await store.requestStop(lease.runId);
   }
   await started?.(lease.runId);
   await publishOrchestration(h);

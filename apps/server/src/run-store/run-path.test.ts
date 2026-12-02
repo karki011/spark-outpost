@@ -19,6 +19,7 @@ const RUN_PATH = [
   'workflow/turn-session.ts',
   'workflow/member-inbox.ts',
   'sub-chats/steered-ask.ts',
+  'orchestration/spark-child.ts',
 ];
 
 const LEFT_IN_RUN_PATH = [
@@ -56,6 +57,9 @@ const LEFT_IN_RUN_PATH = [
   ['workflow/do-run.ts', '(await takeSnapshot(options.db, options.runId, root))'],
   ['workflow/do-run.ts', 'snapshotOtherRoots(options.db, options.runId, options.projectRoots),'],
   ['workflow/do-run.ts', 'backupEverywhere(options.db, runIds, snapshots, paths)'],
+  ['workflow/do-run.ts', 'return await snapshotRun(db, runId, root);'],
+  ['workflow/do-run.ts', 'await saveSnapshot(db, runId, snapshot);'],
+  ['workflow/do-run.ts', 'await backupBeforeEdit(db, runId, snapshot, paths);'],
   ['workflow/member-inbox.ts', "import { newId } from '../persistence/ids.ts';"],
   [
     'workflow/member-inbox.ts',
@@ -77,6 +81,7 @@ const DATABASE_USE = [
   /\.query\s*[<(]/g,
   /\bwithTransaction\(/g,
   /:\s*Db\b/g,
+  /\bdb\b(?![.'])/g,
 ];
 
 interface Use {

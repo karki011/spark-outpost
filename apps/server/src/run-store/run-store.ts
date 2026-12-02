@@ -9,6 +9,7 @@ import type {
 import type { NewApproval, Settlement } from '../persistence/approvals.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
+import type { RunChildren } from './run-children.ts';
 import type { RunDispatch } from './run-dispatch.ts';
 import type { RunGateFacts } from './run-gate-facts.ts';
 import type { RunReports, RunAudit } from './run-reports.ts';
@@ -48,6 +49,7 @@ export interface RunStore
     RunReports,
     RunAudit,
     RunDispatch,
+    RunChildren,
     RunGateFacts,
     RunSessions,
     RunInbox,
