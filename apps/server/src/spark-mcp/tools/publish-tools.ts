@@ -111,10 +111,10 @@ async function openWith(github: GitHubConnection, at: Target, head: string, text
 const refusedSignIn = (error: unknown) =>
   error instanceof GitHubApiError && (error.status === 401 || error.status === 403);
 
-async function trackOpened(context: SparkToolContext, url: string): Promise<void> {
+async function trackOpened(context: SparkToolContext, url: string, head: string): Promise<void> {
   const { runId } = context.scope;
   if (!runId) return;
-  await adoptAgentPullRequest(context.deps.db, runId, null, url).catch((error: unknown) =>
+  await adoptAgentPullRequest(context.deps.db, runId, null, { url, head }).catch((error: unknown) =>
     console.error('Could not track the pull request spark_pull_request opened', error),
   );
 }
@@ -133,7 +133,7 @@ async function pullRequest(
   for (const github of await connectionsFor(deps, at.repo)) {
     try {
       const { pull, created } = await openWith(github, at, publish.task.branch, text);
-      await trackOpened(context, pull.url);
+      await trackOpened(context, pull.url, publish.task.branch);
       return {
         url: pull.url,
         number: pull.number,

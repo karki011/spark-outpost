@@ -59,6 +59,17 @@ describe('background work', () => {
     expect(feed([task('t1', 'npm test'), taskEnded('t1', 'stopped')]).busy()).toBe(false);
   });
 
+  it('counts a shell the same when its task names its tool call and output file', () => {
+    const placed = (update: Record<string, unknown>) => ({
+      sessionId: ROOT,
+      update: { ...update, toolCallId: 'call-1', outputFilePath: '/tmp/s/tasks/t1.output' },
+    });
+    const running = feed([placed(task('t1', 'gh pr create').update)]);
+    expect(running.count()).toEqual({ agents: 0, tasks: 1, names: ['gh pr create'] });
+    const done = feed([placed(task('t1', 'gh pr create').update), placed(taskEnded('t1').update)]);
+    expect(done.busy()).toBe(false);
+  });
+
   it('does not count a turn the agent started on its own as background work', () => {
     const turn = {
       sessionId: ROOT,

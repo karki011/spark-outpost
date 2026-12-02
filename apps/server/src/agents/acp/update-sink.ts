@@ -1,6 +1,7 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { ProviderError, type ProviderOutput } from '../../providers/provider.ts';
 import { modeName, type SettingsSession } from './apply-settings.ts';
+import type { BackgroundPullWatch } from './background-pulls.ts';
 import type { CommandTracker } from './command-output.ts';
 import type { RailWatch } from './rail-watch.ts';
 import type { RanModelWatch } from './ran-model.ts';
@@ -17,6 +18,7 @@ export interface UpdateSink {
   rails: RailWatch | null;
   flagsRails: boolean;
   webReads: WebReadWatch;
+  backgroundPulls: BackgroundPullWatch | null;
   push: (outputs: ProviderOutput[]) => void;
 }
 
@@ -27,6 +29,7 @@ export function updateSink(sink: UpdateSink): (update: SessionUpdate) => Promise
     if (update.sessionUpdate === 'current_mode_update') live.adoptMode(update.currentModeId);
     push(mapper.map(update));
     push(sink.ranModel.see(update));
+    if (sink.backgroundPulls) push(await sink.backgroundPulls.see(update));
     if (subagentMark(update)?.event !== 'update') push(sink.commands.see(update));
     const observed = await sink.rails?.observe(update);
     for (const flag of sink.flagsRails ? (observed?.rails ?? []) : []) {

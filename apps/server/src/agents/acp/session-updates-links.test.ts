@@ -1,7 +1,7 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import { createUpdateMapper } from './session-updates.ts';
-import { opensPullRequest } from './tool-titles.ts';
+import { opensPullRequest, pullRequestHead } from './tool-titles.ts';
 
 const link = (uri: string, name: string): SessionUpdate => ({
   sessionUpdate: 'agent_message_chunk',
@@ -9,7 +9,7 @@ const link = (uri: string, name: string): SessionUpdate => ({
 });
 
 describe('pull request links', () => {
-  it('captures the pull request a PR-creating tool opened, and shared resource links, once', () => {
+  it('captures every pull request a PR-creating tool printed, and shared resource links, once', () => {
     const mapper = createUpdateMapper();
     const pr = 'https://github.com/o/r/pull/12';
     expect(
@@ -31,7 +31,15 @@ describe('pull request links', () => {
         status: 'completed',
         rawOutput: { stdout: `${pr}\nhttps://github.com/o/r/pull/13` },
       }),
-    ).toEqual([expect.objectContaining({ kind: 'step_finished', name: 'gh pr create' })]);
+    ).toEqual([
+      {
+        kind: 'link',
+        url: 'https://github.com/o/r/pull/13',
+        title: 'o/r#13',
+        source: 'tool_output',
+      },
+      expect.objectContaining({ kind: 'step_finished', name: 'gh pr create' }),
+    ]);
     expect(mapper.map(link('https://github.com/o/r/pull/14', 'PR 14'))).toEqual([
       {
         kind: 'link',
@@ -92,6 +100,41 @@ describe('pull request links', () => {
         source: 'tool_output',
       },
     ]);
+  });
+
+  it('names the head the command gave when it printed one pull request', () => {
+    const mapper = createUpdateMapper();
+    const command =
+      'git push -u origin CP-52583-projects-rename && gh pr create --head CP-52583-projects-rename --fill';
+    const outputs = mapper.map({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'bash',
+      title: 'Terminal',
+      status: 'completed',
+      rawInput: { command },
+      rawOutput: 'https://github.com/o/r/pull/2933\n',
+    });
+    expect(outputs.filter((output) => output.kind === 'link')).toEqual([
+      {
+        kind: 'link',
+        url: 'https://github.com/o/r/pull/2933',
+        title: 'o/r#2933',
+        source: 'tool_output',
+        head: 'CP-52583-projects-rename',
+      },
+    ]);
+  });
+
+  it('reads the head from gh pr create only when one pull request is created', () => {
+    expect(pullRequestHead({ command: 'gh pr create -H octo:feature/x --fill' })).toBe('feature/x');
+    expect(pullRequestHead({ command: "gh pr create --head='CP-1' -t T" })).toBe('CP-1');
+    expect(pullRequestHead({ command: 'gh pr create --fill' })).toBeNull();
+    expect(
+      pullRequestHead({ command: 'gh pr create --head a --fill; gh pr create --head b --fill' }),
+    ).toBeNull();
+    expect(
+      pullRequestHead({ command: 'gh pr create --fill; git push origin --head x' }),
+    ).toBeNull();
   });
 
   it('knows which tool calls open a pull request', () => {

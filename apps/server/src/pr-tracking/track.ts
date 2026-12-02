@@ -58,6 +58,7 @@ const AUDIT_METHOD: Record<PrOpenedVia, string> = {
   terminal: 'ship/pr_tracked',
   discovery: 'ship/pr_tracked',
   adopted: 'ship/pr_adopted',
+  linked: 'ship/pr_tracked',
 };
 
 const AUDIT_VIA: Record<PrOpenedVia, string> = {
@@ -66,12 +67,18 @@ const AUDIT_VIA: Record<PrOpenedVia, string> = {
   terminal: 'terminal',
   discovery: 'discovery',
   adopted: 'adopted',
+  linked: 'linked',
+};
+
+const AUDIT_OUTCOME: Partial<Record<PrOpenedVia, string>> = {
+  discovery: 'found',
+  linked: 'tracked',
 };
 
 async function audit(db: Db, runId: string, sighting: PullSighting, tracked: Tracked) {
   const { pull } = tracked;
   const payload = redactValue({
-    outcome: sighting.via === 'discovery' ? 'found' : 'opened',
+    outcome: AUDIT_OUTCOME[sighting.via] ?? 'opened',
     by: sighting.by,
     via: AUDIT_VIA[sighting.via],
     url: pull.url,
@@ -97,26 +104,32 @@ async function audit(db: Db, runId: string, sighting: PullSighting, tracked: Tra
   ]);
 }
 
+const OPENED_BY_CHAT: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent']);
+
 export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tracked | null> {
   const address = pullAddress(sighting.url);
   const chat = address ? await chatOf(db, sighting.conversationId) : null;
   if (!address || !chat) return null;
   const repos = await chatRepos(db, sighting.conversationId);
   const taskId = sighting.taskId ?? chat.task_id;
-  const owned = ownedBranch(repos, address, sighting.head ?? null);
+  const head = sighting.head ?? null;
+  const byChat = OPENED_BY_CHAT.has(sighting.via);
+  const owned = head === null && !byChat ? null : ownedBranch(repos, address, head);
+  const ownHead =
+    owned !== null || (byChat && head !== null && checkedOutHere(repos, address, head));
   const tracked = await trackPull(db, {
     ...address,
     workspaceId: chat.workspace_id,
     conversationId: sighting.conversationId,
     taskId,
     url: pullUrl(address),
-    branch: sighting.head ?? owned ?? '',
+    branch: head ?? owned ?? '',
     draft: sighting.draft,
     via: sighting.via,
     by: sighting.by,
     runId: sighting.runId,
     outside: repos.length > 0 && chatRepoOf(repos, address) === null,
-    followUp: owned !== null && taskId !== null,
+    followUp: ownHead && taskId !== null,
     title: sighting.title,
     base: sighting.base,
   });
@@ -124,8 +137,6 @@ export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tra
   if (tracked?.created && auditRun) await audit(db, auditRun, sighting, tracked);
   return tracked;
 }
-
-const OPENED_BY_CHAT: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent']);
 
 export async function withOwnHead<T extends TrackedPull>(
   db: Queryable,

@@ -55,6 +55,7 @@ DELETE /api/artifacts/:id/versions/:version/share
 GET /api/chat-files/:id/content
 GET /api/projects/:id/pull-requests/open
 POST /api/conversations/:id/workspace/adopt
+POST /api/conversations/:id/pull-requests/track
 POST /api/approvals/:id/spark-rule
 GET /api/calendar/status
 POST /api/calendar/connect

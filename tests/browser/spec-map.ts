@@ -78,6 +78,7 @@ export const SPEC_GROUPS = {
     'pr-post-open',
     'pr-round-lines',
     'adopt-in-chat',
+    'track-here',
     'pr-tracking',
     'pr-watching',
     'ship',

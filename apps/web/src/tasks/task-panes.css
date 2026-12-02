@@ -276,3 +276,21 @@
 .lwork .wnote {
   margin: 0;
 }
+
+.lwork.lacts {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.lopen {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

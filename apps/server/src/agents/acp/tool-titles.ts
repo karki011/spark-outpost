@@ -56,6 +56,19 @@ export function opensPullRequest(title: string | null | undefined, rawInput: unk
   }
 }
 
+const GH_PR_CREATE = /\bgh\s+pr\s+create\b[^;&|\n]*/g;
+const HEAD_FLAG = /(?:^|\s)(?:--head(?:=|\s+)|-H\s*)(["']?)([^\s"';&|]+)\1/;
+
+export function pullRequestHead(rawInput: unknown): string | null {
+  const { command } = objectFields(rawInput);
+  if (typeof command !== 'string') return null;
+  const creates = [...command.matchAll(GH_PR_CREATE)];
+  if (creates.length !== 1) return null;
+  const head = HEAD_FLAG.exec(creates[0]![0])?.[2];
+  if (!head) return null;
+  return head.slice(head.indexOf(':') + 1) || null;
+}
+
 function isEmptyInput(value: unknown): boolean {
   if (Array.isArray(value)) return value.length === 0;
   return typeof value === 'object' && value !== null && Object.keys(value).length === 0;
