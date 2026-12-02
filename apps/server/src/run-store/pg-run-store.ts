@@ -25,6 +25,7 @@ import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { withRunUsage } from '../workflow/run-usage.ts';
 import { pgRunDispatch } from './pg-run-dispatch.ts';
 import { pgRunGateFacts } from './pg-run-gate-facts.ts';
+import { pgRunInbox } from './pg-run-inbox.ts';
 import { pgRunSessions } from './pg-run-sessions.ts';
 import { pgRunReports } from './pg-run-reports.ts';
 import type { RunRequests } from './run-requests.ts';
@@ -67,5 +68,6 @@ export function pgRunStore(db: Db, queueTarget: ResolveTarget = chatTarget(db)):
     ...pgRunDispatch(db, queueTarget),
     ...pgRunGateFacts(db),
     ...pgRunSessions(db),
+    ...pgRunInbox(db),
   };
 }

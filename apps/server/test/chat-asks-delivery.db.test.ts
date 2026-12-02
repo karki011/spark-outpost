@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRunObservations } from '../src/observations/run-observations.ts';
@@ -38,7 +39,7 @@ afterEach(async () => {
 const queueOf = (conversationId: string) => listQueue(t.db, conversationId);
 
 function inboxFor(runId: string, observed?: Parameters<typeof openMemberInbox>[1]['observed']) {
-  return openMemberInbox(t.db, {
+  return openMemberInbox(pgRunStore(t.db), {
     conversationId: receiver,
     runId,
     topRunId: runId,

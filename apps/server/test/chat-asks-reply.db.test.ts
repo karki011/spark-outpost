@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishRequested } from '../src/approvals/publish-policy.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
@@ -64,7 +65,7 @@ async function steeredAsk(question: string, replySoFar: string) {
   const runId = await turnIn(t, receiver, 'running');
   const id = await messageAsk(t, sender, receiver, question, true);
   await deliverAsk(t.db, id, fakeTarget);
-  const inbox = openMemberInbox(t.db, {
+  const inbox = openMemberInbox(pgRunStore(t.db), {
     conversationId: receiver,
     runId,
     topRunId: runId,

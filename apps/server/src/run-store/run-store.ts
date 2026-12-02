@@ -12,6 +12,7 @@ import type { AppendOptions } from '../persistence/run-events.ts';
 import type { RunDispatch } from './run-dispatch.ts';
 import type { RunGateFacts } from './run-gate-facts.ts';
 import type { RunReports, RunAudit } from './run-reports.ts';
+import type { RunInbox } from './run-inbox.ts';
 import type { RunRequests } from './run-requests.ts';
 import type { RunSessions } from './run-sessions.ts';
 
@@ -47,7 +48,8 @@ export interface RunStore
     RunAudit,
     RunDispatch,
     RunGateFacts,
-    RunSessions {
+    RunSessions,
+    RunInbox {
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;

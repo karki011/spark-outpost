@@ -206,7 +206,7 @@ export async function runAgentTurn(
       : null;
   const inbox = input.assistant
     ? null
-    : openMemberInbox(deps.db, {
+    : openMemberInbox(store, {
         conversationId: input.identity.threadId,
         runId: lease.runId,
         topRunId: input.parentRunId ?? lease.runId,
