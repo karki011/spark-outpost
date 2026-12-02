@@ -31,6 +31,7 @@ export function useSparkRunBoard(enabled: boolean) {
     queryKey: sparkRunKeys.board,
     queryFn: sparkRunApi.board,
     enabled,
+    staleTime: 0,
   });
 }
 

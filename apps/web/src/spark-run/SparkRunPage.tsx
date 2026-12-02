@@ -18,7 +18,7 @@ import {
   summaryQuery,
   type RunFilters,
 } from './spark-run-model.ts';
-import { freshTarget, type Target } from './targets.ts';
+import { freshTarget, targetDropped, type Target } from './targets.ts';
 import { useSparkRunBoard, useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
 import { readSavedView, saveView, type SparkRunView } from './view-choice.ts';
 import './spark-run.css';
@@ -62,6 +62,7 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
   const [view, setViewState] = useState<SparkRunView>(readSavedView);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
+  const [boardShownAt, setBoardShownAt] = useState(() => Date.now());
   const opener = useRef<HTMLElement | null>(null);
   const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   const onRuns = view === 'runs';
@@ -70,13 +71,25 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
   const summary = useSparkRunSummary(useMemo(() => summaryQuery(counted, now), [counted, now]));
   const board = useSparkRunBoard(!onRuns);
   const rows = useMemo(() => runs.data?.pages.flatMap((page) => page.runs) ?? [], [runs.data]);
+  const currentBoard = !onRuns && board.dataUpdatedAt >= boardShownAt ? board.data : undefined;
   const shown = useMemo(
     () => target && freshTarget(target, onRuns ? rows : [], onRuns ? undefined : board.data),
     [target, onRuns, rows, board.data],
   );
+  const dropped = useMemo(
+    () =>
+      target !== null &&
+      targetDropped(
+        target,
+        onRuns && runs.data && !runs.isPlaceholderData ? rows : undefined,
+        currentBoard,
+      ),
+    [target, onRuns, runs.data, runs.isPlaceholderData, rows, currentBoard],
+  );
 
   const setView = (next: SparkRunView) => {
     setViewState(next);
+    if (next === 'board') setBoardShownAt(Date.now());
     saveView(next);
   };
   const pickCount = (status: SparkRunStatus) => {
@@ -168,6 +181,7 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
           <DetailPanel
             key={shown.conversationId}
             target={shown}
+            dropped={dropped}
             now={now}
             onClose={closeDetails}
             onOpenChat={onOpenChat}

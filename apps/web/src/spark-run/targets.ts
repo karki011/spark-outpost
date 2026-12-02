@@ -77,3 +77,17 @@ export function freshTarget(
   if (!fresh) return target;
   return { ...fresh, workItemId: target.workItemId, title: target.title };
 }
+
+export function targetDropped(
+  target: Target,
+  runs: readonly SparkRun[] | undefined,
+  board: SparkRunBoardResponse | undefined,
+): boolean {
+  if (target.workItemId) return false;
+  if (runs) {
+    return !runs.some((run) =>
+      target.run ? run.id === target.run.id : run.conversationId === target.conversationId,
+    );
+  }
+  return board ? boardTarget(target, board) === null : false;
+}
