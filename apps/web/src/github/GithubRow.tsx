@@ -168,18 +168,22 @@ interface FoldRowProps {
 
 function FoldRow({ items, label, meta, kind, expanded, onToggle }: FoldRowProps) {
   const state = botsState(items);
+  const fresh = items.filter(isFresh).length;
   return (
     <li className={`gh-row fold ${kind}`}>
       <button type="button" className="gh-main" aria-expanded={expanded} onClick={onToggle}>
-        <i className="gh-dot" aria-hidden="true" data-on={items.some(isFresh) || undefined} />
+        <i className="gh-dot" aria-hidden="true" data-on={fresh > 0 || undefined} />
         <span className="gh-text">
           <span className="gh-title">
             <ChevronIcon />
             {label} <span className="gh-n">{items.length}</span>
-            <span className="sr-only">
-              {' pull requests'}
-              {items.some(isFresh) ? ', new activity' : ''}
-            </span>
+            <span className="sr-only"> pull requests</span>
+            {fresh > 0 && (
+              <span className="gh-fresh">
+                <span className="sr-only">, </span>
+                {fresh} new
+              </span>
+            )}
           </span>
           {meta && <span className="gh-meta">{meta}</span>}
         </span>
