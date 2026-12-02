@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 
@@ -169,6 +169,9 @@ async function stubReviews(
   return server;
 }
 
+const firstRowStatus = (main: Locator) =>
+  main.locator('.gh-row:not(.fold)').first().locator('.gh-status');
+
 async function openPane(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
@@ -223,9 +226,7 @@ test('a running review shows Reviewing and Stop, and the row says Reviewing', as
     summary: { state: 'running', headSha: HEAD, stale: false, posted: null },
   });
   const { main, block } = await openPane(page);
-  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText(
-    'Reviewing',
-  );
+  await expect(firstRowStatus(main)).toHaveText('Reviewing');
   await expect(block.getByRole('status')).toHaveText('Reviewing');
   await expect(block.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(block.getByRole('button', { name: /Review (now|again)/ })).toHaveCount(0);
@@ -270,9 +271,7 @@ test('a done review shows plain prose, posted link and the earlier-commit line',
     summary: { state: 'done', headSha: 'f'.repeat(40), stale: true, posted: 'comment' },
   });
   const { main, pane, block } = await openPane(page);
-  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText(
-    'Reviewed',
-  );
+  await expect(firstRowStatus(main)).toHaveText('Reviewed');
   await expect(block.getByRole('status')).toHaveText('Done');
   await expect(block).toContainText('should the last attempt log at warn');
   await expect(block).toContainText('Reviewed an earlier commit');
