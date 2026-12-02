@@ -26,6 +26,7 @@ export const hostedConfigShape = {
   OIDC_CLIENT_SECRET: z.string().trim().optional(),
   SPARK_ADMIN_EMAILS: z.string().default('').transform(entries),
   SPARK_ALLOWED_EMAILS: z.string().default('').transform(entries),
+  OIDC_ALLOW_MISSING_EMAIL_VERIFIED: z.enum(['true', 'false']).default('false'),
 };
 
 interface HostedConfigFields {
@@ -37,6 +38,7 @@ interface HostedConfigFields {
   OIDC_CLIENT_SECRET?: string | undefined;
   SPARK_ADMIN_EMAILS: string[];
   SPARK_ALLOWED_EMAILS: string[];
+  OIDC_ALLOW_MISSING_EMAIL_VERIFIED: 'true' | 'false';
 }
 
 export interface HostedSettings {
@@ -47,6 +49,7 @@ export interface HostedSettings {
   clientSecret: string | null;
   adminEmails: readonly string[];
   allowedEmails: readonly string[];
+  allowMissingEmailVerified: boolean;
 }
 
 function parsedUrl(value: string | undefined): URL | null {
@@ -140,5 +143,6 @@ export function hostedSettingsOf(config: HostedConfigFields): HostedSettings | n
     clientSecret: config.OIDC_CLIENT_SECRET || null,
     adminEmails: config.SPARK_ADMIN_EMAILS,
     allowedEmails: config.SPARK_ALLOWED_EMAILS,
+    allowMissingEmailVerified: config.OIDC_ALLOW_MISSING_EMAIL_VERIFIED === 'true',
   };
 }

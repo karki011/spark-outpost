@@ -28,8 +28,14 @@ const VIEW_OPTIONS = [
   { id: 'board', label: 'Board' },
 ];
 
-interface SparkRunPageProps {
-  onOpenChat: (conversationId: string) => void;
+interface ProjectChoice {
+  id: string;
+  name: string;
+}
+
+interface SparkRunViewProps {
+  projects: readonly ProjectChoice[];
+  onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
 function Empty({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -57,14 +63,18 @@ function focusOpener(opener: HTMLElement | null, conversationId: string) {
   target?.focus();
 }
 
-export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
+export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: string) => void }) {
+  const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
+  return <SparkRunView projects={projects.data ?? []} onOpenChat={onOpenChat} />;
+}
+
+export function SparkRunView({ projects, onOpenChat }: SparkRunViewProps) {
   const now = useMinuteClock();
   const [view, setViewState] = useState<SparkRunView>(readSavedView);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
   const [boardShownAt, setBoardShownAt] = useState(() => Date.now());
   const opener = useRef<HTMLElement | null>(null);
-  const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   const onRuns = view === 'runs';
   const counted = onRuns ? filters : DEFAULT_FILTERS;
   const runs = useSparkRuns(useMemo(() => listQuery(filters, now), [filters, now]));
@@ -132,12 +142,7 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
         onPick={pickCount}
       />
       {onRuns && (
-        <RunFilterBar
-          filters={filters}
-          projects={projects.data ?? []}
-          onChange={setFilters}
-          onClear={clear}
-        />
+        <RunFilterBar filters={filters} projects={projects} onChange={setFilters} onClear={clear} />
       )}
       <div className="sr-split" data-open={target ? '' : undefined}>
         <section className="sr-body" aria-label={onRuns ? 'Runs' : 'Board'}>

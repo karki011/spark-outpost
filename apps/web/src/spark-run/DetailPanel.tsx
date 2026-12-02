@@ -17,7 +17,7 @@ interface DetailPanelProps {
   dropped: boolean;
   now: number;
   onClose: () => void;
-  onOpenChat: (conversationId: string) => void;
+  onOpenChat?: ((conversationId: string) => void) | undefined;
   onChange: (target: Target) => void;
 }
 
@@ -64,14 +64,16 @@ export function DetailPanel({
         <p className="sr-quiet">Chat: {target.chatTitle}</p>
       )}
       <div className="sr-actions">
-        <button
-          type="button"
-          className="btn primary sm"
-          onClick={() => onOpenChat(target.conversationId)}
-        >
-          <Glyph name="chat" size={13} />
-          Open chat
-        </button>
+        {onOpenChat && (
+          <button
+            type="button"
+            className="btn primary sm"
+            onClick={() => onOpenChat(target.conversationId)}
+          >
+            <Glyph name="chat" size={13} />
+            Open chat
+          </button>
+        )}
         {target.workItemId ? (
           <WorkItemActions target={target} workItem={workItem} onChange={onChange} />
         ) : (

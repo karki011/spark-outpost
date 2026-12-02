@@ -84,18 +84,20 @@ export function RunFilterBar({ filters, projects, onChange, onClear }: RunFilter
           onChange={(id) => set({ way: sparkRunWaySchema.safeParse(id).data ?? null })}
         />
       </Pick>
-      <Pick on={filters.projectId !== ''}>
-        <ChoicePicker
-          label="Project"
-          menuClassName="sr-project-menu"
-          value={filters.projectId}
-          choices={[
-            { id: '', label: 'All projects' },
-            ...projects.map((project) => ({ id: project.id, label: project.name })),
-          ]}
-          onChange={(id) => set({ projectId: id })}
-        />
-      </Pick>
+      {projects.length > 0 && (
+        <Pick on={filters.projectId !== ''}>
+          <ChoicePicker
+            label="Project"
+            menuClassName="sr-project-menu"
+            value={filters.projectId}
+            choices={[
+              { id: '', label: 'All projects' },
+              ...projects.map((project) => ({ id: project.id, label: project.name })),
+            ]}
+            onChange={(id) => set({ projectId: id })}
+          />
+        </Pick>
+      )}
       <Pick on={false}>
         <ChoicePicker
           label="Time range"

@@ -13,11 +13,23 @@ Sign-in is OpenID Connect against the team's identity provider: the authorizatio
 3. List who may sign in:
    - `SPARK_ADMIN_EMAILS`, required: comma-separated email addresses that sign in as admins.
    - `SPARK_ALLOWED_EMAILS`, optional: email addresses or `@domain` entries that sign in as members.
-   - Nobody else may sign in, and the ID token must carry `email` with `email_verified` true. A provider that leaves `email_verified` out, as Microsoft Entra ID does by default, turns everyone away until it is configured to send it. Who may sign in is only as strong as the provider's email verification, so restrict the application to your team in the provider too.
+   - Nobody else may sign in, and the ID token must carry `email` with `email_verified` true. Who may sign in is only as strong as the provider's email verification, so restrict the application to your team in the provider too.
 
-The roles are recomputed at every sign-in, so removing someone from a list takes effect at their next sign-in. A session lasts up to 7 days, ends after 8 hours unused, and ends at **Sign out** (`POST /api/hosted/sign-out`). Its cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and only a hash of it is stored.
+### Microsoft Entra ID
 
-What a signed-in person reaches today, admin or member: the Spark Run page's routes, `GET /api/hosted/me` and sign-out. Every other route answers 403 until a later phase opens it, and every route but `GET /api/health` and the two sign-in routes answers 401 without a session. Requests for another host, and writes from another origin, are refused. Terminal sessions, pairing and remote control, the Browser pane, Mac control, Voice and the Mac calendar stay on the Mac.
+Entra ID leaves `email_verified` out of its ID tokens, so by default it turns everyone away. `OIDC_ALLOW_MISSING_EMAIL_VERIFIED=true` treats a missing claim as verified; an explicit `email_verified: false` is still refused. It is off unless you set it.
+
+The risk: with it on, Spark trusts the `email` claim as the provider sent it. Entra's `email` is the account's mail attribute, which Entra does not check the person owns. An app open to other tenants lets someone from another tenant arrive with any email they set, including one on your lists. Use it only with a single-tenant app and the tenant's own issuer (`https://login.microsoftonline.com/<tenant-id>/v2.0`), never `common` or `organizations`, and only if you trust whoever can change mail attributes in that tenant.
+
+### Sessions
+
+The email lists are checked again on every request. Removing someone from the lists ends all their sessions on their next request, and moving someone onto or off `SPARK_ADMIN_EMAILS` changes their role without a new sign-in. The lists are read from the environment at start, so restart the container after changing them; at start Spark also ends the sessions of anyone no longer on them. A session lasts up to 7 days, ends after 8 hours unused, and ends at **Sign out**. Its cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and only a hash of it is stored.
+
+### What a signed-in person sees
+
+After sign-in the browser opens `SPARK_PUBLIC_URL` and gets the Spark Run page, admin or member, with their name, email and **Sign out** at the top. The image builds the web app and serves it from `WEB_ROOT`. On a hosted Spark the page shows Spark Run and nothing else; the server marks the page it serves as hosted, so the app never asks for the local app's routes. A row opens its details, since there is no chat to open there, and the page refreshes every 15 seconds.
+
+The routes a signed-in person reaches: the Spark Run page's routes, `GET /api/hosted/me` and `POST /api/hosted/sign-out`, plus the web app's files. Every other route answers 403 until a later phase opens it, and every route but `GET /api/health` and the two sign-in routes answers 401 without a session; a page or file request without a session goes to sign-in. Requests for another host, and writes from another origin, are refused. Terminal sessions, pairing and remote control, the Browser pane, Mac control, Voice and the Mac calendar stay on the Mac.
 
 ## Start it
 
@@ -39,10 +51,11 @@ docker compose -f infra/hosted/compose.yaml up --build --wait
 
 ## Settings
 
-- `SECRET_STORE=file`, `SECRET_FILE=/secrets/secrets.bin` and `SPARK_DATA_DIR=/data` are set in the image.
+- `SECRET_STORE=file`, `SECRET_FILE=/secrets/secrets.bin`, `SPARK_DATA_DIR=/data` and `WEB_ROOT=/app/apps/web/dist` are set in the image.
+- `OIDC_ALLOW_MISSING_EMAIL_VERIFIED` is `false` unless set to `true`; see [Microsoft Entra ID](#microsoft-entra-id) for the risk.
 - `SECRET_FILE_KEY` must be base64 of exactly 32 bytes; startup fails and names the setting, never the value, when it is missing or malformed.
 - `DATABASE_URL` is built from `SPARK_DB_PASSWORD`, so use a URL-safe password such as the hex one above.
 - `SPARK_PUBLIC_URL` must be an `https` origin with no path. The sign-in redirect is built from it alone, never from request headers.
 - A missing or malformed sign-in setting stops the start and names the setting, never a value.
 
-CI builds the image, starts it, checks that it refuses requests without a session and checks the secret file across a restart in `.github/workflows/hosted.yml`.
+CI builds the image, starts it, checks that it refuses requests without a session, that the web app is in it, and the secret file across a restart in `.github/workflows/hosted.yml`.
