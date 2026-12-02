@@ -88,6 +88,9 @@ import { sparkRunRoutes } from './spark-run-routes.ts';
 import { artifactShareRoutes } from '../artifacts/share-routes.ts';
 import type { ShareService } from '../artifacts/share-service.ts';
 import { cloudflareRoutes, type CloudflareRouteDeps } from '../cloudflare/routes.ts';
+import type { HostedAccess } from '../hosted/access.ts';
+import { hostedGuard } from '../hosted/guard.ts';
+import { hostedRoutes } from '../hosted/routes.ts';
 
 export interface AppOptions
   extends
@@ -135,6 +138,7 @@ export interface AppOptions
   pairingAttemptsPerMinute?: number;
   diagnostics?: DiagnosticsPlaces;
   activeWork?: ActiveWork;
+  hosted?: HostedAccess | null;
 }
 
 function trackRequests(work: ActiveWork) {
@@ -152,10 +156,12 @@ export function createAppParts(options: AppOptions) {
   if (options.activeWork) app.use(trackRequests(options.activeWork));
   const remote = remoteAccessParts(options);
   app.use(
-    remote.guard([
-      localRequestGuard(options.port, options.allowedOrigins),
-      requireLaunchToken(options.apiToken),
-    ]),
+    options.hosted
+      ? hostedGuard({ db: options.db, workspaceId: options.workspaceId, hosted: options.hosted })
+      : remote.guard([
+          localRequestGuard(options.port, options.allowedOrigins),
+          requireLaunchToken(options.apiToken),
+        ]),
   );
   app.use(compressRemoteJson());
   const web = options.webRoot
@@ -168,6 +174,7 @@ export function createAppParts(options: AppOptions) {
   app.use(jsonBody());
   app.use(remote.bodyGuard);
   app.use('/api', remote.routes);
+  app.use('/api', hostedRoutes(options));
   app.get('/api/events', (req, res) => options.appEvents.subscribe(req, res));
   app.use('/api', apiRoutes({ ...options, warmTicketMentions: ticketMentionWarmer(options) }));
   app.use('/api', setupRoutes(options));

@@ -1,22 +1,24 @@
 import type { GithubInboxItem, GithubInboxLabel } from '@spark-outpost/contracts';
+import { UserAvatar } from '../brand/UserAvatar.tsx';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
-import { ageLabel, botsState, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
+import { ageLabel, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
-import { checksTone, rowStatus, type ChecksTone } from './row-status.ts';
+import { CHECKS_WORD, checksTone, rowStatus, type ChecksTone } from './row-status.ts';
 import { TicketChip } from './StatePill.tsx';
 
 interface GithubRowProps {
   item: GithubInboxItem;
   selected: boolean;
   nested?: boolean;
+  showRepo?: boolean;
   now: number;
   terms?: readonly string[];
   hidden?: HiddenMatch | null;
   onOpen: (item: GithubInboxItem) => void;
 }
 
-const CHECK_GLYPH: Record<ChecksTone, GlyphName> = {
+export const CHECK_GLYPH: Record<ChecksTone, GlyphName> = {
   bad: 'x-circle',
   busy: 'clock',
   good: 'check',
@@ -48,28 +50,47 @@ function HiddenLine({ hidden, terms }: { hidden: HiddenMatch; terms: readonly st
   );
 }
 
-export function ChecksMark({
-  item,
-  spelled = false,
-}: {
-  item: GithubInboxItem;
-  spelled?: boolean;
-}) {
+export function ChecksMark({ item }: { item: GithubInboxItem }) {
   const tone = checksTone(item);
-  const text = checksLine(item);
-  if (spelled) {
+  return (
+    <span className={`gh-checks ${tone ?? 'none'}`}>
+      {tone && <Glyph name={CHECK_GLYPH[tone]} size={12} />}
+      {checksLine(item)}
+    </span>
+  );
+}
+
+function ChecksCell({ item }: { item: GithubInboxItem }) {
+  const tone = checksTone(item);
+  if (!tone) {
     return (
-      <span className={`gh-checks ${tone ?? 'none'}`}>
-        {tone && <Glyph name={CHECK_GLYPH[tone]} size={12} />}
-        {text}
+      <span className="gh-col-checks gh-blank">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">No checks</span>
       </span>
     );
   }
-  if (!tone) return null;
   return (
-    <span className={`gh-checks ${tone}`} title={text}>
-      <Glyph name={CHECK_GLYPH[tone]} size={12} />
-      <span className="sr-only">{text}, </span>
+    <span className={`gh-col-checks gh-checks ${tone}`} title={checksLine(item)}>
+      <Glyph name={CHECK_GLYPH[tone]} size={14} />
+      <span className="gh-word">{CHECKS_WORD[tone]}</span>
+    </span>
+  );
+}
+
+function StatusCell({ item }: { item: GithubInboxItem }) {
+  const status = rowStatus(item);
+  if (!status) {
+    return (
+      <span className="gh-col-status gh-blank" aria-hidden="true">
+        —
+      </span>
+    );
+  }
+  return (
+    <span className={`gh-col-status gh-status ${status.tone}`}>
+      <Glyph name={status.glyph} size={14} />
+      {status.word}
     </span>
   );
 }
@@ -95,106 +116,72 @@ export function GithubRow({
   item,
   selected,
   nested = false,
+  showRepo = true,
   now,
   terms = [],
   hidden = null,
   onOpen,
 }: GithubRowProps) {
-  const status = rowStatus(item);
   const classes = ['gh-row', nested ? 'nested' : null, item.unseen ? 'unseen' : null];
   return (
     <li className={classes.filter(Boolean).join(' ')} data-selected={selected || undefined}>
       <button
         type="button"
-        className="gh-main"
+        className="gh-main gh-cols"
         data-id={item.id}
         aria-current={selected ? 'true' : undefined}
         title={item.title}
         onClick={() => onOpen(item)}
       >
-        <i className="gh-dot" aria-hidden="true" data-on={isFresh(item) || undefined} />
-        <span className="gh-text">
+        <span className="gh-name">
+          <i className="gh-dot" aria-hidden="true" data-on={isFresh(item) || undefined} />
+          <span className="gh-num">
+            <Highlight text={`#${item.number}`} terms={terms} />
+          </span>
           <span className="gh-title">
             <Highlight text={item.title} terms={terms} />
             {item.unseen && <span className="sr-only">, new</span>}
           </span>
-          <span className="gh-meta">
-            <ChecksMark item={item} />
-            <span className="gh-where">
-              <Highlight text={`${item.repo} #${item.number}`} terms={terms} />
+          {showRepo && (
+            <span className="gh-repo-name">
+              <Highlight text={item.repo} terms={terms} />
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="gh-author">
-              <Highlight text={item.author} terms={terms} />
-            </span>
-            <span aria-hidden="true">·</span>
-            <time
-              className="gh-age"
-              dateTime={item.updatedAt}
-              title={`Updated ${fullDate(item.updatedAt)}`}
-            >
-              {ageLabel(item.updatedAt, now)}
-            </time>
-            {terms.length > 0 && <SearchHits item={item} terms={terms} />}
+          )}
+        </span>
+        {terms.length > 0 && (
+          <span className="gh-hits">
+            <SearchHits item={item} terms={terms} />
             {hidden && <HiddenLine hidden={hidden} terms={terms} />}
           </span>
-        </span>
-        {status && (
-          <span className={`gh-status ${status.tone}`}>
-            <Glyph name={status.glyph} size={12} />
-            {status.word}
-          </span>
         )}
+        <ChecksCell item={item} />
+        <StatusCell item={item} />
+        <span className="gh-who" title={item.author}>
+          <UserAvatar displayName={item.author} size={20} />
+          <span className="gh-author">
+            <Highlight text={item.mine ? 'You' : item.author} terms={terms} />
+          </span>
+        </span>
+        <time
+          className="gh-age"
+          dateTime={item.updatedAt}
+          title={`Updated ${fullDate(item.updatedAt)}`}
+        >
+          {ageLabel(item.updatedAt, now)}
+        </time>
       </button>
     </li>
   );
 }
 
-interface BotsRowProps {
-  items: GithubInboxItem[];
-  expanded: boolean;
-  now: number;
-  onToggle: () => void;
-}
-
-export function BotsRow({ items, expanded, now, onToggle }: BotsRowProps) {
-  const state = botsState(items);
-  const newest = items.reduce(
-    (last, item) => (item.updatedAt > last ? item.updatedAt : last),
-    items[0]!.updatedAt,
-  );
-  const fresh = items.some(isFresh);
-  const repos = new Set(items.map((item) => item.repo)).size;
+export function ColumnHead() {
   return (
-    <li className="gh-row bots">
-      <button type="button" className="gh-main" aria-expanded={expanded} onClick={onToggle}>
-        <i className="gh-dot" aria-hidden="true" data-on={fresh || undefined} />
-        <span className="gh-text">
-          <span className="gh-title">
-            Dependency updates <span className="gh-n">{items.length}</span>
-            <span className="sr-only"> pull requests</span>
-          </span>
-          <span className="gh-meta">
-            <span>{repos === 1 ? '1 repository' : `${repos} repositories`}</span>
-            <span aria-hidden="true">·</span>
-            <time className="gh-age" dateTime={newest}>
-              {ageLabel(newest, now)}
-            </time>
-          </span>
-        </span>
-        {state === 'failing' && (
-          <span className="gh-status bad">
-            <Glyph name="x-circle" size={12} />
-            Failing
-          </span>
-        )}
-        {state === 'conflict' && (
-          <span className="gh-status warn">
-            <Glyph name="warn" size={12} />
-            Conflict
-          </span>
-        )}
-      </button>
-    </li>
+    <div className="gh-colhead gh-cols" aria-hidden="true">
+      <span className="gh-name">Name</span>
+      <span className="gh-col-checks">Checks</span>
+      <span className="gh-col-status">Status</span>
+      <span className="gh-who">Author</span>
+      <span className="gh-age">Updated</span>
+    </div>
   );
 }

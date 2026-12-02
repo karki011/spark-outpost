@@ -27,6 +27,12 @@ export function rowStatus(item: GithubInboxItem): RowStatus | null {
 
 export type ChecksTone = 'bad' | 'busy' | 'good';
 
+export const CHECKS_WORD: Record<ChecksTone, string> = {
+  bad: 'Failing',
+  busy: 'Running',
+  good: 'Passing',
+};
+
 export function checksTone(item: GithubInboxItem): ChecksTone | null {
   if (item.checks === 'failing' || item.failingChecks > 0) return 'bad';
   if (item.checks === 'pending') return 'busy';

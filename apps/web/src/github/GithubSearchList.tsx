@@ -8,6 +8,7 @@ import { moveBetweenRows } from './row-keys.ts';
 interface GithubSearchListProps {
   matches: readonly ItemMatch[];
   groups: readonly GithubInboxGroup[];
+  showRepo: boolean;
   terms: readonly string[];
   openId: string | null;
   now: number;
@@ -54,6 +55,7 @@ export function GithubSearchList(props: GithubSearchListProps) {
                 <GithubRow
                   key={item.id}
                   item={item}
+                  showRepo={props.showRepo}
                   selected={item.id === openId}
                   now={now}
                   terms={terms}
