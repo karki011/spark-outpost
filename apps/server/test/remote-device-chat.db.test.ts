@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,6 +31,7 @@ function startFakeWorker(): Worker {
   const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
   return startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

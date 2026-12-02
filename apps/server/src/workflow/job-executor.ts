@@ -7,7 +7,6 @@ import { isDigestRun } from '../persistence/digests.ts';
 import { recapRunKind } from '../persistence/week-recaps.ts';
 import { executeRecap } from '../recap/execute.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { Exclusive } from '../projects/chat-worktree-sweep.ts';
 import { runChatTurn } from './chat-turn.ts';
 import type { ChatTurnDeps } from './chat-turn-hooks.ts';
@@ -63,7 +62,7 @@ export function jobExecutor(
   exclusive: Exclusive,
   wake: () => void,
 ): JobExecutor {
-  const store = runStoreOf(options);
+  const store = options.runStore;
   const active = new Set<Promise<void>>();
 
   return {

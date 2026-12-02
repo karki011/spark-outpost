@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
@@ -70,6 +71,7 @@ function ask(runId: string, card: CheckpointCard, autoContinueMs: number | null)
   const answer = askCheckpoint(
     {
       db: t.db,
+      runStore: pgRunStore(t.db),
       runId,
       append: recordingAppend().append,
       waiters: new ApprovalWaiters(),

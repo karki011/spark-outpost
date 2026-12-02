@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -39,6 +40,7 @@ beforeEach(async () => {
   idle = assistantIdleCompaction(t.db, providers);
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers,
     leaseSeconds: 30,
     pollMs: 20,

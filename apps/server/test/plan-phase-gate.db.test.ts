@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -87,6 +88,7 @@ async function planPhase(chosenMode: string) {
   const notes: string[] = [];
   const gate = createApprovalGate({
     db: t.db,
+    runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider: 'claude',
     mode: chosenMode,

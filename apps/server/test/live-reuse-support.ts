@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
@@ -74,6 +75,7 @@ export async function startReuseHarness(t: TestDb, store: string): Promise<Reuse
   });
   const worker: Worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', provider]]),
     leaseSeconds: 30,
     pollMs: 20,

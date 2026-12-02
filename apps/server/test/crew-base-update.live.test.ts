@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
@@ -66,6 +67,7 @@ beforeAll(async () => {
   await t.db.query("UPDATE projects SET work_place = 'worktree' WHERE id = $1", [projectId]);
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: createProviders('acp'),
     leaseSeconds: 30,
     pollMs: 100,

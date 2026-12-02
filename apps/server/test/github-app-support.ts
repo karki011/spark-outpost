@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -64,6 +65,7 @@ export async function startAppWorld(options: { configured?: boolean } = {}): Pro
   const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
   const worker: Worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

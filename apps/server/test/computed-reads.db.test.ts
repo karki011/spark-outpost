@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -57,6 +58,7 @@ describe('Claude at Bypass permissions reading files it computes', { timeout: 30
     const waiters = new ApprovalWaiters();
     const gate = createApprovalGate({
       db: t.db,
+      runStore: pgRunStore(t.db),
       runId: run.runId,
       provider: 'claude',
       mode: 'bypassPermissions',

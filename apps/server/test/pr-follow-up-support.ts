@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { getWatch, watchPullRequest, type Watch } from '../src/persistence/pr-watches.ts';
@@ -19,6 +20,7 @@ export function startFakeWorker(t: TestDb): Worker {
   const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
   return startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

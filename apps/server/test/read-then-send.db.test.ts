@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
@@ -91,6 +92,7 @@ function gateFor(
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
     db: t.db,
+    runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider,
     mode,

@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -212,6 +213,7 @@ describe('a workflow run named for a pull request in a repository the chat has n
     };
     harness = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: fakeAgents(),
       leaseSeconds: 3,
       pollMs: 20,

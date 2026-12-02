@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -65,6 +66,7 @@ function begin(extraEnv: Record<string, string> = {}) {
   });
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', provider]]),
     leaseSeconds: 30,
     pollMs: 20,

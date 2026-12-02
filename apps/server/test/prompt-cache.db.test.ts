@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
@@ -159,6 +160,7 @@ describe('a Claude chat turn that reports its requests', { timeout: 60_000 }, ()
     });
     worker = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: new Map([['claude', provider]]),
       leaseSeconds: 30,
       pollMs: 20,

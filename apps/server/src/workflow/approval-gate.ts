@@ -42,7 +42,6 @@ import type { Db } from '../persistence/db.ts';
 import { sparkRulesForRun } from '../persistence/spark-rules.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
 import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { GateAnswer, PermissionGate } from '../providers/provider.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import type { Append } from './agent-turn.ts';
@@ -96,7 +95,7 @@ export interface PlanModeHooks {
 
 export interface GateDeps {
   db: Db;
-  runStore?: RunStore | undefined;
+  runStore: RunStore;
   runId: string;
   provider: string;
   mode: string | null;
@@ -152,7 +151,7 @@ export interface ApprovalGate extends PermissionGate {
 }
 
 export function createApprovalGate(deps: GateDeps): ApprovalGate {
-  const store = runStoreOf(deps);
+  const store = deps.runStore;
   const codexOnWindows = deps.provider === 'codex' && process.platform === 'win32';
   const grants = new Set<string>();
   let waiting = 0;

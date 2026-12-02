@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
@@ -50,6 +51,7 @@ async function turnPrompt(content: string, mode: 'do' | 'ask', browserPane: bool
   prompts = [];
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['fake', recording]]),
     leaseSeconds: 30,
     pollMs: 20,

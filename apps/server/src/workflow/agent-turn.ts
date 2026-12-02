@@ -11,7 +11,6 @@ import { recordSuggestedTitle } from '../persistence/auto-title.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AgentMessageRef, AppendOptions } from '../persistence/run-events.ts';
 import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import {
   ProviderError,
   type Provider,
@@ -92,7 +91,7 @@ export type Append = (event: RunEvent, options?: AppendOptions) => Promise<numbe
 
 export interface TurnDeps {
   db: Db;
-  runStore?: RunStore | undefined;
+  runStore: RunStore;
   providers: ReadonlyMap<string, Provider>;
   leaseSeconds: number;
   cancelPollMs?: number;
@@ -136,7 +135,7 @@ export async function runAgentTurn(
   control: Pick<RunControl, 'signal' | 'reason' | 'stop'>,
   options: TurnOptions = {},
 ): Promise<TurnResult> {
-  const store = runStoreOf(deps);
+  const store = deps.runStore;
   const tasks = createTaskRecorder(deps.db, lease.runId, input.prompt, append, {
     recordsPlan: options.recordsPlan ?? true,
     github: deps.shipAccess,

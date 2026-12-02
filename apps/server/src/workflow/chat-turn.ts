@@ -8,7 +8,6 @@ import { isWrapUp } from '../sub-chats/user-asked.ts';
 import { replyToWrapUp } from '../sub-chats/wrap-up-turn.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import { LeaseLostError } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
 import { runChanges } from '../projects/run-changes.ts';
@@ -90,7 +89,7 @@ async function runWorkflowLane(start: Start, input: RunInput): Promise<void> {
 }
 
 async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): Promise<void> {
-  const append = storeAppender(runStoreOf(deps), lease);
+  const append = storeAppender(deps.runStore, lease);
   const control = startControl(deps, lease);
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};

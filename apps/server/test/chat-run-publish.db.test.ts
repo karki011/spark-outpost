@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -176,6 +177,7 @@ describe("the approval gate of the chat's own changing run", () => {
       runId,
       gate: createApprovalGate({
         db: t.db,
+        runStore: pgRunStore(t.db),
         runId,
         provider: 'claude',
         mode: MANUAL,

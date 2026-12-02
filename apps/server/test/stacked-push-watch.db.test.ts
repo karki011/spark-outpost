@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -126,6 +127,7 @@ describe('the same push in a mode that asks', () => {
   function gate(requested: boolean) {
     return createApprovalGate({
       db: t.db,
+      runStore: pgRunStore(t.db),
       runId,
       provider: 'claude',
       mode: 'default',

@@ -43,12 +43,3 @@ export function pgRunStore(db: Db): RunStore {
     ...pgCommandSteps(db),
   };
 }
-
-interface RunStoreSource {
-  db: Db;
-  runStore?: RunStore | undefined;
-}
-
-export function runStoreOf(source: RunStoreSource): RunStore {
-  return source.runStore ?? pgRunStore(source.db);
-}

@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,6 +52,7 @@ function gateFor(
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
     db: t.db,
+    runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',
     mode,
