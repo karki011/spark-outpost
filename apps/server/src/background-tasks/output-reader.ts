@@ -21,9 +21,11 @@ export function outputPathAllowed(path: string, taskId: string): boolean {
 }
 
 export function tailLines(text: string, cut: boolean, secretValues: readonly string[]): string[] {
-  const whole = cut ? text.slice(text.indexOf('\n') + 1) : text;
-  const clean = storableText(redactSecrets(whole, secretValues));
-  const lines = plainOutputLines(clean);
+  const firstBreak = text.indexOf('\n');
+  if (cut && firstBreak < 0) return [];
+  const whole = cut ? text.slice(firstBreak + 1) : text;
+  const plain = plainOutputLines(whole).join('\n');
+  const lines = storableText(redactSecrets(plain, secretValues)).split('\n');
   while (lines.length > 0 && lines.at(-1) === '') lines.pop();
   return lines.map((line) => (line.length > LINE_CHARS ? `${line.slice(0, LINE_CHARS)}…` : line));
 }

@@ -7,7 +7,7 @@ import {
   runBackgroundTask,
   taskOutputFile,
 } from '../persistence/background-tasks.ts';
-import { conversationRoots } from '../persistence/conversation-projects.ts';
+import { conversationWorkRoots } from '../persistence/conversation-projects.ts';
 import type { Db } from '../persistence/db.ts';
 import { getRun } from '../persistence/runs.ts';
 import { BadRequestError, paramId } from './validation.ts';
@@ -33,7 +33,7 @@ export function backgroundTaskRoutes({ db }: BackgroundTaskRouteDeps): Router {
   const secretValues = (conversationId: string): Promise<string[]> => {
     const kept = secrets.get(conversationId);
     if (kept && Date.now() - kept.at < SECRETS_KEPT_MS) return kept.values;
-    const values = conversationRoots(db, conversationId).then(turnSecretValues);
+    const values = conversationWorkRoots(db, conversationId).then(turnSecretValues);
     secrets.set(conversationId, { values, at: Date.now() });
     values.catch(() => secrets.delete(conversationId));
     return values;

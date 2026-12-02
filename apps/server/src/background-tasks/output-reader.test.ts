@@ -50,6 +50,21 @@ describe('background task output', () => {
     expect(output?.lines.join('\n')).not.toContain('s3cr3t-value-1234');
   });
 
+  it('redacts a secret that colour codes split apart', async () => {
+    const path = join(tasks, 'b7x.output');
+    await writeFile(path, 'token orchid-\u001b[32mlantern-7392\u001b[0m used\n');
+    const output = await readTaskOutput(path, 'b7x', ['orchid-lantern-7392']);
+    expect(output?.lines.join('\n')).not.toContain('orchid-lantern-7392');
+    expect(output?.summary?.text ?? '').not.toContain('lantern-7392');
+  });
+
+  it('shows nothing when the tail it read holds no whole line', async () => {
+    const path = join(tasks, 'b7x.output');
+    await writeFile(path, `start\n${'y'.repeat(TAIL_BYTES + 10)}`);
+    const output = await readTaskOutput(path, 'b7x', []);
+    expect(output?.lines).toEqual([]);
+  });
+
   it('reports how long the file has been quiet', async () => {
     const path = join(tasks, 'b7x.output');
     await writeFile(path, 'hello\n');
