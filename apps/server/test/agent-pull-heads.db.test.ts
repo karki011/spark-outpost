@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createBackgroundPullWatch } from '../src/agents/acp/background-pulls.ts';
 import { createSubagentRouter } from '../src/agents/acp/subagent-stream.ts';
 import { discoverChatPullRequests } from '../src/pr-tracking/discover.ts';
+import { pushedBranches } from '../src/pr-tracking/pushed-branches.ts';
 import { withFacts } from '../src/pr-tracking/status.ts';
 import { withOwnHead } from '../src/pr-tracking/track.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
@@ -111,12 +112,12 @@ async function backgroundedOutputs(output: string) {
   return outputs;
 }
 
-async function recordPush(chat: TrackedChat, command: string, output = '') {
+async function recordPush(chat: TrackedChat, command: string, output = '', cwd = chat.root) {
   await t.db.query(
     `INSERT INTO run_commands (id, run_id, conversation_id, command, cwd, live, status, exit_code,
        output)
      VALUES ($1, $2, $3, $4, $5, false, 'completed', 0, $6)`,
-    [randomUUID(), chat.runId, chat.conversationId, command, chat.root, output],
+    [randomUUID(), chat.runId, chat.conversationId, command, cwd, output],
   );
 }
 
@@ -214,6 +215,16 @@ describe('branches the chat’s agent pushed', () => {
     const facts = { draft: false, headSha: 'b'.repeat(40), head: SIDE_BRANCH };
     const read = await withOwnHead(t.db, pulls[0]!, withFacts(pulls[0]!, facts as never));
     expect(read.followUp).toBe(false);
+  });
+
+  it('keeps the same branch name pushed from two folders apart', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    const other = path.join(base, 'gadgets');
+    await recordPush(chat, `git push origin ${SIDE_BRANCH}`, '', other);
+    await recordPush(chat, `git push origin ${SIDE_BRANCH}`);
+    const found = await pushedBranches(t.db, chat.conversationId);
+    expect(found.map((branch) => branch.cwd).sort()).toEqual([chat.root, other].sort());
+    expect(found.every((branch) => branch.name === SIDE_BRANCH)).toBe(true);
   });
 
   it('never moves a pull request another chat tracks', async () => {

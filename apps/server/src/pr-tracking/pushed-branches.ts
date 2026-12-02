@@ -51,7 +51,8 @@ export async function pushedBranches(
   const found = new Map<string, PushedBranch>();
   for (const row of rows) {
     for (const name of branchesOfPush(row.command, row.output)) {
-      if (!found.has(name)) found.set(name, { name, cwd: row.cwd });
+      const key = `${row.cwd ?? ''}\u0000${name}`;
+      if (!found.has(key)) found.set(key, { name, cwd: row.cwd });
     }
   }
   return [...found.values()].slice(0, PUSHED_BRANCHES_MAX);
