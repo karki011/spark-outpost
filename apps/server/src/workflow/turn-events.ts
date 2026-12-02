@@ -19,6 +19,7 @@ export interface TurnEventsOptions {
   append: (event: RunEvent) => Promise<unknown>;
   secretValues: readonly string[];
   replySoFar?: () => ReplySoFar;
+  keepOutputFile?: (taskId: string, path: string) => Promise<void>;
   now?: () => number;
 }
 
@@ -92,6 +93,7 @@ export function createTurnEvents({
   append,
   secretValues,
   replySoFar,
+  keepOutputFile,
   now = Date.now,
 }: TurnEventsOptions): TurnEvents {
   const subagents = createSubagentProgress({
@@ -212,6 +214,9 @@ export function createTurnEvents({
       ) {
         const content = toolResult(output.output, output.secret, secretValues);
         await append(runEvents.toolCallResult(newId(), output.id, content));
+      }
+      if (output.kind === 'background_task' && output.task.outputFile && keepOutputFile) {
+        await keepOutputFile(output.task.id, output.task.outputFile);
       }
       for (const event of subagents.observe(output)) await append(event);
     },

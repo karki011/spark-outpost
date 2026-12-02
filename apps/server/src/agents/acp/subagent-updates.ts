@@ -157,6 +157,7 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
           ...(effort ? { effort } : {}),
         });
       }
+      if (mark.event === 'task_info') return [];
       if (mark.event === 'task') {
         if (!mark.ended) {
           liveTasks.add(mark.id);

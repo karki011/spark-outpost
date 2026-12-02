@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { objectFields } from './object-fields.ts';
 import { EARLY_WAKE_MS, scheduledWakeup } from './scheduled-wakeup.ts';
 import { subagentMark } from './subagent-stream.ts';
+import { createTaskRecords, type TaskRecord } from './task-records.ts';
 
 export interface BackgroundCount {
   agents: number;
@@ -17,6 +18,7 @@ export interface BackgroundWork {
   cycleStarted(): void;
   count(): BackgroundCount;
   busy(): boolean;
+  changedTasks(): TaskRecord[];
 }
 
 const ORIGIN_KEY = '_claude/origin';
@@ -40,6 +42,7 @@ export function createBackgroundWork(now: () => number = Date.now): BackgroundWo
   const tasks = new Set<string>();
   const owners = new Map<string, string>();
   const names = new Map<string, string>();
+  const records = createTaskRecords(now);
   let wakesAt: number | null = null;
   let exactCall: string | null = null;
 
@@ -70,6 +73,7 @@ export function createBackgroundWork(now: () => number = Date.now): BackgroundWo
     see(update) {
       noteWakeup(update);
       const mark = subagentMark(update);
+      records.see(update, mark);
       if (!mark) return;
       if (mark.event === 'spawned') {
         agents.add(mark.id);
@@ -95,5 +99,6 @@ export function createBackgroundWork(now: () => number = Date.now): BackgroundWo
       const current = count();
       return current.agents + current.tasks > 0 || current.wakesAt !== undefined;
     },
+    changedTasks: records.takeChanged,
   };
 }

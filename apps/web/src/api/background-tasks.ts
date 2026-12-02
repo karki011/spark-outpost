@@ -1,0 +1,19 @@
+import { z } from 'zod';
+import { backgroundOutputSchema, type BackgroundOutput } from '@spark-outpost/contracts';
+import { request } from './client.ts';
+
+export const backgroundTaskKeys = {
+  output: (runId: string, taskId: string) => ['background-task', 'output', runId, taskId] as const,
+};
+
+const at = (runId: string, taskId: string, rest: string) =>
+  `/runs/${runId}/background-tasks/${encodeURIComponent(taskId)}/${rest}`;
+
+const stopResponseSchema = z.object({ requested: z.boolean() });
+
+export const backgroundTasksApi = {
+  output: (runId: string, taskId: string, signal?: AbortSignal): Promise<BackgroundOutput> =>
+    request(backgroundOutputSchema, at(runId, taskId, 'output'), signal ? { signal } : {}),
+  stop: (runId: string, taskId: string): Promise<{ requested: boolean }> =>
+    request(stopResponseSchema, at(runId, taskId, 'stop'), { method: 'POST', body: '{}' }),
+};

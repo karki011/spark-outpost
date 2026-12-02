@@ -48,7 +48,7 @@ So with `terminal: true` no adapter would call us, and nothing would change for 
 
 Two things the adapters do offer, which we are not choosing now:
 
-- Claude reports background Bash tasks through the JetBrains AIR `asyncTasks` capability: `async_task_spawned` with an output file path, and a `_session/async_task/stop` request (`dist/async-tasks.js:350-368`, `dist/acp-agent.js:165`, `:1966-1979`). This is Claude-only. Since October 19, 2026 Spark advertises it on chat turns and keeps the run open while such tasks run, so their completion continues the chat ([PROTOCOL_ALIGNMENT.md](PROTOCOL_ALIGNMENT.md#background-work-after-the-reply-october-19-2026)); since October 20 the agent process itself lives across turns, one per chat ([one live session per chat](PROTOCOL_ALIGNMENT.md#one-live-session-per-chat-october-20-2026)). It could later give live output and a per-command Stop.
+- Claude reports background Bash tasks through the JetBrains AIR `asyncTasks` capability: `async_task_spawned` with an output file path, and a `_session/async_task/stop` request (`dist/async-tasks.js:350-368`, `dist/acp-agent.js:165`, `:1966-1979`). This is Claude-only. Since October 19, 2026 Spark advertises it on chat turns and keeps the run open while such tasks run, so their completion continues the chat ([PROTOCOL_ALIGNMENT.md](PROTOCOL_ALIGNMENT.md#background-work-after-the-reply-october-19-2026)); since October 20 the agent process itself lives across turns, one per chat ([one live session per chat](PROTOCOL_ALIGNMENT.md#one-live-session-per-chat-october-20-2026)). Since December 2, 2026 a chat shows each such task with its description, command, state and a live tail of its output file, and Stop sends `_session/async_task/stop` for one task ([PROTOCOL_ALIGNMENT.md](PROTOCOL_ALIGNMENT.md#background-tasks-in-a-chat-december-2-2026)).
 - Codex has `thread/backgroundTerminals/list` and `terminate` on its app-server (`dist/index.js:34981-34986`). The adapter does not expose them over ACP.
 
 ### B. A Spark tool that runs the command in a Spark-owned tab
@@ -415,7 +415,7 @@ The owner settled these on October 9, 2026.
 6. **Who may use the tool in a crew turn.** Void since October 10, 2026: crew turns are removed and the chat's own turn uses the tool. Was: a solo Builder and the integrator only.
 7. **How many at once.** No cap. Spark does not count or limit how many run at once.
 8. **Stop from the phone.** No. A paired device sees the state as text only, and every route stays Mac-only.
-9. **Claude live output inside a turn.** Not now. Later, the AIR `asyncTasks` capability could give live output and per-command Stop for Claude background commands. It needs its own review.
+9. **Claude live output inside a turn.** Built for background commands on December 2, 2026 through the AIR `asyncTasks` capability: a read-only tail of the task's output file and a per-task Stop ([PROTOCOL_ALIGNMENT.md](PROTOCOL_ALIGNMENT.md#background-tasks-in-a-chat-december-2-2026)). Foreground commands are unchanged.
 10. **Tool name.** `spark_terminal_run` with `action: start | status | output | stop`. `spark_terminals` stays the read-only list of the user's shells.
 
 It runs only in a chat with a project folder and never in an Ask or read-only turn. It stops when the user or the agent stops it, when the chat is removed or when Spark quits. Spark never restarts it.

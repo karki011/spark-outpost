@@ -315,7 +315,8 @@ test('a Claude turn that ends with background work running waits on it instead o
   await input.fill('');
   await shot(page, 'background-waiting.png');
 
-  const stop = turn.getByRole('button', { name: 'Stop background tasks' });
+  await expect(turn.getByRole('button', { name: 'Stop background tasks' })).toHaveCount(0);
+  const stop = turn.getByRole('button', { name: 'Stop all' });
   await stop.focus();
   await expect(stop).toBeFocused();
   await page.keyboard.press('Enter');
@@ -334,7 +335,7 @@ test('a message queued while the agent only waits on background work reaches the
   await expect(turn).toContainText('Queued while it waits', { timeout: 15_000 });
   await expect(page.locator('.qs-text', { hasText: 'Queued while it waits' })).toHaveCount(0);
   await expect(mood(page)).toHaveText('waiting on 1 background agent', { timeout: 15_000 });
-  await turn.getByRole('button', { name: 'Stop background tasks' }).click();
+  await turn.getByRole('button', { name: 'Stop all' }).click();
   await expect(turn.locator('.background-work')).toHaveCount(0, { timeout: 30_000 });
 });
 

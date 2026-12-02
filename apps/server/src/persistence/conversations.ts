@@ -17,6 +17,7 @@ import {
   type CreateConversationRequest,
 } from '@spark-outpost/contracts';
 import { conversationSubagents } from './subagents.ts';
+import { conversationBackgroundTasks } from './background-tasks.ts';
 import { activityFromEvents, type StepEventRow } from './activity.ts';
 import { nativeStepActivity } from './native-terminal-steps.ts';
 import { STEP_NOT_INTERRUPTED } from './run-events.ts';
@@ -196,6 +197,7 @@ export async function getConversationDetail(
     commands,
     interruption,
     subagents,
+    backgroundTasks,
     nativeActivity,
     promptCache,
     asks,
@@ -246,6 +248,7 @@ export async function getConversationDetail(
     () => listCommands(db, id),
     () => findInterruption(db, id),
     () => conversationSubagents(db, id),
+    () => conversationBackgroundTasks(db, id),
     () => nativeStepActivity(db, id),
     () => promptCacheFor(db, id),
     () => listChatAsks(db, id),
@@ -281,6 +284,7 @@ export async function getConversationDetail(
     ...(commands.length > 0 ? { commands } : {}),
     ...(interruption ? { interruption } : {}),
     ...(Object.keys(subagents).length > 0 ? { subagents } : {}),
+    ...(Object.keys(backgroundTasks).length > 0 ? { backgroundTasks } : {}),
     ...(promptCache.last ? { promptCache } : {}),
     ...(asks.length > 0 ? { asks } : {}),
     ...(subChatStarts.length > 0 ? { subChatStarts } : {}),
