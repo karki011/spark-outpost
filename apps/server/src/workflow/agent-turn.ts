@@ -5,18 +5,12 @@ import { STOPPED_BY_QUIT, type RunEvent } from '@spark-outpost/contracts';
 import type { SparkPreferences } from '../persistence/setup.ts';
 import { auditSparkHandoff } from './spark-audit.ts';
 import { asksThroughGate, liveTurn, promptWithBrowserCheck } from './turn-facts.ts';
-import { insertProtocolEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
-import { recordSuggestedTitle } from '../persistence/auto-title.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AgentMessageRef, AppendOptions } from '../persistence/run-events.ts';
-import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
-import {
-  ProviderError,
-  type Provider,
-  type ProviderOutput,
-  type RequestUsage,
-} from '../providers/provider.ts';
+import { LeaseLostError, RUN_SIGNAL_FALLBACK_MS, type RunStore } from '../run-store/run-store.ts';
+import { isReport } from '../run-store/run-reports.ts';
+import { ProviderError, type Provider, type ProviderOutput } from '../providers/provider.ts';
 import { createSessionTitleWatch } from '../titles/session-title.ts';
 import { createTitleFilter, hidesTitleLine } from '../titles/title-line.ts';
 import { createRedactionFilter } from '../audit/redact-stream.ts';
@@ -31,25 +25,16 @@ import {
 import { ApprovalWaiters } from './approval-waiters.ts';
 import { createAuditRecorder } from './audit-recorder.ts';
 import { prepareAskRun, prepareDoRun, prepareQuestions, prepareSparkWorkRun } from './do-run.ts';
-import { RUN_SIGNAL_FALLBACK_MS } from '../persistence/run-signals.ts';
 import { watchModeRequests } from './mode-requests.ts';
 import { publishGrant, publishScope, startBasis } from './publish-context.ts';
 import { openMemberInbox } from './member-inbox.ts';
 import { turnNotes } from '../sub-chats/message-prompt.ts';
-import { recordAccount } from '../model-access/store.ts';
 import { createOutputQuiet } from './output-quiet.ts';
-import { guardedRun, recordErrorDetails, recordModelSwitch } from './model-guard.ts';
+import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
 import type { RunInput } from './run-input.ts';
-import {
-  recordCapabilities,
-  recordAgentInfo,
-  recordFollowedInstructions,
-  recordRunMetrics,
-  recordSessionSettings,
-  recordTokens,
-  spendRecorder,
-} from './run-metadata.ts';
+import { spendRecorder } from './run-metadata.ts';
+import { runEvents } from './run-events.ts';
 import { TEST_RUNNER_ALLOWLIST } from '../approvals/command-kinds.ts';
 import { proposedPlan } from '../plans/codex-plan.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
@@ -60,10 +45,8 @@ import { createCommandRecorder } from './command-recorder.ts';
 import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
 import { backgroundTaskBridge } from './background-task-bridge.ts';
-import { failureMessage, keptAfterCancel } from './turn-failure.ts';
+import { failureMessage, keptAfterCancel, withPlanReset } from './turn-failure.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
-import { recordPlan, withResetTime } from '../usage/plan-limits.ts';
-import { recordRequestUsage } from '../persistence/prompt-cache.ts';
 import { turnSessionFor, type TurnSession } from './turn-session.ts';
 import type { SweepLimits } from '../persistence/provider-sessions.ts';
 import { commandAllowlistFromRules } from '../agent-config/allow-rules.ts';
@@ -136,6 +119,7 @@ export async function runAgentTurn(
   options: TurnOptions = {},
 ): Promise<TurnResult> {
   const store = deps.runStore;
+  const reported = { runId: lease.runId, workspaceId: input.workspaceId, provider: input.provider };
   const tasks = createTaskRecorder(deps.db, lease.runId, input.prompt, append, {
     recordsPlan: options.recordsPlan ?? true,
     github: deps.shipAccess,
@@ -154,8 +138,7 @@ export async function runAgentTurn(
   const secretValues = await turnSecretValues(input.projectRoots);
   const audit = createAuditRecorder({
     write: (entries) =>
-      insertProtocolEntries(
-        deps.db,
+      store.writeAudit(
         lease,
         entries.map((entry) => ({
           ...entry,
@@ -190,12 +173,13 @@ export async function runAgentTurn(
     if (control.reason() === 'lease_lost') return audit.discard();
     await audit.close();
     const estimate = control.signal.aborted ? live.unreported() : 0;
-    await recordRunMetrics(
-      deps.db,
-      lease.runId,
-      { durationMs: Date.now() - startedAt, toolCallCount: audit.toolCallCount() },
-      estimate,
-    ).catch((error: unknown) => console.error('Could not record run metrics', error));
+    await store
+      .recordMetrics(
+        lease.runId,
+        { durationMs: Date.now() - startedAt, toolCallCount: audit.toolCallCount() },
+        estimate,
+      )
+      .catch((error: unknown) => console.error('Could not record run metrics', error));
   };
 
   const reply = createReplyText(append);
@@ -215,10 +199,10 @@ export async function runAgentTurn(
     error,
     ...reply.result(),
   });
-  const taskBridge = backgroundTaskBridge(deps.db, lease.runId, RUN_SIGNAL_FALLBACK_MS);
+  const taskBridge = backgroundTaskBridge(store, lease.runId, RUN_SIGNAL_FALLBACK_MS);
   const modeWatch =
     input.mode === 'do'
-      ? watchModeRequests(deps.db, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
+      ? watchModeRequests(store, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
       : null;
   const inbox = input.assistant
     ? null
@@ -301,9 +285,11 @@ export async function runAgentTurn(
             : undefined;
     const asksUser = input.parentRunId === null && !input.assistant;
     const questions = asksUser ? prepareQuestions(gateOptions, approvals) : undefined;
-    const recordSpend = spendRecorder(deps.db, lease.runId, input.provider, session);
-    const recordRequest = (request: RequestUsage) =>
-      recordRequestUsage(deps.db, lease.runId, request, new Date());
+    const recordSpend = spendRecorder(
+      (usage) => store.recordUsage(lease.runId, usage),
+      input.provider,
+      session,
+    );
     auditSparkHandoff(audit, input, spark.teammate);
     const preamble = input.assistant ? ASSISTANT_PREAMBLE : withMoveNote(input);
     assistantTurn = input.assistant
@@ -320,7 +306,8 @@ export async function runAgentTurn(
       : turnNotes(options.secondPrompt ? null : input.chatAsk);
 
     if (input.modelSwitch) {
-      await recordModelSwitch(deps.db, lease.runId, append, input.modelSwitch);
+      await store.recordModelSwitch(lease.runId, input.modelSwitch);
+      for (const event of modelSwitchEvents(input.modelSwitch)) await append(event);
     }
     for await (const output of outputQuiet.tracked(
       guardedRun(guard, provider, {
@@ -388,8 +375,9 @@ export async function runAgentTurn(
     )) {
       if (control.signal.aborted) {
         live.observe(output);
-        if (output.kind === 'tokens') await recordTokens(deps.db, lease.runId, output);
-        if (output.kind === 'request_usage') await recordRequest(output.request);
+        if (output.kind === 'tokens' || output.kind === 'request_usage') {
+          await store.recordReport(reported, output);
+        }
         if (output.kind === 'usage') await recordSpend(output);
         if (keptAfterCancel(output)) {
           await events.observe(output);
@@ -399,11 +387,8 @@ export async function runAgentTurn(
       }
       options.onOutput?.(output);
       await events.observe(output);
-      if (output.kind === 'capabilities') await recordCapabilities(deps.db, input, output.report);
-      if (output.kind === 'agent_info') await recordAgentInfo(deps.db, lease.runId, output);
+      if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'usage') await recordSpend(output);
-      if (output.kind === 'tokens') await recordTokens(deps.db, lease.runId, output);
-      if (output.kind === 'request_usage') await recordRequest(output.request);
       live.observe(output);
       sessionTitle.see(output);
       await tasks.observe(output);
@@ -412,10 +397,9 @@ export async function runAgentTurn(
         await plans.propose(output.plan, output.source, output.toolCallId);
       }
       if (output.kind === 'session_settings') {
-        await recordSessionSettings(deps.db, lease.runId, output, append);
-      }
-      if (output.kind === 'instructions') {
-        await recordFollowedInstructions(deps.db, lease.runId, output.files);
+        for (const settled of await store.recordSessionSettings(lease.runId, output)) {
+          await append(runEvents.approvalDecided(settled)).catch(() => undefined);
+        }
       }
       if (output.kind === 'rail_flag') await rails?.record(output.flag);
       if (output.kind === 'artifact_link') {
@@ -428,10 +412,6 @@ export async function runAgentTurn(
       if (output.kind === 'web_read') {
         for (const label of output.labels) observations.record({ source: 'web_page', label });
       }
-      if (output.kind === 'account') {
-        await recordAccount(deps.db, input.workspaceId, input.provider, output.account);
-      }
-      if (output.kind === 'plan_limits') await recordPlan(deps.db, input, output);
       if (output.kind === 'text_delta') {
         reply.noteAgent(output);
         const finalStarts = reply.mark(output.phase, replySoFar().held);
@@ -450,7 +430,7 @@ export async function runAgentTurn(
       const ending = titles.finish();
       await say(ending.text);
       const proposed = input.askTitle ? (ending.title ?? sessionTitle.latest()) : null;
-      if (proposed) await recordSuggestedTitle(deps.db, lease.runId, proposed);
+      if (proposed) await store.recordSuggestedTitle(lease.runId, proposed);
     }
 
     if (control.reason() === 'approval_timeout') throw new ProviderError(APPROVAL_TIMEOUT_MESSAGE);
@@ -476,12 +456,10 @@ export async function runAgentTurn(
     const reason = control.reason();
     if (reason === 'cancelled') return ended(result('cancelled'));
     if (reason === 'quit') return ended(result('cancelled', STOPPED_BY_QUIT));
-    await recordErrorDetails(deps.db, lease.runId, error).catch(() => undefined);
+    const details = errorDetails(error);
+    if (details) await store.recordErrorDetails(lease.runId, details).catch(() => undefined);
     const failed = failureMessage(error, reason);
-    const { workspaceId, provider } = input;
-    const shown = await withResetTime(deps.db, workspaceId, provider, error, failed).catch(
-      () => failed,
-    );
+    const shown = await withPlanReset(store, input, error, failed).catch(() => failed);
     return ended(result('failed', shown));
   } finally {
     parking.release();

@@ -1,5 +1,5 @@
 import type { Lease } from '../persistence/jobs.ts';
-import { RUN_SIGNAL_FALLBACK_MS } from '../persistence/run-signals.ts';
+import { RUN_SIGNAL_FALLBACK_MS } from '../run-store/run-store.ts';
 import type { TurnDeps } from './agent-turn.ts';
 
 export type StopReason = 'cancelled' | 'quit' | 'lease_lost' | 'approval_timeout';

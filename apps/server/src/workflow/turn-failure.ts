@@ -1,4 +1,6 @@
-import { ProviderError, type ProviderOutput } from '../providers/provider.ts';
+import { ProviderError, UsageLimitError, type ProviderOutput } from '../providers/provider.ts';
+import type { RunReports } from '../run-store/run-reports.ts';
+import { withWindowReset } from '../usage/plan-limits.ts';
 import { APPROVAL_TIMEOUT_MESSAGE } from './approval-gate.ts';
 import type { StopReason } from './run-control.ts';
 
@@ -34,4 +36,15 @@ function droppedAfterCancel(output: ProviderOutput): boolean {
 
 export function keptAfterCancel(output: ProviderOutput): boolean {
   return KEPT_AFTER_CANCEL.has(output.kind) && !droppedAfterCancel(output);
+}
+
+export async function withPlanReset(
+  reports: Pick<RunReports, 'limitedPlanWindow'>,
+  target: { workspaceId: string; provider: string },
+  error: unknown,
+  message: string,
+): Promise<string> {
+  if (!(error instanceof UsageLimitError)) return message;
+  const window = await reports.limitedPlanWindow(target.workspaceId, target.provider);
+  return withWindowReset(error, window, message);
 }

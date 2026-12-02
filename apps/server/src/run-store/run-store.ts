@@ -9,6 +9,11 @@ import type {
 import type { NewApproval, Settlement } from '../persistence/approvals.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
+import type { RunDispatch } from './run-dispatch.ts';
+import type { RunReports, RunAudit } from './run-reports.ts';
+import type { RunRequests } from './run-requests.ts';
+
+export const RUN_SIGNAL_FALLBACK_MS = 2_000;
 
 export class LeaseLostError extends Error {
   constructor(lease: Lease) {
@@ -31,10 +36,9 @@ export interface RunCards {
   settleCardIfDue(id: string, optionId: string): Promise<Approval | null>;
 }
 
-export interface RunStore extends RunCards, CommandSteps {
+export interface RunStore
+  extends RunCards, CommandSteps, RunRequests, RunReports, RunAudit, RunDispatch {
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
-  isCancelRequested(runId: string): Promise<boolean>;
-  onSignal(runId: string, listener: () => void): () => void;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;
 }

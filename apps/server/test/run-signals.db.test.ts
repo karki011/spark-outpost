@@ -11,6 +11,7 @@ import {
 import { requestCancel } from '../src/persistence/runs.ts';
 import type { TurnDeps } from '../src/workflow/agent-turn.ts';
 import { watchModeRequests } from '../src/workflow/mode-requests.ts';
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { startControl } from '../src/workflow/run-control.ts';
 import { createTestDb, eventually, testDatabaseUrl, type TestDb } from './support.ts';
 
@@ -88,7 +89,7 @@ describe('run signals', () => {
 
   it('tells a mode watcher about a requested mode once, and nothing after dispose', async () => {
     const runId = await runningDoTurn();
-    const watch = watchModeRequests(t.db, runId, SLOW_POLL_MS);
+    const watch = watchModeRequests(pgRunStore(t.db), runId, SLOW_POLL_MS);
     const seen: string[] = [];
     watch.subscribe((mode) => seen.push(mode));
     await new Promise((resolve) => setTimeout(resolve, 50));

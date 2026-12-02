@@ -10,7 +10,7 @@ import { storeAppender } from '../../workflow/run-appender.ts';
 import { startControl } from '../../workflow/run-control.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import { loadRunInput, type RunInput } from '../../workflow/run-input.ts';
-import { recordTokens, spendRecorder } from '../../workflow/run-metadata.ts';
+import { recordTokens, recordUsage, spendRecorder } from '../../workflow/run-metadata.ts';
 import { buildReviewPrompt } from './review-prompt.ts';
 import { needsReview, parseReviewReply } from './review-result.ts';
 import {
@@ -109,7 +109,7 @@ export async function askReviewModel(
 }
 
 function usageRecorder(db: Db, runId: string, provider: string) {
-  const recordSpend = spendRecorder(db, runId, provider, null);
+  const recordSpend = spendRecorder((usage) => recordUsage(db, runId, usage), provider, null);
   return async (output: ProviderOutput) => {
     if (output.kind === 'tokens') await recordTokens(db, runId, output);
     if (output.kind === 'usage') await recordSpend(output);

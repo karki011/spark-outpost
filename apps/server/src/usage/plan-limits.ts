@@ -170,7 +170,7 @@ export async function planUsage(
   return [{ provider: PLAN_PROVIDER, windows, extraUsage }];
 }
 
-async function limitedWindow(
+export async function limitedPlanWindow(
   db: Queryable,
   workspaceId: string,
   provider: string,
@@ -191,7 +191,20 @@ export async function withResetTime(
   now: Date = new Date(),
 ): Promise<string> {
   if (!(error instanceof UsageLimitError)) return message;
-  const window = await limitedWindow(db, workspaceId, provider, now);
+  return withWindowReset(
+    error,
+    await limitedPlanWindow(db, workspaceId, provider, now),
+    message,
+    now,
+  );
+}
+
+export function withWindowReset(
+  error: UsageLimitError,
+  window: PlanWindow | null,
+  message: string,
+  now: Date = new Date(),
+): string {
   if (!window) return message;
   const reset = resetPhrase(new Date(window.resetsAt), now);
   return `${error.agentName} has reached this account's ${planLimitName(window.window)}. It resets ${reset}.`;

@@ -96,30 +96,48 @@ export function switchNote(change: ModelSwitch): string {
   return change.to ? `${cannot}; using ${change.to.label}` : `${cannot}; nothing else to switch to`;
 }
 
-export async function recordModelSwitch(
+export async function saveModelSwitch(
   db: Queryable,
   runId: string,
-  append: AppendEvent,
   change: ModelSwitch,
 ): Promise<void> {
   await db.query('UPDATE runs SET model_switch = $2 WHERE id = $1', [
     runId,
     JSON.stringify(change),
   ]);
-  const note = switchNote(change);
-  await append(runEvents.stepStarted(note));
-  await append(runEvents.stepFinished(note));
-  await append(runEvents.activity(MODEL_SWITCH_ACTIVITY, MODEL_SWITCH_ACTIVITY, { ...change }));
 }
 
-export async function recordErrorDetails(
+export function modelSwitchEvents(change: ModelSwitch): RunEvent[] {
+  const note = switchNote(change);
+  return [
+    runEvents.stepStarted(note),
+    runEvents.stepFinished(note),
+    runEvents.activity(MODEL_SWITCH_ACTIVITY, MODEL_SWITCH_ACTIVITY, { ...change }),
+  ];
+}
+
+async function recordModelSwitch(
   db: Queryable,
   runId: string,
-  error: unknown,
+  append: AppendEvent,
+  change: ModelSwitch,
 ): Promise<void> {
-  if (!(error instanceof ProviderError) || !error.details) return;
-  if (error.message.includes(error.details)) return;
-  await db.query('UPDATE runs SET error_details = $2 WHERE id = $1', [runId, error.details]);
+  await saveModelSwitch(db, runId, change);
+  for (const event of modelSwitchEvents(change)) await append(event);
+}
+
+export function errorDetails(error: unknown): string | null {
+  if (!(error instanceof ProviderError) || !error.details) return null;
+  if (error.message.includes(error.details)) return null;
+  return error.details;
+}
+
+export async function saveErrorDetails(
+  db: Queryable,
+  runId: string,
+  details: string,
+): Promise<void> {
+  await db.query('UPDATE runs SET error_details = $2 WHERE id = $1', [runId, details]);
 }
 
 function startsWork(output: ProviderOutput): boolean {

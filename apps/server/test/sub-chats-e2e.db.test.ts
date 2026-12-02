@@ -23,7 +23,7 @@ beforeEach(async () => {
   events = await listenForAppEvents(testDatabaseUrl(), feed);
   worker = startWorker({
     db: t.db,
-    runStore: pgRunStore(t.db),
+    runStore: pgRunStore(t.db, fakeTarget),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,
