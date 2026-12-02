@@ -102,6 +102,40 @@ test('a panel for a run that left the list says so', async ({ page }) => {
   await expect(panel.getByRole('status')).toHaveCount(0);
 });
 
+test('a run newer than the cached board is not called dropped while the board reloads', async ({
+  page,
+}) => {
+  await seedChats([{ title: 'Fix login redirect', run: { status: 'running' } }]);
+  const main = await openSparkRun(page);
+  const view = main.getByRole('radiogroup', { name: 'View' });
+  await view.getByRole('radio', { name: 'Board' }).click();
+  await expect(main.getByText('Fix login redirect')).toBeVisible();
+  await view.getByRole('radio', { name: 'Runs' }).click();
+
+  await seedChats([{ title: 'Write release notes', run: { status: 'running' } }]);
+  const counts = main.getByRole('group', { name: 'Runs by status' });
+  await counts.getByRole('button', { name: /Working/ }).click();
+  const list = main.getByRole('list', { name: 'Runs, newest first' });
+  await list.getByRole('button', { name: 'Details for Write release notes' }).click();
+  const panel = main.getByRole('complementary', { name: 'Write release notes' });
+  await expect(panel).toBeVisible();
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/spark-run/board', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await view.getByRole('radio', { name: 'Board' }).click();
+  await expect(main.getByText('Fix login redirect')).toBeVisible();
+  await expect(panel.getByRole('status')).toHaveCount(0);
+  release();
+  await expect(main.locator('.sr-board').getByText('Write release notes')).toBeVisible();
+  await expect(panel.getByRole('status')).toHaveCount(0);
+});
+
 test('queued runs show as Queued, count in the tile and filter', async ({ page }) => {
   await seedChats([
     { title: 'Waiting for a slot', run: { status: 'queued' } },
