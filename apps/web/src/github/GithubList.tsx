@@ -1,8 +1,10 @@
-import { useState, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
 import { GROUP_LABEL, listSections, sectionOrder } from './github-model.ts';
-import { BotsRow, GithubRow, RepoRow } from './GithubRow.tsx';
+import { BotsRow, RepoRow } from './GithubFoldRow.tsx';
+import { GithubRow } from './GithubRow.tsx';
 import { moveBetweenRows } from './row-keys.ts';
+import { useFolds } from './use-folds.ts';
 
 interface GithubListProps {
   group: GithubInboxGroup;
@@ -23,27 +25,11 @@ const EMPTY: Record<GithubInboxGroup, string> = {
 
 const BOTS = '\u0000bots';
 
-function initiallyFolded(): Set<string> {
-  return new Set([BOTS]);
-}
-
 export function GithubList({ group, items, openId, now, onOpen }: GithubListProps) {
-  const [folded, setFolded] = useState(initiallyFolded);
-  const [shownFor, setShownFor] = useState<string | null>(null);
   const sections = listSections(group, items);
-  if (openId !== shownFor) {
-    setShownFor(openId);
-    const open = items.find((item) => item.id === openId);
-    const key = open && sections.bots.includes(open) ? BOTS : open?.repo;
-    if (key && folded.has(key))
-      setFolded((current) => new Set([...current].filter((entry) => entry !== key)));
-  }
-  const toggle = (key: string) =>
-    setFolded((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  const open = items.find((item) => item.id === openId);
+  const openKey = open && sections.bots.includes(open) ? BOTS : open?.repo;
+  const folds = useFolds([BOTS], openId, openKey ? [openKey] : []);
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) =>
     moveBetweenRows(event, sectionOrder(sections), openId, onOpen);
 
@@ -75,20 +61,20 @@ export function GithubList({ group, items, openId, now, onOpen }: GithubListProp
           key={`repo:${section.repo}`}
           repo={section.repo}
           items={section.items}
-          expanded={!folded.has(section.repo)}
-          onToggle={() => toggle(section.repo)}
+          expanded={!folds.isFolded(section.repo)}
+          onToggle={() => folds.toggle(section.repo)}
         />,
-        ...(folded.has(section.repo) ? [] : rows(section.items, false)),
+        ...(folds.isFolded(section.repo) ? [] : rows(section.items, false)),
       ])}
       {sections.bots.length > 0 && [
         <BotsRow
           key="bots"
           items={sections.bots}
-          expanded={!folded.has(BOTS)}
+          expanded={!folds.isFolded(BOTS)}
           now={now}
-          onToggle={() => toggle(BOTS)}
+          onToggle={() => folds.toggle(BOTS)}
         />,
-        ...(folded.has(BOTS) ? [] : rows(sections.bots, true)),
+        ...(folds.isFolded(BOTS) ? [] : rows(sections.bots, true)),
       ]}
     </ul>
   );

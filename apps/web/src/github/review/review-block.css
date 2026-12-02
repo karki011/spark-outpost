@@ -1,3 +1,18 @@
+.gh-detail .gh-review {
+  padding: 0 var(--space-3) var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--accent-text) 30%, var(--line));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.gh-detail .gh-review > .disclosure-head .disclosure-title {
+  color: var(--accent-text);
+}
+
+.gh-detail .gh-review > .disclosure-head .disclosure-toggle:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
 .gh-review .disclosure-body:not([hidden]) {
   display: flex;
   flex-direction: column;

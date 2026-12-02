@@ -77,20 +77,16 @@ export function prState(item: GithubInboxItem): PrState | null {
   return null;
 }
 
-export function botsState(items: readonly GithubInboxItem[]): PrState | null {
-  const states = items.map(prState);
-  if (states.includes('failing')) return 'failing';
-  if (states.includes('conflict')) return 'conflict';
-  if (states.includes('running')) return 'running';
-  if (states.length > 0 && states.every((state) => state === 'passing')) return 'passing';
-  return null;
+export interface FoldCounts {
+  failing: number;
+  conflicts: number;
 }
 
-export function filterByProject(
-  items: readonly GithubInboxItem[],
-  projectId: string,
-): GithubInboxItem[] {
-  return projectId ? items.filter((item) => item.projectId === projectId) : [...items];
+export function foldCounts(items: readonly GithubInboxItem[]): FoldCounts {
+  return {
+    failing: items.filter((item) => prState(item) === 'failing').length,
+    conflicts: items.filter((item) => item.conflict).length,
+  };
 }
 
 export function groupItems(
@@ -188,14 +184,23 @@ function byRepo(items: readonly GithubInboxItem[]): RepoSection[] {
   return [...sections].map(([repo, grouped]) => ({ repo, items: grouped }));
 }
 
+export interface BotSplit {
+  items: GithubInboxItem[];
+  bots: GithubInboxItem[];
+}
+
+export function botSplit(group: GithubInboxGroup, sorted: readonly GithubInboxItem[]): BotSplit {
+  const bots = group === 'review_requested' ? sorted.filter((item) => item.authorIsBot) : [];
+  if (bots.length < 2) return { items: [...sorted], bots: [] };
+  return { items: sorted.filter((item) => !item.authorIsBot), bots };
+}
+
 export function listSections(
   group: GithubInboxGroup,
   items: readonly GithubInboxItem[],
 ): ListSections {
-  const sorted = sortItems(group, items);
-  const bots = group === 'review_requested' ? sorted.filter((item) => item.authorIsBot) : [];
-  if (bots.length < 2) return { repos: byRepo(sorted), bots: [] };
-  return { repos: byRepo(sorted.filter((item) => !item.authorIsBot)), bots };
+  const split = botSplit(group, sortItems(group, items));
+  return { repos: byRepo(split.items), bots: split.bots };
 }
 
 export function sectionOrder(sections: ListSections): GithubInboxItem[] {
