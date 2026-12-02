@@ -43,7 +43,12 @@ async function runningDoTurn() {
 }
 
 function control(runId: string, cancelPollMs = SLOW_POLL_MS) {
-  const deps = { db: t.db, leaseSeconds: 3600, cancelPollMs } as TurnDeps;
+  const deps = {
+    db: t.db,
+    runStore: pgRunStore(t.db),
+    leaseSeconds: 3600,
+    cancelPollMs,
+  } as TurnDeps;
   const lease = { runId, jobId: randomUUID(), token: randomUUID() } as Lease;
   return startControl(deps, lease);
 }
