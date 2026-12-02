@@ -28,12 +28,8 @@ import {
 import { shotAnchor } from '../persistence/browser-screenshots.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import {
-  describeCommand,
-  finishCommand,
-  insertCommand,
-  saveCommandOutput,
-} from '../persistence/run-commands.ts';
+import { pgCommandSteps } from '../run-store/pg-run-store.ts';
+import type { CommandSteps } from '../run-store/run-store.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 
 export const COMMAND_FLUSH_MS = 100;
@@ -46,6 +42,7 @@ type CommandEvent = Extract<
 
 export interface CommandRecorderOptions {
   db: Queryable;
+  steps?: CommandSteps | undefined;
   runId: string;
   append: (event: RunEvent) => Promise<unknown>;
   secretValues: readonly string[];
@@ -113,7 +110,8 @@ const custom = (name: string, value: unknown): RunEvent => ({
 });
 
 export function createCommandRecorder(options: CommandRecorderOptions): CommandRecorder {
-  const { db, runId, append, secretValues } = options;
+  const { runId, append, secretValues } = options;
+  const steps = options.steps ?? pgCommandSteps(options.db);
   const flushMs = options.flushMs ?? COMMAND_FLUSH_MS;
   const saveMs = options.saveMs ?? COMMAND_SAVE_MS;
   const now = options.now ?? Date.now;
@@ -134,7 +132,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     if (!command) return;
     const described: CommandDescribed = { id: command.id, description: stored(output.description) };
     await inOrder(async () => {
-      await describeCommand(db, described);
+      await steps.describeCommand(described);
       await append(custom(COMMAND_DESCRIBED, described));
     });
   };
@@ -165,7 +163,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
       savedAt: now(),
     });
     await inOrder(async () => {
-      await insertCommand(db, runId, started);
+      await steps.startCommand(runId, started);
       await append(custom(COMMAND_STARTED, started));
     });
   };
@@ -203,7 +201,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     const { tail, total } = command;
     return inOrder(async () => {
       await append(custom(COMMAND_OUTPUT, event));
-      if (save) await saveCommandOutput(db, command.id, tail, total);
+      if (save) await steps.saveCommandOutput(command.id, tail, total);
     });
   };
 
@@ -248,7 +246,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     };
     await inOrder(async () => {
       if (command.gapped) await append(custom(COMMAND_OUTPUT, whole));
-      await finishCommand(db, finished, command.tail);
+      await steps.finishCommand(finished, command.tail);
       await append(custom(COMMAND_FINISHED, finished));
     });
   };

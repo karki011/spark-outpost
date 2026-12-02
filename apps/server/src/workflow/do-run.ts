@@ -14,11 +14,14 @@ import {
 import { ApprovalWaiters } from './approval-waiters.ts';
 import { askTurnAutoWhy, chosenModeWhy } from './ask-auto.ts';
 import { createQuestionGate } from './question-gate.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
+import type { RunStore } from '../run-store/run-store.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import { isEditingPosture } from '../orchestration/spark-capability.ts';
 
 export interface AskRunOptions {
   db: Db;
+  runStore?: RunStore | undefined;
   runId: string;
   provider: string;
   mode: string | null;
@@ -65,6 +68,7 @@ export async function takeSnapshot(db: Db, runId: string, root: string): Promise
 function gateBasics(options: AskRunOptions) {
   return {
     db: options.db,
+    runStore: options.runStore,
     runId: options.runId,
     provider: options.provider,
     mode: options.mode,
@@ -179,5 +183,5 @@ export function prepareQuestions(
 ): QuestionGate {
   const gate =
     approvals ?? createApprovalGate({ ...gateBasics(options), backup: async () => undefined });
-  return createQuestionGate(options.db, options.runId, gate, options.observations);
+  return createQuestionGate(runStoreOf(options), options.runId, gate, options.observations);
 }

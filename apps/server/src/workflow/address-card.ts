@@ -5,8 +5,8 @@ import {
   type ApprovalOption,
 } from '@spark-outpost/contracts';
 import type { RunObservations } from '../observations/run-observations.ts';
-import { getApproval, type NewApproval } from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
+import type { NewApproval } from '../persistence/approvals.ts';
+import type { RunCards } from '../run-store/run-store.ts';
 import type { AddressAsk, AddressReply, GateAnswer, QuestionGate } from '../providers/provider.ts';
 import type { ApprovalGate } from './approval-gate.ts';
 import { raiseWithdrawable } from './withdrawable-card.ts';
@@ -53,9 +53,9 @@ export function addressCard(
   };
 }
 
-async function addressReply(db: Db, answer: GateAnswer): Promise<AddressReply> {
+async function addressReply(cards: RunCards, answer: GateAnswer): Promise<AddressReply> {
   if (answer.outcome !== 'selected' || !answer.approvalId) return 'cancel';
-  const approval = await getApproval(db, answer.approvalId);
+  const approval = await cards.getCard(answer.approvalId);
   if (approval?.status === 'denied') return 'decline';
   const opened =
     approval?.status === 'allowed' && approval.decisionOptionId === OPEN_ADDRESS_OPTION.open;
@@ -63,7 +63,7 @@ async function addressReply(db: Db, answer: GateAnswer): Promise<AddressReply> {
 }
 
 interface AddressDeps {
-  db: Db;
+  cards: RunCards;
   runId: string;
   gate: ApprovalGate;
   observations: RunObservations | undefined;
@@ -74,16 +74,23 @@ export function addressOpener(deps: AddressDeps): QuestionGate['open'] {
     if (signal.aborted || agentCancel.aborted) return 'cancel';
     const observed = (await deps.observations?.labels()) ?? [];
     const card = addressCard(deps.runId, ask, observed);
-    const answer = await raiseWithdrawable(deps.db, deps.gate, card, signal, agentCancel, (id) => {
-      if (observed.length === 0) return;
-      deps.observations?.egressAsked({
-        approvalId: id,
-        subject: `open ${card.payload.openAddress!.host}`,
-        reason: null,
-        observed,
-        sendsTo: card.payload.sendsTo,
-      });
-    });
-    return addressReply(deps.db, answer);
+    const answer = await raiseWithdrawable(
+      deps.cards,
+      deps.gate,
+      card,
+      signal,
+      agentCancel,
+      (id) => {
+        if (observed.length === 0) return;
+        deps.observations?.egressAsked({
+          approvalId: id,
+          subject: `open ${card.payload.openAddress!.host}`,
+          reason: null,
+          observed,
+          sendsTo: card.payload.sendsTo,
+        });
+      },
+    );
+    return addressReply(deps.cards, answer);
   };
 }

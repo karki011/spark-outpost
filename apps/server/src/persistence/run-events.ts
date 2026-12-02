@@ -3,12 +3,9 @@ import { writeArtifact, type ArtifactWrite } from './artifacts.ts';
 import { applyAutoTitle } from './auto-title.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
 import type { Lease } from './jobs.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
 
-export class LeaseLostError extends Error {
-  constructor(lease: Lease) {
-    super(`Lease for job ${lease.jobId} is no longer held by this worker.`);
-  }
-}
+export { LeaseLostError };
 
 export const STEP_NOT_INTERRUPTED = `e.payload #>> '{metadata,spark,interrupted}' IS DISTINCT FROM 'true'`;
 

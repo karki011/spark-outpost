@@ -6,14 +6,10 @@ import {
   type CheckpointPayload,
   type RunChange,
 } from '@spark-outpost/contracts';
-import {
-  insertApproval,
-  settleIfDue,
-  settlePending,
-  type NewApproval,
-} from '../persistence/approvals.ts';
+import type { NewApproval } from '../persistence/approvals.ts';
 import type { Db } from '../persistence/db.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { Append } from './agent-turn.ts';
 import { waitForApproval, type ApprovalWaiters } from './approval-waiters.ts';
 import { runEvents } from './run-events.ts';
@@ -96,6 +92,7 @@ export function compactCard(reason: string, askAgainAt: number): CheckpointCard 
 
 export interface CheckpointDeps {
   db: Db;
+  runStore?: RunStore | undefined;
   runId: string;
   append: Append;
   waiters: ApprovalWaiters;
@@ -147,7 +144,8 @@ export async function askCheckpoint(
   card: CheckpointCard,
   sequence: number,
 ): Promise<CheckpointAnswer> {
-  const pending = await insertApproval(deps.db, {
+  const store = runStoreOf(deps);
+  const pending = await store.insertCard({
     ...checkpointApproval(deps.runId, card, sequence),
     autoContinueMs: card.payload.autoOption ? (deps.autoContinueMs ?? null) : null,
   });
@@ -157,10 +155,11 @@ export async function askCheckpoint(
   const autoOption = pending.autoContinueAt ? card.payload.autoOption : null;
   const result = await waitForApproval(pending.id, {
     ...deps,
-    settleDue: autoOption ? () => settleIfDue(deps.db, pending.id, autoOption) : undefined,
+    cards: store,
+    settleDue: autoOption ? () => store.settleCardIfDue(pending.id, autoOption) : undefined,
   });
   if (result === 'aborted' || result === 'timeout') {
-    const settled = await settlePending(deps.db, pending.id, {
+    const settled = await store.settleCard(pending.id, {
       status: result === 'aborted' ? 'cancelled' : 'expired',
       decidedBy: result === 'aborted' ? 'stop' : 'timeout',
       optionId: null,
