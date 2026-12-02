@@ -7,7 +7,9 @@ import {
 import { ChangeSet, Compartment, EditorState, Text, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { baseExtensions, languageLoader, loadedLanguage } from './code-setup.ts';
+import { selectedLines, type DiffSide, type LineSelection } from './line-selection.ts';
 import { oldLineNumbers } from './old-line-numbers.ts';
+import { pickedLines, showPickedLines } from './picked-lines.ts';
 import { changedRange } from './text-change.ts';
 import { wordMarks } from './word-marks.ts';
 
@@ -22,8 +24,12 @@ export interface CodeDiffInput {
   wrap: boolean;
 }
 
+export type SelectLines = (side: DiffSide, selection: LineSelection | null) => void;
+
 export interface CodeDiffView {
   setWrap(wrap: boolean): void;
+  clearSelection(): void;
+  showPicked(picked: Pick<LineSelection, 'side' | 'from' | 'to'> | null): void;
   update(input: CodeDiffInput): boolean;
   destroy(): void;
 }
@@ -57,9 +63,26 @@ interface Slots {
   language: Compartment;
 }
 
-function editorExtensions(slots: Slots, input: CodeDiffInput, label: string): Extension[] {
+function selectionReports(side: DiffSide, onSelect: SelectLines | undefined): Extension {
+  if (!onSelect) return [];
+  return EditorView.updateListener.of((update) => {
+    if (!update.selectionSet && !update.docChanged) return;
+    const { from, to } = update.state.selection.main;
+    onSelect(side, selectedLines(update.state.doc, from, to, side));
+  });
+}
+
+interface EditorPart {
+  label: string;
+  side: DiffSide;
+  onSelect: SelectLines | undefined;
+}
+
+function editorExtensions(slots: Slots, input: CodeDiffInput, part: EditorPart): Extension[] {
   return [
-    baseExtensions(label),
+    baseExtensions(part.label),
+    selectionReports(part.side, part.onSelect),
+    pickedLines(),
     slots.wrap.of(wrapping(input.wrap)),
     slots.language.of((highlighted(input) && loadedLanguage(input.path)) || []),
   ];
@@ -84,6 +107,7 @@ function singleDoc(input: CodeDiffInput): string | null {
 interface Editor {
   view: EditorView;
   slots: Slots;
+  side: DiffSide;
 }
 
 interface Mounted {
@@ -103,7 +127,7 @@ function newSlots(): Slots {
   return { wrap: new Compartment(), language: new Compartment() };
 }
 
-function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
+function mount(parent: HTMLElement, input: CodeDiffInput, onSelect?: SelectLines): Mounted {
   const single = singleDoc(input);
   const first = newSlots();
   if (single !== null) {
@@ -112,18 +136,19 @@ function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
       state: EditorState.create({
         doc: single,
         extensions: [
-          editorExtensions(
-            first,
-            input,
-            `${input.path}, ${input.change === 'deleted' ? 'deleted' : 'new'} file`,
-          ),
+          editorExtensions(first, input, {
+            label: `${input.path}, ${input.change === 'deleted' ? 'deleted' : 'new'} file`,
+            side: input.change === 'deleted' ? 'old' : 'new',
+            onSelect,
+          }),
           EditorView.editorAttributes.of({
             class: input.change === 'deleted' ? 'dd-gone' : 'dd-new',
           }),
         ],
       }),
     });
-    return { editors: [{ view, slots: first }], root: view, layout: 'single' };
+    const side = input.change === 'deleted' ? 'old' : 'new';
+    return { editors: [{ view, slots: first, side }], root: view, layout: 'single' };
   }
   if (input.mode === 'split') {
     const second = newSlots();
@@ -132,11 +157,17 @@ function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
       parent,
       a: {
         doc: docs.before,
-        extensions: [editorExtensions(first, input, `${input.path} before`), wordMarks(docs)],
+        extensions: [
+          editorExtensions(first, input, { label: `${input.path} before`, side: 'old', onSelect }),
+          wordMarks(docs),
+        ],
       },
       b: {
         doc: docs.after,
-        extensions: [editorExtensions(second, input, `${input.path} after`), wordMarks(docs)],
+        extensions: [
+          editorExtensions(second, input, { label: `${input.path} after`, side: 'new', onSelect }),
+          wordMarks(docs),
+        ],
       },
       highlightChanges: false,
       gutter: true,
@@ -145,8 +176,8 @@ function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
     });
     return {
       editors: [
-        { view: merge.a, slots: first },
-        { view: merge.b, slots: second },
+        { view: merge.a, slots: first, side: 'old' },
+        { view: merge.b, slots: second, side: 'new' },
       ],
       root: merge,
       layout: 'split',
@@ -158,7 +189,11 @@ function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
       doc: input.newText,
       extensions: [
         oldLineNumbers(),
-        editorExtensions(first, input, `Changes to ${input.path}`),
+        editorExtensions(first, input, {
+          label: `Changes to ${input.path}`,
+          side: 'new',
+          onSelect,
+        }),
         wordMarks(null),
         unifiedMergeView({
           original: input.oldText ?? '',
@@ -172,7 +207,7 @@ function mount(parent: HTMLElement, input: CodeDiffInput): Mounted {
       ],
     }),
   });
-  return { editors: [{ view, slots: first }], root: view, layout: 'unified' };
+  return { editors: [{ view, slots: first, side: 'new' }], root: view, layout: 'unified' };
 }
 
 function applyTexts(mounted: Mounted, shown: CodeDiffInput, next: CodeDiffInput): void {
@@ -189,8 +224,12 @@ function applyTexts(mounted: Mounted, shown: CodeDiffInput, next: CodeDiffInput)
   }
 }
 
-export function createCodeDiff(parent: HTMLElement, input: CodeDiffInput): CodeDiffView {
-  const mounted = mount(parent, input);
+export function createCodeDiff(
+  parent: HTMLElement,
+  input: CodeDiffInput,
+  onSelect?: SelectLines,
+): CodeDiffView {
+  const mounted = mount(parent, input, onSelect);
   const { editors, root } = mounted;
   let shown = input;
   let alive = true;
@@ -210,6 +249,17 @@ export function createCodeDiff(parent: HTMLElement, input: CodeDiffInput): CodeD
   }
   return {
     setWrap: (wrap) => reconfigure((slots) => slots.wrap, wrapping(wrap)),
+    clearSelection: () => {
+      for (const { view } of editors) {
+        const { head, empty } = view.state.selection.main;
+        if (!empty) view.dispatch({ selection: { anchor: head } });
+      }
+    },
+    showPicked: (picked) => {
+      for (const { view, side } of editors) {
+        showPickedLines(view, picked?.side === side ? picked : null);
+      }
+    },
     update: (next) => {
       if (next.path !== shown.path || layoutOf(next) !== mounted.layout) return false;
       applyTexts(mounted, shown, next);

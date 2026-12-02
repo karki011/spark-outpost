@@ -440,3 +440,31 @@
     transition: none;
   }
 }
+
+.dd-sel {
+  display: none;
+  margin: 0;
+}
+
+.dd-sel.shown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dd-comment {
+  padding: 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.dd-comment .appr-h {
+  margin: 0;
+}
