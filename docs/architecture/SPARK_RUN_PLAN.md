@@ -218,6 +218,50 @@ A sandbox is deleted when its job ends, and a job can end with work that was nev
 
 A checkpoint is not a publish: it never reaches the repository's remote, so it needs no card and is not a send. Its content gets the same secret-value scrub as an artifact, and a file listed as a secret file is left out and named in the next job's first line, so the agent knows it is missing. A checkpoint is deleted with its chat, and when its work item closes.
 
+### What the agent gets back in a new container
+
+A checkpoint restores the files. The agent's own memory of the chat is separate: it lives in the provider CLI's session files, and Spark asks the CLI to reopen them. This section says what that needs. It was traced in the code on December 2, 2026; the real-CLI parts are unverified (last paragraph).
+
+**Where Spark's side lives.** The session id, its folder, its settings hash and the last reply hash are rows in the database (`provider_sessions`, read by `turn-resume.ts`), so they survive a container. Spark decides to resume only when the row is under `SESSION_IDLE_MINUTES` old (240 by default, `config.ts:57`, `session-decision.ts:120`), its settings and project roots are unchanged and no other message arrived in between (`session-decision.ts:99-146`). Otherwise the turn starts fresh before any CLI is asked.
+
+**What a fresh session is sent.** Three cases, all in code that does not change here:
+
+1. No stored session, or Spark chose fresh: the chat's earlier user and assistant messages as text, newest first, until 36,000 bytes are used; older ones are dropped with a note saying how many (`conversation-prompt.ts:14`, `:101-118`, note at `:178`). Tool calls, tool output and reasoning are not in it. Attachments of the last three user messages are sent again; earlier ones become `[Earlier attachment: name]` lines (`run-input.ts:147`, `:162`).
+2. Spark chose to resume and the CLI could not: for a chat's own turn, Spark has already built a handoff (`turn-session.ts:110-121`, `session-handoff.ts`), and `afterOpening` sends it instead of the history (`session-open.ts:277-279`). It holds the goal, the agreed plan, open subtasks, the files changed against the base, the last failing check or open review findings, the last three exchanges verbatim (each cut at 2,000 characters; `session-brief.ts:147-168`, `session-handoff.ts:9`), the chat's totals and identifiers it mentioned. Nothing else of the old session survives: no earlier tool results, no file reads, no reasoning, no prompt cache. Turns outside a chat's own session (workflow lanes, follow-up rounds, child runs) get no handoff and fall back to case 1.
+3. Resumed: only the new message, plus a short note of messages the session missed (`session-open.ts:269-275`).
+
+**The reason is recorded.** `openSession` falls back to a fresh session and returns one of five reasons (`session-open.ts:16-22`, `:128-146`); with a CLI that lists sessions it tells "the agent no longer has the earlier session" from "still has it but could not reopen it" (`:152-176`). The turn shows it as "Fresh session (reason)". A container with no session files gives the first.
+
+**Where the files are.** Both adapters resume in a new agent process by reading the CLI's own files (`HARNESS_PLAN.md:353`). On a development Mac they are:
+
+| CLI         | Files needed                                                                                           | Moved by                                  | Size seen on one Mac                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------- |
+| Claude Code | `$CLAUDE_CONFIG_DIR/projects/<working folder, slashes turned to dashes>/<session id>.jsonl`            | `CLAUDE_CONFIG_DIR` (default `~/.claude`) | median 0.6 MB per session, a few over 1 GB after long work |
+| Codex       | `$CODEX_HOME/sessions/<year>/<month>/<day>/rollout-<time>-<thread id>.jsonl` (`native-hooks.ts:57-59`) | `CODEX_HOME` (default `~/.codex`)         | median 0.4 MB per session, a few over 1 GB after long work |
+
+The folder names and sizes were read from a developer's own home folder; the repository only fixes the root names and the Codex file name. Both variables are kept out of the login-shell merge, so they come from the API process's own environment (`agent-env.ts:45`), and Spark already points Claude at its own config folder for Z.ai and custom endpoints (`zai.ts:76`, `custom-endpoint.ts:89`). In a container, set both explicitly to a path on the runner's persistent volume or in the checkpoint.
+
+**Working folder.** Spark's own check requires the stored folder and extra folders to equal the new ones (`sameWorkspace`, `session-open.ts:89-97`, used at `:137`), but a chat's turn on Claude or Codex is marked `anyFolder` and skips it (`turn-session.ts:135`, `agents.ts:339`, `:421`); the CLI is then asked to reopen from the new folder. Claude keys its files by the folder (above), so a different path is expected to fail and fall back; this is the unverified part. A chat with no project uses `<tmpdir>/spark-outpost-sessions/<hash>` (`session-decision.ts:9`, `:68`), so the container's temp folder path must be fixed too.
+
+**What a checkpoint must carry for full-fidelity resume.** The session file of the chat's current session, copied from the one provider folder above (the `projects/<folder>/<id>.jsonl` file or the one `rollout-…-<id>.jsonl`), restored at the same relative path under the same `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, with the work restored at the same absolute folder as before. Pin the container's workspace path (for example `/workspace/<project>`) instead of a per-job path.
+
+**What it must exclude.** Everything else in those folders. They also hold the CLI's sign-in (Codex `auth.json`; Claude's credentials file where it does not use a keychain), its settings and MCP configuration, history and caches. Copy the one session file, never the folder. The transcript itself holds what the agent read and ran, so it gets the artifact scrub of values from secret files; whether a scrubbed transcript still reopens is untested, so scrub by replacing a value with a same-line placeholder, never by dropping lines, and fall back to the handoff when it does not reopen.
+
+**What the fallback loses.** The agent keeps the goal, plan, changed files, last failure and the last three exchanges, and loses its own working memory: what it read, tried and ruled out, and the cached prompt, so the first turn is slower and dearer. Work already on disk is kept by the checkpoint.
+
+**Recommended default for Keep the sandbox.** Keep **Until the job ends** as the default only once the manual test below passes for both CLIs with the session file carried in the checkpoint. Until then ship **For 10 minutes after**: a quick reply, which is the common follow-up and the one that loses most, reuses the live container and its live session, and a later reply resumes from the checkpoint or falls back to the handoff. The setting stays the user's choice; this is only the default.
+
+**Verified by test.** `apps/server/test/acp-resume-container.test.ts` runs the fake agent with an empty session store as the new container: absent files give a fresh session with the history and the "no longer has the earlier session" reason; with a handoff the handoff replaces the history; restoring the store to the same folder resumes with only the new message; the same files from a different folder start fresh ("repos changed").
+
+**Not verified, needs a real CLI in a real container.** Run on a machine with Docker and signed-in Claude Code and Codex, outside CI:
+
+1. In a container with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` set to folders you can copy, and the project at `/workspace/app`, send "remember the word PELICAN" in a Spark Run chat on each CLI, then read the session id from the chat's `provider_sessions` row.
+2. Stop and delete the container. Start a new one that restores `/workspace/app` and only that session's file at the same path under the same variables, send "what word?" and check the turn says it continued (no "Fresh session" line) and the reply says PELICAN.
+3. Repeat with the file left out: expect "Fresh session" with a reason, the handoff in the first message, and the reply naming PELICAN only if it was in the last three exchanges.
+4. Repeat step 2 with the project at `/workspace/other`: record whether each CLI reopens (Claude is expected to fail).
+5. Repeat step 2 with the whole config folder copied into a scratch checkpoint and search it for the sign-in file, to confirm what the exclusion list must name.
+6. Repeat step 2 with a 100 MB session file and record the restore time, to decide whether the checkpoint needs a size cap.
+
 ## 9. Sign-in, roles and the web UI
 
 The control plane serves the same React app. Sign-in is OIDC against the team's identity provider; there is no password store. Three roles to start:
