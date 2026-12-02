@@ -4,6 +4,16 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.3-beta.1
+
+- **Tickets as a work list.** Status, due date, priority and project are columns, Projects and Sources filter from the side column, and a ticket a chat works on shows **Open chat** and **Move to** the next status at the top.
+- **Created by me.** A Tickets view with the open tickets you reported or created in Jira, Linear and ServiceNow, whoever they are assigned to.
+- **GitHub page in the Tickets layout.** A side column with All pull requests, views and repositories, sections and columns for checks, status, author and age, and details on the right that start with the Review box. Your own pull requests show from every repository, nested by repository.
+- **Background work in a chat.** Commands Claude left running in the background show under **Working in the background** with status, command and time; open one to see its latest output, or **Stop** it on its own.
+- **Comment on lines.** Select lines in the **Changes** drawer and **Comment**; each comment waits as a chip above the message box and goes to the agent with its file, lines and code.
+- **Every pull request the agent opens is tracked.** Including ones from a background command or a branch it pushed. One the agent only mentioned shows **Track here** under **Links**.
+- Compaction summaries also keep finished outputs, carry-over and caveats. Spark Run's board no longer hides **No work item** behind the panel.
+
 ## 0.1.2
 
 - **Spark Run.** **Spark Run** under **More** in the left bar lists every run on this computer with its status and filters, shows tracked work on a board, and lets you tag chats.
