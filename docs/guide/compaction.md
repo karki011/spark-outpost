@@ -27,7 +27,7 @@ The work log says why it compacted.
 
 Select **View summary** on the **Compacted** divider.
 
-It reads as a handoff: goal, state, next steps, **Your decisions** and open questions, plus the branch and pull request.
+A handoff: goal, state, finished outputs, next steps, **Your decisions**, open questions and caveats, plus the branch and pull request.
 
 **Exact identifiers** lists PR numbers, commits, files and links, never secrets.
 

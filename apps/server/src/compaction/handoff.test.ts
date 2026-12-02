@@ -57,15 +57,19 @@ describe('handoffInstructions', () => {
     for (const name of [
       'Goal and scope',
       'State',
+      'Outputs of finished work',
       'Next steps',
       'Your decisions',
       'Open questions',
+      'Carry-over',
       'Gotchas',
+      'Caveats',
       'Loose ends',
     ]) {
       expect(text).toContain(`- ${name}: `);
     }
-    expect(HANDOFF_SECTIONS).toHaveLength(7);
+    expect(HANDOFF_SECTIONS).toHaveLength(10);
+    expect(text).toContain('Point to them; do not restate them.');
     expect(text).toContain('leave out any that would be empty');
     expect(text).toContain('quoted or closely paraphrased, each with its date');
     expect(text).toContain('You cannot run commands while compacting');
