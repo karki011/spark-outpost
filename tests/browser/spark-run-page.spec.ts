@@ -136,6 +136,29 @@ test('a run newer than the cached board is not called dropped while the board re
   await expect(panel.getByRole('status')).toHaveCount(0);
 });
 
+test('a run missing from the board is called dropped right after switching back to it', async ({
+  page,
+}) => {
+  await seedChats([{ title: 'Fix login redirect', run: { status: 'running' } }]);
+  const main = await openSparkRun(page);
+  const view = main.getByRole('radiogroup', { name: 'View' });
+  await main
+    .getByRole('list', { name: 'Runs, newest first' })
+    .getByRole('button', { name: 'Details for Fix login redirect' })
+    .click();
+  const panel = main.getByRole('complementary', { name: 'Fix login redirect' });
+  await view.getByRole('radio', { name: 'Board' }).click();
+  await expect(main.locator('.sr-board').getByText('Fix login redirect')).toBeVisible();
+  await page.route('**/spark-run/board', async (route) => {
+    const response = await route.fetch();
+    const board = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...board, noWorkItem: [] } });
+  });
+  await view.getByRole('radio', { name: 'Runs' }).click();
+  await view.getByRole('radio', { name: 'Board' }).click();
+  await expect(panel.getByRole('status')).toContainText('no longer in the list');
+});
+
 test('queued runs show as Queued, count in the tile and filter', async ({ page }) => {
   await seedChats([
     { title: 'Waiting for a slot', run: { status: 'queued' } },
