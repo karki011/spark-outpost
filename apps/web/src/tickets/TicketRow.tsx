@@ -3,6 +3,7 @@ import type { TicketParentRef, TicketSourceId, TicketStatus } from '@spark-outpo
 import { useTooltip, type TipContent } from '../ui/Tooltip.tsx';
 import { UserAvatar } from '../brand/UserAvatar.tsx';
 import { StatusBadge } from './StatusChip.tsx';
+import type { DueCell } from './ticket-columns.ts';
 import { Glyph, PriorityGlyph } from './ticket-icons.tsx';
 
 export type RowTone = 'none' | 'warn' | 'error' | 'running';
@@ -23,6 +24,9 @@ export interface TicketRowProps {
   parent?: TicketParentRef | null | undefined;
   nested?: 'mid' | 'last' | undefined;
   priorityRank: number;
+  priorityName: string | null;
+  due: DueCell | null;
+  project: string | null;
   status: TicketStatus;
   statusName: string;
   assignee: string | null;
@@ -61,6 +65,23 @@ function Assignee({ name }: { name: string | null }) {
   );
 }
 
+function DueText({ due }: { due: DueCell | null }) {
+  if (!due) {
+    return (
+      <span className="tk-due none" aria-hidden="true">
+        —
+      </span>
+    );
+  }
+  return (
+    <span className={due.overdue ? 'tk-due late' : 'tk-due'} title={due.title}>
+      {due.overdue && <Glyph name="warn" size={12} />}
+      <span className="sr-only">{due.overdue ? ', overdue, due ' : ', due '}</span>
+      {due.text}
+    </span>
+  );
+}
+
 const SOURCE_MARKS: Record<TicketSourceId, string> = { linear: 'L', jira: 'J', servicenow: 'S' };
 
 export function TicketRow(props: TicketRowProps) {
@@ -83,45 +104,61 @@ export function TicketRow(props: TicketRowProps) {
         <span className="srcl" aria-hidden="true">
           {SOURCE_MARKS[props.source]}
         </span>
-        <PriorityGlyph rank={props.priorityRank} />
         {props.source === 'servicenow' && <span className="sr-only">ServiceNow </span>}
         <span className="tk-key">{props.ticketKey}</span>
-        <StatusBadge status={props.status} name={props.statusName} />
-        <span className="tk-title">
-          {props.title}
-          {props.parent && (
-            <span className="tk-parent" title={`Under ${props.parent.key} ${props.parent.title}`}>
-              <span aria-hidden="true">↳ </span>
-              <span className="sr-only">, under </span>
-              {props.parent.key} {props.parent.title}
-            </span>
-          )}
+        <span className="tk-name">
+          <span className="tk-title">
+            {props.title}
+            {props.parent && (
+              <span className="tk-parent" title={`Under ${props.parent.key} ${props.parent.title}`}>
+                <span aria-hidden="true">↳ </span>
+                <span className="sr-only">, under </span>
+                {props.parent.key} {props.parent.title}
+              </span>
+            )}
+          </span>
+          <span className="why-r">
+            {props.reason !== null && (
+              <>
+                {props.reasonIcon ?? <i className={TONE_CLASS[props.tone]} aria-hidden="true" />}
+                <span className="txt">{props.reason}</span>
+              </>
+            )}
+            {props.reasonBadge}
+            {props.more.length > 0 && (
+              <span className="tk-more" title={props.more.join(' · ')}>
+                +{props.more.length}
+                <span className="sr-only">: {props.more.join(', ')}</span>
+              </span>
+            )}
+            {props.snoozedUntil && (
+              <span className="snz-tag" title={`Snoozed until ${props.snoozedUntil}`}>
+                <Glyph name="snooze" size={11} />
+                {props.snoozedUntil}
+              </span>
+            )}
+            {props.syncProblem && (
+              <span className="syncw" title={props.syncProblem}>
+                <Glyph name="warn" size={13} />
+                <span className="sr-only">{props.syncProblem}</span>
+              </span>
+            )}
+          </span>
         </span>
-        <span className="why-r">
-          {props.reason !== null && (
+        <StatusBadge status={props.status} name={props.statusName} />
+        <DueText due={props.due} />
+        <span className="tk-pri">
+          <PriorityGlyph rank={props.priorityRank} />
+          {props.priorityName && <span className="tk-pri-l">{props.priorityName}</span>}
+        </span>
+        <span className="tk-proj" title={props.project ?? undefined}>
+          {props.project ? (
             <>
-              {props.reasonIcon ?? <i className={TONE_CLASS[props.tone]} aria-hidden="true" />}
-              <span className="txt">{props.reason}</span>
+              <span className="sr-only">, </span>
+              {props.project}
             </>
-          )}
-          {props.reasonBadge}
-          {props.more.length > 0 && (
-            <span className="tk-more" title={props.more.join(' · ')}>
-              +{props.more.length}
-              <span className="sr-only">: {props.more.join(', ')}</span>
-            </span>
-          )}
-          {props.snoozedUntil && (
-            <span className="snz-tag" title={`Snoozed until ${props.snoozedUntil}`}>
-              <Glyph name="snooze" size={11} />
-              {props.snoozedUntil}
-            </span>
-          )}
-          {props.syncProblem && (
-            <span className="syncw" title={props.syncProblem}>
-              <Glyph name="warn" size={13} />
-              <span className="sr-only">{props.syncProblem}</span>
-            </span>
+          ) : (
+            <span aria-hidden="true">—</span>
           )}
         </span>
         <span className="age" title={props.age?.title}>
@@ -149,5 +186,17 @@ export function TicketRow(props: TicketRowProps) {
       )}
       {below}
     </li>
+  );
+}
+
+export function ColumnHead({ withLinks = false }: { withLinks?: boolean }) {
+  return (
+    <div className={withLinks ? 'tk-colhead with-links' : 'tk-colhead'} aria-hidden="true">
+      <span className="c-name">Name</span>
+      <span className="c-status">Status</span>
+      <span className="c-due">Due</span>
+      <span className="c-pri">Priority</span>
+      <span className="c-proj">Project</span>
+    </div>
   );
 }

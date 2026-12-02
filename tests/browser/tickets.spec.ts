@@ -265,7 +265,7 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
   await openTickets(page);
   await expect(row(page, 'API-81')).toBeVisible();
   const refresh = page.getByRole('button', { name: 'Refresh tickets' });
-  for (const surface of ['source', 'start'] as const) {
+  for (const surface of ['projects', 'start'] as const) {
     await expect(refresh).toBeEnabled();
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
@@ -278,9 +278,15 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
     try {
       await refresh.click();
       await expect(refresh).toBeDisabled();
-      if (surface === 'source') {
-        await main(page).getByRole('button', { name: 'Source', exact: true }).click();
-        await expect(page.getByRole('menu', { name: 'Source', exact: true })).toBeVisible();
+      if (surface === 'projects') {
+        const project = main(page)
+          .getByRole('group', { name: 'Projects' })
+          .getByRole('button')
+          .first();
+        await project.click();
+        await expect(project).toHaveAttribute('aria-pressed', 'true');
+        await project.click();
+        await expect(project).toHaveAttribute('aria-pressed', 'false');
       } else {
         await row(page, 'API-81').hover();
         await page.getByRole('button', { name: 'Start API-81', exact: true }).click();
@@ -292,7 +298,6 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
     await expect(refresh).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(page.locator('.tk .dlg')).toHaveCount(0);
-    await expect(page.getByRole('menu', { name: 'Source', exact: true })).toBeHidden();
     await expect
       .poll(() =>
         refresh.evaluate((button) => {
@@ -303,9 +308,6 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
       )
       .toBe(true);
     await page.unroute('**/api/tickets/inbox');
-    await main(page).getByRole('button', { name: 'Team or project', exact: true }).click();
-    await page.getByRole('menuitemradio', { name: 'All teams and projects', exact: true }).click();
-    await expect(page.getByRole('menu', { name: 'Team or project', exact: true })).toBeHidden();
     await row(page, 'API-81').getByRole('button').first().click();
     await expect(main(page).getByRole('complementary', { name: 'API-81 details' })).toBeVisible();
   }

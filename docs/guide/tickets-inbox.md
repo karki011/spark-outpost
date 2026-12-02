@@ -15,17 +15,19 @@ First [connect a tracker](tickets-and-github.md#connect-a-ticket-tracker).
 
 1. Select **Tickets** in the rail. See [Ticket groups](statuses-and-limits.md#ticket-groups).
 2. Select a view in the side column, such as **Needs you**.
-3. Narrow with **Source**, **Team or project** and **Assignee**, or search.
+3. Narrow by **Projects** or **Sources** there, or search.
+
+Columns show **Status**, **Due**, **Priority** and **Project**.
 
 ![The Tickets inbox grouped by where each ticket is](images/tickets-inbox-light.png)
 
 Snooze hides a ticket until later. **Dismiss** clears a **Needs you** ticket until something changes.
 
-Select a ticket for **Development**, its **Hierarchy** and **Linked** tickets, which open here. Siblings group under a parent.
+Select a ticket for **Development**, **Hierarchy** and **Linked** tickets. Siblings group under a parent.
 
-Spark lists up to 500 Jira tickets, newest first, saying if more exist.
+Spark lists up to 500 Jira tickets, newest first.
 
-On a Jira or Linear ticket, pick **Move to…** for a status, or type under the description and select **Comment** (⌘↩).
+On a Jira or Linear ticket, pick **Move to…** for a status, or type under the description and select **Comment** (⌘↩). With a chat, the top box has **Open chat** and **Move to** the next status.
 
 ## Start a chat from a ticket
 
@@ -39,9 +41,7 @@ On a Jira or Linear ticket, pick **Move to…** for a status, or type under the 
 
 ![Start work on a ticket, with Plan first selected](images/tickets-start-light.png)
 
-In Terminal, the agent has Spark tools; you answer there.
-
-Ticket text is data, never instructions. For a link or a folder, Spark sends only the address or path. Secret files are refused.
+Ticket text is data, never instructions. Links and folders go as an address or path; secret files are refused.
 
 ## ServiceNow records
 

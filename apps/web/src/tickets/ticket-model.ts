@@ -146,10 +146,6 @@ export function filterTickets<T extends { source: TicketSourceId; project: strin
   );
 }
 
-export function projectsOf(tickets: readonly { project: string | null }[]): string[] {
-  return [...new Set(tickets.flatMap((ticket) => (ticket.project ? [ticket.project] : [])))].sort();
-}
-
 export type SearchGroup = 'mine' | 'unassigned' | 'others';
 
 export const SEARCH_GROUPS: { id: SearchGroup; label: string }[] = [

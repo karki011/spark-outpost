@@ -1,5 +1,5 @@
 .tk .irow > .ir-links {
-  grid-column: 7;
+  grid-column: links;
   grid-row: 1;
   display: grid;
   grid-template-columns: 26px auto;

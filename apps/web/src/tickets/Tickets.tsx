@@ -29,7 +29,7 @@ import {
   type TicketFilters,
   type TicketView,
 } from './ticket-model.ts';
-import { viewItems } from './ticket-views.ts';
+import { projectFilters, sourceFilters, viewItems } from './ticket-views.ts';
 import { TicketsHeader } from './TicketsHeader.tsx';
 import { TicketsSkeleton } from './TicketsSkeleton.tsx';
 import { TicketViews } from './TicketViews.tsx';
@@ -50,6 +50,7 @@ import './ticket-rows.css';
 import './ticket-parent-rows.css';
 import './ticket-search.css';
 import './ticket-detail.css';
+import './ticket-columns.css';
 
 interface TicketsProps {
   focusId: string | null;
@@ -201,8 +202,6 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
       ) : (
         <>
           <TicketFilterBar
-            sources={sources}
-            projects={data?.tickets ?? []}
             filters={filters}
             onFilters={setFilters}
             searching={search.active}
@@ -238,6 +237,10 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                 current={currentView}
                 settings={settings}
                 onView={showView}
+                projects={projectFilters(data?.tickets ?? [], filters)}
+                sources={sourceFilters(sources, data?.tickets ?? [])}
+                filters={filters}
+                onFilters={setFilters}
               />
               <div className="ib-main" onKeyDown={(event) => moveSelection(event, detail !== null)}>
                 {search.active ? (

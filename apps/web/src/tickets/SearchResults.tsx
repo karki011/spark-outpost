@@ -5,11 +5,13 @@ import {
   type TicketSearchResult,
 } from '@spark-outpost/contracts';
 import { relativeTime } from '../ui/relative-time.ts';
+import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { AssignConfirm } from './AssignConfirm.tsx';
+import { dueCell, placeOf } from './ticket-columns.ts';
 import { SectionHeader } from './SectionHeader.tsx';
 import { Glyph } from './ticket-icons.tsx';
 import { compactAge, SEARCH_GROUPS, searchGroup, ticketId, whose } from './ticket-model.ts';
-import { TicketRow } from './TicketRow.tsx';
+import { ColumnHead, TicketRow } from './TicketRow.tsx';
 import { SkeletonRows } from './TicketsSkeleton.tsx';
 import type { Assigner } from './use-assign.ts';
 
@@ -42,6 +44,7 @@ function SearchRow({
   onSelect: () => void;
 }) {
   const id = ticketId(ticket);
+  const now = useMinuteClock();
   const { state } = assigner;
   const source = ticketSourceNames[ticket.source];
   const pinned =
@@ -62,6 +65,9 @@ function SearchRow({
       title={ticket.title}
       parent={ticket.parentRef}
       priorityRank={ticket.priorityRank}
+      priorityName={ticket.priority}
+      due={dueCell(ticket.dueDate, now)}
+      project={placeOf(ticket)}
       status={ticket.status}
       statusName={ticket.statusName}
       assignee={ticket.assignedTo?.name ?? null}
@@ -143,6 +149,7 @@ export function SearchResults(props: SearchResultsProps) {
           </button>
         </EmptyScene>
       )}
+      {count > 0 && <ColumnHead />}
       {SEARCH_GROUPS.map((group) => {
         const rows = results.tickets.filter((ticket) => searchGroup(ticket) === group.id);
         if (rows.length === 0) return null;

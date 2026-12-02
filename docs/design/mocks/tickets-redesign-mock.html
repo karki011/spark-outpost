@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tickets redesign</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-ink:#fff;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--danger:#bb3430;--danger-soft:rgba(187,52,48,.09);--warn:#8a4a00;--success:#007460;--info:#2a5fb8;--r:16px;--r-sm:10px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-ink:#05231c;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--danger:#ff7b72;--danger-soft:rgba(255,123,114,.11);--warn:#f0bf6c;--success:#5fd3a6;--info:#8ab4ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1480px}
+svg{flex:none}
+.cap{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.cap h1{font-size:15px;margin:0}
+.cap p{margin:0;color:var(--muted);font-size:13px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:36px}
+.mono{font:600 12px "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.btn{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--text);background:var(--panel);white-space:nowrap}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.g{border-color:transparent;color:var(--muted);background:none}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:17px}
+.search{width:280px;height:28px;border-radius:8px;background:var(--raise);display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--faint);font-size:12px}
+.seg{display:inline-flex;background:var(--raise);border-radius:8px;padding:2px;gap:2px}
+.seg span{height:24px;padding:0 10px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg span.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line)}
+.chip{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.chip.on{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft);font-weight:600}
+.r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.a1{background:#6b5bd6}.a2{background:#c2571a}.a3{background:#1f7a8c}.a4{background:#8a6d00}.a5{background:#a33a72}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st.todo{color:var(--muted)}.st.prog{color:var(--info)}.st.rev{color:var(--accent-text)}.st.done{color:var(--success)}.st.block{color:var(--danger)}
+.pri{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.pri.hi{color:var(--danger)}.pri.md{color:var(--warn)}.pri.lo{color:var(--faint)}
+.epic{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:var(--raise);color:var(--muted);white-space:nowrap}
+.epic i{width:7px;height:7px;border-radius:2px}
+.pts{min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--raise);font-size:12px;font-weight:600;color:var(--muted);display:inline-grid;place-items:center}
+.pr{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--success);white-space:nowrap}
+.pr.fail{color:var(--danger)}
+.spark{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--accent-text);font-weight:600;white-space:nowrap}
+
+/* A */
+.a-body{display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.a-main{border-right:1px solid var(--line);min-width:0}
+.sprint{border-bottom:1px solid var(--line)}
+.sp-h{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--raise)}
+.sp-h b{font-size:13px}
+.bar{flex:0 0 160px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.trow{display:grid;grid-template-columns:18px 74px minmax(0,1fr) 130px 100px 86px 30px 24px;align-items:center;gap:10px;padding:0 18px;height:38px;border-top:1px solid var(--line)}
+.trow.sel{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.trow .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow.kid{padding-left:44px;grid-template-columns:18px 74px minmax(0,1fr) 130px 100px 86px 30px 24px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px 18px;background:var(--bg)}
+.col h4{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:12px}
+.col h4 .n{color:var(--faint);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;display:grid;gap:7px}
+.card .t{font-size:13px;line-height:1.35}
+.card .f{display:flex;align-items:center;gap:6px}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+/* detail */
+.det{padding:16px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.det .crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.det h3{margin:0;font-size:17px;line-height:1.3}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.fields{display:grid;grid-template-columns:96px 1fr;row-gap:8px;column-gap:10px;align-items:center;font-size:12px}
+.fields dt{color:var(--faint)}
+.fields dd{margin:0;display:flex;align-items:center;gap:6px}
+.sec{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.sec h5{margin:0;font-size:12px;color:var(--faint);font-weight:600;display:flex;align-items:center;gap:6px}
+.line{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.line .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{font-size:13px;color:var(--muted);margin:0}
+.callout{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px;background:var(--raise)}
+
+/* B */
+.b-body{display:grid;grid-template-columns:200px minmax(0,1fr) 400px}
+.nav{border-right:1px solid var(--line);padding:12px 10px;display:grid;align-content:start;gap:2px;background:var(--rail)}
+.nav .it{height:30px;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px;color:var(--muted)}
+.nav .it.on{background:var(--panel);color:var(--text);font-weight:600}
+.nav .it .n{margin-left:auto;font-size:12px;color:var(--faint)}
+.nav .lbl{font-size:12px;color:var(--faint);font-weight:600;padding:12px 8px 4px}
+.b-main{border-right:1px solid var(--line);min-width:0}
+.thead,.lrow{display:grid;grid-template-columns:minmax(0,1fr) 108px 76px 80px 104px 26px;gap:10px;align-items:center;padding:0 16px}
+.thead{height:32px;font-size:12px;color:var(--faint);font-weight:600;border-bottom:1px solid var(--line)}
+.secth{display:flex;align-items:center;gap:8px;padding:14px 16px 6px;font-size:14px;font-weight:700}
+.secth .n{font-weight:500;color:var(--faint);font-size:12px}
+.secth .hint{font-weight:500;color:var(--faint);font-size:12px;margin-left:4px}
+.lrow{height:38px;border-top:1px solid var(--line)}
+.lrow .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.lrow .nm .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.lrow .nm .mono{white-space:nowrap;flex:none}
+.lrow .nm .why,.lrow .nm .spark,.lrow .nm .pr{flex:none}
+.bcap{padding:12px 18px 0;background:var(--bg);font-size:12px;font-weight:600;color:var(--faint);border-top:1px solid var(--line)}
+.lrow.kid .nm{padding-left:26px}
+.lrow.sel{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.box{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none;display:grid;place-items:center}
+.box.done{background:var(--success);border-color:var(--success)}
+.due{font-size:12px;color:var(--muted)}
+.due.late{color:var(--danger);font-weight:600}
+.proj{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.proj i{width:8px;height:8px;border-radius:2px;flex:none}
+.why{font-size:12px;color:var(--warn);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.add{height:32px;display:flex;align-items:center;gap:6px;padding:0 16px 0 42px;color:var(--faint);font-size:12px;border-top:1px solid var(--line)}
+.chev{color:var(--faint)}
+.foot{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-18px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.note h4{margin:0 0 4px;font-size:13px}
+.note p{margin:0;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-story" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="#3f9a4e"/><path d="M5.5 4.5h5v7l-2.5-1.8-2.5 1.8z" fill="#fff"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="#d1453b"/><circle cx="8" cy="8" r="2.6" fill="#fff"/></symbol>
+    <symbol id="i-task" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="#3d7be0"/><path d="M5 8.2l2 2 4-4.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-sub" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="#4b9fd6"/><rect x="5" y="5" width="6" height="6" rx="1" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+    <symbol id="i-epic" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="#8256d0"/><path d="M8.8 3.8 5.4 8.6h2.4l-.6 3.6 3.4-4.8H8.2z" fill="#fff"/></symbol>
+    <symbol id="s-todo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="s-prog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></symbol>
+    <symbol id="s-rev" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5a5.5 5.5 0 1 1-5.5 5.5H8z" fill="currentColor"/></symbol>
+    <symbol id="s-done" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="currentColor"/><path d="M5.2 8.2l2 2 3.6-4" stroke="var(--panel)" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="s-block" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 11.8l7.6-7.6" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="p-hi" viewBox="0 0 16 16"><path d="M3 10l5-5 5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="p-md" viewBox="0 0 16 16"><path d="M3 6h10M3 10h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="p-lo" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="g-pr" viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="4" cy="12.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 5v6M12 11V6.5A2 2 0 0 0 10 4.5H7.5" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+    <symbol id="g-chat" viewBox="0 0 16 16"><path d="M14 8a5.5 5.5 0 0 1-8 4.9L2.5 13.5l.8-3A5.5 5.5 0 1 1 14 8z" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+    <symbol id="g-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="g-chevr" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="g-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="g-warn" viewBox="0 0 16 16"><path d="M8 2.5 1.8 13.5h12.4zM8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="g-list" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="g-board" viewBox="0 0 16 16"><rect x="2" y="2.5" width="3.4" height="11" rx="1" stroke="currentColor" stroke-width="1.4" fill="none"/><rect x="6.3" y="2.5" width="3.4" height="7" rx="1" stroke="currentColor" stroke-width="1.4" fill="none"/><rect x="10.6" y="2.5" width="3.4" height="9" rx="1" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+    <symbol id="g-open" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="g-spark" viewBox="0 0 16 16"><path d="M8 1.8l1.6 4.6 4.6 1.6-4.6 1.6L8 14.2l-1.6-4.6L1.8 8l4.6-1.6z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= A ================= -->
+<div class="cap"><h1>A · Backlog and board</h1><p>Sprint-grouped backlog with a Board switch. Familiar to Jira users; dense, key-first, estimate-aware.</p></div>
+<div class="frame">
+  <div class="top">
+    <h2>Tickets</h2>
+    <div class="seg"><span class="on"><svg width="14" height="14"><use href="#g-list"/></svg>Backlog</span><span><svg width="14" height="14"><use href="#g-board"/></svg>Board</span></div>
+    <div class="search"><svg width="14" height="14"><use href="#g-search"/></svg>Search tickets or JQL</div>
+    <div class="r"><span class="btn g">Group: Sprint <svg width="12" height="12"><use href="#g-chev"/></svg></span><span class="btn">Filters</span></div>
+  </div>
+  <div class="chips">
+    <span class="chip on">Assigned to me</span><span class="chip">Needs you · 3</span><span class="chip">With Spark · 2</span><span class="chip">Epic: Team Map</span><span class="chip">Type</span><span class="chip">Priority</span>
+    <span class="r faint" style="font-size:12px">Jira · CloudZero platform</span>
+  </div>
+  <div class="a-body">
+    <div class="a-main">
+      <div class="sprint">
+        <div class="sp-h">
+          <svg class="chev" width="14" height="14"><use href="#g-chev"/></svg>
+          <b>Platform Sprint 48</b><span class="faint">Nov 25 – Dec 8 · 6 days left</span>
+          <div class="r"><span class="faint" style="font-size:12px">21 of 34 points done</span>
+            <div class="bar"><i style="width:48%;background:var(--success)"></i><i style="width:22%;background:var(--info)"></i><i style="width:12%;background:var(--accent)"></i></div></div>
+        </div>
+        <div class="trow"><svg width="16" height="16"><use href="#i-story"/></svg><span class="mono">CP-52592</span><span class="t">Let roles that read Team Map get its summary</span><span class="st rev"><svg width="14" height="14"><use href="#s-rev"/></svg>In review</span><span class="epic"><i style="background:#8256d0"></i>Team Map</span><span class="pr"><svg width="13" height="13"><use href="#g-pr"/></svg>#544 ✓</span><span class="pts">3</span><span class="av a1">HK</span></div>
+        <div class="trow sel"><svg width="16" height="16"><use href="#i-story"/></svg><span class="mono">CP-52593</span><span class="t">Search entities by name or email on the server</span><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span><span class="epic"><i style="background:#2b8a7e"></i>AI entities</span><span class="spark"><svg width="12" height="12"><use href="#g-spark"/></svg>Spark</span><span class="pts">5</span><span class="av a1">HK</span></div>
+        <div class="trow kid"><svg width="16" height="16"><use href="#i-sub"/></svg><span class="mono">CP-52601</span><span class="t">Index email column for prefix search</span><span class="st done"><svg width="14" height="14"><use href="#s-done"/></svg>Done</span><span></span><span class="pr"><svg width="13" height="13"><use href="#g-pr"/></svg>#34 ✓</span><span class="pts">1</span><span class="av a1">HK</span></div>
+        <div class="trow kid"><svg width="16" height="16"><use href="#i-sub"/></svg><span class="mono">CP-52602</span><span class="t">Return a cursor with each page</span><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg>To do</span><span></span><span></span><span class="pts">2</span><span class="av a3">MD</span></div>
+        <div class="trow"><svg width="16" height="16"><use href="#i-bug"/></svg><span class="mono">CP-52449</span><span class="t">Chart adds a hatched partial-day bar after Last 7 days</span><span class="st block"><svg width="14" height="14"><use href="#s-block"/></svg>Blocked</span><span class="epic"><i style="background:#c2571a"></i>Explorer</span><span class="pr fail"><svg width="13" height="13"><use href="#g-pr"/></svg>#2913 ✕</span><span class="pts">2</span><span class="av a2">ED</span></div>
+        <div class="trow"><svg width="16" height="16"><use href="#i-task"/></svg><span class="mono">CP-52532</span><span class="t">Open Team Map without downloading the whole org</span><span class="st rev"><svg width="14" height="14"><use href="#s-rev"/></svg>In review</span><span class="epic"><i style="background:#8256d0"></i>Team Map</span><span class="pr"><svg width="13" height="13"><use href="#g-pr"/></svg>#2930 ●</span><span class="pts">5</span><span class="av a1">HK</span></div>
+        <div class="trow"><svg width="16" height="16"><use href="#i-story"/></svg><span class="mono">CP-52385</span><span class="t">Add % of total / % of parent share columns</span><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg>To do</span><span class="epic"><i style="background:#c2571a"></i>Explorer</span><span></span><span class="pts">3</span><span class="av a4">JR</span></div>
+      </div>
+      <div class="sprint">
+        <div class="sp-h"><svg class="chev" width="14" height="14"><use href="#g-chevr"/></svg><b>Platform Sprint 49</b><span class="faint">Dec 9 – Dec 22 · 9 tickets · 28 points</span><div class="r"><span class="btn g">Start sprint</span></div></div>
+      </div>
+      <div class="sprint" style="border-bottom:0">
+        <div class="sp-h"><svg class="chev" width="14" height="14"><use href="#g-chevr"/></svg><b>Backlog</b><span class="faint">41 tickets</span></div>
+      </div>
+
+      <div class="bcap">Board · same sprint, drag a card to move it</div>
+      <div class="board">
+        <div class="col"><h4><svg width="14" height="14" class="muted"><use href="#s-todo"/></svg>To do <span class="n">2</span></h4>
+          <div class="card"><span class="t">Add % of total / % of parent share columns</span><div class="f"><svg width="14" height="14"><use href="#i-story"/></svg><span class="mono faint">CP-52385</span><span class="r"><span class="pri md"><svg width="12" height="12"><use href="#p-md"/></svg></span><span class="pts">3</span><span class="av a4">JR</span></span></div></div>
+          <div class="card"><span class="t">Return a cursor with each page</span><div class="f"><svg width="14" height="14"><use href="#i-sub"/></svg><span class="mono faint">CP-52602</span><span class="r"><span class="pts">2</span><span class="av a3">MD</span></span></div></div>
+        </div>
+        <div class="col"><h4><svg width="14" height="14" style="color:var(--info)"><use href="#s-prog"/></svg>In progress <span class="n">2</span></h4>
+          <div class="card sel"><span class="t">Search entities by name or email on the server</span><div class="f"><svg width="14" height="14"><use href="#i-story"/></svg><span class="mono faint">CP-52593</span><span class="spark"><svg width="11" height="11"><use href="#g-spark"/></svg>Spark</span><span class="r"><span class="pts">5</span><span class="av a1">HK</span></span></div></div>
+          <div class="card"><span class="t">Chart adds a hatched partial-day bar</span><div class="f"><svg width="14" height="14"><use href="#i-bug"/></svg><span class="mono faint">CP-52449</span><span class="st block"><svg width="12" height="12"><use href="#s-block"/></svg>Blocked</span><span class="r"><span class="av a2">ED</span></span></div></div>
+        </div>
+        <div class="col"><h4><svg width="14" height="14" style="color:var(--accent-text)"><use href="#s-rev"/></svg>In review <span class="n">2</span></h4>
+          <div class="card"><span class="t">Let roles that read Team Map get its summary</span><div class="f"><svg width="14" height="14"><use href="#i-story"/></svg><span class="mono faint">CP-52592</span><span class="pr"><svg width="12" height="12"><use href="#g-pr"/></svg>#544 ✓</span><span class="r"><span class="av a1">HK</span></span></div></div>
+          <div class="card"><span class="t">Open Team Map without downloading the whole org</span><div class="f"><svg width="14" height="14"><use href="#i-task"/></svg><span class="mono faint">CP-52532</span><span class="pr"><svg width="12" height="12"><use href="#g-pr"/></svg>#2930</span><span class="r"><span class="av a1">HK</span></span></div></div>
+        </div>
+        <div class="col"><h4><svg width="14" height="14" style="color:var(--success)"><use href="#s-done"/></svg>Done <span class="n">5</span></h4>
+          <div class="card"><span class="t">Index email column for prefix search</span><div class="f"><svg width="14" height="14"><use href="#i-sub"/></svg><span class="mono faint">CP-52601</span><span class="r"><span class="av a1">HK</span></span></div></div>
+          <div class="card" style="opacity:.7"><span class="t faint">+ 4 more done this sprint</span></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="det">
+      <div class="crumb"><svg width="14" height="14"><use href="#i-epic"/></svg>CP-52400 AI entities <span>›</span><svg width="14" height="14"><use href="#i-story"/></svg><span class="mono">CP-52593</span><span class="r"><svg width="14" height="14"><use href="#g-open"/></svg></span></div>
+      <h3>Search entities by name or email on the server</h3>
+      <div class="acts"><span class="btn p"><svg width="13" height="13"><use href="#g-chat"/></svg>Open chat</span><span class="btn">Move <svg width="12" height="12"><use href="#g-chev"/></svg></span><span class="btn g">Assign</span><span class="btn g">Snooze</span></div>
+      <dl class="fields">
+        <dt>Status</dt><dd><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span></dd>
+        <dt>Assignee</dt><dd><span class="av a1">HK</span>Hazel K.</dd>
+        <dt>Priority</dt><dd><span class="pri hi"><svg width="12" height="12"><use href="#p-hi"/></svg>High</span></dd>
+        <dt>Sprint</dt><dd>Platform Sprint 48</dd>
+        <dt>Estimate</dt><dd><span class="pts">5</span> points</dd>
+        <dt>Epic</dt><dd><span class="epic"><i style="background:#2b8a7e"></i>AI entities</span></dd>
+      </dl>
+      <div class="sec"><h5>Subtasks · 1 of 2 done</h5>
+        <div class="line"><span class="st done"><svg width="14" height="14"><use href="#s-done"/></svg></span><span class="mono">CP-52601</span><span class="t">Index email column for prefix search</span></div>
+        <div class="line"><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg></span><span class="mono">CP-52602</span><span class="t">Return a cursor with each page</span></div>
+      </div>
+      <div class="sec"><h5>Development</h5>
+        <div class="line"><span class="spark"><svg width="12" height="12"><use href="#g-spark"/></svg>Spark is working</span><span class="faint">· chat “Entity search” · 12 min</span></div>
+        <div class="line"><span class="pr"><svg width="13" height="13"><use href="#g-pr"/></svg>feature-ai-entities #34</span><span class="faint">· checks pass · 1 review</span></div>
+      </div>
+      <div class="sec"><h5>Description</h5><p class="desc">The entity list filters on the client, so large orgs time out. Move name and email search to the server with a prefix index and paged results.</p></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ================= B ================= -->
+<div class="cap"><h1>B · My work list</h1><p>Personal list with sections by what you do next, field columns and nested subtasks. Fewer concepts; reads like a to-do list.</p></div>
+<div class="frame">
+  <div class="top">
+    <h2>My tickets</h2>
+    <div class="seg"><span class="on"><svg width="14" height="14"><use href="#g-list"/></svg>List</span><span><svg width="14" height="14"><use href="#g-board"/></svg>Board</span></div>
+    <div class="search"><svg width="14" height="14"><use href="#g-search"/></svg>Search tickets</div>
+    <div class="r"><span class="btn g">Sort: Due</span><span class="btn g">Fields</span><span class="btn">Filters</span></div>
+  </div>
+  <div class="b-body">
+    <nav class="nav">
+      <div class="it on"><svg width="14" height="14"><use href="#g-list"/></svg>My tickets<span class="n">14</span></div>
+      <div class="it"><svg width="14" height="14" style="color:var(--warn)"><use href="#g-warn"/></svg>Needs you<span class="n">3</span></div>
+      <div class="it"><svg width="14" height="14" style="color:var(--accent-text)"><use href="#g-spark"/></svg>With Spark<span class="n">2</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#s-done"/></svg>Done<span class="n">8</span></div>
+      <div class="lbl">Projects</div>
+      <div class="it"><i style="width:9px;height:9px;border-radius:2px;background:#8256d0"></i>Team Map<span class="n">4</span></div>
+      <div class="it"><i style="width:9px;height:9px;border-radius:2px;background:#2b8a7e"></i>AI entities<span class="n">3</span></div>
+      <div class="it"><i style="width:9px;height:9px;border-radius:2px;background:#c2571a"></i>Explorer<span class="n">5</span></div>
+      <div class="lbl">Sources</div>
+      <div class="it">Jira<span class="n">11</span></div>
+      <div class="it">Linear<span class="n">2</span></div>
+      <div class="it">ServiceNow<span class="n">1</span></div>
+    </nav>
+    <div class="b-main">
+      <div class="thead"><span>Name</span><span>Status</span><span>Due</span><span>Priority</span><span>Project</span><span></span></div>
+
+      <div class="secth"><svg class="chev" width="14" height="14"><use href="#g-chev"/></svg>Needs you <span class="n">3</span><span class="hint">blocked, failing, or asked for you</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">CP-52449</span><span class="t">Chart adds a hatched partial-day bar after Last 7 days</span><span class="why"><svg width="12" height="12"><use href="#g-warn"/></svg>PR checks fail</span></div><span class="st block"><svg width="14" height="14"><use href="#s-block"/></svg>Blocked</span><span class="due late">Yesterday</span><span class="pri hi"><svg width="12" height="12"><use href="#p-hi"/></svg>High</span><span class="proj"><i style="background:#c2571a"></i>Explorer</span><span class="av a2">ED</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">INC0041</span><span class="t">Cost report export times out for EU tenants</span><span class="why"><svg width="12" height="12"><use href="#g-warn"/></svg>Caller replied</span></div><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span><span class="due late">Today</span><span class="pri hi"><svg width="12" height="12"><use href="#p-hi"/></svg>High</span><span class="proj"><i style="background:#5a6b7d"></i>Support</span><span class="av a1">HK</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">CP-52592</span><span class="t">Let roles that read Team Map get its summary</span><span class="why"><svg width="12" height="12"><use href="#g-warn"/></svg>Changes requested</span></div><span class="st rev"><svg width="14" height="14"><use href="#s-rev"/></svg>In review</span><span class="due">Dec 4</span><span class="pri md"><svg width="12" height="12"><use href="#p-md"/></svg>Medium</span><span class="proj"><i style="background:#8256d0"></i>Team Map</span><span class="av a1">HK</span></div>
+
+      <div class="secth"><svg class="chev" width="14" height="14"><use href="#g-chev"/></svg>In progress <span class="n">3</span></div>
+      <div class="lrow sel"><div class="nm"><svg class="chev" width="12" height="12"><use href="#g-chev"/></svg><span class="box"></span><span class="mono faint">CP-52593</span><span class="t">Search entities by name or email on the server</span><span class="spark"><svg width="11" height="11"><use href="#g-spark"/></svg>Spark</span></div><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span><span class="due">Dec 5</span><span class="pri hi"><svg width="12" height="12"><use href="#p-hi"/></svg>High</span><span class="proj"><i style="background:#2b8a7e"></i>AI entities</span><span class="av a1">HK</span></div>
+      <div class="lrow kid"><div class="nm"><span class="box done"><svg width="10" height="10"><path d="M2 5.2l2 2 4-4.4" stroke="#fff" stroke-width="1.8" fill="none"/></svg></span><span class="mono faint">CP-52601</span><span class="t faint">Index email column for prefix search</span></div><span class="st done"><svg width="14" height="14"><use href="#s-done"/></svg>Done</span><span class="due">Dec 2</span><span></span><span></span><span class="av a1">HK</span></div>
+      <div class="lrow kid"><div class="nm"><span class="box"></span><span class="mono faint">CP-52602</span><span class="t">Return a cursor with each page</span></div><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg>To do</span><span class="due">Dec 5</span><span></span><span></span><span class="av a3">MD</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">CP-52532</span><span class="t">Open Team Map without downloading the whole org</span><span class="pr"><svg width="12" height="12"><use href="#g-pr"/></svg>#2930</span></div><span class="st rev"><svg width="14" height="14"><use href="#s-rev"/></svg>In review</span><span class="due">Dec 6</span><span class="pri md"><svg width="12" height="12"><use href="#p-md"/></svg>Medium</span><span class="proj"><i style="background:#8256d0"></i>Team Map</span><span class="av a1">HK</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">ENG-212</span><span class="t">Retry webhook deliveries with backoff</span></div><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span><span class="due">Dec 9</span><span class="pri lo"><svg width="12" height="12"><use href="#p-lo"/></svg>Low</span><span class="proj"><i style="background:#2b8a7e"></i>AI entities</span><span class="av a1">HK</span></div>
+
+      <div class="secth"><svg class="chev" width="14" height="14"><use href="#g-chev"/></svg>Up next <span class="n">5</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">CP-52385</span><span class="t">Add % of total / % of parent share columns</span></div><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg>To do</span><span class="due">Dec 11</span><span class="pri md"><svg width="12" height="12"><use href="#p-md"/></svg>Medium</span><span class="proj"><i style="background:#c2571a"></i>Explorer</span><span class="av a1">HK</span></div>
+      <div class="lrow"><div class="nm"><span class="box"></span><span class="mono faint">CP-52386</span><span class="t">Hide empty resource columns</span></div><span class="st todo"><svg width="14" height="14"><use href="#s-todo"/></svg>To do</span><span class="due faint">—</span><span class="pri lo"><svg width="12" height="12"><use href="#p-lo"/></svg>Low</span><span class="proj"><i style="background:#c2571a"></i>Explorer</span><span class="av a1">HK</span></div>
+      <div class="add">+ 3 more</div>
+
+      <div class="secth"><svg class="chev" width="14" height="14"><use href="#g-chevr"/></svg>Done this week <span class="n">8</span></div>
+    </div>
+
+    <aside class="det">
+      <div class="crumb"><svg width="14" height="14"><use href="#i-epic"/></svg>AI entities <span>›</span><span class="mono">CP-52593</span><span class="r"><svg width="14" height="14"><use href="#g-open"/></svg></span></div>
+      <h3>Search entities by name or email on the server</h3>
+      <div class="callout"><div class="line"><span class="spark"><svg width="12" height="12"><use href="#g-spark"/></svg>Spark is working on this</span><span class="faint">· 12 min</span></div><div class="acts"><span class="btn p"><svg width="13" height="13"><use href="#g-chat"/></svg>Open chat</span><span class="btn">Move to In review</span></div></div>
+      <dl class="fields">
+        <dt>Status</dt><dd><span class="st prog"><svg width="14" height="14"><use href="#s-prog"/></svg>In progress</span></dd>
+        <dt>Due</dt><dd>Fri, Dec 5</dd>
+        <dt>Priority</dt><dd><span class="pri hi"><svg width="12" height="12"><use href="#p-hi"/></svg>High</span></dd>
+        <dt>Assignee</dt><dd><span class="av a1">HK</span>Hazel K.</dd>
+        <dt>Project</dt><dd><span class="proj"><i style="background:#2b8a7e"></i>AI entities</span> · Sprint 48</dd>
+      </dl>
+      <div class="sec"><h5>Subtasks · 1 of 2</h5>
+        <div class="line"><span class="box done"><svg width="10" height="10"><path d="M2 5.2l2 2 4-4.4" stroke="#fff" stroke-width="1.8" fill="none"/></svg></span><span class="t faint">Index email column for prefix search</span></div>
+        <div class="line"><span class="box"></span><span class="t">Return a cursor with each page</span><span class="r"><span class="av a3">MD</span></span></div>
+      </div>
+      <div class="sec"><h5>Pull requests</h5>
+        <div class="line"><span class="pr"><svg width="13" height="13"><use href="#g-pr"/></svg>feature-ai-entities #34</span><span class="faint">· checks pass</span></div>
+      </div>
+      <div class="sec"><h5>Activity</h5>
+        <div class="line"><span class="av a3" style="width:18px;height:18px;font-size:9px">MD</span><span class="t"><b>Marc</b> Can we keep the old endpoint for a release?</span><span class="faint r">2 h</span></div>
+        <div class="line"><span class="av a1" style="width:18px;height:18px;font-size:9px">HK</span><span class="t"><b>You</b> moved to In progress</span><span class="faint r">1 d</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="note"><h4>A fits</h4><p>Teams that plan in sprints and estimate. Board drag moves status in Jira. Heavier: sprints, points and epics on every row.</p></div>
+  <div class="note"><h4>B fits</h4><p>Your own day. Needs you sits on top with the reason. Fields are columns you can hide. Board is still one click away.</p></div>
+  <div class="note"><h4>Same in both</h4><p>Status is an icon and a word. Spark sits in the row (Spark, PR) and at the top of the detail: Open or Start chat, Move.</p></div>
+</div>
+</body>
+</html>

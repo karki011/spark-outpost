@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxTicket, TicketSection } from '@spark-outpost/contracts';
 import type { LiveTicket } from './ticket-flow.ts';
-import { nextViewIndex, parseView, viewItems } from './ticket-views.ts';
+import {
+  nextViewIndex,
+  parseView,
+  projectFilters,
+  sourceFilters,
+  viewItems,
+} from './ticket-views.ts';
 
 function entry(
   key: string,
@@ -90,5 +96,38 @@ describe('moving between views with the keyboard', () => {
     expect(nextViewIndex('End', 1, 7)).toBe(6);
     expect(nextViewIndex('Enter', 1, 7)).toBeNull();
     expect(nextViewIndex('End', 0, 0)).toBeNull();
+  });
+});
+
+describe('nav filters', () => {
+  const tickets = [
+    { source: 'jira' as const, project: 'WEB' },
+    { source: 'jira' as const, project: 'API' },
+    { source: 'jira' as const, project: 'WEB' },
+    { source: 'servicenow' as const, project: 'incident' },
+    { source: 'linear' as const, project: null },
+  ];
+
+  it('lists projects by name with counts, named for ServiceNow tables', () => {
+    expect(projectFilters(tickets, { source: 'all', project: '' })).toEqual([
+      { id: 'API', label: 'API', count: 1 },
+      { id: 'incident', label: 'Incident', count: 1 },
+      { id: 'WEB', label: 'WEB', count: 2 },
+    ]);
+  });
+
+  it('narrows projects to the chosen source and keeps a chosen project with none left', () => {
+    expect(projectFilters(tickets, { source: 'servicenow', project: 'OLD' })).toEqual([
+      { id: 'incident', label: 'Incident', count: 1 },
+      { id: 'OLD', label: 'OLD', count: 0 },
+    ]);
+  });
+
+  it('lists sources only when there are two or more', () => {
+    expect(sourceFilters(['jira'], tickets)).toEqual([]);
+    expect(sourceFilters(['jira', 'linear'], tickets)).toEqual([
+      { id: 'jira', label: 'Jira', count: 3 },
+      { id: 'linear', label: 'Linear', count: 1 },
+    ]);
   });
 });

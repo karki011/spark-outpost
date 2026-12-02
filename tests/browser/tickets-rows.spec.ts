@@ -13,7 +13,7 @@ import {
 
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 const INFO_CELLS = ['.tk-key', '.fchip', '.tk-title', '.why-r', '.age', '.ir-who'];
-const FIXED_CELLS = ['.pri', '.tk-key', '.fchip', '.tk-title', '.age', '.ir-who'];
+const FIXED_CELLS = ['.tk-key', '.tk-title', '.fchip', '.tk-due', '.pri', '.age', '.ir-who'];
 const STARTED = 'CP-48001';
 const UP_NEXT = 'CP-48005';
 const LONG_STATUS = 'CP-48024';
@@ -72,7 +72,7 @@ test('every view in the side column is one line: icon, label, count', async ({ p
   const rail = page.getByRole('navigation', { name: 'Main' });
   await rail.getByRole('button', { name: /^Chats/ }).click();
   await rail.getByRole('button', { name: /^Tickets/ }).click();
-  const items = views(page).locator('.ib-item');
+  const items = views(page).locator(':scope > .ib-item');
   await expect(items).toHaveCount(7);
   await expect(views(page).getByRole('button', { name: 'Needs you 0' })).toBeVisible();
   const rights: number[] = [];
@@ -144,7 +144,7 @@ test('the status badge is as wide as its label and long names truncate', async (
   const text = await box(label);
   expect(done.x + done.width - (text.x + text.width)).toBeLessThan(12);
   const title = await box(row(page, LONG_STATUS).locator('.tk-title'));
-  expect(long.x + long.width).toBeLessThanOrEqual(title.x);
+  expect(title.x + title.width).toBeLessThanOrEqual(long.x);
   await expect(badge(LONG_STATUS)).toHaveAttribute('title', 'Ready for Code Review');
   const clipped = await badge(LONG_STATUS)
     .locator('.fchip-l')

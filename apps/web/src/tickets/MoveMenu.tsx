@@ -18,10 +18,10 @@ interface MoveMenuProps {
   sourceName: string;
 }
 
-export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuProps) {
+export function useMoveTicket(source: TicketSourceId, ticketKey: string, sourceName: string) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
-  const move = useMutation({
+  const mutation = useMutation({
     mutationFn: (status: TicketStatus) => ticketsApi.transition(source, ticketKey, status),
     onSuccess: async (sync) => {
       setNote(
@@ -32,10 +32,32 @@ export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuPro
       if (sync.outcome === 'succeeded') await refreshTicket(queryClient, source, ticketKey);
     },
   });
+  return {
+    pending: mutation.isPending,
+    problem: mutation.isError ? mutation.error.message : note,
+    move: (status: TicketStatus) => {
+      if (mutation.isPending) return;
+      setNote(null);
+      mutation.mutate(status);
+    },
+  };
+}
+
+export function MoveProblem({ problem }: { problem: string | null }) {
+  if (!problem) return null;
+  return (
+    <div className="sync fail" role="alert">
+      <Glyph name="warn" />
+      <span>{problem}</span>
+    </div>
+  );
+}
+
+export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuProps) {
+  const moving = useMoveTicket(source, ticketKey, sourceName);
   const choices = ticketStatusSchema.options
     .filter((status) => status !== current)
     .map((status) => ({ id: status, label: ticketStatusLabels[status] }));
-  const problem = move.isError ? move.error.message : note;
   return (
     <>
       <div className="tk-move">
@@ -43,20 +65,11 @@ export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuPro
           label={`Move ${ticketKey} in ${sourceName}`}
           choices={choices}
           value=""
-          placeholder={move.isPending ? 'Moving…' : 'Move to…'}
-          onChange={(id) => {
-            if (move.isPending) return;
-            setNote(null);
-            move.mutate(ticketStatusSchema.parse(id));
-          }}
+          placeholder={moving.pending ? 'Moving…' : 'Move to…'}
+          onChange={(id) => moving.move(ticketStatusSchema.parse(id))}
         />
       </div>
-      {problem && (
-        <div className="sync fail" role="alert">
-          <Glyph name="warn" />
-          <span>{problem}</span>
-        </div>
-      )}
+      <MoveProblem problem={moving.problem} />
     </>
   );
 }
