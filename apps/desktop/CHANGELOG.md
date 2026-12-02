@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.2
+
+- **Spark Run.** **Spark Run** under **More** in the left bar lists every run on this computer with its status and filters, shows tracked work on a board, and lets you tag chats.
+- **Ticket hierarchy.** A Jira or Linear ticket shows the tickets above it over its title and a **Hierarchy** tree in its details. Any ticket there, or under **Linked**, opens in the same pane, with Back to where you were.
+- **Tickets grouped by parent.** In the Tickets inbox, two or more of your tickets under the same parent sit together beneath it, with the parent's progress once you've opened it.
+- **A calmer GitHub page.** Groups are tabs with counts, each pull request is a title, one line and one status, and the review, description, changed files and more details fold until you open them. A fold that needs you, such as a failed review or a conflict, opens by itself.
+- **An easier When it runs tab.** A line on top says when a workflow runs, events that are off fold into **More ways to start**, and **Agents** and **What runs may do** fold under **More settings**.
+- **A headless Linux server.** The API and worker run in one container beside PostgreSQL, with secrets in an encrypted file.
+
 ## 0.1.1
 
 - **Models for delegated work.** The **Models** tab is a short list per provider with a **Delegated work** panel, where you pick the Light, Medium and Heavy models a chat's agent gives its sub-agents. Spark checks each agent's model list once a day, **Check for new models** checks now, and **Add** gives a new model a size so Spark can use it.
