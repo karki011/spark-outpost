@@ -223,7 +223,9 @@ test('a running review shows Reviewing and Stop, and the row says Reviewing', as
     summary: { state: 'running', headSha: HEAD, stale: false, posted: null },
   });
   const { main, block } = await openPane(page);
-  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText('Reviewing');
+  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText(
+    'Reviewing',
+  );
   await expect(block.getByRole('status')).toHaveText('Reviewing');
   await expect(block.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(block.getByRole('button', { name: /Review (now|again)/ })).toHaveCount(0);
@@ -268,7 +270,9 @@ test('a done review shows plain prose, posted link and the earlier-commit line',
     summary: { state: 'done', headSha: 'f'.repeat(40), stale: true, posted: 'comment' },
   });
   const { main, pane, block } = await openPane(page);
-  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText('Reviewed');
+  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText(
+    'Reviewed',
+  );
   await expect(block.getByRole('status')).toHaveText('Done');
   await expect(block).toContainText('should the last attempt log at warn');
   await expect(block).toContainText('Reviewed an earlier commit');
