@@ -3,7 +3,7 @@ import { startWorktreeSweeper } from '../projects/chat-worktree-sweep.ts';
 import { recoverExpiredLeases } from './recovery.ts';
 import { sweepRunCheckouts } from '../crew-flows/pr-checkout.ts';
 import { settleStrandedRuns } from '../crew-flows/run-records.ts';
-import { sweepSessions } from './turn-session.ts';
+import { sweepSessions } from './session-sweep.ts';
 import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
 import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
 import { watchLiveSessions } from './live-sessions.ts';

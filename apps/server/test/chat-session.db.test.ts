@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SessionEvent } from '@spark-outpost/contracts';
 import { FRESH_REASONS, handoffNote } from '../src/agents/acp/session-open.ts';
 import { SESSION_HANDOFF_HEADING } from '../src/workflow/session-brief.ts';
-import { sweepSessions } from '../src/workflow/turn-session.ts';
+import { sweepSessions } from '../src/workflow/session-sweep.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestDb, type TestDb } from './support.ts';
 import {

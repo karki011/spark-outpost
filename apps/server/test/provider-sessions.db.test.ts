@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,8 @@ import { latestProviderSession } from '../src/persistence/provider-sessions.ts';
 import { createProject } from '../src/projects/projects.ts';
 import type { RunInput } from '../src/workflow/run-input.ts';
 import { SESSION_WORKDIR_ROOT } from '../src/workflow/session-decision.ts';
-import { prepareTurnSession, sweepSessions } from '../src/workflow/turn-session.ts';
+import { prepareTurnSession } from '../src/workflow/turn-session.ts';
+import { sweepSessions } from '../src/workflow/session-sweep.ts';
 import { createTestApp, ORIGIN, LOCAL_HEADERS } from './app-support.ts';
 import {
   chatTurnInput,
@@ -60,7 +62,7 @@ async function completeTurn(
   cost = 0.015,
   title?: string,
 ) {
-  const turn = await prepareTurnSession(t.db, input, SESSION_LIMITS);
+  const turn = await prepareTurnSession(pgRunStore(t.db), input, SESSION_LIMITS);
   if (!turn) throw new Error('The turn was not tracked.');
   await turn.started({
     kind: 'session',
@@ -117,7 +119,11 @@ describe('provider sessions across chat turns', () => {
 
   it('saves no session when the chat was deleted while the turn ran', async () => {
     const id = await conversation();
-    const turn = await prepareTurnSession(t.db, chatTurnInput(t, id, null), SESSION_LIMITS);
+    const turn = await prepareTurnSession(
+      pgRunStore(t.db),
+      chatTurnInput(t, id, null),
+      SESSION_LIMITS,
+    );
     await t.db.query('DELETE FROM conversations WHERE id = $1', [id]);
     await turn?.started({
       kind: 'session',
@@ -135,11 +141,11 @@ describe('provider sessions across chat turns', () => {
   it('tracks orchestration children only when they carry a resume key', async () => {
     const id = await conversation();
     const child = { ...chatTurnInput(t, id, null), parentRunId: randomUUID(), mode: 'do' as const };
-    expect(await prepareTurnSession(t.db, child, SESSION_LIMITS)).toBeNull();
+    expect(await prepareTurnSession(pgRunStore(t.db), child, SESSION_LIMITS)).toBeNull();
     const keyed = { ...child, resumeKey: 'task-1:builder:Bolt', followUp: 'Fix the findings.' };
     const first = await completeTurn(keyed, 'b-1', 'Done.');
     expect(first.turn.target.followUp).toBe('Fix the findings.');
-    const again = await prepareTurnSession(t.db, keyed, SESSION_LIMITS);
+    const again = await prepareTurnSession(pgRunStore(t.db), keyed, SESSION_LIMITS);
     expect(again?.target.resume?.sessionId).toBe('b-1');
     const stored = await latestProviderSession(t.db, id, 'key:task-1:builder:Bolt');
     expect(stored?.lastMessageId).toBeNull();

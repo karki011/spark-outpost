@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,7 +36,11 @@ describe('agent commands per session', () => {
   it('stores advertised commands, passes them to a resumed turn and lists the allowed ones', async () => {
     await connectCliProvider(t, 'claude');
     const id = (await createConversation(t.db, t.workspaceId, randomUUID())).id;
-    const turn = await prepareTurnSession(t.db, chatTurnInput(t, id, null), SESSION_LIMITS);
+    const turn = await prepareTurnSession(
+      pgRunStore(t.db),
+      chatTurnInput(t, id, null),
+      SESSION_LIMITS,
+    );
     if (!turn) throw new Error('The turn was not tracked.');
     await turn.started({
       kind: 'session',
@@ -53,7 +58,11 @@ describe('agent commands per session', () => {
     );
     await turn.finished({ outcome: 'succeeded', messageId, text: 'Hi' });
 
-    const next = await prepareTurnSession(t.db, chatTurnInput(t, id, messageId), SESSION_LIMITS);
+    const next = await prepareTurnSession(
+      pgRunStore(t.db),
+      chatTurnInput(t, id, messageId),
+      SESSION_LIMITS,
+    );
     expect(next?.target.resume?.commands).toEqual(['compact', 'logout', 'review']);
 
     const listed = await request(app)

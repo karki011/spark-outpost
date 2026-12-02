@@ -16,7 +16,7 @@ import {
   closeConversationSessions,
   conversationWorkdirs,
 } from '../persistence/provider-sessions.ts';
-import { removeWorkdirs } from '../workflow/turn-session.ts';
+import { removeWorkdirs } from '../workflow/session-sweep.ts';
 import { removeChatFolder } from '../chat-files/folders.ts';
 import { finishArchive } from '../workflow/archive-chat.ts';
 import { resumesNextTurn } from '../workflow/conversation-session.ts';

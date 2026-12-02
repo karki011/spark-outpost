@@ -26,7 +26,7 @@ import { currentBranch, deleteBranch, removeWorktreeDir } from '../projects/chat
 import { isGitWorkTree } from '../projects/snapshot.ts';
 import { worktreePath } from '../projects/worktrees.ts';
 import { stopConversationWork } from '../workflow/stop-conversation.ts';
-import { removeWorkdirs } from '../workflow/turn-session.ts';
+import { removeWorkdirs } from '../workflow/session-sweep.ts';
 import { heldSendsOf } from './held-sends.ts';
 import { getWorkflowRun, insertWorkflowRun } from './run-records.ts';
 

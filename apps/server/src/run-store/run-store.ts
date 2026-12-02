@@ -13,6 +13,7 @@ import type { RunDispatch } from './run-dispatch.ts';
 import type { RunGateFacts } from './run-gate-facts.ts';
 import type { RunReports, RunAudit } from './run-reports.ts';
 import type { RunRequests } from './run-requests.ts';
+import type { RunSessions } from './run-sessions.ts';
 
 export const RUN_SIGNAL_FALLBACK_MS = 2_000;
 
@@ -38,7 +39,15 @@ export interface RunCards {
 }
 
 export interface RunStore
-  extends RunCards, CommandSteps, RunRequests, RunReports, RunAudit, RunDispatch, RunGateFacts {
+  extends
+    RunCards,
+    CommandSteps,
+    RunRequests,
+    RunReports,
+    RunAudit,
+    RunDispatch,
+    RunGateFacts,
+    RunSessions {
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;
