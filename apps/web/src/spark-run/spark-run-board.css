@@ -1,9 +1,9 @@
 .sr-board {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  min-width: min-content;
 }
 
 .sr-col {

@@ -14,13 +14,21 @@ import { TrackButton, WorkItemActions } from './WorkItemActions.tsx';
 
 interface DetailPanelProps {
   target: Target;
+  dropped: boolean;
   now: number;
   onClose: () => void;
   onOpenChat: (conversationId: string) => void;
   onChange: (target: Target) => void;
 }
 
-export function DetailPanel({ target, now, onClose, onOpenChat, onChange }: DetailPanelProps) {
+export function DetailPanel({
+  target,
+  dropped,
+  now,
+  onClose,
+  onOpenChat,
+  onChange,
+}: DetailPanelProps) {
   const detail = useWorkItemDetail(target.workItemId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), [target.conversationId]);
@@ -70,6 +78,11 @@ export function DetailPanel({ target, now, onClose, onOpenChat, onChange }: Deta
           <TrackButton target={target} onChange={onChange} />
         )}
       </div>
+      {dropped && (
+        <p className="sr-quiet" role="status">
+          This run is no longer in the list. What you see is its last snapshot.
+        </p>
+      )}
       {run && <RunFacts run={run} now={now} />}
       {run?.waitingCard && (
         <p className="sr-waiting">Card waiting: {run.waitingCard.title}. Answer it in the chat.</p>
