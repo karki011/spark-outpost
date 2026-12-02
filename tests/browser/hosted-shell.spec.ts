@@ -97,3 +97,41 @@ test('a hosted Spark sends a signed-out person to sign in', async ({ page }) => 
   await page.goto('/');
   await expect(page).toHaveURL(/\/api\/hosted\/sign-in$/);
 });
+
+async function setWindowFocus(page: Page, focused: boolean) {
+  await page.evaluate((value) => {
+    document.hasFocus = () => value;
+    window.dispatchEvent(new Event(value ? 'focus' : 'blur'));
+  }, focused);
+}
+
+test('a hosted Spark in a background window asks for nothing, and refreshes on return', async ({
+  page,
+}) => {
+  await seedChats([{ title: 'Fix login redirect', run: { status: 'running' } }]);
+  await page.clock.install();
+  const requests = await openAsHosted(page);
+  const main = page.getByRole('main', { name: 'Spark Run' });
+  await expect(main.getByText('Fix login redirect')).toBeVisible();
+  await setWindowFocus(page, false);
+  requests.length = 0;
+  await page.clock.fastForward('02:00:00');
+  await page.clock.runFor(16_000);
+  await page.clock.runFor(16_000);
+  expect(requests).toEqual([]);
+
+  await setWindowFocus(page, true);
+  await expect.poll(() => requests.some((request) => request.includes('/spark-run/'))).toBe(true);
+  await expect.poll(() => requests.includes('GET /api/hosted/me')).toBe(true);
+});
+
+test('a hosted Spark goes to sign-in when a Spark Run request is refused', async ({ page }) => {
+  await page.route('**/api/hosted/sign-in', (route) =>
+    route.fulfill({ contentType: 'text/plain', body: 'sign-in page' }),
+  );
+  await page.route('**/api/spark-run/**', (route) =>
+    route.fulfill({ status: 401, json: { error: 'Sign in first.' } }),
+  );
+  await openAsHosted(page);
+  await expect(page).toHaveURL(/\/api\/hosted\/sign-in$/);
+});

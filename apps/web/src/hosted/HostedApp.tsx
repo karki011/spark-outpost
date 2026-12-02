@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, useSyncExternalStore } from 'react';
+import { focusManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
 import { SparkRunView } from '../spark-run/SparkRunPage.tsx';
@@ -36,10 +36,8 @@ export function HostedApp() {
       client.clear();
     },
   });
+  const focused = useSyncExternalStore(focusManager.subscribe, () => focusManager.isFocused());
   useFirstContent(true);
-  useEffect(() => {
-    if (needsSignIn(me.error) || needsSignIn(signOut.error)) window.location.assign(SIGN_IN_PATH);
-  }, [me.error, signOut.error]);
 
   if (signedOut) return <SignedOut />;
   const name = me.data?.name ?? me.data?.email ?? null;
@@ -69,7 +67,7 @@ export function HostedApp() {
           Could not sign out: {signOut.error.message}
         </p>
       )}
-      <SparkRunView projects={NO_PROJECTS} />
+      <SparkRunView projects={NO_PROJECTS} clockRunning={focused} />
     </div>
   );
 }

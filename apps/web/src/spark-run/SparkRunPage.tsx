@@ -36,6 +36,7 @@ interface ProjectChoice {
 interface SparkRunViewProps {
   projects: readonly ProjectChoice[];
   onOpenChat?: ((conversationId: string) => void) | undefined;
+  clockRunning?: boolean;
 }
 
 function Empty({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -68,8 +69,8 @@ export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: stri
   return <SparkRunView projects={projects.data ?? []} onOpenChat={onOpenChat} />;
 }
 
-export function SparkRunView({ projects, onOpenChat }: SparkRunViewProps) {
-  const now = useMinuteClock();
+export function SparkRunView({ projects, onOpenChat, clockRunning = true }: SparkRunViewProps) {
+  const now = useMinuteClock(clockRunning);
   const [view, setViewState] = useState<SparkRunView>(readSavedView);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
