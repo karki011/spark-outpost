@@ -352,7 +352,13 @@ export type ProviderOutput =
       live?: boolean;
       title?: string;
     }
-  | { kind: 'link'; url: string; title: string; source: Exclude<TaskLinkSource, 'user'> }
+  | {
+      kind: 'link';
+      url: string;
+      title: string;
+      source: Exclude<TaskLinkSource, 'user'>;
+      head?: string;
+    }
   | { kind: 'artifact_link'; conversationId: string; artifactId: string }
   | { kind: 'commands'; commands: AgentCommand[] }
   | { kind: 'instructions'; files: string[] }
