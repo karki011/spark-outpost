@@ -24,6 +24,15 @@ A new file git isn't tracking yet shows **U** and **untracked**.
 
 Big, generated and binary files stay folded until you select **Load full file** or **Show diff**.
 
+## Comment on lines
+
+1. Select lines in the diff. The bar under it names them.
+2. Select **Comment**, write what should change, then **Add to message**.
+3. Repeat in any file. Each comment is a chip above the message box.
+4. Send. The agent gets each file, its lines, the code and your note.
+
+Nothing goes to the agent until you send. Remove a chip to drop its comment.
+
 ## Keep or revert
 
 Spark keeps changes itself, in a **Changes kept** record: files, lines, commit and pull request.

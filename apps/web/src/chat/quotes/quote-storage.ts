@@ -10,6 +10,7 @@ const storedQuotesSchema = z.array(
     note: z.string(),
     messageId: z.string().nullable(),
     anchor: textAnchorSchema.nullable(),
+    where: z.string().min(1).optional(),
   }),
 );
 

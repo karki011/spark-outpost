@@ -344,3 +344,62 @@ test('word marks show only for a real edit of a line and removed lines are numbe
     .poll(() => heights('.dd-old-rows > div'))
     .toEqual(await heights('.cm-deletedChunk .cm-deletedLine'));
 });
+
+test('lines picked in a diff become a comment in the message', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  repo.commit('edit.ts', EDIT_BEFORE);
+  await editedChat(page, repo.root);
+  writeFileSync(path.join(repo.work(), 'edit.ts'), EDIT_AFTER);
+  await page.reload();
+  const chip = page.getByRole('button', { name: /removed in 2 files$/ });
+  await expect(chip).toBeVisible({ timeout: 60_000 });
+  await chip.click();
+  const drawer = page.getByRole('dialog', { name: 'Changes · 2 files' });
+  await drawer
+    .getByRole('tree', { name: 'Changed files' })
+    .getByRole('treeitem', { name: /edit\.ts/ })
+    .click();
+  const changed = drawer.locator('.dd-code .cm-changedLine').first();
+  await expect(changed).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Comment' })).toHaveCount(0);
+
+  await changed.click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  const picked = drawer.locator('.dd-sel [role=status]');
+  await expect(picked).toHaveText(/^Lines \d+–\d+ selected$/);
+  const lines = ((await picked.textContent()) ?? '').replace(' selected', '').toLowerCase();
+
+  await expect(drawer.locator('.dd-code .dd-picked')).toHaveCount(2);
+  await page.screenshot({ path: path.join(SHOTS, 'comment-bar.png') });
+  await drawer.getByRole('button', { name: 'Comment' }).click();
+  const card = drawer.getByRole('region', { name: `Comment on ${lines}` });
+  const note = card.getByRole('textbox', { name: 'What should change here?' });
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(drawer).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Comment' }).click();
+  await note.fill('Keep the old wording here.');
+  await page.screenshot({ path: path.join(SHOTS, 'comment-card.png'), animations: 'disabled' });
+  await card.getByRole('button', { name: 'Add to message' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(drawer.getByText('Added to your message.')).toBeVisible();
+  await expect(drawer.locator('.dd-code .dd-picked')).toHaveCount(0);
+
+  const quotes = page.getByRole('group', { name: 'Quotes' });
+  await expect(quotes.getByText(`edit.ts, ${lines}`)).toBeVisible();
+  await expect(quotes.getByText('Keep the old wording here.')).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, 'comment-chip.png') });
+
+  await drawer.getByRole('button', { name: 'Close changes' }).click();
+  await page.getByRole('button', { name: 'Send 1 comment' }).click();
+  const sent = page.locator('.bubble').last();
+  await expect(sent.locator('.msg-quote-lead')).toHaveText('Comments on the changes:');
+  await expect(sent).toContainText(`In edit.ts, ${lines}:`);
+  await expect(sent).toContainText('Keep the old wording here.');
+  await expect(quotes).toHaveCount(0);
+});
