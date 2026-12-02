@@ -10,11 +10,6 @@ export interface HostedUser {
   role: HostedRole;
 }
 
-export interface SignInAttempt {
-  nonce: string;
-  codeVerifier: string;
-}
-
 export interface SignedInIdentity {
   issuer: string;
   subject: string;
@@ -26,35 +21,6 @@ export interface SignedInIdentity {
 export const SIGN_IN_TTL_SECONDS = 10 * 60;
 export const SESSION_IDLE_SECONDS = 8 * 60 * 60;
 export const SESSION_MAX_SECONDS = 7 * 24 * 60 * 60;
-
-export async function saveSignInAttempt(
-  db: Db,
-  workspaceId: string,
-  stateHash: string,
-  attempt: SignInAttempt,
-): Promise<void> {
-  await db.query(`DELETE FROM hosted_sign_ins WHERE expires_at <= now()`);
-  await db.query(
-    `INSERT INTO hosted_sign_ins (state_hash, workspace_id, nonce, code_verifier, expires_at)
-     VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))`,
-    [stateHash, workspaceId, attempt.nonce, attempt.codeVerifier, SIGN_IN_TTL_SECONDS],
-  );
-}
-
-export async function takeSignInAttempt(
-  db: Db,
-  workspaceId: string,
-  stateHash: string,
-): Promise<SignInAttempt | null> {
-  const result = await db.query<{ nonce: string; code_verifier: string; live: boolean }>(
-    `DELETE FROM hosted_sign_ins WHERE state_hash = $1 AND workspace_id = $2
-     RETURNING nonce, code_verifier, expires_at > now() AS live`,
-    [stateHash, workspaceId],
-  );
-  const row = result.rows[0];
-  if (!row?.live) return null;
-  return { nonce: row.nonce, codeVerifier: row.code_verifier };
-}
 
 export async function recordSignIn(
   db: Db,

@@ -96,14 +96,11 @@ describe('signing in', () => {
     const stored = await t.db.query(`SELECT token_hash FROM hosted_sessions`);
     expect(stored.rows).toHaveLength(1);
     expect(JSON.stringify(stored.rows)).not.toContain(token);
-    const attempts = await t.db.query(`SELECT 1 FROM hosted_sign_ins`);
-    expect(attempts.rowCount).toBe(0);
   });
 
   it('says so when the identity provider cannot be reached', async () => {
     const offline = createHostedApp(t, fakeIssuer({ issuer: 'https://other-issuer.test' }));
     await hostedRequest(offline, 'get', '/api/hosted/sign-in').expect(502);
-    expect((await t.db.query(`SELECT 1 FROM hosted_sign_ins`)).rowCount).toBe(0);
   });
 
   it('makes a listed admin admin', async () => {
@@ -126,13 +123,19 @@ describe('signing in', () => {
     expect((await t.db.query(`SELECT 1 FROM hosted_sessions`)).rowCount).toBe(0);
   });
 
-  it('refuses a callback from another browser and uses the attempt up', async () => {
+  it('refuses a callback from a browser that did not start the sign-in', async () => {
     const started = await hostedRequest(app, 'get', '/api/hosted/sign-in').expect(302);
     const browser = [started.headers['set-cookie']].flat()[0]!.split(';')[0]!;
     const { code, state } = issuer.authorize(started.headers.location as string);
     const path = `/api/hosted/callback?code=${code}&state=${state}`;
     await hostedRequest(app, 'get', path).expect(400);
-    await hostedRequest(app, 'get', path).set('Cookie', browser).expect(400);
+    const other = await hostedRequest(app, 'get', '/api/hosted/sign-in').expect(302);
+    const otherBrowser = [other.headers['set-cookie']].flat()[0]!.split(';')[0]!;
+    await hostedRequest(app, 'get', path).set('Cookie', otherBrowser).expect(400);
+    const [name, attempt] = browser.split('=') as [string, string];
+    await hostedRequest(app, 'get', path)
+      .set('Cookie', `${name}=abc${attempt.slice(3)}`)
+      .expect(400);
     expect(issuer.tokenRequests).toHaveLength(0);
   });
 

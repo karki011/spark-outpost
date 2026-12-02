@@ -16,10 +16,23 @@ export function sessionCookie(token: string | null): string {
   return cookie(SESSION_COOKIE, token ?? '', token ? SESSION_MAX_SECONDS : 0);
 }
 
-export function signInStateOf(cookieHeader: string | undefined): string | null {
-  return tokenIn(cookieHeader, SIGN_IN_COOKIE);
+export interface SignInAttempt {
+  state: string;
+  nonce: string;
+  codeVerifier: string;
 }
 
-export function signInCookie(state: string | null): string {
-  return cookie(SIGN_IN_COOKIE, state ?? '', state ? SIGN_IN_TTL_SECONDS : 0);
+const ATTEMPT = new RegExp(
+  `(?:^|;)\\s*${SIGN_IN_COOKIE}=([A-Za-z0-9_-]{43})\\.([A-Za-z0-9_-]{43})\\.([A-Za-z0-9_-]{43})\\s*(?:;|$)`,
+);
+
+export function signInAttemptOf(cookieHeader: string | undefined): SignInAttempt | null {
+  const match = ATTEMPT.exec(cookieHeader ?? '');
+  if (!match) return null;
+  return { state: match[1]!, nonce: match[2]!, codeVerifier: match[3]! };
+}
+
+export function signInCookie(attempt: SignInAttempt | null): string {
+  const value = attempt ? `${attempt.state}.${attempt.nonce}.${attempt.codeVerifier}` : '';
+  return cookie(SIGN_IN_COOKIE, value, attempt ? SIGN_IN_TTL_SECONDS : 0);
 }

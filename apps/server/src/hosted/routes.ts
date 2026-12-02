@@ -4,18 +4,12 @@ import { z } from 'zod';
 import type { Db } from '../persistence/db.ts';
 import { newSecret, secretHash } from '../remote/session.ts';
 import type { HostedAccess } from './access.ts';
-import { sessionCookie, sessionTokenOf, signInCookie, signInStateOf } from './cookies.ts';
+import { sessionCookie, sessionTokenOf, signInAttemptOf, signInCookie } from './cookies.ts';
 import { hostedUserOf } from './guard.ts';
 import { IdTokenError } from './id-token.ts';
 import { OidcError } from './oidc-client.ts';
 import { roleFor } from './roles.ts';
-import {
-  createSession,
-  endSession,
-  recordSignIn,
-  saveSignInAttempt,
-  takeSignInAttempt,
-} from './store.ts';
+import { createSession, endSession, recordSignIn } from './store.ts';
 
 export interface HostedRouteDeps {
   db: Db;
@@ -77,10 +71,9 @@ export function hostedRoutes({ db, workspaceId, hosted }: HostedRouteDeps): Rout
       failSignIn(res, 502, 'The identity provider could not be reached. Try again.');
       return;
     }
-    await saveSignInAttempt(db, workspaceId, secretHash(state), { nonce, codeVerifier });
     res
       .set('Cache-Control', 'no-store')
-      .append('Set-Cookie', signInCookie(state))
+      .append('Set-Cookie', signInCookie({ state, nonce, codeVerifier }))
       .redirect(302, url);
   });
 
@@ -91,9 +84,8 @@ export function hostedRoutes({ db, workspaceId, hosted }: HostedRouteDeps): Rout
       failSignIn(res, 400, 'This sign-in link is not valid. Start again.');
       return;
     }
-    const attempt = await takeSignInAttempt(db, workspaceId, secretHash(query.data.state));
-    const browserState = signInStateOf(req.headers.cookie);
-    if (!attempt || !browserState || !sameSecret(browserState, query.data.state)) {
+    const attempt = signInAttemptOf(req.headers.cookie);
+    if (!attempt || !sameSecret(attempt.state, query.data.state)) {
       failSignIn(res, 400, 'This sign-in has expired or was started elsewhere. Start again.');
       return;
     }
