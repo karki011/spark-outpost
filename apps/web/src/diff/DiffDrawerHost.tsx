@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChangeEntry } from '@spark-outpost/contracts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import type { LineComment } from './drawer/line-selection.ts';
 
 const DiffDrawer = lazy(() =>
   import('./drawer/DiffDrawer.tsx').then((module) => ({ default: module.DiffDrawer })),
@@ -62,9 +63,10 @@ function DrawerShell() {
 interface DiffDrawerHostProps {
   state: DiffDrawerState;
   taskId: string | null;
+  onComment?: (comment: LineComment) => void;
 }
 
-export function DiffDrawerHost({ state, taskId }: DiffDrawerHostProps) {
+export function DiffDrawerHost({ state, taskId, onComment }: DiffDrawerHostProps) {
   const { request, close } = state;
   if (!request) return null;
   return createPortal(
@@ -75,6 +77,7 @@ export function DiffDrawerHost({ state, taskId }: DiffDrawerHostProps) {
         repo={request.repo}
         requestId={request.id}
         onClose={close}
+        onComment={onComment}
       />
     </Suspense>,
     document.body,
