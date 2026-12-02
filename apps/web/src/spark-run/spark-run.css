@@ -36,6 +36,15 @@
   font-weight: 600;
 }
 
+.sr-head .seg {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  min-width: calc(var(--space-16) * 2.5);
+}
+
+.sr-head .seg button {
+  padding-inline: var(--space-4);
+}
+
 .sr-counts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
