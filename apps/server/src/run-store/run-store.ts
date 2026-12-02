@@ -10,6 +10,7 @@ import type { NewApproval, Settlement } from '../persistence/approvals.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
 import type { RunDispatch } from './run-dispatch.ts';
+import type { RunGateFacts } from './run-gate-facts.ts';
 import type { RunReports, RunAudit } from './run-reports.ts';
 import type { RunRequests } from './run-requests.ts';
 
@@ -37,7 +38,7 @@ export interface RunCards {
 }
 
 export interface RunStore
-  extends RunCards, CommandSteps, RunRequests, RunReports, RunAudit, RunDispatch {
+  extends RunCards, CommandSteps, RunRequests, RunReports, RunAudit, RunDispatch, RunGateFacts {
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;

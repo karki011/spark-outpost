@@ -89,7 +89,6 @@ function auditLog() {
 
 function mainAgentGate(chat: LinkedRun, provider: string, mode: string, publish: PublishGrant) {
   return createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider,

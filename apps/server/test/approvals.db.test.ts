@@ -51,7 +51,6 @@ function gateFor(
   const recorded = recordingAppend();
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',

@@ -176,7 +176,6 @@ describe("the approval gate of the chat's own changing run", () => {
     return {
       runId,
       gate: createApprovalGate({
-        db: t.db,
         runStore: pgRunStore(t.db),
         runId,
         provider: 'claude',

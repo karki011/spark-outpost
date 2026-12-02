@@ -59,7 +59,6 @@ function editRequest(relative: string, id = 'edit-1'): ApprovalRequest {
 function gateFor(runId: string) {
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',

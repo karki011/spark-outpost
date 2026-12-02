@@ -89,7 +89,6 @@ function chatGate(chat: Chat, provider: string, mode: string) {
     audit: { message: () => undefined, stderr: () => undefined },
   });
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider,

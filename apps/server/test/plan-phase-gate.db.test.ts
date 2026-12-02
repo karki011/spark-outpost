@@ -87,7 +87,6 @@ async function planPhase(chosenMode: string) {
   const recorder = recordingAppend();
   const notes: string[] = [];
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider: 'claude',

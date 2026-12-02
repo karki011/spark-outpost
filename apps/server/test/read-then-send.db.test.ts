@@ -91,7 +91,6 @@ function gateFor(
   const observations = createRunObservations({ db: t.db, ...chat, audit });
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider,

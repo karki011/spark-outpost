@@ -108,7 +108,6 @@ async function earlierCalls(run: StartRun, toolCallId: string): Promise<Earlier>
 async function decided(run: StartRun, review: Passed): Promise<Decided> {
   if (review.verdict === 'allow') return { allowed: true, approvalId: null };
   const gate = createApprovalGate({
-    db: run.db,
     runStore: pgRunStore(run.db),
     runId: run.runId,
     provider: run.scope.provider,

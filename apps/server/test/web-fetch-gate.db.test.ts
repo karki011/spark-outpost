@@ -56,7 +56,6 @@ async function gateIn(mode: string) {
     stderr: () => undefined,
   };
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider: 'claude',

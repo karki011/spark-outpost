@@ -126,7 +126,6 @@ describe('a raw git push of a stacked branch that ran without a permission reque
 describe('the same push in a mode that asks', () => {
   function gate(requested: boolean) {
     return createApprovalGate({
-      db: t.db,
       runStore: pgRunStore(t.db),
       runId,
       provider: 'claude',

@@ -57,7 +57,6 @@ describe('Claude at Bypass permissions reading files it computes', { timeout: 30
     const run = await doRun(t, root, 'go', 'full-auto');
     const waiters = new ApprovalWaiters();
     const gate = createApprovalGate({
-      db: t.db,
       runStore: pgRunStore(t.db),
       runId: run.runId,
       provider: 'claude',

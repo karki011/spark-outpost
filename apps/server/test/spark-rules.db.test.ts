@@ -55,7 +55,6 @@ afterEach(async () => {
 function gateFor(runId: string, mode: string) {
   const waiters = new ApprovalWaiters();
   const gate = createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',

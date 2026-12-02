@@ -138,7 +138,6 @@ afterEach(async () => {
 
 function gateFor(runId: string) {
   return createApprovalGate({
-    db: t.db,
     runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',
