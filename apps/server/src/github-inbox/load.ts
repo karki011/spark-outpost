@@ -17,6 +17,7 @@ import {
 } from '../persistence/github-inbox.ts';
 import { listProjects } from '../projects/projects.ts';
 import {
+  accountConnection,
   connectionFor,
   connectionsFor,
   gitHubReachability,
@@ -190,6 +191,8 @@ async function reviewConnections(
     ];
     if (widestFirst.length > 0) byHost.set(entry.repo.host, widestFirst);
   }
+  const account = await accountConnection(deps).catch(() => null);
+  if (account && !byHost.has(account.host)) byHost.set(account.host, [account]);
   return [...byHost.values()];
 }
 

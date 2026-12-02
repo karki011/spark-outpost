@@ -199,13 +199,21 @@ describe('the GitHub inbox', () => {
     });
   });
 
+  it('finds own pull requests and review requests with no linked project', async () => {
+    await connectGitHub();
+    pull(1, { owner: 'other', repo: 'elsewhere' });
+    pull(2, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
+    const shown = await inbox();
+    expect(groups(shown)).toEqual({ 1: 'ready_to_merge', 2: 'review_requested' });
+  });
+
   it('caches for two minutes, refreshes on request and shows a seen mark at once', async () => {
     await connectGitHub();
     await linkWidgets();
     pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
 
     expect((await inbox()).items[0]?.unseen).toBe(true);
-    expect(searches()).toBe(3);
+    expect(searches()).toBe(4);
     const seen = await send('post', '/api/github/inbox/seen', {
       id: 'acme/widgets#1',
       headSha: SHA,
@@ -214,12 +222,12 @@ describe('the GitHub inbox', () => {
       unseen: false,
       updatedSinceSeen: false,
     });
-    expect(searches()).toBe(3);
+    expect(searches()).toBe(4);
 
     github.github.pulls[0]!.sha = NEW_SHA;
     expect((await inbox()).items[0]?.headSha).toBe(SHA);
     const refreshed = await inbox('?refresh=1');
-    expect(searches()).toBe(6);
+    expect(searches()).toBe(8);
     expect(refreshed.items[0]).toMatchObject({
       headSha: NEW_SHA,
       unseen: false,
@@ -274,15 +282,15 @@ describe('the GitHub inbox', () => {
     let release = () => {};
     github.github.searchHold = new Promise((resolve) => (release = resolve));
     const first = inbox();
-    await expect.poll(searches).toBe(2);
+    await expect.poll(searches).toBe(3);
     const second = inbox('?refresh=1');
     await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(searches()).toBe(2);
+    expect(searches()).toBe(3);
     release();
     const [one, two] = await Promise.all([first, second]);
     expect(one.items.map((item) => item.number)).toEqual([2]);
     expect(two.fetchedAt).toBe(one.fetchedAt);
-    expect(searches()).toBe(3);
+    expect(searches()).toBe(4);
   });
 
   it('stores the window and searches only that far back', async () => {
