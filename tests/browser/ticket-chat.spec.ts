@@ -158,7 +158,7 @@ test('Start work links the chat, Ship puts the PR on the ticket, and a merge mov
   await page.request.patch('/api/tickets/connections/linear', { data: { moveOnMerge: true } });
   await expect(async () => {
     await refreshTickets(page);
-    await expect(ticketRow).toContainText(/Done.*PR #1 merged/, { timeout: 3_000 });
+    await expect(ticketRow).toContainText(/PR #1 merged.*Done/, { timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   await expect(ticketRow.locator('.fchip')).toHaveText('Done');
   await expect(done).toContainText('ENG-1210');

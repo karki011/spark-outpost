@@ -4,9 +4,7 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns:
-    20px 16px minmax(72px, max-content) 112px minmax(0, 1fr) fit-content(230px) auto 34px 18px
-    var(--acts-w);
+  grid-template-columns: var(--tk-cols);
   column-gap: 10px;
   max-width: 1600px;
 }
@@ -112,7 +110,7 @@
 }
 
 .tk .irow > .ir-main {
-  grid-column: 1 / span 9;
+  grid-column: src / acts;
   grid-row: 1;
   min-width: 0;
   min-height: var(--row-h);
@@ -221,11 +219,11 @@
 }
 
 .tk .ir-main .age {
-  grid-column: 8;
+  grid-column: age;
 }
 
 .tk .ir-main .ir-who {
-  grid-column: 9;
+  grid-column: who;
 }
 
 .tk .age {
@@ -237,7 +235,7 @@
 }
 
 .tk .irow > .ir-acts {
-  grid-column: 10;
+  grid-column: acts;
   min-width: 0;
   height: var(--row-h);
   display: flex;
@@ -384,7 +382,7 @@
     display: none;
   }
 
-  .tk .ir-main .pri {
+  .tk .ir-main .tk-pri {
     grid-area: pri;
   }
 

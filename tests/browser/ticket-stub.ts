@@ -13,6 +13,7 @@ import {
   fakeLinear,
   LINEAR_ME,
   linearPeople,
+  type FakeLinear,
   type FakeLinearIssue,
 } from '../../apps/server/test/fake-linear.ts';
 
@@ -300,6 +301,15 @@ function seedHierarchy(jira: FakeJira) {
   ticket.type = 'Sub-task';
 }
 
+function seedCreatedByMe(linear: FakeLinear, jira: FakeJira) {
+  for (const key of ['WEB-433', 'WEB-437', 'WEB-440', 'ENG-1190']) {
+    linear.issues.find((issue) => issue.identifier === key)!.creatorId = LINEAR_ME;
+  }
+  for (const key of ['API-95', 'API-90']) {
+    jira.issues.find((issue) => issue.key === key)!.reporter = JIRA_ME;
+  }
+}
+
 export function ticketFakes() {
   let linear = seedLinear();
   let jira = seedJira();
@@ -327,6 +337,9 @@ export function ticketFakes() {
     },
     hierarchy() {
       seedHierarchy(jira);
+    },
+    createdByMe() {
+      seedCreatedByMe(linear, jira);
     },
     slowCreates(delayMs: number, failures: number) {
       linear.creating.delayMs = delayMs;

@@ -20,6 +20,15 @@ describe('Jira search query', () => {
       'text ~ "x" AND statusCategory != Done AND assignee != currentUser() AND assignee is not EMPTY ORDER BY updated DESC',
     );
   });
+
+  it('narrows to tickets the user reported', () => {
+    expect(searchJql({ q: '', assignee: 'anyone', createdBy: 'me' })).toBe(
+      'statusCategory != Done AND reporter = currentUser() ORDER BY updated DESC',
+    );
+    expect(searchJql({ q: 'x', assignee: 'others', createdBy: 'anyone' })).not.toContain(
+      'reporter',
+    );
+  });
 });
 
 describe('Jira summary fields', () => {

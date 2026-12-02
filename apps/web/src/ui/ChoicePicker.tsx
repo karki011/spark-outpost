@@ -30,6 +30,7 @@ interface ChoicePickerProps {
   describedBy?: string;
   actions?: readonly PickerAction[];
   menuClassName?: string;
+  disabled?: boolean;
   onChange: (id: string) => void;
 }
 
@@ -46,6 +47,7 @@ export function ChoicePicker({
   describedBy,
   actions = [],
   menuClassName,
+  disabled = false,
   onChange,
 }: ChoicePickerProps) {
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
@@ -71,6 +73,13 @@ export function ChoicePicker({
     (checked ?? first)?.focus();
   }, [open, panelRef]);
 
+  useEffect(() => {
+    if (!disabled || !open) return;
+    const hadFocus = panelRef.current?.contains(document.activeElement) ?? false;
+    setOpen(false);
+    if (hadFocus) anchorRef.current?.focus();
+  }, [disabled, open, setOpen, panelRef, anchorRef]);
+
   const moveFocus = (delta: number) => {
     const items = Array.from(
       panelRef.current?.querySelectorAll<HTMLButtonElement>(MENU_ITEMS) ?? [],
@@ -91,7 +100,10 @@ export function ChoicePicker({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={toggle}
+        aria-disabled={disabled || undefined}
+        onClick={() => {
+          if (!disabled) toggle();
+        }}
       >
         <span className="field-value">
           {current?.icon}

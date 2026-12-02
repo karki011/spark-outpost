@@ -1,16 +1,10 @@
-import {
-  ticketSourceNames,
-  type TicketAssigneeFilter,
-  type TicketSourceId,
-} from '@spark-outpost/contracts';
+import type { TicketAssigneeFilter } from '@spark-outpost/contracts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
-import { ALL_FILTERS, projectsOf, type TicketFilters } from './ticket-model.ts';
+import { ALL_FILTERS, type TicketFilters } from './ticket-model.ts';
 import type { Density } from './use-density.ts';
 
 interface TicketFilterBarProps {
-  sources: readonly TicketSourceId[];
-  projects: readonly { project: string | null }[];
   filters: TicketFilters;
   onFilters: (filters: TicketFilters) => void;
   searching: boolean;
@@ -34,8 +28,6 @@ const DENSITIES = [
 
 export function TicketFilterBar(props: TicketFilterBarProps) {
   const { filters } = props;
-  const teams = projectsOf(props.projects);
-  if (filters.project && !teams.includes(filters.project)) teams.push(filters.project);
   const active =
     filters.source !== ALL_FILTERS.source ||
     filters.project !== ALL_FILTERS.project ||
@@ -43,32 +35,6 @@ export function TicketFilterBar(props: TicketFilterBarProps) {
   const on = (flag: boolean) => (flag ? 'fsel on' : 'fsel');
   return (
     <div className="fbar" role="group" aria-label="Filters">
-      {props.sources.length > 1 && (
-        <div className={on(filters.source !== 'all')}>
-          <ChoicePicker
-            label="Source"
-            value={filters.source}
-            choices={[
-              { id: 'all', label: 'All sources' },
-              ...props.sources.map((source) => ({ id: source, label: ticketSourceNames[source] })),
-            ]}
-            onChange={(id) =>
-              props.onFilters({ ...filters, source: id as TicketFilters['source'] })
-            }
-          />
-        </div>
-      )}
-      <div className={on(Boolean(filters.project))}>
-        <ChoicePicker
-          label="Team or project"
-          value={filters.project}
-          choices={[
-            { id: '', label: 'All teams and projects' },
-            ...teams.map((team) => ({ id: team, label: team })),
-          ]}
-          onChange={(id) => props.onFilters({ ...filters, project: id })}
-        />
-      </div>
       {props.searching && (
         <div className={on(props.assignee !== 'anyone')}>
           <ChoicePicker

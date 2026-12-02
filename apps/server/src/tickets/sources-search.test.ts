@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { JIRA_EMAIL, JIRA_TOKEN } from '../../test/fake-jira.ts';
-import { LINEAR_KEY } from '../../test/fake-linear.ts';
+import { JIRA_EMAIL, JIRA_ME, JIRA_TOKEN } from '../../test/fake-jira.ts';
+import { LINEAR_KEY, LINEAR_ME } from '../../test/fake-linear.ts';
 import { startTicketStubs, type TicketStubs } from '../../test/ticket-support.ts';
 import { jiraSource } from './jira.ts';
 import { linearSource } from './linear.ts';
@@ -58,6 +58,14 @@ describe('Linear search and assign', () => {
     expect((await linear().getSummary('ENG-16')).assignedTo).toBeNull();
   });
 
+  it('lists open tickets the user created, whoever they are assigned to', async () => {
+    for (const key of ['ENG-14', 'ENG-15', 'ENG-16']) {
+      stubs.linear.issues.find((item) => item.identifier === key)!.creatorId = LINEAR_ME;
+    }
+    const found = await linear().search({ q: '', assignee: 'anyone', createdBy: 'me' });
+    expect(found.map((ticket) => ticket.key)).toEqual(['ENG-15', 'ENG-16']);
+  });
+
   it('lists tickets done recently', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-30T12:00:00Z') });
     const done = await linear()
@@ -79,6 +87,17 @@ describe('Jira search and assign', () => {
     expect((await jira().search({ q: '', assignee: 'unassigned' })).map((t) => t.key)).toEqual([
       'API-95',
     ]);
+  });
+
+  it('lists open tickets the user reported, whoever they are assigned to', async () => {
+    for (const key of ['WEB-420', 'WEB-437', 'API-95']) {
+      stubs.jira.issues.find((item) => item.key === key)!.reporter = JIRA_ME;
+    }
+    const found = await jira().search({ q: '', assignee: 'anyone', createdBy: 'me' });
+    expect(found.map((ticket) => ticket.key).sort()).toEqual(['API-95', 'WEB-437']);
+    expect(stubs.jira.jql.at(-1)).toBe(
+      'statusCategory != Done AND reporter = currentUser() ORDER BY updated DESC',
+    );
   });
 
   it('assigns through the assignee endpoint and explains a refusal', async () => {

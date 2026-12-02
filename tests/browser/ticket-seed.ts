@@ -19,6 +19,10 @@ export async function seedTicketHierarchy(): Promise<void> {
   await fetch(`${STUB_URL}/tickets-test/hierarchy`);
 }
 
+export async function seedCreatedByMe(): Promise<void> {
+  await fetch(`${STUB_URL}/tickets-test/created-by-me`);
+}
+
 export async function seedTicketVolume(): Promise<void> {
   await fetch(`${STUB_URL}/tickets-test/volume`);
 }

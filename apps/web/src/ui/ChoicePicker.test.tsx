@@ -52,3 +52,30 @@ describe('ChoicePicker trailing actions', () => {
     expect(action.textContent).toContain('On this Mac');
   });
 });
+
+describe('ChoicePicker while unavailable', () => {
+  const picker = (disabled: boolean, onChange = vi.fn()) => (
+    <ChoicePicker
+      label="Move WEB-1"
+      choices={CHOICES}
+      value=""
+      disabled={disabled}
+      onChange={onChange}
+    />
+  );
+
+  it('closes an open menu and keeps focus on the trigger, which stays focusable', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(picker(false, onChange));
+    const trigger = screen.getByRole('button', { name: 'Move WEB-1' });
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    rerender(picker(true, onChange));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

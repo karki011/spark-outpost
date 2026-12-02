@@ -88,11 +88,11 @@ test('groups tickets by where they are in your flow, with a chip and Spark progr
   const regions = main(page).locator('section[aria-label]');
   await expect(regions).toHaveText(GROUPS.map((name) => new RegExp(`^${escape(name)}`)));
 
-  await expect(row(page, 'WEB-421')).toContainText(/In Progress.*Approve plan/);
+  await expect(row(page, 'WEB-421')).toContainText(/Approve plan.*In Progress/);
   const reviewing = section(page, 'In review / PR open');
   await expect(reviewing.locator('li.irow')).toHaveCount(2);
   await expect(reviewing).toContainText('WEB-418');
-  await expect(row(page, 'WEB-418')).toContainText(/In Review.*PR #342/);
+  await expect(row(page, 'WEB-418')).toContainText(/PR #342.*In Review/);
   await expect(row(page, 'WEB-418').locator('.fchip.ci')).toHaveText('Checks failing, new');
   await expect(row(page, 'API-81').locator('.fchip.blocked')).toHaveText('Blocked');
   const spark = section(page, 'In progress with Spark');
@@ -114,7 +114,7 @@ test('groups tickets by where they are in your flow, with a chip and Spark progr
   await done.getByRole('button', { name: /^Done recently/ }).click();
   await expect(row(page, 'ENG-1190').locator('.fchip.done')).toHaveText('Done');
 
-  await expect(views(page).getByRole('button')).toHaveText([
+  await expect(views(page).locator('button:not(.ib-filter)')).toHaveText([
     /^Inbox\s*10$/,
     /^Needs you\s*3$/,
     /^In progress with Spark\s*1$/,
@@ -122,6 +122,7 @@ test('groups tickets by where they are in your flow, with a chip and Spark progr
     /^Up next\s*1$/,
     /^In review \/ PR open\s*2$/,
     /^Done recently\s*2$/,
+    /^Created by me$/,
     /^Attention rules$/,
   ]);
   await expect(page.getByRole('complementary')).toHaveCount(0);
@@ -150,7 +151,9 @@ test('the side column filters the list, moves with the arrow keys and remembers 
   await expect(main(page).locator('li.irow')).toHaveCount(1);
   await expect(row(page, 'WEB-433')).toBeVisible();
   await page.keyboard.press('End');
-  await expect(views(page).getByRole('button', { name: /^Done recently/ })).toBeFocused();
+  await expect(
+    views(page).getByRole('button', { name: 'Created by me', exact: true }),
+  ).toBeFocused();
   await page.keyboard.press('Home');
   await expect(inbox).toBeFocused();
 
@@ -248,6 +251,9 @@ test('the grouped list has no serious accessibility issues in light, dark and at
     .click();
 
   const violations = async (label: string) => {
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
     await page.evaluate(() =>
       Promise.all(
         document

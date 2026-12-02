@@ -1,0 +1,267 @@
+.tk .tk-rows,
+.tk .tk-colhead {
+  --tk-cols: [src] 20px [key] 84px [name] minmax(0, 1fr) [links] 88px [status] 112px [due] 88px
+    [pri] 96px [proj] 120px [age] 34px [who] 18px [acts] var(--acts-w) [end];
+}
+
+.tk .ir-main .srcl {
+  grid-column: src;
+}
+
+.tk .ir-main .tk-key {
+  grid-column: key;
+}
+
+.tk .ir-main .tk-name {
+  grid-column: name;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tk .ir-main .tk-name .tk-title {
+  flex: 0 1 auto;
+}
+
+.tk .ir-main .tk-name .why-r {
+  flex: 0 0 auto;
+  max-width: 45%;
+}
+
+.tk .irow > .ir-links {
+  justify-self: start;
+}
+
+.tk .ir-main .fchip {
+  grid-column: status;
+  justify-self: start;
+}
+
+.tk .ir-main .tk-due {
+  grid-column: due;
+}
+
+.tk .ir-main .tk-pri {
+  grid-column: pri;
+}
+
+.tk .ir-main .tk-proj {
+  grid-column: proj;
+}
+
+.tk .tk-due,
+.tk .tk-pri,
+.tk .tk-proj {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tk .tk-proj {
+  display: block;
+  text-overflow: ellipsis;
+}
+
+.tk .tk-due.none,
+.tk .tk-proj > [aria-hidden='true'] {
+  color: var(--muted);
+}
+
+.tk .tk-due.late {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.tk .tk-pri-l {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tk .tk-colhead {
+  --acts-w: 136px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--tk-cols);
+  column-gap: 10px;
+  align-items: center;
+  max-width: 1600px;
+  min-height: 30px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.tk .tk-colhead.with-links {
+  --acts-w: 92px;
+}
+
+.tk .tk-colhead > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tk .tk-colhead .c-name {
+  grid-column: key / links;
+}
+
+.tk .tk-colhead .c-status {
+  grid-column: status;
+}
+
+.tk .tk-colhead .c-due {
+  grid-column: due;
+}
+
+.tk .tk-colhead .c-pri {
+  grid-column: pri;
+}
+
+.tk .tk-colhead .c-proj {
+  grid-column: proj;
+}
+
+@container tk-list (max-width: 1180px) {
+  .tk .tk-rows,
+  .tk .tk-colhead {
+    --tk-cols: [src] 20px [key] 84px [name] minmax(0, 1fr) [links] 88px [status] 112px [due] 88px
+      [pri] 84px [age] 34px [who] 18px [acts] var(--acts-w) [end];
+  }
+
+  .tk .ir-main .tk-proj {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tk .tk-colhead .c-proj {
+    display: none;
+  }
+}
+
+@container tk-list (max-width: 980px) {
+  .tk .tk-rows,
+  .tk .tk-colhead {
+    --tk-cols: [src] 20px [key] 84px [name] minmax(0, 1fr) [links] 88px [status] 112px [due] 72px
+      [age] 34px [who] 18px [acts] var(--acts-w) [end];
+  }
+
+  .tk .ir-main .tk-pri {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tk .tk-colhead .c-pri {
+    display: none;
+  }
+}
+
+@container tk-list (max-width: 760px) {
+  .tk .tk-colhead {
+    display: none;
+  }
+
+  .tk .ir-main .tk-due {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tk .ir-main .tk-name {
+    display: contents;
+  }
+
+  .tk .ir-main .tk-pri {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .tk .tk-pri-l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tk .ir-main .fchip {
+    grid-column: chip;
+  }
+
+  .tk .ir-main .tk-name .why-r {
+    max-width: none;
+  }
+}
+
+.tk .spark-box {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent-text) 30%, var(--line));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.tk .spark-box.error {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  background: var(--danger-soft);
+}
+
+.tk .spark-box-h {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+  color: var(--accent-text);
+}
+
+.tk .spark-box.error .spark-box-h {
+  color: var(--danger);
+}
+
+.tk .spark-box-h b {
+  font-weight: 600;
+}
+
+.tk .spark-box-chat {
+  margin: var(--space-1) 0 var(--space-3);
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tk .spark-box-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tk .spark-box .sync {
+  margin: var(--space-2) 0 0;
+}
+
+.tk .ib-group {
+  display: contents;
+}
