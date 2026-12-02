@@ -10,12 +10,12 @@ import { countBy, SECTIONS, type TicketFilters, type TicketView } from './ticket
 export interface ViewItem {
   id: TicketView;
   label: string;
-  count: number;
+  count: number | null;
 }
 
 export const DEFAULT_VIEW: TicketView = 'inbox';
 
-const FIXED_VIEWS: readonly TicketView[] = ['inbox', 'snoozed'];
+const FIXED_VIEWS: readonly TicketView[] = ['inbox', 'snoozed', 'created'];
 
 export function parseView(raw: string | null): TicketView {
   const fixed = FIXED_VIEWS.find((view) => view === raw);
@@ -37,6 +37,7 @@ export function viewItems(entries: readonly LiveTicket[], current: TicketView | 
     ...(snoozed > 0 || current === 'snoozed'
       ? [{ id: 'snoozed' as const, label: 'Snoozed', count: snoozed }]
       : []),
+    { id: 'created', label: 'Created by me', count: null },
   ];
 }
 

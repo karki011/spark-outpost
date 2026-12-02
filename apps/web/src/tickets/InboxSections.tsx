@@ -20,7 +20,7 @@ import {
   snoozeTime,
   ticketId,
   type RowAction,
-  type TicketView,
+  type InboxView,
 } from './ticket-model.ts';
 import { groupByParent } from './parent-groups.ts';
 import { dueCell, placeOf } from './ticket-columns.ts';
@@ -31,7 +31,7 @@ import { ColumnHead, TicketRow } from './TicketRow.tsx';
 
 interface InboxSectionsProps {
   entries: readonly LiveTicket[];
-  view: TicketView;
+  view: InboxView;
   settings: AttentionSettings;
   now: number;
   collapsed: ReadonlySet<TicketSection>;
@@ -42,7 +42,7 @@ interface InboxSectionsProps {
   onOpenParent: (source: TicketSourceId, key: string) => void;
 }
 
-const EMPTY_TEXT: Record<TicketView, string> = {
+const EMPTY_TEXT: Record<InboxView, string> = {
   inbox: 'Nothing assigned to you right now.',
   attention: 'Nothing needs you right now.',
   spark: 'No chat is working on a ticket right now.',

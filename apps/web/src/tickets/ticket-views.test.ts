@@ -41,6 +41,7 @@ describe('ticket views', () => {
       { id: 'up_next', label: 'Up next', count: 1 },
       { id: 'review', label: 'In review / PR open', count: 0 },
       { id: 'done', label: 'Done recently', count: 1 },
+      { id: 'created', label: 'Created by me', count: null },
     ]);
   });
 
@@ -54,12 +55,12 @@ describe('ticket views', () => {
 
   it('adds Snoozed only when something is snoozed or it is the open view', () => {
     const snoozed = [...ENTRIES, entry('WEB-6', 'review', '2026-10-05T09:00:00.000Z')];
-    expect(viewItems(snoozed, 'inbox').at(-1)).toEqual({
+    expect(viewItems(snoozed, 'inbox').at(-2)).toEqual({
       id: 'snoozed',
       label: 'Snoozed',
       count: 1,
     });
-    expect(viewItems(ENTRIES, 'snoozed').at(-1)).toEqual({
+    expect(viewItems(ENTRIES, 'snoozed').at(-2)).toEqual({
       id: 'snoozed',
       label: 'Snoozed',
       count: 0,
@@ -67,8 +68,12 @@ describe('ticket views', () => {
     expect(viewItems(ENTRIES, null).some((item) => item.id === 'snoozed')).toBe(false);
   });
 
-  it('counts nothing when there are no tickets', () => {
-    expect(viewItems([], 'inbox').every((item) => item.count === 0)).toBe(true);
+  it('counts nothing when there are no tickets and never counts Created by me', () => {
+    const items = viewItems([], 'inbox');
+    expect(items.filter((item) => item.id !== 'created').every((item) => item.count === 0)).toBe(
+      true,
+    );
+    expect(items.at(-1)).toEqual({ id: 'created', label: 'Created by me', count: null });
   });
 });
 
@@ -77,6 +82,7 @@ describe('the remembered view', () => {
     expect(parseView('review')).toBe('review');
     expect(parseView('snoozed')).toBe('snoozed');
     expect(parseView('inbox')).toBe('inbox');
+    expect(parseView('created')).toBe('created');
     expect(parseView('working')).toBe('inbox');
     expect(parseView(null)).toBe('inbox');
   });

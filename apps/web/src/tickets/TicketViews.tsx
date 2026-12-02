@@ -73,6 +73,7 @@ const GLYPHS: Record<TicketView, GlyphName> = {
   review: 'pr',
   done: 'check',
   snoozed: 'snooze',
+  created: 'pen',
 };
 
 function itemClass(item: ViewItem): string {
@@ -133,7 +134,7 @@ export function TicketViews(props: TicketViewsProps) {
           <span className="l" title={item.label}>
             {item.label}
           </span>
-          <span className="n">{item.count}</span>
+          {item.count !== null && <span className="n">{item.count}</span>}
         </button>
       ))}
       <FilterGroup
