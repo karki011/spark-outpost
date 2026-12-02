@@ -7,6 +7,13 @@ import { ticketKeys, ticketsApi } from './tickets-api.ts';
 
 const SEARCH_DELAY_MS = 250;
 
+function narrowedTo(filters: TicketFilters) {
+  return {
+    ...(filters.source === 'all' ? {} : { source: filters.source }),
+    ...(filters.project ? { project: filters.project } : {}),
+  };
+}
+
 export function useTicketSearch(filters: TicketFilters, enabled: boolean) {
   const [text, setText] = useState('');
   const [assignee, setAssignee] = useState<TicketAssigneeFilter>('anyone');
@@ -16,10 +23,10 @@ export function useTicketSearch(filters: TicketFilters, enabled: boolean) {
     () => ({
       q: typed,
       assignee,
-      ...(filters.source === 'all' ? {} : { source: filters.source }),
-      ...(filters.project ? { project: filters.project } : {}),
+      createdBy: 'anyone',
+      ...narrowedTo(filters),
     }),
-    [typed, assignee, filters.source, filters.project],
+    [typed, assignee, filters],
   );
   const results = useQuery({
     queryKey: ticketKeys.search(query),
@@ -42,4 +49,16 @@ export function useTicketSearch(filters: TicketFilters, enabled: boolean) {
       setAssignee('anyone');
     },
   };
+}
+
+export function useCreatedTickets(filters: TicketFilters, enabled: boolean) {
+  const query = useMemo<TicketSearchQuery>(
+    () => ({ q: '', assignee: 'anyone', createdBy: 'me', ...narrowedTo(filters) }),
+    [filters],
+  );
+  return useQuery({
+    queryKey: ticketKeys.search(query),
+    queryFn: () => ticketsApi.search(query),
+    enabled,
+  });
 }

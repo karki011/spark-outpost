@@ -19,6 +19,7 @@ export async function searchTickets(
             status: query.status,
             project: query.project,
             assignee: query.assignee,
+            createdBy: query.createdBy,
           }),
         ]);
         return {

@@ -57,6 +57,7 @@ Sub-chats: [five statuses](sub-chats.md#statuses).
 | **Up next**                | Assigned to you, not started.                 |
 | **In review / PR open**    | Either, with a checks badge.                  |
 | **Done recently**          | Done or PR merged in the last 7 days.         |
+| **Created by me**          | Open tickets you reported, any assignee.      |
 
 ## Map status
 

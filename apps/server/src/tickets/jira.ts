@@ -160,6 +160,7 @@ export function searchJql(filter: TicketSearchFilter): string {
   if (filter.project) clauses.push(`project = ${jqlString(filter.project)}`);
   const assignee = ASSIGNEE_JQL[filter.assignee];
   if (assignee) clauses.push(assignee);
+  if (filter.createdBy === 'me') clauses.push('reporter = currentUser()');
   return `${clauses.join(' AND ')} ORDER BY updated DESC`;
 }
 

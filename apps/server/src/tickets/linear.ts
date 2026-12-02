@@ -268,6 +268,7 @@ export function linearSource(
       state: stateFilter(filter.status),
       ...(filter.project ? { team: { key: { eqIgnoreCase: filter.project } } } : {}),
       ...(assignee ? { assignee } : {}),
+      ...(filter.createdBy === 'me' ? { creator: { isMe: { eq: true } } } : {}),
       ...(filter.q ? linearTextFilter(filter.q) : {}),
     };
   }

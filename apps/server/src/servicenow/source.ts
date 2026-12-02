@@ -127,6 +127,7 @@ export function serviceNowSource(
         text: filter.q,
         me: await store.me(),
         assignee: filter.assignee,
+        createdBy: filter.createdBy,
         status: filter.status,
       });
       const tickets = await listed(wantedTables(filter.project), query, SEARCH_PAGE_SIZE);

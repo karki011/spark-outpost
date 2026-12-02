@@ -72,7 +72,11 @@ test('every view in the side column is one line: icon, label, count', async ({ p
   const rail = page.getByRole('navigation', { name: 'Main' });
   await rail.getByRole('button', { name: /^Chats/ }).click();
   await rail.getByRole('button', { name: /^Tickets/ }).click();
-  const items = views(page).locator(':scope > .ib-item');
+  await expect(views(page).locator(':scope > .ib-item')).toHaveCount(8);
+  const created = views(page).getByRole('button', { name: 'Created by me', exact: true });
+  await expect(created.locator('.n')).toHaveCount(0);
+  expect((await box(created)).height).toBeLessThan(36);
+  const items = views(page).locator(':scope > .ib-item:has(.n)');
   await expect(items).toHaveCount(7);
   await expect(views(page).getByRole('button', { name: 'Needs you 0' })).toBeVisible();
   const rights: number[] = [];

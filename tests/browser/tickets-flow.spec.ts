@@ -122,6 +122,7 @@ test('groups tickets by where they are in your flow, with a chip and Spark progr
     /^Up next\s*1$/,
     /^In review \/ PR open\s*2$/,
     /^Done recently\s*2$/,
+    /^Created by me$/,
     /^Attention rules$/,
   ]);
   await expect(page.getByRole('complementary')).toHaveCount(0);
@@ -150,7 +151,9 @@ test('the side column filters the list, moves with the arrow keys and remembers 
   await expect(main(page).locator('li.irow')).toHaveCount(1);
   await expect(row(page, 'WEB-433')).toBeVisible();
   await page.keyboard.press('End');
-  await expect(views(page).getByRole('button', { name: /^Done recently/ })).toBeFocused();
+  await expect(
+    views(page).getByRole('button', { name: 'Created by me', exact: true }),
+  ).toBeFocused();
   await page.keyboard.press('Home');
   await expect(inbox).toBeFocused();
 

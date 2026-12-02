@@ -6,6 +6,7 @@ import type {
   TicketCommits,
   TicketPriorityName,
   TicketAssigneeFilter,
+  TicketCreatorFilter,
   TicketDetail,
   TicketRef,
   TicketSourceId,
@@ -33,6 +34,7 @@ export interface TicketSearchFilter {
   status?: TicketStatus | undefined;
   project?: string | undefined;
   assignee: TicketAssigneeFilter;
+  createdBy?: TicketCreatorFilter | undefined;
 }
 
 export const SEARCH_PAGE_SIZE = 50;
