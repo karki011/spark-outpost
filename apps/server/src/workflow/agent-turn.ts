@@ -57,9 +57,7 @@ import { ASSISTANT_PREAMBLE } from '../companion/assistant.ts';
 import { startAssistantTurn, type AssistantTurn } from '../companion/assistant-turn.ts';
 import type { AssistantIdleCompaction } from '../companion/assistant-idle.ts';
 import { createRunObservations } from '../observations/run-observations.ts';
-import { conversationHasSlackContext } from '../persistence/slack.ts';
 import { SLACK_CONTEXT_OBSERVATION } from '../slack/thread.ts';
-import { linkedArtifactActivity } from '../artifacts/activity.ts';
 import { createObservedEdits } from './observed-edits.ts';
 import { observeSession } from './session-audit.ts';
 import { watchedSends } from '../observations/send-watch.ts';
@@ -151,7 +149,7 @@ export async function runAgentTurn(
     runId: lease.runId,
     audit,
   });
-  if (await conversationHasSlackContext(deps.db, input.identity.threadId).catch(() => false)) {
+  if (await store.hasSlackContext(input.identity.threadId).catch(() => false)) {
     observations.record({ source: 'private_data', label: SLACK_CONTEXT_OBSERVATION });
   }
   const edits =
@@ -403,7 +401,7 @@ export async function runAgentTurn(
       }
       if (output.kind === 'rail_flag') await rails?.record(output.flag);
       if (output.kind === 'artifact_link') {
-        const shown = await linkedArtifactActivity(deps.db, input.identity.threadId, output);
+        const shown = await store.artifactActivity(input.identity.threadId, output);
         if (shown) await append(shown);
       }
       if (output.kind === 'secret_read') {

@@ -7,7 +7,6 @@ import {
   type RunChange,
 } from '@spark-outpost/contracts';
 import type { NewApproval } from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
 import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
 import type { Append } from './agent-turn.ts';
 import { waitForApproval, type ApprovalWaiters } from './approval-waiters.ts';
@@ -90,7 +89,6 @@ export function compactCard(reason: string, askAgainAt: number): CheckpointCard 
 }
 
 export interface CheckpointDeps {
-  db: Db;
   runStore: RunStore;
   runId: string;
   append: Append;

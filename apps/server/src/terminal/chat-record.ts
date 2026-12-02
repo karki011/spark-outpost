@@ -19,7 +19,7 @@ import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
 import { recordOtherRootEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
-import { pgRunStore } from '../run-store/pg-run-store.ts';
+import { pgCommandSteps, pgRunStore } from '../run-store/pg-run-store.ts';
 import { startRailFlags } from '../workflow/rail-flags.ts';
 import { createReplyText } from '../workflow/reply-text.ts';
 import type { RunInput } from '../workflow/run-input.ts';
@@ -103,7 +103,7 @@ export async function startChatRecord(
   const redaction = createRedactionFilter(secretValues);
   const replySoFar = () => ({ shown: reply.result().text, held: redaction.pending() });
   const commands = createCommandRecorder({
-    db,
+    steps: pgCommandSteps(db),
     runId,
     append,
     secretValues,

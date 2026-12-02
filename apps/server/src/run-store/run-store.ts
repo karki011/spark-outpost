@@ -15,6 +15,7 @@ import type { RunReports, RunAudit } from './run-reports.ts';
 import type { RunInbox } from './run-inbox.ts';
 import type { RunRequests } from './run-requests.ts';
 import type { RunSessions } from './run-sessions.ts';
+import type { RunTurnRecords } from './run-turn-records.ts';
 
 export const RUN_SIGNAL_FALLBACK_MS = 2_000;
 
@@ -49,7 +50,8 @@ export interface RunStore
     RunDispatch,
     RunGateFacts,
     RunSessions,
-    RunInbox {
+    RunInbox,
+    RunTurnRecords {
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;

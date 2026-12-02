@@ -70,7 +70,6 @@ function ask(runId: string, card: CheckpointCard, autoContinueMs: number | null)
   const controller = new AbortController();
   const answer = askCheckpoint(
     {
-      db: t.db,
       runStore: pgRunStore(t.db),
       runId,
       append: recordingAppend().append,

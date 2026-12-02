@@ -27,6 +27,7 @@ import { pgRunDispatch } from './pg-run-dispatch.ts';
 import { pgRunGateFacts } from './pg-run-gate-facts.ts';
 import { pgRunInbox } from './pg-run-inbox.ts';
 import { pgRunSessions } from './pg-run-sessions.ts';
+import { pgRunTurnRecords } from './pg-run-turn-records.ts';
 import { pgRunReports } from './pg-run-reports.ts';
 import type { RunRequests } from './run-requests.ts';
 import type { CommandSteps, RunStore } from './run-store.ts';
@@ -69,5 +70,6 @@ export function pgRunStore(db: Db, queueTarget: ResolveTarget = chatTarget(db)):
     ...pgRunGateFacts(db),
     ...pgRunSessions(db),
     ...pgRunInbox(db),
+    ...pgRunTurnRecords(db),
   };
 }

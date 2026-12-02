@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +14,7 @@ import { loadOrchestration } from '../src/persistence/orchestrations.ts';
 import { getRun, requestCancel } from '../src/persistence/runs.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import { OUTCOME_UNKNOWN_MESSAGE } from '../src/workflow/recovery.ts';
-import { runAppender } from '../src/workflow/run-appender.ts';
+import { storeAppender } from '../src/workflow/run-appender.ts';
 import { runEvents } from '../src/workflow/run-events.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { expireLeases, untilStatus } from './interruption-support.ts';
@@ -213,7 +214,9 @@ describe('a chat turn', { timeout: 60_000 }, () => {
     const interrupted = await sendMessage(t, conversationId, 'Hello');
     const lease = (await claimNextJob(t.db, 30))!;
     const input = { runId: interrupted, threadId: conversationId };
-    await runAppender(t.db, lease)(runEvents.started(input), { transition: { status: 'running' } });
+    await storeAppender(pgRunStore(t.db), lease)(runEvents.started(input), {
+      transition: { status: 'running' },
+    });
     await expireLeases(t, interrupted);
 
     start();

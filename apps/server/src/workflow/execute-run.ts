@@ -9,7 +9,6 @@ import {
   type TurnOptions,
   type TurnResult,
 } from './agent-turn.ts';
-import { loadRunInput } from './run-input.ts';
 import { storeAppender } from './run-appender.ts';
 import { runEvents, type RunIdentity } from './run-events.ts';
 import { subagentBracket, type SubagentAnnounce } from './subagent-events.ts';
@@ -34,7 +33,7 @@ export async function executeChildRun(
   { announce, ...options }: ChildRunOptions = {},
   parentAppend?: Append,
 ): Promise<TurnResult> {
-  const input = await loadRunInput(deps.db, lease.runId);
+  const input = await deps.runStore.runInput(lease.runId);
   const own = storeAppender(deps.runStore, lease);
   const bracket =
     parentAppend && announce ? subagentBracket(parentAppend, lease.runId, announce) : null;

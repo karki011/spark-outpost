@@ -1,5 +1,4 @@
 import { gateBeforePublish } from '../crew-flows/before-publish.ts';
-import { noteEndedTurn } from '../crew-flows/trigger-events.ts';
 import { userText } from '../sub-chats/user-asked.ts';
 import { chatPlanInput } from '../plans/chat-plan-turn.ts';
 import { linkTicketForChanges } from '../tickets/chat-link.ts';
@@ -34,8 +33,10 @@ export const chatTurnSteps: ChatTurnHooks = {
       conversationId: input.identity.threadId,
       runId: lease.runId,
     };
-    await noteEndedTurn(deps.db, turn, changed).catch((error: unknown) =>
-      console.error('Could not note the workflow triggers of a finished turn', error),
-    );
+    await deps.runStore
+      .noteEndedTurn(turn, changed)
+      .catch((error: unknown) =>
+        console.error('Could not note the workflow triggers of a finished turn', error),
+      );
   },
 };
