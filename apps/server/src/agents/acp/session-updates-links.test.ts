@@ -130,6 +130,11 @@ describe('pull request links', () => {
     expect(pullRequestHead({ command: "gh pr create --head='CP-1' -t T" })).toBe('CP-1');
     expect(pullRequestHead({ command: 'gh pr create --fill' })).toBeNull();
     expect(
+      pullRequestHead({ command: 'gh pr create --title "Fix --head parsing" --head feature/x' }),
+    ).toBe('feature/x');
+    expect(pullRequestHead({ command: 'gh pr create -t "-H nope" -Hfeature/y' })).toBe('feature/y');
+    expect(pullRequestHead({ command: 'gh pr create --body "use --head=z" --fill' })).toBeNull();
+    expect(
       pullRequestHead({ command: 'gh pr create --head a --fill; gh pr create --head b --fill' }),
     ).toBeNull();
     expect(

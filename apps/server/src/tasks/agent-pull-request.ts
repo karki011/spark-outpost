@@ -1,4 +1,5 @@
 import type { Db } from '../persistence/db.ts';
+import { findTrackedPull } from '../persistence/tracked-pulls.ts';
 import { readPullFacts, type PullFacts } from '../pr-follow-up/gather.ts';
 import { pullAddress, trackChatPull } from '../pr-tracking/track.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
@@ -38,6 +39,13 @@ async function factsOf(db: Db, opener: Opener, opened: OpenedPull): Promise<Pull
   return readPullFacts(connection, repo, address.number).catch(() => null);
 }
 
+async function trackedHere(db: Db, opener: Opener, url: string): Promise<boolean> {
+  const address = pullAddress(url);
+  if (!address) return false;
+  const pull = await findTrackedPull(db, opener.workspace_id, address);
+  return pull?.conversationId === opener.conversation_id;
+}
+
 export async function adoptAgentPullRequest(
   db: Db,
   runId: string,
@@ -54,6 +62,8 @@ export async function adoptAgentPullRequest(
   const facts = opened.head
     ? null
     : await givingUpAfter(LOOKUP_TIMEOUT_MS, factsOf(db, opener, opened));
+  const head = opened.head ?? facts?.head ?? null;
+  if (head === null && (await trackedHere(db, opener, opened.url))) return;
   await trackChatPull(db, {
     conversationId: opener.conversation_id,
     url: opened.url,
@@ -61,7 +71,7 @@ export async function adoptAgentPullRequest(
     by: opener.role ?? opener.provider,
     runId,
     taskId,
-    head: opened.head ?? facts?.head ?? null,
+    head,
     ...(facts ? { base: facts.base, title: facts.title, draft: facts.draft } : {}),
   });
 }

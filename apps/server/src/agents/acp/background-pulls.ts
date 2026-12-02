@@ -1,8 +1,9 @@
 import { open } from 'node:fs/promises';
 import path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import type { ProviderOutput } from '../../providers/provider.ts';
-import { findPullRequests } from '../../tasks/pr-links.ts';
+import { findPullRequests, PULL_REQUEST_URL_MAX } from '../../tasks/pr-links.ts';
 import { startedTaskId } from './background-work.ts';
 import { objectFields } from './object-fields.ts';
 import { toolTexts } from './session-update-text.ts';
@@ -25,18 +26,31 @@ interface PullTask {
   read: boolean;
 }
 
-const OUTPUT_TAIL_BYTES = 256 * 1024;
+const OUTPUT_CHUNK_BYTES = 64 * 1024;
+const OUTPUT_READ_MAX_BYTES = 64 * 1024 * 1024;
+const OUTPUT_PULLS_MAX = 200;
 const TASK_ID_FIELDS = ['task_id', 'bash_id', 'shell_id', 'taskId'] as const;
 
-export async function readTaskOutputTail(file: string): Promise<string | null> {
+export async function readTaskOutputPulls(file: string): Promise<string | null> {
   const handle = await open(file, 'r').catch(() => null);
   if (!handle) return null;
+  const found = new Set<string>();
+  const decoder = new StringDecoder('utf8');
+  const buffer = Buffer.alloc(OUTPUT_CHUNK_BYTES);
+  let carry = '';
+  let readBytes = 0;
   try {
-    const { size } = await handle.stat();
-    const length = Math.min(size, OUTPUT_TAIL_BYTES);
-    const buffer = Buffer.alloc(length);
-    await handle.read(buffer, 0, length, size - length);
-    return buffer.toString('utf8');
+    while (readBytes < OUTPUT_READ_MAX_BYTES && found.size < OUTPUT_PULLS_MAX) {
+      const { bytesRead } = await handle.read(buffer, 0, OUTPUT_CHUNK_BYTES, readBytes);
+      readBytes += bytesRead;
+      const last = bytesRead === 0;
+      const window = carry + (last ? decoder.end() : decoder.write(buffer.subarray(0, bytesRead)));
+      const safeEnd = last ? window.length : window.length - PULL_REQUEST_URL_MAX;
+      for (const pull of findPullRequests(window, safeEnd)) found.add(pull.url);
+      if (last) break;
+      carry = window.slice(-2 * PULL_REQUEST_URL_MAX);
+    }
+    return found.size > 0 ? [...found].join('\n') : null;
   } catch {
     return null;
   } finally {
@@ -75,7 +89,7 @@ function readsTask(rawInput: unknown, taskId: string): boolean {
 }
 
 export function createBackgroundPullWatch(
-  read: TaskOutputReader = readTaskOutputTail,
+  read: TaskOutputReader = readTaskOutputPulls,
 ): BackgroundPullWatch {
   const calls = new Map<string, PullCall>();
   const tasks = new Map<string, PullTask>();

@@ -9,7 +9,7 @@ import { createSubagentRouter } from '../src/agents/acp/subagent-stream.ts';
 import { discoverChatPullRequests } from '../src/pr-tracking/discover.ts';
 import { pushedBranches } from '../src/pr-tracking/pushed-branches.ts';
 import { withFacts } from '../src/pr-tracking/status.ts';
-import { withOwnHead } from '../src/pr-tracking/track.ts';
+import { trackChatPull, withOwnHead } from '../src/pr-tracking/track.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { createTaskRecorder } from '../src/workflow/task-recorder.ts';
 import {
@@ -187,6 +187,33 @@ describe('the head of a pull request the agent opened', () => {
     await linkFromAgent(chat, WIDGETS_7);
     expect(await tracked(t, chat.conversationId)).toMatchObject([
       { number: 7, branch: CHAT_BRANCH, followUp: true },
+    ]);
+  });
+});
+
+describe('a head Spark could not read', () => {
+  it('never replaces the head a pull request already has with a guess', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    await linkFromAgent(chat, WIDGETS_7, SIDE_BRANCH);
+    await linkFromAgent(chat, WIDGETS_7);
+    expect(await tracked(t, chat.conversationId)).toMatchObject([
+      { number: 7, branch: SIDE_BRANCH, followUp: false },
+    ]);
+  });
+
+  it('still falls back to the chat’s own branch for a terminal sighting', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    await trackChatPull(t.db, {
+      conversationId: chat.conversationId,
+      url: WIDGETS_7,
+      via: 'terminal',
+      by: 'terminal',
+      runId: null,
+      taskId: null,
+      head: null,
+    });
+    expect(await tracked(t, chat.conversationId)).toMatchObject([
+      { number: 7, branch: CHAT_BRANCH, openedVia: 'terminal' },
     ]);
   });
 });

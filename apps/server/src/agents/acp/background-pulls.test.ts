@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderOutput } from '../../providers/provider.ts';
 import {
   createBackgroundPullWatch,
-  readTaskOutputTail,
+  readTaskOutputPulls,
   type TaskOutputReader,
 } from './background-pulls.ts';
 import { createSubagentRouter } from './subagent-stream.ts';
@@ -164,14 +164,15 @@ describe('reading a task output', () => {
     folder = null;
   });
 
-  it('keeps the end of a long output and gives nothing for a missing file', async () => {
+  it('finds every pull request in a long output, across chunk edges, and none in a missing file', async () => {
     folder = await mkdtemp(path.join(tmpdir(), 'spark-task-output-'));
     await mkdir(path.join(folder, 'tasks'));
     const file = path.join(folder, 'tasks', 'b7x2.output');
-    await writeFile(file, `${'x'.repeat(300 * 1024)}\n${PR_ONE}\n`);
-    const tail = await readTaskOutputTail(file);
-    expect(tail?.endsWith(`${PR_ONE}\n`)).toBe(true);
-    expect(tail!.length).toBe(256 * 1024);
-    expect(await readTaskOutputTail(path.join(folder, 'tasks', 'gone.output'))).toBeNull();
+    const first = `Created ${PR_ONE}\n`;
+    const straddling = 'y'.repeat(64 * 1024 - first.length - 20);
+    const third = 'https://github.com/Cloudzero/feature-web-apps/pull/2935';
+    await writeFile(file, `${first}${straddling}${PR_TWO}\n${'x'.repeat(300 * 1024)}\n${third}`);
+    expect((await readTaskOutputPulls(file))?.split('\n')).toEqual([PR_ONE, PR_TWO, third]);
+    expect(await readTaskOutputPulls(path.join(folder, 'tasks', 'gone.output'))).toBeNull();
   });
 });

@@ -43,9 +43,11 @@ async function chatOf(db: Db, conversationId: string): Promise<Chat | null> {
   return rows[0] ?? null;
 }
 
+const PULL_NUMBER_MAX = 2_147_483_647;
+
 export function pullAddress(url: string): PullAddress | null {
   const parsed = parsePullUrl(url);
-  if (!parsed) return null;
+  if (!parsed || parsed.number < 1 || parsed.number > PULL_NUMBER_MAX) return null;
   return { host: parsed.host, owner: parsed.owner, repo: parsed.name, number: parsed.number };
 }
 
@@ -105,6 +107,7 @@ async function audit(db: Db, runId: string, sighting: PullSighting, tracked: Tra
 }
 
 const OPENED_BY_CHAT: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent']);
+const GUESSES_OWN_BRANCH: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent', 'terminal']);
 
 export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tracked | null> {
   const address = pullAddress(sighting.url);
@@ -114,7 +117,8 @@ export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tra
   const taskId = sighting.taskId ?? chat.task_id;
   const head = sighting.head ?? null;
   const byChat = OPENED_BY_CHAT.has(sighting.via);
-  const owned = head === null && !byChat ? null : ownedBranch(repos, address, head);
+  const guesses = head !== null || GUESSES_OWN_BRANCH.has(sighting.via);
+  const owned = guesses ? ownedBranch(repos, address, head) : null;
   const ownHead =
     owned !== null || (byChat && head !== null && checkedOutHere(repos, address, head));
   const tracked = await trackPull(db, {

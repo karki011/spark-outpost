@@ -9,7 +9,20 @@ export interface PushedBranch {
 const PUSH_COMMANDS_READ = 50;
 export const PUSHED_BRANCHES_MAX = 20;
 const OUTPUT_TAIL_CHARS = 8000;
-const BRANCH_NAME = /^[\w.\-/]+$/;
+const BRANCH_NAME_MAX = 255;
+const REF_FORBIDDEN = /[ ~^:?*[\\]|\.\.|@\{|\/\//;
+const SPACE_CODE = 0x20;
+const DELETE_CODE = 0x7f;
+
+const hasControl = (name: string) =>
+  [...name].some((char) => char.charCodeAt(0) < SPACE_CODE || char.charCodeAt(0) === DELETE_CODE);
+
+export function isBranchName(name: string): boolean {
+  if (name === '' || name === '@' || name.length > BRANCH_NAME_MAX) return false;
+  if (name.startsWith('-') || REF_FORBIDDEN.test(name) || hasControl(name)) return false;
+  if (name.startsWith('/') || name.endsWith('/') || name.endsWith('.')) return false;
+  return name.split('/').every((part) => !part.startsWith('.') && !part.endsWith('.lock'));
+}
 const REF_LINE =
   /^\s*[*+=-]?\s*(?:\[new branch\]|[0-9a-f]{7,40}\.\.\.?[0-9a-f]{7,40})\s+\S+\s+->\s+(\S+)\s*$/;
 
@@ -34,7 +47,7 @@ function reportedBranches(output: string): string[] {
 
 export function branchesOfPush(command: string, output: string): string[] {
   const names = [...namedBranches(command), ...reportedBranches(output)];
-  return [...new Set(names)].filter((name) => BRANCH_NAME.test(name) && !name.startsWith('-'));
+  return [...new Set(names)].filter(isBranchName);
 }
 
 export async function pushedBranches(

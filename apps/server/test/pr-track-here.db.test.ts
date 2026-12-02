@@ -90,6 +90,16 @@ describe('Track here on a pull request the agent mentioned', () => {
     expect(await tracked(t, chat.conversationId)).toEqual([]);
   });
 
+  it('refuses a pull request number GitHub could never have, before storing anything', async () => {
+    const refused = await track(
+      chat.conversationId,
+      'https://github.com/acme/widgets/pull/2147483648',
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toMatch(/not a GitHub pull request/);
+    expect(await tracked(t, chat.conversationId)).toEqual([]);
+  });
+
   it('names the chat that already has it and leaves it there', async () => {
     const other = await startChat(t, 'Rename the projects page');
     await agentOpens(t, { ...chat, ...other }, WIDGETS_7);
