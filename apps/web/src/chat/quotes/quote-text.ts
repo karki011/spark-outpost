@@ -3,6 +3,12 @@ import type { AnnotationKind } from '@spark-outpost/contracts';
 interface QuoteContent {
   text: string;
   note: string;
+  where?: string | undefined;
+}
+
+interface QuoteSource {
+  messageId: string | null;
+  where?: string | undefined;
 }
 
 type QuotedSegment = { kind: 'lead' | 'quote' | 'text'; text: string };
@@ -10,8 +16,10 @@ type QuotedSegment = { kind: 'lead' | 'quote' | 'text'; text: string };
 const QUOTE_PREVIEW_LENGTH = 80;
 export const LEAD_IN_LATEST = 'Comments on your previous reply:';
 export const LEAD_IN_EARLIER = 'Comments on earlier messages:';
+export const LEAD_IN_CHANGES = 'Comments on the changes:';
+export const LEAD_IN_MIXED = 'Comments on earlier messages and the changes:';
 
-const LEAD_INS = new Set([LEAD_IN_LATEST, LEAD_IN_EARLIER]);
+const LEAD_INS = new Set([LEAD_IN_LATEST, LEAD_IN_EARLIER, LEAD_IN_CHANGES, LEAD_IN_MIXED]);
 const QUOTE_LINE = /^> ?(.*)$/;
 
 const KIND_NOUNS: Record<AnnotationKind, [string, string]> = {
@@ -43,6 +51,15 @@ export function leadIn(sources: readonly (string | null)[], latestReplyId: strin
   return allLatest ? LEAD_IN_LATEST : LEAD_IN_EARLIER;
 }
 
+export function leadFor(quotes: readonly QuoteSource[], latestReplyId: string | null): string {
+  const inFiles = quotes.filter((quote) => quote.where !== undefined).length;
+  if (inFiles > 0) return inFiles === quotes.length ? LEAD_IN_CHANGES : LEAD_IN_MIXED;
+  return leadIn(
+    quotes.map((quote) => quote.messageId),
+    latestReplyId,
+  );
+}
+
 export function blockquote(text: string): string {
   return text
     .split('\n')
@@ -56,9 +73,10 @@ export function composeMessage(
   lead: string,
 ): string {
   if (quotes.length === 0) return typed;
-  const parts = quotes.flatMap(({ text, note }) => {
+  const parts = quotes.flatMap(({ text, note, where }) => {
     const trimmedNote = note.trim();
-    return trimmedNote ? [blockquote(text), trimmedNote] : [blockquote(text)];
+    const quoted = where ? [`In ${where}:`, blockquote(text)] : [blockquote(text)];
+    return trimmedNote ? [...quoted, trimmedNote] : quoted;
   });
   const body = typed.trim() ? [typed.trim()] : [];
   return [lead, ...parts, ...body].join('\n\n');
@@ -92,8 +110,11 @@ export function splitQuoted(content: string): QuotedSegment[] {
     )
     .filter((segment) => segment.kind === 'quote' || segment.text.trim().length > 0);
   const [first] = trimmed;
-  if (first?.kind === 'text' && LEAD_INS.has(first.text) && trimmed.length > 1) {
-    first.kind = 'lead';
-  }
-  return trimmed;
+  if (first?.kind !== 'text' || trimmed.length < 2) return trimmed;
+  const [head = '', ...rest] = first.text.split('\n');
+  if (!LEAD_INS.has(head)) return trimmed;
+  const below = rest.join('\n').replace(/^\n+/, '');
+  const lead: QuotedSegment = { kind: 'lead', text: head };
+  const label: QuotedSegment[] = below ? [{ kind: 'text', text: below }] : [];
+  return [lead, ...label, ...trimmed.slice(1)];
 }
