@@ -13,13 +13,12 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 ## Find your pull requests
 
 1. Select **GitHub** in the left bar; a dot means new activity.
-2. Pick a tab: **Review requested**, **Needs fixes**, **Ready to merge**, **Waiting on others**, **Reviewed by you** or **Approved by you**. Arrow keys move between them.
-3. Narrow by time (**Last 7 days**, **14** or **30**) and by project.
-4. Spark checks every 2 minutes; **Refresh pull requests** checks now.
+2. **All pull requests** shows a folding section per group, **Needs your review** first.
+3. Under **Views**, pick one group, such as **Needs fixes**; its rows sit under their repository. Arrow keys move through the side column.
+4. Under **Repositories**, select one to filter; select it again to clear.
+5. Pick **Last 7 days**, **14** or **30**. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
-Rows sit under their repository, which folds, and show title, checks, number, author, age and one status.
-
-Yours and those you review come from every repository; yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
+Columns show checks, status, author and age. Yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
 
 ## Search
 
@@ -28,10 +27,9 @@ Press / or select **Search pull requests**. Each word must match a title, number
 ## Open a pull request
 
 1. Select a row, or press ↓, ↑ and Return. This marks it seen.
-2. Details show branches, checks, size, who it waits on and the ticket. **Review**, **Description**, **Changed files** and **More details** stay folded until needed.
-3. **Open chat** goes to its chat. **Start chat** makes one on its branch, or without one outside linked projects. **Open on GitHub** opens it.
+2. Details start with the **Review** box, then **Open chat** (or **Start chat**, on its branch where it can) and **Open on GitHub**, then checks, size, the ticket and folded **Description**, **Changed files** and **More details**.
 
-Wide windows reopen the last one viewed. Esc closes.
+Drag the details' edge to resize. Wide windows reopen the last one viewed. Esc closes.
 
 ## Review with a Spark or workflow
 

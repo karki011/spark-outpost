@@ -4,9 +4,8 @@ import { inboxItem as item } from './inbox-item-fixture.ts';
 import {
   type ListSections,
   ageLabel,
-  botsState,
   defaultGroup,
-  filterByProject,
+  foldCounts,
   groupItems,
   hasUpdates,
   listSections,
@@ -51,15 +50,20 @@ describe('prState', () => {
     expect(prState(item({ checks: null }))).toBeNull();
   });
 
-  it('sums bot updates', () => {
-    expect(botsState([item(), item()])).toBe('passing');
-    expect(botsState([item(), item({ checks: 'pending' })])).toBe('running');
-    expect(botsState([item({ checks: 'failing' }), item({ checks: 'pending' })])).toBe('failing');
-    expect(botsState([item(), item({ checks: null })])).toBeNull();
+  it('counts failing and conflicting pull requests in a fold', () => {
+    expect(foldCounts([item(), item()])).toEqual({ failing: 0, conflicts: 0 });
+    expect(
+      foldCounts([
+        item({ checks: 'failing' }),
+        item({ failingChecks: 2 }),
+        item({ conflict: true, checks: 'failing' }),
+        item({ draft: true, checks: 'failing' }),
+      ]),
+    ).toEqual({ failing: 2, conflicts: 1 });
   });
 });
 
-describe('groups and tiles', () => {
+describe('groups and section lines', () => {
   const items = [
     item({ id: 'a', group: 'needs_fixes', checks: 'failing' }),
     item({ id: 'b', group: 'needs_fixes', conflict: true, projectId: 'p1' }),
@@ -71,13 +75,7 @@ describe('groups and tiles', () => {
     expect(defaultGroup(groupItems([]))).toBe('review_requested');
   });
 
-  it('filters by project before grouping', () => {
-    const grouped = groupItems(filterByProject(items, 'p1'));
-    expect(grouped.needs_fixes.map((entry) => entry.id)).toEqual(['b']);
-    expect(filterByProject(items, '')).toHaveLength(3);
-  });
-
-  it('writes one line per tile', () => {
+  it('writes one line per group', () => {
     const grouped = groupItems(items);
     expect(tileLine('needs_fixes', grouped.needs_fixes, NOW)).toBe('1 failing · 1 conflict');
     expect(tileLine('waiting', grouped.waiting, NOW)).toBe('Oldest 3 days');
