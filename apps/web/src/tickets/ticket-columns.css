@@ -1,4 +1,5 @@
-.tk .ib-main {
+.tk .tk-rows,
+.tk .tk-colhead {
   --tk-cols: [src] 20px [key] 84px [name] minmax(0, 1fr) [links] 88px [status] 112px [due] 88px
     [pri] 96px [proj] 120px [age] 34px [who] 18px [acts] var(--acts-w) [end];
 }

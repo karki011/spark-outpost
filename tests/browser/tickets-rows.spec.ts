@@ -172,6 +172,29 @@ test('columns line up across groups in both densities and quiet rows say nothing
   await expect(row(page, DONE).locator('.fchip')).toHaveText('Done');
 });
 
+test('on a wide list the header lines up with every column', async ({ page }) => {
+  await page.setViewportSize({ width: 2200, height: 900 });
+  await openVolume(page);
+  const head = main(page).locator('.tk-colhead');
+  const target = row(page, UP_NEXT);
+  await expect(target.locator('.tk-proj')).toBeVisible();
+  await expect(target.locator('.tk-pri-l')).toBeVisible();
+  const pairs: [string, string][] = [
+    ['.c-status', '.fchip'],
+    ['.c-due', '.tk-due'],
+    ['.c-pri', '.tk-pri'],
+    ['.c-proj', '.tk-proj'],
+  ];
+  for (const [label, cell] of pairs) {
+    const column = await box(head.locator(label));
+    const value = await box(target.locator(cell));
+    expect(Math.abs(column.x - value.x)).toBeLessThan(2);
+  }
+  const name = await box(target.locator('.tk-name'));
+  const status = await box(target.locator('.fchip'));
+  expect(name.x + name.width).toBeLessThanOrEqual(status.x);
+});
+
 test('with the details open, a narrow row still shows everything on hover', async ({ page }) => {
   await openVolume(page);
   const target = row(page, UP_NEXT);
