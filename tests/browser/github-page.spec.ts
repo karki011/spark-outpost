@@ -180,6 +180,12 @@ test('GitHub page filters by repository from the side column', async ({ page }) 
   await expect(web).toHaveAttribute('aria-pressed', 'false');
   await expect(rows).toHaveCount(5);
   await expect(main.getByRole('button', { name: 'Project' })).toHaveCount(0);
+  await web.click();
+  await expect(rows).toHaveCount(1);
+  await page.route(/\/api\/github\/inbox\?refresh=1$/, (route) => route.fulfill({ json: inbox() }));
+  await main.getByRole('button', { name: 'Refresh pull requests' }).click();
+  await expect(web).toHaveCount(0);
+  await expect(rows).toHaveCount(4);
 });
 
 test('GitHub page points to Connectors when GitHub is not connected', async ({ page }) => {

@@ -140,7 +140,9 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
 
   const everything = useMemo(() => data?.items ?? [], [data]);
   const repos = useMemo(() => repoCounts(everything), [everything]);
-  const items = useMemo(() => filterByRepo(everything, repo), [everything, repo]);
+  const activeRepo = repo && repos.some((entry) => entry.repo === repo) ? repo : null;
+  if (repo !== activeRepo && data) setRepo(null);
+  const items = useMemo(() => filterByRepo(everything, activeRepo), [everything, activeRepo]);
   const grouped = useMemo(() => groupItems(items), [items]);
   const terms = useMemo(() => searchTerms(query), [query]);
   const matches = useMemo(() => searchItems(items, terms), [items, terms]);
@@ -210,7 +212,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
               searching={searching}
               view={view}
               repos={repos}
-              repo={repo}
+              repo={activeRepo}
               onView={setView}
               onRepo={setRepo}
             />
@@ -229,7 +231,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                   <GithubSearchList
                     matches={matches}
                     groups={view === 'all' ? GROUPS : [view]}
-                    showRepo={repo === null}
+                    showRepo={activeRepo === null}
                     terms={terms}
                     openId={openRowId}
                     now={now}
@@ -237,7 +239,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                   />
                 ) : view === 'all' ? (
                   <GithubSections
-                    showRepo={repo === null}
+                    showRepo={activeRepo === null}
                     grouped={grouped}
                     openId={openRowId}
                     now={now}
