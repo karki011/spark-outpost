@@ -3,6 +3,7 @@ import {
   MODEL_SWITCH_ACTIVITY,
   ORCHESTRATION_ACTIVITY,
   TODO_ACTIVITY,
+  applyBackgroundTaskEvent,
   applySubagentEvent,
   emptySubagentRoster,
   modelSwitchSchema,
@@ -17,6 +18,7 @@ import {
   type RunEvent,
   type StepDiff,
   type SubagentRoster,
+  type BackgroundTask,
 } from '@spark-outpost/contracts';
 import { applyApprovalEvent, requestedApprovalId } from './approvals/approval-events.ts';
 import { applyAgentTerminalEvent } from './commands/agent-terminal-model.ts';
@@ -217,6 +219,7 @@ export interface RunProjection extends ReplyStream {
   commands: readonly LiveCommand[];
   terminals: readonly AgentTerminalStarted[];
   subagents: SubagentRoster;
+  backgroundTasks: readonly BackgroundTask[];
   todo: readonly PlanEntry[] | null;
 }
 
@@ -234,6 +237,7 @@ export const initialRunProjection: RunProjection = {
   commands: [],
   terminals: [],
   subagents: emptySubagentRoster,
+  backgroundTasks: [],
   todo: null,
 };
 
@@ -249,8 +253,9 @@ function withApprovalAt(
 export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent): RunProjection {
   if (seq <= state.lastSeq) return state;
   const subagents = applySubagentEvent(state.subagents, event);
+  const backgroundTasks = applyBackgroundTaskEvent(state.backgroundTasks, event);
   const lastAt = typeof event.timestamp === 'number' ? event.timestamp : null;
-  const next = { ...state, lastSeq: seq, lastAt, subagents };
+  const next = { ...state, lastSeq: seq, lastAt, subagents, backgroundTasks };
   switch (event.type) {
     case EventType.RUN_STARTED:
       return { ...next, status: 'running' };

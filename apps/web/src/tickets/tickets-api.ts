@@ -71,6 +71,7 @@ const ticketPath = (source: TicketSourceId, key: string) =>
 
 function searchParams(query: TicketSearchQuery): string {
   const params = new URLSearchParams({ q: query.q, assignee: query.assignee });
+  if (query.createdBy !== 'anyone') params.set('createdBy', query.createdBy);
   if (query.source) params.set('source', query.source);
   if (query.project) params.set('project', query.project);
   if (query.status) params.set('status', query.status);

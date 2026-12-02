@@ -1,4 +1,5 @@
 import {
+  BACKGROUND_TASK,
   EventType,
   SUBAGENTS_ACTIVITY,
   SUBAGENT_REPORT,
@@ -162,6 +163,37 @@ describe('sub-agent progress', () => {
     ]);
     expect(see({ kind: 'background_work', agents: 0, tasks: 0, names: [] })).toEqual([
       expect.objectContaining({ content: { waitingOn: 0 } }),
+    ]);
+  });
+
+  it('stores a background task without its output path and with its text redacted', () => {
+    const { see } = progress();
+    const events = see({
+      kind: 'background_task',
+      task: {
+        id: 'b7x',
+        title: 'Deploy with sk-secret',
+        command: 'deploy --token sk-secret',
+        outputFile: '/tmp/x/tasks/b7x.output',
+        canStop: true,
+        state: 'running',
+        startedAt: 7,
+      },
+    });
+    expect(events).toEqual([
+      {
+        type: EventType.CUSTOM,
+        name: BACKGROUND_TASK,
+        value: {
+          id: 'b7x',
+          title: 'Deploy with [redacted]',
+          command: 'deploy --token [redacted]',
+          state: 'running',
+          canStop: true,
+          hasOutput: true,
+          startedAt: 7,
+        },
+      },
     ]);
   });
 });

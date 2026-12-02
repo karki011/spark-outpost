@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Background tasks in a chat</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-ink:#fff;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--user:#e8f3f0;--user-text:#16191e;--danger:#bb3430;--danger-soft:rgba(187,52,48,.09);--warn:#8a4a00;--success:#007460;--code:#f5f6f8;--r:16px;--r-sm:10px;--c-claude:oklch(.605 .15 40)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-ink:#05231c;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--user:#172a2a;--user-text:#e7eaee;--danger:#f06b63;--danger-soft:rgba(240,107,99,.11);--warn:#e8b04b;--success:#34c3a3;--code:#0e1215;--c-claude:oklch(.68 .15 40)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1200px}
+svg{flex:none;width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+code,.mono{font:12px/1.5 "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+h1{font-size:20px;margin:0 0 4px}
+.lede{margin:0 0 22px;color:var(--muted);max-width:900px}
+.cap{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.cap b{font-size:14px}
+.cap span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.btn{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--text);background:var(--panel);white-space:nowrap}
+.btn.g{border-color:transparent;background:none;color:var(--muted)}
+.link{color:var(--accent-text);font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+
+/* chat bits */
+.user{background:var(--user);color:var(--user-text);border-radius:14px;padding:8px 12px;margin:0 0 14px auto;max-width:78%;width:fit-content}
+.reply p{margin:0 0 10px}
+.step{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-sm);margin:0 0 10px;min-width:0}
+.step code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--text)}
+.step .moved{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--accent-text);font-weight:600;white-space:nowrap}
+.working{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:10px}
+.working kbd{font:11px/1 inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-left:auto}
+
+/* the strip */
+.bg{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);overflow:hidden}
+.bg-head{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--raise);font-size:12px}
+.bg-head b{font-size:12px}
+.bg-head .tally{color:var(--muted)}
+.bg-head .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pips{display:inline-flex;gap:3px;margin-left:2px}
+.pips i{width:16px;height:5px;border-radius:3px;background:var(--line)}
+.pips i.run{background:var(--accent)}.pips i.ok{background:var(--success);opacity:.55}.pips i.bad{background:var(--danger)}
+.row{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:4px}
+.row:first-of-type{border-top:0}
+.l1{display:flex;align-items:center;gap:8px;min-width:0}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;min-width:82px}
+.st.run{color:var(--accent-text)}.st.ok{color:var(--success)}.st.bad{color:var(--danger)}.st.stop{color:var(--muted)}
+.desc{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chev{color:var(--faint)}
+.l2,.l3{display:flex;align-items:center;gap:8px;padding-left:90px;min-width:0;font-size:12px}
+.sum{color:var(--text)}
+.sum b{font-weight:600}
+.cmd{color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fresh{color:var(--faint);white-space:nowrap;margin-left:auto}
+.quiet{color:var(--warn);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin-left:auto;font-weight:600}
+.acts{display:flex;gap:6px;padding-left:90px;margin-top:4px;align-items:center}
+.tail{margin:6px 0 0 90px;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:1px}
+.tail div{white-space:pre;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.tail div:last-child{color:var(--text)}
+.tail .cap2{font:12px/1.4 Inter,sans-serif;color:var(--faint);display:flex;gap:8px;margin-top:4px}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;display:flex;flex:0 0 120px}
+.bar i{background:var(--success)}.bar i.r{background:var(--accent);opacity:.55}
+.after{display:flex;gap:8px;align-items:flex-start;padding-left:90px;font-size:12px;color:var(--muted)}
+.after .face{width:16px;height:16px;border-radius:50%;background:var(--c-claude);flex:none;margin-top:1px}
+.agents .face{width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid var(--panel);margin-left:-6px}
+.agents .face:first-child{margin-left:0}
+
+/* old */
+.old{font-size:12px;color:var(--muted);display:grid;gap:6px}
+.old .ln{display:flex;gap:8px;align-items:center}
+.callout{border-left:3px solid var(--danger);padding:2px 0 2px 10px;color:var(--muted);font-size:12px;margin-top:10px}
+
+/* notes */
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+.notes h3{font-size:14px;margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.notes li b{color:var(--text)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--faint);font-weight:600;border-top:0}
+.tag{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+.tag.have{color:var(--success)}.tag.drop{color:var(--warn)}.tag.new{color:var(--accent-text)}
+.phone{width:300px;border:1px solid var(--line);border-radius:22px;padding:14px;background:var(--panel)}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="spin" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" opacity=".25"/><path d="M8 2a6 6 0 0 1 6 6"/></symbol>
+  <symbol id="ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="m5.2 8.2 1.9 1.9 3.7-3.9"/></symbol>
+  <symbol id="bad" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="m5.8 5.8 4.4 4.4m0-4.4-4.4 4.4"/></symbol>
+  <symbol id="stopped" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><rect x="5.8" y="5.8" width="4.4" height="4.4" rx=".6"/></symbol>
+  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8V8l2.2 1.4"/></symbol>
+  <symbol id="chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></symbol>
+  <symbol id="chevd" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+  <symbol id="term" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="m4.6 6.4 2 1.6-2 1.6M8.4 10h3"/></symbol>
+  <symbol id="layers" viewBox="0 0 16 16"><path d="M8 2 14 5 8 8 2 5Z"/><path d="m2 8 6 3 6-3M2 11l6 3 6-3"/></symbol>
+  <symbol id="down" viewBox="0 0 16 16"><path d="M8 3v10m-4-4 4 4 4-4"/></symbol>
+  <symbol id="sq" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.2"/></symbol>
+</svg>
+
+<h1>Background tasks in a chat</h1>
+<p class="lede">One <b>Working in the background</b> strip under the reply holds every background shell task and the sub-agents. Each task is one calm row: what it is for, what it is doing in plain words, and how fresh that is. The raw output stays folded, as a short live tail, one click away.</p>
+
+<div class="grid">
+  <section>
+    <div class="cap"><b>Today</b><span>for reference</span></div>
+    <div class="frame">
+      <div class="step"><svg style="color:var(--success)"><use href="#ok"/></svg><code>gh pr checks 461 462 463 --watch</code><span class="faint" style="margin-left:auto">Done</span></div>
+      <div class="old">
+        <div class="ln">Still running in the background: 1 task. <span class="btn" style="height:24px">Stop background tasks</span></div>
+        <div class="ln faint">Wait for all checks on the three PRs to finish, then show scores and non-passing checks</div>
+        <div class="ln"><span class="agents"><span class="face" style="background:#6b5bd6"></span><span class="face" style="background:#c2571a"></span><span class="face" style="background:#1f7a8c"></span></span> 3 builders done · <span class="link">View →</span></div>
+      </div>
+      <div class="callout">What is it doing? Is it stuck? The command step says Done because its tool call returned at once. Nothing shows the output until the task ends.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="cap"><b>(a) One task running</b><span>tail open; folded by default</span></div>
+    <div class="frame">
+      <div class="bg">
+        <div class="bg-head"><svg><use href="#layers"/></svg><b>Working in the background</b><span class="tally">1 running</span>
+          <span class="r"><span class="btn g">Stop all</span></span></div>
+        <div class="row">
+          <div class="l1"><span class="st run"><svg><use href="#spin"/></svg>Running</span><span class="desc">Wait for checks on the three PRs, then show scores</span><span class="time">3m 12s</span><svg class="chev"><use href="#chevd"/></svg></div>
+          <div class="l2"><span class="sum"><b>2 of 3 PRs:</b> checks passing · 1 running</span><span class="bar"><i style="width:66%"></i><i class="r" style="width:12%"></i></span></div>
+          <div class="l3"><code class="cmd">gh pr checks 461 462 463 --watch</code><span class="fresh">Last output 8 s ago</span></div>
+          <div class="tail mono">
+            <div>✓ #461  lint · typecheck · unit        pass   4m02s</div>
+            <div>✓ #462  lint · unit · browser (8)      pass   6m41s</div>
+            <div>… #463  browser (3/8)                  pending</div>
+            <div>… #463  browser (5/8)                  pending</div>
+            <div>… #463  browser (6/8)                  pending</div>
+            <div class="cap2"><span>Last 5 lines · updates every 10 s</span></div>
+          </div>
+          <div class="acts"><span class="btn"><svg><use href="#sq"/></svg>Stop</span><span class="btn g"><svg><use href="#term"/></svg>Open full output</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid">
+  <section>
+    <div class="cap"><b>(b) Several tasks, with the sub-agents</b><span>rows folded</span></div>
+    <div class="frame">
+      <div class="bg">
+        <div class="bg-head"><svg><use href="#layers"/></svg><b>Working in the background</b><span class="tally">2 running · 1 finished</span>
+          <span class="pips" aria-hidden="true"><i class="run"></i><i class="run"></i><i class="ok"></i></span>
+          <span class="r"><span class="btn g">Stop all</span></span></div>
+        <div class="row">
+          <div class="l1"><span class="st run"><svg><use href="#spin"/></svg>Running</span><span class="desc">Run the database tests</span><span class="time">2m 05s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum"><b>412 of 530</b> tests · 0 failed</span><span class="bar"><i style="width:78%"></i></span><span class="fresh">Last output 2 s ago</span></div>
+        </div>
+        <div class="row">
+          <div class="l1"><span class="st run"><svg><use href="#spin"/></svg>Running</span><span class="desc">Dev server for the preview</span><span class="time">11m 40s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum">Ready on <b>localhost:5173</b> · 3 rebuilds</span><span class="fresh">Last output 1m ago</span></div>
+        </div>
+        <div class="row">
+          <div class="l1"><span class="st ok"><svg><use href="#ok"/></svg>Finished</span><span class="desc">Build the web app</span><span class="time">took 48s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum">Built in 46 s · 0 warnings</span></div>
+        </div>
+        <div class="row agents">
+          <div class="l1"><span class="st ok"><svg><use href="#ok"/></svg>Done</span><span class="desc" style="display:flex;align-items:center;gap:8px"><span><span class="face" style="background:#6b5bd6"></span><span class="face" style="background:#c2571a"></span><span class="face" style="background:#1f7a8c"></span></span>3 builders</span><span class="time">Sub-agents</span><span class="link">View <svg><use href="#chev"/></svg></span></div>
+        </div>
+      </div>
+      <p class="faint" style="font-size:12px;margin:10px 0 0">A bar shows only when the output holds a real count (tests, checks, n/m). Never a fake progress bar.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="cap"><b>(c) Finished</b><span>the row keeps the result and what the agent did</span></div>
+    <div class="frame">
+      <div class="bg">
+        <div class="bg-head"><svg><use href="#layers"/></svg><b>Background work</b><span class="tally">1 finished</span></div>
+        <div class="row">
+          <div class="l1"><span class="st ok"><svg><use href="#ok"/></svg>Finished</span><span class="desc">Wait for checks on the three PRs, then show scores</span><span class="time">took 6m 40s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum"><b>3 of 3 PRs:</b> checks passing</span><span class="fresh">exit 0</span></div>
+          <div class="l3"><code class="cmd">gh pr checks 461 462 463 --watch</code></div>
+          <div class="after"><span class="face"></span><span>The agent read it and replied: <b style="color:var(--text)">“All three pass. Scores 92, 88, 95.”</b> <span class="link">Jump to reply <svg><use href="#down"/></svg></span></span></div>
+          <div class="acts"><span class="btn g"><svg><use href="#term"/></svg>Open full output</span><span class="faint" style="font-size:12px">212 lines</span></div>
+        </div>
+      </div>
+      <p class="faint" style="font-size:12px;margin:10px 0 0">Once nothing runs, the strip turns quiet (“Background work”) and stays with the turn as its record.</p>
+    </div>
+  </section>
+</div>
+
+<div class="grid">
+  <section>
+    <div class="cap"><b>(d) Quiet and failed</b><span>a warning, never a stop</span></div>
+    <div class="frame">
+      <div class="bg">
+        <div class="bg-head"><svg><use href="#layers"/></svg><b>Working in the background</b><span class="tally">1 running · 1 failed</span>
+          <span class="pips" aria-hidden="true"><i class="run"></i><i class="bad"></i></span>
+          <span class="r"><span class="btn g">Stop all</span></span></div>
+        <div class="row">
+          <div class="l1"><span class="st run"><svg><use href="#spin"/></svg>Running</span><span class="desc">Deploy the preview build</span><span class="time">9m 03s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum">Uploading assets</span><span class="quiet"><svg><use href="#clock"/></svg>No output for 4m</span></div>
+          <div class="l3"><code class="cmd">pnpm deploy:preview</code></div>
+          <div class="l3"><span class="faint">Still running. Spark never stops a task for being quiet.</span></div>
+        </div>
+        <div class="row">
+          <div class="l1"><span class="st bad"><svg><use href="#bad"/></svg>Failed</span><span class="desc">Run the database tests</span><span class="time">took 3m 51s</span><svg class="chev"><use href="#chevd"/></svg></div>
+          <div class="l2"><span class="sum"><b>2 failed</b>, 528 passed</span><span class="fresh">exit 1</span></div>
+          <div class="tail mono">
+            <div> FAIL  persistence/attention-items.test.ts › keeps a dismissed mark</div>
+            <div> FAIL  workflow/archive-inactive.test.ts › skips a pinned chat</div>
+            <div> Test Files  2 failed | 141 passed (143)</div>
+            <div class="cap2"><span>Last lines · final</span></div>
+          </div>
+          <div class="after"><span class="face"></span><span>The agent is reading the output…</span></div>
+          <div class="acts"><span class="btn g"><svg><use href="#term"/></svg>Open full output</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="cap"><b>Where it sits</b><span>the strip ends the reply, above the working line</span></div>
+    <div class="frame">
+      <div class="user">Check the three PRs and tell me the scores.</div>
+      <div class="reply">
+        <p>I'll watch the checks in the background and report when they finish.</p>
+        <div class="step"><svg style="color:var(--accent-text)"><use href="#spin"/></svg><code>gh pr checks 461 462 463 --watch</code><span class="moved"><svg><use href="#down"/></svg>Moved to background</span></div>
+        <p class="muted" style="font-size:12px">Meanwhile I started three builders on the fixes.</p>
+      </div>
+      <div class="bg">
+        <div class="bg-head"><svg><use href="#layers"/></svg><b>Working in the background</b><span class="tally">1 running · 3 done</span><span class="r"><span class="btn g">Stop all</span></span></div>
+        <div class="row">
+          <div class="l1"><span class="st run"><svg><use href="#spin"/></svg>Running</span><span class="desc">Wait for checks on the three PRs</span><span class="time">3m 12s</span><svg class="chev"><use href="#chev"/></svg></div>
+          <div class="l2"><span class="sum"><b>2 of 3 PRs:</b> checks passing · 1 running</span><span class="fresh">Last output 8 s ago</span></div>
+        </div>
+        <div class="row agents">
+          <div class="l1"><span class="st ok"><svg><use href="#ok"/></svg>Done</span><span class="desc" style="display:flex;align-items:center;gap:8px"><span><span class="face" style="background:#6b5bd6"></span><span class="face" style="background:#c2571a"></span><span class="face" style="background:#1f7a8c"></span></span>3 builders</span><span class="time">Sub-agents</span><span class="link">View <svg><use href="#chev"/></svg></span></div>
+        </div>
+      </div>
+      <div class="working"><svg style="color:var(--accent-text)"><use href="#spin"/></svg>Waiting on background work · Turn 4m 20s<kbd>Esc</kbd><span class="faint">to stop</span></div>
+    </div>
+  </section>
+</div>
+
+<div class="notes">
+  <section class="frame">
+    <h3>Design notes</h3>
+    <ul>
+      <li><b>One strip.</b> Shell tasks and sub-agents share “Working in the background”; the builders become one row with View. The command step in the reply says <i>Moved to background ↓</i> instead of a false Done.</li>
+      <li><b>Row = status word + purpose + plain summary.</b> The agent’s description is the title; the command is secondary mono text. The summary comes from local rules (gh pr checks, vitest, playwright, n/m, “ready on port”), else the last non-blank line. No model call.</li>
+      <li><b>Cadence.</b> The summary, freshness and tail update every 10 s while the chat is on screen; elapsed ticks each second. Lines are replaced in place, the tail box keeps a fixed height and the page never scrolls. Reduce Motion: no spinner turn, no bar easing.</li>
+      <li><b>Freshness.</b> “Last output 8 s ago” from the file’s change time; after 3 min with no change it reads “No output for 4m” in the warning colour. It never stops or offers to stop anything new.</li>
+      <li><b>VoiceOver.</b> The live region announces state changes only (started, finished, failed), never tail lines.</li>
+      <li><b>Stop.</b> Per row only when the task allows it (<code>canStop</code>); <b>Stop all</b> keeps today’s behaviour. Monitor tasks are hidden, as Claude hides them.</li>
+      <li><b>Untrusted.</b> Tail and summary are redacted like saved command output and shown as plain text; nothing in them is a link.</li>
+    </ul>
+  </section>
+  <section class="frame">
+    <h3>On a paired device</h3>
+    <p class="muted" style="font-size:12px;margin:0 0 10px">Status and summary as text. No tail, no Stop, no Open full output: terminal output stays on the Mac.</p>
+    <div class="phone">
+      <div class="bg">
+        <div class="bg-head"><b>Working in the background</b><span class="tally">1 running</span></div>
+        <div class="row">
+          <div class="l1"><span class="st run" style="min-width:0"><svg><use href="#spin"/></svg>Running</span><span class="time">3m 12s</span></div>
+          <div style="font-size:12px;font-weight:600">Wait for checks on the three PRs</div>
+          <div style="font-size:12px">2 of 3 PRs: checks passing · 1 running</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="frame">
+  <h3 style="font-size:14px;margin:0 0 8px">What Spark has, and what this needs</h3>
+  <table>
+    <tr><th style="width:190px">Data</th><th style="width:150px">Today</th><th>Source and plumbing</th></tr>
+    <tr><td>Task id, name</td><td><span class="tag have">Kept</span></td><td><code>async_task_spawned</code> → <code>sparkSubagent</code> mark → <code>BackgroundWork</code> count and names.</td></tr>
+    <tr><td>Description, <code>toolCallId</code>, <code>outputFilePath</code>, <code>canStop</code>, <code>taskType</code></td><td><span class="tag drop">Sent, dropped</span></td><td>The adapter sends them on spawn; Spark’s mark schema keeps only id and name. Widen the mark and <code>BackgroundWait</code> to a list of tasks.</td></tr>
+    <tr><td>Command text</td><td><span class="tag have">Kept, elsewhere</span></td><td>The Bash tool call (<code>run_commands</code>). Join by <code>toolCallId</code>; that also lets the step say “Moved to background”.</td></tr>
+    <tr><td>Start and end time</td><td><span class="tag new">New</span></td><td>Spark’s clock on spawn and on the end state; store on the task.</td></tr>
+    <tr><td>End state and summary</td><td><span class="tag drop">Sent, dropped</span></td><td><code>async_task_state_update</code>: completed, failed or stopped, plus free text. Spark keeps only “ended”. Exit code is not a field; Claude Code’s summary text carries it (“completed (exit code 0)”), so parse it from there and show nothing when it is missing.</td></tr>
+    <tr><td>Live output</td><td><span class="tag new">New</span></td><td>Claude Code writes the file as the command runs (checked: the file grew and its change time moved mid-run). The API tails it every 10 s: size and change time for freshness, last ~8 KB, ANSI stripped, redacted, last 5 lines. Only paths the adapter gave for this session; read-only.</td></tr>
+    <tr><td>Smart summary</td><td><span class="tag new">New</span></td><td>Pure recognizers keyed on the command and tail, in contracts, with tests. Fallback: the last non-blank line.</td></tr>
+    <tr><td>Per-task Stop</td><td><span class="tag new">New</span></td><td>The adapter already handles <code>_session/async_task/stop</code>; Spark only calls <code>cancelRun</code>. Add a route (Mac only) and keep Stop all.</td></tr>
+    <tr><td>Full output</td><td><span class="tag have">Partly</span></td><td>The dock mirror tab and <code>output-view.ts</code> exist for saved commands. New: open it on the live file, and save the final tail to the command row when the task ends.</td></tr>
+    <tr><td>What the agent did with it</td><td><span class="tag new">New</span></td><td>Tie the cycle the task’s end started to the task id, then link the first reply text of that cycle.</td></tr>
+  </table>
+</section>
+</body>
+</html>

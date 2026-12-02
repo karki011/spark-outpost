@@ -17,6 +17,17 @@ const END_STATES = {
   cancelled: 'cancelled',
 } as const;
 
+const taskInfoSchema = z.object({
+  description: z.string().optional(),
+  kind: z.string().optional(),
+  outputFile: z.string().optional(),
+  toolCallId: z.string().optional(),
+  canStop: z.boolean().optional(),
+  state: z.enum(['completed', 'failed', 'stopped']).optional(),
+  summary: z.string().optional(),
+});
+export type TaskInfo = z.infer<typeof taskInfoSchema>;
+
 const markSchema = z.discriminatedUnion('event', [
   z.object({
     event: z.literal('spawned'),
@@ -44,9 +55,9 @@ const markSchema = z.discriminatedUnion('event', [
     ended: z.boolean(),
     name: z.string().optional(),
     turn: z.boolean().optional(),
-    toolCallId: z.string().optional(),
-    outputFilePath: z.string().optional(),
+    info: taskInfoSchema.optional(),
   }),
+  z.object({ event: z.literal('task_info'), id: z.string().min(1), info: taskInfoSchema }),
 ]);
 export type SubagentMark = z.infer<typeof markSchema>;
 
@@ -63,23 +74,36 @@ const stateSchema = z.object({
 
 const TASK_END_STATES = new Set(['completed', 'failed', 'stopped']);
 
+const optionalText = z.string().optional().catch(undefined);
 const taskSchema = z.object({
   asyncTaskId: z.string().min(1),
-  toolCallId: z.string().min(1).optional(),
-  outputFilePath: z.string().min(1).optional(),
+  description: optionalText,
+  outputFilePath: optionalText,
+  toolCallId: optionalText,
+  summary: optionalText,
 });
-
-function taskPlace(task: z.infer<typeof taskSchema>) {
-  return {
-    ...(task.toolCallId ? { toolCallId: task.toolCallId } : {}),
-    ...(task.outputFilePath ? { outputFilePath: task.outputFilePath } : {}),
-  };
-}
 const spawnedTaskSchema = taskSchema.extend({
-  name: z.string().optional(),
-  taskType: z.string().optional(),
+  name: optionalText,
+  taskType: optionalText,
+  canStop: z.boolean().optional().catch(undefined),
 });
 const taskStateSchema = taskSchema.extend({ state: z.string() });
+
+function taskInfo(fields: z.infer<typeof spawnedTaskSchema> & { state?: string }): TaskInfo {
+  const ended = TASK_END_STATES.has(fields.state ?? '') ? fields.state : undefined;
+  const entries = {
+    description: fields.description?.trim() || undefined,
+    kind: fields.taskType,
+    outputFile: fields.outputFilePath,
+    toolCallId: fields.toolCallId,
+    canStop: fields.canStop,
+    state: ended as TaskInfo['state'],
+    summary: fields.summary?.trim() || undefined,
+  };
+  return Object.fromEntries(
+    Object.entries(entries).filter(([, value]) => value !== undefined && value !== ''),
+  ) as TaskInfo;
+}
 
 const updateSchema = z.looseObject({
   method: z.literal(acp.methods.client.session.update),
@@ -128,16 +152,28 @@ function taskMark(
       id,
       ended: false,
       ...(name ? { name } : {}),
-      ...(turn ? { turn } : {}),
-      ...taskPlace(spawned.data),
+      ...(turn ? { turn } : { info: taskInfo(spawned.data) }),
     };
+  }
+  if (update.sessionUpdate === 'async_task_progress') {
+    const progress = taskSchema.safeParse(update);
+    if (!progress.success || turns.has(progress.data.asyncTaskId)) return null;
+    const { description, outputFilePath, toolCallId } = progress.data;
+    const info = taskInfo({ ...progress.data, summary: undefined });
+    const named = description !== undefined || outputFilePath !== undefined || toolCallId;
+    return named ? { event: 'task_info', id: progress.data.asyncTaskId, info } : null;
   }
   const changed = taskStateSchema.safeParse(update);
   if (update.sessionUpdate !== 'async_task_state_update' || !changed.success) return null;
   const id = changed.data.asyncTaskId;
   if (!TASK_END_STATES.has(changed.data.state)) return null;
   const turn = turns.delete(id);
-  return { event: 'task', id, ended: true, ...(turn ? { turn } : {}), ...taskPlace(changed.data) };
+  return {
+    event: 'task',
+    id,
+    ended: true,
+    ...(turn ? { turn } : { info: taskInfo(changed.data) }),
+  };
 }
 
 function unmarked(update: UpdateMessage['params']['update']): UpdateMessage['params']['update'] {

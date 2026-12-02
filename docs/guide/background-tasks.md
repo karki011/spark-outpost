@@ -1,0 +1,25 @@
+---
+title: Watch background work
+nav: Background work
+section: Chats
+type: how-to
+order: 265
+summary: See the commands Claude left running, read their latest output and stop one.
+---
+
+See what Claude is still running after its reply. About 1 minute.
+
+When Claude moves a command to the background, **Working in the background** lists each task under the reply: **Running**, **Finished**, **Failed** or **Stopped**, what it is for, its command and its time.
+
+Once nothing runs, the list reads **Background work** and stays with the turn.
+
+1. Click a task, or press **Enter** or **Space** on it, to open its last lines of output. They refresh every 10 seconds while the task runs and the task stays open.
+2. A count in the output (tests, checks, 3 of 9) shows as a bar. **Last output 8 s ago** says how fresh it is.
+3. **No output for 4m** is only a warning. Spark never stops a quiet task.
+4. **Stop** ends that one task, where the agent allows it. **Stop all** ends the turn.
+
+Output is read on your Mac, with secret values hidden. Paired devices see each task's status and command, not its output.
+
+Without a task list, **Stop background tasks** or **Stop waiting** ends **Waiting on 1 background agent** or Claude’s **Sleeping until 10:48**.
+
+**Next:** [Follow, stop and queue messages](follow-a-turn.md)

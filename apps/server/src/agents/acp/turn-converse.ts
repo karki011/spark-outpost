@@ -42,6 +42,7 @@ import type { Workspace } from './turn-launch.ts';
 import { nameSession, type SessionName } from './session-name.ts';
 import { assertSignedIn } from './auth-status.ts';
 import { createRequestLog, runPrompts } from './turn-loop.ts';
+import { stopTasksOnRequest } from './task-stop.ts';
 import { createTurnTokens } from './turn-tokens.ts';
 import { updateSink } from './update-sink.ts';
 import { createWebReadWatch } from './web-reads.ts';
@@ -200,10 +201,15 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       { ...applied.current, mode: applied.mode, values: applied.values },
       { allowed, name: (mode) => modeName(live.options(), mode) },
     );
-    const stopRequests = turn.modeRequests?.subscribe(
+    const modeStops = turn.modeRequests?.subscribe(
       (mode) => void switchMode(live, mode, allowed, definition.name, push, mapper),
     );
-    signal.addEventListener('abort', () => stopRequests?.(), { once: true });
+    const taskStops = stopTasksOnRequest(connection.ctx, session.sessionId, turn.taskStops);
+    const stopRequests = () => {
+      modeStops?.();
+      taskStops();
+    };
+    signal.addEventListener('abort', stopRequests, { once: true });
     if (signal.aborted) return 'cancelled';
     const cancel = () =>
       void connection.ctx
@@ -227,7 +233,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       ? null
       : await firstBlocks(turn, continued, promptOptions, folder, mapper, push, definition);
     if (signal.aborted) {
-      stopRequests?.();
+      stopRequests();
       signal.removeEventListener('abort', cancel);
       return 'cancelled';
     }
@@ -263,7 +269,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
         attachSteering(connection.ctx, init, session.sessionId, steering, { support, folder }),
       ...(context.writeUpMs ? { writeUpMs: context.writeUpMs } : {}),
     });
-    stopRequests?.();
+    stopRequests();
     signal.removeEventListener('abort', cancel);
     return stopReason;
   } finally {

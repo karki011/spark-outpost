@@ -163,6 +163,7 @@ interface IssueFilter {
   team?: { key?: { eqIgnoreCase?: string } };
   completedAt?: { gte?: string };
   assignee?: { isMe?: { eq?: boolean }; null?: boolean };
+  creator?: { isMe?: { eq?: boolean } };
   number?: { eq?: number };
   or?: { title?: { containsIgnoreCase?: string } }[];
 }
@@ -241,6 +242,8 @@ export function fakeLinear(): FakeLinear {
       return false;
     }
     if (text && !`${item.title} ${item.description}`.toLowerCase().includes(text)) return false;
+    const byMe = filter.creator?.isMe?.eq;
+    if (byMe !== undefined && (item.creatorId === LINEAR_ME) !== byMe) return false;
     return assigneeMatches(item, filter.assignee);
   }
 

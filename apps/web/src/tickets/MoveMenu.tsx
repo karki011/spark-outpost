@@ -1,6 +1,6 @@
 import './ticket-comment.css';
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ticketStatusLabels,
   ticketStatusSchema,
@@ -18,10 +18,16 @@ interface MoveMenuProps {
   sourceName: string;
 }
 
-export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuProps) {
+const movesInFlight = new Set<string>();
+
+export function useMoveTicket(source: TicketSourceId, ticketKey: string, sourceName: string) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
-  const move = useMutation({
+  const mutationKey = ['ticket-move', source, ticketKey];
+  const flightKey = `${source}:${ticketKey}`;
+  const moving = useIsMutating({ mutationKey }) > 0;
+  const mutation = useMutation({
+    mutationKey,
     mutationFn: (status: TicketStatus) => ticketsApi.transition(source, ticketKey, status),
     onSuccess: async (sync) => {
       setNote(
@@ -31,11 +37,37 @@ export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuPro
       );
       if (sync.outcome === 'succeeded') await refreshTicket(queryClient, source, ticketKey);
     },
+    onSettled: () => {
+      movesInFlight.delete(flightKey);
+    },
   });
+  return {
+    pending: moving,
+    problem: mutation.isError ? mutation.error.message : note,
+    move: (status: TicketStatus) => {
+      if (movesInFlight.has(flightKey)) return;
+      movesInFlight.add(flightKey);
+      setNote(null);
+      mutation.mutate(status);
+    },
+  };
+}
+
+export function MoveProblem({ problem }: { problem: string | null }) {
+  if (!problem) return null;
+  return (
+    <div className="sync fail" role="alert">
+      <Glyph name="warn" />
+      <span>{problem}</span>
+    </div>
+  );
+}
+
+export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuProps) {
+  const moving = useMoveTicket(source, ticketKey, sourceName);
   const choices = ticketStatusSchema.options
     .filter((status) => status !== current)
     .map((status) => ({ id: status, label: ticketStatusLabels[status] }));
-  const problem = move.isError ? move.error.message : note;
   return (
     <>
       <div className="tk-move">
@@ -43,20 +75,12 @@ export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuPro
           label={`Move ${ticketKey} in ${sourceName}`}
           choices={choices}
           value=""
-          placeholder={move.isPending ? 'Moving…' : 'Move to…'}
-          onChange={(id) => {
-            if (move.isPending) return;
-            setNote(null);
-            move.mutate(ticketStatusSchema.parse(id));
-          }}
+          placeholder={moving.pending ? 'Moving…' : 'Move to…'}
+          disabled={moving.pending}
+          onChange={(id) => moving.move(ticketStatusSchema.parse(id))}
         />
       </div>
-      {problem && (
-        <div className="sync fail" role="alert">
-          <Glyph name="warn" />
-          <span>{problem}</span>
-        </div>
-      )}
+      <MoveProblem problem={moving.problem} />
     </>
   );
 }

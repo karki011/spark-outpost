@@ -5,6 +5,7 @@ export const SPEC_GROUPS = {
   chat: [
     'agent-continues',
     'agent-sleep',
+    'background-tasks',
     'artifact-share',
     'artifacts',
     'attachments',

@@ -24,12 +24,16 @@ export type TicketSourceProblem = z.infer<typeof ticketSourceProblemSchema>;
 export const ticketAssigneeFilterSchema = z.enum(['anyone', 'me', 'unassigned', 'others']);
 export type TicketAssigneeFilter = z.infer<typeof ticketAssigneeFilterSchema>;
 
+export const ticketCreatorFilterSchema = z.enum(['anyone', 'me']);
+export type TicketCreatorFilter = z.infer<typeof ticketCreatorFilterSchema>;
+
 export const ticketSearchQuerySchema = z.object({
   q: z.string().trim().max(TICKET_SEARCH_MAX_LENGTH).default(''),
   source: ticketSourceIdSchema.optional(),
   project: z.string().trim().min(1).max(TICKET_KEY_MAX_LENGTH).optional(),
   status: ticketStatusSchema.optional(),
   assignee: ticketAssigneeFilterSchema.default('anyone'),
+  createdBy: ticketCreatorFilterSchema.default('anyone'),
 });
 export type TicketSearchQuery = z.infer<typeof ticketSearchQuerySchema>;
 
@@ -39,6 +43,7 @@ export type TicketSearchResult = z.infer<typeof ticketSearchResultSchema>;
 export const ticketSearchSchema = z.object({
   tickets: z.array(ticketSearchResultSchema),
   errors: z.array(ticketSourceProblemSchema),
+  truncated: z.array(ticketSourceIdSchema).optional(),
 });
 export type TicketSearch = z.infer<typeof ticketSearchSchema>;
 

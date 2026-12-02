@@ -36,6 +36,7 @@ import {
   handbackTurn,
   laterTurn,
 } from './fake-acp-background.ts';
+import { withShellTaskStop } from './fake-acp-shell-task.ts';
 import { rateLimitTurn } from './fake-acp-rate-limit.ts';
 import { SLEEP_TRIGGER, sleepTurn } from './fake-acp-sleep.ts';
 import { windowTurn } from './fake-acp-window.ts';
@@ -399,8 +400,7 @@ async function turn(
   return 'end_turn';
 }
 
-acp
-  .agent({ name: 'fake-acp-agent' })
+withShellTaskStop(acp.agent({ name: 'fake-acp-agent' }))
   .onRequest(acp.methods.agent.initialize, (ctx) => {
     recordMethod('initialize');
     clientCapabilities = ctx.params.clientCapabilities ?? null;

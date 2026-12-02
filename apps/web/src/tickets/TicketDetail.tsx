@@ -1,8 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  serviceNowTableNames,
-  serviceNowTableSchema,
   ticketSourceNames,
   type InboxTicket,
   type TicketSourceId,
@@ -17,6 +15,7 @@ import { AssignConfirm } from './AssignConfirm.tsx';
 import { MoveMenu } from './MoveMenu.tsx';
 import { DetailResizer } from './DetailResizer.tsx';
 import { DETAIL_DEFAULT_WIDTH } from './detail-width.ts';
+import { SparkWorkBox } from './SparkWorkBox.tsx';
 import { SnoozeButton, SnoozedNote, SnoozeError, useSnooze } from './SnoozeControl.tsx';
 import { StatusBadge } from './StatusChip.tsx';
 import { Glyph, PriorityGlyph } from './ticket-icons.tsx';
@@ -24,6 +23,7 @@ import { TicketBody } from './TicketBody.tsx';
 import { TicketCrumbs, TicketHierarchy } from './TicketHierarchy.tsx';
 import { useAncestors } from './ticket-ancestors.ts';
 import { useFocusOnOpen } from './use-focus-on-open.ts';
+import { placeOf } from './ticket-columns.ts';
 import { pullUrl, safeUrl } from './ticket-model.ts';
 import { createdText, exactDate } from './ticket-status.ts';
 import { Development, LinkedWork } from './TicketPulls.tsx';
@@ -69,12 +69,6 @@ const GROUP_LABELS: Record<TicketSourceId, string> = {
   jira: 'Sprint',
   servicenow: 'Assignment group',
 };
-
-function placeOf(ticket: TicketSummary): string {
-  if (ticket.source !== 'servicenow') return ticket.project ?? 'None';
-  const table = serviceNowTableSchema.safeParse(ticket.project);
-  return table.success ? serviceNowTableNames[table.data] : (ticket.project ?? 'None');
-}
 
 function WhyBox({ ticket }: { ticket: InboxTicket }) {
   if (ticket.flags.length === 0) return null;
@@ -195,6 +189,17 @@ export function TicketDetail({
         <h3 ref={heading} tabIndex={-1}>
           {ticket.title}
         </h3>
+        {chat && (
+          <SparkWorkBox
+            chat={chat}
+            source={ticket.source}
+            ticketKey={ticket.key}
+            sourceName={source}
+            status={ticket.status}
+            primary={ticket.mine === true}
+            onOpenChat={onOpenChat}
+          />
+        )}
         <div className="tk-actions">
           {ticket.mine === false && (
             <button
@@ -205,16 +210,6 @@ export function TicketDetail({
             >
               <Glyph name="assign" />
               {assigning ? `Assigning in ${source}…` : 'Assign to me'}
-            </button>
-          )}
-          {chat && (
-            <button
-              type="button"
-              className={ticket.mine ? 'btn primary sm' : 'btn line sm'}
-              onClick={() => onOpenChat(chat.conversationId)}
-            >
-              <Glyph name="chat" />
-              {chat.state === 'asking' ? 'Answer in chat' : 'Open chat'}
             </button>
           )}
           {pr && (
@@ -292,7 +287,7 @@ export function TicketDetail({
           <dt>Due</dt>
           <dd>{ticket.dueDate ?? 'No due date'}</dd>
           <dt>{PLACE_LABELS[ticket.source]}</dt>
-          <dd>{placeOf(ticket)}</dd>
+          <dd>{placeOf(ticket) ?? 'None'}</dd>
           <dt>{GROUP_LABELS[ticket.source]}</dt>
           <dd>{(ticket.source === 'servicenow' ? ticket.group : ticket.sprint) ?? 'None'}</dd>
           <dt>Assignee</dt>

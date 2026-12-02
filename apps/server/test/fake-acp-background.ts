@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import * as acp from '@agentclientprotocol/sdk/unstable';
+import { SHELL_TASK_TRIGGER, shellTaskTurn } from './fake-acp-shell-task.ts';
 
 type Say = (chunk: string, messageId?: string) => Promise<void>;
 
@@ -223,6 +224,7 @@ export async function backgroundTurn(
   text: string,
   say: Say,
 ): Promise<acp.StopReason> {
+  if (text.includes(SHELL_TASK_TRIGGER)) return shellTaskTurn(client, rootId, text, say);
   const send = sender(client);
   await say('Started the schema agent. ');
   await send(rootId, {

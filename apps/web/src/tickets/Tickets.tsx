@@ -13,6 +13,7 @@ import { useToast } from '../conversations/use-toast.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { BriefStrip } from './BriefStrip.tsx';
 import { ConnectTickets } from './ConnectTickets.tsx';
+import { CreatedTickets } from './CreatedTickets.tsx';
 import { InboxSections } from './InboxSections.tsx';
 import { SearchResults } from './SearchResults.tsx';
 import { PendingDetail } from './PendingDetail.tsx';
@@ -29,7 +30,7 @@ import {
   type TicketFilters,
   type TicketView,
 } from './ticket-model.ts';
-import { viewItems } from './ticket-views.ts';
+import { projectFilters, sourceFilters, viewItems } from './ticket-views.ts';
 import { TicketsHeader } from './TicketsHeader.tsx';
 import { TicketsSkeleton } from './TicketsSkeleton.tsx';
 import { TicketViews } from './TicketViews.tsx';
@@ -40,7 +41,7 @@ import { useLiveTickets } from './use-live-tickets.ts';
 import { useNoticeSeen } from './use-notice-seen.ts';
 import { useTicketInbox } from './use-ticket-inbox.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
-import { useTicketSearch } from './use-ticket-search.ts';
+import { useCreatedTickets, useTicketSearch } from './use-ticket-search.ts';
 import { useTicketView } from './use-ticket-view.ts';
 import { useOutsideTicket, useTicketTrail } from './use-ticket-trail.ts';
 import './tickets.css';
@@ -50,6 +51,7 @@ import './ticket-rows.css';
 import './ticket-parent-rows.css';
 import './ticket-search.css';
 import './ticket-detail.css';
+import './ticket-columns.css';
 
 interface TicketsProps {
   focusId: string | null;
@@ -129,18 +131,24 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
   const tickets = useMemo(() => filterTickets(data?.tickets ?? [], filters), [data, filters]);
   const entries = useLiveTickets(tickets);
   const currentView = search.active ? null : view;
+  const created = useCreatedTickets(filters, connected && currentView === 'created');
   const showView = (next: TicketView) => {
     setView(next);
     search.clear();
   };
 
   const findInbox = (id: string) => data?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
+  const shownResults = search.active
+    ? search.results
+    : currentView === 'created'
+      ? created.data
+      : undefined;
   const findResult = (id: string) =>
-    search.results?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
+    shownResults?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
   const listed = ((): DetailTicket | null => {
     if (!selectedId) return null;
     const mine = findInbox(selectedId);
-    const found = search.active ? findResult(selectedId) : null;
+    const found = findResult(selectedId);
     if (found) return { ...found, inbox: mine };
     return mine ? { ...mine, mine: true, inbox: mine } : null;
   })();
@@ -193,16 +201,17 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
         connected={connected}
         syncedAt={data?.syncedAt ?? null}
         failed={(data?.errors ?? []).map((problem) => problem.source)}
-        refreshing={inbox.isFetching}
-        onRefresh={() => void refresh()}
+        refreshing={inbox.isFetching || created.isFetching}
+        onRefresh={() => {
+          void refresh();
+          if (currentView === 'created') void created.refetch();
+        }}
       />
       {connections.isSuccess && !connected ? (
         <ConnectTickets />
       ) : (
         <>
           <TicketFilterBar
-            sources={sources}
-            projects={data?.tickets ?? []}
             filters={filters}
             onFilters={setFilters}
             searching={search.active}
@@ -238,6 +247,10 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                 current={currentView}
                 settings={settings}
                 onView={showView}
+                projects={projectFilters(data?.tickets ?? [], filters)}
+                sources={sourceFilters(sources, data?.tickets ?? [])}
+                filters={filters}
+                onFilters={setFilters}
               />
               <div className="ib-main" onKeyDown={(event) => moveSelection(event, detail !== null)}>
                 {search.active ? (
@@ -250,6 +263,16 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                     assigner={assigner}
                     onSelect={selectResult}
                     onClear={search.clear}
+                  />
+                ) : view === 'created' ? (
+                  <CreatedTickets
+                    results={created.data}
+                    failed={created.isError}
+                    onRetry={() => void created.refetch()}
+                    sourcesLabel={label}
+                    selectedId={selectedId}
+                    assigner={assigner}
+                    onSelect={selectResult}
                   />
                 ) : tickets.length === 0 ? (
                   <EmptyScene fill>

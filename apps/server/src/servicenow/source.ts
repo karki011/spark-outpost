@@ -10,7 +10,7 @@ import { planMove, type MovePlan, type MoveRequest } from '../tickets/move-targe
 import {
   daysAgo,
   matchesFilter,
-  SEARCH_PAGE_SIZE,
+  SEARCH_FETCH_SIZE,
   TicketConflictError,
   type TicketFilter,
   type TicketSource,
@@ -127,12 +127,13 @@ export function serviceNowSource(
         text: filter.q,
         me: await store.me(),
         assignee: filter.assignee,
+        createdBy: filter.createdBy,
         status: filter.status,
       });
-      const tickets = await listed(wantedTables(filter.project), query, SEARCH_PAGE_SIZE);
+      const tickets = await listed(wantedTables(filter.project), query, SEARCH_FETCH_SIZE);
       return tickets
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, SEARCH_PAGE_SIZE);
+        .slice(0, SEARCH_FETCH_SIZE);
     },
     async getSummary(key) {
       const found = await store.locate(key, RECORD_FIELDS);

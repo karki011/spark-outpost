@@ -51,6 +51,7 @@ import { providerName } from './provider-name.ts';
 import { LimitSwitch } from './LimitSwitch.tsx';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
 import { TurnActivity } from './turn/TurnActivity.tsx';
+import { shownTasks } from './background/task-view.ts';
 import { useWorkflowCardFocus } from './workflow-card/card-focus.ts';
 import { isWorkflowTurn } from './workflow-card/workflow-card-model.ts';
 import { leadStep } from './turn/live-label.ts';
@@ -161,6 +162,7 @@ export function SoloTurn({
       <ApprovalCard key={approval.id} approval={approval} provider={provider} repo={repo} />
     );
   const subagents = shownSubagents(stream.subagents.rows, detail.subagents?.[run.id], leads);
+  const tasks = shownTasks(stream.backgroundTasks, detail.backgroundTasks?.[run.id], leads);
   useShowAgents(run.id, run.createdAt, subagents, working, modelOf(run));
   const waitingOn = working && !waiting ? stream.subagents.waitingOn : 0;
   const waitingText =
@@ -452,6 +454,7 @@ export function SoloTurn({
       <TurnActivity
         run={run}
         subagents={subagents}
+        tasks={tasks}
         working={working}
         waiting={waiting}
         background={stream.subagents.background}

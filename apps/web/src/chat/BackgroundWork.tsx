@@ -44,10 +44,12 @@ function stopLabel(background: BackgroundWait): string {
 export function BackgroundWork({
   runId,
   background,
+  stoppable = true,
   children,
 }: {
   runId: string;
   background: BackgroundWait | null;
+  stoppable?: boolean;
   children?: ReactNode;
 }) {
   const headRef = useLiveHead(runId);
@@ -59,14 +61,16 @@ export function BackgroundWork({
         {backgroundLine(background)}.
       </span>
       {children}
-      <button
-        type="button"
-        className="btn sm"
-        disabled={stop.isPending}
-        onClick={() => stop.mutate()}
-      >
-        {stop.isPending ? 'Stopping…' : stopLabel(background)}
-      </button>
+      {stoppable && (
+        <button
+          type="button"
+          className="btn sm"
+          disabled={stop.isPending}
+          onClick={() => stop.mutate()}
+        >
+          {stop.isPending ? 'Stopping…' : stopLabel(background)}
+        </button>
+      )}
       <BackgroundNames names={background.names} />
       {stop.error && (
         <span className="agent-term-error" role="alert">

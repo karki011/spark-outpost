@@ -4,7 +4,6 @@ import {
   ageTitle,
   compactAge,
   filterTickets,
-  projectsOf,
   rowAction,
   safeUrl,
   searchGroup,
@@ -99,7 +98,7 @@ describe('ticket rows', () => {
     expect(rowAction(inbox())?.kind).toBe('start');
   });
 
-  it('filters by source and team and lists the teams', () => {
+  it('filters by source and team', () => {
     const tickets = [
       inbox({ key: 'WEB-1' }),
       inbox({ key: 'API-1', source: 'jira', project: 'API' }),
@@ -110,7 +109,6 @@ describe('ticket rows', () => {
     expect(filterTickets(tickets, { source: 'all', project: 'WEB' }).map((t) => t.key)).toEqual([
       'WEB-1',
     ]);
-    expect(projectsOf([...tickets, inbox({ project: null })])).toEqual(['API', 'WEB']);
   });
 
   it('groups search results by whose they are', () => {

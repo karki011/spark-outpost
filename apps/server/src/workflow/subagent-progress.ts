@@ -1,10 +1,15 @@
 import {
+  BACKGROUND_COMMAND_MAX,
+  BACKGROUND_SUMMARY_MAX,
+  BACKGROUND_TASK,
+  BACKGROUND_TITLE_MAX,
   BACKGROUND_NAME_MAX,
   BACKGROUND_NAMES_SHOWN,
   EventType,
   OWN_SUBAGENT_METADATA,
   SUBAGENTS_ACTIVITY,
   SUBAGENT_REPORT,
+  type BackgroundTask,
   type BackgroundWait,
   type RunEvent,
   type SubagentReport,
@@ -22,6 +27,31 @@ interface ProgressOptions {
 }
 
 const END_MESSAGES = { failed: 'The sub-agent failed.', cancelled: 'Stopped.' } as const;
+
+function backgroundTaskEvent(
+  output: ProviderOutput,
+  storable: (text: string) => string,
+): RunEvent[] {
+  if (output.kind !== 'background_task') return [];
+  const { task } = output;
+  const title = storable(task.title).slice(0, BACKGROUND_TITLE_MAX);
+  const command = task.command ? storable(task.command).slice(0, BACKGROUND_COMMAND_MAX) : '';
+  const summary = task.summary ? storable(task.summary).slice(0, BACKGROUND_SUMMARY_MAX) : '';
+  const value: BackgroundTask = {
+    id: task.id,
+    title: title || command || 'Background task',
+    ...(command ? { command } : {}),
+    ...(task.toolCallId ? { toolCallId: task.toolCallId } : {}),
+    state: task.state,
+    canStop: task.canStop,
+    hasOutput: task.outputFile !== undefined,
+    startedAt: task.startedAt,
+    ...(task.endedAt !== undefined ? { endedAt: task.endedAt } : {}),
+    ...(summary ? { summary } : {}),
+    ...(task.exitCode !== undefined ? { exitCode: task.exitCode } : {}),
+  };
+  return [{ type: EventType.CUSTOM, name: BACKGROUND_TASK, value }];
+}
 
 export function createSubagentProgress({
   storable,
@@ -120,7 +150,11 @@ export function createSubagentProgress({
 
   return {
     observe(output) {
-      const events = [...lifecycle(output), ...reported(output)];
+      const events = [
+        ...lifecycle(output),
+        ...reported(output),
+        ...backgroundTaskEvent(output, storable),
+      ];
       countOwn(output);
       noteBackground(output);
       const content = wait();
