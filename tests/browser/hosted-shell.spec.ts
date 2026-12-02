@@ -47,7 +47,9 @@ async function openAsHosted(page: Page): Promise<string[]> {
   return requests;
 }
 
-test('a hosted Spark shows only Spark Run and asks only for its routes', async ({ page }) => {
+test('a hosted Spark shows only Spark Run and asks only for its routes @packaged', async ({
+  page,
+}) => {
   await seedChats([
     { title: 'Fix login redirect', run: { status: 'running' } },
     { title: 'Migrate billing tables', run: { status: 'failed', error: 'Tests failed' } },
