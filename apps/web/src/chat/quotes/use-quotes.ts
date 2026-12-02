@@ -6,7 +6,7 @@ import {
   type AnnotationKind,
   type TextAnchor,
 } from '@spark-outpost/contracts';
-import { composeMessage, leadIn } from './quote-text.ts';
+import { composeMessage, leadFor } from './quote-text.ts';
 import { loadQuotes, saveQuotes } from './quote-storage.ts';
 
 export interface Quote {
@@ -16,6 +16,13 @@ export interface Quote {
   note: string;
   messageId: string | null;
   anchor: TextAnchor | null;
+  where?: string | undefined;
+}
+
+interface FileComment {
+  where: string;
+  text: string;
+  note: string;
 }
 
 type NewQuote = Omit<Quote, 'id'>;
@@ -29,6 +36,7 @@ export interface QuotesState {
   items: readonly Quote[];
   focusRequest: number;
   add: (quote: NewQuote) => void;
+  addFileComment: (comment: FileComment) => void;
   remove: (id: string) => void;
   clear: () => void;
   requestFocus: () => void;
@@ -65,11 +73,17 @@ export function useQuotes(conversationId: string, latestReplyId: string | null):
         (existing) =>
           existing.text === quote.text &&
           existing.note === quote.note &&
-          existing.messageId === quote.messageId,
+          existing.messageId === quote.messageId &&
+          existing.where === quote.where,
       );
       return duplicate ? current : [...current, { ...quote, id: crypto.randomUUID() }];
     });
   }, []);
+  const addFileComment = useCallback(
+    ({ where, text, note }: FileComment) =>
+      add({ kind: 'comment', text, note, messageId: null, anchor: null, where }),
+    [add],
+  );
   const remove = useCallback(
     (id: string) => setItems((current) => current.filter((quote) => quote.id !== id)),
     [],
@@ -78,10 +92,7 @@ export function useQuotes(conversationId: string, latestReplyId: string | null):
   const requestFocus = useCallback(() => setFocusRequest((count) => count + 1), []);
   const compose = useCallback(
     (typed: string): ComposedMessage => {
-      const lead = leadIn(
-        items.map((quote) => quote.messageId),
-        latestReplyId,
-      );
+      const lead = leadFor(items, latestReplyId);
       return {
         content: composeMessage(items, typed, lead),
         annotations: items.flatMap(toAnnotation).slice(0, ANNOTATIONS_PER_MESSAGE),
@@ -91,7 +102,7 @@ export function useQuotes(conversationId: string, latestReplyId: string | null):
   );
 
   return useMemo(
-    () => ({ items, focusRequest, add, remove, clear, requestFocus, compose }),
-    [items, focusRequest, add, remove, clear, requestFocus, compose],
+    () => ({ items, focusRequest, add, addFileComment, remove, clear, requestFocus, compose }),
+    [items, focusRequest, add, addFileComment, remove, clear, requestFocus, compose],
   );
 }
