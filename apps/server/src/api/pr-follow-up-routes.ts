@@ -1,8 +1,10 @@
 import { Router } from 'express';
+import { trackPullRequestSchema } from '@spark-outpost/contracts';
 import { conversationWatches } from '../pr-follow-up/view.ts';
+import { trackLinkedPull } from '../pr-tracking/linked.ts';
 import { chatPullRefresher, pullRefresher } from '../pr-tracking/refresh.ts';
 import { gitHubDepsOf, type GitHubRouteDeps } from './ship-routes.ts';
-import { paramId } from './validation.ts';
+import { paramId, parseBody } from './validation.ts';
 
 export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
   const { db, workspaceId } = deps;
@@ -24,6 +26,32 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
       await refresher.refresh(conversationId).catch((error: unknown) => {
         console.error('Could not refresh the pull requests of a chat', error);
       });
+    }
+    res.json({ watches: await conversationWatches(db, workspaceId, conversationId) });
+  });
+
+  router.post('/conversations/:id/pull-requests/track', async (req, res) => {
+    const conversationId = paramId(req);
+    const { url } = parseBody(trackPullRequestSchema, req);
+    const { rowCount } = await db.query(
+      'SELECT 1 FROM conversations WHERE id = $1 AND workspace_id = $2',
+      [conversationId, workspaceId],
+    );
+    if (!rowCount) {
+      res.status(404).json({ error: 'Chat not found.' });
+      return;
+    }
+    const outcome = await trackLinkedPull(db, conversationId, url);
+    if (outcome.kind === 'refused') {
+      res.status(400).json({ error: outcome.reason });
+      return;
+    }
+    if (outcome.kind === 'elsewhere') {
+      res.status(409).json({
+        error: `Opened in ${outcome.openedIn.title}.`,
+        openedIn: outcome.openedIn,
+      });
+      return;
     }
     res.json({ watches: await conversationWatches(db, workspaceId, conversationId) });
   });

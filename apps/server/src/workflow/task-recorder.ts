@@ -4,12 +4,17 @@ import type { Db } from '../persistence/db.ts';
 import { addTaskLink, runTask, taskForWorkingRun, type RunTask } from '../persistence/tasks.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { nextPlanWrite, type StoredPlan } from '../tasks/plan-versions.ts';
-import { adoptAgentPullRequest } from '../tasks/agent-pull-request.ts';
+import { adoptAgentPullRequest, type GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { findPullRequests } from '../tasks/pr-links.ts';
 import type { Append } from './agent-turn.ts';
 import { runEvents } from './run-events.ts';
 
 type LinkOutput = Omit<Extract<ProviderOutput, { kind: 'link' }>, 'kind'>;
+
+function linkOf(output: Extract<ProviderOutput, { kind: 'link' }>): LinkOutput {
+  const { url, title, source, head } = output;
+  return head ? { url, title, source, head } : { url, title, source };
+}
 
 export interface TaskRecorder {
   observe(output: ProviderOutput): Promise<void>;
@@ -17,12 +22,17 @@ export interface TaskRecorder {
   taskId(): Promise<string | null>;
 }
 
+export interface TaskRecorderOptions {
+  recordsPlan?: boolean;
+  github?: GitHubAccess | undefined;
+}
+
 export function createTaskRecorder(
   db: Db,
   runId: string,
   request: string,
   append: Append,
-  recordsPlan = true,
+  { recordsPlan = true, github }: TaskRecorderOptions = {},
 ): TaskRecorder {
   let task: RunTask | null | undefined;
   let latest: StoredPlan | null | undefined;
@@ -66,13 +76,15 @@ export function createTaskRecorder(
   const recordLink = async (link: LinkOutput) => {
     const owner = await current();
     if (!owner) return;
-    const saved = await addTaskLink(db, owner.taskId, { kind: 'pr', ...link });
-    if (!saved.created) return;
+    const { head, ...fields } = link;
+    const saved = await addTaskLink(db, owner.taskId, { kind: 'pr', ...fields });
     if (link.source === 'tool_output') {
-      await adoptAgentPullRequest(db, runId, owner.taskId, saved.link.url).catch((error: unknown) =>
+      const opened = { url: saved.link.url, head, github };
+      await adoptAgentPullRequest(db, runId, owner.taskId, opened).catch((error: unknown) =>
         console.error('Could not watch a pull request the agent opened', error),
       );
     }
+    if (!saved.created) return;
     await append(
       runEvents.activity(`link:${saved.link.id}`, 'link', {
         url: saved.link.url,
@@ -91,7 +103,7 @@ export function createTaskRecorder(
         await recordPlan(output.entries);
       }
       if (output.kind === 'link') {
-        await recordLink({ url: output.url, title: output.title, source: output.source });
+        await recordLink(linkOf(output));
       }
     },
     async replied(text) {

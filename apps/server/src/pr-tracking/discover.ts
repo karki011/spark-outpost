@@ -57,7 +57,7 @@ async function discoverOnBranch(
   if (!connection) return;
   const query = new URLSearchParams({
     head: `${chatRepo.repo.owner}:${branch.name}`,
-    state: branch.owned ? 'all' : 'open',
+    state: branch.kind === 'owned' ? 'all' : 'open',
     per_page: String(MAX_PER_BRANCH),
   });
   const found = await connection.get(

@@ -4,10 +4,13 @@ import type { Queryable } from '../persistence/db.ts';
 import type { PullAddress } from '../persistence/tracked-pulls.ts';
 import { pickRemote, runGit } from '../ship/git.ts';
 import { parseRemoteUrl, type RemoteRepo } from '../ship/remote.ts';
+import { pushedBranches } from './pushed-branches.ts';
+
+export type ChatBranchKind = 'owned' | 'checked_out' | 'pushed';
 
 export interface ChatBranch {
   name: string;
-  owned: boolean;
+  kind: ChatBranchKind;
 }
 
 export interface ChatRepo {
@@ -41,11 +44,11 @@ async function worktreeBranches(worktree: ChatWorktree): Promise<ChatBranch[]> {
   const shared = (name: string) => SHARED_BRANCHES.has(name) || name === worktree.baseBranch;
   const branches: ChatBranch[] = [];
   if (!shared(worktree.branch)) {
-    branches.push({ name: worktree.branch, owned: worktree.ownsBranch });
+    branches.push({ name: worktree.branch, kind: worktree.ownsBranch ? 'owned' : 'checked_out' });
   }
   const current = await checkedOut(worktree.path);
   if (current && current !== worktree.branch && !shared(current)) {
-    branches.push({ name: current, owned: false });
+    branches.push({ name: current, kind: 'checked_out' });
   }
   return branches;
 }
@@ -85,7 +88,24 @@ export async function chatRepos(db: Queryable, conversationId: string): Promise<
     const repo = await remoteRepo(root, null);
     if (repo) add(repos, repo, []);
   }
+  await addPushed(db, conversationId, repos);
   return repos;
+}
+
+async function addPushed(db: Queryable, conversationId: string, repos: ChatRepo[]) {
+  if (repos.length === 0) return;
+  const pushed = await pushedBranches(db, conversationId);
+  const byCwd = new Map<string, RemoteRepo | null>();
+  for (const branch of pushed) {
+    if (SHARED_BRANCHES.has(branch.name)) continue;
+    let repo = repos.length === 1 ? repos[0]!.repo : null;
+    if (branch.cwd) {
+      if (!byCwd.has(branch.cwd)) byCwd.set(branch.cwd, await remoteRepo(branch.cwd, null));
+      repo = byCwd.get(branch.cwd) ?? repo;
+    }
+    const known = repo ? repos.find((entry) => sameRepo(entry.repo, repo)) : undefined;
+    if (known) add(repos, known.repo, [{ name: branch.name, kind: 'pushed' }]);
+  }
 }
 
 const repoOf = (address: PullAddress): RemoteRepo => ({
@@ -103,7 +123,9 @@ export function ownedBranch(
   address: PullAddress,
   head: string | null,
 ): string | null {
-  const owned = (chatRepoOf(repos, address)?.branches ?? []).filter((branch) => branch.owned);
+  const owned = (chatRepoOf(repos, address)?.branches ?? []).filter(
+    (branch) => branch.kind === 'owned',
+  );
   if (head === null) return owned[0]?.name ?? null;
   return owned.some((branch) => branch.name === head) ? head : null;
 }
@@ -113,5 +135,7 @@ export function checkedOutHere(
   address: PullAddress,
   head: string,
 ): boolean {
-  return (chatRepoOf(repos, address)?.branches ?? []).some((branch) => branch.name === head);
+  return (chatRepoOf(repos, address)?.branches ?? []).some(
+    (branch) => branch.name === head && branch.kind !== 'pushed',
+  );
 }
