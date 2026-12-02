@@ -50,7 +50,8 @@ export function attentionRule(settings: Thresholds): string {
   return `Needs you when a linked chat is waiting on you or stopped, a PR has changes requested or is approved, it's blocked, a status move failed, it's due within ${days(settings.dueDays)}, in review ${days(settings.reviewDays)} or more, or High or Urgent and not started after ${days(settings.idleDays)}. Failing checks on a pull request show as a badge in In review, not here.`;
 }
 
-export type TicketView = 'inbox' | TicketSection | 'snoozed';
+export type InboxView = 'inbox' | TicketSection | 'snoozed';
+export type TicketView = InboxView | 'created';
 
 export const SNOOZED_RULE =
   'Snoozed by you. Each comes back when its time is up, or sooner if something new needs you.';
@@ -144,10 +145,6 @@ export function filterTickets<T extends { source: TicketSourceId; project: strin
       (filters.source === 'all' || ticket.source === filters.source) &&
       (!filters.project || ticket.project === filters.project),
   );
-}
-
-export function projectsOf(tickets: readonly { project: string | null }[]): string[] {
-  return [...new Set(tickets.flatMap((ticket) => (ticket.project ? [ticket.project] : [])))].sort();
 }
 
 export type SearchGroup = 'mine' | 'unassigned' | 'others';

@@ -2,6 +2,7 @@ import {
   isTicketKey,
   type ServiceNowInboxScope,
   type TicketAssigneeFilter,
+  type TicketCreatorFilter,
   type TicketStatus,
 } from '@spark-outpost/contracts';
 
@@ -52,6 +53,7 @@ export interface SearchQuery {
   text: string;
   me: string;
   assignee: TicketAssigneeFilter;
+  createdBy?: TicketCreatorFilter | undefined;
   status?: TicketStatus | undefined;
 }
 
@@ -63,9 +65,11 @@ export function searchQuery(query: SearchQuery): string {
     : text
       ? `short_descriptionLIKE${text}^ORdescriptionLIKE${text}`
       : '';
+  const me = safeSysId(query.me);
   return joined([
     activeFor(query.status),
-    ASSIGNEE[query.assignee](safeSysId(query.me)),
+    ASSIGNEE[query.assignee](me),
+    query.createdBy === 'me' ? `opened_by=${me}` : '',
     match,
     NEWEST_FIRST,
   ]);

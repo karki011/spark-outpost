@@ -20,17 +20,18 @@ import {
   snoozeTime,
   ticketId,
   type RowAction,
-  type TicketView,
+  type InboxView,
 } from './ticket-model.ts';
 import { groupByParent } from './parent-groups.ts';
+import { dueCell, placeOf } from './ticket-columns.ts';
 import { ParentRow } from './ParentRow.tsx';
 import { RowLinks } from './RowLinks.tsx';
 import { useProgressiveCount } from '../ui/use-progressive-count.ts';
-import { TicketRow } from './TicketRow.tsx';
+import { ColumnHead, TicketRow } from './TicketRow.tsx';
 
 interface InboxSectionsProps {
   entries: readonly LiveTicket[];
-  view: TicketView;
+  view: InboxView;
   settings: AttentionSettings;
   now: number;
   collapsed: ReadonlySet<TicketSection>;
@@ -41,7 +42,7 @@ interface InboxSectionsProps {
   onOpenParent: (source: TicketSourceId, key: string) => void;
 }
 
-const EMPTY_TEXT: Record<TicketView, string> = {
+const EMPTY_TEXT: Record<InboxView, string> = {
   inbox: 'Nothing assigned to you right now.',
   attention: 'Nothing needs you right now.',
   spark: 'No chat is working on a ticket right now.',
@@ -85,6 +86,9 @@ function InboxRowView({
       parent={nested ? null : ticket.parentRef}
       nested={nested}
       priorityRank={ticket.priorityRank}
+      priorityName={ticket.priority}
+      due={dueCell(ticket.dueDate, now)}
+      project={placeOf(ticket)}
       status={ticket.status}
       statusName={ticket.statusName}
       assignee={ticket.assignedTo?.name ?? null}
@@ -214,6 +218,7 @@ export function InboxSections(props: InboxSectionsProps) {
   );
   return (
     <>
+      <ColumnHead withLinks />
       {grouped.map(({ section, rows, shown }) => {
         if (view === 'inbox' && rows.length === 0) return null;
         const listId = `tk-sec-${section.id}`;

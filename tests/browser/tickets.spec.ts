@@ -6,6 +6,7 @@ import {
   openTickets,
   resetTicketFakes,
   seedAssignedSince,
+  seedCreatedByMe,
 } from './ticket-seed.ts';
 import { LINEAR_KEY } from '../../apps/server/test/fake-linear.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
@@ -144,6 +145,68 @@ test('search covers every ticket and Assign to me confirms before taking one', a
   await expect(section(page, 'Needs you')).toBeVisible();
 });
 
+test('Created by me lists open tickets the user reported, by keyboard too', async ({ page }) => {
+  await seedCreatedByMe();
+  await connectTickets(page);
+  await openTickets(page);
+  await expect(section(page, 'Needs you')).toBeVisible({ timeout: 15_000 });
+
+  const views = main(page).getByRole('navigation', { name: 'Ticket views' });
+  await views.getByRole('button', { name: /^Inbox/ }).focus();
+  await page.keyboard.press('End');
+  const created = views.getByRole('button', { name: 'Created by me', exact: true });
+  await expect(created).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(created).toHaveAttribute('aria-pressed', 'true');
+
+  await expect(main(page).getByRole('status').filter({ hasText: 'open tickets' })).toHaveText(
+    /^4 open tickets\s*you created or reported in Linear and Jira$/,
+  );
+  await expect(section(page, 'Assigned to you')).toContainText('WEB-433');
+  await expect(section(page, 'Unassigned').locator('li')).toHaveCount(2);
+  await expect(section(page, 'Assigned to others')).toContainText('WEB-437');
+  await expect(row(page, 'ENG-1190')).toHaveCount(0);
+  await expect(row(page, 'API-90')).toHaveCount(0);
+  await expect(row(page, 'API-81')).toHaveCount(0);
+
+  await row(page, 'API-95')
+    .getByRole('button', { name: /API-95/ })
+    .first()
+    .click();
+  await expect(page.getByRole('complementary', { name: 'API-95 details' })).toBeVisible();
+
+  await main(page)
+    .getByRole('group', { name: 'Sources' })
+    .getByRole('button', { name: /^Jira/ })
+    .click();
+  await expect(main(page).locator('li.irow')).toHaveCount(1);
+  await expect(row(page, 'API-95')).toBeVisible();
+
+  await page.reload();
+  await expect(created).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+  await expect(main(page).locator('li.irow')).toHaveCount(4);
+});
+
+test('Created by me says when a source has more tickets than it lists', async ({ page }) => {
+  await seedCreatedByMe();
+  await page.route(/\/api\/tickets\/search\?.*createdBy=me/, async (route) => {
+    const found = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...found, truncated: ['jira'] } });
+  });
+  await connectTickets(page);
+  await openTickets(page);
+  await main(page)
+    .getByRole('navigation', { name: 'Ticket views' })
+    .getByRole('button', { name: 'Created by me', exact: true })
+    .click({ timeout: 15_000 });
+  await expect(main(page).getByRole('status').filter({ hasText: 'open tickets' })).toHaveText(
+    /^4\+ open tickets/,
+  );
+  await expect(
+    main(page).getByRole('status').filter({ hasText: 'Jira has more tickets you created' }),
+  ).toContainText('Pick a project to narrow the list.');
+});
+
 test('Start from a ticket creates a linked chat', async ({ page }) => {
   await connectTickets(page);
   await openTickets(page);
@@ -265,7 +328,7 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
   await openTickets(page);
   await expect(row(page, 'API-81')).toBeVisible();
   const refresh = page.getByRole('button', { name: 'Refresh tickets' });
-  for (const surface of ['source', 'start'] as const) {
+  for (const surface of ['projects', 'start'] as const) {
     await expect(refresh).toBeEnabled();
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
@@ -278,9 +341,15 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
     try {
       await refresh.click();
       await expect(refresh).toBeDisabled();
-      if (surface === 'source') {
-        await main(page).getByRole('button', { name: 'Source', exact: true }).click();
-        await expect(page.getByRole('menu', { name: 'Source', exact: true })).toBeVisible();
+      if (surface === 'projects') {
+        const project = main(page)
+          .getByRole('group', { name: 'Projects' })
+          .getByRole('button')
+          .first();
+        await project.click();
+        await expect(project).toHaveAttribute('aria-pressed', 'true');
+        await project.click();
+        await expect(project).toHaveAttribute('aria-pressed', 'false');
       } else {
         await row(page, 'API-81').hover();
         await page.getByRole('button', { name: 'Start API-81', exact: true }).click();
@@ -292,7 +361,6 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
     await expect(refresh).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(page.locator('.tk .dlg')).toHaveCount(0);
-    await expect(page.getByRole('menu', { name: 'Source', exact: true })).toBeHidden();
     await expect
       .poll(() =>
         refresh.evaluate((button) => {
@@ -303,9 +371,6 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
       )
       .toBe(true);
     await page.unroute('**/api/tickets/inbox');
-    await main(page).getByRole('button', { name: 'Team or project', exact: true }).click();
-    await page.getByRole('menuitemradio', { name: 'All teams and projects', exact: true }).click();
-    await expect(page.getByRole('menu', { name: 'Team or project', exact: true })).toBeHidden();
     await row(page, 'API-81').getByRole('button').first().click();
     await expect(main(page).getByRole('complementary', { name: 'API-81 details' })).toBeVisible();
   }

@@ -199,6 +199,10 @@ const server = createServer((req, res) => {
     tickets.hierarchy();
     return send(res, 200, { ok: true });
   }
+  if (path === '/tickets-test/created-by-me') {
+    tickets.createdByMe();
+    return send(res, 200, { ok: true });
+  }
   if (path === '/tickets-test/volume') {
     tickets.volume();
     return send(res, 200, { ok: true });

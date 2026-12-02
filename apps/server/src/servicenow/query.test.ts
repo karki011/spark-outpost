@@ -50,6 +50,18 @@ describe('ServiceNow encoded queries', () => {
     );
   });
 
+  it('narrows to open records the user opened', () => {
+    expect(searchQuery({ text: '', me: ME, assignee: 'anyone', createdBy: 'me' })).toBe(
+      `active=true^opened_by=${ME}^ORDERBYDESCsys_updated_on`,
+    );
+    expect(searchQuery({ text: 'vpn', me: ME, assignee: 'me', createdBy: 'anyone' })).toBe(
+      `active=true^assigned_to=${ME}^short_descriptionLIKEvpn^ORdescriptionLIKEvpn^ORDERBYDESCsys_updated_on`,
+    );
+    expect(() =>
+      searchQuery({ text: '', me: 'x^NQ', assignee: 'anyone', createdBy: 'me' }),
+    ).toThrow();
+  });
+
   it('refuses ids and numbers that could carry query syntax', () => {
     expect(() => safeSysId('abc^ORactive=true')).toThrow();
     expect(() => inboxQuery({ me: ME, groups: ['g^NQ'], scope: 'groups' })).toThrow();

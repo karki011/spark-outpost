@@ -13,7 +13,7 @@ import {
 
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 const INFO_CELLS = ['.tk-key', '.fchip', '.tk-title', '.why-r', '.age', '.ir-who'];
-const FIXED_CELLS = ['.pri', '.tk-key', '.fchip', '.tk-title', '.age', '.ir-who'];
+const FIXED_CELLS = ['.tk-key', '.tk-title', '.fchip', '.tk-due', '.pri', '.age', '.ir-who'];
 const STARTED = 'CP-48001';
 const UP_NEXT = 'CP-48005';
 const LONG_STATUS = 'CP-48024';
@@ -72,7 +72,11 @@ test('every view in the side column is one line: icon, label, count', async ({ p
   const rail = page.getByRole('navigation', { name: 'Main' });
   await rail.getByRole('button', { name: /^Chats/ }).click();
   await rail.getByRole('button', { name: /^Tickets/ }).click();
-  const items = views(page).locator('.ib-item');
+  await expect(views(page).locator(':scope > .ib-item')).toHaveCount(8);
+  const created = views(page).getByRole('button', { name: 'Created by me', exact: true });
+  await expect(created.locator('.n')).toHaveCount(0);
+  expect((await box(created)).height).toBeLessThan(36);
+  const items = views(page).locator(':scope > .ib-item:has(.n)');
   await expect(items).toHaveCount(7);
   await expect(views(page).getByRole('button', { name: 'Needs you 0' })).toBeVisible();
   const rights: number[] = [];
@@ -144,7 +148,7 @@ test('the status badge is as wide as its label and long names truncate', async (
   const text = await box(label);
   expect(done.x + done.width - (text.x + text.width)).toBeLessThan(12);
   const title = await box(row(page, LONG_STATUS).locator('.tk-title'));
-  expect(long.x + long.width).toBeLessThanOrEqual(title.x);
+  expect(title.x + title.width).toBeLessThanOrEqual(long.x);
   await expect(badge(LONG_STATUS)).toHaveAttribute('title', 'Ready for Code Review');
   const clipped = await badge(LONG_STATUS)
     .locator('.fchip-l')
@@ -170,6 +174,29 @@ test('columns line up across groups in both densities and quiet rows say nothing
   await expect(row(page, STARTED).locator('.why-r')).toHaveText('');
   await expect(row(page, DONE).locator('.why-r')).toHaveText('');
   await expect(row(page, DONE).locator('.fchip')).toHaveText('Done');
+});
+
+test('on a wide list the header lines up with every column', async ({ page }) => {
+  await page.setViewportSize({ width: 2200, height: 900 });
+  await openVolume(page);
+  const head = main(page).locator('.tk-colhead');
+  const target = row(page, UP_NEXT);
+  await expect(target.locator('.tk-proj')).toBeVisible();
+  await expect(target.locator('.tk-pri-l')).toBeVisible();
+  const pairs: [string, string][] = [
+    ['.c-status', '.fchip'],
+    ['.c-due', '.tk-due'],
+    ['.c-pri', '.tk-pri'],
+    ['.c-proj', '.tk-proj'],
+  ];
+  for (const [label, cell] of pairs) {
+    const column = await box(head.locator(label));
+    const value = await box(target.locator(cell));
+    expect(Math.abs(column.x - value.x)).toBeLessThan(2);
+  }
+  const name = await box(target.locator('.tk-name'));
+  const status = await box(target.locator('.fchip'));
+  expect(name.x + name.width).toBeLessThanOrEqual(status.x);
 });
 
 test('with the details open, a narrow row still shows everything on hover', async ({ page }) => {

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxTicket, TicketSection } from '@spark-outpost/contracts';
 import type { LiveTicket } from './ticket-flow.ts';
-import { nextViewIndex, parseView, viewItems } from './ticket-views.ts';
+import {
+  nextViewIndex,
+  parseView,
+  projectFilters,
+  sourceFilters,
+  viewItems,
+} from './ticket-views.ts';
 
 function entry(
   key: string,
@@ -35,6 +41,7 @@ describe('ticket views', () => {
       { id: 'up_next', label: 'Up next', count: 1 },
       { id: 'review', label: 'In review / PR open', count: 0 },
       { id: 'done', label: 'Done recently', count: 1 },
+      { id: 'created', label: 'Created by me', count: null },
     ]);
   });
 
@@ -48,12 +55,12 @@ describe('ticket views', () => {
 
   it('adds Snoozed only when something is snoozed or it is the open view', () => {
     const snoozed = [...ENTRIES, entry('WEB-6', 'review', '2026-10-05T09:00:00.000Z')];
-    expect(viewItems(snoozed, 'inbox').at(-1)).toEqual({
+    expect(viewItems(snoozed, 'inbox').at(-2)).toEqual({
       id: 'snoozed',
       label: 'Snoozed',
       count: 1,
     });
-    expect(viewItems(ENTRIES, 'snoozed').at(-1)).toEqual({
+    expect(viewItems(ENTRIES, 'snoozed').at(-2)).toEqual({
       id: 'snoozed',
       label: 'Snoozed',
       count: 0,
@@ -61,8 +68,12 @@ describe('ticket views', () => {
     expect(viewItems(ENTRIES, null).some((item) => item.id === 'snoozed')).toBe(false);
   });
 
-  it('counts nothing when there are no tickets', () => {
-    expect(viewItems([], 'inbox').every((item) => item.count === 0)).toBe(true);
+  it('counts nothing when there are no tickets and never counts Created by me', () => {
+    const items = viewItems([], 'inbox');
+    expect(items.filter((item) => item.id !== 'created').every((item) => item.count === 0)).toBe(
+      true,
+    );
+    expect(items.at(-1)).toEqual({ id: 'created', label: 'Created by me', count: null });
   });
 });
 
@@ -71,6 +82,7 @@ describe('the remembered view', () => {
     expect(parseView('review')).toBe('review');
     expect(parseView('snoozed')).toBe('snoozed');
     expect(parseView('inbox')).toBe('inbox');
+    expect(parseView('created')).toBe('created');
     expect(parseView('working')).toBe('inbox');
     expect(parseView(null)).toBe('inbox');
   });
@@ -90,5 +102,44 @@ describe('moving between views with the keyboard', () => {
     expect(nextViewIndex('End', 1, 7)).toBe(6);
     expect(nextViewIndex('Enter', 1, 7)).toBeNull();
     expect(nextViewIndex('End', 0, 0)).toBeNull();
+  });
+});
+
+describe('nav filters', () => {
+  const tickets = [
+    { source: 'jira' as const, project: 'WEB' },
+    { source: 'jira' as const, project: 'API' },
+    { source: 'jira' as const, project: 'WEB' },
+    { source: 'servicenow' as const, project: 'incident' },
+    { source: 'linear' as const, project: null },
+  ];
+
+  it('lists projects by name with counts, named for ServiceNow tables', () => {
+    expect(projectFilters(tickets, { source: 'all', project: '' })).toEqual([
+      { id: 'API', label: 'API', count: 1 },
+      { id: 'incident', label: 'Incident', count: 1 },
+      { id: 'WEB', label: 'WEB', count: 2 },
+    ]);
+  });
+
+  it('narrows projects to the chosen source and keeps a chosen project with none left', () => {
+    expect(projectFilters(tickets, { source: 'servicenow', project: 'OLD' })).toEqual([
+      { id: 'incident', label: 'Incident', count: 1 },
+      { id: 'OLD', label: 'OLD', count: 0 },
+    ]);
+  });
+
+  it('names a retained ServiceNow table the same way', () => {
+    expect(projectFilters([], { source: 'servicenow', project: 'incident' })).toEqual([
+      { id: 'incident', label: 'Incident', count: 0 },
+    ]);
+  });
+
+  it('lists sources only when there are two or more', () => {
+    expect(sourceFilters(['jira'], tickets)).toEqual([]);
+    expect(sourceFilters(['jira', 'linear'], tickets)).toEqual([
+      { id: 'jira', label: 'Jira', count: 3 },
+      { id: 'linear', label: 'Linear', count: 1 },
+    ]);
   });
 });

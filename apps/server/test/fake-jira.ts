@@ -258,8 +258,10 @@ export function fakeJira(): FakeJira {
     const text = /text ~ "([^"]+)"/.exec(query)?.[1]?.toLowerCase();
     const key = /key = "([^"]+)"/.exec(query)?.[1];
     const wantDone = query.includes('statusCategory = Done');
+    const byMe = query.includes('reporter = currentUser()');
     return issues.filter((item) => {
       if (!assigneeMatches(item, query)) return false;
+      if (byMe && item.reporter !== JIRA_ME) return false;
       if (key && item.key !== key) return false;
       if (query.includes('cf[10001] is not EMPTY') && !item.team) return false;
       if ((categoryOf(item) === 'done') !== wantDone) return false;
