@@ -10,7 +10,11 @@ type JiraStatus = z.infer<typeof statusShape>;
 
 const issueRef = z.object({
   key: z.string(),
-  fields: z.object({ summary: z.string(), status: statusShape }),
+  fields: z.object({
+    summary: z.string(),
+    status: statusShape,
+    issuetype: z.object({ name: z.string() }).nullable().optional().catch(null),
+  }),
 });
 const linkEntry = z.object({
   type: z.object({ inward: z.string(), outward: z.string() }),
@@ -49,6 +53,7 @@ export function readJiraRelations(fields: JiraRelationFields, context: Context):
     status: context.bucket(issue.fields.status, issue.key),
     statusName: issue.fields.status.name,
     url: `${context.siteUrl}/browse/${encodeURIComponent(issue.key)}`,
+    ...(issue.fields.issuetype ? { type: issue.fields.issuetype.name } : {}),
   });
   const subtasks = fields.subtasks ?? [];
   const relations = (fields.issuelinks ?? []).flatMap((link): TicketRelation[] => [

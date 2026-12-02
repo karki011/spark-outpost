@@ -252,6 +252,54 @@ function seedVolume() {
   return jira;
 }
 
+function seedHierarchy(jira: FakeJira) {
+  const someone = { assignee: 'acc-3' };
+  jira.issues.push(
+    jiraIssue({
+      key: 'API-60',
+      summary: 'Public API v2',
+      type: 'Epic',
+      status: 'In Progress',
+      ...someone,
+    }),
+    jiraIssue({
+      key: 'API-61',
+      summary: 'Webhooks v2',
+      type: 'Story',
+      parent: 'API-60',
+      ...someone,
+    }),
+    jiraIssue({
+      key: 'API-70',
+      summary: 'Rate limiting for every endpoint',
+      type: 'Story',
+      parent: 'API-60',
+      status: 'In Progress',
+      subtasks: ['API-77', 'API-79', 'API-72'],
+      ...someone,
+    }),
+    jiraIssue({
+      key: 'API-79',
+      summary: 'Per-key limits in Redis',
+      type: 'Sub-task',
+      parent: 'API-70',
+      status: 'Code Review',
+      updated: jiraDaysAgo(2),
+    }),
+    jiraIssue({
+      key: 'API-72',
+      summary: 'Rate limit dashboards',
+      type: 'Sub-task',
+      parent: 'API-70',
+      status: 'Done',
+      ...someone,
+    }),
+  );
+  const ticket = jira.issues.find((issue) => issue.key === 'API-77')!;
+  ticket.parent = 'API-70';
+  ticket.type = 'Sub-task';
+}
+
 export function ticketFakes() {
   let linear = seedLinear();
   let jira = seedJira();
@@ -276,6 +324,9 @@ export function ticketFakes() {
     },
     volume() {
       jira = seedVolume();
+    },
+    hierarchy() {
+      seedHierarchy(jira);
     },
     slowCreates(delayMs: number, failures: number) {
       linear.creating.delayMs = delayMs;

@@ -15,18 +15,10 @@ interface TicketBodyProps {
   loading: boolean;
   error: Error | null;
   source: string;
-  loaded: ReadonlySet<string>;
   onOpenLinked: (source: TicketSourceId, key: string) => void;
 }
 
-export function TicketBody({
-  view,
-  loading,
-  error,
-  source,
-  loaded,
-  onOpenLinked,
-}: TicketBodyProps) {
+export function TicketBody({ view, loading, error, source, onOpenLinked }: TicketBodyProps) {
   const commentsId = useId();
   const [commentsOpenFor, setCommentsOpenFor] = useState<string | null>(null);
   if (loading) {
@@ -72,7 +64,7 @@ export function TicketBody({
           <p className="tk-quiet">No description.</p>
         )}
       </section>
-      <LinkedTickets ticket={ticket} loaded={loaded} onOpen={onOpenLinked} />
+      <LinkedTickets ticket={ticket} onOpen={onOpenLinked} />
       {ticket.links.length > 0 && (
         <section className="tk-sec">
           <h4>Links</h4>

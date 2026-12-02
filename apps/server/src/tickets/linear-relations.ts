@@ -10,9 +10,9 @@ const issueRef = z.object({
 });
 type LinearRef = z.infer<typeof issueRef>;
 
-const REF_FIELDS = 'identifier title url state { name type }';
+export const LINEAR_REF_FIELDS = 'identifier title url state { name type }';
+const REF_FIELDS = LINEAR_REF_FIELDS;
 export const LINEAR_RELATIONS_SELECTION = `
-  parent { ${REF_FIELDS} }
   children(first: ${MAX_CHILDREN}) { pageInfo { hasNextPage } nodes { ${REF_FIELDS} } }
   relations(first: ${MAX_CHILDREN}) { nodes { type relatedIssue { ${REF_FIELDS} } } }
   inverseRelations(first: ${MAX_CHILDREN}) { nodes { type issue { ${REF_FIELDS} } } }`;
@@ -30,8 +30,10 @@ const inwardEdge = z
   .optional()
   .catch(null);
 
+export const linearParentField = lenient(issueRef).optional();
+
 export const linearRelationFields = {
-  parent: lenient(issueRef).optional(),
+  parent: linearParentField,
   children: z
     .object({
       nodes: lenientList(issueRef),

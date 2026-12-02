@@ -15,6 +15,7 @@ import { BriefStrip } from './BriefStrip.tsx';
 import { ConnectTickets } from './ConnectTickets.tsx';
 import { InboxSections } from './InboxSections.tsx';
 import { SearchResults } from './SearchResults.tsx';
+import { PendingDetail } from './PendingDetail.tsx';
 import { StartTicketDialog } from './StartTicketDialog.tsx';
 import { TicketDetail, type DetailTicket } from './TicketDetail.tsx';
 import { TicketFilterBar } from './TicketFilterBar.tsx';
@@ -41,10 +42,12 @@ import { useTicketInbox } from './use-ticket-inbox.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { useTicketSearch } from './use-ticket-search.ts';
 import { useTicketView } from './use-ticket-view.ts';
+import { useOutsideTicket, useTicketTrail } from './use-ticket-trail.ts';
 import './tickets.css';
 import './ticket-flow.css';
 import './ticket-views.css';
 import './ticket-rows.css';
+import './ticket-parent-rows.css';
 import './ticket-search.css';
 import './ticket-detail.css';
 
@@ -90,6 +93,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<TicketSection>>(new Set(['done']));
   const [selectedId, setSelectedId] = useState(() => (focusId ? inboxIdOf(focusId) : null));
   const [starting, setStarting] = useState<DetailTicket | null>(null);
+  const trail = useTicketTrail(selectedId, setSelectedId);
   const [density, setDensity] = useDensity();
   const [detailWidth, setDetailWidth] = useDetailWidth();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -130,17 +134,19 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
     search.clear();
   };
 
-  const loadedIds = useMemo(() => new Set((data?.tickets ?? []).map(ticketId)), [data]);
   const findInbox = (id: string) => data?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
   const findResult = (id: string) =>
     search.results?.tickets.find((ticket) => ticketId(ticket) === id) ?? null;
-  const detail = ((): DetailTicket | null => {
+  const listed = ((): DetailTicket | null => {
     if (!selectedId) return null;
     const mine = findInbox(selectedId);
     const found = search.active ? findResult(selectedId) : null;
     if (found) return { ...found, inbox: mine };
     return mine ? { ...mine, mine: true, inbox: mine } : null;
   })();
+  const outside = useOutsideTicket(listed || !data ? null : selectedId);
+  const detail = listed ?? outside.ticket;
+  const backKey = trail.backTo ? trail.backTo.slice(trail.backTo.indexOf(':') + 1) : null;
 
   const markSeen = useNoticeSeen();
   const opened = detail?.inbox ?? null;
@@ -167,9 +173,9 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
       return next;
     }),
   );
-  const selectTicket = useStableCallback((ticket: InboxTicket) => setSelectedId(ticketId(ticket)));
+  const selectTicket = useStableCallback((ticket: InboxTicket) => trail.jump(ticketId(ticket)));
 
-  const selectResult = (ticket: TicketSearchResult) => setSelectedId(ticketId(ticket));
+  const selectResult = (ticket: TicketSearchResult) => trail.jump(ticketId(ticket));
   const loading = connections.isPending || (connected && inbox.isPending);
   const authProblems = (data?.errors ?? []).filter((problem) => problem.kind === 'auth');
 
@@ -271,6 +277,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                       onToggle={toggleSection}
                       onSelect={selectTicket}
                       onAction={act}
+                      onOpenParent={(source, key) => trail.jump(ticketId({ source, key }))}
                     />
                   </>
                 )}
@@ -287,13 +294,24 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
                   onWidth={setDetailWidth}
                   onConfirm={() => void assigner.confirm(detail)}
                   onCancelConfirm={assigner.cancel}
-                  onClose={() => setSelectedId(null)}
-                  onAssign={() => assigner.request(detail, detail.mine, 'detail')}
+                  onClose={() => trail.jump(null)}
+                  onAssign={() => assigner.request(detail, detail.mine === true, 'detail')}
                   onStart={() => setStarting(detail)}
                   onOpenChat={onOpenChat}
-                  loaded={loadedIds}
-                  onOpenLinked={(source, key) => setSelectedId(ticketId({ source, key }))}
+                  backTo={backKey}
+                  focusOnOpen={trail.focusPane}
+                  onBack={trail.back}
+                  onOpenLinked={trail.open}
                   onToast={toaster.show}
+                />
+              ) : selectedId && (outside.loading || outside.error) ? (
+                <PendingDetail
+                  ticketKey={selectedId.slice(selectedId.indexOf(':') + 1)}
+                  error={outside.error}
+                  backTo={backKey}
+                  focusOnOpen={trail.focusPane}
+                  onBack={trail.back}
+                  onClose={() => trail.jump(null)}
                 />
               ) : (
                 <div className="tk-detail tk-none">

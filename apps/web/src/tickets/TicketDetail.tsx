@@ -21,6 +21,9 @@ import { SnoozeButton, SnoozedNote, SnoozeError, useSnooze } from './SnoozeContr
 import { StatusBadge } from './StatusChip.tsx';
 import { Glyph, PriorityGlyph } from './ticket-icons.tsx';
 import { TicketBody } from './TicketBody.tsx';
+import { TicketCrumbs, TicketHierarchy } from './TicketHierarchy.tsx';
+import { useAncestors } from './ticket-ancestors.ts';
+import { useFocusOnOpen } from './use-focus-on-open.ts';
 import { pullUrl, safeUrl } from './ticket-model.ts';
 import { createdText, exactDate } from './ticket-status.ts';
 import { Development, LinkedWork } from './TicketPulls.tsx';
@@ -28,7 +31,7 @@ import { ticketKeys, ticketsApi } from './tickets-api.ts';
 import { useDismiss } from './use-dismiss.ts';
 
 export type DetailTicket = TicketSummary & {
-  mine: boolean;
+  mine: boolean | null;
   inbox: InboxTicket | null;
 };
 
@@ -46,7 +49,9 @@ interface TicketDetailProps {
   onAssign: () => void;
   onStart: () => void;
   onOpenChat: (conversationId: string) => void;
-  loaded: ReadonlySet<string>;
+  backTo: string | null;
+  focusOnOpen: boolean;
+  onBack: () => void;
   onOpenLinked: (source: TicketSourceId, key: string) => void;
   onToast: (toast: ToastSpec) => void;
 }
@@ -114,7 +119,9 @@ export function TicketDetail({
   onAssign,
   onStart,
   onOpenChat,
-  loaded,
+  backTo,
+  focusOnOpen,
+  onBack,
   onOpenLinked,
   onToast,
 }: TicketDetailProps) {
@@ -123,6 +130,9 @@ export function TicketDetail({
     queryKey: ticketKeys.view(ticket.source, ticket.key),
     queryFn: () => ticketsApi.view(ticket.source, ticket.key),
   });
+  const ancestors = useAncestors(ticket.source, view.data?.ticket);
+  const heading = useFocusOnOpen<HTMLHeadingElement>(focusOnOpen);
+  const openKey = (key: string) => onOpenLinked(ticket.source, key);
   const inbox = ticket.inbox;
   const chat = inbox?.chat;
   const pr = safeUrl(inbox ? pullUrl(inbox) : null);
@@ -151,6 +161,16 @@ export function TicketDetail({
       <DetailResizer width={width} onWidth={onWidth} />
       <div className="tk-detail-in">
         <div className="tk-dhead">
+          {backTo && (
+            <button
+              type="button"
+              className="btn line xs"
+              aria-label={`Back to ${backTo}`}
+              onClick={onBack}
+            >
+              ← {backTo}
+            </button>
+          )}
           <span className="tk-key">
             {source} · {ticket.key}
           </span>
@@ -167,9 +187,16 @@ export function TicketDetail({
             <CloseIcon />
           </button>
         </div>
-        <h3>{ticket.title}</h3>
+        <TicketCrumbs
+          chain={ancestors.chain}
+          nearest={view.data ? (view.data.ticket.parent ?? null) : (ticket.parentRef ?? null)}
+          onOpen={openKey}
+        />
+        <h3 ref={heading} tabIndex={-1}>
+          {ticket.title}
+        </h3>
         <div className="tk-actions">
-          {!ticket.mine && (
+          {ticket.mine === false && (
             <button
               type="button"
               className="btn primary sm"
@@ -310,6 +337,16 @@ export function TicketDetail({
           <dt>Updated</dt>
           <dd>{relativeTime(ticket.updatedAt)}</dd>
         </dl>
+        {view.data && (
+          <TicketHierarchy
+            chain={ancestors.chain}
+            current={view.data.ticket}
+            loading={ancestors.loading}
+            failed={ancestors.failed}
+            sourceName={source}
+            onOpen={openKey}
+          />
+        )}
         <LinkedWork ticket={inbox} trackerLinks={trackerLinks} onOpenChat={onOpenChat} />
         {!pullsFirst && pulls}
         <TicketBody
@@ -317,7 +354,6 @@ export function TicketDetail({
           loading={view.isPending}
           error={view.error}
           source={source}
-          loaded={loaded}
           onOpenLinked={onOpenLinked}
         />
       </div>

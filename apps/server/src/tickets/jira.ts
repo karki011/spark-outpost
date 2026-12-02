@@ -1,11 +1,16 @@
 import { z } from 'zod';
-import type { TicketDetail, TicketPriorityName, TicketSummary } from '@spark-outpost/contracts';
+import type {
+  TicketDetail,
+  TicketPriorityName,
+  TicketRelated,
+  TicketSummary,
+} from '@spark-outpost/contracts';
 import { placementFields } from '../atlassian/jira-hierarchy.ts';
 import { callJson, failure, isOk, type JsonCall } from './http.ts';
 import { adfToText, textToAdf } from './jira-adf.ts';
 import { DEV_STATUS_TIMEOUT_MS, readJiraDevelopment } from './jira-development.ts';
 import { jiraRelationFields, readJiraRelations } from './jira-relations.ts';
-import { projectOfKey } from './ticket-relations.ts';
+import { MAX_CHILDREN, projectOfKey } from './ticket-relations.ts';
 import { JIRA_EXTRA_FIELDS, jiraExtraFieldsShape, jiraExtras } from './jira-fields.ts';
 import {
   KEY_QUERY,
@@ -45,6 +50,8 @@ const SUMMARY_FIELDS = [
   'updated',
   'priority',
   'project',
+  'issuetype',
+  'parent',
   SPRINT_FIELD,
   ...JIRA_EXTRA_FIELDS,
 ];
@@ -54,7 +61,6 @@ const DETAIL_FIELDS = [
   'assignee',
   'labels',
   'comment',
-  'parent',
   'issuelinks',
   'subtasks',
 ];
@@ -77,6 +83,7 @@ const fieldsSchema = z.object({
   priority: named,
   project: z.object({ key: z.string() }).nullable().optional(),
   issuetype: named,
+  parent: jiraRelationFields.parent,
   [SPRINT_FIELD]: sprintSchema,
   ...jiraExtraFieldsShape,
 });
@@ -281,6 +288,10 @@ export function jiraSource(
       priority: issue.fields.priority?.name ?? null,
       sprint: sprint?.name ?? null,
       ...jiraExtras(issue.fields),
+      type: issue.fields.issuetype?.name ?? null,
+      parentRef: issue.fields.parent
+        ? { key: issue.fields.parent.key, title: issue.fields.parent.fields.summary }
+        : null,
     };
   }
 
@@ -314,6 +325,23 @@ export function jiraSource(
       if (!pageToken || answer.issues.length === 0) break;
     }
     return markTruncated(found, more);
+  }
+
+  async function childrenOf(key: string) {
+    const found = await searchIssues(
+      `parent = ${jqlString(key)} ORDER BY rank ASC`,
+      MAX_CHILDREN,
+      `reading the work under ${key}`,
+    );
+    const subtasks: TicketRelated[] = found.map((child) => ({
+      key: child.key,
+      title: child.title,
+      status: child.status,
+      statusName: child.statusName,
+      url: child.url,
+      ...(child.type ? { type: child.type } : {}),
+    }));
+    return { subtasks, more: isTruncated(found) };
   }
 
   return {
@@ -363,16 +391,23 @@ export function jiraSource(
         { method: 'GET', path: `${issuePath(key)}?fields=${fields}` },
         `reading ${key}`,
       );
-      const remote = await call(
-        remoteLinksSchema,
-        { method: 'GET', path: `${issuePath(key)}/remotelink` },
-        `reading the links on ${key}`,
-      );
+      const [remote, children] = await Promise.all([
+        call(
+          remoteLinksSchema,
+          { method: 'GET', path: `${issuePath(key)}/remotelink` },
+          `reading the links on ${key}`,
+        ),
+        (issue.fields.subtasks ?? []).length > 0 ? null : childrenOf(issue.key).catch(() => null),
+      ]);
       const base = summary(issue);
       const relations = readJiraRelations(issue.fields, {
         siteUrl: access.siteUrl,
         bucket: (status, related) => bucket(status, projectOfKey(related, base.project)),
       });
+      if (children) {
+        relations.subtasks = children.subtasks;
+        relations.subtasksMore = children.more;
+      }
       const detail: TicketDetail = {
         ...base,
         description: adfToText(issue.fields.description),

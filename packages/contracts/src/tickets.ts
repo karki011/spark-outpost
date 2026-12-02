@@ -44,6 +44,9 @@ export type TicketPerson = z.infer<typeof ticketPersonSchema>;
 export const ticketReporterSchema = z.object({ name: z.string() });
 export type TicketReporter = z.infer<typeof ticketReporterSchema>;
 
+export const ticketParentRefSchema = z.object({ key: z.string(), title: z.string() });
+export type TicketParentRef = z.infer<typeof ticketParentRefSchema>;
+
 export const TICKET_PRIORITY_NONE = 0;
 
 export const ticketSummarySchema = z.object({
@@ -65,6 +68,8 @@ export const ticketSummarySchema = z.object({
   reporter: ticketReporterSchema.nullable(),
   createdAt: z.string().nullable(),
   group: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
+  parentRef: ticketParentRefSchema.nullable().optional(),
 });
 export type TicketSummary = z.infer<typeof ticketSummarySchema>;
 
@@ -88,6 +93,7 @@ export const ticketSubtaskSchema = z.object({
   status: ticketStatusSchema,
   statusName: z.string(),
   url: z.string().optional(),
+  type: z.string().optional(),
 });
 export type TicketSubtask = z.infer<typeof ticketSubtaskSchema>;
 
@@ -139,6 +145,7 @@ export const ticketViewSchema = z.object({
   ticket: ticketDetailSchema,
   work: z.array(ticketWorkSchema),
   development: ticketDevelopmentSchema.optional(),
+  mine: z.boolean().optional(),
 });
 export type TicketView = z.infer<typeof ticketViewSchema>;
 
