@@ -8,12 +8,15 @@ import { shortLabel } from '../chat/composer/model-options.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
+import { FoldRow } from './FoldRow.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
+import { agentsLine, mayDoChanged, mayDoLine } from './when-summary.ts';
 import {
   ANY_PROJECT,
   MIXED_PROJECTS,
   setWhere,
   whereValue,
+  type TriggersDraft,
   type WorkflowDraft,
 } from './workflow-draft.ts';
 
@@ -100,92 +103,87 @@ function ModeWords({ spark }: { spark: CrewSpark }) {
   );
 }
 
-interface MayDoCardProps {
+interface MoreSettingsProps {
   steps: readonly Pick<ExpandedStep, 'sparkId'>[];
   sparkById: ReadonlyMap<string, CrewSpark>;
-  edits: boolean;
-  onEdits: (edits: boolean) => void;
-  updateBase: boolean;
-  onUpdateBase: (updateBase: boolean) => void;
-  quietWhenClean: boolean;
-  onQuietWhenClean: (quietWhenClean: boolean) => void;
+  triggers: TriggersDraft;
+  onTriggers: (triggers: TriggersDraft) => void;
 }
 
-export function MayDoCard(props: MayDoCardProps) {
-  const { steps, sparkById, edits, onEdits, updateBase, onUpdateBase } = props;
-  const ids = useId();
-  const sparkIds = [...new Set(steps.map((step) => step.sparkId))];
+interface SettingSwitchProps {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function SettingSwitch({ label, hint, checked, onChange }: SettingSwitchProps) {
+  const id = useId();
   return (
-    <section className="wf-card-box" role="group" aria-labelledby={`${ids}-title`}>
+    <div className="wf-trigger-head">
+      <span>
+        <b>{label}</b>
+        <small id={id}>{hint}</small>
+      </span>
+      <Switch label={label} checked={checked} describedBy={id} onChange={onChange} />
+    </div>
+  );
+}
+
+export function MoreSettings({ steps, sparkById, triggers, onTriggers }: MoreSettingsProps) {
+  const sparkIds = [...new Set(steps.map((step) => step.sparkId))];
+  const agents = agentsLine(steps, sparkById);
+  const edit = (patch: Partial<TriggersDraft>) => onTriggers({ ...triggers, ...patch });
+  return (
+    <section className="wf-card-box" role="group" aria-label="More settings">
       <header className="wf-card-head">
-        <span>
-          <h3 id={`${ids}-title`}>What these runs may do</h3>
-          <small>
-            Every step reads and reports. Edits, commits, pushes, pull requests and installs are
-            refused; other commands follow the Spark’s mode.
-          </small>
-        </span>
+        <h3>More settings</h3>
       </header>
-      <dl className="wf-maydo">
-        {sparkIds.map((sparkId) => {
-          const spark = sparkById.get(sparkId);
-          return (
-            <div key={sparkId}>
-              <dt>{spark?.name ?? 'Missing Spark'}</dt>
-              <dd>{spark ? <ModeWords spark={spark} /> : 'This Spark no longer exists'}</dd>
-            </div>
-          );
-        })}
-      </dl>
-      {sparkIds.length === 0 && <p className="wf-hint">No steps yet.</p>}
-      <div className="wf-trigger-head">
-        <span>
-          <b>Triggered and scheduled runs may change files</b>
-          <small id={`${ids}-edits`}>
-            Steps on Claude may edit files in the chat’s own worktree and leave them uncommitted.
-            Commits, pushes and pull requests stay refused. Runs before publish only read.
-          </small>
-        </span>
-        <Switch
+      <FoldRow title="Agents" preview={agents.line} initiallyOpen={agents.differs}>
+        <dl className="wf-maydo">
+          {sparkIds.map((sparkId) => {
+            const spark = sparkById.get(sparkId);
+            return (
+              <div key={sparkId}>
+                <dt>{spark?.name ?? 'Missing Spark'}</dt>
+                <dd>{spark ? <ModeWords spark={spark} /> : 'This Spark no longer exists'}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        {sparkIds.length === 0 && <p className="wf-hint">No steps yet.</p>}
+        <p className="wf-hint">
+          To change a Spark’s agent, model or mode, open it on the Crew tab.
+        </p>
+      </FoldRow>
+      <FoldRow
+        title="What runs may do"
+        preview={mayDoLine(triggers)}
+        initiallyOpen={mayDoChanged(triggers)}
+      >
+        <p className="wf-hint">
+          Every step reads and reports unless you turn one on. Edits, commits, pushes, pull requests
+          and installs are refused; other commands follow the Spark’s mode.
+        </p>
+        <SettingSwitch
           label="Triggered and scheduled runs may change files"
-          checked={edits}
-          describedBy={`${ids}-edits`}
-          onChange={onEdits}
+          hint="Steps on Claude may edit files in the chat’s own worktree and leave them uncommitted. Commits, pushes and pull requests stay refused. Runs before publish only read."
+          checked={triggers.edits}
+          onChange={(edits) => edit({ edits })}
         />
-      </div>
-      <div className="wf-trigger-head">
-        <span>
-          <b>Steps may update the branch from its base</b>
-          <small id={`${ids}-base`}>
-            In any run in a chat with its own worktree, steps on Claude may merge the base into the
-            chat’s branch, or rebase while it isn’t pushed yet, and edit files to resolve conflicts.
-            Pushes stay refused. Runs before publish only read.
-          </small>
-        </span>
-        <Switch
+        <SettingSwitch
           label="Steps may update the branch from its base"
-          checked={updateBase}
-          describedBy={`${ids}-base`}
-          onChange={onUpdateBase}
+          hint="In any run in a chat with its own worktree, steps on Claude may merge the base into the chat’s branch, or rebase while it isn’t pushed yet, and edit files to resolve conflicts. Pushes stay refused. Runs before publish only read."
+          checked={triggers.updateBase}
+          onChange={(updateBase) => edit({ updateBase })}
         />
-      </div>
-      <div className="wf-trigger-head">
-        <span>
-          <b>Tell the chat’s agent only when there are findings</b>
-          <small id={`${ids}-quiet`}>
-            Steps mark what they find as Critical, High, Medium or Low. The chat’s agent gets only
-            those lines, and nothing when a run finishes with none. Off, it gets the last steps’
-            replies after every run.
-          </small>
-        </span>
-        <Switch
+        <SettingSwitch
           label="Tell the chat’s agent only when there are findings"
-          checked={props.quietWhenClean}
-          describedBy={`${ids}-quiet`}
-          onChange={props.onQuietWhenClean}
+          hint="Steps mark what they find as Critical, High, Medium or Low. The chat’s agent gets only those lines, and nothing when a run finishes with none. Off, it gets the last steps’ replies after every run."
+          checked={triggers.quietWhenClean}
+          onChange={(quietWhenClean) => edit({ quietWhenClean })}
         />
-      </div>
-      <p className="wf-hint">To change a Spark’s agent, model or mode, open it on the Crew tab.</p>
+      </FoldRow>
     </section>
   );
 }
