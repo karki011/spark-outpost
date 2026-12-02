@@ -55,6 +55,8 @@ export * from './run-stream.ts';
 export * from './terminal-live.ts';
 export * from './subagent-report.ts';
 export * from './subagents.ts';
+export * from './background-tasks.ts';
+export * from './background-output-summary.ts';
 export * from './runs.ts';
 export * from './setup.ts';
 export * from './custom-endpoint.ts';

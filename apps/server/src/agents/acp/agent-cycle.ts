@@ -12,5 +12,6 @@ const WORK_UPDATES = new Set<SessionUpdate['sessionUpdate']>([
 export function startsAgentCycle(update: SessionUpdate): boolean {
   if (WORK_UPDATES.has(update.sessionUpdate)) return true;
   const mark = subagentMark(update);
-  return mark !== null && !(mark.event === 'task' && mark.turn === true && mark.ended);
+  if (mark === null || mark.event === 'task_info') return false;
+  return !(mark.event === 'task' && mark.turn === true && mark.ended);
 }

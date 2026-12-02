@@ -25,6 +25,7 @@ import type { UserMcpLaunch } from '../mcp/launch.ts';
 import type { SparkScope } from '../spark-mcp/deps.ts';
 import type { ApprovalRequest } from '../approvals/decide.ts';
 import type { ObservedRail } from '../agents/acp/rail-watch.ts';
+import type { TaskRecord } from '../agents/acp/task-records.ts';
 
 export interface TurnAttachment {
   name: string;
@@ -51,6 +52,10 @@ export interface AgentSettings {
 
 export interface ModeRequests {
   subscribe(listener: (mode: string) => void): () => void;
+}
+
+export interface TaskStopRequests {
+  subscribe(listener: (taskId: string) => Promise<void>): () => void;
 }
 
 export type ProviderMessage = string | { text: string; attachments: readonly TurnAttachment[] };
@@ -113,6 +118,7 @@ export interface ProviderTurn {
   planning?: boolean;
   plansFirst?: boolean;
   modeRequests?: ModeRequests;
+  taskStops?: TaskStopRequests;
   steering?: SteerRequests;
   inbox?: TurnInbox;
   approvals?: PermissionGate;
@@ -316,6 +322,7 @@ export type ProviderOutput =
       names: string[];
       wakesAt?: number;
     }
+  | { kind: 'background_task'; task: TaskRecord }
   | { kind: 'tool_input'; id: string; input: unknown; secret: boolean }
   | { kind: 'tool_result'; id: string; output: unknown; secret: boolean }
   | { kind: 'capabilities'; report: ProviderCapabilityReport }

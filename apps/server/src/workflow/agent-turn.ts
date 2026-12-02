@@ -60,6 +60,7 @@ import type { GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { createCommandRecorder } from './command-recorder.ts';
 import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
+import { backgroundTaskBridge } from './background-task-bridge.ts';
 import { failureMessage, keptAfterCancel } from './turn-failure.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
 import { recordPlan, withResetTime } from '../usage/plan-limits.ts';
@@ -215,6 +216,7 @@ export async function runAgentTurn(
     error,
     ...reply.result(),
   });
+  const taskBridge = backgroundTaskBridge(deps.db, lease.runId, RUN_SIGNAL_FALLBACK_MS);
   const modeWatch =
     input.mode === 'do'
       ? watchModeRequests(deps.db, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
@@ -243,7 +245,8 @@ export async function runAgentTurn(
   const outputQuiet = createOutputQuiet();
   const guard = { ...input, db: deps.db, runId: lease.runId, append };
   const commands = createCommandRecorder({ ...guard, steps: store, secretValues, replySoFar });
-  const events = createTurnEvents({ append, secretValues, replySoFar });
+  const keepOutputFile = taskBridge.keep;
+  const events = createTurnEvents({ append, secretValues, replySoFar, keepOutputFile });
   try {
     if (await store.isCancelRequested(lease.runId)) control.stop('cancelled');
     if (control.signal.aborted && control.reason() !== 'lease_lost') {
@@ -346,6 +349,7 @@ export async function runAgentTurn(
         ...(approvals ? { approvals } : {}),
         ...(questions ? { questions } : {}),
         ...(approvals && modeWatch ? { modeRequests: modeWatch } : {}),
+        taskStops: taskBridge.stops,
         ...(inbox ? { steering: inbox } : {}),
         ...(inbox ? { inbox } : {}),
         ...(input.askTitle ? { askTitle: true } : {}),
@@ -483,6 +487,7 @@ export async function runAgentTurn(
   } finally {
     parking.release();
     modeWatch?.dispose();
+    taskBridge.dispose();
     await inbox
       ?.dispose(control.reason() === 'cancelled')
       .catch((error: unknown) => console.error('Could not close the message inbox', error));

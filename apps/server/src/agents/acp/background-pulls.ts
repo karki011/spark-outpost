@@ -163,8 +163,11 @@ export function createBackgroundPullWatch(
         return seeTool(update);
       }
       const mark = subagentMark(update);
+      if (mark?.event === 'task_info') {
+        return seeTask(mark.id, false, mark.info.toolCallId, mark.info.outputFile);
+      }
       if (mark?.event !== 'task' || mark.turn) return [];
-      return seeTask(mark.id, mark.ended, mark.toolCallId, mark.outputFilePath);
+      return seeTask(mark.id, mark.ended, mark.info?.toolCallId, mark.info?.outputFile);
     },
   };
 }

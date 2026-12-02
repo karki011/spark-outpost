@@ -36,6 +36,7 @@ import { railFlagSchema } from './rail-flags.ts';
 import { stepDiffSchema } from './run-events.ts';
 import { conversationUsageSchema } from './usage.ts';
 import { backgroundWaitSchema, subagentRowSchema } from './subagents.ts';
+import { backgroundTaskSchema } from './background-tasks.ts';
 import {
   nativeTerminalProviderSchema,
   nativeTerminalSessionSchema,
@@ -215,6 +216,7 @@ export const conversationDetailSchema = z.object({
   commands: z.array(commandRunSchema).optional(),
   interruption: interruptionSchema.nullable().optional(),
   subagents: z.record(z.string(), z.array(subagentRowSchema)).optional(),
+  backgroundTasks: z.record(z.string(), z.array(backgroundTaskSchema)).optional(),
   promptCache: promptCacheSchema.optional(),
   asks: z.array(chatAskSchema).optional(),
   subChatStarts: z.array(subChatsStartSchema).optional(),

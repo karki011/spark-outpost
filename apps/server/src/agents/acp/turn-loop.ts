@@ -204,6 +204,8 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     }
     await loop.see(message.update);
     background?.see(message.update);
+    const tasks = background?.changedTasks() ?? [];
+    if (tasks.length > 0) push(tasks.map((task) => ({ kind: 'background_task', task })));
     const mark = subagentMark(message.update);
     if (mark?.event === 'ended') handedBack = true;
     if (!waiting) continue;

@@ -36,6 +36,23 @@ export async function conversationRoots(db: Queryable, conversationId: string): 
   return rows.map((row) => row.root_path);
 }
 
+export async function conversationWorkRoots(
+  db: Queryable,
+  conversationId: string,
+): Promise<string[]> {
+  const { rows } = await db.query<{ root: string }>(
+    `SELECT DISTINCT root FROM (
+       SELECT p.root_path AS root FROM conversation_projects cp
+       JOIN projects p ON p.id = cp.project_id WHERE cp.conversation_id = $1
+       UNION
+       SELECT cw.path FROM chat_worktrees cw
+       WHERE cw.conversation_id = $1 AND cw.removed_at IS NULL AND NOT cw.in_place
+     ) roots WHERE root IS NOT NULL ORDER BY root`,
+    [conversationId],
+  );
+  return rows.map((row) => row.root);
+}
+
 export type AppendedProject = 'linked' | 'already_linked' | 'full';
 
 export async function appendConversationProject(

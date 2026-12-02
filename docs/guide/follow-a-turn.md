@@ -30,7 +30,7 @@ About 2 minutes.
 
 ## Background work
 
-**Stop background tasks** or **Stop waiting** ends **Waiting on 1 background agent** or Claude’s **Sleeping until 10:48**.
+[Watch background work](background-tasks.md) lists what Claude left running. **Stop waiting** ends Claude’s **Sleeping until 10:48**.
 
 Agent waits stop at 30 minutes (**Continued on its own**).
 
