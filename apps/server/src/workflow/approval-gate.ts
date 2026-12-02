@@ -35,15 +35,14 @@ import {
   allowedForRun,
   chatInstructionGrants,
   rejectedForRun,
-  getApproval,
-  insertApproval,
   projectAllowlistForRun,
-  settlePending,
   type NewApproval,
 } from '../persistence/approvals.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkRulesForRun } from '../persistence/spark-rules.ts';
-import { LeaseLostError, type AppendOptions } from '../persistence/run-events.ts';
+import type { AppendOptions } from '../persistence/run-events.ts';
+import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { GateAnswer, PermissionGate } from '../providers/provider.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import type { Append } from './agent-turn.ts';
@@ -97,6 +96,7 @@ export interface PlanModeHooks {
 
 export interface GateDeps {
   db: Db;
+  runStore?: RunStore | undefined;
   runId: string;
   provider: string;
   mode: string | null;
@@ -152,6 +152,7 @@ export interface ApprovalGate extends PermissionGate {
 }
 
 export function createApprovalGate(deps: GateDeps): ApprovalGate {
+  const store = runStoreOf(deps);
   const codexOnWindows = deps.provider === 'codex' && process.platform === 'win32';
   const grants = new Set<string>();
   let waiting = 0;
@@ -264,7 +265,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
 
   const waitForDecision = (id: string, signal: AbortSignal): Promise<WaitResult> =>
     waitForApproval(id, {
-      db: deps.db,
+      cards: store,
       waiters: deps.waiters,
       signal,
       timeoutMs: deps.timeoutMs ?? APPROVAL_TIMEOUT_MS,
@@ -286,7 +287,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
   ): Promise<GateAnswer> => {
     const what = subject(request);
     if (result === 'aborted') {
-      const cancelled = await settlePending(deps.db, pending.id, {
+      const cancelled = await store.settleCard(pending.id, {
         status: 'cancelled',
         decidedBy: 'stop',
         optionId: null,
@@ -295,7 +296,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       return { outcome: 'cancelled', note: `Cancelled: ${what} (stopped while waiting for you)` };
     }
     if (result === 'timeout') {
-      const expired = await settlePending(deps.db, pending.id, {
+      const expired = await store.settleCard(pending.id, {
         status: 'expired',
         decidedBy: 'timeout',
         optionId: rejectOption(request.options)?.optionId ?? null,
@@ -305,7 +306,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
         deps.onTimeout();
         return reject(request, `Declined: ${what} (${APPROVAL_TIMEOUT_MESSAGE.toLowerCase()})`);
       }
-      const decided = await getApproval(deps.db, pending.id);
+      const decided = await store.getCard(pending.id);
       return settle(pending, decided ?? 'aborted', request);
     }
     await emit(
@@ -332,7 +333,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     signal: AbortSignal,
     asked: (approvalId: string) => void,
   ): Promise<GateAnswer> => {
-    const pending = await insertApproval(deps.db, card);
+    const pending = await store.insertCard(card);
     asked(pending.id);
     waiting += 1;
     let result: WaitResult;
@@ -448,7 +449,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     }
     if (decision.verdict === 'reject') {
       const ruled = decision.sparkRule ? { sparkRule: decision.sparkRule } : {};
-      const denied = await insertApproval(deps.db, newApproval(request, decision.reason, ruled), {
+      const denied = await store.insertCard(newApproval(request, decision.reason, ruled), {
         status: 'denied',
         decidedBy: 'policy',
         optionId: rejectOption(request.options)?.optionId ?? null,
@@ -459,7 +460,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       return policyBlocked(reject(request, note, denied.id), policyDenial(what, decision.reason));
     }
     const option = allowOption(request.options);
-    const recorded = await insertApproval(deps.db, newApproval(request, null), {
+    const recorded = await store.insertCard(newApproval(request, null), {
       status: option ? 'allowed' : 'denied',
       decidedBy: decision.by,
       optionId: option?.optionId ?? null,

@@ -80,6 +80,7 @@ async function askFirst(
   return askCheckpoint(
     {
       db: deps.db,
+      runStore: deps.runStore,
       runId: lease.runId,
       append,
       waiters: deps.approvalWaiters ?? new ApprovalWaiters(),

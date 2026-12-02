@@ -9,12 +9,9 @@ import { insertProtocolEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
 import { recordSuggestedTitle } from '../persistence/auto-title.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import {
-  LeaseLostError,
-  isCancelRequested,
-  type AgentMessageRef,
-  type AppendOptions,
-} from '../persistence/run-events.ts';
+import type { AgentMessageRef, AppendOptions } from '../persistence/run-events.ts';
+import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
 import {
   ProviderError,
   type Provider,
@@ -93,6 +90,7 @@ export type Append = (event: RunEvent, options?: AppendOptions) => Promise<numbe
 
 export interface TurnDeps {
   db: Db;
+  runStore?: RunStore | undefined;
   providers: ReadonlyMap<string, Provider>;
   leaseSeconds: number;
   cancelPollMs?: number;
@@ -135,6 +133,7 @@ export async function runAgentTurn(
   control: Pick<RunControl, 'signal' | 'reason' | 'stop'>,
   options: TurnOptions = {},
 ): Promise<TurnResult> {
+  const store = runStoreOf(deps);
   const tasks = createTaskRecorder(
     deps.db,
     lease.runId,
@@ -244,10 +243,10 @@ export async function runAgentTurn(
   });
   const outputQuiet = createOutputQuiet();
   const guard = { ...input, db: deps.db, runId: lease.runId, append };
-  const commands = createCommandRecorder({ ...guard, secretValues, replySoFar });
+  const commands = createCommandRecorder({ ...guard, steps: store, secretValues, replySoFar });
   const events = createTurnEvents({ append, secretValues, replySoFar });
   try {
-    if (await isCancelRequested(deps.db, lease.runId)) control.stop('cancelled');
+    if (await store.isCancelRequested(lease.runId)) control.stop('cancelled');
     if (control.signal.aborted && control.reason() !== 'lease_lost') {
       await settleAudit();
       return result('cancelled');
@@ -267,6 +266,7 @@ export async function runAgentTurn(
     const trustedCommands = commandAllowlistFromRules(repo.flatMap((root) => root.allowRules));
     const gateOptions = {
       db: deps.db,
+      runStore: store,
       runId: lease.runId,
       provider: input.provider,
       mode: input.agentMode,

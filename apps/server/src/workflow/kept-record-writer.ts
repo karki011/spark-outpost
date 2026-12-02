@@ -5,8 +5,8 @@ import {
   type RunChange,
   type RunChanges,
 } from '@spark-outpost/contracts';
-import { insertApproval } from '../persistence/approvals.ts';
 import type { Queryable } from '../persistence/db.ts';
+import type { RunCards } from '../run-store/run-store.ts';
 import {
   getSnapshot,
   listBackups,
@@ -49,6 +49,7 @@ export interface KeptFacts {
 
 export interface KeptRecordDeps {
   db: Queryable;
+  cards: Pick<RunCards, 'insertCard'>;
   append: Append;
 }
 
@@ -132,8 +133,7 @@ export async function writeKeptRecord(
   if (changes.files.length === 0) return;
   const where = await whereKept(deps.db, run);
   const card = keptCard({ files: changes.files, level: run.level, ...where });
-  const kept = await insertApproval(
-    deps.db,
+  const kept = await deps.cards.insertCard(
     checkpointApproval(run.runId, card, KEPT_RECORD_SEQUENCE),
     { status: 'allowed', decidedBy: 'level', optionId: CHECKPOINT_OPTION.keep },
   );

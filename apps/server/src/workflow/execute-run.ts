@@ -1,6 +1,7 @@
 import { isApprovalEvent } from '@spark-outpost/contracts';
 import type { Lease } from '../persistence/jobs.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
+import { runStoreOf } from '../run-store/pg-run-store.ts';
 import {
   runAgentTurn,
   startControl,
@@ -10,7 +11,7 @@ import {
   type TurnResult,
 } from './agent-turn.ts';
 import { loadRunInput } from './run-input.ts';
-import { runAppender } from './run-appender.ts';
+import { storeAppender } from './run-appender.ts';
 import { runEvents, type RunIdentity } from './run-events.ts';
 import { subagentBracket, type SubagentAnnounce } from './subagent-events.ts';
 
@@ -35,7 +36,7 @@ export async function executeChildRun(
   parentAppend?: Append,
 ): Promise<TurnResult> {
   const input = await loadRunInput(deps.db, lease.runId);
-  const own = runAppender(deps.db, lease);
+  const own = storeAppender(runStoreOf(deps), lease);
   const bracket =
     parentAppend && announce ? subagentBracket(parentAppend, lease.runId, announce) : null;
   const mirrored = parentAppend ? mirroringApprovals(own, parentAppend) : own;

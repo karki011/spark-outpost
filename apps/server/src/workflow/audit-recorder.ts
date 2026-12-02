@@ -7,7 +7,7 @@ import {
   permissionToolCallId,
   sessionUpdateOf,
 } from '../audit/review-tracker.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
 import type { ProtocolObserver } from '../providers/provider.ts';
 
 export const STDERR_CAP_BYTES = 1024 * 1024;

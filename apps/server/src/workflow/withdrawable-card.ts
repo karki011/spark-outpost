@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import type { ApprovalRequest } from '../approvals/decide.ts';
-import { settlePending, type NewApproval } from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
+import type { NewApproval } from '../persistence/approvals.ts';
+import type { RunCards } from '../run-store/run-store.ts';
 import type { GateAnswer } from '../providers/provider.ts';
 import type { ApprovalGate } from './approval-gate.ts';
 
@@ -23,7 +23,7 @@ function cardRequest(card: NewApproval): ApprovalRequest {
 }
 
 export async function raiseWithdrawable(
-  db: Db,
+  cards: Pick<RunCards, 'settleCard'>,
   gate: ApprovalGate,
   card: NewApproval,
   signal: AbortSignal,
@@ -33,11 +33,13 @@ export async function raiseWithdrawable(
   let pendingId: string | null = null;
   const withdraw = () => {
     if (!pendingId) return;
-    void settlePending(db, pendingId, {
-      status: 'cancelled',
-      decidedBy: 'policy',
-      optionId: null,
-    }).catch(() => undefined);
+    void cards
+      .settleCard(pendingId, {
+        status: 'cancelled',
+        decidedBy: 'policy',
+        optionId: null,
+      })
+      .catch(() => undefined);
   };
   agentCancel.addEventListener('abort', withdraw, { once: true });
   try {

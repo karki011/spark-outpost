@@ -1,6 +1,6 @@
 import { newId } from '../persistence/ids.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
 import type { Append, RunControl } from '../workflow/agent-turn.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
 import { runEvents } from '../workflow/run-events.ts';
