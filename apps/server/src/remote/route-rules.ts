@@ -126,13 +126,11 @@ GET /api/runs/:id
 GET /api/run-events
 GET /api/runs/:id/reasoning/:messageId
 GET /api/runs/:id/commands/:commandId/output
-GET /api/runs/:id/background-tasks/:taskId/output
 GET /api/runs/:id/orchestration
 GET /api/runs/active
 POST /api/conversations
 POST /api/conversations/:id/messages
 POST /api/runs/:id/cancel
-POST /api/runs/:id/background-tasks/:taskId/stop
 GET /api/setup
 GET /api/setup/full-disk-access
 GET /api/setup/git

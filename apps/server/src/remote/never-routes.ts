@@ -1,4 +1,6 @@
 export const NEVER_ROUTES = `
+GET /api/runs/:id/background-tasks/:taskId/output
+POST /api/runs/:id/background-tasks/:taskId/stop
 GET /api/hosted/sign-in
 GET /api/hosted/callback
 GET /api/hosted/me
