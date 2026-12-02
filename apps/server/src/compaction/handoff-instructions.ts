@@ -1,10 +1,13 @@
 export const HANDOFF_SECTIONS = [
   'Goal and scope: the task in one or two lines, and any scope decision (what is in, what is out).',
   'State: what is done and verified, with pull request, commit and ticket ids; what is in flight and where (branch, worktree, background job).',
+  'Outputs of finished work: the key artifacts finished work produced (contracts defined, research results, notable nuances), each with where it lives. Point to them; do not restate them.',
   'Next steps: in order, each with its gate or blocker.',
   "Your decisions: the user's decisions and constraints, quoted or closely paraphrased, each with its date when you know it. Keep every one; summaries lose these most.",
   'Open questions: what is still undecided or owed, and to whom.',
+  'Carry-over: tools, debugging approaches and links between systems learned in this chat that apply beyond this task.',
   'Gotchas: traps hit in this chat and their fix.',
+  'Caveats: anything an artifact overstates or that was not verified.',
   'Loose ends: uncommitted changes and files written outside git.',
 ] as const;
 
