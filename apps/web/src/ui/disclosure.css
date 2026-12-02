@@ -1,0 +1,80 @@
+.disclosure {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+
+.disclosure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.disclosure-toggle {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.disclosure-toggle:hover {
+  background: var(--raise);
+}
+
+.disclosure-toggle .chev {
+  flex-shrink: 0;
+  color: var(--faint);
+  transition: transform 0.15s;
+}
+
+.disclosure[data-open] > .disclosure-head .chev {
+  transform: rotate(90deg);
+}
+
+.disclosure-title {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.disclosure-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.disclosure-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.disclosure-body {
+  min-width: 0;
+  padding: 0 0 var(--space-3) calc(var(--space-1) + 12px + var(--space-2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-toggle .chev {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .disclosure-summary {
+    color: var(--text);
+  }
+}

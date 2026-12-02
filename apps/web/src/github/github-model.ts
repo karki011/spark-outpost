@@ -36,14 +36,6 @@ export function windowDaysOf(id: string): GithubInboxWindowDays {
 
 export type PrState = 'passing' | 'failing' | 'running' | 'conflict' | 'draft';
 
-export const STATE_LABEL: Record<PrState, string> = {
-  passing: 'Passing',
-  failing: 'Failing',
-  running: 'Running',
-  conflict: 'Conflict',
-  draft: 'Draft',
-};
-
 export type ListEntry =
   { kind: 'item'; item: GithubInboxItem } | { kind: 'bots'; items: GithubInboxItem[] };
 

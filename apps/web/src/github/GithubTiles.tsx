@@ -1,6 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
 import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
-import { CheckIcon } from '../ui/icons.tsx';
 import { GROUP_LABEL, GROUPS, tileLine } from './github-model.ts';
 
 interface GithubTilesProps {
@@ -47,8 +46,11 @@ export function GithubTiles({ grouped, value, matches = null, now, onChange }: G
         const line = found === null ? tileLine(group, items, now) : matchLine(found);
         const checked = group === value;
         const focusable = checked || (value === null && group === GROUPS[0]);
-        const fresh =
-          found === null && group === 'review_requested' && items.some((item) => item.unseen);
+        const freshCount =
+          found === null && group === 'review_requested'
+            ? items.filter((item) => item.unseen).length
+            : 0;
+        const empty = (found ?? items.length) === 0;
         return (
           <button
             key={group}
@@ -58,17 +60,19 @@ export function GithubTiles({ grouped, value, matches = null, now, onChange }: G
             data-group={group}
             aria-checked={checked}
             aria-label={`${GROUP_LABEL[group]}, ${items.length}, ${line}`}
-            data-empty={found === 0 || undefined}
+            data-empty={empty || undefined}
             tabIndex={focusable ? 0 : -1}
             onClick={() => onChange(group)}
           >
-            <b className="gh-count">{items.length}</b>
             <span className="gh-tile-label">{GROUP_LABEL[group]}</span>
-            <small className={fresh ? 'gh-tile-line fresh' : 'gh-tile-line'}>
-              {fresh && <i className="gh-dot" aria-hidden="true" />}
-              {line}
-            </small>
-            {checked && <CheckIcon className="gh-tile-check" />}
+            <span className="gh-count">{items.length}</span>
+            {found !== null && <span className="gh-tile-line">{line}</span>}
+            {freshCount > 0 && (
+              <span className="gh-tile-line fresh">
+                <i className="gh-dot" aria-hidden="true" />
+                {freshCount} new
+              </span>
+            )}
           </button>
         );
       })}

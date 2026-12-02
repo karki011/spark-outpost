@@ -3,13 +3,15 @@ import { ticketSourceIdSchema, type GithubInboxItem } from '@spark-outpost/contr
 import { webLink } from '../links/web-link.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { requestTicket } from '../tickets/ticket-request.ts';
+import { Disclosure } from '../ui/Disclosure.tsx';
 import { XIcon } from '../ui/icons.tsx';
-import { checksLine, dayLabel, fullDate, prState, sizeLine, updatedLabel } from './github-model.ts';
-import { LabelChip } from './GithubRow.tsx';
+import { dayLabel, fullDate, sizeLine, updatedLabel } from './github-model.ts';
+import { ChecksMark, LabelChip } from './GithubRow.tsx';
 import { PullDetails } from './PullDetails.tsx';
 import { ReviewBlock } from './review/ReviewBlock.tsx';
+import { shortNames } from './row-status.ts';
 import { StartChat } from './StartChat.tsx';
-import { NewCommitsPill, StatePill } from './StatePill.tsx';
+import { NewCommitsPill } from './StatePill.tsx';
 
 interface GithubDetailProps {
   item: GithubInboxItem;
@@ -18,21 +20,22 @@ interface GithubDetailProps {
   onOpenChat: (conversationId: string) => void;
 }
 
-function TicketBlock({ ticket }: { ticket: NonNullable<GithubInboxItem['ticket']> }) {
+function TicketLink({ ticket }: { ticket: NonNullable<GithubInboxItem['ticket']> }) {
   const source = ticketSourceIdSchema.safeParse(ticket.source);
   const href = ticket.url ? webLink(ticket.url) : undefined;
   const text = (
     <>
       <span className="gh-chip">{ticket.key}</span>
-      <span className="gh-ticket-title">{ticket.title ?? 'Ticket'}</span>
-      {ticket.status && <small>{ticket.status}</small>}
+      {ticket.status && <span className="gh-ticket-status">{ticket.status}</span>}
     </>
   );
+  const title = ticket.title ?? undefined;
   if (source.success) {
     return (
       <button
         type="button"
         className="gh-ticket"
+        title={title}
         aria-label={`Open ticket ${ticket.key} in Tickets`}
         onClick={() => requestTicket({ source: source.data, key: ticket.key })}
       >
@@ -42,20 +45,24 @@ function TicketBlock({ ticket }: { ticket: NonNullable<GithubInboxItem['ticket']
   }
   if (href) {
     return (
-      <a className="gh-ticket" href={href} target="_blank" rel="noreferrer">
+      <a className="gh-ticket" href={href} title={title} target="_blank" rel="noreferrer">
         {text}
       </a>
     );
   }
-  return <div className="gh-ticket">{text}</div>;
+  return (
+    <span className="gh-ticket" title={title}>
+      {text}
+    </span>
+  );
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
+    <div className="gh-fact">
       <dt>{label}</dt>
       <dd>{children}</dd>
-    </>
+    </div>
   );
 }
 
@@ -63,11 +70,76 @@ function names(list: string[]): string {
   return list.length > 0 ? list.join(', ') : 'No one';
 }
 
-export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailProps) {
-  const state = prState(item);
-  const size = sizeLine(item);
+function branchNote(item: GithubInboxItem): string | null {
+  if (item.conflict) return 'Has a merge conflict';
+  return item.behind ? 'Behind its base' : null;
+}
+
+function MoreDetails({ item }: { item: GithubInboxItem }) {
+  const branch = branchNote(item);
+  const summary = [branch, item.changesRequested ? 'Changes requested' : null]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Disclosure
+      title="More details"
+      summary={summary}
+      attention={item.conflict || item.changesRequested}
+      className="gh-more-fold"
+    >
+      {item.labels.length > 0 && (
+        <div className="gh-detail-pills">
+          {item.labels.map((label) => (
+            <LabelChip key={label.name} label={label} />
+          ))}
+        </div>
+      )}
+      <dl className="gh-pr-facts">
+        {branch && <Fact label="Branch">{branch}</Fact>}
+        {item.changesRequested && <Fact label="Review">Changes requested</Fact>}
+        {item.openThreads !== null && item.openThreads > 0 && (
+          <Fact label="Threads">{item.openThreads} open</Fact>
+        )}
+        {item.comments !== null && item.comments > 0 && (
+          <Fact label="Comments">{item.comments}</Fact>
+        )}
+        <Fact label="Assignees">{names(item.assignees)}</Fact>
+        <Fact label="Waiting on">{names(item.waitingOn)}</Fact>
+        <Fact label="Approved by">{names(item.approvedBy)}</Fact>
+      </dl>
+    </Disclosure>
+  );
+}
+
+function Actions({ item, onOpenChat }: Pick<GithubDetailProps, 'item' | 'onOpenChat'>) {
   const href = webLink(item.url);
   const conversationId = item.conversationId;
+  return (
+    <div className="gh-detail-actions">
+      <StartChat key={`${item.id}:start`} item={item} onOpenChat={onOpenChat} />
+      {conversationId && (
+        <button type="button" className="btn primary sm" onClick={() => onOpenChat(conversationId)}>
+          <Glyph name="chat" size={13} />
+          Open chat
+        </button>
+      )}
+      {href && (
+        <a
+          className={conversationId ? 'btn line sm' : 'btn primary sm'}
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Glyph name="pr" size={13} />
+          Open on GitHub
+        </a>
+      )}
+    </div>
+  );
+}
+
+export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailProps) {
+  const size = sizeLine(item);
   return (
     <aside className="gh-detail" aria-labelledby="gh-detail-title">
       <header className="gh-detail-head">
@@ -91,64 +163,40 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
         <time dateTime={item.updatedAt} title={fullDate(item.updatedAt)}>
           {updatedLabel(item.updatedAt, now)}
         </time>
+        {item.updatedSinceSeen && (
+          <>
+            {' '}
+            <NewCommitsPill />
+          </>
+        )}
       </p>
-      <div className="gh-detail-pills">
-        {state && <StatePill state={state} />}
-        {item.updatedSinceSeen && <NewCommitsPill />}
-        {item.labels.map((label) => (
-          <LabelChip key={label.name} label={label} />
-        ))}
+      <div className="gh-detail-bar">
+        {item.headRef && (
+          <p className="gh-branches">
+            <code>{item.headRef}</code>
+            <span aria-label="into"> → </span>
+            <code>{item.baseRef || 'base'}</code>
+          </p>
+        )}
+        <Actions item={item} onOpenChat={onOpenChat} />
       </div>
-      {item.headRef && (
-        <p className="gh-branches">
-          <code>{item.headRef}</code>
-          <span aria-label="into"> → </span>
-          <code>{item.baseRef || 'base'}</code>
-        </p>
-      )}
-      <div className="gh-detail-actions">
-        {conversationId && (
-          <button
-            type="button"
-            className="btn primary sm"
-            onClick={() => onOpenChat(conversationId)}
-          >
-            <Glyph name="chat" size={13} />
-            Open chat
-          </button>
-        )}
-        {href && (
-          <a
-            className={conversationId ? 'btn line sm' : 'btn primary sm'}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Glyph name="pr" size={13} />
-            Open on GitHub
-          </a>
-        )}
-        <StartChat key={item.id} item={item} onOpenChat={onOpenChat} />
-      </div>
-      <PullDetails item={item} />
-      <dl className="gh-pr-facts">
-        <Fact label="Checks">{checksLine(item)}</Fact>
-        {item.conflict && <Fact label="Branch">Has a merge conflict</Fact>}
-        {!item.conflict && item.behind && <Fact label="Branch">Behind its base</Fact>}
-        {item.changesRequested && <Fact label="Review">Changes requested</Fact>}
-        {item.openThreads !== null && item.openThreads > 0 && (
-          <Fact label="Threads">{item.openThreads} open</Fact>
-        )}
-        {item.comments !== null && item.comments > 0 && (
-          <Fact label="Comments">{item.comments}</Fact>
-        )}
+      <dl className="gh-facts">
+        <Fact label="Checks">
+          <ChecksMark item={item} spelled />
+        </Fact>
         {size && <Fact label="Size">{size}</Fact>}
-        <Fact label="Assignees">{names(item.assignees)}</Fact>
-        <Fact label="Waiting on">{names(item.waitingOn)}</Fact>
-        <Fact label="Approved by">{names(item.approvedBy)}</Fact>
+        <Fact label="Waiting on">
+          <span title={names(item.waitingOn)}>{shortNames(item.waitingOn)}</span>
+        </Fact>
+        {item.ticket && (
+          <Fact label="Ticket">
+            <TicketLink ticket={item.ticket} />
+          </Fact>
+        )}
       </dl>
-      {item.ticket && <TicketBlock ticket={item.ticket} />}
-      <ReviewBlock key={item.id} item={item} onOpenChat={onOpenChat} />
+      <ReviewBlock key={`${item.id}:review`} item={item} onOpenChat={onOpenChat} />
+      <PullDetails key={`${item.id}:details`} item={item} />
+      <MoreDetails key={`${item.id}:more`} item={item} />
     </aside>
   );
 }

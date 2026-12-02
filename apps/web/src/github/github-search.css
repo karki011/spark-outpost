@@ -63,10 +63,6 @@
   color: var(--muted);
 }
 
-.gh-tile[data-empty] {
-  opacity: 0.6;
-}
-
 .gh-hit {
   border-radius: 3px;
   background: color-mix(in srgb, var(--warn) 22%, transparent);
@@ -185,15 +181,6 @@
   color: var(--danger);
 }
 
-.gh-sec h4 {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--faint);
-  text-transform: uppercase;
-}
-
 .gh-quiet {
   margin: 0;
   font-size: 13px;
@@ -230,8 +217,7 @@
   margin-top: 0;
 }
 
-.gh-more-btn,
-.gh-files summary {
+.gh-more-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -255,26 +241,8 @@
   transform: rotate(-90deg);
 }
 
-.gh-files summary {
-  margin: 0;
-  color: var(--text);
-  list-style: none;
-}
-
-.gh-files summary::-webkit-details-marker {
-  display: none;
-}
-
-.gh-files summary svg {
-  transition: transform 0.15s;
-}
-
-.gh-files[open] summary svg {
-  transform: rotate(90deg);
-}
-
-.gh-files ul {
-  margin: 6px 0 0;
+.gh-files {
+  margin: 0 0 6px;
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
@@ -307,10 +275,4 @@
 
 .gh-del {
   color: var(--danger);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gh-files summary svg {
-    transition: none;
-  }
 }

@@ -1,8 +1,8 @@
-import { useId } from 'react';
 import type { GithubInboxItem, GithubReview } from '@spark-outpost/contracts';
 import { ReviewMarkdown } from '../../chat/markdown/ReviewMarkdown.tsx';
 import { requestChat } from '../../app/chat-request.ts';
 import { Glyph } from '../../tickets/ticket-icons.tsx';
+import { Disclosure } from '../../ui/Disclosure.tsx';
 import { useReviewSettings } from '../use-review-settings.ts';
 import {
   isStale,
@@ -83,7 +83,6 @@ interface ReviewBlockProps {
 }
 
 export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
-  const titleId = useId();
   const { settings } = useReviewSettings();
   const { reviews, latest, busy, actionError, start, stop } = usePullReview(item.id);
   const chosen = settings ? settings.reviewer !== null : undefined;
@@ -94,19 +93,51 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
     if (action !== 'stop') start();
     else if (latest) stop(latest.id);
   };
+  const finished = latest?.state === 'done' || latest?.state === 'failed';
+  const summary = latest
+    ? reviewerLine(latest)
+    : action === 'pick-reviewer'
+      ? 'No reviewer picked'
+      : reviews.isSuccess
+        ? 'No review yet'
+        : null;
 
   return (
-    <section className="gh-review" aria-labelledby={titleId}>
-      <div className="gh-review-head">
-        <h4 id={titleId}>Review</h4>
-        {latest && <StateWord review={latest} />}
-      </div>
-      {latest ? (
+    <Disclosure
+      title="Review"
+      className="gh-review"
+      summary={summary}
+      attention={actionError ?? finished}
+      actions={
+        <>
+          {latest && <StateWord review={latest} />}
+          {action && action !== 'pick-reviewer' && (
+            <button
+              type="button"
+              className="btn line sm gh-review-btn"
+              aria-disabled={busy || undefined}
+              onClick={run}
+            >
+              {ACTION_LABEL[action]}
+            </button>
+          )}
+          {latest?.chatId && (
+            <button
+              type="button"
+              className="btn line sm gh-review-btn"
+              onClick={() => requestChat(latest.chatId!)}
+            >
+              <Glyph name="chat" size={13} />
+              Open chat
+            </button>
+          )}
+        </>
+      }
+    >
+      {latest && (
         <p className="gh-review-by">
           {[reviewerLine(latest), startedFromLine(latest)].filter(Boolean).join(' · ')}
         </p>
-      ) : (
-        reviews.isSuccess && <p className="gh-review-note">No review yet</p>
       )}
       {latest && <Outcome review={latest} headSha={item.headSha} />}
       {notPosted && <p className="gh-review-note">{notPosted}</p>}
@@ -121,29 +152,9 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
         </p>
       )}
       <div className="gh-review-actions">
-        {action && action !== 'pick-reviewer' && (
-          <button
-            type="button"
-            className="btn line sm gh-review-btn"
-            aria-disabled={busy || undefined}
-            onClick={run}
-          >
-            {ACTION_LABEL[action]}
-          </button>
-        )}
-        {latest?.chatId && (
-          <button
-            type="button"
-            className="btn line sm gh-review-btn"
-            onClick={() => requestChat(latest.chatId!)}
-          >
-            <Glyph name="chat" size={13} />
-            Open chat
-          </button>
-        )}
         {latest && <Posted review={latest} />}
         {latest && <ReviewShare item={item} review={latest} onOpenChat={onOpenChat} />}
       </div>
-    </section>
+    </Disclosure>
   );
 }

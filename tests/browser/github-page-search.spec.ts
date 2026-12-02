@@ -93,16 +93,24 @@ test('GitHub page searches titles, branches and descriptions across every group'
   expect(audit.violations).toEqual([]);
 });
 
-test('GitHub page shows when each pull request was opened and updated', async ({ page }) => {
+test('GitHub page rows show the age, and details show dates and labels', async ({ page }) => {
   await stubInbox(page, inbox({ items: DESCRIBED }));
+  await stubDetails(page);
   await openOnGithubPage(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const row = page
-    .getByRole('main', { name: 'GitHub' })
-    .locator('.gh-row')
-    .filter({ hasText: 'Fix timezone' });
-  await expect(row.locator('.gh-dates')).toContainText(/Opened Nov 2.*updated 2 h ago/);
-  await expect(row.locator('.gh-label')).toHaveText('bug');
+  const main = page.getByRole('main', { name: 'GitHub' });
+  const row = main.locator('.gh-row').filter({ hasText: 'Fix timezone' });
+  await expect(row.locator('.gh-age')).toHaveText('2 h');
+  await expect(row.locator('.gh-label')).toHaveCount(0);
+  await row.locator('.gh-main').click();
+  const pane = main.getByRole('complementary', { name: /Fix timezone/ });
+  await expect(pane.locator('.gh-detail-sub')).toContainText(/opened Nov 2.*updated 2 h ago/);
+  const more = pane.getByRole('button', { name: /^More details/ });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(pane.locator('.gh-label')).toHaveText('bug');
 });
 
 test('GitHub page opens on the pull request looked at last, or else the newest', async ({
@@ -153,6 +161,12 @@ test('GitHub page shows the description, branches and changed files', async ({ p
   await main.getByRole('button', { name: /Add audit log table/ }).click();
   const pane = main.getByRole('complementary', { name: 'Add audit log table' });
   await expect(pane.locator('.gh-branches')).toHaveText('spark/audit-trail → main');
+  const description = pane
+    .getByRole('region', { name: 'Description' })
+    .locator('.disclosure-toggle');
+  await expect(description).toHaveAttribute('aria-expanded', 'false');
+  await expect(pane.getByRole('heading', { name: 'Summary' })).toBeHidden();
+  await description.click();
   await expect(pane.getByRole('heading', { name: 'Summary' })).toBeVisible();
   const more = pane.getByRole('button', { name: 'Show more' });
   await expect(pane.locator('.gh-body')).toHaveAttribute('data-collapsed', '');
@@ -162,16 +176,17 @@ test('GitHub page shows the description, branches and changed files', async ({ p
     'true',
   );
   await expect(pane.getByText('step 30')).toBeVisible();
-  await pane.getByText('Changed files · 3').click();
+  await pane.getByRole('button', { name: 'Changed files 3' }).click();
   await expect(pane.getByRole('list', { name: 'Changed files' })).toContainText(
     'src/audit/table.ts',
   );
   await expect(pane.getByText('2 more on GitHub.')).toBeVisible();
 
   await main.getByRole('button', { name: /Fix timezone/ }).click();
-  await expect(main.getByRole('complementary', { name: /Fix timezone/ })).toContainText(
-    'No description.',
-  );
+  const timezone = main.getByRole('complementary', { name: /Fix timezone/ });
+  await expect(main.getByRole('complementary')).toHaveCount(1);
+  await timezone.getByRole('region', { name: 'Description' }).locator('.disclosure-toggle').click();
+  await expect(timezone).toContainText('No description.');
   const audit = await new AxeBuilder({ page }).include('.gh').analyze();
   expect(audit.violations).toEqual([]);
 });

@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { GithubInboxItem, GithubPullDetails } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
+import { Disclosure } from '../ui/Disclosure.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { githubApi, githubKeys } from './github-api.ts';
+import { firstLine } from './row-status.ts';
 
 const LONG_LINES = 14;
 const LONG_CHARS = 1_200;
@@ -42,15 +44,10 @@ function Description({ details }: { details: GithubPullDetails }) {
 }
 
 function Files({ details }: { details: GithubPullDetails }) {
-  if (details.filesTotal === 0) return null;
   const more = details.filesTotal - details.files.length;
   return (
-    <details className="gh-files">
-      <summary>
-        <ChevronIcon />
-        Changed files · {details.filesTotal}
-      </summary>
-      <ul aria-label="Changed files">
+    <Disclosure title="Changed files" summary={String(details.filesTotal)}>
+      <ul className="gh-files" aria-label="Changed files">
         {details.files.map((file) => (
           <li key={file.path}>
             <span className="gh-file-path" title={file.path}>
@@ -64,7 +61,7 @@ function Files({ details }: { details: GithubPullDetails }) {
         ))}
       </ul>
       {more > 0 && <p className="gh-quiet">{more} more on GitHub.</p>}
-    </details>
+    </Disclosure>
   );
 }
 
@@ -76,8 +73,7 @@ export function PullDetails({ item }: { item: GithubInboxItem }) {
   });
   return (
     <>
-      <section className="gh-sec" aria-labelledby="gh-desc-title">
-        <h4 id="gh-desc-title">Description</h4>
+      <Disclosure title="Description" summary={firstLine(item.bodyPreview)} className="gh-sec">
         {details.isPending ? (
           <Skeleton label="Loading the description" shape="lines" rows={3} />
         ) : details.error ? (
@@ -87,8 +83,8 @@ export function PullDetails({ item }: { item: GithubInboxItem }) {
         ) : (
           <Description key={item.id} details={details.data} />
         )}
-      </section>
-      {details.data && <Files details={details.data} />}
+      </Disclosure>
+      {details.data && details.data.filesTotal > 0 && <Files details={details.data} />}
     </>
   );
 }
