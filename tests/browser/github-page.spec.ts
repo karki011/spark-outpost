@@ -30,9 +30,14 @@ test('GitHub page sorts pull requests into groups, opens details and marks them 
   );
 
   const list = main.getByRole('list', { name: 'Review requested' });
-  const rows = list.locator('.gh-main');
-  await expect(rows).toHaveCount(3);
+  const rows = list.locator('.gh-main[data-id]');
+  await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Fix timezone in export filenames');
+  const repo = list.getByRole('button', { name: /^acme\/api 2 pull requests/ });
+  await expect(repo).toHaveAttribute('aria-expanded', 'true');
+  await repo.click();
+  await expect(rows).toHaveCount(0);
+  await repo.click();
   const bots = list.getByRole('button', { name: /Dependency updates/ });
   await expect(bots).toHaveAttribute('aria-expanded', 'false');
   await bots.click();
@@ -81,10 +86,10 @@ test('GitHub page fits narrow, medium and wide windows', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  await expect(main.locator('.gh-main').first()).toBeVisible();
+  await expect(main.locator('.gh-main[data-id]').first()).toBeVisible();
   for (const width of [1440, 1000, 720]) {
     await page.setViewportSize({ width, height: 800 });
-    await main.locator('.gh-main').first().click();
+    await main.locator('.gh-main[data-id]').first().click();
     const pane = main.getByRole('complementary');
     await expect(pane).toBeVisible();
     await pane.evaluate((element) =>
@@ -113,12 +118,12 @@ test('GitHub page keeps details beside the list after Connectors was opened', as
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  await expect(main.locator('.gh-main').first()).toBeVisible();
+  await expect(main.locator('.gh-main[data-id]').first()).toBeVisible();
   await clickSettings(page);
   await page.getByRole('tab', { name: 'Connectors' }).click();
   await expect(connectorCard(page, 'github')).toBeVisible();
   await page.keyboard.press('Escape');
-  await main.locator('.gh-main').first().click();
+  await main.locator('.gh-main[data-id]').first().click();
   const pane = main.getByRole('complementary');
   await expect(pane).toBeVisible();
   await pane.evaluate((element) =>
@@ -176,7 +181,7 @@ test('GitHub page lists problems and still shows the last pull requests', async 
   await expect(main.getByRole('status').filter({ hasText: 'acme/web' })).toContainText(
     'Rate limited',
   );
-  await expect(main.locator('.gh-main').first()).toBeVisible();
+  await expect(main.locator('.gh-main[data-id]').first()).toBeVisible();
 });
 
 test('GitHub page stays usable while a refresh waits on GitHub', async ({ page }) => {
@@ -193,7 +198,7 @@ test('GitHub page stays usable while a refresh waits on GitHub', async ({ page }
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  const rows = main.locator('.gh-main');
+  const rows = main.locator('.gh-main[data-id]');
   await expect(rows.first()).toBeVisible();
 
   await main.getByRole('button', { name: 'Refresh pull requests' }).click();
@@ -233,7 +238,7 @@ test('GitHub page picks up new pull requests by itself every two minutes', async
   const list = page
     .getByRole('main', { name: 'GitHub' })
     .getByRole('list', { name: 'Review requested' });
-  await expect(list.locator('.gh-main').first()).toBeVisible();
+  await expect(list.locator('.gh-main[data-id]').first()).toBeVisible();
   const before = reads;
 
   body = inbox({ items: [pull('9', { title: 'Opened a minute ago' }), ...ITEMS] });

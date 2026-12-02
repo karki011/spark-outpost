@@ -2,24 +2,28 @@ import { describe, expect, it } from 'vitest';
 import type { GithubInbox, GithubInboxItem } from '@spark-outpost/contracts';
 import { inboxItem as item } from './inbox-item-fixture.ts';
 import {
-  type ListEntry,
+  type ListSections,
   ageLabel,
   botsState,
   defaultGroup,
   filterByProject,
   groupItems,
   hasUpdates,
-  listEntries,
+  listSections,
+  sectionOrder,
   markSeen,
   prState,
   sizeLine,
   tileLine,
 } from './github-model.ts';
 
-function ids(entries: ListEntry[]): string[] {
-  return entries.map((entry) =>
-    entry.kind === 'item' ? entry.item.id : `bots:${entry.items.map((bot) => bot.id).join(',')}`,
+function ids(sections: ListSections): string[] {
+  const repos = sections.repos.map(
+    (section) => `${section.repo}:${section.items.map((entry) => entry.id).join(',')}`,
   );
+  return sections.bots.length > 0
+    ? [...repos, `bots:${sections.bots.map((bot) => bot.id).join(',')}`]
+    : repos;
 }
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
@@ -84,33 +88,49 @@ describe('groups and tiles', () => {
   });
 });
 
-describe('listEntries', () => {
+describe('listSections', () => {
   it('sorts review requests unseen first, then oldest, drafts last', () => {
-    const entries = listEntries('review_requested', [
+    const sections = listSections('review_requested', [
       item({ id: 'draft', draft: true, unseen: true, updatedAt: '2026-11-01T00:00:00Z' }),
       item({ id: 'seen-old', updatedAt: '2026-11-02T00:00:00Z' }),
       item({ id: 'new-late', unseen: true, updatedAt: '2026-11-10T00:00:00Z' }),
       item({ id: 'new-early', unseen: true, updatedAt: '2026-11-05T00:00:00Z' }),
     ]);
-    expect(ids(entries)).toEqual(['new-early', 'new-late', 'seen-old', 'draft']);
+    expect(ids(sections)).toEqual(['acme/api:new-early,new-late,seen-old,draft']);
   });
 
-  it('collapses two or more bot review requests into one row', () => {
-    const entries = listEntries('review_requested', [
+  it('nests pull requests under their repository, in the order the first one sorts', () => {
+    const sections = listSections('needs_fixes', [
+      item({ id: 'api-old', updatedAt: '2026-11-01T00:00:00Z' }),
+      item({ id: 'web-new', repo: 'acme/web', updatedAt: '2026-11-10T00:00:00Z' }),
+      item({ id: 'api-new', updatedAt: '2026-11-08T00:00:00Z' }),
+    ]);
+    expect(ids(sections)).toEqual(['acme/web:web-new', 'acme/api:api-new,api-old']);
+    expect(sectionOrder(sections).map((entry) => entry.id)).toEqual([
+      'web-new',
+      'api-new',
+      'api-old',
+    ]);
+  });
+
+  it('folds two or more bot review requests into one group after the repositories', () => {
+    const sections = listSections('review_requested', [
       item({ id: 'person' }),
-      item({ id: 'bot1', authorIsBot: true }),
+      item({ id: 'bot1', authorIsBot: true, repo: 'acme/web' }),
       item({ id: 'bot2', authorIsBot: true }),
     ]);
-    expect(ids(entries)).toEqual(['person', 'bots:bot1,bot2']);
+    expect(ids(sections)).toEqual(['acme/api:person', 'bots:bot1,bot2']);
   });
 
-  it('keeps a single bot and bots outside review requests as rows', () => {
-    expect(listEntries('review_requested', [item({ authorIsBot: true })])[0]!.kind).toBe('item');
-    const waiting = listEntries('waiting', [
-      item({ authorIsBot: true }),
-      item({ authorIsBot: true }),
+  it('keeps a single bot and bots outside review requests under their repository', () => {
+    expect(ids(listSections('review_requested', [item({ id: 'bot', authorIsBot: true })]))).toEqual(
+      ['acme/api:bot'],
+    );
+    const waiting = listSections('waiting', [
+      item({ id: 'b1', authorIsBot: true }),
+      item({ id: 'b2', authorIsBot: true }),
     ]);
-    expect(waiting.every((entry) => entry.kind === 'item')).toBe(true);
+    expect(waiting.bots).toEqual([]);
   });
 });
 

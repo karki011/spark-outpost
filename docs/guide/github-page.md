@@ -17,9 +17,9 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 3. Narrow by time (**Last 7 days**, **14** or **30**) and by project.
 4. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
-Rows show the title, checks, repository, author, age and one status, such as **Conflict**, **Review failed** or **Draft**.
+Rows sit under their repository, which folds, and show title, checks, number, author, age and one status, such as **Conflict** or **Draft**.
 
-Pull requests you review come from every repository; your own from linked projects. Bot pull requests share a **Dependency updates** row.
+Yours and those you review come from every repository GitHub reaches. Bot review requests share a **Dependency updates** row.
 
 ## Search
 
@@ -31,7 +31,7 @@ Press / or select **Search pull requests**. Each word must match a title, number
 2. Details show branches, checks, size, who it waits on and the ticket. **Review**, **Description**, **Changed files** and **More details** stay folded until opened or needed.
 3. **Open chat** goes to its chat. **Start chat** makes one on its branch; outside linked projects, one without it. **Open on GitHub** opens it.
 
-Wide windows reopen on the pull request you last viewed, or the newest. Esc closes.
+Wide windows reopen the last one viewed. Esc closes.
 
 ## Review with a Spark or workflow
 

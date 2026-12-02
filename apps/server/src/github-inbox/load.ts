@@ -29,11 +29,11 @@ import { keysIn } from '../tickets/pull-ticket-keys.ts';
 import { firstAnswer } from './fallback.ts';
 import { inboxPulls, seenFlags, strongest, type InboxPull } from './group.ts';
 import {
+  globalQuery,
   inboxQuery,
   MAX_RESULTS,
   parseInboxPage,
   repoChunks,
-  reviewQuery,
   type InboxPart,
 } from './search.ts';
 
@@ -193,24 +193,30 @@ async function reviewConnections(
   return [...byHost.values()];
 }
 
-const REVIEW_PARTS = ['review', 'reviewed'] as const;
+const GLOBAL_PARTS: readonly InboxPart[] = ['review', 'reviewed', 'mine'];
 
 const reviewKey = (host: string, part: InboxPart) => `${host}:${part}`;
 
-function reviewPartOf(pull: HostedPull): InboxPart {
+function globalPartOf(pull: HostedPull): InboxPart {
+  if (pull.mine) return 'mine';
   return pull.group === 'review_requested' ? 'review' : 'reviewed';
 }
 
-async function fetchReviewPart(
-  connections: readonly GitHubConnection[],
-  part: (typeof REVIEW_PARTS)[number],
+const askingAs = (connections: readonly GitHubConnection[], part: InboxPart) =>
+  part === 'mine' ? connections.filter((connection) => connection.method !== 'app') : connections;
+
+async function fetchGlobalPart(
+  allConnections: readonly GitHubConnection[],
+  part: InboxPart,
   since: string,
   into: Fetched,
 ): Promise<void> {
+  const connections = askingAs(allConnections, part);
+  if (connections.length === 0) return;
   const host = connections[0]!.host;
   try {
     const { connection, answer: page } = await firstAnswer(connections, (each) =>
-      search(each, (after) => reviewQuery(part, since, after), part),
+      search(each, (after) => globalQuery(part, since, after), part),
     );
     if (!takePage(page, connection.host, null, into)) {
       into.reviewFailed.add(reviewKey(connection.host, part));
@@ -246,13 +252,13 @@ async function fetchSnapshot(
   const groups = await groupByConnection(deps, repos, into.problems);
   const since = sinceDate(now, days);
   for (const connections of await reviewConnections(deps, repos)) {
-    await Promise.all(REVIEW_PARTS.map((part) => fetchReviewPart(connections, part, since, into)));
+    await Promise.all(GLOBAL_PARTS.map((part) => fetchGlobalPart(connections, part, since, into)));
   }
   for (const group of groups) await fetchGroup(group, since, into);
   const kept = (previous?.pulls ?? []).filter(
     (pull) =>
       into.failed.has(repoKey(pull.host, pull.repo)) ||
-      (!pull.mine && into.reviewFailed.has(reviewKey(pull.host, reviewPartOf(pull)))),
+      into.reviewFailed.has(reviewKey(pull.host, globalPartOf(pull))),
   );
   const fresh = strongest(into.pulls);
   const freshIds = new Set(fresh.map((pull) => pull.id));

@@ -251,6 +251,43 @@
   padding-left: var(--space-8);
 }
 
+.gh-row.fold .gh-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gh-row.fold .chev {
+  flex: none;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition: transform 0.3s var(--out);
+}
+
+.gh-row.fold [aria-expanded='false'] .chev {
+  transform: none;
+}
+
+.gh-row.fold.repo .gh-main {
+  min-height: 32px;
+}
+
+.gh-row.fold.repo .gh-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gh-owner {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-row.fold .chev {
+    transition: none;
+  }
+}
+
 .gh-text {
   min-width: 0;
   display: flex;

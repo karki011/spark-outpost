@@ -173,7 +173,7 @@ async function openPane(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  await main.locator('.gh-main').first().click();
+  await main.locator('.gh-main[data-id]').first().click();
   const pane = main.getByRole('complementary', { name: 'Retry webhook deliveries 1' });
   await expect(pane).toBeVisible();
   await expect(pane.locator('.gh-sec .skel')).toHaveCount(0);
@@ -223,7 +223,7 @@ test('a running review shows Reviewing and Stop, and the row says Reviewing', as
     summary: { state: 'running', headSha: HEAD, stale: false, posted: null },
   });
   const { main, block } = await openPane(page);
-  await expect(main.locator('.gh-row').first().locator('.gh-status')).toHaveText('Reviewing');
+  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText('Reviewing');
   await expect(block.getByRole('status')).toHaveText('Reviewing');
   await expect(block.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(block.getByRole('button', { name: /Review (now|again)/ })).toHaveCount(0);
@@ -268,7 +268,7 @@ test('a done review shows plain prose, posted link and the earlier-commit line',
     summary: { state: 'done', headSha: 'f'.repeat(40), stale: true, posted: 'comment' },
   });
   const { main, pane, block } = await openPane(page);
-  await expect(main.locator('.gh-row').first().locator('.gh-status')).toHaveText('Reviewed');
+  await expect(main.locator('.gh-row:not(.fold)').first().locator('.gh-status')).toHaveText('Reviewed');
   await expect(block.getByRole('status')).toHaveText('Done');
   await expect(block).toContainText('should the last attempt log at warn');
   await expect(block).toContainText('Reviewed an earlier commit');
@@ -350,7 +350,7 @@ test('the review pane fits wide, medium and narrow windows', async ({ page }) =>
   await block.locator('summary').click();
   for (const width of [1440, 1000, 720]) {
     await page.setViewportSize({ width, height: 900 });
-    if (!(await pane.isVisible())) await main.locator('.gh-main').first().click();
+    if (!(await pane.isVisible())) await main.locator('.gh-main[data-id]').first().click();
     await expect(block.getByRole('table')).toBeVisible();
     await animationsSettled(page);
     const overflow = await page.evaluate(() => {
@@ -405,7 +405,7 @@ test.describe('screenshots', () => {
       ['narrow', 720],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
-      if (!(await pane.isVisible())) await main.locator('.gh-main').first().click();
+      if (!(await pane.isVisible())) await main.locator('.gh-main[data-id]').first().click();
       await animationsSettled(page);
       await page.screenshot({ path: `docs/design/mocks/built/github-review-pane-${name}.png` });
     }
@@ -468,7 +468,7 @@ test('the pull request list resizes by drag and keys and keeps its width', async
   await expect(handle).toHaveAttribute('aria-valuenow', '328');
 
   await page.reload();
-  await main.locator('.gh-main').first().click();
+  await main.locator('.gh-main[data-id]').first().click();
   await expect(handle).toHaveAttribute('aria-valuenow', '328');
   await page.keyboard.press('Escape');
   await expectAxeClean(page);

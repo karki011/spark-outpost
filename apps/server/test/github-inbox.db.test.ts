@@ -108,7 +108,7 @@ describe('the GitHub inbox', () => {
     });
   });
 
-  it('groups own pull requests in linked projects and review requests from any repository', async () => {
+  it('groups own pull requests and review requests from any repository', async () => {
     await connectGitHub();
     const projectId = await linkWidgets();
     pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
@@ -141,7 +141,13 @@ describe('the GitHub inbox', () => {
       4: 'needs_fixes',
       5: 'waiting',
       6: 'waiting',
+      8: 'ready_to_merge',
       10: 'review_requested',
+    });
+    expect(shown.items.find((item) => item.number === 8)).toMatchObject({
+      id: 'other/elsewhere#8',
+      mine: true,
+      projectId: null,
     });
     expect(shown.items.find((item) => item.number === 1)).toMatchObject({
       id: 'acme/widgets#1',
@@ -231,11 +237,12 @@ describe('the GitHub inbox', () => {
       openedBy: 'alice',
       requestedReviewers: [TOKEN_LOGIN],
     });
+    pull(4, { owner: 'other', repo: 'elsewhere' });
     const good = await inbox();
     github.github.searchFailure = { status: 403, message: 'API rate limit exceeded' };
 
     const limited = await inbox('?refresh=1');
-    expect(limited.items.map((item) => item.number).toSorted()).toEqual([2, 3]);
+    expect(limited.items.map((item) => item.number).toSorted()).toEqual([2, 3, 4]);
     expect(limited.fetchedAt).toBe(good.fetchedAt);
     expect(limited.problems).toEqual([
       { repo: null, message: expect.stringContaining('403') },
@@ -257,7 +264,7 @@ describe('the GitHub inbox', () => {
     const shown = await inbox();
     expect(shown.items.filter((item) => item.group === 'review_requested')).toHaveLength(20);
     expect(shown.problems).toEqual([]);
-    expect(searches()).toBe(4);
+    expect(searches()).toBe(5);
   });
 
   it('shares one GitHub fetch between requests that arrive while it runs', async () => {

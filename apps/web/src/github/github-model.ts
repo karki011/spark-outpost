@@ -36,9 +36,6 @@ export function windowDaysOf(id: string): GithubInboxWindowDays {
 
 export type PrState = 'passing' | 'failing' | 'running' | 'conflict' | 'draft';
 
-export type ListEntry =
-  { kind: 'item'; item: GithubInboxItem } | { kind: 'bots'; items: GithubInboxItem[] };
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -171,19 +168,38 @@ export function sortItems(
   return [...items].sort((left, right) => rank(left) - rank(right) || tiebreak(left, right));
 }
 
-export function listEntries(
+export interface RepoSection {
+  repo: string;
+  items: GithubInboxItem[];
+}
+
+export interface ListSections {
+  repos: RepoSection[];
+  bots: GithubInboxItem[];
+}
+
+function byRepo(items: readonly GithubInboxItem[]): RepoSection[] {
+  const sections = new Map<string, GithubInboxItem[]>();
+  for (const item of items) {
+    const found = sections.get(item.repo) ?? [];
+    found.push(item);
+    sections.set(item.repo, found);
+  }
+  return [...sections].map(([repo, grouped]) => ({ repo, items: grouped }));
+}
+
+export function listSections(
   group: GithubInboxGroup,
   items: readonly GithubInboxItem[],
-): ListEntry[] {
+): ListSections {
   const sorted = sortItems(group, items);
-  if (group !== 'review_requested') return sorted.map((item) => ({ kind: 'item', item }));
-  const bots = sorted.filter((item) => item.authorIsBot);
-  const people: ListEntry[] = sorted
-    .filter((item) => !item.authorIsBot)
-    .map((item) => ({ kind: 'item', item }));
-  if (bots.length === 0) return people;
-  if (bots.length === 1) return [...people, { kind: 'item', item: bots[0]! }];
-  return [...people, { kind: 'bots', items: bots }];
+  const bots = group === 'review_requested' ? sorted.filter((item) => item.authorIsBot) : [];
+  if (bots.length < 2) return { repos: byRepo(sorted), bots: [] };
+  return { repos: byRepo(sorted.filter((item) => !item.authorIsBot)), bots };
+}
+
+export function sectionOrder(sections: ListSections): GithubInboxItem[] {
+  return [...sections.repos.flatMap((section) => section.items), ...sections.bots];
 }
 
 export function markSeen(

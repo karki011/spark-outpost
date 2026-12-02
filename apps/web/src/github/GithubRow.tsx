@@ -1,5 +1,7 @@
 import type { GithubInboxItem, GithubInboxLabel } from '@spark-outpost/contracts';
+import type { ReactNode } from 'react';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
+import { ChevronIcon } from '../ui/icons.tsx';
 import { ageLabel, botsState, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
@@ -10,6 +12,7 @@ interface GithubRowProps {
   item: GithubInboxItem;
   selected: boolean;
   nested?: boolean;
+  showRepo?: boolean;
   now: number;
   terms?: readonly string[];
   hidden?: HiddenMatch | null;
@@ -95,6 +98,7 @@ export function GithubRow({
   item,
   selected,
   nested = false,
+  showRepo = true,
   now,
   terms = [],
   hidden = null,
@@ -121,7 +125,10 @@ export function GithubRow({
           <span className="gh-meta">
             <ChecksMark item={item} />
             <span className="gh-where">
-              <Highlight text={`${item.repo} #${item.number}`} terms={terms} />
+              <Highlight
+                text={showRepo ? `${item.repo} #${item.number}` : `#${item.number}`}
+                terms={terms}
+              />
             </span>
             <span aria-hidden="true">·</span>
             <span className="gh-author">
@@ -150,37 +157,28 @@ export function GithubRow({
   );
 }
 
-interface BotsRowProps {
-  items: GithubInboxItem[];
+interface FoldRowProps {
+  items: readonly GithubInboxItem[];
+  label: ReactNode;
+  meta?: ReactNode;
+  kind: 'bots' | 'repo';
   expanded: boolean;
-  now: number;
   onToggle: () => void;
 }
 
-export function BotsRow({ items, expanded, now, onToggle }: BotsRowProps) {
+function FoldRow({ items, label, meta, kind, expanded, onToggle }: FoldRowProps) {
   const state = botsState(items);
-  const newest = items.reduce(
-    (last, item) => (item.updatedAt > last ? item.updatedAt : last),
-    items[0]!.updatedAt,
-  );
-  const fresh = items.some(isFresh);
-  const repos = new Set(items.map((item) => item.repo)).size;
   return (
-    <li className="gh-row bots">
+    <li className={`gh-row fold ${kind}`}>
       <button type="button" className="gh-main" aria-expanded={expanded} onClick={onToggle}>
-        <i className="gh-dot" aria-hidden="true" data-on={fresh || undefined} />
+        <i className="gh-dot" aria-hidden="true" data-on={items.some(isFresh) || undefined} />
         <span className="gh-text">
           <span className="gh-title">
-            Dependency updates <span className="gh-n">{items.length}</span>
+            <ChevronIcon />
+            {label} <span className="gh-n">{items.length}</span>
             <span className="sr-only"> pull requests</span>
           </span>
-          <span className="gh-meta">
-            <span>{repos === 1 ? '1 repository' : `${repos} repositories`}</span>
-            <span aria-hidden="true">·</span>
-            <time className="gh-age" dateTime={newest}>
-              {ageLabel(newest, now)}
-            </time>
-          </span>
+          {meta && <span className="gh-meta">{meta}</span>}
         </span>
         {state === 'failing' && (
           <span className="gh-status bad">
@@ -196,5 +194,59 @@ export function BotsRow({ items, expanded, now, onToggle }: BotsRowProps) {
         )}
       </button>
     </li>
+  );
+}
+
+interface RepoRowProps {
+  repo: string;
+  items: readonly GithubInboxItem[];
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+export function RepoRow({ repo, items, expanded, onToggle }: RepoRowProps) {
+  const slash = repo.indexOf('/');
+  const label = (
+    <span className="gh-repo">
+      <span className="gh-owner">{repo.slice(0, slash + 1)}</span>
+      {repo.slice(slash + 1)}
+    </span>
+  );
+  return (
+    <FoldRow items={items} label={label} kind="repo" expanded={expanded} onToggle={onToggle} />
+  );
+}
+
+interface BotsRowProps {
+  items: GithubInboxItem[];
+  expanded: boolean;
+  now: number;
+  onToggle: () => void;
+}
+
+export function BotsRow({ items, expanded, now, onToggle }: BotsRowProps) {
+  const newest = items.reduce(
+    (last, item) => (item.updatedAt > last ? item.updatedAt : last),
+    items[0]!.updatedAt,
+  );
+  const repos = new Set(items.map((item) => item.repo)).size;
+  const meta = (
+    <>
+      <span>{repos === 1 ? '1 repository' : `${repos} repositories`}</span>
+      <span aria-hidden="true">·</span>
+      <time className="gh-age" dateTime={newest}>
+        {ageLabel(newest, now)}
+      </time>
+    </>
+  );
+  return (
+    <FoldRow
+      items={items}
+      label="Dependency updates"
+      meta={meta}
+      kind="bots"
+      expanded={expanded}
+      onToggle={onToggle}
+    />
   );
 }
