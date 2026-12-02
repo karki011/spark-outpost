@@ -15,6 +15,7 @@ import { createProviders } from './providers.ts';
 import { createMcpOAuth } from '../mcp/oauth.ts';
 import { loginShellLocator } from '../agents/acp/agent-cli.ts';
 import type { ParkedTurns } from './parked-turns.ts';
+import { pgRunStore } from '../run-store/pg-run-store.ts';
 import { WORKER_IDLE_POLL_MS, WORKER_RECOVERY_EVERY_MS } from './worker.ts';
 import type { WorkerOptions } from './job-executor.ts';
 import type { startSparkMcpHost } from '../spark-mcp/host.ts';
@@ -97,6 +98,7 @@ export function executorOptions(context: ExecutorContext, runtime: ExecutorRunti
   const { sparkTools } = runtime;
   return {
     db,
+    runStore: pgRunStore(db),
     browserPane: sparkTools.browser,
     activeWork: runtime.activeWork,
     approvalWaiters: runtime.approvalWaiters,

@@ -2,7 +2,7 @@ import { ensureChatWorkFolder } from '../chat-files/folders.ts';
 import { recordChatFiles } from '../chat-files/record.ts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
 import type { RunInput } from './run-input.ts';
 
 export function wantsChatFolder(input: RunInput): boolean {

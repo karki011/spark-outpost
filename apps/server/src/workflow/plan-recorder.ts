@@ -6,7 +6,7 @@ import {
   latestPlanBody,
   rejectPlanDocument,
 } from '../persistence/plan-documents.ts';
-import { LeaseLostError } from '../persistence/run-events.ts';
+import { LeaseLostError } from '../run-store/run-store.ts';
 import { isExitPlanAllow } from '../plans/plan-mode.ts';
 import { headCommit } from '../projects/snapshot.ts';
 import type { GateAnswer } from '../providers/provider.ts';

@@ -4,8 +4,8 @@ import {
   formQuestions,
   type ApprovalOption,
 } from '@spark-outpost/contracts';
-import { approvalAnswerContent, getApproval, type NewApproval } from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
+import type { NewApproval } from '../persistence/approvals.ts';
+import type { RunCards } from '../run-store/run-store.ts';
 import type {
   AgentQuestion,
   GateAnswer,
@@ -53,19 +53,19 @@ export function questionCard(runId: string, question: AgentQuestion): NewApprova
   };
 }
 
-async function reply(db: Db, answer: GateAnswer): Promise<QuestionReply> {
+async function reply(cards: RunCards, answer: GateAnswer): Promise<QuestionReply> {
   if (answer.outcome !== 'selected' || !answer.approvalId) return CANCEL;
-  const approval = await getApproval(db, answer.approvalId);
+  const approval = await cards.getCard(answer.approvalId);
   if (approval?.status === 'denied') return { action: 'decline' };
   const answered =
     approval?.status === 'allowed' && approval.decisionOptionId === CHECKPOINT_OPTION.answer;
   if (!answered) return CANCEL;
-  const content = await approvalAnswerContent(db, approval.id);
+  const content = await cards.cardAnswer(approval.id);
   return content ? { action: 'accept', content } : CANCEL;
 }
 
 export function createQuestionGate(
-  db: Db,
+  cards: RunCards,
   runId: string,
   gate: ApprovalGate,
   observations?: RunObservations,
@@ -74,8 +74,8 @@ export function createQuestionGate(
     async ask(question, signal, agentCancel) {
       if (signal.aborted || agentCancel.aborted) return CANCEL;
       const card = questionCard(runId, question);
-      return reply(db, await raiseWithdrawable(db, gate, card, signal, agentCancel));
+      return reply(cards, await raiseWithdrawable(cards, gate, card, signal, agentCancel));
     },
-    open: addressOpener({ db, runId, gate, observations }),
+    open: addressOpener({ cards, runId, gate, observations }),
   };
 }

@@ -19,6 +19,7 @@ import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
 import { recordOtherRootEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
+import { pgRunStore } from '../run-store/pg-run-store.ts';
 import { startRailFlags } from '../workflow/rail-flags.ts';
 import { createReplyText } from '../workflow/reply-text.ts';
 import type { RunInput } from '../workflow/run-input.ts';
@@ -167,7 +168,7 @@ export async function startChatRecord(
       await recordOtherRootEnds(db, input.workspaceId, runId).catch(() => undefined);
       const changes = await runChanges(db, input.workspaceId, runId, true);
       await writeKeptRecord(
-        { db, append },
+        { db, cards: pgRunStore(db), append },
         { runId, workspaceId: input.workspaceId, level: input.level },
         { files: changes.files },
       );
