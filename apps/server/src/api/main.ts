@@ -89,6 +89,8 @@ import { startSparkMcpHost } from '../spark-mcp/host.ts';
 import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
+import { hostedAccess } from '../hosted/access.ts';
+import { hostedSettingsOf } from '../hosted/settings.ts';
 
 const apiToken = takeLaunchToken(
   process.env,
@@ -323,7 +325,10 @@ const fake = config.AGENT_RUNTIME === 'fake';
 const cliLocator = loginShellLocator(loginShell);
 const agentProbe = agentProbes(fake, secrets, cliLocator);
 const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
+const hostedSettings = hostedSettingsOf(config);
+const hosted = hostedSettings ? hostedAccess(hostedSettings, fetch) : null;
 const { app, reconcileRemote } = createAppParts({
+  hosted,
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,
@@ -426,15 +431,18 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune(pruning);
   void slackSocket.refresh();
+  if (hosted) return;
   reconcileRemote().catch((error: unknown) => {
     console.error('Could not check Tailscale Serve', (error as Error).message);
   });
 });
-attachTerminalSockets(server, terminals, {
-  port: config.API_PORT,
-  allowedOrigins: config.ALLOWED_ORIGINS,
-  apiToken,
-});
+if (!hosted) {
+  attachTerminalSockets(server, terminals, {
+    port: config.API_PORT,
+    allowedOrigins: config.ALLOWED_ORIGINS,
+    apiToken,
+  });
+}
 
 let stopping = false;
 const shutdown = async (keepTerminals = false) => {

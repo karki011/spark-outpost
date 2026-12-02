@@ -1,6 +1,6 @@
 # Spark Run: design
 
-> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, and the Spark Run page over local runs). Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
+> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, the Spark Run page over local runs, and phase 3's hosted sign-in, section 9). Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
 
 ## 1. What it is
 
@@ -45,8 +45,8 @@ Four things together are the reason to build it. No hosted product we looked at 
 | Sparks and workflows | `SPARK.md`, skills, steps, schedules, five trigger kinds, all tied to a chat                  | Outside triggers, fan-out, and publishing from an unattended run when the team allows it |
 | Slack                | The own-app method already receives `app_mention` over Socket Mode and starts work            | A bot that replies in the thread, and a thread as the work item's home                   |
 | Secrets              | OS keychain only (`SECRET_STORE` is `keychain` or `memory`)                                   | A secret-provider seam with cloud and file backends; no keychain on a headless server    |
-| Network              | The API listens on `127.0.0.1` only (`API_HOST` is a literal)                                 | A deployment mode that listens behind a load balancer with real sign-in                  |
-| Sign-in and people   | One profile, paired devices                                                                   | Users, roles and SSO                                                                     |
+| Network              | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond `127.0.0.1`, only with OIDC sign-in        | A load balancer path per cloud (section 18)                                              |
+| Sign-in and people   | Built: OIDC users, server-side sessions, admin and member stored                              | Lead, and roles that change what a person may do                                         |
 | Linux                | Not a target; about 270 OS checks, almost all Windows or Mac branches                         | A headless Linux server build with a boot test in CI                                     |
 | `workspace_id`       | On top-level tables since migration 0001                                                      | Used for real: one team is one workspace                                                 |
 | Files                | Local disk under the data folder                                                              | The small storage interface `PLAN.md` §7 already calls for, with an S3-API backend       |
@@ -230,6 +230,17 @@ The control plane serves the same React app. Sign-in is OIDC against the team's 
 
 New screens: **Spark Run**, **Environments** and **Runners**. Everything else is the app as it is, minus the Mac-only pages, which a hosted workspace does not show.
 
+### Hosted sign-in: what is built
+
+Phase 3 started with the server side of sign-in (`apps/server/src/hosted/`, migrations 0301 and 0302). The control plane is the same server: `SPARK_DEPLOYMENT=hosted` (open decision 3, settled as one server with a mode); the default `local` behaves as before.
+
+- **Listening.** Only `hosted` may set `API_HOST` to anything but `127.0.0.1`. The hosted guard replaces the remote gateway and the launch token, which give no access in that mode; paired devices are a `local` feature and their route rules are unchanged (the hosted routes are `never` for them).
+- **Sign-in.** OIDC authorization code with PKCE (S256), `state` and `nonce`, against any issuer through its discovery document, read at the first sign-in, not at start. `state`, `nonce` and the verifier sit in a single-use `hosted_sign_ins` row for 10 minutes, bound to the browser by a `__Host-` cookie. The ID token is checked with Node's crypto: RS256, PS256 or ES256 only, the key's type must match, an unknown `kid` fetches the keys once more, then issuer, audience, `azp`, expiry, issue time and nonce. The redirect URI comes from `SPARK_PUBLIC_URL` alone. The client secret comes from the environment and is never logged.
+- **Who may sign in, and roles.** Users are keyed by issuer and subject. An admin email list (`SPARK_ADMIN_EMAILS`), chosen over "the first user is admin" so a race at first start can't decide it, makes admins; `SPARK_ALLOWED_EMAILS` (addresses or `@domain`) makes members; anyone else, or an unverified email, is turned away. Roles are recomputed at each sign-in. Lead waits for cards in the web UI.
+- **Sessions.** Server-side rows holding only a SHA-256 of the token; the cookie is `__Host-spark-session`, `HttpOnly`, `Secure`, `SameSite=Lax` (Lax so the cookie is sent after the provider's cross-site redirect), with the Origin check on writes. Seven days at most, eight hours idle, ended by sign-out.
+- **What a session reaches.** Deny by default, for both roles: the Spark Run routes, `GET /api/hosted/me` and sign-out, plus the web app's pages. Every other route answers 403, so nothing Mac-only (Terminal sessions and their sockets, pairing and remote control, the Browser pane, Mac control, Voice, the Mac calendar) is reachable, and a new route stays closed until it is opened on purpose. The role is stored and changes nothing yet. Without a session every route but `GET /api/health` and the two sign-in routes answers 401, and a page request goes to sign-in; a request for another host is refused.
+- **Not yet.** The web app is not in the image, and the page shell's own boot requests are not on the allowlist, so signing in through a browser and opening the page is unverified; a real identity provider has not been tried; the Mac app as a local runner is the rest of phase 3.
+
 ### Spark Run page
 
 One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.
@@ -319,7 +330,7 @@ Each of these needs the owner's decision and an `AGENTS.md` update in the same c
 
 1. **Name.** Settled on December 1, 2026: the feature is **Spark Run**, and its page carries the same name. "Run" already means a workflow's **Run** button, **Test run** and the `runs` table, so user-facing text says "Spark Run" for the hosted feature and keeps "run" for one execution.
 2. **First cloud backend.** AWS as `PLAN.md` says, or Kubernetes first so one backend covers three clouds.
-3. **One codebase or two modes.** This design assumes one server with a deployment mode (`local` or `hosted`) that turns Mac-only features and the loopback rule on or off. The alternative is a separate control-plane app that shares packages.
+3. **One codebase or two modes.** Settled on December 2, 2026: one server with `SPARK_DEPLOYMENT` (section 9, hosted sign-in). This design assumes one server with a deployment mode (`local` or `hosted`) that turns Mac-only features and the loopback rule on or off. The alternative is a separate control-plane app that shares packages.
 4. **Budgets.** A hosted team will ask for a spend limit per channel. Keep the no-caps rule and only show spend, or allow a limit an admin sets that pauses new jobs and never stops a running one.
 5. **Unattended publishing.** Whether the switch in section 8 exists at all, and whether it is per environment or per workflow.
 6. **Team memory.** Sparks have `SPARK.md` and skills. Whether a channel also gets notes the agent writes and people can read and correct, and who may edit them.
@@ -427,7 +438,7 @@ How a team puts the control plane on the cloud it chose. Sections 6 and 7 cover 
 
 ### What the first step gives
 
-The headless Linux change added `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. It is not yet a deployment a team can use: the API listens on `127.0.0.1` inside the container, there is no sign-in for a hosted server, and pairing a device is confirmed in a window on the computer, which a headless server does not have. Sign-in (phase 3) is what makes the server safe to reach, so it comes before any of the paths below.
+The headless Linux change added `infra/hosted/`: one image that runs the API and the worker, a compose file with PostgreSQL 17 and a volume for the encrypted secret file, and a `hosted.yml` workflow that checks the image starts and keeps a secret across a restart. It runs on any Linux machine with Docker. Phase 3's sign-in (section 9) then put the image in the `hosted` mode: it listens on `0.0.0.0` inside the container, compose publishes it on the host's `127.0.0.1` for a reverse proxy, and every route but health and sign-in needs an OIDC session, which `hosted.yml` checks. It is not yet a deployment a team can use: compose has no reverse proxy, the web app is not in the image, and a signed-in person reaches only the Spark Run routes. Pairing a device stays a Mac feature.
 
 ### What a deployment needs
 
