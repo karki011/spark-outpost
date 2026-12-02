@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DIFF_FIRST_LINES, type ChangeEntry } from '@spark-outpost/contracts';
 import { BlobScout } from '../../brand/BlobScout.tsx';
@@ -13,9 +13,11 @@ import { RestoreIcon } from '../../ui/icons.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { diffApi, diffKeys } from '../diff-api.ts';
-import { CodeDiff } from './CodeDiff.tsx';
+import { CodeDiff, type CodeDiffHandle } from './CodeDiff.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
-import type { DiffMode } from './code-view.ts';
+import type { DiffMode, SelectLines } from './code-view.ts';
+import { LineCommentBar } from './LineComment.tsx';
+import { sameSelection, type LineComment, type LineSelection } from './line-selection.ts';
 import { RevertFileButton, RevertFileConfirm } from './RevertFile.tsx';
 import { entryKey } from './entry-key.ts';
 
@@ -39,9 +41,21 @@ interface DiffBodyProps {
   entry: ChangeEntry;
   mode: DiffMode;
   wrap: boolean;
+  onComment: ((comment: LineComment) => void) | undefined;
 }
 
-function DiffBody({ taskId, version, entry, mode, wrap }: DiffBodyProps) {
+function DiffBody({ taskId, version, entry, mode, wrap, onComment }: DiffBodyProps) {
+  const code = useRef<CodeDiffHandle>(null);
+  const [selection, setSelection] = useState<LineSelection | null>(null);
+  const [draftFor, setDraftFor] = useState<LineSelection | null>(null);
+  const [added, setAdded] = useState(false);
+  const onSelect = useCallback<SelectLines>((side, next) => {
+    setSelection((current) => {
+      if (next === null) return current?.side === side ? null : current;
+      return sameSelection(current, next) ? current : next;
+    });
+    if (next) setAdded(false);
+  }, []);
   const [view] = useState(() => fileView(entry));
   const [revealed, setRevealed] = useState(false);
   const [full, setFull] = useState(false);
@@ -104,8 +118,32 @@ function DiffBody({ taskId, version, entry, mode, wrap }: DiffBodyProps) {
         </div>
       )}
       <div className="dd-code-wrap" aria-busy={diff.isFetching || undefined}>
-        <CodeDiff diff={data} mode={mode} wrap={wrap} />
+        <CodeDiff
+          ref={code}
+          diff={data}
+          mode={mode}
+          wrap={wrap}
+          picked={draftFor ?? selection}
+          {...(onComment ? { onSelect } : {})}
+        />
       </div>
+      {onComment && (
+        <LineCommentBar
+          path={entry.path}
+          selection={draftFor ?? selection}
+          commenting={draftFor !== null}
+          added={added}
+          onStart={() => setDraftFor(selection)}
+          onCancel={() => setDraftFor(null)}
+          onAdd={(comment) => {
+            onComment(comment);
+            setDraftFor(null);
+            setSelection(null);
+            setAdded(true);
+            code.current?.clearSelection();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -121,6 +159,7 @@ interface DiffPaneProps {
   onWrap(wrap: boolean): void;
   reverted: string | null;
   onReverted(path: string): void;
+  onComment?: ((comment: LineComment) => void) | undefined;
 }
 
 export function DiffPane({
@@ -134,6 +173,7 @@ export function DiffPane({
   onWrap,
   reverted,
   onReverted,
+  onComment,
 }: DiffPaneProps) {
   const phone = usePhone();
   const confirmId = useId();
@@ -224,6 +264,7 @@ export function DiffPane({
         entry={entry}
         mode={phone ? 'unified' : mode}
         wrap={wrap}
+        onComment={onComment}
       />
     </section>
   );

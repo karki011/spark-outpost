@@ -158,6 +158,11 @@ const theme = EditorView.theme({
   '&.dd-gone .cm-line': { backgroundColor: 'var(--diff-remove)' },
   '.cm-changedLineGutter, &.cm-merge-b .cm-changedLineGutter': { background: 'var(--success)' },
   '.cm-deletedLineGutter, &.cm-merge-a .cm-changedLineGutter': { background: 'var(--danger)' },
+  '.dd-picked': {
+    backgroundImage:
+      'linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 14%, transparent))',
+    boxShadow: 'inset 3px 0 0 var(--accent)',
+  },
   '.dd-old-numbers .cm-gutterElement': {
     boxSizing: 'border-box',
     minWidth: '20px',

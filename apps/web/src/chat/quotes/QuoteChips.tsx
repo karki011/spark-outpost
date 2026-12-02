@@ -1,6 +1,6 @@
 import './quotes.css';
 import { useState } from 'react';
-import { QuoteIcon, XIcon } from '../../ui/icons.tsx';
+import { CommentIcon, QuoteIcon, XIcon } from '../../ui/icons.tsx';
 import { quotePreview } from './quote-text.ts';
 import type { Quote } from './use-quotes.ts';
 
@@ -18,6 +18,7 @@ export function QuoteChips({ items, onRemove }: QuoteChipsProps) {
     <div className="quote-chips" role="group" aria-label="Quotes">
       {items.map((quote) => {
         const open = expanded === quote.id;
+        const closedText = quote.where ?? quotePreview(quote.text);
         return (
           <div key={quote.id} className={open ? 'chip quote-chip open' : 'chip quote-chip'}>
             <button
@@ -26,16 +27,23 @@ export function QuoteChips({ items, onRemove }: QuoteChipsProps) {
               aria-expanded={open}
               onClick={() => setExpanded(open ? null : quote.id)}
             >
-              <QuoteIcon />
+              {quote.where ? <CommentIcon /> : <QuoteIcon />}
               <span className="qc-main">
-                <span className="qc-text">{open ? quote.text : quotePreview(quote.text)}</span>
+                {open && quote.where && <small className="qc-where">{quote.where}</small>}
+                <span className={quote.where ? 'qc-text code' : 'qc-text'}>
+                  {open ? quote.text : closedText}
+                </span>
                 {quote.note && <small className="qc-note">{quote.note}</small>}
               </span>
             </button>
             <button
               type="button"
               className="chip-x"
-              aria-label={`Remove quote: ${quotePreview(quote.text, REMOVE_LABEL_LENGTH)}`}
+              aria-label={
+                quote.where
+                  ? `Remove comment on ${quote.where}`
+                  : `Remove quote: ${quotePreview(quote.text, REMOVE_LABEL_LENGTH)}`
+              }
               onClick={() => onRemove(quote.id)}
             >
               <XIcon />

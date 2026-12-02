@@ -480,7 +480,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
           />
         )}
         {hasBrowser && <ChatLinks home={browserHome} />}
-        <DiffDrawerHost state={diff} taskId={taskId} />
+        <DiffDrawerHost state={diff} taskId={taskId} onComment={quotes.addFileComment} />
         <AnimatePresence>
           {auditOpen && (
             <AuditDialog
