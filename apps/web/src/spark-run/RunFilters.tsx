@@ -84,7 +84,7 @@ export function RunFilterBar({ filters, projects, onChange, onClear }: RunFilter
           onChange={(id) => set({ way: sparkRunWaySchema.safeParse(id).data ?? null })}
         />
       </Pick>
-      {projects.length > 0 && (
+      {(projects.length > 0 || filters.projectId !== '') && (
         <Pick on={filters.projectId !== ''}>
           <ChoicePicker
             label="Project"
