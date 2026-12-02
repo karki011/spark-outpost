@@ -1,5 +1,6 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { friendlyStep, isMcpToolName } from '@spark-outpost/contracts';
+import { hostingCommands } from '../../approvals/git-commands.ts';
 import { objectFields } from './object-fields.ts';
 
 export function toolNameOf(toolCall: Pick<acp.ToolCallUpdate, '_meta' | 'title'>): string | null {
@@ -54,6 +55,54 @@ export function opensPullRequest(title: string | null | undefined, rawInput: unk
   } catch {
     return false;
   }
+}
+
+const PR_CREATE_VALUE_FLAGS: ReadonlySet<string> = new Set([
+  '-a',
+  '--assignee',
+  '-B',
+  '--base',
+  '-b',
+  '--body',
+  '-F',
+  '--body-file',
+  '-l',
+  '--label',
+  '-m',
+  '--milestone',
+  '-p',
+  '--project',
+  '-r',
+  '--reviewer',
+  '-R',
+  '--repo',
+  '-T',
+  '--template',
+  '-t',
+  '--title',
+]);
+
+function headFlagValue(args: readonly string[]): string | null {
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index]!;
+    if (token === '--head' || token === '-H') return args[index + 1] ?? null;
+    if (token.startsWith('--head=')) return token.slice('--head='.length);
+    if (/^-H[^-]/.test(token)) return token.slice(2).replace(/^=/, '');
+    if (PR_CREATE_VALUE_FLAGS.has(token)) index += 1;
+  }
+  return null;
+}
+
+export function pullRequestHead(rawInput: unknown): string | null {
+  const { command } = objectFields(rawInput);
+  if (typeof command !== 'string') return null;
+  const creates = hostingCommands(command).filter(
+    (words) => words[0] === 'gh' && words[1] === 'pr' && words[2] === 'create',
+  );
+  if (creates.length !== 1) return null;
+  const head = headFlagValue(creates[0]!.slice(3));
+  if (!head) return null;
+  return head.slice(head.indexOf(':') + 1) || null;
 }
 
 function isEmptyInput(value: unknown): boolean {

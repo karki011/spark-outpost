@@ -36,6 +36,8 @@ The push uses your shell's logins; tokens never reach the agent. Without `gh`, t
 
 Chat and terminal pull requests appear above the composer and under **Links**, with checks, reviews and comments. **Refresh** re-reads GitHub.
 
+**Links** offers **Track here** for a pull request the agent only mentioned in the chat's repositories: tracked, not followed up. Another chat's shows **Opened in** that chat.
+
 **PR is clean · ready to merge** under the PR row means checks pass and no review thread or follow-up item is open. You merge.
 
 ## Ready for review or draft

@@ -6,9 +6,12 @@ export interface PullRequestLink {
   title: string;
 }
 
-export function findPullRequests(text: string): PullRequestLink[] {
+export const PULL_REQUEST_URL_MAX = 256;
+
+export function findPullRequests(text: string, endingBy = text.length): PullRequestLink[] {
   const found = new Map<string, PullRequestLink>();
   for (const match of text.matchAll(PULL_REQUEST)) {
+    if (match.index + match[0].length > endingBy) continue;
     const [, owner, repo, number] = match;
     const url = `https://github.com/${owner}/${repo}/pull/${Number(number)}`;
     if (!found.has(url)) found.set(url, { url, title: `${owner}/${repo}#${Number(number)}` });

@@ -38,6 +38,7 @@ function harness() {
     rails: null,
     flagsRails: false,
     webReads: { see: () => [] } as unknown as UpdateSink['webReads'],
+    backgroundPulls: null,
     push: (outputs) => pushed.push(...outputs),
   });
   const send = async (sessionId: string, update: Record<string, unknown>) => {

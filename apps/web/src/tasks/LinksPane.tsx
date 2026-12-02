@@ -10,6 +10,7 @@ import { useAdoptPull } from '../chat/project/adopt-api.ts';
 import { useChatWorkspace } from '../chat/project/use-chat-workspace.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { FolderIcon, PlusIcon } from '../ui/icons.tsx';
+import { PullLinkActions, TrackResult, useTrackPull } from './PullLinkActions.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
 import { GitHubIcon, LinkIcon } from './TaskIcons.tsx';
 
@@ -66,13 +67,6 @@ function LinkChip({ link }: { link: ChipLink }) {
   );
 }
 
-const PULL_NUMBER = /\/pull\/(\d+)(?:[/?#]|$)/;
-
-function pullNumber(url: string): number | null {
-  const match = PULL_NUMBER.exec(url);
-  return match ? Number(match[1]) : null;
-}
-
 type Adopt = ReturnType<typeof useAdoptPull>;
 
 function useCanAdopt(conversationId: string): boolean {
@@ -81,32 +75,6 @@ function useCanAdopt(conversationId: string): boolean {
   const current = workspace?.current ?? null;
   if (remote || !workspace?.projectId || workspace.place !== 'worktree') return false;
   return !current || current.worktree;
-}
-
-function WorkOnPull({
-  link,
-  adopt,
-  adopted,
-}: {
-  link: ChipLink;
-  adopt: Adopt;
-  adopted: number | null;
-}) {
-  const number = pullNumber(link.url);
-  if (!number || adopted === number) return null;
-  return (
-    <div className="lwork">
-      <button
-        type="button"
-        className="btn line sm"
-        aria-label={`Work on pull request #${number} in this chat`}
-        disabled={adopt.isPending}
-        onClick={() => adopt.mutate({ number, url: link.url })}
-      >
-        Work on it here
-      </button>
-    </div>
-  );
 }
 
 function AdoptResult({ adopt }: { adopt: Adopt }) {
@@ -140,6 +108,8 @@ export function LinksPane({ taskId, conversationId, links }: LinksPaneProps) {
   const workspace = useChatWorkspace(conversationId).data;
   const adopt = useAdoptPull(conversationId, workspace?.projectId ?? '');
   const canAdopt = useCanAdopt(conversationId);
+  const { remote } = useRemoteClient();
+  const track = useTrackPull(taskId, conversationId);
   const adopted = workspace?.current?.adopted?.number ?? null;
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState('');
@@ -172,12 +142,20 @@ export function LinksPane({ taskId, conversationId, links }: LinksPaneProps) {
       {others.map((link) => (
         <Fragment key={link.id}>
           <LinkChip link={link} />
-          {canAdopt && link.kind === 'pr' && (
-            <WorkOnPull link={link} adopt={adopt} adopted={adopted} />
+          {link.kind === 'pr' && (
+            <PullLinkActions
+              link={link}
+              adopt={adopt}
+              canAdopt={canAdopt}
+              adopted={adopted}
+              track={track}
+              canTrack={!remote}
+            />
           )}
         </Fragment>
       ))}
       <AdoptResult adopt={adopt} />
+      <TrackResult track={track} />
       {adding ? (
         <form className="linkform" onSubmit={submit}>
           <input

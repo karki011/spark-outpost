@@ -260,6 +260,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
         rails: gates.rails,
         flagsRails: gates.doing !== null,
         webReads: createWebReadWatch(),
+        backgroundPulls: connection.backgroundPulls,
         push,
       }),
       background: connection.background,

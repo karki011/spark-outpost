@@ -16,6 +16,11 @@ export const prFollowUpApi = {
     request(prWatchListSchema, `/conversations/${conversationId}/pull-requests/refresh`, {
       method: 'POST',
     }),
+  track: (conversationId: string, url: string): Promise<PrWatchList> =>
+    request(prWatchListSchema, `/conversations/${conversationId}/pull-requests/track`, {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    }),
   refreshOne: (conversationId: string, watchId: string): Promise<PrRefreshResult> =>
     request(
       prRefreshResultSchema,

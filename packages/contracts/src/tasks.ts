@@ -39,6 +39,12 @@ export const taskLinkSourceSchema = z.enum([
 ]);
 export type TaskLinkSource = z.infer<typeof taskLinkSourceSchema>;
 
+export const taskLinkPullSchema = z.object({
+  openedIn: z.object({ conversationId: z.uuid(), title: z.string() }).nullable(),
+  trackable: z.boolean(),
+});
+export type TaskLinkPull = z.infer<typeof taskLinkPullSchema>;
+
 export const taskLinkSchema = z.object({
   id: z.uuid(),
   kind: taskLinkKindSchema,
@@ -46,6 +52,7 @@ export const taskLinkSchema = z.object({
   title: z.string().nullable(),
   source: taskLinkSourceSchema,
   createdAt: z.string(),
+  pull: taskLinkPullSchema.optional(),
 });
 export type TaskLink = z.infer<typeof taskLinkSchema>;
 

@@ -24,6 +24,7 @@ import {
   awaitsAddress,
   describeTool,
   opensPullRequest,
+  pullRequestHead,
   toolNameOf,
   toolPath,
   toolTarget,
@@ -114,7 +115,7 @@ interface OpenTool {
   callout: string | null;
   awaitsInput: boolean;
   opensPr: boolean;
-  linked: boolean;
+  head: string | null;
   shown: boolean;
   changes: ToolDiffs;
 }
@@ -210,6 +211,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
     const open = openTools.get(update.toolCallId);
     if (!open) return;
     open.opensPr ||= opensPullRequest(update.title, update.rawInput);
+    open.head = pullRequestHead(update.rawInput) ?? open.head;
     open.toolName = toolNameOf(update) ?? open.toolName;
     const title = update.title
       ? describeTool(update.title, update.kind ?? open.kind, update.rawInput)
@@ -267,11 +269,11 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
 
   const openedLink = (id: string, texts: readonly [string, LinkSource][]): ProviderOutput[] => {
     const open = openTools.get(id);
-    if (!open?.opensPr || open.linked) return [];
-    const first = links(texts)[0];
-    if (!first) return [];
-    open.linked = true;
-    return [first];
+    if (!open?.opensPr) return [];
+    const found = links(texts);
+    const only = found.length === 1 ? found[0]! : null;
+    if (only?.kind === 'link' && open.head) return [{ ...only, head: open.head }];
+    return found;
   };
 
   const progressed = (update: SessionUpdate) => {
@@ -333,7 +335,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
             callout: calloutTarget(toolName, update.title, update.rawInput),
             awaitsInput,
             opensPr: opensPullRequest(update.title, update.rawInput),
-            linked: false,
+            head: pullRequestHead(update.rawInput),
             shown: !awaitsAddress(update.title, update.kind) && !awaitsInput,
             changes: newToolDiffs(),
           };
