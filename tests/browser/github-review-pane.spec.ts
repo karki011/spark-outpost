@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 
@@ -169,11 +169,14 @@ async function stubReviews(
   return server;
 }
 
+const firstRowStatus = (main: Locator) =>
+  main.locator('.gh-row:not(.fold)').first().locator('.gh-status');
+
 async function openPane(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'GitHub' });
-  await main.locator('.gh-main').first().click();
+  await main.locator('.gh-main[data-id]').first().click();
   const pane = main.getByRole('complementary', { name: 'Retry webhook deliveries 1' });
   await expect(pane).toBeVisible();
   await expect(pane.locator('.gh-sec .skel')).toHaveCount(0);
@@ -223,7 +226,7 @@ test('a running review shows Reviewing and Stop, and the row says Reviewing', as
     summary: { state: 'running', headSha: HEAD, stale: false, posted: null },
   });
   const { main, block } = await openPane(page);
-  await expect(main.locator('.gh-row').first().locator('.gh-status')).toHaveText('Reviewing');
+  await expect(firstRowStatus(main)).toHaveText('Reviewing');
   await expect(block.getByRole('status')).toHaveText('Reviewing');
   await expect(block.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(block.getByRole('button', { name: /Review (now|again)/ })).toHaveCount(0);
@@ -268,7 +271,7 @@ test('a done review shows plain prose, posted link and the earlier-commit line',
     summary: { state: 'done', headSha: 'f'.repeat(40), stale: true, posted: 'comment' },
   });
   const { main, pane, block } = await openPane(page);
-  await expect(main.locator('.gh-row').first().locator('.gh-status')).toHaveText('Reviewed');
+  await expect(firstRowStatus(main)).toHaveText('Reviewed');
   await expect(block.getByRole('status')).toHaveText('Done');
   await expect(block).toContainText('should the last attempt log at warn');
   await expect(block).toContainText('Reviewed an earlier commit');
@@ -350,7 +353,7 @@ test('the review pane fits wide, medium and narrow windows', async ({ page }) =>
   await block.locator('summary').click();
   for (const width of [1440, 1000, 720]) {
     await page.setViewportSize({ width, height: 900 });
-    if (!(await pane.isVisible())) await main.locator('.gh-main').first().click();
+    if (!(await pane.isVisible())) await main.locator('.gh-main[data-id]').first().click();
     await expect(block.getByRole('table')).toBeVisible();
     await animationsSettled(page);
     const overflow = await page.evaluate(() => {
@@ -405,7 +408,7 @@ test.describe('screenshots', () => {
       ['narrow', 720],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
-      if (!(await pane.isVisible())) await main.locator('.gh-main').first().click();
+      if (!(await pane.isVisible())) await main.locator('.gh-main[data-id]').first().click();
       await animationsSettled(page);
       await page.screenshot({ path: `docs/design/mocks/built/github-review-pane-${name}.png` });
     }
@@ -445,31 +448,30 @@ test('a review started in a chat says so, opens its chat and has no Stop', async
   await expect(block.getByRole('button', { name: 'Stop' })).toHaveCount(0);
 });
 
-test('the pull request list resizes by drag and keys and keeps its width', async ({ page }) => {
+test('the pull request details resize by drag and keys and keep their width', async ({ page }) => {
   await stubReviews(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   const { main, pane } = await openPane(page);
-  const handle = main.getByRole('separator', { name: 'Resize pull request list' });
+  const handle = main.getByRole('separator', { name: 'Resize pull request details' });
   const list = main.getByRole('region', { name: 'Pull requests' });
-  const before = (await list.boundingBox())!.width;
+  const before = (await pane.boundingBox())!.width;
   const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 100);
   await page.mouse.down();
-  await page.mouse.move(box.x + 140, box.y + 100, { steps: 6 });
+  await page.mouse.move(box.x - 100, box.y + 100, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => (await list.boundingBox())!.width).toBeGreaterThan(before + 100);
-  const wide = (await pane.boundingBox())!;
-  expect(wide.x + wide.width).toBeGreaterThan(1500);
+  await expect.poll(async () => (await pane.boundingBox())!.width).toBeGreaterThan(before + 60);
+  const shown = (await list.boundingBox())!;
+  expect((await pane.boundingBox())!.x).toBeGreaterThanOrEqual(shown.x + shown.width - 1);
 
   await handle.focus();
   await page.keyboard.press('Home');
-  await expect(handle).toHaveAttribute('aria-valuenow', '280');
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect(handle).toHaveAttribute('aria-valuenow', '328');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', '408');
 
   await page.reload();
-  await main.locator('.gh-main').first().click();
-  await expect(handle).toHaveAttribute('aria-valuenow', '328');
+  await main.locator('.gh-main[data-id]').first().click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '408');
   await page.keyboard.press('Escape');
   await expectAxeClean(page);
 });
