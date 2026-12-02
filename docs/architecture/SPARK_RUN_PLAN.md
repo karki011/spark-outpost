@@ -1,6 +1,6 @@
 # Spark Run: design
 
-> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, the Spark Run page over local runs, and phase 3's hosted sign-in, section 9). Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
+> **Status: design agreed on December 1, 2026; the build has started with the pieces that change no rule in `AGENTS.md` (section 15, phases 1 and 2, and the Spark Run page over local runs), then phase 3's hosted sign-in (section 9), which changes the loopback rule in section 12 and updates `AGENTS.md` with it. Sections describe the target, not what is built, unless they say so.** It turns the "Hosted execution" row and the "Cloud path" section of `docs/product/PLAN.md` into a design, and it changes rules that plan defers or forbids today (section 12); each of those waits for the owner's decision (section 13).
 
 ## 1. What it is
 
@@ -317,14 +317,14 @@ A 2 vCPU, 4 GB sandbox costs about $0.10 an hour, so a work item with 50 minutes
 
 Each of these needs the owner's decision and an `AGENTS.md` update in the same change that builds it.
 
-| Rule today                                                               | Change                                                                                                      |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| The server listens on `127.0.0.1` alone                                  | A hosted deployment mode listens behind a load balancer. The Mac app is unchanged.                          |
-| A turn a workflow started never publishes                                | An environment switch, off by default, lets an unattended job open its own pull request (section 8).        |
-| `PLAN.md` §17 defers Kubernetes and fully automatic external publication | A Kubernetes runner backend, and the switch above.                                                          |
-| There are no caps, budgets or timers                                     | Proposed to stay. Spend is measured and shown per work item, channel and environment; see decision 4 below. |
-| Sparks and workflows are Mac only, every route `never`                   | In a hosted workspace they are edited in the web UI by an admin. On the Mac nothing changes.                |
-| Cards are answered on the Mac, or on a paired device behind switches     | In a hosted workspace, by role in the web UI or the thread.                                                 |
+| Rule today                                                               | Change                                                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| The server listens on `127.0.0.1` alone                                  | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond loopback, only with OIDC sign-in. The Mac app is unchanged. |
+| A turn a workflow started never publishes                                | An environment switch, off by default, lets an unattended job open its own pull request (section 8).           |
+| `PLAN.md` §17 defers Kubernetes and fully automatic external publication | A Kubernetes runner backend, and the switch above.                                                             |
+| There are no caps, budgets or timers                                     | Proposed to stay. Spend is measured and shown per work item, channel and environment; see decision 4 below.    |
+| Sparks and workflows are Mac only, every route `never`                   | In a hosted workspace they are edited in the web UI by an admin. On the Mac nothing changes.                   |
+| Cards are answered on the Mac, or on a paired device behind switches     | In a hosted workspace, by role in the web UI or the thread.                                                    |
 
 ## 13. Open decisions
 

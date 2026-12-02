@@ -13,7 +13,7 @@ Sign-in is OpenID Connect against the team's identity provider: the authorizatio
 3. List who may sign in:
    - `SPARK_ADMIN_EMAILS`, required: comma-separated email addresses that sign in as admins.
    - `SPARK_ALLOWED_EMAILS`, optional: email addresses or `@domain` entries that sign in as members.
-   - Nobody else may sign in, and an email must be marked verified by the provider. Restrict the application to your team in the provider too.
+   - Nobody else may sign in, and the ID token must carry `email` with `email_verified` true. A provider that leaves `email_verified` out, as Microsoft Entra ID does by default, turns everyone away until it is configured to send it. Who may sign in is only as strong as the provider's email verification, so restrict the application to your team in the provider too.
 
 The roles are recomputed at every sign-in, so removing someone from a list takes effect at their next sign-in. A session lasts up to 7 days, ends after 8 hours unused, and ends at **Sign out** (`POST /api/hosted/sign-out`). Its cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and only a hash of it is stored.
 
