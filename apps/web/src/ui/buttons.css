@@ -150,8 +150,12 @@
     border-color 0.2s,
     background 0.2s;
 }
-.field-button:hover {
+.field-button:hover:not([aria-disabled='true']) {
   border-color: var(--line);
+}
+.field-button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 .field-button.xs {
   height: var(--control-xs);

@@ -97,7 +97,9 @@ test('Move to lists the other statuses and moves the ticket to another section',
   ).toBeVisible();
 });
 
-test('Move to sends one move at a time and stays disabled until it settles', async ({ page }) => {
+test('Move to sends one move at a time, keeps focus and stays unavailable until it settles', async ({
+  page,
+}) => {
   await connectTickets(page);
   const detail = await openDetail(page, 'ENG-1210');
   let release = () => {};
@@ -112,17 +114,22 @@ test('Move to sends one move at a time and stays disabled until it settles', asy
   });
 
   const trigger = detail.getByRole('button', { name: 'Move ENG-1210 in Linear' });
-  await trigger.click();
-  await page
-    .getByRole('menu', { name: 'Move ENG-1210 in Linear' })
-    .getByRole('menuitemradio', { name: 'In progress' })
-    .click();
+  const menu = page.getByRole('menu', { name: 'Move ENG-1210 in Linear' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('menuitemradio', { name: 'In progress' })).toBeVisible();
+  await menu.getByRole('menuitemradio', { name: 'In progress' }).focus();
+  await page.keyboard.press('Enter');
   await expect.poll(() => moves).toBe(1);
-  await expect(trigger).toBeDisabled();
+  await expect(trigger).toHaveAttribute('aria-disabled', 'true');
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).not.toHaveClass(/\bopen\b/);
 
   release();
   await expect(section(page, 'Started')).toContainText('ENG-1210', { timeout: 15_000 });
-  await expect(trigger).toBeEnabled();
+  await expect(trigger).not.toHaveAttribute('aria-disabled');
+  await expect(trigger).toBeFocused();
   expect(moves).toBe(1);
 });
 
