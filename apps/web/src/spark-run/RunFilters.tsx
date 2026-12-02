@@ -43,6 +43,18 @@ function Pick({ on, children }: { on: boolean; children: ReactNode }) {
   return <div className={on ? 'sr-pick on' : 'sr-pick'}>{children}</div>;
 }
 
+function projectChoices(
+  projects: RunFiltersProps['projects'],
+  selectedId: string,
+): { id: string; label: string }[] {
+  const known = projects.map((project) => ({ id: project.id, label: project.name }));
+  const removed =
+    selectedId !== '' && !projects.some((project) => project.id === selectedId)
+      ? [{ id: selectedId, label: 'Removed project' }]
+      : [];
+  return [{ id: '', label: 'All projects' }, ...known, ...removed];
+}
+
 export function RunFilterBar({ filters, projects, onChange, onClear }: RunFiltersProps) {
   const set = (change: Partial<RunFilters>) => onChange({ ...filters, ...change });
   const addTag = (text: string): string | null => {
@@ -90,10 +102,7 @@ export function RunFilterBar({ filters, projects, onChange, onClear }: RunFilter
             label="Project"
             menuClassName="sr-project-menu"
             value={filters.projectId}
-            choices={[
-              { id: '', label: 'All projects' },
-              ...projects.map((project) => ({ id: project.id, label: project.name })),
-            ]}
+            choices={projectChoices(projects, filters.projectId)}
             onChange={(id) => set({ projectId: id })}
           />
         </Pick>
