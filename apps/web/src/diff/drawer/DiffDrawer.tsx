@@ -14,6 +14,7 @@ import { DRAWER_DEFAULT_WIDTH, useDrawerWidth, usePref } from './drawer-prefs.ts
 import { DrawerResizer } from './DrawerResizer.tsx';
 import { entryKey } from './entry-key.ts';
 import { FileList } from './FileList.tsx';
+import type { LineComment } from './line-selection.ts';
 
 const MODES: readonly DiffMode[] = ['unified', 'split'];
 const WRAPS = ['off', 'on'] as const;
@@ -24,6 +25,7 @@ interface DiffDrawerProps {
   repo?: string | null;
   requestId?: number;
   onClose(): void;
+  onComment?: ((comment: LineComment) => void) | undefined;
 }
 
 export function DiffDrawer({
@@ -32,6 +34,7 @@ export function DiffDrawer({
   repo = null,
   requestId = 0,
   onClose,
+  onComment,
 }: DiffDrawerProps) {
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
@@ -177,6 +180,7 @@ export function DiffDrawer({
             onWrap={(next) => setWrap(next ? 'on' : 'off')}
             reverted={reverted}
             onReverted={onReverted}
+            onComment={onComment}
           />
         </div>
       )}

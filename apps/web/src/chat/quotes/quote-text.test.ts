@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEAD_IN_CHANGES,
   LEAD_IN_EARLIER,
   LEAD_IN_LATEST,
+  LEAD_IN_MIXED,
   composeMessage,
+  leadFor,
   leadIn,
   normalizeQuote,
   quotePreview,
@@ -39,6 +42,42 @@ describe('composeMessage', () => {
 
   it('leaves a message without quotes untouched', () => {
     expect(composeMessage([], '  as typed ', LEAD_IN_LATEST)).toBe('  as typed ');
+  });
+});
+
+describe('comments on changed files', () => {
+  const comment = { text: '  const key = a ?? b;\n  use(key);', note: 'Check b first.' };
+
+  it('names the file and lines above the quoted code', () => {
+    const content = composeMessage(
+      [{ ...comment, where: 'src/app.ts, lines 43–44' }],
+      'Then run the tests.',
+      LEAD_IN_CHANGES,
+    );
+    expect(content).toBe(
+      [
+        LEAD_IN_CHANGES,
+        'In src/app.ts, lines 43–44:',
+        '>   const key = a ?? b;\n>   use(key);',
+        'Check b first.',
+        'Then run the tests.',
+      ].join('\n\n'),
+    );
+    expect(splitQuoted(content)).toEqual([
+      { kind: 'lead', text: LEAD_IN_CHANGES },
+      { kind: 'text', text: 'In src/app.ts, lines 43–44:' },
+      { kind: 'quote', text: '  const key = a ?? b;\n  use(key);' },
+      { kind: 'text', text: 'Check b first.\n\nThen run the tests.' },
+    ]);
+  });
+
+  it('picks the lead-in from where the quotes come from', () => {
+    const file = { messageId: null, where: 'src/app.ts, line 1' };
+    const reply = { messageId: 'reply-2' };
+    expect(leadFor([file, file], 'reply-2')).toBe(LEAD_IN_CHANGES);
+    expect(leadFor([file, reply], 'reply-2')).toBe(LEAD_IN_MIXED);
+    expect(leadFor([reply], 'reply-2')).toBe(LEAD_IN_LATEST);
+    expect(leadFor([{ messageId: null }], 'reply-2')).toBe(LEAD_IN_EARLIER);
   });
 });
 
