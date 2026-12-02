@@ -18,10 +18,13 @@ interface MoveMenuProps {
   sourceName: string;
 }
 
+const movesInFlight = new Set<string>();
+
 export function useMoveTicket(source: TicketSourceId, ticketKey: string, sourceName: string) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const mutationKey = ['ticket-move', source, ticketKey];
+  const flightKey = `${source}:${ticketKey}`;
   const moving = useIsMutating({ mutationKey }) > 0;
   const mutation = useMutation({
     mutationKey,
@@ -34,12 +37,16 @@ export function useMoveTicket(source: TicketSourceId, ticketKey: string, sourceN
       );
       if (sync.outcome === 'succeeded') await refreshTicket(queryClient, source, ticketKey);
     },
+    onSettled: () => {
+      movesInFlight.delete(flightKey);
+    },
   });
   return {
     pending: moving,
     problem: mutation.isError ? mutation.error.message : note,
     move: (status: TicketStatus) => {
-      if (moving) return;
+      if (movesInFlight.has(flightKey)) return;
+      movesInFlight.add(flightKey);
       setNote(null);
       mutation.mutate(status);
     },
@@ -69,6 +76,7 @@ export function MoveMenu({ source, ticketKey, current, sourceName }: MoveMenuPro
           choices={choices}
           value=""
           placeholder={moving.pending ? 'Moving…' : 'Move to…'}
+          disabled={moving.pending}
           onChange={(id) => moving.move(ticketStatusSchema.parse(id))}
         />
       </div>

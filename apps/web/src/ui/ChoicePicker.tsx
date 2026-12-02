@@ -30,6 +30,7 @@ interface ChoicePickerProps {
   describedBy?: string;
   actions?: readonly PickerAction[];
   menuClassName?: string;
+  disabled?: boolean;
   onChange: (id: string) => void;
 }
 
@@ -46,6 +47,7 @@ export function ChoicePicker({
   describedBy,
   actions = [],
   menuClassName,
+  disabled = false,
   onChange,
 }: ChoicePickerProps) {
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
@@ -91,6 +93,7 @@ export function ChoicePicker({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={listId}
+        disabled={disabled}
         onClick={toggle}
       >
         <span className="field-value">

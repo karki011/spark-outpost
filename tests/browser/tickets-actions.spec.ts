@@ -97,6 +97,35 @@ test('Move to lists the other statuses and moves the ticket to another section',
   ).toBeVisible();
 });
 
+test('Move to sends one move at a time and stays disabled until it settles', async ({ page }) => {
+  await connectTickets(page);
+  const detail = await openDetail(page, 'ENG-1210');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let moves = 0;
+  await page.route(/\/transition$/, async (route) => {
+    moves += 1;
+    await held;
+    await route.continue();
+  });
+
+  const trigger = detail.getByRole('button', { name: 'Move ENG-1210 in Linear' });
+  await trigger.click();
+  await page
+    .getByRole('menu', { name: 'Move ENG-1210 in Linear' })
+    .getByRole('menuitemradio', { name: 'In progress' })
+    .click();
+  await expect.poll(() => moves).toBe(1);
+  await expect(trigger).toBeDisabled();
+
+  release();
+  await expect(section(page, 'Started')).toContainText('ENG-1210', { timeout: 15_000 });
+  await expect(trigger).toBeEnabled();
+  expect(moves).toBe(1);
+});
+
 test('a move that is skipped shows the reason and leaves the ticket where it was', async ({
   page,
 }) => {
