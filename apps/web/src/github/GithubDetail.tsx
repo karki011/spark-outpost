@@ -170,19 +170,18 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
           </>
         )}
       </p>
-      <div className="gh-detail-bar">
-        {item.headRef && (
-          <p className="gh-branches">
-            <code>{item.headRef}</code>
-            <span aria-label="into"> → </span>
-            <code>{item.baseRef || 'base'}</code>
-          </p>
-        )}
-        <Actions item={item} onOpenChat={onOpenChat} />
-      </div>
+      {item.headRef && (
+        <p className="gh-branches">
+          <code>{item.headRef}</code>
+          <span aria-label="into"> → </span>
+          <code>{item.baseRef || 'base'}</code>
+        </p>
+      )}
+      <ReviewBlock key={`${item.id}:review`} item={item} onOpenChat={onOpenChat} />
+      <Actions item={item} onOpenChat={onOpenChat} />
       <dl className="gh-facts">
         <Fact label="Checks">
-          <ChecksMark item={item} spelled />
+          <ChecksMark item={item} />
         </Fact>
         {size && <Fact label="Size">{size}</Fact>}
         <Fact label="Waiting on">
@@ -194,7 +193,6 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
           </Fact>
         )}
       </dl>
-      <ReviewBlock key={`${item.id}:review`} item={item} onOpenChat={onOpenChat} />
       <PullDetails key={`${item.id}:details`} item={item} />
       <MoreDetails key={`${item.id}:more`} item={item} />
     </aside>

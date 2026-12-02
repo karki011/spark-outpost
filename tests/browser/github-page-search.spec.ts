@@ -68,12 +68,12 @@ test('GitHub page searches titles, branches and descriptions across every group'
   await expect(main.getByRole('status').filter({ hasText: 'match' })).toHaveText(
     '1 pull request matches “audit”',
   );
-  const tiles = main.getByRole('radiogroup', { name: 'Pull request groups' });
-  await expect(tiles.getByRole('radio', { name: /^Review requested/ })).toHaveAccessibleName(
+  const views = main.getByRole('navigation', { name: 'Pull request views' });
+  await expect(views.getByRole('button', { name: /^Review requested/ })).toHaveAccessibleName(
     /1 match$/,
   );
-  await expect(tiles.getByRole('radio', { name: /^Needs fixes/ })).toHaveAccessibleName(
-    /No match$/,
+  await expect(views.getByRole('button', { name: /^Needs fixes/ })).toHaveAccessibleName(
+    /0 matches$/,
   );
   const results = main.getByRole('list', { name: /Review requested · 1/ });
   await expect(results.locator('.gh-main')).toHaveCount(1);
@@ -88,7 +88,7 @@ test('GitHub page searches titles, branches and descriptions across every group'
 
   await search.press('Escape');
   await expect(search).toHaveValue('');
-  await expect(main.getByRole('list', { name: 'Review requested' })).toBeVisible();
+  await expect(main.getByRole('list', { name: 'Needs your review' })).toBeVisible();
   const audit = await new AxeBuilder({ page }).include('.gh').analyze();
   expect(audit.violations).toEqual([]);
 });
@@ -127,24 +127,25 @@ test('GitHub page opens on the pull request looked at last, or else the newest',
   ).toBeVisible();
   expect(calls.seen).toEqual([]);
 
-  await main
-    .getByRole('radiogroup')
-    .getByRole('radio', { name: /^Needs fixes/ })
-    .click();
+  const views = main.getByRole('navigation', { name: 'Pull request views' });
+  const needsFixes = views.getByRole('button', { name: /^Needs fixes/ });
+  await needsFixes.click();
   await main.getByRole('button', { name: /Retry webhooks/ }).click();
   await page.reload();
   await expect(main.getByRole('complementary', { name: 'Retry webhooks' })).toBeVisible();
-  await expect(
-    main.getByRole('radiogroup').getByRole('radio', { name: /^Needs fixes/ }),
-  ).toHaveAttribute('aria-checked', 'true');
+  await expect(main.locator('.gh-row[data-selected]')).toContainText('Retry webhooks');
+  await expect(views.getByRole('button', { name: /^All pull requests/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
-  const needsFixes = main.getByRole('radiogroup').getByRole('radio', { name: /^Needs fixes/ });
+  await needsFixes.click();
   await main.getByRole('button', { name: /Speed up uploads/ }).click();
   await expect(main.getByRole('complementary', { name: 'Speed up uploads' })).toBeVisible();
-  await expect(needsFixes).toHaveAttribute('aria-checked', 'true');
+  await expect(needsFixes).toHaveAttribute('aria-pressed', 'true');
   await main.getByRole('button', { name: 'Close details' }).click();
   await expect(main.getByRole('complementary')).toHaveCount(0);
-  await expect(needsFixes).toHaveAttribute('aria-checked', 'true');
+  await expect(needsFixes).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('list', { name: 'Needs fixes' })).toBeVisible();
   await page.reload();
   await expect(main.locator('.gh-main').first()).toBeVisible();
