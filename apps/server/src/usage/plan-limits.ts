@@ -9,11 +9,11 @@ import {
   type ProviderId,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
-import {
+import type {
+  ExtraUsageReading,
+  PlanReading,
+  PlanReport,
   UsageLimitError,
-  type ExtraUsageReading,
-  type PlanReading,
-  type PlanReport,
 } from '../providers/provider.ts';
 
 const PLAN_PROVIDER: ProviderId = 'claude';
@@ -180,23 +180,6 @@ export async function limitedPlanWindow(
   const windows = (await planUsage(db, workspaceId, now)).flatMap((plan) => plan.windows);
   const full = windows.filter((window) => window.limited || window.usedPercent >= 100);
   return full.sort((a, b) => b.resetsAt.localeCompare(a.resetsAt))[0] ?? null;
-}
-
-export async function withResetTime(
-  db: Queryable,
-  workspaceId: string,
-  provider: string,
-  error: unknown,
-  message: string,
-  now: Date = new Date(),
-): Promise<string> {
-  if (!(error instanceof UsageLimitError)) return message;
-  return withWindowReset(
-    error,
-    await limitedPlanWindow(db, workspaceId, provider, now),
-    message,
-    now,
-  );
 }
 
 export function withWindowReset(
