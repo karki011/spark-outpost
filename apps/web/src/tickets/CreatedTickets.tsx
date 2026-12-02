@@ -1,6 +1,11 @@
-import type { TicketSearch, TicketSearchResult } from '@spark-outpost/contracts';
+import {
+  ticketSourceNames,
+  type TicketSearch,
+  type TicketSearchResult,
+} from '@spark-outpost/contracts';
 import { EmptyScene } from '../brand/EmptyScene.tsx';
 import { LoadingResults, ResultList } from './SearchResults.tsx';
+import { Glyph } from './ticket-icons.tsx';
 import type { Assigner } from './use-assign.ts';
 
 interface CreatedTicketsProps {
@@ -29,25 +34,38 @@ export function CreatedTickets(props: CreatedTicketsProps) {
     return <LoadingResults label={`Finding tickets you created in ${props.sourcesLabel}`} />;
   }
   const count = results.tickets.length;
+  const truncated = results.truncated ?? [];
   return (
-    <ResultList
-      results={results}
-      selectedId={props.selectedId}
-      assigner={props.assigner}
-      onSelect={props.onSelect}
-      heading={
-        <>
-          <b>
-            {count} open {count === 1 ? 'ticket' : 'tickets'}
-          </b>
-          you created or reported in {props.sourcesLabel}
-        </>
-      }
-      empty={
-        <EmptyScene>
-          <p>You have no open tickets you created or reported in {props.sourcesLabel}.</p>
-        </EmptyScene>
-      }
-    />
+    <>
+      {truncated.map((id) => (
+        <div key={id} className="tk-alert" role="status">
+          <Glyph name="warn" size={16} />
+          <span>
+            <b>{ticketSourceNames[id]} has more tickets you created than Spark lists.</b> Pick a
+            project to narrow the list.
+          </span>
+        </div>
+      ))}
+      <ResultList
+        results={results}
+        selectedId={props.selectedId}
+        assigner={props.assigner}
+        onSelect={props.onSelect}
+        heading={
+          <>
+            <b>
+              {count}
+              {truncated.length > 0 ? '+' : ''} open {count === 1 ? 'ticket' : 'tickets'}
+            </b>
+            you created or reported in {props.sourcesLabel}
+          </>
+        }
+        empty={
+          <EmptyScene>
+            <p>You have no open tickets you created or reported in {props.sourcesLabel}.</p>
+          </EmptyScene>
+        }
+      />
+    </>
   );
 }

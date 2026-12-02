@@ -187,6 +187,26 @@ test('Created by me lists open tickets the user reported, by keyboard too', asyn
   await expect(main(page).locator('li.irow')).toHaveCount(4);
 });
 
+test('Created by me says when a source has more tickets than it lists', async ({ page }) => {
+  await seedCreatedByMe();
+  await page.route(/\/api\/tickets\/search\?.*createdBy=me/, async (route) => {
+    const found = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...found, truncated: ['jira'] } });
+  });
+  await connectTickets(page);
+  await openTickets(page);
+  await main(page)
+    .getByRole('navigation', { name: 'Ticket views' })
+    .getByRole('button', { name: 'Created by me', exact: true })
+    .click({ timeout: 15_000 });
+  await expect(main(page).getByRole('status').filter({ hasText: 'open tickets' })).toHaveText(
+    /^4\+ open tickets/,
+  );
+  await expect(
+    main(page).getByRole('status').filter({ hasText: 'Jira has more tickets you created' }),
+  ).toContainText('Pick a project to narrow the list.');
+});
+
 test('Start from a ticket creates a linked chat', async ({ page }) => {
   await connectTickets(page);
   await openTickets(page);

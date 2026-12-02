@@ -43,6 +43,7 @@ export type TicketSearchResult = z.infer<typeof ticketSearchResultSchema>;
 export const ticketSearchSchema = z.object({
   tickets: z.array(ticketSearchResultSchema),
   errors: z.array(ticketSourceProblemSchema),
+  truncated: z.array(ticketSourceIdSchema).optional(),
 });
 export type TicketSearch = z.infer<typeof ticketSearchSchema>;
 

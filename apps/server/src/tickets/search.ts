@@ -1,6 +1,7 @@
 import type { TicketSearch, TicketSearchQuery } from '@spark-outpost/contracts';
 import { accountIdOf, connectedSources, type TicketDeps } from './connections.ts';
 import { problemOf } from './inbox.ts';
+import { SEARCH_PAGE_SIZE } from './source.ts';
 
 export async function searchTickets(
   deps: TicketDeps,
@@ -24,10 +25,11 @@ export async function searchTickets(
         ]);
         return {
           tickets: found.map((ticket) => ({ ...ticket, mine: ticket.assignedTo?.id === me })),
+          truncated: found.length >= SEARCH_PAGE_SIZE ? open.connection.source : null,
           problem: null,
         };
       } catch (error) {
-        return { tickets: [], problem: problemOf(open, error) };
+        return { tickets: [], truncated: null, problem: problemOf(open, error) };
       }
     }),
   );
@@ -36,5 +38,6 @@ export async function searchTickets(
       .flatMap((result) => result.tickets)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     errors: results.flatMap((result) => (result.problem ? [result.problem] : [])),
+    truncated: results.flatMap((result) => (result.truncated ? [result.truncated] : [])),
   };
 }
