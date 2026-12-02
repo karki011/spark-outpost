@@ -131,4 +131,18 @@ describe('a job continuing in a fresh container', { timeout: 30_000 }, () => {
     });
     expect(next.opened).toMatchObject({ continued: false, freshReason: 'repos changed' });
   });
+
+  it('asks the agent to reopen from another folder on a chat turn', async () => {
+    const before = containerWith('any-folder-a');
+    const stored = await firstSession(before);
+    const after = containerWith('any-folder-b');
+    cpSync(before.store, after.store, { recursive: true });
+    const next = await turn(after, 'What word? #recall', {
+      workdir: join(root, 'other-path'),
+      resume: { ...stored, anyFolder: true },
+      freshReason: null,
+    });
+    expect(next.opened).toMatchObject({ continued: true, sessionId: stored.sessionId });
+    expect(next.text).toContain('Remember PELICAN');
+  });
 });
