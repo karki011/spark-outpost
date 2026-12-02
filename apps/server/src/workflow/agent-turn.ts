@@ -56,6 +56,7 @@ import { proposedPlan } from '../plans/codex-plan.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
 import { createPlanRecorder } from './plan-recorder.ts';
 import { createTaskRecorder } from './task-recorder.ts';
+import type { GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { createCommandRecorder } from './command-recorder.ts';
 import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
@@ -102,6 +103,7 @@ export interface TurnDeps {
   browserPane?: boolean;
   assistantIdle?: AssistantIdleCompaction;
   parked?: Pick<ParkedTurns, 'park'>;
+  shipAccess?: GitHubAccess;
 }
 
 export interface TurnOptions {
@@ -134,13 +136,10 @@ export async function runAgentTurn(
   options: TurnOptions = {},
 ): Promise<TurnResult> {
   const store = runStoreOf(deps);
-  const tasks = createTaskRecorder(
-    deps.db,
-    lease.runId,
-    input.prompt,
-    append,
-    options.recordsPlan ?? true,
-  );
+  const tasks = createTaskRecorder(deps.db, lease.runId, input.prompt, append, {
+    recordsPlan: options.recordsPlan ?? true,
+    github: deps.shipAccess,
+  });
   const plans = createPlanRecorder({
     db: deps.db,
     runId: lease.runId,

@@ -44,6 +44,8 @@ const markSchema = z.discriminatedUnion('event', [
     ended: z.boolean(),
     name: z.string().optional(),
     turn: z.boolean().optional(),
+    toolCallId: z.string().optional(),
+    outputFilePath: z.string().optional(),
   }),
 ]);
 export type SubagentMark = z.infer<typeof markSchema>;
@@ -61,7 +63,18 @@ const stateSchema = z.object({
 
 const TASK_END_STATES = new Set(['completed', 'failed', 'stopped']);
 
-const taskSchema = z.object({ asyncTaskId: z.string().min(1) });
+const taskSchema = z.object({
+  asyncTaskId: z.string().min(1),
+  toolCallId: z.string().min(1).optional(),
+  outputFilePath: z.string().min(1).optional(),
+});
+
+function taskPlace(task: z.infer<typeof taskSchema>) {
+  return {
+    ...(task.toolCallId ? { toolCallId: task.toolCallId } : {}),
+    ...(task.outputFilePath ? { outputFilePath: task.outputFilePath } : {}),
+  };
+}
 const spawnedTaskSchema = taskSchema.extend({
   name: z.string().optional(),
   taskType: z.string().optional(),
@@ -116,6 +129,7 @@ function taskMark(
       ended: false,
       ...(name ? { name } : {}),
       ...(turn ? { turn } : {}),
+      ...taskPlace(spawned.data),
     };
   }
   const changed = taskStateSchema.safeParse(update);
@@ -123,7 +137,7 @@ function taskMark(
   const id = changed.data.asyncTaskId;
   if (!TASK_END_STATES.has(changed.data.state)) return null;
   const turn = turns.delete(id);
-  return { event: 'task', id, ended: true, ...(turn ? { turn } : {}) };
+  return { event: 'task', id, ended: true, ...(turn ? { turn } : {}), ...taskPlace(changed.data) };
 }
 
 function unmarked(update: UpdateMessage['params']['update']): UpdateMessage['params']['update'] {

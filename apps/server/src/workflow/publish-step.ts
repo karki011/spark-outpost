@@ -17,7 +17,6 @@ import { DEFAULT_BRANCH_PREFIX } from '../projects/worktrees.ts';
 import { runCommand } from '../setup/command.ts';
 import { memorySecretStore } from '../setup/secrets.ts';
 import { pickRemote } from '../ship/git.ts';
-import type { GitHubDeps } from '../ship/github/access.ts';
 import type { ShipDeps } from '../ship/prepare.ts';
 import { publishedLine, publishedState, type Published } from '../ship/published.ts';
 import type { Append, RunControl, TurnDeps, TurnResult } from './agent-turn.ts';
@@ -59,10 +58,7 @@ async function roundOverlapped(db: TurnDeps['db'], runId: string): Promise<boole
 
 export type GateVerdict = { kind: 'go' } | { kind: 'held'; line: string } | { kind: 'stopped' };
 
-export type ShipAccess = Omit<GitHubDeps, 'db' | 'workspaceId'>;
-
 export interface PublishStepDeps extends TurnDeps {
-  shipAccess?: ShipAccess;
   branchPrefix?: string;
 }
 

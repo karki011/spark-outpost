@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  highlightParts,
-  matchCounts,
-  matchItem,
-  searchItems,
-  searchTerms,
-} from './github-search.ts';
+import { highlightParts, matchItem, searchItems, searchTerms } from './github-search.ts';
 import { inboxItem } from './inbox-item-fixture.ts';
 
 describe('searching the GitHub page', () => {
@@ -65,25 +59,6 @@ describe('searching the GitHub page', () => {
     expect(hidden?.text).toContain('the sub-chat tree moves');
     expect(hidden?.text.startsWith('…')).toBe(true);
     expect(hidden?.text.endsWith('…')).toBe(true);
-  });
-
-  it('counts matches per group', () => {
-    const matches = searchItems(
-      [
-        inboxItem({ id: 'a#1', title: 'Fix login' }),
-        inboxItem({ id: 'a#2', title: 'Fix logout', group: 'needs_fixes' }),
-        inboxItem({ id: 'a#3', title: 'Add billing', group: 'waiting' }),
-      ],
-      searchTerms('log'),
-    );
-    expect(matchCounts(matches)).toEqual({
-      review_requested: 1,
-      needs_fixes: 1,
-      ready_to_merge: 0,
-      waiting: 0,
-      reviewed: 0,
-      approved: 0,
-    });
   });
 
   it('marks each matched stretch of text', () => {

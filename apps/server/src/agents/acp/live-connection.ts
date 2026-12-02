@@ -9,6 +9,7 @@ import {
   parseStandardAuthStatus,
   STANDARD_AUTH_STATUS_METHOD,
 } from './auth-status.ts';
+import { createBackgroundPullWatch, type BackgroundPullWatch } from './background-pulls.ts';
 import { createBackgroundWork, type BackgroundWork } from './background-work.ts';
 import { CLIENT_INFO } from './client-info.ts';
 import type { ConnectionKey } from './connection-key.ts';
@@ -54,6 +55,7 @@ export interface LiveConnection {
   readonly ctx: acp.ClientContext;
   readonly key: ConnectionKey | null;
   readonly background: BackgroundWork | null;
+  readonly backgroundPulls: BackgroundPullWatch;
   readonly updates: MessageQueue<SessionMessage>;
   readonly home: string;
   readonly mcpOverStdin: boolean;
@@ -198,6 +200,7 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
     ctx,
     key: spec.key,
     background,
+    backgroundPulls: createBackgroundPullWatch(),
     updates,
     home: spec.home,
     mcpOverStdin: spec.mcpOverStdin === true,

@@ -210,9 +210,18 @@ const ADOPT = `ON CONFLICT ${PULL_KEY} DO UPDATE SET
   branch = EXCLUDED.branch, url = EXCLUDED.url, outside = EXCLUDED.outside,
   follow_up = EXCLUDED.follow_up, next_poll_at = now(), updated_at = now()`;
 
+const ADOPT_OWN = `${ADOPT} WHERE pr_watches.conversation_id = EXCLUDED.conversation_id`;
+
 const KEEP = `ON CONFLICT ${PULL_KEY} DO NOTHING`;
 
-const OPENED_HERE: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent', 'adopted']);
+const ON_CONFLICT: Record<PrOpenedVia, string> = {
+  ship: ADOPT,
+  adopted: ADOPT,
+  agent: ADOPT_OWN,
+  terminal: KEEP,
+  discovery: KEEP,
+  linked: KEEP,
+};
 
 export interface Tracked {
   pull: TrackedPull;
@@ -238,7 +247,7 @@ export async function trackPull(db: Queryable, target: TrackTarget): Promise<Tra
        url, branch, doing, draft, opened_via, opened_by, opened_run_id, outside, follow_up, title,
        base)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-     ${OPENED_HERE.has(target.via) ? ADOPT : KEEP}
+     ${ON_CONFLICT[target.via]}
      RETURNING *, (xmax = 0) AS inserted`,
     [
       newId(),
