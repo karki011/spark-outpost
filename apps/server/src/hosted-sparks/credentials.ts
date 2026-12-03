@@ -48,6 +48,7 @@ export const endedSignIn = (
 export function hostedCredentials({ db, workspaceId, secrets, revoke }: CredentialDeps) {
   const stops = new Map<string, number>();
   const attempts = new Map<string, number>();
+  const installed = new Map<string, number>();
   const queues = new Map<string, Promise<unknown>>();
   const flows = new Map<string, GoogleSignInFlow>();
   const pending = new Map<string, PendingSignIn>();
@@ -147,8 +148,10 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
       try {
         await queued(row.id, async () => {
           if (stopsOf(row.id) !== ticket.stops) return;
+          if ((installed.get(row.id) ?? 0) > ticket.attempt) return;
           if (!(await hostedSpark(db, workspaceId, row.id))) return;
           unused = [await store(row, token, check)];
+          installed.set(row.id, ticket.attempt);
           if (!pending.has(row.id)) flows.set(row.id, endedSignIn('connected', null));
         });
       } finally {
@@ -177,6 +180,7 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
         const held = await secrets.get(hostedSparkSecret(row.id));
         await record(row.id, { status: 'signed-out', statusMessage: null });
         await secrets.delete(hostedSparkSecret(row.id));
+        installed.delete(row.id);
         if (!pending.has(row.id)) flows.set(row.id, IDLE_SIGN_IN);
         return held;
       });
@@ -193,6 +197,7 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
           removed = true;
           closePending(row.id);
           flows.delete(row.id);
+          installed.delete(row.id);
           await secrets.delete(hostedSparkSecret(row.id));
         });
       } catch (error) {

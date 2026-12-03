@@ -25,6 +25,7 @@ let failMe = false;
 let failRelink = false;
 let failQuery: string | null = null;
 let failDelete = false;
+let exchanged: string[] = [];
 let hit = false;
 let release = () => {};
 let held: Promise<void> = Promise.resolve();
@@ -52,7 +53,11 @@ const pausingFetch: typeof fetch = async (input, init) => {
   }
   if (path.endsWith('/api/hosted/app/sign-out')) await pause('revoke');
   const response = await fetch(input, init);
-  if (path.endsWith('/api/hosted/app/token')) await pause('token');
+  if (path.endsWith('/api/hosted/app/token')) {
+    const body = (await response.clone().json()) as { token?: string };
+    if (body.token) exchanged.push(body.token);
+    await pause('token');
+  }
   return response;
 };
 
@@ -103,6 +108,7 @@ beforeEach(async () => {
   failRelink = false;
   failQuery = null;
   failDelete = false;
+  exchanged = [];
   sparks = createHostedSparks({
     db: pausingDb(t.db),
     workspaceId: t.workspaceId,
@@ -148,10 +154,10 @@ interface Answer {
   body: { message?: string | null };
 }
 
-async function signInThroughBrowser(id: string): Promise<Answer> {
+async function signInThroughBrowser(id: string, email?: string): Promise<Answer> {
   const flow = await client.send('post', `/api/hosted-sparks/${id}/sign-in`);
   if (flow.status !== 200) return flow;
-  await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie());
+  await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie(email));
   return flow;
 }
 
@@ -247,6 +253,8 @@ describe('two credential operations, the second requested at each await of the f
     const removed = first === 'remove' || second === 'remove';
     expect((await storedOf(id)).row === undefined).toBe(removed);
     await expectInvariants(id, storedAfter(['install', first, second]));
+    const stored = await secrets.get(hostedSparkSecret(id));
+    if (stored) expect(stored).toBe(exchanged.at(-1));
   });
 
   it.each(['token', 'me'] as const)(
@@ -348,6 +356,34 @@ async function connectionOf(chatId: string): Promise<string | null> {
   );
   return rows[0]!.connection_id;
 }
+
+describe('two sign-ins that both complete', () => {
+  it('keeps the later sign-in when the older one resumes after it installed', async () => {
+    const id = await connected();
+    arm('me');
+    let older: Promise<unknown> | undefined;
+    let newerToken: string | null | undefined;
+    try {
+      await signInThroughBrowser(id, 'older@example.com');
+      await expect.poll(() => hit).toBe(true);
+      older = sparks.settled(id);
+      await signInThroughBrowser(id, 'newer@example.com');
+      await sparks.settled(id);
+      newerToken = await secrets.get(hostedSparkSecret(id));
+      expect(newerToken).toBe(exchanged.at(-1));
+    } finally {
+      release();
+    }
+    await older;
+    expect(await secrets.get(hostedSparkSecret(id))).toBe(newerToken);
+    await expectInvariants(id, true);
+    const { rows } = await t.db.query<{ email: string }>(
+      `SELECT email FROM hosted_spark_connections WHERE id = $1`,
+      [id],
+    );
+    expect(rows[0]!.email).toBe('newer@example.com');
+  });
+});
 
 describe('relinking cloud chats after a sign-in', () => {
   it('revokes the older token once a newer sign-in installs while the relink is paused', async () => {
