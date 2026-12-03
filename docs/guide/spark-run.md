@@ -4,7 +4,7 @@ nav: Spark Run
 section: Projects and shipping
 type: how-to
 order: 785
-summary: See every run on this computer, filter them, track a chat as a work item on a board and tag chats, from the Spark Run page.
+summary: See every run on this computer, filter them, track a chat as a work item and tag chats, from the Spark Run page.
 ---
 
 About 3 minutes. Mac app, or a hosted Spark after sign-in.
@@ -22,10 +22,10 @@ It shows the way (**Tracked work** or **Plain run**), branch, pull request, prov
 
 **Load more** shows older runs.
 
-## Track work on the board
+## Track work
 
 1. Select **Details** on a row, then **Track as work item**.
-2. Select **Board** at the top. Tracked work sits in a column for its status; empty columns shrink. Chats with no work item are under **No work item**.
+2. The row's way becomes **Tracked work**. Filter by way to see only those.
 3. In the panel, **Rename** changes the work item's title, **Close** and **Reopen** change its state, and totals and history show runs, working time, tokens, cost, cards asked and pull requests opened.
 4. **Stop tracking** removes the work item and its history. The chat is kept.
 

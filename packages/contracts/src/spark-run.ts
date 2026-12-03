@@ -10,7 +10,6 @@ export const SPARK_RUN_PAGE_MAX = 100;
 export const SPARK_RUN_PAGE_DEFAULT = 50;
 export const SPARK_RUN_QUERY_MAX = 200;
 export const WORK_ITEM_TITLE_MAX = 200;
-export const BOARD_RECENT_DAYS = 7;
 
 export const RESERVED_TAG_KEYS = [
   'provider',
@@ -223,19 +222,6 @@ export type BoardChat = z.infer<typeof boardChatSchema>;
 
 export const boardCardSchema = z.object({ workItem: workItemSchema, chat: boardChatSchema });
 export type BoardCard = z.infer<typeof boardCardSchema>;
-
-export const boardColumnSchema = z.object({
-  status: sparkRunStatusSchema,
-  cards: z.array(boardCardSchema),
-});
-export type BoardColumn = z.infer<typeof boardColumnSchema>;
-
-export const sparkRunBoardResponseSchema = z.object({
-  columns: z.array(boardColumnSchema),
-  noWorkItem: z.array(boardChatSchema),
-  recentDays: z.number().int().positive(),
-});
-export type SparkRunBoardResponse = z.infer<typeof sparkRunBoardResponseSchema>;
 
 export const workEventKindSchema = z.enum([
   'opened',

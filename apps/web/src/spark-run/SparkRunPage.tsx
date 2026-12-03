@@ -2,11 +2,9 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SparkRunStatus } from '@spark-outpost/contracts';
 import { projectKeys, projectsApi } from '../api/projects.ts';
-import { Segmented } from '../ui/Segmented.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { Board } from './Board.tsx';
 import { DetailPanel } from './DetailPanel.tsx';
 import { RunCounts } from './RunCounts.tsx';
 import { RunFilterBar } from './RunFilters.tsx';
@@ -19,14 +17,8 @@ import {
   type RunFilters,
 } from './spark-run-model.ts';
 import { freshTarget, targetDropped, type Target } from './targets.ts';
-import { useSparkRunBoard, useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
-import { readSavedView, saveView, type SparkRunView } from './view-choice.ts';
+import { useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
 import './spark-run.css';
-
-const VIEW_OPTIONS = [
-  { id: 'runs', label: 'Runs' },
-  { id: 'board', label: 'Board' },
-];
 
 interface ProjectChoice {
   id: string;
@@ -71,42 +63,22 @@ export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: stri
 
 export function SparkRunView({ projects, onOpenChat, clockRunning = true }: SparkRunViewProps) {
   const now = useMinuteClock(clockRunning);
-  const [view, setViewState] = useState<SparkRunView>(readSavedView);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
-  const [boardShownAt, setBoardShownAt] = useState(() => Date.now());
   const opener = useRef<HTMLElement | null>(null);
-  const onRuns = view === 'runs';
-  const counted = onRuns ? filters : DEFAULT_FILTERS;
   const runs = useSparkRuns(useMemo(() => listQuery(filters, now), [filters, now]));
-  const summary = useSparkRunSummary(useMemo(() => summaryQuery(counted, now), [counted, now]));
-  const board = useSparkRunBoard(!onRuns);
+  const summary = useSparkRunSummary(useMemo(() => summaryQuery(filters, now), [filters, now]));
   const rows = useMemo(() => runs.data?.pages.flatMap((page) => page.runs) ?? [], [runs.data]);
-  const currentBoard = !onRuns && board.dataUpdatedAt >= boardShownAt ? board.data : undefined;
-  const shown = useMemo(
-    () => target && freshTarget(target, onRuns ? rows : [], onRuns ? undefined : board.data),
-    [target, onRuns, rows, board.data],
-  );
+  const shown = useMemo(() => target && freshTarget(target, rows), [target, rows]);
   const dropped = useMemo(
     () =>
       target !== null &&
-      targetDropped(
-        target,
-        onRuns && runs.data && !runs.isPlaceholderData ? rows : undefined,
-        currentBoard,
-      ),
-    [target, onRuns, runs.data, runs.isPlaceholderData, rows, currentBoard],
+      targetDropped(target, runs.data && !runs.isPlaceholderData ? rows : undefined),
+    [target, runs.data, runs.isPlaceholderData, rows],
   );
 
-  const setView = (next: SparkRunView) => {
-    setViewState(next);
-    if (next === 'board') setBoardShownAt(Date.now());
-    saveView(next);
-  };
   const pickCount = (status: SparkRunStatus) => {
-    const base = onRuns ? filters : DEFAULT_FILTERS;
-    setFilters({ ...base, status: onRuns && filters.status === status ? null : status });
-    setView('runs');
+    setFilters({ ...filters, status: filters.status === status ? null : status });
   };
   const openDetails = (next: Target) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -130,55 +102,28 @@ export function SparkRunView({ projects, onOpenChat, clockRunning = true }: Spar
     <main className="page sr" aria-labelledby="sr-title" onKeyDown={onKeyDown}>
       <header className="sr-head">
         <h2 id="sr-title">Spark Run</h2>
-        <Segmented
-          ariaLabel="View"
-          options={VIEW_OPTIONS}
-          value={view}
-          onChange={(id) => setView(id === 'board' ? 'board' : 'runs')}
-        />
       </header>
-      <RunCounts
-        summary={summary.data}
-        active={onRuns ? filters.status : null}
-        onPick={pickCount}
-      />
-      {onRuns && (
-        <RunFilterBar filters={filters} projects={projects} onChange={setFilters} onClear={clear} />
-      )}
+      <RunCounts summary={summary.data} active={filters.status} onPick={pickCount} />
+      <RunFilterBar filters={filters} projects={projects} onChange={setFilters} onClear={clear} />
       <div className="sr-split" data-open={target ? '' : undefined}>
-        <section className="sr-body" aria-label={onRuns ? 'Runs' : 'Board'}>
-          {onRuns ? (
-            runs.data === undefined ? (
-              <div className="sr-wait">
-                <QueryWait query={runs} what="the runs">
-                  <Skeleton label="Loading runs" shape="list" rows={6} />
-                </QueryWait>
-              </div>
-            ) : rows.length === 0 ? (
-              <Empty filtered={!filtersAreDefault(filters)} onClear={clear} />
-            ) : (
-              <RunsList
-                runs={rows}
-                now={now}
-                selectedChat={target?.conversationId ?? null}
-                hasMore={runs.hasNextPage}
-                loadingMore={runs.isFetchingNextPage}
-                onLoadMore={() => void runs.fetchNextPage()}
-                onOpenChat={onOpenChat}
-                onDetails={openDetails}
-              />
-            )
-          ) : board.data === undefined ? (
+        <section className="sr-body" aria-label="Runs">
+          {runs.data === undefined ? (
             <div className="sr-wait">
-              <QueryWait query={board} what="the board">
-                <Skeleton label="Loading board" shape="cards" rows={4} />
+              <QueryWait query={runs} what="the runs">
+                <Skeleton label="Loading runs" shape="list" rows={6} />
               </QueryWait>
             </div>
+          ) : rows.length === 0 ? (
+            <Empty filtered={!filtersAreDefault(filters)} onClear={clear} />
           ) : (
-            <Board
-              board={board.data}
+            <RunsList
+              runs={rows}
               now={now}
               selectedChat={target?.conversationId ?? null}
+              hasMore={runs.hasNextPage}
+              loadingMore={runs.isFetchingNextPage}
+              onLoadMore={() => void runs.fetchNextPage()}
+              onOpenChat={onOpenChat}
               onDetails={openDetails}
             />
           )}

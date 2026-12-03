@@ -7,7 +7,6 @@ GET /api/hosted/me
 POST /api/hosted/sign-out
 GET /api/spark-run/runs
 GET /api/spark-run/summary
-GET /api/spark-run/board
 POST /api/spark-run/work-items
 GET /api/spark-run/work-items/:id
 PATCH /api/spark-run/work-items/:id

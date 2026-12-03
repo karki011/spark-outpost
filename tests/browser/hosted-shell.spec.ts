@@ -71,10 +71,6 @@ test('a hosted Spark shows only Spark Run and asks only for its routes @packaged
   await panel.getByRole('button', { name: 'Track as work item' }).click();
   await expect(panel.getByText('Tracked work')).toBeVisible();
 
-  await main.getByRole('radio', { name: 'Board' }).click();
-  await expect(main.getByRole('region', { name: 'Board' })).toBeVisible();
-  await expect(main.locator('.sr-board').getByText('Migrate billing tables')).toBeVisible();
-
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(

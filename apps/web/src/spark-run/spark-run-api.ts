@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   conversationTagsResponseSchema,
-  sparkRunBoardResponseSchema,
   sparkRunListResponseSchema,
   sparkRunSummaryResponseSchema,
   workItemDetailSchema,
@@ -9,7 +8,6 @@ import {
   type ConversationTagsResponse,
   type CreateWorkItemRequest,
   type PutConversationTagsRequest,
-  type SparkRunBoardResponse,
   type SparkRunListResponse,
   type SparkRunSummaryResponse,
   type UpdateWorkItemRequest,
@@ -22,7 +20,6 @@ export const sparkRunKeys = {
   all: ['spark-run'] as const,
   runs: (query: string) => ['spark-run', 'runs', query] as const,
   summary: (query: string) => ['spark-run', 'summary', query] as const,
-  board: ['spark-run', 'board'] as const,
   workItem: (id: string) => ['spark-run', 'work-item', id] as const,
   tags: (conversationId: string) => ['spark-run', 'tags', conversationId] as const,
 };
@@ -37,8 +34,6 @@ export const sparkRunApi = {
   },
   summary: (query: string): Promise<SparkRunSummaryResponse> =>
     request(sparkRunSummaryResponseSchema, `/spark-run/summary?${query}`),
-  board: (): Promise<SparkRunBoardResponse> =>
-    request(sparkRunBoardResponseSchema, '/spark-run/board'),
   workItem: (id: string): Promise<WorkItemDetail> =>
     request(workItemDetailSchema, `/spark-run/work-items/${id}`),
   track: (body: CreateWorkItemRequest): Promise<WorkItem> =>
