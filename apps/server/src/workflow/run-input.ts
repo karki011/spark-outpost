@@ -445,6 +445,7 @@ function childInput(runId: string, row: RunRow): RunInput {
     userRequest: row.content,
     followUpRound: row.follow_up_round === true,
     followUpLane: row.follow_up_lane === true,
+    ...(roundPlace(row) ? { roundFolder: roundPlace(row)!.path } : {}),
     sparkRuleRetry: row.spark_rule_retry === true,
     assistantSent: row.assistant_sent === true,
     workflowStep: row.workflow_step === true,

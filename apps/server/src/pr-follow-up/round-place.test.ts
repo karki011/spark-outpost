@@ -66,7 +66,7 @@ describe('why Spark is not following a pull request up', () => {
     [{ ...row, conversation_id: 'other' }, 'another chat tracks it'],
     [{ ...row, outside: true }, 'a repository this chat is not linked to'],
     [{ ...row, opened_via: 'discovery' }, 'this chat did not open it'],
-    [row, "feature/rename is not this chat's own branch"],
+    [row, "feature/rename is not this chat's own branch or checked out in its worktree"],
   ])('%j', (found, expected) => {
     const reason = notFollowedReason(7, found, 'chat');
     expect(reason).toContain(expected);
@@ -83,6 +83,12 @@ describe('the root a command is judged against', () => {
   it('is the linked folder the command runs in', () => {
     expect(requestRoot({ roots, cwd: '/work/api/src' })).toBe('/work/api');
     expect(requestRoot({ roots, cwd: '/work/app' })).toBe('/work/app');
+  });
+
+  it('is the deepest folder when linked folders nest', () => {
+    const nested = [...roots, { path: '/work/app/api', ignore: [] }];
+    expect(requestRoot({ roots: nested, cwd: '/work/app/api/src' })).toBe('/work/app/api');
+    expect(requestRoot({ roots: nested, cwd: '/work/app/web' })).toBe('/work/app');
   });
 
   it('is the first folder when the command runs somewhere else', () => {

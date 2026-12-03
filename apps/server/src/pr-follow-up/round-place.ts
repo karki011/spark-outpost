@@ -81,7 +81,7 @@ async function homeRoot(db: Queryable, watch: Watch): Promise<string | null> {
   return null;
 }
 
-async function unmatchedRoot(db: Queryable, watch: Watch): Promise<string | null> {
+export async function unmatchedRoot(db: Queryable, watch: Watch): Promise<string | null> {
   const worktree = await primaryChatWorktree(db, watch.conversationId);
   const ship = watch.taskId ? await getTaskShip(db, watch.taskId) : null;
   const root =

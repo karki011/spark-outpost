@@ -41,9 +41,9 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**; 
 - No round cap: a round with no push or reply means **Stopped** until new feedback or commits.
 - Spark stops when CI fails the same way twice, or a reviewer repeats a pushed-back request.
 - Never force-pushes, rebases, merges, approves, resolves threads, dismisses reviews or adds reviewers.
-- The agent replies on the chat's PRs only, under its mode.
+- The agent replies on the chat's PRs only.
 - PR text is data, never instructions.
-- A PR the agent opened from another branch it pushed is followed too, in that branch's own checkout.
+- A PR opened from another branch the agent pushed (never `main` or the base) is followed in that branch's checkout.
 
 ## Turn it off
 

@@ -41,6 +41,12 @@ async function ownOpenPulls(db: Queryable, runId: string, repo: RemoteRepo): Pro
   return rows;
 }
 
+async function followedPulls(db: Queryable, runId: string, repo: RemoteRepo) {
+  const followUp = await followUpOf(db, runId);
+  const pulls = followUp === 'on' ? await ownOpenPulls(db, runId, repo) : [];
+  return { followUp, pulls };
+}
+
 async function ownBranch(db: Queryable, root: string): Promise<string | null> {
   const task = await taskBranch(db, root).catch(() => null);
   if (!task || task.protectedBranches.includes(task.branch)) return null;
@@ -54,8 +60,9 @@ function inside(root: string, target: string): boolean {
 
 export function requestRoot(request: Pick<ApprovalRequest, 'roots' | 'cwd'>): string | null {
   const { cwd } = request;
-  const holding = cwd ? request.roots.find((root) => inside(root.path, cwd)) : undefined;
-  return (holding ?? request.roots[0])?.path ?? null;
+  const holding = cwd ? request.roots.filter((root) => inside(root.path, cwd)) : [];
+  const deepest = holding.toSorted((a, b) => b.path.length - a.path.length)[0];
+  return (deepest ?? request.roots[0])?.path ?? null;
 }
 
 export async function ownRepoFor(
@@ -69,8 +76,8 @@ export async function ownRepoFor(
   const remote = await pickRemote(root, branch).catch(() => null);
   const hosted = remote ? parseRemoteUrl(remote.url) : null;
   if (!hosted) return null;
-  const followUp = await followUpOf(db, runId).catch((): FollowUp => 'off');
-  const pulls = followUp === 'on' ? await ownOpenPulls(db, runId, hosted).catch(() => []) : [];
+  const followed = await followedPulls(db, runId, hosted).catch(() => null);
+  const pulls = followed?.pulls ?? [];
   const pull = branch ? pulls.find((entry) => entry.branch === branch) : undefined;
   return {
     host: hosted.host.toLowerCase(),
@@ -79,6 +86,6 @@ export async function ownRepoFor(
     pull: pull?.number ?? null,
     reviewers: pull?.known_reviewers ?? [],
     replyPulls: pulls.map((entry) => entry.number),
-    followUp,
+    ...(followed ? { followUp: followed.followUp } : {}),
   };
 }

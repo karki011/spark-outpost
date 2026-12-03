@@ -20,6 +20,7 @@ describe('replies on the chat’s pull requests', () => {
     'gh api -X POST repos/acme/app/pulls/2960/comments/55/replies -f body=Fixed',
     'gh api -X POST repos/{owner}/{repo}/issues/2960/comments -f body=Fixed',
     'gh pr comment 2202 --body done',
+    'gh pr comment https://github.com/acme/app/pull/2960 --body done',
     'gh pr comment --body done',
   ])('%s is a reply on an own pull request', (command) => {
     expect(ownPullReply(words(command), OWN)).toBe(true);
@@ -27,6 +28,8 @@ describe('replies on the chat’s pull requests', () => {
 
   it.each([
     'gh pr comment 31 --body done',
+    'gh pr comment https://github.com/acme/app/pull/31 --body done',
+    'gh pr comment https://github.com/acme/app --body done',
     'gh api -X POST repos/acme/app/pulls/31/comments/55/replies -f body=Fixed',
     'gh api -X POST repos/other/app/issues/2960/comments -f body=Fixed',
     'gh pr comment 2960 --delete-last',

@@ -29,7 +29,7 @@ import { FollowUpBlocked, pendingPush, postReply, pushRound, replyText } from '.
 import { followUpMode } from './mode.ts';
 import { itemNotes, noteKind, roundPrompt } from './prompt.ts';
 import { noteRoundOutcome, UNFINISHED } from './round-outcome.ts';
-import { placeRound } from './round-place.ts';
+import { placeRound, unmatchedRoot } from './round-place.ts';
 import {
   CHAT_BUSY_LINE,
   changedNothing,
@@ -407,7 +407,8 @@ async function settleRound(
   }
   const planned = await feedbackFor(deps.db, watch.id, ['planned']);
   const place = await roundPlaceOf(deps.db, watch.id);
-  const state = place ? await pushedHead(place.path, watch.branch) : null;
+  const root = place?.path ?? (await unmatchedRoot(deps.db, watch));
+  const state = root ? await pushedHead(root, watch.branch) : null;
   const moved = state?.head != null && state.head !== watch.headSha;
   const settings = await prFollowUpSettings(deps.db, watch.workspaceId);
   return settle(deps, watch, planned, {

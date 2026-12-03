@@ -155,9 +155,16 @@ function ownApi(given: readonly string[], own: OwnRepo): boolean {
   return apiMethod(args) === 'GET' || repliesThroughApi(args, own);
 }
 
+const PULL_IN_URL = /\/pull\/(\d+)(?:[/?#]|$)/;
+
 function replySelector(word: string, own: OwnRepo): boolean {
-  if (ownSelector(word, own)) return true;
-  return /^#?\d+$/.test(word) && replyPullsOf(own).includes(Number(word.replace(/^#/, '')));
+  const pulls = replyPullsOf(own);
+  if (isUrl(word)) {
+    const named = PULL_IN_URL.exec(word)?.[1];
+    return ownUrl(word, own) && named !== undefined && pulls.includes(Number(named));
+  }
+  if (word === own.branch) return own.pull !== null;
+  return /^#?\d+$/.test(word) && pulls.includes(Number(word.replace(/^#/, '')));
 }
 
 function commentsOnOwnPull(rest: readonly string[], own: OwnRepo): boolean {

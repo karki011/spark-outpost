@@ -57,7 +57,7 @@ export function notFollowedReason(
   }
   if (row.task_id === null) return `${tracked}: it has no task in this chat. ${setting}`;
   const branch = row.branch || 'its branch';
-  return `${tracked}: ${branch} is not this chat's own branch, is not checked out in its worktree and was not pushed by this chat's agent. ${setting}`;
+  return `${tracked}: ${branch} is not this chat's own branch or checked out in its worktree, and is not a branch this chat's agent pushed that can count as its own (main, master, develop, trunk and the pull request's base never do). ${setting}`;
 }
 
 export async function watchesFor(
