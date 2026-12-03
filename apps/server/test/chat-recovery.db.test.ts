@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import {
@@ -13,7 +14,7 @@ import {
   PIECE_NOT_STARTED,
   PIECE_OUTCOME_UNKNOWN,
 } from '../src/workflow/recovery.ts';
-import { runAppender } from '../src/workflow/run-appender.ts';
+import { storeAppender } from '../src/workflow/run-appender.ts';
 import { runEvents } from '../src/workflow/run-events.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { expireLeases, untilStatus } from './interruption-support.ts';
@@ -56,7 +57,7 @@ async function crewTurnMidBuild(conversationId: string) {
   const runId = await sendMessage(t, conversationId, BUILD, { permission: 'do' });
   const lease = (await claimNextJob(t.db, 30))!;
   const identity = { runId, threadId: conversationId };
-  await runAppender(t.db, lease)(runEvents.started(identity), {
+  await storeAppender(pgRunStore(t.db), lease)(runEvents.started(identity), {
     transition: { status: 'running' },
   });
   await insertOrchestration(t.db, {

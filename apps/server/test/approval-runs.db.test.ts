@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -43,6 +44,7 @@ function start(approvalTimeoutMs?: number) {
   const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

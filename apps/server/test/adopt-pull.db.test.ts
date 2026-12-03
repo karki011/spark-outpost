@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -137,7 +138,7 @@ afterEach(async () => {
 
 function gateFor(runId: string) {
   return createApprovalGate({
-    db: t.db,
+    runStore: pgRunStore(t.db),
     runId,
     provider: 'claude',
     mode: 'bypassPermissions',

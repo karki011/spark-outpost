@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -33,6 +34,7 @@ function begin({ leaseSeconds = 30, sleepMs = 800 } = {}) {
   });
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', provider]]),
     leaseSeconds,
     parked: new ParkedTurns(),

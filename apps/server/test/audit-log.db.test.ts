@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
@@ -203,6 +204,7 @@ describe('worker audit recording with an ACP agent', { timeout: 30_000 }, () => 
     });
     worker = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: new Map([['codex', provider]]),
       leaseSeconds: 30,
       pollMs: 20,

@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compactBeforeTurn } from '../src/compaction/before-turn.ts';
@@ -52,6 +53,7 @@ describe('compaction candidates', { timeout: 60_000 }, () => {
     const result = await compactBeforeTurn(
       {
         db: h.t.db,
+        runStore: pgRunStore(h.t.db),
         providers: new Map([['claude', recordingProvider(prompts)]]),
         leaseSeconds: 30,
       },

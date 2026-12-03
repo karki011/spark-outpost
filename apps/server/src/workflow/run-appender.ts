@@ -1,8 +1,6 @@
 import { EventType, isTerminalRunEvent, type RunEvent } from '@spark-outpost/contracts';
-import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
-import { pgRunStore } from '../run-store/pg-run-store.ts';
 import type { RunStore } from '../run-store/run-store.ts';
 import type { Append } from './agent-turn.ts';
 import { trackOpenSpans } from './open-spans.ts';
@@ -132,8 +130,4 @@ export function storeAppender(
     (events, appendOptions) => store.appendEvents(lease, events, appendOptions),
     options,
   );
-}
-
-export function runAppender(db: Db, lease: Lease, options: TextBufferOptions = {}): Append {
-  return storeAppender(pgRunStore(db), lease, options);
 }

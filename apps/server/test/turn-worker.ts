@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { ProviderId } from '@spark-outpost/contracts';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
@@ -106,6 +107,7 @@ export interface TurnWorkerOptions extends FakeAgentOptions {
 export function startTurnWorker(t: TestDb, options: TurnWorkerOptions = {}): Worker {
   return startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: options.providers ?? fakeAgents(options),
     leaseSeconds: 30,
     pollMs: 20,

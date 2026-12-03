@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,7 +8,7 @@ import { LeaseLostError } from '../src/persistence/run-events.ts';
 import { getRun, requestCancel } from '../src/persistence/runs.ts';
 import type { Provider, ProviderOutput } from '../src/providers/provider.ts';
 import { recoverExpiredLeases } from '../src/workflow/recovery.ts';
-import { runAppender } from '../src/workflow/run-appender.ts';
+import { storeAppender } from '../src/workflow/run-appender.ts';
 import { runEvents } from '../src/workflow/run-events.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
@@ -28,6 +29,7 @@ afterEach(async () => {
 function start(provider: Provider) {
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,
@@ -136,7 +138,7 @@ describe('buffered text and a lost lease', () => {
     const runId = await send('nobody');
     const lease = await claimNextJob(t.db, 30);
     expect(lease?.runId).toBe(runId);
-    const append = runAppender(t.db, lease!, { flushMs: 20 });
+    const append = storeAppender(pgRunStore(t.db), lease!, { flushMs: 20 });
     await append(runEvents.started({ runId, threadId: randomUUID() }), {
       transition: { status: 'running' },
     });

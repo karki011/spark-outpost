@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -55,7 +56,7 @@ async function gateIn(mode: string) {
     stderr: () => undefined,
   };
   const gate = createApprovalGate({
-    db: t.db,
+    runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider: 'claude',
     mode,

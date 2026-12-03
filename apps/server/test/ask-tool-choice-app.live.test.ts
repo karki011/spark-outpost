@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -58,6 +59,7 @@ beforeAll(async () => {
   host = await startSparkMcpHost(toolDeps(t));
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: createProviders('acp', undefined, undefined, host),
     leaseSeconds: 60,
     pollMs: 100,

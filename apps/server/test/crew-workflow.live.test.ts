@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -81,6 +82,7 @@ beforeAll(async () => {
   projectId = (await createProject(t.db, t.workspaceId, repo)).project.id;
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: createProviders('acp'),
     leaseSeconds: 30,
     pollMs: 100,

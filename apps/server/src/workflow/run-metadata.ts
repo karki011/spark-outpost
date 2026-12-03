@@ -1,6 +1,7 @@
 import {
   providerIdSchema,
   type AgentModeOption,
+  type Approval,
   type CapabilityOption,
   type RunEvent,
 } from '@spark-outpost/contracts';
@@ -15,7 +16,7 @@ import type { RunInput } from './run-input.ts';
 
 export async function recordCapabilities(
   db: Db,
-  input: RunInput,
+  input: Pick<RunInput, 'workspaceId' | 'provider'>,
   report: ProviderCapabilityReport,
 ): Promise<void> {
   const provider = providerIdSchema.safeParse(input.provider);
@@ -69,15 +70,14 @@ interface SpendSession {
 }
 
 export function spendRecorder(
-  db: Db,
-  runId: string,
+  record: (usage: UsageOutput) => Promise<void>,
   provider: string,
   session: SpendSession | null,
 ): (output: UsageOutput) => Promise<void> {
   const windows = contextWindows(provider, session?.knownWindow ?? null);
   return async (output) => {
     const settled = windows.settle(output);
-    await recordUsage(db, runId, session ? await session.usage(settled) : settled);
+    await record(session ? await session.usage(settled) : settled);
   };
 }
 
@@ -127,7 +127,7 @@ export async function recordSessionSettings(
   runId: string,
   settings: Extract<ProviderOutput, { kind: 'session_settings' }>,
   append: (event: RunEvent) => Promise<unknown> = async () => undefined,
-): Promise<void> {
+): Promise<Approval[]> {
   const { rows } = await db.query<LabelledRun>(
     `UPDATE runs SET used_model = $2, used_effort = $3, used_mode = $4 WHERE id = $1
      RETURNING provider, model, agent_label, route->>'modelLabel' AS model_label`,
@@ -135,7 +135,7 @@ export async function recordSessionSettings(
   );
   const label = rows[0] ? labelForRanModel(rows[0], settings.model) : null;
   if (label) await db.query('UPDATE runs SET agent_label = $2 WHERE id = $1', [runId, label]);
-  if (settings.mode) await clearReadCardsTheModeRuns(db, runId, append);
+  return settings.mode ? clearReadCardsTheModeRuns(db, runId, append) : [];
 }
 
 export async function recordAgentInfo(

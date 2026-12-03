@@ -26,9 +26,7 @@ import {
   type RedactionFilter,
 } from '../audit/redact-stream.ts';
 import { shotAnchor } from '../persistence/browser-screenshots.ts';
-import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import { pgCommandSteps } from '../run-store/pg-run-store.ts';
 import type { CommandSteps } from '../run-store/run-store.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 
@@ -41,8 +39,7 @@ type CommandEvent = Extract<
 >;
 
 export interface CommandRecorderOptions {
-  db: Queryable;
-  steps?: CommandSteps | undefined;
+  steps: CommandSteps;
   runId: string;
   append: (event: RunEvent) => Promise<unknown>;
   secretValues: readonly string[];
@@ -111,7 +108,7 @@ const custom = (name: string, value: unknown): RunEvent => ({
 
 export function createCommandRecorder(options: CommandRecorderOptions): CommandRecorder {
   const { runId, append, secretValues } = options;
-  const steps = options.steps ?? pgCommandSteps(options.db);
+  const { steps } = options;
   const flushMs = options.flushMs ?? COMMAND_FLUSH_MS;
   const saveMs = options.saveMs ?? COMMAND_SAVE_MS;
   const now = options.now ?? Date.now;

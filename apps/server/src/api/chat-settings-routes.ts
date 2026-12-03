@@ -22,7 +22,7 @@ import {
   SESSION_CLOSE_REASONS,
   closeConversationSessions,
 } from '../persistence/provider-sessions.ts';
-import { requestModeChange } from '../workflow/mode-requests.ts';
+import { requestModeChange } from '../persistence/requested-modes.ts';
 import { BadRequestError, paramId, parseBody } from './validation.ts';
 
 export interface ChatSettingsDeps {

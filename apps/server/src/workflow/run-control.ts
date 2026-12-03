@@ -1,6 +1,5 @@
 import type { Lease } from '../persistence/jobs.ts';
-import { RUN_SIGNAL_FALLBACK_MS } from '../persistence/run-signals.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
+import { RUN_SIGNAL_FALLBACK_MS } from '../run-store/run-store.ts';
 import type { TurnDeps } from './agent-turn.ts';
 
 export type StopReason = 'cancelled' | 'quit' | 'lease_lost' | 'approval_timeout';
@@ -13,7 +12,7 @@ export interface RunControl {
 }
 
 export function startControl(deps: TurnDeps, lease: Lease, stopNow?: AbortSignal): RunControl {
-  const store = runStoreOf(deps);
+  const store = deps.runStore;
   const controller = new AbortController();
   let stopReason: StopReason | null = null;
   const stop = (reason: StopReason) => {

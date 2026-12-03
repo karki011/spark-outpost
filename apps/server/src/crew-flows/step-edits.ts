@@ -3,7 +3,6 @@ import type { Handoff } from '../orchestration/spark-child.ts';
 import { runChanges } from '../projects/run-changes.ts';
 import { takeSnapshot } from '../workflow/do-run.ts';
 import { writeKeptRecord } from '../workflow/kept-record-writer.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import { turnOffEdits, type TurnWorkflowRun } from './run-records.ts';
 
@@ -45,7 +44,7 @@ export async function keepStepEdits(h: Handoff, turn: TurnWorkflowRun): Promise<
   const changes = await runChanges(db, workspaceId, h.lease.runId, true).catch(() => null);
   if (!changes || changes.files.length === 0) return;
   await writeKeptRecord(
-    { db, cards: runStoreOf(h.deps), append: h.append },
+    { db, cards: h.deps.runStore, append: h.append },
     { runId: h.lease.runId, workspaceId, level },
     changes,
   );

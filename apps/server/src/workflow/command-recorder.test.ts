@@ -1,3 +1,4 @@
+import { pgCommandSteps } from '../run-store/pg-run-store.ts';
 import {
   COMMAND_CHUNK_CHARS,
   COMMAND_FINISHED,
@@ -30,7 +31,7 @@ function setup(reply = { shown: 'Running it now.', held: 0 }, chatFolder = false
   } as unknown as Queryable;
   let clock = Date.parse('2026-10-06T10:00:00.000Z');
   const recorder = createCommandRecorder({
-    db,
+    steps: pgCommandSteps(db),
     runId: 'run-1',
     append: (event: RunEvent) => {
       if (event.type === 'CUSTOM') events.push({ name: event.name, value: event.value });

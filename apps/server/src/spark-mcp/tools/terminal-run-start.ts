@@ -1,3 +1,4 @@
+import { pgRunStore } from '../../run-store/pg-run-store.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   AGENT_TERMINAL_TOOL,
@@ -107,7 +108,7 @@ async function earlierCalls(run: StartRun, toolCallId: string): Promise<Earlier>
 async function decided(run: StartRun, review: Passed): Promise<Decided> {
   if (review.verdict === 'allow') return { allowed: true, approvalId: null };
   const gate = createApprovalGate({
-    db: run.db,
+    runStore: pgRunStore(run.db),
     runId: run.runId,
     provider: run.scope.provider,
     mode: run.scope.agentMode,

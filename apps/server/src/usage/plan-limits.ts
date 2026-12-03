@@ -9,11 +9,11 @@ import {
   type ProviderId,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
-import {
+import type {
+  ExtraUsageReading,
+  PlanReading,
+  PlanReport,
   UsageLimitError,
-  type ExtraUsageReading,
-  type PlanReading,
-  type PlanReport,
 } from '../providers/provider.ts';
 
 const PLAN_PROVIDER: ProviderId = 'claude';
@@ -170,7 +170,7 @@ export async function planUsage(
   return [{ provider: PLAN_PROVIDER, windows, extraUsage }];
 }
 
-async function limitedWindow(
+export async function limitedPlanWindow(
   db: Queryable,
   workspaceId: string,
   provider: string,
@@ -182,16 +182,12 @@ async function limitedWindow(
   return full.sort((a, b) => b.resetsAt.localeCompare(a.resetsAt))[0] ?? null;
 }
 
-export async function withResetTime(
-  db: Queryable,
-  workspaceId: string,
-  provider: string,
-  error: unknown,
+export function withWindowReset(
+  error: UsageLimitError,
+  window: PlanWindow | null,
   message: string,
   now: Date = new Date(),
-): Promise<string> {
-  if (!(error instanceof UsageLimitError)) return message;
-  const window = await limitedWindow(db, workspaceId, provider, now);
+): string {
   if (!window) return message;
   const reset = resetPhrase(new Date(window.resetsAt), now);
   return `${error.agentName} has reached this account's ${planLimitName(window.window)}. It resets ${reset}.`;

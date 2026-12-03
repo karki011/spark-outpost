@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -88,7 +89,7 @@ function chatGate(chat: Chat, provider: string, mode: string) {
     audit: { message: () => undefined, stderr: () => undefined },
   });
   const gate = createApprovalGate({
-    db: t.db,
+    runStore: pgRunStore(t.db),
     runId: chat.runId,
     provider,
     mode,

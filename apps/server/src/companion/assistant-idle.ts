@@ -1,3 +1,4 @@
+import { pgRunStore } from '../run-store/pg-run-store.ts';
 import { insertCompaction } from '../persistence/compactions.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
@@ -101,7 +102,7 @@ async function compactIdle(
   };
   const ignore = async () => null;
   const compacted = await compactInSession(
-    { db, providers, leaseSeconds: 30 },
+    { db, runStore: pgRunStore(db), providers, leaseSeconds: 30 },
     log,
     input,
     target,

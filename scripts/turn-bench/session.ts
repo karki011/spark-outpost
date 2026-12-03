@@ -13,6 +13,7 @@ import {
 import { childEnvironment } from '../../apps/server/src/setup/environment.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../../apps/server/src/spark-mcp/host.ts';
 import { startWorker, type Worker } from '../../apps/server/src/workflow/worker.ts';
+import { pgRunStore } from '../../apps/server/src/run-store/pg-run-store.ts';
 import { linkedConversation } from '../../apps/server/test/approval-support.ts';
 import { FAKE_ACP_LAUNCH } from '../../apps/server/test/fake-acp-support.ts';
 import { FAKE_AGENT_MODES } from '../../apps/server/test/fake-agent-modes.ts';
@@ -68,6 +69,7 @@ export async function startBenchSession(): Promise<BenchSession> {
   });
   const worker: Worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', provider]]),
     leaseSeconds: 30,
     pollMs: 20,

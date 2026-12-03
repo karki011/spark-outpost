@@ -3,15 +3,12 @@ import { prepareTurn } from '../compaction/prepare-turn.ts';
 import { placeChatOrStop } from '../orchestration/chat-place.ts';
 import { handToSparks } from '../orchestration/spark-handoff.ts';
 import { withWorkflowReport, workflowTurn } from '../crew-flows/workflow-turn.ts';
-import { recordKeptChanges } from '../outcomes/record.ts';
 import { isWrapUp } from '../sub-chats/user-asked.ts';
 import { replyToWrapUp } from '../sub-chats/wrap-up-turn.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import { LeaseLostError } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
-import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
+import type { SparkPreferences } from '../persistence/setup.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
-import { runChanges } from '../projects/run-changes.ts';
 import { runAgentTurn, startControl, type TurnResult } from './agent-turn.ts';
 import type { ChatTurnContext, ChatTurnDeps, ChatTurnHooks } from './chat-turn-hooks.ts';
 import { withChatPrompt } from './chat-turn-prompt.ts';
@@ -19,12 +16,11 @@ import { chatTurnSteps } from './chat-turn-steps.ts';
 import { failSafely, finishRun } from './execute-run.ts';
 import { planNote } from './plan-recorder.ts';
 import { noteProjectMove } from './project-move.ts';
-import { keepChatFiles, withChatFolder } from './chat-folder.ts';
-import { recordOtherRootEnds } from './kept-record-writer.ts';
+import { withChatFolder } from './chat-folder.ts';
 import { storeAppender } from './run-appender.ts';
 import { runEvents } from './run-events.ts';
 import { noteRevertedFiles } from './revert-note.ts';
-import { loadRunInput, type RunInput } from './run-input.ts';
+import type { RunInput } from './run-input.ts';
 
 type Start = Omit<ChatTurnContext, 'input'> & { hooks: ChatTurnHooks };
 
@@ -35,7 +31,7 @@ interface Ready {
 
 async function readyToWork(start: Start, asked: RunInput): Promise<Ready | null> {
   const { deps, lease, append, hooks } = start;
-  const prefs = await sparkPreferences(deps.db, asked.workspaceId);
+  const prefs = await deps.runStore.preferences(asked.workspaceId);
   if (prefs.instructionsNote) await planNote(append, prefs.instructionsNote);
   const input = hooks.planTurn
     ? await hooks.planTurn(deps.db, asked)
@@ -53,14 +49,16 @@ async function afterReply(
 ): Promise<TurnResult> {
   const { deps, lease, input } = turn;
   if (input.mode === 'do' && reply.outcome !== 'lease_lost') {
-    await recordOtherRootEnds(deps.db, input.workspaceId, lease.runId).catch((error: unknown) =>
-      console.error('Could not record where the other projects ended', error),
-    );
+    await deps.runStore
+      .recordOtherRootEnds(input.workspaceId, lease.runId)
+      .catch((error: unknown) =>
+        console.error('Could not record where the other projects ended', error),
+      );
   }
   if (reply.outcome !== 'succeeded') return reply;
   const result = hooks.publish ? await hooks.publish(turn, reply) : reply;
   if (!hooks.changesKept || input.mode !== 'do' || result.outcome === 'lease_lost') return result;
-  const changes = await runChanges(deps.db, input.workspaceId, lease.runId, true);
+  const changes = await deps.runStore.runChanges(input.workspaceId, lease.runId);
   seen.changes = changes;
   if (changes.files.length > 0) await hooks.changesKept(turn, changes.files);
   await hooks.turnEnded?.(turn, changes.files.length > 0);
@@ -74,7 +72,7 @@ async function runAgentCycle(
 ): Promise<void> {
   const { deps, lease, append, control, hooks } = start;
   const reply = await runAgentTurn(deps, lease, input, append, control);
-  await keepChatFiles(deps.db, deps.chatFolders, input, lease);
+  await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
   const result = await afterReply({ deps, lease, input, append, control }, hooks, reply, seen);
   await finishRun(append, input.identity, result, true);
 }
@@ -90,11 +88,11 @@ async function runWorkflowLane(start: Start, input: RunInput): Promise<void> {
 }
 
 async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): Promise<void> {
-  const append = storeAppender(runStoreOf(deps), lease);
+  const append = storeAppender(deps.runStore, lease);
   const control = startControl(deps, lease);
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};
-  let input = await loadRunInput(deps.db, lease.runId);
+  let input = await deps.runStore.runInput(lease.runId);
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });
     input = await withChatFolder(deps.chatFolders, input);
@@ -121,19 +119,19 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     const reply = await runAgentTurn(prompted, lease, input, append, control, {
       prefs: ready.prefs,
     });
-    await keepChatFiles(deps.db, deps.chatFolders, input, lease);
+    await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
     if (reply.outcome === 'succeeded') await reverted.delivered();
     const turn = { deps: prompted, lease, input, append, control };
     const result = await afterReply(turn, hooks, reply, seen);
     await finishRun(append, input.identity, result, true);
   } catch (error) {
     if (error instanceof LeaseLostError || control.reason() === 'lease_lost') return;
-    await keepChatFiles(deps.db, deps.chatFolders, input, lease);
+    await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
     await failSafely(append, error);
   } finally {
     control.dispose();
     if (input.mode === 'do' && !input.chatFolder) {
-      await recordKeptChanges(deps.db, input.workspaceId, lease.runId, seen.changes);
+      await deps.runStore.recordKeptChanges(input.workspaceId, lease.runId, seen.changes);
     }
   }
 }

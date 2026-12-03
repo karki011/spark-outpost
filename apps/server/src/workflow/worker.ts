@@ -3,13 +3,17 @@ import { startWorktreeSweeper } from '../projects/chat-worktree-sweep.ts';
 import { recoverExpiredLeases } from './recovery.ts';
 import { sweepRunCheckouts } from '../crew-flows/pr-checkout.ts';
 import { settleStrandedRuns } from '../crew-flows/run-records.ts';
-import { sweepSessions } from './turn-session.ts';
+import { sweepSessions } from './session-sweep.ts';
 import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
-import { drainWaiting } from './queue-drain.ts';
+import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
 import { watchLiveSessions } from './live-sessions.ts';
-import { jobExecutor, queueTarget, type WorkerOptions } from './job-executor.ts';
+import { jobExecutor, type WorkerOptions } from './job-executor.ts';
 
 export type { WorkerOptions };
+
+function queueTarget(options: WorkerOptions): ResolveTarget {
+  return options.queueTarget ?? chatTarget(options.db);
+}
 
 export const WORKER_IDLE_POLL_MS = 5_000;
 export const WORKER_RECOVERY_EVERY_MS = 15_000;

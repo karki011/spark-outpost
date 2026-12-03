@@ -1,5 +1,4 @@
 export const RUN_SIGNAL_CHANNEL = 'run_signals';
-export const RUN_SIGNAL_FALLBACK_MS = 2_000;
 
 type Listener = () => void;
 

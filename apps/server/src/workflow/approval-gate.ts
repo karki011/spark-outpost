@@ -9,16 +9,12 @@ import {
   type RunEvent,
   ALLOWED_REASONS,
 } from '@spark-outpost/contracts';
-import { outsideWriteGranted, outsideWriteSession } from './outside-write-grant.ts';
 import { forcePush } from '../approvals/git-commands.ts';
-import { stepBaseUpdate } from './step-base.ts';
 import { baseUpdateRoot } from '../approvals/base-update.ts';
 import { defaultBranch } from '../projects/chat-worktrees.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
-import { publishContext } from './publish-context.ts';
-import { ownRepoFor } from './send-context.ts';
 import { diskFiles } from '../approvals/file-lister.ts';
-import { HELD_REASON, heldCommand, recordHeldSend, type Held } from '../crew-flows/held-sends.ts';
+import { HELD_REASON, heldCommand, type Held } from '../crew-flows/held-sends.ts';
 import { withPrefetchedFiles } from '../approvals/prefetched-files.ts';
 import { secretReadLabels } from '../approvals/secret-reads.ts';
 import { secretSend, withoutSentSecrets } from '../approvals/secret-send.ts';
@@ -31,18 +27,10 @@ import {
   type Decision,
   type RunRules,
 } from '../approvals/decide.ts';
-import {
-  allowedForRun,
-  chatInstructionGrants,
-  rejectedForRun,
-  projectAllowlistForRun,
-  type NewApproval,
-} from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
-import { sparkRulesForRun } from '../persistence/spark-rules.ts';
+import type { NewApproval } from '../persistence/approvals.ts';
 import type { AppendOptions } from '../persistence/run-events.ts';
 import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
+import type { GateRules } from '../run-store/run-gate-facts.ts';
 import type { GateAnswer, PermissionGate } from '../providers/provider.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import type { Append } from './agent-turn.ts';
@@ -95,8 +83,7 @@ export interface PlanModeHooks {
 }
 
 export interface GateDeps {
-  db: Db;
-  runStore?: RunStore | undefined;
+  runStore: RunStore;
   runId: string;
   provider: string;
   mode: string | null;
@@ -126,11 +113,6 @@ function autoAsked(deps: GateDeps, request: ApprovalRequest): boolean {
   return request.kind === 'execute' || (deps.askEdits === true && request.kind === 'edit');
 }
 
-async function baseUpdateFor(deps: GateDeps, request: ApprovalRequest) {
-  const root = deps.askBaseUpdate ? baseUpdateRoot(request) : null;
-  return root ? stepBaseUpdate(deps.db, root).catch(() => null) : null;
-}
-
 export async function forcePushDefault(request: ApprovalRequest): Promise<string | null> {
   const root = request.roots[0]?.path;
   if (!root || !request.command || forcePush(request.command)?.kind !== 'ask') return null;
@@ -152,7 +134,7 @@ export interface ApprovalGate extends PermissionGate {
 }
 
 export function createApprovalGate(deps: GateDeps): ApprovalGate {
-  const store = runStoreOf(deps);
+  const store = deps.runStore;
   const codexOnWindows = deps.provider === 'codex' && process.platform === 'win32';
   const grants = new Set<string>();
   let waiting = 0;
@@ -172,16 +154,10 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     reason,
   });
 
-  const rules = async (): Promise<RunRules> => {
-    const [allowed, rejected] = await Promise.all([
-      allowedForRun(deps.db, deps.runId),
-      rejectedForRun(deps.db, deps.runId),
-    ]);
-    return {
-      allow: allowed.flatMap((approval) => toRule(approval) ?? []),
-      reject: rejected.flatMap((approval) => toRule(approval) ?? []),
-    };
-  };
+  const rulesOf = (gate: GateRules): RunRules => ({
+    allow: gate.allowed.flatMap((approval) => toRule(approval) ?? []),
+    reject: gate.rejected.flatMap((approval) => toRule(approval) ?? []),
+  });
 
   const modeOf = (request: ApprovalRequest) => request.mode ?? deps.mode;
   const modeLabel = (mode: string | null) =>
@@ -392,33 +368,37 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       request.paths.length > 0 &&
       request.paths.every((target) => grants.has(target));
     if (covered) return allow(request, `Wrote ${what.replace(/^Edit /, '')}`);
-    const [runRules, projectAllowlist, instructionGrants] = await Promise.all([
-      rules(),
-      projectAllowlistForRun(deps.db, deps.runId),
-      chatInstructionGrants(deps.db, deps.runId),
-    ]);
+    const gate = await store.gateRules(deps.runId);
+    const { projectAllowlist, instructionGrants } = gate;
+    const runRules = rulesOf(gate);
     if (signal.aborted) return { outcome: 'cancelled', note: `Cancelled: ${what} (stopped)` };
     const allowlist = [...projectAllowlist, ...(deps.extraAllowlist?.() ?? [])];
+    const facts = await store.gateFacts({
+      runId: deps.runId,
+      request: judged,
+      baseUpdateRoot: deps.askBaseUpdate ? baseUpdateRoot(judged) : null,
+      publish: deps.publish,
+    });
     const options: DecideOptions = {
       changesProject: deps.changesProject === true,
       askRun: deps.askRun === true,
       askEdits: deps.askEdits === true,
-      baseUpdate: await baseUpdateFor(deps, judged),
+      baseUpdate: facts.baseUpdate,
       workRun: deps.workRun === true,
       askAutoWhy: autoAsked(deps, request) && deps.askAuto ? await deps.askAuto() : null,
       planningWhy: planningWhy(request),
       defaultBranch: await forcePushDefault(judged),
       observed: (await deps.observations?.labels()) ?? [],
-      own: await ownRepoFor(deps.db, deps.runId, judged),
+      own: facts.own,
       secretSend: sent,
       instructionGrants,
-      outsideWriteGrant: await outsideWriteGranted(deps.db, deps.runId),
+      outsideWriteGrant: facts.outsideWriteGrant,
       shell: request.kind === 'execute' ? await parseShell(judged.command) : null,
       agentAsks: Boolean(request.agentReason),
       powershell: reading.unreadable,
       readAs,
-      sparkRules: await sparkRulesForRun(deps.db, deps.runId),
-      ...(await publishContext(deps.db, deps.publish, judged)),
+      sparkRules: facts.sparkRules,
+      ...facts.publish,
     };
     const weighed = await withPrefetchedFiles(
       diskFiles,
@@ -439,11 +419,11 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       },
       UNDECIDED,
     );
-    if (weighed.held) await recordHeldSend(deps.db, deps.runId, weighed.held);
+    if (weighed.held) await store.recordHeldSend(deps.runId, weighed.held);
     const { decision, rule, secretReads } = weighed;
     if (decision.verdict === 'ask') {
       const { outsideWrite, ...asked } = decision;
-      const session = outsideWrite ? await outsideWriteSession(deps.db, deps.runId) : null;
+      const session = outsideWrite ? await store.outsideWriteSession(deps.runId) : null;
       const asking = outsideWrite ? { ...asked, outsideWrite: session ?? (true as const) } : asked;
       return readSecrets(await ask(request, decision.reason, signal, asking), secretReads);
     }

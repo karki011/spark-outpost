@@ -11,7 +11,6 @@ import { chatTickets } from '../persistence/chat-tickets.ts';
 import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { insertOrchestration, updateOrchestration } from '../persistence/orchestrations.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import { mentionableSparks, type MentionableSpark } from '../persistence/spark-mentions.ts';
 import { taskOverviews } from '../persistence/task-views.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
@@ -82,7 +81,7 @@ async function runSpark(h: Handoff, job: SparkJobRun): Promise<SparkResult> {
 
 async function noticeCancelSeenBySpark(h: Handoff): Promise<void> {
   if (h.control.signal.aborted) return;
-  if (await runStoreOf(h.deps).isCancelRequested(h.lease.runId)) h.control.stop('cancelled');
+  if (await h.deps.runStore.isCancelRequested(h.lease.runId)) h.control.stop('cancelled');
 }
 
 async function finishWithNote(h: Handoff, results: readonly SparkResult[], note: string) {

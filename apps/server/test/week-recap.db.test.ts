@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -38,6 +39,7 @@ afterEach(async () => {
 function startFakeWorker() {
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', createFakeProvider({ stepMs: 0, wordMs: 0 })]]),
     leaseSeconds: 30,
     pollMs: 20,

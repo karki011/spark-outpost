@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppEventFeed, listenForAppEvents } from '../src/api/app-events.ts';
 import { listQueue } from '../src/persistence/chat-queue.ts';
@@ -65,6 +66,7 @@ beforeEach(async () => {
   events = await listenForAppEvents(testDatabaseUrl(), feed);
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db, fakeTarget),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

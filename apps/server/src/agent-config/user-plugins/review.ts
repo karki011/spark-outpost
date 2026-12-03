@@ -2,7 +2,6 @@ import { digestModelFor } from '../../digest/service.ts';
 import type { Db } from '../../persistence/db.ts';
 import type { Lease } from '../../persistence/jobs.ts';
 import { LeaseLostError } from '../../run-store/run-store.ts';
-import { runStoreOf } from '../../run-store/pg-run-store.ts';
 import { getSetupState } from '../../persistence/setup.ts';
 import type { Provider, ProviderOutput } from '../../providers/provider.ts';
 import type { TurnDeps, TurnResult } from '../../workflow/agent-turn.ts';
@@ -11,7 +10,7 @@ import { storeAppender } from '../../workflow/run-appender.ts';
 import { startControl } from '../../workflow/run-control.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import { loadRunInput, type RunInput } from '../../workflow/run-input.ts';
-import { recordTokens, spendRecorder } from '../../workflow/run-metadata.ts';
+import { recordTokens, recordUsage, spendRecorder } from '../../workflow/run-metadata.ts';
 import { buildReviewPrompt } from './review-prompt.ts';
 import { needsReview, parseReviewReply } from './review-result.ts';
 import {
@@ -110,7 +109,7 @@ export async function askReviewModel(
 }
 
 function usageRecorder(db: Db, runId: string, provider: string) {
-  const recordSpend = spendRecorder(db, runId, provider, null);
+  const recordSpend = spendRecorder((usage) => recordUsage(db, runId, usage), provider, null);
   return async (output: ProviderOutput) => {
     if (output.kind === 'tokens') await recordTokens(db, runId, output);
     if (output.kind === 'usage') await recordSpend(output);
@@ -142,7 +141,7 @@ async function reviewOutcome(deps: TurnDeps, lease: Lease, input: RunInput, sign
 
 export async function executePluginReview(deps: TurnDeps, lease: Lease): Promise<void> {
   const input = await loadRunInput(deps.db, lease.runId);
-  const append = storeAppender(runStoreOf(deps), lease);
+  const append = storeAppender(deps.runStore, lease);
   const control = startControl(deps, lease);
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });

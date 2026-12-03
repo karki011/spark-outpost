@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -87,6 +88,7 @@ beforeAll(async () => {
   followThrough = await startSparkActionFollowThrough(deps, 100);
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: createProviders('acp', undefined, undefined, host),
     chatFolders,
     leaseSeconds: 30,
