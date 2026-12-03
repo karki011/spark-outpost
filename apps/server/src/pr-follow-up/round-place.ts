@@ -131,6 +131,10 @@ async function localBranch(main: string, home: string, branch: string): Promise<
   return (await runGit(main, ['branch', '--quiet', branch, tracking])).code === 0;
 }
 
+export function shippedFrom(folder: string, place: Pick<RoundPlace, 'path' | 'root'>): boolean {
+  return folder === place.path || folder === place.root;
+}
+
 export async function roundRemote(
   root: string,
   branch: string,
@@ -228,12 +232,10 @@ async function leftFolders(main: string): Promise<string[]> {
     .filter((id) => UUID.test(id));
 }
 
-async function openWatches(db: Queryable, ids: readonly string[]): Promise<Set<string>> {
+async function liveRounds(db: Queryable, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const { rows } = await db.query<{ id: string }>(
-    `SELECT id::text FROM pr_watches WHERE id = ANY($1::uuid[]) AND pr_state = 'open'
-     UNION
-     SELECT substr(route->>'resumeKey', 14) FROM runs
+    `SELECT substr(route->>'resumeKey', 14) AS id FROM runs
      WHERE source = 'pr_follow_up' AND status IN ('queued', 'running', 'awaiting_approval')
        AND substr(route->>'resumeKey', 14) = ANY($1::text[])`,
     [ids],
@@ -241,10 +243,24 @@ async function openWatches(db: Queryable, ids: readonly string[]): Promise<Set<s
   return new Set(rows.map((row) => row.id));
 }
 
+async function openWatches(db: Queryable, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { rows } = await db.query<{ id: string }>(
+    "SELECT id::text FROM pr_watches WHERE id = ANY($1::uuid[]) AND pr_state = 'open'",
+    [ids],
+  );
+  return new Set([...rows.map((row) => row.id), ...(await liveRounds(db, ids))]);
+}
+
 async function sweepEnded(db: Queryable): Promise<number> {
   let removed = 0;
-  for (const { id, open, place } of await sparkMadePlaces(db)) {
-    if (open || !place.main) continue;
+  const places = await sparkMadePlaces(db);
+  const live = await liveRounds(
+    db,
+    places.map((entry) => entry.id),
+  );
+  for (const { id, open, place } of places) {
+    if (open || live.has(id) || !place.main) continue;
     const folder = roundFolder(place.main, id);
     if ((await exists(folder)) && !(await removeFolder(place.main, folder))) continue;
     await saveRoundPlace(db, id, null);

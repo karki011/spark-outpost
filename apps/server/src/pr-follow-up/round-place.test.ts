@@ -6,7 +6,7 @@ import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
 import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
 import { namedRepos, requestRoot } from '../workflow/send-context.ts';
 import { resolveLine, roundPrompt, SEPARATE_AGENT_RULE } from './prompt.ts';
-import { parseWorktrees } from './round-place.ts';
+import { parseWorktrees, shippedFrom } from './round-place.ts';
 
 const target = { repo: 'acme/widgets', number: 7, branch: 'feature/rename', round: 1 };
 
@@ -152,5 +152,15 @@ describe('the repository a command names', () => {
     ['gh pr comment 1 -R acme/api && gh pr comment 2 -R acme/app', ['acme/api', 'acme/app']],
   ])('%s', (command, expected) => {
     expect(namedRepos(command)).toEqual(expected);
+  });
+});
+
+describe('the remote Ship saved', () => {
+  const place = { path: '/work/app/.spark/worktrees/follow-1', root: '/work/app' };
+
+  it('applies only to a round placed in the folder Ship shipped from', () => {
+    expect(shippedFrom('/work/app', place)).toBe(true);
+    expect(shippedFrom(place.path, place)).toBe(true);
+    expect(shippedFrom('/work/api', place)).toBe(false);
   });
 });

@@ -317,6 +317,16 @@ describe('cleaning up a round’s checkout', { timeout: 60_000 }, () => {
     expect(await exists(roundFolder(chat.root, watch.id))).toBe(true);
   });
 
+  it('keeps the folder of a merged pull request while its round is still running', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    await startRoundWith(t.db, watch, 'Round 1', { provider: 'fake' });
+    await t.db.query("UPDATE pr_watches SET pr_state = 'merged' WHERE id = $1", [watch.id]);
+    await sweepNow();
+    expect(await exists(roundFolder(chat.root, watch.id))).toBe(true);
+    expect(await roundPlaceOf(t.db, watch.id)).not.toBeNull();
+  });
+
   it('removes a folder whose pull request is no longer tracked', async () => {
     const { chat, watch } = await pushedAndOpened();
     await placeRound(t.db, watch, noPrepare);

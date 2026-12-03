@@ -29,7 +29,7 @@ import { FollowUpBlocked, pendingPush, postReply, pushRound, replyText } from '.
 import { followUpMode } from './mode.ts';
 import { itemNotes, noteKind, roundPrompt } from './prompt.ts';
 import { noteRoundOutcome, UNFINISHED } from './round-outcome.ts';
-import { placeRound, roundRemote, unmatchedRoot } from './round-place.ts';
+import { placeRound, roundRemote, shippedFrom, unmatchedRoot } from './round-place.ts';
 import {
   CHAT_BUSY_LINE,
   changedNothing,
@@ -124,7 +124,8 @@ export async function startRound(
   const apart = standsApart(found.place);
   if (apart && asks) return needsYou(watch, ASKS_ELSEWHERE_LINE);
   const root = found.place.path;
-  const remote = await roundRemote(root, watch.branch, ship?.remote ?? null);
+  const shipped = ship && shippedFrom(ship.rootPath, found.place) ? ship.remote : null;
+  const remote = await roundRemote(root, watch.branch, shipped);
   if (watch.headSha) {
     const sync = await syncWithPull(root, remote, watch.branch, watch.headSha);
     if (sync === 'diverged' || sync === 'unreachable') return needsYou(watch, SYNC_LINES[sync]);
