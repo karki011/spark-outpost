@@ -5,12 +5,14 @@ import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import {
   chooseCloudTarget,
+  claimCloudSend,
   cloudTargetOf,
   forgetCloudStart,
   heldCloudStart,
   holdCloudStart,
   noteCloudSend,
   openCloudChat,
+  releaseCloudSend,
   type PendingCloudStart,
 } from './cloud-selection.ts';
 
@@ -61,30 +63,18 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
     }
     return holdCloudStart(conversationId, key);
   };
-  const send = useStableCallback(async (content: string, files: readonly unknown[]) => {
-    const connectionId = cloudTargetOf(conversationId);
-    if (!connectionId) return false;
-    if (heldCloudStart(conversationId)?.sending) throw new Error(CLOUD_START_PENDING);
-    if (files.length > 0) {
-      noteCloudSend(conversationId, CLOUD_NO_ATTACHMENTS);
-      throw new Error(CLOUD_NO_ATTACHMENTS);
-    }
-    noteCloudSend(conversationId, null);
-    const key = startKey(connectionId, projectId, content);
-    let start: PendingCloudStart;
+  const start = async (connectionId: string, content: string): Promise<boolean> => {
+    let held: PendingCloudStart;
     try {
-      start = await settledStart(key);
+      held = await settledStart(startKey(connectionId, projectId, content));
     } catch (error) {
       noteCloudSend(conversationId, (error as Error).message);
       throw error;
     }
-    const { id, messageId } = start;
-    start.sending = true;
-    setPending(true);
     try {
       const chat = await cloudChatsApi.start({
-        id,
-        messageId,
+        id: held.id,
+        messageId: held.messageId,
         connectionId,
         projectId,
         task: content,
@@ -92,19 +82,33 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
       await opened(chat.id);
       return true;
     } catch (error) {
-      if (!definitelyRefused(error)) start.ambiguous = true;
+      if (!definitelyRefused(error)) held.ambiguous = true;
       else {
-        const saved = start.ambiguous ? await isSaved(start.id) : false;
+        const saved = held.ambiguous ? await isSaved(held.id) : false;
         if (saved) {
-          await opened(start.id);
+          await opened(held.id);
           return true;
         }
-        if (saved === false) forgetCloudStart(conversationId, start.id);
+        if (saved === false) forgetCloudStart(conversationId, held.id);
       }
       noteCloudSend(conversationId, (error as Error).message);
       throw error;
+    }
+  };
+  const send = useStableCallback(async (content: string, files: readonly unknown[]) => {
+    const connectionId = cloudTargetOf(conversationId);
+    if (!connectionId) return false;
+    if (files.length > 0) {
+      noteCloudSend(conversationId, CLOUD_NO_ATTACHMENTS);
+      throw new Error(CLOUD_NO_ATTACHMENTS);
+    }
+    if (!claimCloudSend(conversationId)) throw new Error(CLOUD_START_PENDING);
+    noteCloudSend(conversationId, null);
+    setPending(true);
+    try {
+      return await start(connectionId, content);
     } finally {
-      start.sending = false;
+      releaseCloudSend(conversationId);
       setPending(false);
     }
   });

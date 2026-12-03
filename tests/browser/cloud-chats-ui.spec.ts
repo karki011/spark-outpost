@@ -92,6 +92,40 @@ test('a changed message first opens the chat a lost start already made', async (
   await expect(cloudRow(page, 'Write the release notes')).toHaveCount(1);
 });
 
+test('two quick sends after a lost start make one cloud chat, not two', async ({ page }) => {
+  await chooseCloud(page);
+  const tasks: string[] = [];
+  let holding = false;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() === 'POST') {
+      tasks.push((route.request().postDataJSON() as { task: string }).task);
+      if (tasks.length === 1) {
+        return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+      }
+      return route.fallback();
+    }
+    if (holding) await held;
+    return route.fallback();
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('First try');
+  await input.press('Enter');
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  holding = true;
+  await input.fill('Second try');
+  await input.press('Enter');
+  await input.fill('Third try');
+  await input.press('Enter');
+  release();
+  await expect(page.getByRole('main', { name: /^Cloud chat: / })).toBeVisible();
+  expect(tasks).toHaveLength(2);
+  await expect(page.getByRole('list', { name: 'Cloud chats' }).getByRole('button')).toHaveCount(1);
+});
+
 test('a start whose answer was lost keeps its ids across switching chats', async ({ page }) => {
   await seedChats([{ title: 'First draft' }, { title: 'Second chat' }]);
   await page.goto('/');
