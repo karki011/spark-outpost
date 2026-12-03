@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   HOSTED_TASK_MAX_LENGTH,
@@ -109,6 +109,10 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
     onError: () => void view.refetch(),
   });
   const data = view.data;
+  const status = data?.status;
+  useEffect(() => {
+    if (status) void client.invalidateQueries({ queryKey: sparkRunKeys.all });
+  }, [status, client]);
   if (!data) {
     return (
       <QueryWait query={view} what="this run">
