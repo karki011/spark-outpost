@@ -15,6 +15,7 @@ import {
   leftDirtyLine,
   placeRound,
   roundFolder,
+  roundRemote,
   sweepRoundCheckouts,
   type PlaceOptions,
 } from '../src/pr-follow-up/round-place.ts';
@@ -258,6 +259,24 @@ describe('where a round on such a pull request works', { timeout: 60_000 }, () =
     await t.db.query("UPDATE pr_watches SET pr_state = 'merged' WHERE id = $1", [watch.id]);
     expect(await chatWorktreeAt(t.db, found.place.path)).toBeNull();
     expect(await taskBranch(t.db, found.place.path)).toBeNull();
+  });
+});
+
+describe('the remote a round syncs from', { timeout: 60_000 }, () => {
+  it('is the one the branch tracks, over the remote Ship saved for another pull request', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    git(chat.root, 'branch', SIDE_BRANCH);
+    git(chat.root, 'remote', 'add', 'upstream', 'https://github.com/acme/widgets.git');
+    git(chat.root, 'config', `branch.${SIDE_BRANCH}.remote`, 'upstream');
+    expect(await roundRemote(chat.root, SIDE_BRANCH, 'origin')).toBe('upstream');
+  });
+
+  it('falls back to the remote Ship saved, then the folder’s own', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    git(chat.root, 'branch', SIDE_BRANCH);
+    git(chat.root, 'remote', 'add', 'upstream', 'https://github.com/acme/widgets.git');
+    expect(await roundRemote(chat.root, SIDE_BRANCH, 'upstream')).toBe('upstream');
+    expect(await roundRemote(chat.root, SIDE_BRANCH, null)).toBe('origin');
   });
 });
 

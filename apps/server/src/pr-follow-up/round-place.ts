@@ -131,6 +131,16 @@ async function localBranch(main: string, home: string, branch: string): Promise<
   return (await runGit(main, ['branch', '--quiet', branch, tracking])).code === 0;
 }
 
+export async function roundRemote(
+  root: string,
+  branch: string,
+  shipped: string | null,
+): Promise<string> {
+  const tracked = await runGit(root, ['config', '--get', `branch.${branch}.remote`]);
+  const named = tracked.code === 0 ? tracked.stdout.trim() : '';
+  return named || shipped || (await pickRemote(root, branch))?.name || 'origin';
+}
+
 async function exists(target: string): Promise<boolean> {
   return access(target).then(
     () => true,

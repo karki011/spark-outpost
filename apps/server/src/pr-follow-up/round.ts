@@ -22,7 +22,6 @@ import {
 } from '../persistence/pr-watches.ts';
 import { roundPlaceOf, standsApart } from '../persistence/round-places.ts';
 import { getTaskShip } from '../persistence/task-ships.ts';
-import { pickRemote } from '../ship/git.ts';
 import { pushedHead } from '../ship/published.ts';
 import { syncWithPull } from './branch-sync.ts';
 import { connectTo, shipDepsOf, startRoundRun, type FollowUpDeps } from './deps.ts';
@@ -30,7 +29,7 @@ import { FollowUpBlocked, pendingPush, postReply, pushRound, replyText } from '.
 import { followUpMode } from './mode.ts';
 import { itemNotes, noteKind, roundPrompt } from './prompt.ts';
 import { noteRoundOutcome, UNFINISHED } from './round-outcome.ts';
-import { placeRound, unmatchedRoot } from './round-place.ts';
+import { placeRound, roundRemote, unmatchedRoot } from './round-place.ts';
 import {
   CHAT_BUSY_LINE,
   changedNothing,
@@ -125,7 +124,7 @@ export async function startRound(
   const apart = standsApart(found.place);
   if (apart && asks) return needsYou(watch, ASKS_ELSEWHERE_LINE);
   const root = found.place.path;
-  const remote = ship?.remote ?? (await pickRemote(root, watch.branch))?.name ?? 'origin';
+  const remote = await roundRemote(root, watch.branch, ship?.remote ?? null);
   if (watch.headSha) {
     const sync = await syncWithPull(root, remote, watch.branch, watch.headSha);
     if (sync === 'diverged' || sync === 'unreachable') return needsYou(watch, SYNC_LINES[sync]);
