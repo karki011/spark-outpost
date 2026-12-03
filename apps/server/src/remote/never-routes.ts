@@ -17,6 +17,7 @@ GET /api/spark-run/chats/:id/view
 POST /api/spark-run/chats/:id/messages
 POST /api/spark-run/chats/:id/stop
 POST /api/spark-run/chats/:id/cards/:cardId
+POST /api/spark-run/chats/:id/publish
 GET /api/conversations/:id/tags
 PUT /api/conversations/:id/tags
 GET /api/github/inbox

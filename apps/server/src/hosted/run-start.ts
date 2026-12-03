@@ -89,8 +89,9 @@ async function claimChat(
   const owner = ownerIdOf(actor);
   if (owner) {
     await client.query(
-      `INSERT INTO hosted_chat_owners (conversation_id, user_id, repository) VALUES ($1, $2, $3)`,
-      [request.id, owner, request.repositoryId],
+      `INSERT INTO hosted_chat_owners (conversation_id, user_id, repository, publish)
+       VALUES ($1, $2, $3, $4)`,
+      [request.id, owner, request.repositoryId, request.repositoryId ? request.publish : 'keep'],
     );
   }
 }

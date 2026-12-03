@@ -16,6 +16,7 @@ import { fakeApprovalTurn, wantsApproval } from './fake-approvals.ts';
 import { fakePublishTurn, wantsPublish } from './fake-publish.ts';
 import { editStreamPlan, fakeEditStream } from './fake-edit-stream.ts';
 import { fakeFilesTurn, wantsFiles } from './fake-files.ts';
+import { fakeAgentShellTurn, wantsAgentShell } from './fake-agent-shell.ts';
 import { fakeCalloutTurn, wantsCallouts } from './fake-callouts.ts';
 import { commandPlan, fakeCommandTurn } from './fake-commands.ts';
 import { asFinalMessage, fakeCommentary } from './fake-phases.ts';
@@ -342,6 +343,10 @@ async function* fakeTurn(
   }
   if (wantsFiles(turn.prompt)) {
     yield* fakeFilesTurn(turn);
+    return;
+  }
+  if (wantsAgentShell(turn.prompt)) {
+    yield* fakeAgentShellTurn(turn);
     return;
   }
   if (wantsCallouts(turn.prompt)) {

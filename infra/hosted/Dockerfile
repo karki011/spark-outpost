@@ -37,7 +37,6 @@ RUN groupadd --system spark-work \
   && visudo --check --quiet \
   && printf '[safe]\n\tdirectory = *\n' > /home/spark-agent/.gitconfig \
   && chown spark-agent:spark-work /home/spark-agent/.gitconfig \
-  && git config --system core.sharedRepository 0640 \
   && claude="$(ls /app/node_modules/.pnpm/@anthropic-ai+claude-agent-sdk-linux-*/node_modules/@anthropic-ai/*/claude | grep -v musl | head -n 1)" \
   && test -x "$claude" \
   && ln -s "$claude" /usr/local/bin/claude \

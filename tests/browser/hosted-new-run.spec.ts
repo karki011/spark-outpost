@@ -70,6 +70,7 @@ function viewOf(id: string, canAct: boolean): HostedRunView {
     startedByYou: canAct,
     status: 'needs_you',
     working: true,
+    publish: null,
     entries: [
       {
         kind: 'message',
