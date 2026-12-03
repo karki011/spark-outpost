@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   DEFAULT_COMPACTION_THRESHOLDS,
   advisorLabel,
+  coldCacheApplies,
   contextLevel,
   type CompactionThresholds,
   type ContextLevel,
+  type PromptCacheLast,
   type AdvisorUsage,
   type ConversationUsage,
   type Run,
@@ -23,6 +25,7 @@ import {
 import '../../usage/usage.css';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { CacheBadgeGlyph, CacheRow, useRingCache } from '../../usage/RingCache.tsx';
+import type { CacheBadge } from '../../usage/cache-badge.ts';
 import { useIdleCache } from '../project/chat-cache.ts';
 import { formatTokens } from './model-options.ts';
 
@@ -42,15 +45,35 @@ function ringNote(level: ContextLevel, thresholds: CompactionThresholds): string
     : 'Almost full. Spark asks before your next message whether to compact the chat.';
 }
 
-function useThresholds(): CompactionThresholds {
+interface RingSettings extends CompactionThresholds {
+  compactColdCache: boolean;
+}
+
+function useThresholds(): RingSettings {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const profile = setup.data?.profile;
-  if (!profile) return DEFAULT_COMPACTION_THRESHOLDS;
+  if (!profile) return { ...DEFAULT_COMPACTION_THRESHOLDS, compactColdCache: true };
   return {
     warnPercent: profile.compactWarnPercent,
     compactPercent: profile.compactAtPercent,
     autoCompact: profile.autoCompact,
+    compactColdCache: profile.compactColdCache,
   };
+}
+
+export const COLD_COMPACTS = 'Spark starts your next message from a summary instead.';
+export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
+
+function coldAction(
+  last: PromptCacheLast | null,
+  badge: CacheBadge | null,
+  used: number,
+  settings: RingSettings,
+  resumesCleanly: boolean,
+) {
+  if (!resumesCleanly || badge?.kind !== 'expired' || last?.ttlSeconds == null) return null;
+  if (!coldCacheApplies(used, settings.compactColdCache)) return null;
+  return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
 }
 
 interface ContextRingProps {
@@ -107,7 +130,10 @@ export function ContextRing({
   const percent = contextPercent(used, size);
   const thresholds = useThresholds();
   const level = contextLevel(percent, thresholds);
-  const cache = useRingCache(useIdleCache(conversationId));
+  const lastCache = useIdleCache(conversationId);
+  const lastRun = runs.at(-1);
+  const resumesCleanly = lastRun?.provider === provider && lastRun.status === 'succeeded';
+  const cache = useRingCache(lastCache);
   const label = cache.badge
     ? `${ringLabel(reading, percent)}. ${cache.badge.sentence}`
     : ringLabel(reading, percent);
@@ -197,7 +223,12 @@ export function ContextRing({
                 ? ringNote(level, thresholds)
                 : 'Send a message to see how much of the context window it uses.'}
             </p>
-            {cache.badge && <CacheRow badge={cache.badge} />}
+            {cache.badge && (
+              <CacheRow
+                badge={cache.badge}
+                action={coldAction(lastCache, cache.badge, used, thresholds, resumesCleanly)}
+              />
+            )}
             {chat && (
               <div className="ctx-usage">
                 <div title={costTip(usageTotals.costSource)}>

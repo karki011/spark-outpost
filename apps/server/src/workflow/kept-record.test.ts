@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKPOINT_OPTION } from '@spark-outpost/contracts';
-import { acceptCard, checkpointApproval, COMPACT_CARD_TITLE, compactCard } from './kept-record.ts';
+import {
+  acceptCard,
+  checkpointApproval,
+  COLD_CACHE_CARD_TITLE,
+  coldCacheCard,
+  COMPACT_CARD_TITLE,
+  compactCard,
+} from './kept-record.ts';
 
 describe('the compaction card', () => {
   it('offers compact, a fresh chat and keep going, and goes on by itself', () => {
@@ -16,6 +23,20 @@ describe('the compaction card', () => {
       reason: 'The context is 92% full.',
       autoOption: CHECKPOINT_OPTION.keepGoing,
       askAgainAt: 95,
+    });
+  });
+
+  it('offers a summary or keep going when the prompt cache expired', () => {
+    const card = coldCacheCard('This chat was idle 3h.');
+    expect(card.title).toBe(COLD_CACHE_CARD_TITLE);
+    expect(card.options.map((option) => option.optionId)).toEqual([
+      CHECKPOINT_OPTION.compactNow,
+      CHECKPOINT_OPTION.keepGoing,
+    ]);
+    expect(card.payload).toMatchObject({
+      cacheExpired: true,
+      autoOption: CHECKPOINT_OPTION.keepGoing,
+      askAgainAt: null,
     });
   });
 });

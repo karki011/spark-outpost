@@ -39,16 +39,17 @@ function estimateNote(last: PromptCacheLast): string {
     : ' The price is about tokens × the list cache-write price.';
 }
 
+export const SHOWS_ONLY = 'Spark only shows this; it changes nothing.';
+
 function knownTip(last: PromptCacheLast): string {
   const lifetime =
     last.ttlSeconds === null
       ? 'Claude Code reported that the cache had likely expired when this session resumed.'
       : `The provider keeps the prompt cache for ${lifetimeText(last)} after the last request.`;
-  return `${lifetime} Send before then and the context is read from the cache. After that, the next message writes about ${tokensText(last.contextTokens, last.rewriteUsd)} again.${estimateNote(last)} Spark only shows this; it changes nothing.`;
+  return `${lifetime} Send before then and the context is read from the cache. After that, the next message writes about ${tokensText(last.contextTokens, last.rewriteUsd)} again.${estimateNote(last)} ${SHOWS_ONLY}`;
 }
 
-const UNKNOWN_TIP =
-  'Spark could not tell how long this provider keeps the prompt cache, so it shows only when the cache was last used. Spark only shows this; it changes nothing.';
+const UNKNOWN_TIP = `Spark could not tell how long this provider keeps the prompt cache, so it shows only when the cache was last used. ${SHOWS_ONLY}`;
 
 export function rewriteSentence(last: PromptCacheLast): string {
   return `next message re-writes ${rewriteText(last.contextTokens, last.rewriteUsd)}`;

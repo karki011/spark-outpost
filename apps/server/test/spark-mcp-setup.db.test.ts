@@ -171,6 +171,7 @@ describe('spark_settings', () => {
       compactAtPercent: 80,
       compactAutomatically: true,
       compactAtNaturalBreak: true,
+      compactWhenCacheExpired: true,
       askAgainAfterKeepGoingAtPercent: 90,
     });
     await updateProfile(t.db, t.workspaceId, {
@@ -178,12 +179,14 @@ describe('spark_settings', () => {
       compactAtPercent: 90,
       autoCompact: false,
       compactAtBreak: false,
+      compactColdCache: false,
     });
     expect(await read()).toEqual({
       warnAtPercent: 70,
       compactAtPercent: 90,
       compactAutomatically: false,
       compactAtNaturalBreak: false,
+      compactWhenCacheExpired: false,
       askAgainAfterKeepGoingAtPercent: 95,
     });
   });

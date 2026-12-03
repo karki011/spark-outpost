@@ -58,6 +58,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **Wait before going on without your answer**                                           | **60s**                | [Approvals](approvals.md#if-you-dont-answer)           |
 | **Warn when context is**, **Compact automatically at**, **Compact at a natural break** | 60%; 80%, on; on       | [Compaction](compaction.md#change-when-spark-compacts) |
 | **Compact idle conversations**                                                         | Off                    | [Compaction](compaction.md#compact-idle-chats)         |
+| **Compact when the prompt cache has expired**                                          | On                     | [Idle chats](expired-cache.md)                         |
 | **While the agent is working, Enter**                                                  | **Queues the message** | [Queue](follow-a-turn.md#queue-messages)               |
 | **On wide windows**                                                                    | **Context rail**       | Rail, panel, none                                      |
 | **Collapse finished turns**                                                            | On                     | [Turns](follow-a-turn.md#after-a-turn)                 |
@@ -70,11 +71,11 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ### Code Mode
 
-Agents combine Spark tools locally; cards still apply. Off: direct tools only, from the next turn. An installation can disable it.
+Agents combine Spark tools locally; cards still apply. Off: direct tools only. An installation can disable it.
 
 ### Record Terminal sessions
 
-On for new profiles. With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool inputs/outputs, replies, changed files and an audit. Secret-file values are hidden.
+With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool inputs/outputs, replies, changed files and an audit. Secret-file values are hidden.
 
 Other-branch pushes, force pushes, protected files and outside writes are flagged, not stopped. Not for Codex.
 
@@ -105,7 +106,7 @@ Other-branch pushes, force pushes, protected files and outside writes are flagge
 
 ## About
 
-**Health**: what's broken ([more](trouble-setup-and-reset.md#check-health)). **About**:
+**Health** ([more](trouble-setup-and-reset.md#check-health)). **About**:
 
 | Part        | Holds                                                                                                 | More                                           |
 | ----------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- |

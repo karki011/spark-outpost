@@ -144,3 +144,73 @@ test('a turn that re-wrote the cache carries a dim note', async ({ page }) => {
   await expect(page.getByText('This turn re-wrote 182K tokens (~$1.46)')).toBeVisible();
   await expect(ring(page)).toHaveAccessibleName(/Prompt cache warm · 59 min left$/);
 });
+
+test('an expired cache on a large chat says Spark starts the next message from a summary', async ({
+  page,
+}) => {
+  const { runId } = await claudeChat('succeeded');
+  await sql('UPDATE runs SET context_used = 182000, context_size = 1000000 WHERE id = $1', [runId]);
+  await cached(runId, 300, 30);
+  await open(page);
+
+  await expect(badge(page)).toHaveAttribute('data-cache-badge', 'expired');
+  await ring(page).click();
+  const row = page.locator('.ctx-cache');
+  await expect(row).toContainText('Spark starts your next message from a summary instead.');
+  await expect(row).not.toContainText('it changes nothing');
+  await page.keyboard.press('Escape');
+
+  await sql('UPDATE profiles SET auto_compact = false');
+  await page.reload();
+  await ring(page).click();
+  await expect(row).toContainText('Spark asks before your next message');
+
+  await sql('UPDATE profiles SET compact_cold_cache = false');
+  await page.reload();
+  await ring(page).click();
+  await expect(row).toContainText('Spark only shows this; it changes nothing.');
+});
+
+test('an expired cache of another agent changes nothing', async ({ page }) => {
+  const { runId } = await claudeChat('succeeded');
+  await sql(
+    `UPDATE runs SET provider = 'codex', context_used = 182000, context_size = 1000000
+     WHERE id = $1`,
+    [runId],
+  );
+  await cached(runId, 300, 30);
+  await open(page);
+
+  await ring(page).click();
+  await expect(page.locator('.ctx-cache')).toContainText(
+    'Spark only shows this; it changes nothing.',
+  );
+});
+
+for (const status of ['cancelled', 'outcome_unknown']) {
+  test(`an expired cache after a ${status} turn changes nothing`, async ({ page }) => {
+    const { runId } = await claudeChat(status);
+    await sql('UPDATE runs SET context_used = 182000, context_size = 1000000 WHERE id = $1', [
+      runId,
+    ]);
+    await cached(runId, 300, 30);
+    await open(page);
+
+    await ring(page).click();
+    await expect(page.locator('.ctx-cache')).toContainText(
+      'Spark only shows this; it changes nothing.',
+    );
+  });
+}
+
+test('an expired cache on a small chat changes nothing', async ({ page }) => {
+  const { runId } = await claudeChat('succeeded');
+  await sql('UPDATE runs SET context_used = 60000, context_size = 200000 WHERE id = $1', [runId]);
+  await cached(runId, 300, 30);
+  await open(page);
+
+  await ring(page).click();
+  await expect(page.locator('.ctx-cache')).toContainText(
+    'Spark only shows this; it changes nothing.',
+  );
+});

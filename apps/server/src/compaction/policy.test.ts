@@ -10,7 +10,11 @@ import {
 } from './policy.ts';
 
 const at = (percent: number) => ({ used: percent * 2_000, size: 200_000 });
-const SETTINGS = { ...DEFAULT_COMPACTION_THRESHOLDS, compactAtBreak: true };
+const SETTINGS = {
+  ...DEFAULT_COMPACTION_THRESHOLDS,
+  compactAtBreak: true,
+  compactColdCache: true,
+};
 const compactStep = (facts: CompactFacts) => decide(facts).step;
 
 describe('compactStep', () => {
@@ -19,6 +23,7 @@ describe('compactStep', () => {
     cardPending: false,
     thresholds: SETTINGS,
     naturalBreak: null,
+    coldCache: null,
   } as const;
 
   it('does nothing below the default 80%, or without a reading', () => {
@@ -107,6 +112,38 @@ describe('compactStep', () => {
     const plan = { ...base, thresholds: late, naturalBreak: 'plan-done' } as const;
     expect(compactStep({ ...plan, reading: at(74) })).toBe('none');
     expect(compactStep({ ...plan, reading: at(75) })).toBe('compact');
+  });
+
+  it('starts from a summary when the prompt cache expired on a large context', () => {
+    const cold = { ...base, coldCache: { idleMs: 3 * 3_600_000 } } as const;
+    expect(decide({ ...cold, reading: at(50) })).toEqual({
+      step: 'compact',
+      trigger: { kind: 'cold', idleMs: 3 * 3_600_000 },
+    });
+    expect(compactStep({ ...cold, reading: at(49) })).toBe('none');
+    expect(compactStep({ ...base, reading: at(50) })).toBe('none');
+  });
+
+  it('names the expired cache over the compaction point and a natural break', () => {
+    const cold = { ...base, coldCache: { idleMs: 600_000 }, naturalBreak: 'plan-done' } as const;
+    expect(decide({ ...cold, reading: at(85) }).step).toBe('compact');
+    expect(decide({ ...cold, reading: at(85) })).toMatchObject({ trigger: { kind: 'cold' } });
+    expect(decide({ ...cold, reading: at(65) })).toMatchObject({ trigger: { kind: 'cold' } });
+  });
+
+  it('asks about an expired cache when automatic compaction is off, also after Keep going', () => {
+    const off = { ...SETTINGS, autoCompact: false };
+    const cold = { ...base, thresholds: off, coldCache: { idleMs: 600_000 }, reading: at(50) };
+    expect(compactStep(cold)).toBe('ask');
+    expect(compactStep({ ...cold, snoozed: true })).toBe('ask');
+  });
+
+  it('ignores an expired cache when the setting is off or a card waits', () => {
+    const cold = { ...base, coldCache: { idleMs: 600_000 }, reading: at(50) } as const;
+    expect(compactStep({ ...cold, thresholds: { ...SETTINGS, compactColdCache: false } })).toBe(
+      'none',
+    );
+    expect(compactStep({ ...cold, cardPending: true })).toBe('none');
   });
 
   it('rounds the percentage the way the ring shows it', () => {

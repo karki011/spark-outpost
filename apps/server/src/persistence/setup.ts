@@ -58,6 +58,7 @@ interface ProfileRow {
   compact_at_percent: number;
   auto_compact: boolean;
   compact_at_break: boolean;
+  compact_cold_cache: boolean;
   heartbeat: boolean;
   wide_window: WideWindowLayout;
   busy_enter: BusyEnterAction;
@@ -112,7 +113,7 @@ async function ensureProfile(db: Queryable, workspaceId: string): Promise<Profil
        pr_follow_up_reviews, pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots, personality, agent_instructions, agent_instructions_file, default_level,
        default_level_notice,
        morning_brief, compact_warn_percent, compact_at_percent, auto_compact,
-       compact_at_break,
+       compact_at_break, compact_cold_cache,
        heartbeat, wide_window, busy_enter, archive_inactive_days, terminal_record_like_chat,
        mac_control, code_mode, collapse_finished_turns, suggest_as_you_type, compact_idle_conversations,
        week_recap, week_recap_day, to_char(week_recap_time, 'HH24:MI') AS week_recap_time,
@@ -213,6 +214,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     compactAtPercent: profile.compact_at_percent,
     autoCompact: profile.auto_compact,
     compactAtBreak: profile.compact_at_break,
+    compactColdCache: profile.compact_cold_cache,
     heartbeat: profile.heartbeat,
     wideWindow: profile.wide_window,
     busyEnter: profile.busy_enter,
@@ -292,6 +294,7 @@ export async function updateProfile(
        compact_at_break = COALESCE($36, compact_at_break),
        compact_idle_conversations = COALESCE($37, compact_idle_conversations),
        suggest_as_you_type = COALESCE($38, suggest_as_you_type),
+       compact_cold_cache = COALESCE($39, compact_cold_cache),
        updated_at = now()
      WHERE workspace_id = $1`,
     [
@@ -333,6 +336,7 @@ export async function updateProfile(
       update.compactAtBreak ?? null,
       update.compactIdleConversations ?? null,
       update.suggestAsYouType ?? null,
+      update.compactColdCache ?? null,
     ],
   );
 }
@@ -391,6 +395,7 @@ export async function compactionThresholds(
     compactPercent: profile.compact_at_percent,
     autoCompact: profile.auto_compact,
     compactAtBreak: profile.compact_at_break,
+    compactColdCache: profile.compact_cold_cache,
   };
 }
 
