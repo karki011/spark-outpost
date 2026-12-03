@@ -50,7 +50,7 @@ Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Unlisted 
 | `Push`, `PullRequest`                                                             | Pushing or a pull request when nothing [allows it](#when-an-agent-may-publish) | deny         |
 | `Push(other)`, `GitRemote`                                                        | Other branches; remotes, other hosting CLIs                                    | deny         |
 | `Gh(workflow run)`, `Gh(run rerun)`, `Gh(run cancel)`                             | **Run a workflow**                                                             | allow        |
-| `Gh(<group> <verb>)`, `Gh(*)`                                                     | Other `gh` commands; a named one escapes `Gh(*)`                               | deny `Gh(*)` |
+| `Gh(<group> <verb>)`, `Gh(*)`                                                     | Other `gh` commands, PR comments; named ones escape                            | deny `Gh(*)` |
 | `Gh(pr merge)`, `Gh(pr review)`, `GhAdmin`, `Gh(auth)`, `Gh(api write)`           | Merging, reviews, `--admin`, `gh auth`, `gh api` writes                        | deny         |
 | `SecretFile(edit)`, `SecretFile(read)`                                            | Secret files; `.sparkignore` reads                                             | ask          |
 | `Push(force)`, `InstructionFile(edit)`, `GitConfig`, `WriteOutside`, `SecretSend` | Their rows above                                                               | ask          |

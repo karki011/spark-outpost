@@ -1,5 +1,6 @@
 import { ALLOWED_REASONS, type ModePosture } from '@spark-outpost/contracts';
 import type { FloorRuleId } from '../spark-rules/rule-ids.ts';
+import type { OwnRepo } from './own-repo.ts';
 import type { ApprovalRequest, DecideOptions, Decision } from './decide.ts';
 import { programName } from './commands.ts';
 import {
@@ -46,12 +47,12 @@ function soloLeasePush(command: string, forced: ForcePush | null): boolean {
   return !publishesBesidesPush(command);
 }
 
-function* unaskedStops(command: string, rules: SparkRuleContext) {
+function* unaskedStops(command: string, rules: SparkRuleContext, own: OwnRepo | null) {
   const tag = (rule: FloorRuleId | null) => [CHAT_PUBLISH_REASON, rule] as const;
   if (pushTargets(command).length > 0) yield tag('Push');
   if (gitPublishesBesidesPush(command)) yield tag('GitRemote');
   for (const program of hostingCommands(command)) {
-    if (hostingRead(program) || followsRule(program, command, rules)) continue;
+    if (hostingRead(program) || followsRule(program, command, rules, own)) continue;
     if (programName(program) !== 'gh') {
       yield tag('GitRemote');
       continue;
@@ -72,14 +73,15 @@ export function ownAgentStop(
 ): PublishStop | null {
   const { command } = request;
   const rules = contextOf(options);
-  if (!options.changesProject || !command || !publishesUnder(command, rules)) return null;
+  const own = options.own ?? null;
+  if (!options.changesProject || !command || !publishesUnder(command, rules, own)) return null;
   if (published) {
     if (published.kind === 'allow' || published.kind === 'mode') return null;
     return { kind: published.kind, reason: published.reason, rule: published.rule ?? null };
   }
-  if (onlyRepliesOnOwnPull(command, options.own ?? null)) return null;
+  if (onlyRepliesOnOwnPull(command, own)) return null;
   if (!soloLeasePush(command, forced)) {
-    const unasked = firstStop(unaskedStops(command, rules), rules.rules);
+    const unasked = firstStop(unaskedStops(command, rules, own), rules.rules);
     if (unasked && unasked.kind !== 'mode') return unasked;
   }
   const stop = publishStop(command, options.publish?.task ?? null, null, rules);

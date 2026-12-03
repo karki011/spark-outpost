@@ -208,12 +208,21 @@ function writesHosting(program: Program): boolean {
   return !hostingRead(program);
 }
 
-function writesUnder(command: string, rules: SparkRuleContext): (program: Program) => boolean {
-  return (program) => writesHosting(program) && !followsRule(program, command, rules);
+function writesUnder(
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null,
+): (program: Program) => boolean {
+  return (program) => writesHosting(program) && !followsRule(program, command, rules, own);
 }
 
-export function publishesUnder(command: string, rules: SparkRuleContext): boolean {
-  return publishesThroughGit(command) || hostingCommands(command).some(writesUnder(command, rules));
+export function publishesUnder(
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null = null,
+): boolean {
+  if (publishesThroughGit(command)) return true;
+  return hostingCommands(command).some(writesUnder(command, rules, own));
 }
 
 type Stop = readonly [reason: string, rule: FloorRuleId | null];
@@ -317,7 +326,7 @@ export function publishStop(
   rules: SparkRuleContext = DEFAULT_RULE_CONTEXT,
   followUp = false,
 ): PublishStop | null {
-  const stops = stopsAmong(command, task, writesUnder(command, rules), own, followUp);
+  const stops = stopsAmong(command, task, writesUnder(command, rules, own), own, followUp);
   return firstStop(stops, rules.rules);
 }
 
@@ -342,9 +351,13 @@ export function onlyRepliesOnOwnPull(command: string, own: OwnRepo | null): bool
   );
 }
 
-function publishActions(command: string, rules: SparkRuleContext): PublishAction[] {
+function publishActions(
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null,
+): PublishAction[] {
   const pushes = pushTargets(command).length > 0;
-  const pulls = hostingCommands(command).some(writesUnder(command, rules));
+  const pulls = hostingCommands(command).some(writesUnder(command, rules, own));
   return [...(pushes ? (['push'] as const) : []), ...(pulls ? (['pull'] as const) : [])];
 }
 
@@ -370,9 +383,9 @@ export function ruledPublishVerdict(
   rules: SparkRuleContext = DEFAULT_RULE_CONTEXT,
 ): PublishVerdict | null {
   if (!reachesHosting(command) || onlyRepliesOnOwnPull(command, own)) return null;
-  const basis = publishBasis(posture, context.grant, publishActions(command, rules));
+  const basis = publishBasis(posture, context.grant, publishActions(command, rules, own));
   if (!basis) return null;
-  if (!publishesUnder(command, rules)) {
+  if (!publishesUnder(command, rules, own)) {
     return viewsOwnPull(command, context.task) ? { kind: 'allow', basis } : null;
   }
   const followUp = Boolean(context.grant.followUp);

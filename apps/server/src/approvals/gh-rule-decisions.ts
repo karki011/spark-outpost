@@ -5,7 +5,7 @@ import { modeAllows } from './mode-allows.ts';
 
 function rulingOf(request: ApprovalRequest, options: DecideOptions): GhRuling | null {
   if (!options.changesProject || !request.command) return null;
-  return ghRuling(request.command, options.sparkRules ?? DEFAULT_RULE_CONTEXT);
+  return ghRuling(request.command, options.sparkRules ?? DEFAULT_RULE_CONTEXT, options.own ?? null);
 }
 
 export function sparkRuleRefusal(
@@ -39,5 +39,9 @@ export function askedForRule(
   options: DecideOptions,
 ): boolean {
   if (modeAllows(posture, request) || !request.command) return false;
-  return followsAny(request.command, options.sparkRules ?? DEFAULT_RULE_CONTEXT);
+  return followsAny(
+    request.command,
+    options.sparkRules ?? DEFAULT_RULE_CONTEXT,
+    options.own ?? null,
+  );
 }
