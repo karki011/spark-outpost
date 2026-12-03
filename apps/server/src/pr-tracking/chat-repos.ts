@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises';
+import path from 'node:path';
 import { chatWorktreesOf, type ChatWorktree } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { PullAddress } from '../persistence/tracked-pulls.ts';
@@ -84,24 +85,37 @@ export async function chatRepos(db: Queryable, conversationId: string): Promise<
     const repo = await remoteRepo(worktree.path, worktree.branch);
     if (repo) add(repos, repo, await worktreeBranches(worktree));
   }
-  for (const root of await linkedRoots(db, conversationId)) {
+  const roots = await linkedRoots(db, conversationId);
+  for (const root of roots) {
     const repo = await remoteRepo(root, null);
     if (repo) add(repos, repo, []);
   }
-  await addPushed(db, conversationId, repos);
+  await addPushed(db, conversationId, repos, roots[0] ?? null);
   return repos;
 }
 
-async function addPushed(db: Queryable, conversationId: string, repos: ChatRepo[]) {
+export function pushFolder(cwd: string | null, home: string | null): string | null {
+  if (!cwd) return null;
+  if (path.isAbsolute(cwd)) return cwd;
+  return home ? path.resolve(home, cwd) : null;
+}
+
+async function addPushed(
+  db: Queryable,
+  conversationId: string,
+  repos: ChatRepo[],
+  home: string | null,
+) {
   if (repos.length === 0) return;
   const pushed = await pushedBranches(db, conversationId);
   const byCwd = new Map<string, RemoteRepo | null>();
   for (const branch of pushed) {
     if (SHARED_BRANCHES.has(branch.name)) continue;
     let repo = repos.length === 1 ? repos[0]!.repo : null;
-    if (branch.cwd) {
-      if (!byCwd.has(branch.cwd)) byCwd.set(branch.cwd, await remoteRepo(branch.cwd, null));
-      repo = byCwd.get(branch.cwd) ?? repo;
+    const folder = pushFolder(branch.cwd, home);
+    if (folder) {
+      if (!byCwd.has(folder)) byCwd.set(folder, await remoteRepo(folder, null));
+      repo = byCwd.get(folder) ?? repo;
     }
     const known = repo ? repos.find((entry) => sameRepo(entry.repo, repo)) : undefined;
     if (known) add(repos, known.repo, [{ name: branch.name, kind: 'pushed' }]);

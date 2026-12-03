@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pushedHere, type ChatRepo } from '../pr-tracking/chat-repos.ts';
+import { pushedHere, pushFolder, type ChatRepo } from '../pr-tracking/chat-repos.ts';
 import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
 import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
 import { namedRepos, requestRoot } from '../workflow/send-context.ts';
@@ -122,6 +122,14 @@ describe('a branch the chat pushed', () => {
   });
   const repos = [repo('app', ['feature/foo']), repo('api', [])];
   const at = (name: string) => ({ host: 'github.com', owner: 'acme', repo: name, number: 7 });
+
+  it("reads the folder a command recorded as relative from the chat's first project", () => {
+    expect(pushFolder('./', '/work/app')).toBe('/work/app');
+    expect(pushFolder('./packages/api', '/work/app')).toBe('/work/app/packages/api');
+    expect(pushFolder('/private/tmp/x', '/work/app')).toBe('/private/tmp/x');
+    expect(pushFolder('./', null)).toBeNull();
+    expect(pushFolder(null, '/work/app')).toBeNull();
+  });
 
   it('counts only in the repository it was pushed to', () => {
     expect(pushedHere(repos, at('app'), 'feature/foo')).toBe(true);

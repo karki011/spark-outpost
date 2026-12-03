@@ -217,7 +217,8 @@ async function observe(
     return follow(deps, pull, seen, connection, settings, facts);
   }
   const tracked = await trackOpenPull(connection, seen);
-  const next = isWatch(seen) ? { ...tracked, doing: FOLLOW_UP_OFF_LINE } : tracked;
+  const off = isWatch(seen) && !settings.enabled;
+  const next = off ? { ...tracked, doing: FOLLOW_UP_OFF_LINE } : tracked;
   return {
     ...next,
     intervalSeconds: nextInterval(pull.intervalSeconds, statusChanged(pull, next) || pending(next)),

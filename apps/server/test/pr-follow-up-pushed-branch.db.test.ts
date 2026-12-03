@@ -52,7 +52,7 @@ async function recordPush(chat: TrackedChat, command: string) {
     `INSERT INTO run_commands (id, run_id, conversation_id, command, cwd, live, status, exit_code,
        output)
      VALUES ($1, $2, $3, $4, $5, false, 'completed', 0, '')`,
-    [randomUUID(), chat.runId, chat.conversationId, command, chat.root],
+    [randomUUID(), chat.runId, chat.conversationId, command, './'],
   );
 }
 
