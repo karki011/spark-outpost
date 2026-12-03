@@ -72,8 +72,8 @@ export function hostedSparkRoutes(deps: HostedSparkRouteDeps): Router {
     res.json(await need().signIn(paramId(req)));
   });
 
-  router.delete('/hosted-sparks/:id/sign-in', (req, res) => {
-    res.json(need().cancelSignIn(paramId(req)));
+  router.delete('/hosted-sparks/:id/sign-in', async (req, res) => {
+    res.json(await need().cancelSignIn(paramId(req)));
   });
 
   router.post('/hosted-sparks/:id/check', async (req, res) => {

@@ -226,7 +226,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       }
       return flow;
     },
-    cancelSignIn: (id: string): GoogleSignInFlow => credentials.cancel(id),
+    cancelSignIn: (id: string): Promise<GoogleSignInFlow> => credentials.cancel(id),
     async check(id: string): Promise<HostedSpark> {
       const row = await relinked(await need(id));
       const token = await credentials.stored(id);

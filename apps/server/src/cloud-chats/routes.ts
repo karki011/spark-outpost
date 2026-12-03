@@ -11,7 +11,6 @@ import {
 import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
-import { openingThenChats } from './chat-list.ts';
 import { CloudChatNotStartedError, createCloudChats } from './service.ts';
 import { CLOUD_START_TIMING, cloudStarts, type CloudStartTiming } from './starts.ts';
 import {
@@ -61,10 +60,7 @@ export function cloudChatRoutes(deps: CloudChatRouteDeps): Router {
   };
 
   router.get('/cloud-chats', async (_req, res) => {
-    const body: CloudChatList = await openingThenChats(
-      () => service?.opening() ?? [],
-      () => listCloudChats(db, workspaceId),
-    );
+    const body: CloudChatList = { chats: await listCloudChats(db, workspaceId) };
     res.json(body);
   });
 

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { StartCloudChatRequest } from '@spark-outpost/contracts';
 
 interface CloudSelection {
   openId: string | null;
@@ -67,11 +68,13 @@ export function useCloudSendNote(conversationId: string): string | null {
   return useSyncExternalStore(subscribe, () => state.notes.get(conversationId) ?? null);
 }
 
+export type CloudStartBody = Omit<StartCloudChatRequest, 'id' | 'messageId'>;
+
 export interface PendingCloudStart {
   key: string;
   id: string;
   messageId: string;
-  ambiguous: boolean;
+  request: CloudStartBody;
 }
 
 const pendingStarts = new Map<string, PendingCloudStart>();
@@ -80,12 +83,16 @@ export function heldCloudStart(conversationId: string): PendingCloudStart | null
   return pendingStarts.get(conversationId) ?? null;
 }
 
-export function holdCloudStart(conversationId: string, key: string): PendingCloudStart {
+export function holdCloudStart(
+  conversationId: string,
+  key: string,
+  request: CloudStartBody,
+): PendingCloudStart {
   const start = {
     key,
     id: crypto.randomUUID(),
     messageId: crypto.randomUUID(),
-    ambiguous: false,
+    request,
   };
   pendingStarts.set(conversationId, start);
   return start;

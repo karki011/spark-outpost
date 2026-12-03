@@ -361,7 +361,7 @@ test('a cloud reply being written survives the chat going out of reach', async (
   await expect(reply).toHaveValue('Half a thought', { timeout: 25_000 });
 });
 
-test('a start whose answer was lost and then refused opens the one chat it made', async ({
+test('a start whose answer was lost opens the one chat it made when sent again', async ({
   page,
 }) => {
   await chooseCloud(page);
@@ -372,9 +372,6 @@ test('a start whose answer was lost and then refused opens the one chat it made'
     if (ids.length === 1) {
       await route.fetch();
       return route.abort('failed');
-    }
-    if (ids.length === 2) {
-      return route.fulfill({ status: 400, json: { error: 'Team Spark can’t take it now.' } });
     }
     return route.fallback();
   });

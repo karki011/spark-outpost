@@ -372,8 +372,6 @@ describe('a start that failed late', () => {
     optionsRefused = true;
     const repeat = client.send('post', '/api/cloud-chats', body).then((r) => r);
     await new Promise((resolve) => setTimeout(resolve, 200));
-    const during = await client.get('/api/cloud-chats').expect(200);
-    expect(during.body).toEqual({ chats: [], opening: [body.id] });
     release();
     const answers = await Promise.all([first, repeat]);
     optionsRefused = false;
@@ -386,9 +384,7 @@ describe('a start that failed late', () => {
     await expect
       .poll(async () => (await page(body.id)).chat.start, { timeout: 10_000 })
       .toBe('started');
-    const after = await client.get('/api/cloud-chats').expect(200);
-    expect(after.body.chats).toHaveLength(1);
-    expect(after.body.opening).toEqual([]);
+    expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toHaveLength(1);
     expect(await hostedCount('conversations', body.id)).toBe(1);
     expect(await hostedCount('runs', body.id)).toBe(1);
   });

@@ -278,6 +278,31 @@ describe('two credential operations, the second requested at each await of the f
     },
   );
 
+  it.each(['get', 'set'] as const)(
+    'says connected when Cancel arrives after the install began, paused at %s',
+    async (point) => {
+      const id = await connected();
+      const before = await secrets.get(hostedSparkSecret(id));
+      arm(point);
+      let cancelling: Promise<{ status: number; body: { status: string } }> | undefined;
+      try {
+        await signInThroughBrowser(id);
+        await expect.poll(() => hit).toBe(true);
+        cancelling = client.send('delete', `/api/hosted-sparks/${id}/sign-in`).then((r) => r);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      } finally {
+        release();
+      }
+      const answer = await cancelling;
+      await sparks.settled(id);
+      expect([answer.status, answer.body.status]).toEqual([200, 'connected']);
+      const stored = await secrets.get(hostedSparkSecret(id));
+      expect(stored).not.toBe(before);
+      expect(stored).toBe(exchanged.at(-1));
+      await expectInvariants(id, true);
+    },
+  );
+
   it('revokes the new token and keeps the old one when the account check fails', async () => {
     const id = await connected();
     const before = await secrets.get(hostedSparkSecret(id));

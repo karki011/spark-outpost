@@ -129,10 +129,14 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
       closePending(id);
       flows.set(id, endedSignIn('failed', message));
     },
-    cancel(id: string): GoogleSignInFlow {
+    cancel(id: string): Promise<GoogleSignInFlow> {
       requestStop(id);
-      flows.set(id, IDLE_SIGN_IN);
-      return IDLE_SIGN_IN;
+      return queued(id, async () => {
+        const flow = flows.get(id) ?? IDLE_SIGN_IN;
+        if (flow.status === 'connected') return flow;
+        flows.set(id, IDLE_SIGN_IN);
+        return IDLE_SIGN_IN;
+      });
     },
     failSignIn(id: string, ticket: SignInTicket, message: string) {
       if (current(id, ticket)) flows.set(id, endedSignIn('failed', message));
