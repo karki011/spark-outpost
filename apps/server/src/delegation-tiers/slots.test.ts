@@ -128,4 +128,20 @@ describe('the delegation wording', () => {
     expect(policy).toContain('one short line per slice that changed, never a table');
     expect(policy).toContain('Only your final reply');
   });
+
+  it('asks the lead to flag a simpler path, reproduce bugs, try UI changes and never weaken a check', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).toContain('a flaw or a simpler path, say so in two lines, then continue');
+    expect(policy).toContain('reproduce it first where practical and add a test that catches it');
+    expect(policy).toContain(
+      'use the changed flow in the running app when the session has the tools',
+    );
+    expect(policy).toContain(
+      'Never weaken an assertion, skip a test or silence a lint error to pass',
+    );
+  });
+
+  it('stays within its size cap', () => {
+    expect(delegationPolicy([]).length).toBeLessThanOrEqual(7800);
+  });
 });

@@ -24,6 +24,8 @@ The lead delegates implementation slices to available provider sub-agents, choos
 
 Each slice gets done criteria and a [light, medium or heavy model](delegated-work-models.md). A worker that can't pass its check after three tries reports blocked to the lead. See [how the agent splits work](how-delegation-works.md).
 
+The lead flags a flaw or simpler path in two lines, reproduces a bug and adds a test, tries interface changes in the running app, and never weakens a check to pass.
+
 | Responsibility     | Work                                                                 |
 | ------------------ | -------------------------------------------------------------------- |
 | Lead               | Scope slices, coordinate dependencies, integrate and report results. |
