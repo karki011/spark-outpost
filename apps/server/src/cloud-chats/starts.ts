@@ -2,7 +2,7 @@ import { startHostedRunResponseSchema } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import { HostedSparkError } from '../hosted-sparks/client.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
-import { cloudStartOf, markCloudStart, type CloudStart } from './store.ts';
+import { cloudStartOf, failCloudStart, markCloudStart, type CloudStart } from './store.ts';
 
 export interface CloudStartTiming {
   timeoutMs: number;
@@ -36,11 +36,11 @@ export function cloudStarts({ db, workspaceId, sparks, timing }: CloudStartDeps)
 
   const send = async (id: string, start: CloudStart) => {
     if (!start.connectionId) {
-      await markCloudStart(db, workspaceId, id, 'failed', signInLine(start.sparkName));
+      await failCloudStart(db, workspaceId, id, start.sentAt, signInLine(start.sparkName));
       return;
     }
     if (!start.messageId || !start.task) {
-      await markCloudStart(db, workspaceId, id, 'failed', notStartedLine(start.sparkName));
+      await failCloudStart(db, workspaceId, id, start.sentAt, notStartedLine(start.sparkName));
       return;
     }
     try {
@@ -65,7 +65,7 @@ export function cloudStarts({ db, workspaceId, sparks, timing }: CloudStartDeps)
       if (error instanceof HostedSparkError && STILL_GOING.has(error.kind)) return;
       const message =
         error instanceof HostedSparkError ? error.message : notStartedLine(start.sparkName);
-      await markCloudStart(db, workspaceId, id, 'failed', message);
+      await failCloudStart(db, workspaceId, id, start.sentAt, message);
     }
   };
 

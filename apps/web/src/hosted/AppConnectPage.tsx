@@ -5,8 +5,9 @@ import {
   hostedAppRequestViewSchema,
   type HostedAppAnswer,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { ApiError, request } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
+import { SIGN_IN_PATH } from './hosted-api.ts';
 import './hosted.css';
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
@@ -50,6 +51,17 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
       <Ended title="Connected" line="Go back to Spark Outpost. You can close this tab." />
     ) : (
       <Ended title="Cancelled" line="Spark Outpost was not given access. You can close this tab." />
+    );
+  }
+  if (pending.isError && pending.error instanceof ApiError && pending.error.status === 401) {
+    return (
+      <main className="hosted-out" aria-labelledby="app-connect-title">
+        <h1 id="app-connect-title">Sign in to continue</h1>
+        <p>Sign in, and this page comes back to finish connecting Spark Outpost.</p>
+        <a className="btn primary" href={SIGN_IN_PATH}>
+          Sign in
+        </a>
+      </main>
     );
   }
   if (pending.isError) {

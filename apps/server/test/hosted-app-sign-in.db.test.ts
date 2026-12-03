@@ -203,6 +203,18 @@ describe('connecting the app', () => {
     expect((await t.db.query(`SELECT 1 FROM hosted_app_tokens`)).rowCount).toBe(1);
   });
 
+  it('keeps an allowed code redeemable until the code itself expires', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const allowed = await allowedCode(app, cookie);
+    await t.db.query(`UPDATE hosted_app_requests SET expires_at = now() - interval '1 second'`);
+    await startRequest(app, newPkce());
+    await tokenRequest(app, {
+      code: allowed.code,
+      code_verifier: allowed.pkce.verifier,
+      redirect_uri: REDIRECT_URI,
+    }).expect(200);
+  });
+
   it('lets no request be answered after it expires', async () => {
     const { cookie } = await signIn(app, issuer);
     const id = await startRequest(app, newPkce());

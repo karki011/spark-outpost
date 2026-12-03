@@ -34,8 +34,10 @@ export function openCloudChat(id: string): void {
   update({ openId: id });
 }
 
-export function closeCloudChat(): void {
-  if (state.openId !== null) update({ openId: null });
+export function closeCloudChat(id: string | null = null): void {
+  if (state.openId === null) return;
+  if (id !== null && state.openId !== id) return;
+  update({ openId: null });
 }
 
 export function useOpenCloudChatId(): string | null {

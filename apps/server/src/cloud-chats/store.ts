@@ -211,6 +211,22 @@ export async function markCloudStart(
   );
 }
 
+export async function failCloudStart(
+  db: Db,
+  workspaceId: string,
+  id: string,
+  sentAt: Date,
+  error: string,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `UPDATE cloud_chats SET start_state = 'failed', start_error = $4, updated_at = now()
+     WHERE workspace_id = $1 AND id = $2 AND start_state = 'starting'
+       AND date_trunc('milliseconds', start_sent_at) = date_trunc('milliseconds', $3::timestamptz)`,
+    [workspaceId, id, sentAt, error.slice(0, 300)],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export async function relinkCloudChats(
   db: Db,
   workspaceId: string,

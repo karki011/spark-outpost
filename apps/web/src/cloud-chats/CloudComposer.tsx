@@ -1,10 +1,12 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { HOSTED_TASK_MAX_LENGTH } from '@spark-outpost/contracts';
 import { ComposerShell, composerRows } from '../chat/composer/ComposerShell.tsx';
 import { SendButton } from '../chat/composer/SendButton.tsx';
 import { CloudIcon, FolderIcon } from '../ui/icons.tsx';
+import { clearCloudDraft, setCloudDraft, useCloudDraft } from './cloud-drafts.ts';
 
 interface CloudComposerProps {
+  chatId: string;
   sparkName: string;
   projectName: string | null;
   working: boolean;
@@ -19,6 +21,7 @@ interface CloudComposerProps {
 const SEND_KEYS_TIP = 'Enter to send, Shift + Enter for a new line';
 
 export function CloudComposer({
+  chatId,
   sparkName,
   projectName,
   working,
@@ -29,14 +32,14 @@ export function CloudComposer({
   onSend,
   onStop,
 }: CloudComposerProps) {
-  const [text, setText] = useState('');
+  const text = useCloudDraft(chatId);
   const box = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   const canSend = !busy && text.trim() !== '';
   const submit = () => {
     if (!canSend) return;
     const sentText = text;
-    onSend(sentText, () => setText((draft) => (draft === sentText ? '' : draft)));
+    onSend(sentText, () => clearCloudDraft(chatId, sentText));
     box.current?.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -92,7 +95,7 @@ export function CloudComposer({
         maxLength={HOSTED_TASK_MAX_LENGTH}
         placeholder="Send a message to the cloud run"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => setCloudDraft(chatId, event.target.value)}
         onKeyDown={onKeyDown}
       />
     </ComposerShell>

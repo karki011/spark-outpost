@@ -9,6 +9,7 @@ import { cloudChatPageSchema, cloudTargetListSchema } from '@spark-outpost/contr
 import { createApp } from '../src/api/app.ts';
 import type { CloneRepository } from '../src/hosted/repo-projects.ts';
 import { createHostedSparks, type HostedSparks } from '../src/hosted-sparks/service.ts';
+import { cloudStartOf, failCloudStart, markCloudStart } from '../src/cloud-chats/store.ts';
 import { archiveInactive } from '../src/workflow/archive-inactive.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { insertCommandApproval } from './approval-support.ts';
@@ -317,6 +318,24 @@ describe('starting while the hosted Spark clones', () => {
     await client.send('post', `/api/cloud-chats/${id}/retry`).expect(200);
     await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('started');
     expect(await hostedCount('conversations', id)).toBe(1);
+  });
+});
+
+describe('a start that failed late', () => {
+  it('never fails a start that Retry has sent again since', async () => {
+    const release = held();
+    const id = await sendStart('Raced clone', await project(REPO_URL));
+    const before = await cloudStartOf(local.db, local.workspaceId, id);
+    await wait(5);
+    await markCloudStart(local.db, local.workspaceId, id, 'starting');
+    expect(await failCloudStart(local.db, local.workspaceId, id, before.sentAt, 'late')).toBe(
+      false,
+    );
+    expect((await page(id)).chat.start).toBe('starting');
+    const now = await cloudStartOf(local.db, local.workspaceId, id);
+    expect(await failCloudStart(local.db, local.workspaceId, id, now.sentAt, 'late')).toBe(true);
+    expect((await page(id)).chat).toMatchObject({ start: 'failed', startError: 'late' });
+    release();
   });
 });
 

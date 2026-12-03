@@ -53,7 +53,7 @@ function Repositories({ spark }: { spark: HostedSpark }) {
   );
 }
 
-function useSparkActions() {
+function useSparkActions(onRemoved: (message: string | null) => void) {
   const client = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const refresh = () => void client.invalidateQueries({ queryKey: hostedSparkKeys.all });
@@ -76,7 +76,7 @@ function useSparkActions() {
   const remove = useMutation({
     mutationFn: hostedSparksApi.remove,
     onSuccess: (result) => {
-      setNote(result.message);
+      onRemoved(result.message);
       refresh();
     },
   });
@@ -85,8 +85,13 @@ function useSparkActions() {
   return { note, busy, error, signIn, cancel, signOut, remove, check };
 }
 
-function SparkCard({ spark }: { spark: HostedSpark }) {
-  const actions = useSparkActions();
+interface SparkCardProps {
+  spark: HostedSpark;
+  onRemoved: (message: string | null) => void;
+}
+
+function SparkCard({ spark, onRemoved }: SparkCardProps) {
+  const actions = useSparkActions(onRemoved);
   const waiting = spark.signIn.status === 'waiting';
   const signedIn = spark.status === 'connected' || spark.status === 'unreachable';
   const [removing, setRemoving] = useState(false);
@@ -242,9 +247,9 @@ function AddSpark({ first }: { first: boolean }) {
     },
     onSuccess: (flow) => {
       setAddress('');
-      void client.invalidateQueries({ queryKey: hostedSparkKeys.all });
       if (flow.authorizeUrl) openOutside(flow.authorizeUrl);
     },
+    onSettled: () => void client.invalidateQueries({ queryKey: hostedSparkKeys.all }),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -286,6 +291,7 @@ function AddSpark({ first }: { first: boolean }) {
 export function HostedSparkSection() {
   const phone = useRemoteClient();
   const { query, sparks } = useHostedSparks();
+  const [removedNote, setRemovedNote] = useState<string | null>(null);
   if (phone.remote) {
     return <p className="lede">Connect a hosted Spark on the Mac. It isn’t available here.</p>;
   }
@@ -298,8 +304,13 @@ export function HostedSparkSection() {
         </p>
       )}
       {sparks.map((spark) => (
-        <SparkCard key={spark.id} spark={spark} />
+        <SparkCard key={spark.id} spark={spark} onRemoved={setRemovedNote} />
       ))}
+      {removedNote && (
+        <p className="hs-error" role="alert">
+          {removedNote}
+        </p>
+      )}
       <p className="hs-help">{PRIVACY}</p>
       <AddSpark first={sparks.length === 0} />
     </div>

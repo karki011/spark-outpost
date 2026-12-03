@@ -17,8 +17,10 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { CloudChatMenu } from './CloudChatMenu.tsx';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import { CloudComposer } from './CloudComposer.tsx';
+import { cloudMessageId, settleCloudMessage } from './cloud-drafts.ts';
 import { CloudWork } from './CloudWork.tsx';
 import { CloudStartLine } from './CloudStartLine.tsx';
+import { definitelyRefused } from './use-cloud-send.ts';
 import { failedWhat, useCloudChat } from './use-cloud-chat.ts';
 import '../hosted/hosted-run.css';
 import './cloud-chats.css';
@@ -150,6 +152,7 @@ export function CloudChatView({ id }: { id: string }) {
       </div>
       {view?.canAct && (
         <CloudComposer
+          chatId={chat.id}
           sparkName={chat.sparkName}
           projectName={projectName}
           working={view.working}
@@ -161,12 +164,21 @@ export function CloudChatView({ id }: { id: string }) {
               : null
           }
           autoFocus
-          onSend={(text, sent) =>
+          onSend={(text, sent) => {
+            const messageId = cloudMessageId(chat.id, text);
             change.mutate(
-              { kind: 'send', text, messageId: crypto.randomUUID() },
-              { onSuccess: sent },
-            )
-          }
+              { kind: 'send', text, messageId },
+              {
+                onSuccess: () => {
+                  settleCloudMessage(chat.id, messageId);
+                  sent();
+                },
+                onError: (error) => {
+                  if (definitelyRefused(error)) settleCloudMessage(chat.id, messageId);
+                },
+              },
+            );
+          }}
           onStop={() => change.mutate({ kind: 'stop' })}
         />
       )}

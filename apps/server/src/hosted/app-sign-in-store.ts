@@ -38,7 +38,10 @@ export async function createAppRequest(
   workspaceId: string,
   request: NewAppRequest,
 ): Promise<void> {
-  await db.query(`DELETE FROM hosted_app_requests WHERE expires_at <= now()`);
+  await db.query(
+    `DELETE FROM hosted_app_requests
+     WHERE expires_at <= now() AND (code_expires_at IS NULL OR code_expires_at <= now())`,
+  );
   await db.query(
     `INSERT INTO hosted_app_requests
        (id, workspace_id, request_hash, redirect_uri, state, code_challenge, device, expires_at)

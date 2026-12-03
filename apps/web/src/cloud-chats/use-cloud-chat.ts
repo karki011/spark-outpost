@@ -41,7 +41,8 @@ export function useCloudChat(id: string) {
   });
   const change = useMutation({
     mutationFn: (next: CloudChange) => apply(id, next),
-    onSuccess: (next) => {
+    onSuccess: async (next) => {
+      await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, next);
       void client.invalidateQueries({ queryKey: cloudChatKeys.list });
     },

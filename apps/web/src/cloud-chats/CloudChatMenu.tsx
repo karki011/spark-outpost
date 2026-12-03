@@ -26,7 +26,7 @@ export function CloudChatMenu({ chat, onRename }: CloudChatMenuProps) {
   const remove = useMutation({
     mutationFn: () => cloudChatsApi.remove(chat.id),
     onSuccess: () => {
-      closeCloudChat();
+      closeCloudChat(chat.id);
       refresh();
     },
   });

@@ -17,7 +17,14 @@ import { originUrlOf } from '../projects/repo-scan.ts';
 import { HostedSparkError } from '../hosted-sparks/client.ts';
 import { HostedSparkMissingError, type HostedSparks } from '../hosted-sparks/service.ts';
 import { notStartedLine, signInLine, type CloudStarts } from './starts.ts';
-import { addCloudChat, cloudChat, cloudStartOf, markCloudStart, recordCloudView } from './store.ts';
+import {
+  addCloudChat,
+  cloudChat,
+  cloudStartOf,
+  failCloudStart,
+  markCloudStart,
+  recordCloudView,
+} from './store.ts';
 
 export interface CloudChatDeps {
   db: Db;
@@ -96,8 +103,9 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
   };
 
   const waitingStart = async (chat: CloudChat): Promise<CloudChatPage> => {
-    if (starts.pastDeadline(await cloudStartOf(db, workspaceId, chat.id))) {
-      await markCloudStart(db, workspaceId, chat.id, 'failed', notStartedLine(chat.sparkName));
+    const start = await cloudStartOf(db, workspaceId, chat.id);
+    if (starts.pastDeadline(start)) {
+      await failCloudStart(db, workspaceId, chat.id, start.sentAt, notStartedLine(chat.sparkName));
       return { chat: await cloudChat(db, workspaceId, chat.id), view: null, problem: null };
     }
     return { chat, view: null, problem: null };

@@ -241,6 +241,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   useChatRetention(split.focus === 'secondary' ? besideId : activeId);
   useSeenChats(onScreenIds, chats, remote);
   const openBeside = useStableCallback((id: string) => {
+    closeCloudChat();
     split.openBeside(id, activeId);
     setView('chats');
   });

@@ -371,7 +371,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 runs={detail.data?.runs ?? []}
                 usageTotals={detail.data?.usageTotals ?? EMPTY_CONVERSATION_USAGE}
                 busy={running !== null}
-                sending={sends.sending}
+                sending={sends.sending || cloudSend.pending}
                 ready={Boolean(detail.data)}
                 error={stop.error ?? (queue.items.length === 0 ? queue.error : null)}
                 notice={sendNowStatus({
@@ -382,7 +382,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 attachments={attachments}
                 quotes={quotes}
                 onSend={async (content, files, annotations) => {
-                  if (await cloudSend(content, files)) return;
+                  if (await cloudSend.send(content, files)) return;
                   sends.send({ content, attachments: files, annotations });
                 }}
                 onStop={stop.stop}

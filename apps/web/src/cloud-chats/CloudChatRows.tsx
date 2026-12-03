@@ -64,9 +64,12 @@ export function useCloudChatList() {
   });
 }
 
-export function useHasActiveCloudChats(): boolean {
+export function useHasActiveCloudChats(search = ''): boolean {
   const list = useCloudChatList();
-  return (list.data?.chats ?? []).some((chat) => !chat.archived);
+  const needle = search.trim().toLowerCase();
+  return (list.data?.chats ?? []).some(
+    (chat) => !chat.archived && chat.title.toLowerCase().includes(needle),
+  );
 }
 
 export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {

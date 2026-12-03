@@ -42,6 +42,21 @@ function urlOf(target: HostedTarget, path: string): string {
   return url.toString();
 }
 
+function transportFailure(target: HostedTarget, error: unknown): HostedSparkError {
+  if ((error as Error).name === 'TimeoutError') {
+    return new HostedSparkError('timed-out', `${target.name} took too long to answer.`);
+  }
+  return new HostedSparkError('unreachable', `${target.name} can’t be reached.`);
+}
+
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export async function hostedCall<T>(
   fetchFn: typeof fetch,
   target: HostedTarget,
@@ -54,6 +69,7 @@ export async function hostedCall<T>(
   if (token) headers.authorization = `Bearer ${token}`;
   const url = urlOf(target, path);
   let response: Response;
+  let text: string;
   try {
     response = await fetchFn(url, {
       method,
@@ -62,13 +78,11 @@ export async function hostedCall<T>(
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
+    text = await response.text();
   } catch (error) {
-    if ((error as Error).name === 'TimeoutError') {
-      throw new HostedSparkError('timed-out', `${target.name} took too long to answer.`);
-    }
-    throw new HostedSparkError('unreachable', `${target.name} can’t be reached.`);
+    throw transportFailure(target, error);
   }
-  const data = (await response.json().catch(() => null)) as unknown;
+  const data = jsonOf(text);
   if (response.status === 401) {
     throw new HostedSparkError('signed-out', `Sign in to ${target.name} again.`, 401);
   }

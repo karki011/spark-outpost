@@ -68,7 +68,15 @@ export function RunsOnChip({ conversationId, projectId }: RunsOnChipProps) {
     chooseCloudTarget(conversationId, null);
     noteCloudSend(conversationId, LOST);
   }, [lost, conversationId]);
-  if (sparks.length === 0) return null;
+  if (sparks.length === 0) {
+    return note ? (
+      <span className="ctx-runs-on">
+        <span className="ctx-unlinked" role="alert">
+          {note}
+        </span>
+      </span>
+    ) : null;
+  }
   const cloud = chosen !== null && !lost;
   const chosenSpark = sparks.find((spark) => spark.id === chosen);
   const choose = (connectionId: string | null) => {

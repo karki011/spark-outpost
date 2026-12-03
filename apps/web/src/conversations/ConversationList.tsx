@@ -139,6 +139,7 @@ export const ConversationList = memo(function ConversationList({
   const chats = leavingDeletedParents(all, actions.deleting);
   const searching = query !== '' || isFiltering(filter);
   const hasCloudChats = useHasActiveCloudChats();
+  const hasCloudMatches = useHasActiveCloudChats(searching ? search : '');
   const found = query !== '' ? leavingDeletedParents(results.data ?? [], actions.deleting) : chats;
   const visible = found.filter(
     (chat) => matchesFilter(filter, chat.category) && matchesTeammate(filter, chat.teammate),
@@ -410,6 +411,7 @@ export const ConversationList = memo(function ConversationList({
                     canDrag={canDrag}
                     hasChats={chats.length > 0}
                     hasCloudChats={hasCloudChats}
+                    hasCloudMatches={hasCloudMatches}
                     projectById={projectById}
                     dnd={dnd}
                     folds={folds}
