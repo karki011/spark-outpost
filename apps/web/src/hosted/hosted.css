@@ -9,15 +9,30 @@
   margin: 0 var(--space-2) var(--space-2);
 }
 
+@media (max-width: 520px) {
+  .hosted > .page {
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
 .hosted-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px))
+    max(var(--space-4), env(safe-area-inset-right, 0px)) var(--space-2)
+    max(var(--space-4), env(safe-area-inset-left, 0px));
+}
+
+.hosted-bar .btn {
+  flex: none;
 }
 
 .hosted-brand {
+  flex: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -27,7 +42,6 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-end;
   gap: var(--space-2);
@@ -40,25 +54,31 @@
   color: var(--muted);
 }
 
+.hosted-label {
+  flex: none;
+}
+
+.hosted-name,
+.hosted-email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .hosted-name {
   color: var(--text);
   font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.hosted-email {
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .hosted-label {
+  .hosted-label,
+  .hosted-email {
     display: none;
   }
 
-  .hosted-who {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
+  .hosted-name {
+    max-width: 100%;
   }
 }
 

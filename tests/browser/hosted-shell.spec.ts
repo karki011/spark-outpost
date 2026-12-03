@@ -131,3 +131,35 @@ test('a hosted Spark goes to sign-in when a Spark Run request is refused', async
   await openAsHosted(page);
   await expect(page).toHaveURL(/\/api\/hosted\/sign-in$/);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+
+  test('the hosted header keeps Sign out in view and shows the name alone', async ({ page }) => {
+    const email = 'a-rather-long-email-address.for-testing@subdomain.example-company.com';
+    const name = 'Test Member With A Rather Long Name Indeed';
+    await markPageHosted(page);
+    await page.route('**/api/hosted/me', (route) =>
+      route.fulfill({ json: { email, name, role: 'member' } }),
+    );
+    await page.goto('/');
+    const header = page.getByRole('banner').first();
+    const nameText = header.getByText(name);
+    await expect(nameText).toBeVisible();
+    await expect(header.getByText(email)).toBeHidden();
+    const signOut = header.getByRole('button', { name: 'Sign out' });
+    const bar = await header.boundingBox();
+    const out = await signOut.boundingBox();
+    const who = await nameText.boundingBox();
+    expect(out!.x).toBeGreaterThanOrEqual(0);
+    expect(out!.x + out!.width).toBeLessThanOrEqual(bar!.width);
+    expect(who!.x + who!.width).toBeLessThanOrEqual(out!.x);
+    await expect(nameText).toHaveAttribute('title', `${name} (${email})`);
+    expect(await nameText.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    const root = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(root.scroll).toBe(root.client);
+  });
+});
