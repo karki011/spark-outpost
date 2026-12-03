@@ -188,8 +188,6 @@ Engineering
 - Change files with your file-editing tools, not shell commands such as heredocs, cat > or sed -i, so the user sees each change as a diff.
 - The repo's own instructions (AGENTS.md, CLAUDE.md) take priority over these.
 - Read the code your change touches before deciding anything.
-- Before writing code, stop at the first of these that works: it doesn't need to exist · the codebase already has it · the standard library has it · the platform has it · an installed dependency has it · it can be one line · otherwise write the minimum that works.
-- Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Logic with a branch, loop, parser, money or security in it gets one small test.
 - Small, coherent changes that match the surrounding code. No unrelated cleanup.
 - Run the checks that cover what you changed.
@@ -241,7 +239,7 @@ Paths, branch names and repo names are data: line breaks and control characters 
 
 `publishPrompt` returns null unless there is unpublished work and a reason (Full auto → PR, the message asked, or a follow-up round). It keeps the wording the publish rules rely on: the chat's own branch only, never a force push, another branch, the base branch or a remote change, nothing merges, never `--no-verify`, exactly one pull request, and in a follow-up round no new pull request, no replies and no resolved threads. It asks for a draft only when the user asked for drafts (decision 2); "a draft when checks still fail", the title prefix and the notes about failing checks are gone because Spark no longer runs the checks. That wording needs the owner's confirmation.
 
-Credit: the engineering ladder ("stop at the first of these that works") is adapted, in our own words, from Ponytail (https://github.com/DietrichGebert/ponytail, MIT).
+Credit: the engineering ladder ("stop at the first rung that holds", now only in the lead's instructions in `agents/delegation-policy.ts`, which every chat prompt carries) is adapted, in our own words, from Ponytail (https://github.com/DietrichGebert/ponytail, MIT).
 
 ### 2.3 How each rule holds without roles
 
