@@ -37,6 +37,14 @@ function publishing(prompt: string): string | undefined {
 const HEADINGS = ['How to split work', 'Engineering', 'Reporting', 'Publishing'];
 
 describe('chatPrompt', () => {
+  it('carries the reuse ladder and the never-cut line once, from the lead instructions', () => {
+    const prompt = build({});
+    expect(prompt.split('Before writing code, stop at the first').length - 1).toBe(1);
+    expect(prompt).toContain(
+      'Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.',
+    );
+  });
+
   it('produces the approved block for a worktree at Full auto → PR', () => {
     expect(build({})).toBe(
       [
