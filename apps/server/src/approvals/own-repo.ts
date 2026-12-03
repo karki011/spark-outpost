@@ -157,6 +157,24 @@ function ownApi(given: readonly string[], own: OwnRepo): boolean {
 
 const PULL_IN_URL = /\/pull\/(\d+)(?:[/?#]|$)/;
 
+const REPO_FLAGS = new Set(['-R', '--repo']);
+
+function namesOwnRepo(value: string, own: OwnRepo): boolean {
+  const named = value.toLowerCase();
+  return named === own.slug || named === `${own.host}/${own.slug}`;
+}
+
+function repliesElsewhere(args: readonly string[], own: OwnRepo | null): boolean {
+  return args.some((token, index) => {
+    if (/^-R[^=]/.test(token)) return !(own && namesOwnRepo(token.slice(2), own));
+    if (!GH_ELSEWHERE.test(token)) return false;
+    if (!own || !REPO_FLAGS.has(flagName(token))) return true;
+    const inline = token.indexOf('=');
+    const value = inline === -1 ? (args[index + 1] ?? '') : token.slice(inline + 1);
+    return !namesOwnRepo(value, own);
+  });
+}
+
 function replySelector(word: string, own: OwnRepo): boolean {
   const pulls = replyPullsOf(own);
   if (isUrl(word)) {
@@ -175,7 +193,7 @@ function commentsOnOwnPull(rest: readonly string[], own: OwnRepo): boolean {
 }
 
 export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
-  if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
+  if (repliesElsewhere(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group === 'api') return repliesThroughApi(apiWords(args.slice(1)), own);
   if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
@@ -183,7 +201,7 @@ export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
 }
 
 export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | null): boolean {
-  if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
+  if (repliesElsewhere(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
   if (rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)))) return false;

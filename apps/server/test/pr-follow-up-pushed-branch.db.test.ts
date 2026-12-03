@@ -3,6 +3,7 @@ import { access, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { onlyRepliesOnOwnPull } from '../src/approvals/publish-policy.ts';
 import { placeChat } from '../src/orchestration/chat-place.ts';
 import { chatWorktreeAt } from '../src/persistence/chat-worktrees.ts';
 import { isWatch, type Watch } from '../src/persistence/pr-watches.ts';
@@ -290,12 +291,8 @@ describe('a round folder with unfinished work', { timeout: 60_000 }, () => {
 });
 
 describe('replies by the chat’s own agent', { timeout: 60_000 }, () => {
-  const request = (root: string) =>
-    ({
-      command: 'gh pr comment 7 --body "Fixed"',
-      cwd: root,
-      roots: [{ path: root, ignore: [] }],
-    }) as never;
+  const request = (root: string, command = 'gh pr comment 7 --body "Fixed"') =>
+    ({ command, cwd: root, roots: [{ path: root, ignore: [] }] }) as never;
 
   it('may go to every followed pull request of the chat in that repository', async () => {
     const { chat } = await pushedAndOpened();
@@ -306,6 +303,23 @@ describe('replies by the chat’s own agent', { timeout: 60_000 }, () => {
       replyPulls: [7],
       followUp: 'on',
     });
+  });
+
+  it.each([
+    'gh pr comment 7 --body-file reply.md',
+    'gh pr comment 7 --repo acme/widgets --body-file reply.md',
+    'gh api -X POST repos/acme/widgets/issues/7/comments -f body=Answered',
+  ])('%s is a reply on its own pull request, never refused as publishing', async (command) => {
+    const { chat } = await pushedAndOpened();
+    const own = await ownRepoFor(t.db, chat.runId, request(chat.root, command));
+    expect(onlyRepliesOnOwnPull(command, own)).toBe(true);
+  });
+
+  it('still refuses a comment on a pull request the chat does not own', async () => {
+    const { chat } = await pushedAndOpened();
+    const command = 'gh pr comment 31 --repo other/widgets --body done';
+    const own = await ownRepoFor(t.db, chat.runId, request(chat.root, command));
+    expect(onlyRepliesOnOwnPull(command, own)).toBe(false);
   });
 
   it('names the setting when follow-up is off', async () => {

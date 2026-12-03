@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pushedHere, type ChatRepo } from '../pr-tracking/chat-repos.ts';
 import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
 import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
-import { requestRoot } from '../workflow/send-context.ts';
+import { namedRepos, requestRoot } from '../workflow/send-context.ts';
 import { roundPrompt, SEPARATE_AGENT_RULE } from './prompt.ts';
 import { parseWorktrees } from './round-place.ts';
 
@@ -110,5 +110,19 @@ describe('a branch the chat pushed', () => {
     expect(pushedHere(repos, at('app'), 'feature/foo')).toBe(true);
     expect(pushedHere(repos, at('api'), 'feature/foo')).toBe(false);
     expect(pushedHere(repos, at('elsewhere'), 'feature/foo')).toBe(false);
+  });
+});
+
+describe('the repository a command names', () => {
+  it.each([
+    ['gh pr comment 2960 --repo Acme/Api --body done', ['acme/api']],
+    ['gh pr comment 2960 -R github.com/acme/api --body done', ['acme/api']],
+    ['gh pr comment 2960 --repo=acme/api --body done', ['acme/api']],
+    ['gh api -X POST repos/acme/api/pulls/2960/comments/5/replies -f body=x', ['acme/api']],
+    ['gh api repos/{owner}/{repo}/pulls/7/comments', []],
+    ['gh pr comment 2960 --body done', []],
+    ['gh pr comment 1 -R acme/api && gh pr comment 2 -R acme/app', ['acme/api', 'acme/app']],
+  ])('%s', (command, expected) => {
+    expect(namedRepos(command)).toEqual(expected);
   });
 });
