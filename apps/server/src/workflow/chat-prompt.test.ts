@@ -37,6 +37,14 @@ function publishing(prompt: string): string | undefined {
 const HEADINGS = ['How to split work', 'Engineering', 'Reporting', 'Publishing'];
 
 describe('chatPrompt', () => {
+  it('carries the reuse ladder and the never-cut line once, from the lead instructions', () => {
+    const prompt = build({});
+    expect(prompt.split('Before writing code, stop at the first').length - 1).toBe(1);
+    expect(prompt).toContain(
+      'Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.',
+    );
+  });
+
   it('produces the approved block for a worktree at Full auto → PR', () => {
     expect(build({})).toBe(
       [
@@ -51,8 +59,6 @@ describe('chatPrompt', () => {
         '- Change files with your file-editing tools, not shell commands such as heredocs, cat > or sed -i, so the user sees each change as a diff.',
         "- The repo's own instructions (AGENTS.md, CLAUDE.md) take priority over these.",
         '- Read the code your change touches before deciding anything.',
-        "- Before writing code, stop at the first of these that works: it doesn't need to exist · the codebase already has it · the standard library has it · the platform has it · an installed dependency has it · it can be one line · otherwise write the minimum that works.",
-        '- Never cut: validation at trust boundaries, data-loss handling, security, accessibility.',
         '- Logic with a branch, loop, parser, money or security in it gets one small test.',
         '- Small, coherent changes that match the surrounding code. No unrelated cleanup.',
         '- Run the checks that cover what you changed.',
