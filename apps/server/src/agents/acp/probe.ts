@@ -23,6 +23,7 @@ import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
 import { deleteQuietly } from './session-open.ts';
+import { shareWithAgent } from '../../hosted/agent-user.ts';
 
 export interface ProbeOptions {
   launch?: AgentLaunch;
@@ -70,6 +71,7 @@ export async function probeCapabilities(
   options: ProbeOptions = {},
 ): Promise<ProviderCapabilityReport> {
   const workdir = await mkdtemp(join(tmpdir(), 'spark-outpost-probe-'));
+  await shareWithAgent(workdir);
   let agent: AgentProcess | null = null;
   const timer = new AbortController();
   try {

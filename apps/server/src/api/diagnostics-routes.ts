@@ -15,6 +15,18 @@ export interface DiagnosticsDeps {
 
 const NO_PLACES: DiagnosticsPlaces = { appVersion: null, logDir: null, dataDir: null };
 
+export function diagnosticsPlacesOf(config: {
+  SPARK_APP_VERSION?: string | undefined;
+  SPARK_LOG_DIR?: string | undefined;
+  SPARK_DATA_DIR?: string | undefined;
+}): DiagnosticsPlaces {
+  return {
+    appVersion: config.SPARK_APP_VERSION ?? null,
+    logDir: config.SPARK_LOG_DIR ?? null,
+    dataDir: config.SPARK_DATA_DIR ?? null,
+  };
+}
+
 export async function diagnosticsZip(sources: DiagnosticsSources): Promise<Buffer> {
   const facts = await collectDiagnostics(sources);
   return zipFiles(diagnosticsEntries(facts), facts.createdAt);

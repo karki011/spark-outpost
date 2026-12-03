@@ -90,6 +90,8 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
+import { diagnosticsPlacesOf } from './diagnostics-routes.ts';
+import { startHostedRuns } from '../hosted/run-settings.ts';
 import { startHostedSessionSweep } from '../hosted/session-roles.ts';
 
 const apiToken = takeLaunchToken(
@@ -200,7 +202,8 @@ const cloneDeps = {
 };
 const localDir = LOCAL_DATA_DIR;
 const nativeDataDir = sparkDataDir(config);
-const chatFolders = chatFoldersBase(nativeDataDir, config.BRANCH_PREFIX);
+const hostedRuns = startHostedRuns(config, nativeDataDir);
+const chatFolders = chatFoldersBase(hostedRuns.workRoot, config.BRANCH_PREFIX);
 const researchCopies = chatResearchBase(nativeDataDir, config.BRANCH_PREFIX);
 const nativeSessionsDir = join(nativeDataDir, config.BRANCH_PREFIX, 'terminal-sessions');
 const perInstance = config.SPARK_DATA_DIR ? '' : `-${config.API_PORT}`;
@@ -328,6 +331,7 @@ const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cli
 const hosted = hostedAccessOf(config, fetch);
 const { app, reconcileRemote } = createAppParts({
   hosted,
+  hostedRuns,
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,
@@ -381,11 +385,7 @@ const { app, reconcileRemote } = createAppParts({
     ? { pairingAttemptsPerMinute: config.PAIRING_TEST_ATTEMPTS_PER_MINUTE }
     : {}),
   ...(config.WEB_ROOT ? { webRoot: config.WEB_ROOT } : {}),
-  diagnostics: {
-    appVersion: config.SPARK_APP_VERSION ?? null,
-    logDir: config.SPARK_LOG_DIR ?? null,
-    dataDir: config.SPARK_DATA_DIR ?? null,
-  },
+  diagnostics: diagnosticsPlacesOf(config),
 });
 const outcomeSweep = startOutcomeSweep(db, workspaceId, {
   sampleRate: config.OUTCOME_SAMPLE_RATE,

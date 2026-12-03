@@ -1,0 +1,146 @@
+.hr-form,
+.hr-body,
+.hr-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hr-form .choice-picker .field-button {
+  width: 100%;
+}
+
+.hr-task {
+  resize: vertical;
+}
+
+.hr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hr-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.hr-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.hr-entries,
+.hr-steps ul,
+.hr-cards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hr-entries {
+  gap: var(--space-3);
+}
+
+.hr-message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--raise);
+}
+
+.hr-message[data-role='assistant'] {
+  background: transparent;
+  padding-inline: 0;
+}
+
+.hr-message p {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hr-who {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hr-steps ul {
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+
+.hr-step,
+.hr-step-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.hr-step svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.hr-step-word {
+  flex: none;
+  font-weight: 500;
+}
+
+.hr-step-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-family: 'Geist Mono', ui-monospace, monospace;
+}
+
+.hr-cards {
+  gap: var(--space-2);
+}
+
+.hr-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+
+.hr-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hr-card-detail {
+  display: block;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-contrast: more) {
+  .hr-who,
+  .hr-step,
+  .hr-step-more {
+    color: var(--text);
+  }
+}

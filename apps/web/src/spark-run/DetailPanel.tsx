@@ -1,5 +1,5 @@
 import './spark-run-detail.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -20,7 +20,11 @@ interface DetailPanelProps {
   onClose: () => void;
   onOpenChat?: ((conversationId: string) => void) | undefined;
   onChange: (target: Target) => void;
+  runBody?: ((target: Target) => ReactNode) | undefined;
+  useCanChange?: ((conversationId: string) => boolean) | undefined;
 }
+
+const useAlwaysChange = () => true;
 
 export function DetailPanel({
   target,
@@ -29,7 +33,11 @@ export function DetailPanel({
   onClose,
   onOpenChat,
   onChange,
+  runBody,
+  useCanChange,
 }: DetailPanelProps) {
+  const useAccess = useCanChange ?? useAlwaysChange;
+  const canChange = useAccess(target.conversationId);
   const detail = useWorkItemDetail(target.workItemId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -84,11 +92,12 @@ export function DetailPanel({
             Open chat
           </button>
         )}
-        {target.workItemId ? (
-          <WorkItemActions target={target} workItem={workItem} onChange={onChange} />
-        ) : (
-          <TrackButton target={target} onChange={onChange} />
-        )}
+        {canChange &&
+          (target.workItemId ? (
+            <WorkItemActions target={target} workItem={workItem} onChange={onChange} />
+          ) : (
+            <TrackButton target={target} onChange={onChange} />
+          ))}
       </div>
       {dropped && (
         <p className="sr-quiet" role="status">
@@ -96,10 +105,14 @@ export function DetailPanel({
         </p>
       )}
       {run && <RunFacts run={run} now={now} />}
-      {run?.waitingCard && (
-        <p className="sr-waiting">Card waiting: {run.waitingCard.title}. Answer it in the chat.</p>
-      )}
-      <PanelTags conversationId={target.conversationId} snapshot={tags} />
+      {runBody
+        ? runBody(target)
+        : run?.waitingCard && (
+            <p className="sr-waiting">
+              Card waiting: {run.waitingCard.title}. Answer it in the chat.
+            </p>
+          )}
+      <PanelTags conversationId={target.conversationId} snapshot={tags} readOnly={!canChange} />
       {target.workItemId ? (
         <>
           {detail.data && (

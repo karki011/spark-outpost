@@ -85,6 +85,9 @@ import { nativeTerminalRoutes } from '../terminal/native-routes.ts';
 import type { PushKeys } from '../remote/push-keys.ts';
 import { subChatRoutes } from './sub-chat-routes.ts';
 import { sparkRunRoutes } from './spark-run-routes.ts';
+import { hostedRunRoutes } from './hosted-run-routes.ts';
+import type { HostedRunSettings } from '../hosted/run-settings.ts';
+import type { CloneRepository } from '../hosted/repo-projects.ts';
 import { artifactShareRoutes } from '../artifacts/share-routes.ts';
 import type { ShareService } from '../artifacts/share-service.ts';
 import { cloudflareRoutes, type CloudflareRouteDeps } from '../cloudflare/routes.ts';
@@ -139,6 +142,12 @@ export interface AppOptions
   diagnostics?: DiagnosticsPlaces;
   activeWork?: ActiveWork;
   hosted?: HostedAccess | null;
+  hostedRuns?: {
+    settings: HostedRunSettings;
+    cloneRoot: string;
+    cloneRepository?: CloneRepository;
+    cloneDeadlineMs?: number;
+  };
 }
 
 function trackRequests(work: ActiveWork) {
@@ -217,7 +226,20 @@ export function createAppParts(options: AppOptions) {
     }),
   );
   app.use('/api', subChatRoutes(options));
-  app.use('/api', sparkRunRoutes(options));
+  app.use('/api', sparkRunRoutes({ ...options, hostedMode: Boolean(options.hosted) }));
+  if (options.hostedRuns) {
+    app.use(
+      '/api',
+      hostedRunRoutes({
+        ...options.hostedRuns,
+        db: options.db,
+        workspaceId: options.workspaceId,
+        hostedMode: Boolean(options.hosted),
+        secrets: options.secrets,
+        fixedRunProvider: options.fixedRunProvider,
+      }),
+    );
+  }
   app.use('/api', taskChangeRoutes(options));
   app.use('/api', shipRoutes(options));
   app.use('/api', githubReviewRoutes(options));

@@ -1,0 +1,140 @@
+import {
+  HOSTED_STEPS_SHOWN,
+  isTerminalRunStatus,
+  type ActivityStep,
+  type Approval,
+  type ConversationDetail,
+  type HostedCard,
+  type HostedEntry,
+  type HostedRunView,
+} from '@spark-outpost/contracts';
+import type { Queryable } from '../persistence/db.ts';
+import { getConversationDetail } from '../persistence/conversations.ts';
+import { SparkRunNotFoundError } from '../spark-run/listed-chat.ts';
+import { statusOf } from '../spark-run/run-view.ts';
+import { cardRefusal } from '../spark-mcp/actions/ask-spark-limits.ts';
+import type { ChatAccess } from './run-access.ts';
+
+export const CARD_STAYS = 'This card can’t be answered here yet. Answer it in Spark Outpost.';
+const DETAIL_MAX = 500;
+
+function stepsEntry(runId: string, steps: readonly ActivityStep[]): HostedEntry | null {
+  if (steps.length === 0) return null;
+  const shown = steps.slice(-HOSTED_STEPS_SHOWN);
+  return {
+    kind: 'steps',
+    id: `steps-${runId}`,
+    steps: shown.map((step) => ({ name: step.name, done: step.done })),
+    more: steps.length - shown.length,
+  };
+}
+
+type Asker = { kind: 'local' } | { kind: 'hosted'; userId: string };
+type AskedBy = 'you' | 'starter' | 'other';
+
+async function askersOf(db: Queryable, runIds: readonly string[]): Promise<Map<string, Asker>> {
+  if (runIds.length === 0) return new Map();
+  const { rows } = await db.query<{ run_id: string; kind: string; user_id: string | null }>(
+    `SELECT run_id, payload->'by'->>'kind' AS kind, payload->'by'->>'userId' AS user_id
+     FROM run_protocol_log
+     WHERE run_id = ANY($1::uuid[]) AND method = 'spark/hosted_run'
+       AND payload->>'action' IN ('hosted_start', 'hosted_message')
+     ORDER BY seq`,
+    [runIds],
+  );
+  const askers = new Map<string, Asker>();
+  for (const row of rows) {
+    if (askers.has(row.run_id)) continue;
+    if (row.kind === 'local') askers.set(row.run_id, { kind: 'local' });
+    else if (row.user_id) askers.set(row.run_id, { kind: 'hosted', userId: row.user_id });
+  }
+  return askers;
+}
+
+function askedBy(asker: Asker | undefined, chat: ChatAccess): AskedBy | null {
+  if (!asker) return null;
+  if (asker.kind === 'local') return chat.viewerId === null ? 'you' : 'other';
+  if (asker.userId === chat.viewerId) return 'you';
+  return asker.userId === chat.ownerId ? 'starter' : 'other';
+}
+
+function entriesOf(
+  detail: ConversationDetail,
+  chat: ChatAccess,
+  askers: ReadonlyMap<string, Asker>,
+): HostedEntry[] {
+  const runOfMessage = new Map(
+    detail.runs.flatMap((run) => (run.userMessageId ? [[run.userMessageId, run.id]] : [])),
+  );
+  const entries: HostedEntry[] = [];
+  for (const message of detail.messages) {
+    const runId = message.role === 'user' ? runOfMessage.get(message.id) : undefined;
+    entries.push({
+      kind: 'message',
+      id: message.id,
+      role: message.role,
+      askedBy: runId ? askedBy(askers.get(runId), chat) : null,
+      text: message.content,
+      at: message.createdAt,
+    });
+    const steps = runId ? stepsEntry(runId, detail.activity[runId] ?? []) : null;
+    if (steps) entries.push(steps);
+  }
+  return entries;
+}
+
+export function answerableCard(approval: Approval, chat: ChatAccess): boolean {
+  return cardRefusal(approval, { id: chat.id, title: chat.title, terminal: false }, null) === null;
+}
+
+function cardDetail(approval: Approval): string | null {
+  const text = approval.payload.command ?? approval.payload.paths.join(', ');
+  return text ? text.slice(0, DETAIL_MAX) : null;
+}
+
+function cardsOf(detail: ConversationDetail, chat: ChatAccess): HostedCard[] {
+  return detail.approvals
+    .filter((approval) => approval.status === 'pending')
+    .map((approval) => {
+      const answerable = answerableCard(approval, chat);
+      return {
+        id: approval.id,
+        title: approval.title,
+        detail: cardDetail(approval),
+        answerable: answerable && chat.canAct,
+        reason: answerable ? null : CARD_STAYS,
+      };
+    });
+}
+
+export async function hostedRunView(db: Queryable, chat: ChatAccess): Promise<HostedRunView> {
+  const detail = await getConversationDetail(db, chat.id);
+  if (!detail) throw new SparkRunNotFoundError('Run not found.');
+  const topLevel = detail.runs.filter((run) => !run.parentRunId);
+  const active = topLevel.filter((run) => !isTerminalRunStatus(run.status));
+  const latest = active.at(-1) ?? topLevel.at(-1) ?? null;
+  const working = active.length > 0;
+  const cards = cardsOf(detail, chat);
+  const askers = await askersOf(
+    db,
+    topLevel.map((run) => run.id),
+  );
+  return {
+    id: chat.id,
+    title: detail.conversation.title,
+    owner: chat.owner,
+    canAct: chat.canAct,
+    startedByYou: chat.startedByYou,
+    status: statusOf(latest?.status ?? null, {
+      started: latest !== null,
+      archived: detail.conversation.archivedAt !== null,
+      needsInput: cards.length > 0,
+      taskQueued: false,
+      pullState: null,
+      keptChanges: false,
+    }),
+    working,
+    entries: entriesOf(detail, chat, askers),
+    cards,
+  };
+}

@@ -10,6 +10,7 @@ import {
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import type { AgentLaunch } from './agents.ts';
 import { tapStream } from './protocol-tap.ts';
+import { agentSpawn } from '../../hosted/agent-user.ts';
 
 const STDERR_TAIL_BYTES = 4_000;
 
@@ -42,9 +43,10 @@ export function startAgentProcess(
   ownGroup = false,
 ): AgentProcess {
   const grouped = ownGroup && process.platform !== 'win32';
-  const child: ChildProcessWithoutNullStreams = spawn(launch.command, launch.args, {
+  const spawned = agentSpawn(launch.command, launch.args, { ...env, ...launch.env });
+  const child: ChildProcessWithoutNullStreams = spawn(spawned.command, spawned.args, {
     cwd,
-    env: { ...env, ...launch.env },
+    env: spawned.env,
     stdio: ['pipe', 'pipe', 'pipe'],
     detached: grouped,
   });

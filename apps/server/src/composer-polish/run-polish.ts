@@ -14,6 +14,7 @@ import { findOption } from '../agents/acp/session-config.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from '../agents/acp/client-info.ts';
 import { assertProtocolVersion, toProviderError } from '../agents/acp/errors.ts';
 import { deleteQuietly } from '../agents/acp/session-open.ts';
+import { shareWithAgent } from '../hosted/agent-user.ts';
 
 export const POLISH_TIMEOUT_MS = 120_000;
 
@@ -76,6 +77,7 @@ export async function runPolish(
   options: PolishRunOptions,
 ): Promise<PolishReply> {
   const workdir = await mkdtemp(join(tmpdir(), 'spark-outpost-polish-'));
+  await shareWithAgent(workdir);
   let agent: AgentProcess | null = null;
   const timer = new AbortController();
   try {

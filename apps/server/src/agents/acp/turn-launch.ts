@@ -13,6 +13,7 @@ import { floorRulesNow } from '../../spark-rules/rules-store.ts';
 import { resolveUserMcp } from '../../mcp/launch.ts';
 import { together } from '../../workflow/together.ts';
 import { primaryRoot, type PathPolicy } from '../../projects/path-policy.ts';
+import { shareWithAgent } from '../../hosted/agent-user.ts';
 import { agentEnvironment, processEnvironment } from './agent-env.ts';
 import { cliEnvironment } from './agent-cli.ts';
 import { claudeReadsMcpOverStdin } from './cli-version.ts';
@@ -107,8 +108,10 @@ async function turnFloor(): Promise<SparkFloor> {
   return sparkFloor(await floorRulesNow());
 }
 
-function newScratch(): Promise<string> {
-  return mkdtemp(join(tmpdir(), 'spark-outpost-run-'));
+async function newScratch(): Promise<string> {
+  const scratch = await mkdtemp(join(tmpdir(), 'spark-outpost-run-'));
+  await shareWithAgent(scratch);
+  return scratch;
 }
 
 async function orDiscard<Value>(work: Promise<Value>, scratch: Promise<string | null>) {
@@ -131,7 +134,11 @@ export async function planLaunch(
   const roots = openedRoots(definition, turn, linked);
   const browsing = roots.length > 0 && definition.readsProjectFolders;
   const workdir = turn.session?.workdir ?? null;
-  const making = workdir ? mkdir(workdir, { recursive: true }).then(() => null) : newScratch();
+  const making = workdir
+    ? mkdir(workdir, { recursive: true })
+        .then(() => shareWithAgent(workdir))
+        .then(() => null)
+    : newScratch();
   const [policy, scratch, userMcp, own, plugins, floor] = await orDiscard(
     together([
       browsing ? openProject(definition, roots) : null,

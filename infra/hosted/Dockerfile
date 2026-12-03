@@ -14,18 +14,39 @@ RUN pnpm --filter @spark-outpost/web... install --frozen-lockfile \
 
 FROM node:24-bookworm-slim
 RUN apt-get update \
-  && apt-get install --yes --no-install-recommends ca-certificates git libdbus-1-3 lsof procps \
+  && apt-get install --yes --no-install-recommends ca-certificates git libdbus-1-3 lsof procps sudo \
   && rm -rf /var/lib/apt/lists/*
 ENV SHELL=/bin/bash \
   SPARK_DATA_DIR=/data \
   SECRET_STORE=file \
   SECRET_FILE=/secrets/secrets.bin \
-  WEB_ROOT=/app/apps/web/dist
+  WEB_ROOT=/app/apps/web/dist \
+  SPARK_AGENT_USER=spark-agent \
+  SPARK_AGENT_HOME=/home/spark-agent \
+  SPARK_WORK_DIR=/work \
+  TMPDIR=/work/tmp
 COPY --from=deps /app /app
 COPY --from=web /app/apps/web/dist /app/apps/web/dist
-RUN mkdir -p /data /secrets /app/.local \
+COPY infra/hosted/sudoers /etc/sudoers.d/spark-agent
+RUN groupadd --system spark-work \
+  && useradd --system --gid spark-work --create-home --home-dir /home/spark-agent \
+    --shell /bin/bash spark-agent \
+  && usermod --append --groups spark-work node \
+  && chmod 700 /home/spark-agent \
+  && chmod 440 /etc/sudoers.d/spark-agent \
+  && visudo --check --quiet \
+  && printf '[safe]\n\tdirectory = *\n' > /home/spark-agent/.gitconfig \
+  && chown spark-agent:spark-work /home/spark-agent/.gitconfig \
+  && git config --system core.sharedRepository 0640 \
+  && claude="$(ls /app/node_modules/.pnpm/@anthropic-ai+claude-agent-sdk-linux-*/node_modules/@anthropic-ai/*/claude | grep -v musl | head -n 1)" \
+  && test -x "$claude" \
+  && ln -s "$claude" /usr/local/bin/claude \
+  && mkdir -p /data /secrets /app/.local /work/tmp \
   && chown node:node /data /secrets /app/.local \
-  && chmod 700 /data /secrets /app/.local
+  && chmod 700 /data /secrets /app/.local \
+  && chown node:spark-work /work /work/tmp \
+  && chmod 2750 /work \
+  && chmod 3770 /work/tmp
 USER node
 WORKDIR /app/apps/server
 HEALTHCHECK --interval=5s --timeout=5s --start-period=180s --retries=3 \

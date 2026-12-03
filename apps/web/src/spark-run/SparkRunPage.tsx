@@ -1,9 +1,17 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SparkRunStatus } from '@spark-outpost/contracts';
 import { projectKeys, projectsApi } from '../api/projects.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import { PlusIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { DetailPanel } from './DetailPanel.tsx';
 import { RunCounts } from './RunCounts.tsx';
@@ -26,10 +34,18 @@ interface ProjectChoice {
   name: string;
 }
 
+export interface NewRunProps {
+  onClose: () => void;
+  onOpened: (target: Target) => void;
+}
+
 interface SparkRunViewProps {
   projects: readonly ProjectChoice[];
   onOpenChat?: ((conversationId: string) => void) | undefined;
   clockRunning?: boolean;
+  NewRun?: ComponentType<NewRunProps> | undefined;
+  runBody?: ((target: Target) => ReactNode) | undefined;
+  useCanChange?: ((conversationId: string) => boolean) | undefined;
 }
 
 function Empty({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -62,10 +78,18 @@ export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: stri
   return <SparkRunView projects={projects.data ?? []} onOpenChat={onOpenChat} />;
 }
 
-export function SparkRunView({ projects, onOpenChat, clockRunning = true }: SparkRunViewProps) {
+export function SparkRunView({
+  projects,
+  onOpenChat,
+  clockRunning = true,
+  NewRun,
+  runBody,
+  useCanChange,
+}: SparkRunViewProps) {
   const now = useMinuteClock(clockRunning);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
+  const [creating, setCreating] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const runs = useSparkRuns(useMemo(() => listQuery(filters, now), [filters, now]));
   const summary = useSparkRunSummary(useMemo(() => summaryQuery(filters, now), [filters, now]));
@@ -81,18 +105,32 @@ export function SparkRunView({ projects, onOpenChat, clockRunning = true }: Spar
   const pickCount = (status: SparkRunStatus) => {
     setFilters({ ...filters, status: filters.status === status ? null : status });
   };
-  const openDetails = (next: Target) => {
+  const rememberOpener = () => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  };
+  const openDetails = (next: Target) => {
+    rememberOpener();
+    setCreating(false);
+    setTarget(next);
+  };
+  const openNewRun = () => {
+    rememberOpener();
+    setTarget(null);
+    setCreating(true);
+  };
+  const openStarted = (next: Target) => {
+    setCreating(false);
     setTarget(next);
   };
   const closeDetails = () => {
-    if (!target) return;
-    const id = target.conversationId;
+    if (!target && !creating) return;
+    const id = target?.conversationId ?? '';
     setTarget(null);
+    setCreating(false);
     requestAnimationFrame(() => focusOpener(opener.current, id));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !target) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || (!target && !creating)) return;
     if (document.querySelector('[aria-modal="true"], .choice-menu.open')) return;
     event.preventDefault();
     closeDetails();
@@ -103,10 +141,16 @@ export function SparkRunView({ projects, onOpenChat, clockRunning = true }: Spar
     <main className="page sr" aria-labelledby="sr-title" onKeyDown={onKeyDown}>
       <header className="sr-head">
         <h2 id="sr-title">Spark Run</h2>
+        {NewRun && (
+          <button type="button" className="btn primary sm" onClick={openNewRun}>
+            <PlusIcon />
+            New run
+          </button>
+        )}
       </header>
       <RunCounts summary={summary.data} active={filters.status} onPick={pickCount} />
       <RunFilterBar filters={filters} projects={projects} onChange={setFilters} onClear={clear} />
-      <div className="sr-split" data-open={target ? '' : undefined}>
+      <div className="sr-split" data-open={target || creating ? '' : undefined}>
         <section className="sr-body" aria-label="Runs">
           {runs.data === undefined ? (
             <div className="sr-wait">
@@ -129,6 +173,7 @@ export function SparkRunView({ projects, onOpenChat, clockRunning = true }: Spar
             />
           )}
         </section>
+        {creating && NewRun && <NewRun onClose={closeDetails} onOpened={openStarted} />}
         {shown && (
           <DetailPanel
             key={shown.conversationId}
@@ -138,6 +183,8 @@ export function SparkRunView({ projects, onOpenChat, clockRunning = true }: Spar
             onClose={closeDetails}
             onOpenChat={onOpenChat}
             onChange={setTarget}
+            runBody={runBody}
+            useCanChange={useCanChange}
           />
         )}
       </div>

@@ -1,8 +1,9 @@
 import request from 'supertest';
 import { expect } from 'vitest';
-import { createApp } from '../src/api/app.ts';
+import { createApp, type AppOptions } from '../src/api/app.ts';
 import { hostedAccess } from '../src/hosted/access.ts';
 import type { HostedSettings } from '../src/hosted/settings.ts';
+import type { SecretStore } from '../src/setup/secrets.ts';
 import { testAppOptions } from './app-support.ts';
 import { CLIENT_ID, CLIENT_SECRET, fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import type { TestDb } from './support.ts';
@@ -26,15 +27,22 @@ export type HostedApp = ReturnType<typeof createApp>;
 export interface HostedAppChoices {
   settings?: Partial<HostedSettings>;
   webRoot?: string;
+  hostedRuns?: AppOptions['hostedRuns'];
+  fixedRunProvider?: string | null;
+  secrets?: SecretStore;
 }
 
 export function createHostedApp(
   t: TestDb,
   issuer: FakeIssuer = fakeIssuer(),
-  { settings = {}, webRoot }: HostedAppChoices = {},
+  { settings = {}, webRoot, hostedRuns, fixedRunProvider, secrets }: HostedAppChoices = {},
 ) {
   return createApp({
-    ...testAppOptions(t),
+    ...testAppOptions(t, {
+      ...(hostedRuns ? { hostedRuns } : {}),
+      ...(fixedRunProvider === undefined ? {} : { fixedRunProvider }),
+      ...(secrets ? { secrets } : {}),
+    }),
     ...(webRoot ? { webRoot } : {}),
     hosted: hostedAccess({ ...SETTINGS, ...settings }, issuer.fetch),
   });

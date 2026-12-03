@@ -46,7 +46,13 @@ export interface TestAppOptions {
   deleteSettleMs?: number;
   cloneTest?: AppOptions['cloneTest'];
   webRoot?: string;
+  hostedRuns?: AppOptions['hostedRuns'];
 }
+
+const NO_HOSTED_RUNS: NonNullable<AppOptions['hostedRuns']> = {
+  settings: { agent: null, workDir: null, repositories: [], testAgent: false },
+  cloneRoot: '/nonexistent/spark-test-repos',
+};
 
 const unavailableProbe: AppOptions['probeCapabilities'] = () =>
   Promise.reject(new Error('Capability probes are disabled in tests'));
@@ -113,6 +119,7 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
     ...(options.diagnostics ? { diagnostics: options.diagnostics } : {}),
     ...(options.webRoot ? { webRoot: options.webRoot } : {}),
     ...(options.agentRuntime ? { agentRuntime: options.agentRuntime } : {}),
+    hostedRuns: options.hostedRuns ?? NO_HOSTED_RUNS,
   };
 }
 

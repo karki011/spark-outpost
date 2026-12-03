@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_TOKEN_HEADER } from '@spark-outpost/contracts';
 import { PUBLIC_ROUTES, SIGNED_IN_ROUTES } from '../src/hosted/access.ts';
+import { createConversation } from '../src/persistence/conversations.ts';
+import { sendDo } from './approval-support.ts';
 import { API_TOKEN, createTestApp, localClient } from './app-support.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import {
@@ -193,6 +196,31 @@ describe('a signed-in person', () => {
     const third = await signIn(app, issuer);
     await t.db.query(`UPDATE hosted_sessions SET last_seen_at = now() - interval '9 hours'`);
     await hostedRequest(app, 'get', '/api/spark-run/runs', third.cookie).expect(401);
+  });
+});
+
+describe('a hosted run', () => {
+  it('is read by anyone signed in and changed only by its starter or an admin', async () => {
+    const owner = await signIn(app, issuer);
+    const chat = await createConversation(t.db, t.workspaceId, randomUUID());
+    await sendDo(t, chat.id, 'Work');
+    await t.db.query(
+      `INSERT INTO hosted_chat_owners (conversation_id, user_id)
+       SELECT $1, id FROM hosted_users WHERE email = 'member@example.com'`,
+      [chat.id],
+    );
+    const view = `/api/spark-run/chats/${chat.id}/view`;
+    const stop = `/api/spark-run/chats/${chat.id}/stop`;
+    await hostedRequest(app, 'get', view).expect(401);
+    await hostedRequest(app, 'post', stop).expect(401);
+    const other = await signIn(app, issuer, 'other@example.com');
+    await hostedRequest(app, 'get', view, other.cookie).expect(200);
+    await hostedRequest(app, 'post', stop, other.cookie).expect(403);
+    await hostedRequest(app, 'post', stop, owner.cookie).expect(200);
+    const admin = await signIn(app, issuer, 'admin@example.com');
+    await hostedRequest(app, 'get', view, admin.cookie).expect(200);
+    await hostedRequest(app, 'get', `/api/spark-run/chats/${ID}/view`, admin.cookie).expect(404);
+    await hostedRequest(app, 'post', `/api/spark-run/chats/${ID}/stop`, admin.cookie).expect(404);
   });
 });
 
