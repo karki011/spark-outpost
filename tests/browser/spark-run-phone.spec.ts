@@ -74,6 +74,26 @@ test('details open as a full-screen sheet that holds focus and gives it back', a
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
 
+test('the scroll lock follows the window across the phone breakpoint', async ({ page }) => {
+  const main = await openSparkRun(page);
+  await main.getByRole('button', { name: /^Details for Investigate/ }).click();
+  await expect(main.getByRole('dialog', { name: /^Investigate/ })).toBeVisible();
+  const lock = () => page.evaluate(() => document.body.style.overflow);
+  expect(await lock()).toBe('hidden');
+
+  await page.setViewportSize({ width: 900, height: 844 });
+  await expect(main.getByRole('complementary', { name: /^Investigate/ })).toBeVisible();
+  await expect.poll(lock).toBe('');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(main.getByRole('dialog', { name: /^Investigate/ })).toBeVisible();
+  await expect.poll(lock).toBe('hidden');
+
+  await page.keyboard.press('Escape');
+  await expect(main.getByRole('dialog')).toHaveCount(0);
+  expect(await lock()).toBe('');
+});
+
 test('the Close button closes the sheet', async ({ page }) => {
   const main = await openSparkRun(page);
   await main.getByRole('button', { name: /^Details for Investigate/ }).click();
