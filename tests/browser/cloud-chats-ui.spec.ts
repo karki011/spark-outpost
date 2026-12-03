@@ -88,20 +88,19 @@ test('a changed message first opens the chat a lost start already made', async (
   await expect(
     page.getByRole('main', { name: /^Cloud chat: Write the release notes/ }),
   ).toBeVisible();
-  expect(bodies.map((body) => body.task)).toEqual([
-    'Write the release notes',
-    'Write the release notes',
-  ]);
-  expect(bodies[1]!.id).toBe(bodies[0]!.id);
+  expect(bodies.map((body) => body.task)).toEqual(['Write the release notes']);
   await expect(cloudRow(page, 'Write the release notes')).toHaveCount(1);
 });
 
-test('a changed message is not sent while the earlier start is still unknown', async ({ page }) => {
+test('a changed message goes out when the earlier start never reached Spark', async ({ page }) => {
   await chooseCloud(page);
-  const bodies: { id: string; task: string }[] = [];
+  const bodies: { id: string; task: string; connectionId: string }[] = [];
   await page.route('**/api/cloud-chats', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    bodies.push(route.request().postDataJSON() as { id: string; task: string });
+    bodies.push(
+      route.request().postDataJSON() as { id: string; task: string; connectionId: string },
+    );
+    if (bodies.length > 1) return route.fallback();
     return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
   });
   const input = page.getByRole('textbox', { name: 'Message' });
@@ -110,12 +109,41 @@ test('a changed message is not sent while the earlier start is still unknown', a
   await expect(page.getByText('The connection dropped.').first()).toBeVisible();
   await input.fill('Something else');
   await input.press('Enter');
+  await expect(page.getByRole('main', { name: /^Cloud chat: Something else/ })).toBeVisible();
+  expect(bodies.map((body) => body.task)).toEqual(['Write the release notes', 'Something else']);
+  expect(bodies[1]!.id).not.toBe(bodies[0]!.id);
+  await expect(page.getByRole('list', { name: 'Cloud chats' }).getByRole('button')).toHaveCount(1);
+  const late = await page.request.post('/api/cloud-chats', {
+    data: {
+      id: bodies[0]!.id,
+      messageId: bodies[1]!.id,
+      connectionId: bodies[1]!.connectionId,
+      projectId: null,
+      task: 'Write the release notes',
+    },
+  });
+  expect(late.status()).toBe(400);
+});
+
+test('a changed message is not sent while the earlier start is still unknown', async ({ page }) => {
+  await chooseCloud(page);
+  const tasks: string[] = [];
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    tasks.push((route.request().postDataJSON() as { task: string }).task);
+    return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+  });
+  await page.route('**/api/cloud-chats/*/settle', (route) =>
+    route.fulfill({ status: 502, json: { error: 'The connection dropped.' } }),
+  );
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Write the release notes');
+  await input.press('Enter');
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  await input.fill('Something else');
+  await input.press('Enter');
   await expect(page.getByText(/couldn’t tell whether your earlier message/).first()).toBeVisible();
-  expect(bodies.map((body) => body.task)).toEqual([
-    'Write the release notes',
-    'Write the release notes',
-  ]);
-  expect(bodies[1]!.id).toBe(bodies[0]!.id);
+  expect(tasks).toEqual(['Write the release notes']);
 });
 
 test('choosing This Mac after a lost cloud start opens that cloud chat, not a local run', async ({
@@ -126,7 +154,6 @@ test('choosing This Mac after a lost cloud start opens that cloud chat, not a lo
   await page.route('**/api/cloud-chats', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     posts += 1;
-    if (posts > 1) return route.fallback();
     await route.fetch();
     return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
   });
@@ -153,7 +180,7 @@ test('choosing This Mac after a lost cloud start opens that cloud chat, not a lo
   await expect(
     page.getByRole('main', { name: /^Cloud chat: Write the release notes/ }),
   ).toBeVisible();
-  expect(posts).toBe(2);
+  expect(posts).toBe(1);
   expect(localSends).toEqual([]);
   await expect(cloudRow(page, 'Write the release notes')).toHaveCount(1);
 });

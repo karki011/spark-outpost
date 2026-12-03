@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import type { CloudChat } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
@@ -52,12 +53,15 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
     }
   };
   const settleEarlier = async (held: PendingCloudStart): Promise<void> => {
+    let saved: CloudChat | null;
     try {
-      await post(held);
+      saved = (await cloudChatsApi.settle(held.id)).chat;
     } catch (error) {
-      if (definitelyRefused(error)) return;
       throw new Error(CLOUD_START_UNCHECKED, { cause: error });
     }
+    forgetCloudStart(conversationId, held.id);
+    if (!saved) return;
+    await opened(saved.id);
     throw new Error(CLOUD_START_EARLIER);
   };
   const run = async (connectionId: string | null, content: string): Promise<boolean> => {

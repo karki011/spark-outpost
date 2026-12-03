@@ -43,6 +43,8 @@ const chatPath = (id: string) => `/api/spark-run/chats/${id}`;
 
 export class CloudChatNotStartedError extends Error {}
 
+export const CLOUD_START_DROPPED = 'That message was set aside. Send it again.';
+
 export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatDeps) {
   const wanted = async (projectId: string | null): Promise<Wanted> => {
     if (!projectId) return { key: null, projectName: null };
@@ -136,6 +138,7 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
   };
 
   const opening = new Map<string, Promise<CloudChat>>();
+  const dropped = new Set<string>();
 
   const open = async (request: StartCloudChatRequest): Promise<CloudChat> => {
     const saved = await findCloudChat(db, workspaceId, request.id);
@@ -166,9 +169,22 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
       const want = await wanted(projectId);
       return Promise.all((await sparks.list()).map((spark) => targetOf(spark, want)));
     },
+    async settle(id: string): Promise<CloudChat | null> {
+      for (;;) {
+        await opening.get(id)?.catch(() => undefined);
+        const saved = await findCloudChat(db, workspaceId, id);
+        if (saved) return saved;
+        if (opening.has(id)) continue;
+        dropped.add(id);
+        return null;
+      }
+    },
     start(request: StartCloudChatRequest): Promise<CloudChat> {
       const running = opening.get(request.id);
       if (running) return running;
+      if (dropped.has(request.id)) {
+        return Promise.reject(new BadRequestError(CLOUD_START_DROPPED));
+      }
       const attempt = open(request).finally(() => opening.delete(request.id));
       opening.set(request.id, attempt);
       return attempt;

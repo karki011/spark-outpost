@@ -371,9 +371,11 @@ describe('a start that failed late', () => {
     await expect.poll(() => optionsReached).toBe(1);
     optionsRefused = true;
     const repeat = client.send('post', '/api/cloud-chats', body).then((r) => r);
+    const settling = client.send('post', `/api/cloud-chats/${body.id}/settle`).then((r) => r);
     await new Promise((resolve) => setTimeout(resolve, 200));
     release();
     const answers = await Promise.all([first, repeat]);
+    expect((await settling).body.chat.id).toBe(body.id);
     optionsRefused = false;
     expect(answers.map((answer) => [answer.status, answer.body.id])).toEqual([
       [201, body.id],
@@ -387,6 +389,21 @@ describe('a start that failed late', () => {
     expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toHaveLength(1);
     expect(await hostedCount('conversations', body.id)).toBe(1);
     expect(await hostedCount('runs', body.id)).toBe(1);
+  });
+
+  it('settles a start without creating one, and refuses that id afterwards', async () => {
+    const body = {
+      id: randomUUID(),
+      messageId: randomUUID(),
+      connectionId: sparkId,
+      projectId: null,
+      task: 'Never arrived',
+    };
+    const settled = await client.send('post', `/api/cloud-chats/${body.id}/settle`).expect(200);
+    expect(settled.body).toEqual({ chat: null });
+    await client.send('post', '/api/cloud-chats', body).expect(400);
+    expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toEqual([]);
+    expect(await hostedCount('conversations', body.id)).toBe(0);
   });
 
   it('answers a repeated start with the chat it already saved, even when the target is gone', async () => {

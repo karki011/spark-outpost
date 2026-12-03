@@ -43,6 +43,9 @@ export const startCloudChatRequestSchema = z.strictObject({
 });
 export type StartCloudChatRequest = z.infer<typeof startCloudChatRequestSchema>;
 
+export const settledCloudStartSchema = z.object({ chat: cloudChatSchema.nullable() });
+export type SettledCloudStart = z.infer<typeof settledCloudStartSchema>;
+
 export const updateCloudChatRequestSchema = z.strictObject({
   title: z.string().trim().min(1).max(CLOUD_CHAT_TITLE_MAX).optional(),
   archived: z.boolean().optional(),

@@ -7,6 +7,7 @@ import {
   updateCloudChatRequestSchema,
   type CloudChatList,
   type CloudTargetList,
+  type SettledCloudStart,
 } from '@spark-outpost/contracts';
 import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
@@ -79,6 +80,11 @@ export function cloudChatRoutes(deps: CloudChatRouteDeps): Router {
 
   router.get('/cloud-chats/:id', async (req, res) => {
     res.json(await chats().page(paramId(req)));
+  });
+
+  router.post('/cloud-chats/:id/settle', async (req, res) => {
+    const body: SettledCloudStart = { chat: await chats().settle(paramId(req)) };
+    res.json(body);
   });
 
   router.post('/cloud-chats/:id/retry', async (req, res) => {

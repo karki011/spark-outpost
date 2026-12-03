@@ -4,11 +4,13 @@ import {
   cloudChatPageSchema,
   cloudChatSchema,
   cloudTargetListSchema,
+  settledCloudStartSchema,
   type CloudChat,
   type CloudChatList,
   type CloudChatPage,
   type CloudTargetList,
   type HostedCardAnswer,
+  type SettledCloudStart,
   type StartCloudChatRequest,
   type UpdateCloudChatRequest,
 } from '@spark-outpost/contracts';
@@ -37,6 +39,8 @@ export const cloudChatsApi = {
     request(cloudChatSchema, '/cloud-chats', post(body)),
   page: (id: string): Promise<CloudChatPage> => request(cloudChatPageSchema, chat(id)),
   retry: (id: string): Promise<CloudChat> => request(cloudChatSchema, `${chat(id)}/retry`, post()),
+  settle: (id: string): Promise<SettledCloudStart> =>
+    request(settledCloudStartSchema, `${chat(id)}/settle`, post()),
   send: (id: string, messageId: string, text: string): Promise<CloudChatPage> =>
     request(cloudChatPageSchema, `${chat(id)}/messages`, post({ messageId, text })),
   stop: (id: string): Promise<CloudChatPage> =>
