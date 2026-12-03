@@ -37,6 +37,10 @@ export function heldElsewhereLine(branch: string, folder: string): string {
   return `${branch} is checked out in ${folder}, a folder Spark doesn't work in. Switch that folder to another branch or remove it, and Spark follows up again.`;
 }
 
+export function leftDirtyLine(branch: string, folder: string): string {
+  return `Spark's checkout for this pull request (${folder}) is no longer on ${branch} and has uncommitted changes. Commit or discard them there, and Spark follows up again.`;
+}
+
 export function unfetchedLine(branch: string): string {
   return `Spark couldn't fetch ${branch} to work on it. Check the connection, then ask Spark for another round.`;
 }
@@ -127,6 +131,24 @@ async function localBranch(main: string, home: string, branch: string): Promise<
   return (await runGit(main, ['branch', '--quiet', branch, tracking])).code === 0;
 }
 
+async function exists(target: string): Promise<boolean> {
+  return access(target).then(
+    () => true,
+    () => false,
+  );
+}
+
+async function clean(folder: string): Promise<boolean> {
+  const status = await runGit(folder, ['status', '--porcelain']);
+  return status.code === 0 && status.stdout.trim() === '';
+}
+
+async function removeFolder(main: string, folder: string): Promise<void> {
+  await maybe(() => git(main, ['worktree', 'remove', '--force', folder]));
+  await rm(folder, { recursive: true, force: true });
+  await maybe(() => git(main, ['worktree', 'prune']));
+}
+
 const cloneDependencies: PrepareCheckout = (from, copy) =>
   cloneMatchingDependencies(from, copy, { root: from });
 
@@ -146,7 +168,10 @@ async function makeCheckout(watch: Watch, home: string, options: PlaceOptions): 
   if (holder) return lost(heldElsewhereLine(watch.branch, holder));
   if (!(await localBranch(main, home, watch.branch))) return lost(unfetchedLine(watch.branch));
   await maybe(() => excludeSparkDir(main));
-  await rm(folder, { recursive: true, force: true });
+  if (await exists(folder)) {
+    if (!(await clean(folder))) return lost(leftDirtyLine(watch.branch, folder));
+    await removeFolder(main, folder);
+  }
   await git(main, ['worktree', 'add', '--quiet', folder, watch.branch]);
   await guardCheckout(folder);
   await maybe(() => prepare(home, path.join(folder, inside)));
@@ -181,24 +206,6 @@ export async function placeRound(
   const found = await find(db, watch, options);
   await saveRoundPlace(db, watch.id, found.kind === 'placed' ? found.place : null);
   return found;
-}
-
-async function exists(target: string): Promise<boolean> {
-  return access(target).then(
-    () => true,
-    () => false,
-  );
-}
-
-async function clean(folder: string): Promise<boolean> {
-  const status = await runGit(folder, ['status', '--porcelain']);
-  return status.code === 0 && status.stdout.trim() === '';
-}
-
-async function removeFolder(main: string, folder: string): Promise<void> {
-  await maybe(() => git(main, ['worktree', 'remove', '--force', folder]));
-  await rm(folder, { recursive: true, force: true });
-  await maybe(() => git(main, ['worktree', 'prune']));
 }
 
 async function leftFolders(main: string): Promise<string[]> {
@@ -239,7 +246,9 @@ async function sweepUnclaimed(db: Queryable): Promise<number> {
     const kept = new Set((await sparkMadePlaces(db)).map((entry) => entry.id));
     for (const id of ids) {
       if (open.has(id) || kept.has(id)) continue;
-      await removeFolder(main, roundFolder(main, id));
+      const folder = roundFolder(main, id);
+      if ((await exists(folder)) && !(await clean(folder))) continue;
+      await removeFolder(main, folder);
       removed += 1;
     }
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pushedHere, type ChatRepo } from '../pr-tracking/chat-repos.ts';
 import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
 import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
 import { requestRoot } from '../workflow/send-context.ts';
@@ -88,5 +89,20 @@ describe('the root a command is judged against', () => {
     expect(requestRoot({ roots, cwd: '/private/tmp/x' })).toBe('/work/app');
     expect(requestRoot({ roots, cwd: '/work/application' })).toBe('/work/app');
     expect(requestRoot({ roots, cwd: null })).toBe('/work/app');
+  });
+});
+
+describe('a branch the chat pushed', () => {
+  const repo = (name: string, pushed: string[]): ChatRepo => ({
+    repo: { host: 'github.com', owner: 'acme', name },
+    branches: pushed.map((branch) => ({ name: branch, kind: 'pushed' })),
+  });
+  const repos = [repo('app', ['feature/foo']), repo('api', [])];
+  const at = (name: string) => ({ host: 'github.com', owner: 'acme', repo: name, number: 7 });
+
+  it('counts only in the repository it was pushed to', () => {
+    expect(pushedHere(repos, at('app'), 'feature/foo')).toBe(true);
+    expect(pushedHere(repos, at('api'), 'feature/foo')).toBe(false);
+    expect(pushedHere(repos, at('elsewhere'), 'feature/foo')).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { access, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import { updateProfile } from '../src/persistence/setup.ts';
 import { startRoundWith } from '../src/pr-follow-up/deps.ts';
 import {
   heldElsewhereLine,
+  leftDirtyLine,
   placeRound,
   roundFolder,
   sweepRoundCheckouts,
@@ -184,6 +185,29 @@ describe('where a round on such a pull request works', { timeout: 60_000 }, () =
     expect(await roundPlaceOf(t.db, watch.id)).toBeNull();
   });
 
+  it('never deletes its folder while it holds uncommitted changes off the branch', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    const folder = roundFolder(chat.root, watch.id);
+    git(folder, 'checkout', '-q', '--detach');
+    await writeFile(path.join(folder, 'notes.txt'), 'unfinished\n');
+
+    const found = await placeRound(t.db, watch, noPrepare);
+
+    expect(found).toEqual({ kind: 'lost', line: leftDirtyLine(SIDE_BRANCH, folder) });
+    expect(await readFile(path.join(folder, 'notes.txt'), 'utf8')).toBe('unfinished\n');
+  });
+
+  it('puts a clean folder that left the branch back on it', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    const folder = roundFolder(chat.root, watch.id);
+    git(folder, 'checkout', '-q', '--detach');
+    const found = await placeRound(t.db, watch, noPrepare);
+    expect(found).toMatchObject({ kind: 'placed', place: { path: folder } });
+    expect(await checkedOut(folder)).toBe(SIDE_BRANCH);
+  });
+
   it('stays in the chat’s worktree when the branch is checked out there', async () => {
     const { chat, watch } = await pushedAndOpened();
     git(chat.root, 'checkout', '-q', SIDE_BRANCH);
@@ -230,6 +254,18 @@ describe('cleaning up a round’s checkout', { timeout: 60_000 }, () => {
     await t.db.query('DELETE FROM pr_watches WHERE id = $1', [watch.id]);
     await sweepNow();
     expect(await exists(roundFolder(chat.root, watch.id))).toBe(false);
+  });
+});
+
+describe('a round folder with unfinished work', { timeout: 60_000 }, () => {
+  it('is kept when its pull request is no longer tracked', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    const folder = roundFolder(chat.root, watch.id);
+    await writeFile(path.join(folder, 'notes.txt'), 'unfinished\n');
+    await t.db.query('DELETE FROM pr_watches WHERE id = $1', [watch.id]);
+    await sweepNow();
+    expect(await readFile(path.join(folder, 'notes.txt'), 'utf8')).toBe('unfinished\n');
   });
 });
 

@@ -70,6 +70,11 @@ describe('why a reply was refused', () => {
     );
   });
 
+  it('says nothing about replies for a command that opens a pull request', () => {
+    const opened = publishStop('gh pr create --head other --fill', task, OWN)?.reason ?? '';
+    expect(opened).not.toContain('Follow up on pull requests is already on');
+  });
+
   it('names the setting only when it is off or asks first', () => {
     expect(replyScopeNote({ ...OWN, followUp: 'off' })).toContain('is off in Settings → GitHub');
     expect(replyScopeNote({ ...OWN, followUp: 'ask' })).toContain('asks before pushing');

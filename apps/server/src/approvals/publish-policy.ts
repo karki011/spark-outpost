@@ -206,7 +206,8 @@ function ghRefusal(
   const opens = group === 'pr' && verb !== undefined && GH_PR_WRITES.has(verb);
   if (opens && ownPullTarget(rest, task)) return null;
   if (own && ownPullReply(args, own)) return null;
-  const note = own ? replyScopeNote(own) : null;
+  const replies = group === 'api' || (group === 'pr' && verb === 'comment');
+  const note = own && replies ? replyScopeNote(own) : null;
   return [ghRailReason(ghSubcommand(args)), note].filter(Boolean).join('. ');
 }
 

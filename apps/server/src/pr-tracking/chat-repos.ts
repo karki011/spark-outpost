@@ -20,8 +20,6 @@ export interface ChatRepo {
 
 const SHARED_BRANCHES = new Set(['main', 'master', 'develop', 'trunk']);
 
-export const isSharedBranch = (name: string) => SHARED_BRANCHES.has(name);
-
 async function isFolder(target: string): Promise<boolean> {
   return stat(target).then(
     (info) => info.isDirectory(),
@@ -130,6 +128,16 @@ export function ownedBranch(
   );
   if (head === null) return owned[0]?.name ?? null;
   return owned.some((branch) => branch.name === head) ? head : null;
+}
+
+export function pushedHere(
+  repos: readonly ChatRepo[],
+  address: PullAddress,
+  head: string,
+): boolean {
+  return (chatRepoOf(repos, address)?.branches ?? []).some(
+    (branch) => branch.name === head && branch.kind === 'pushed',
+  );
 }
 
 export function checkedOutHere(
