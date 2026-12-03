@@ -20,10 +20,18 @@ function Steps({ entry }: { entry: Extract<HostedEntry, { kind: 'steps' }> }) {
 
 interface RunConversationProps {
   entries: readonly HostedEntry[];
-  asker: string;
+  starter: string | null;
 }
 
-export function RunConversation({ entries, asker }: RunConversationProps) {
+type MessageEntry = Extract<HostedEntry, { kind: 'message' }>;
+
+function speaker(entry: MessageEntry, starter: string | null): string {
+  if (entry.role === 'assistant') return 'Agent';
+  if (entry.askedBy === 'you') return 'You asked';
+  return entry.askedBy === 'starter' && starter ? `${starter} asked` : 'Asked';
+}
+
+export function RunConversation({ entries, starter }: RunConversationProps) {
   if (entries.length === 0) return <p className="sr-quiet">Nothing here yet.</p>;
   return (
     <ol className="hr-entries" aria-label="Conversation">
@@ -32,7 +40,7 @@ export function RunConversation({ entries, asker }: RunConversationProps) {
           <Steps key={entry.id} entry={entry} />
         ) : (
           <li key={entry.id} className="hr-message" data-role={entry.role}>
-            <span className="hr-who">{entry.role === 'user' ? asker : 'Agent'}</span>
+            <span className="hr-who">{speaker(entry, starter)}</span>
             <p>{entry.text}</p>
           </li>
         ),

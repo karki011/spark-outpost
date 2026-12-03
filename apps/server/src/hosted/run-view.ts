@@ -29,20 +29,54 @@ function stepsEntry(runId: string, steps: readonly ActivityStep[]): HostedEntry 
   };
 }
 
-function entriesOf(detail: ConversationDetail): HostedEntry[] {
+type Asker = { kind: 'local' } | { kind: 'hosted'; userId: string };
+type AskedBy = 'you' | 'starter' | 'other';
+
+async function askersOf(db: Queryable, runIds: readonly string[]): Promise<Map<string, Asker>> {
+  if (runIds.length === 0) return new Map();
+  const { rows } = await db.query<{ run_id: string; kind: string; user_id: string | null }>(
+    `SELECT run_id, payload->'by'->>'kind' AS kind, payload->'by'->>'userId' AS user_id
+     FROM run_protocol_log
+     WHERE run_id = ANY($1::uuid[]) AND method = 'spark/hosted_run'
+       AND payload->>'action' IN ('hosted_start', 'hosted_message')
+     ORDER BY seq`,
+    [runIds],
+  );
+  const askers = new Map<string, Asker>();
+  for (const row of rows) {
+    if (askers.has(row.run_id)) continue;
+    if (row.kind === 'local') askers.set(row.run_id, { kind: 'local' });
+    else if (row.user_id) askers.set(row.run_id, { kind: 'hosted', userId: row.user_id });
+  }
+  return askers;
+}
+
+function askedBy(asker: Asker | undefined, chat: ChatAccess): AskedBy | null {
+  if (!asker) return null;
+  if (asker.kind === 'local') return chat.viewerId === null ? 'you' : 'other';
+  if (asker.userId === chat.viewerId) return 'you';
+  return asker.userId === chat.ownerId ? 'starter' : 'other';
+}
+
+function entriesOf(
+  detail: ConversationDetail,
+  chat: ChatAccess,
+  askers: ReadonlyMap<string, Asker>,
+): HostedEntry[] {
   const runOfMessage = new Map(
     detail.runs.flatMap((run) => (run.userMessageId ? [[run.userMessageId, run.id]] : [])),
   );
   const entries: HostedEntry[] = [];
   for (const message of detail.messages) {
+    const runId = message.role === 'user' ? runOfMessage.get(message.id) : undefined;
     entries.push({
       kind: 'message',
       id: message.id,
       role: message.role,
+      askedBy: runId ? askedBy(askers.get(runId), chat) : null,
       text: message.content,
       at: message.createdAt,
     });
-    const runId = message.role === 'user' ? runOfMessage.get(message.id) : undefined;
     const steps = runId ? stepsEntry(runId, detail.activity[runId] ?? []) : null;
     if (steps) entries.push(steps);
   }
@@ -81,6 +115,10 @@ export async function hostedRunView(db: Queryable, chat: ChatAccess): Promise<Ho
   const latest = active.at(-1) ?? topLevel.at(-1) ?? null;
   const working = active.length > 0;
   const cards = cardsOf(detail, chat);
+  const askers = await askersOf(
+    db,
+    topLevel.map((run) => run.id),
+  );
   return {
     id: chat.id,
     title: detail.conversation.title,
@@ -96,7 +134,7 @@ export async function hostedRunView(db: Queryable, chat: ChatAccess): Promise<Ho
       keptChanges: false,
     }),
     working,
-    entries: entriesOf(detail),
+    entries: entriesOf(detail, chat, askers),
     cards,
   };
 }

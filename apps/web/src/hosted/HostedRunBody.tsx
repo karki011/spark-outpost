@@ -140,10 +140,7 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
           </button>
         </div>
       )}
-      <RunConversation
-        entries={data.entries}
-        asker={data.startedByYou ? 'You asked' : data.owner ? `${data.owner} asked` : 'Asked'}
-      />
+      <RunConversation entries={data.entries} starter={data.owner} />
       <RunCards
         cards={data.cards}
         canAct={data.canAct}

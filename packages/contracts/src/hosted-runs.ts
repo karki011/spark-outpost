@@ -48,6 +48,7 @@ export const hostedEntrySchema = z.discriminatedUnion('kind', [
     kind: z.literal('message'),
     id: z.string(),
     role: z.enum(['user', 'assistant']),
+    askedBy: z.enum(['you', 'starter', 'other']).nullable(),
     text: z.string(),
     at: z.string(),
   }),

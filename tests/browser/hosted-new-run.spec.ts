@@ -75,6 +75,7 @@ function viewOf(id: string, canAct: boolean): HostedRunView {
         kind: 'message',
         id: 'm1',
         role: 'user',
+        askedBy: canAct ? 'you' : 'starter',
         text: 'Fix the redirect',
         at: '2026-12-01T10:00:00Z',
       },

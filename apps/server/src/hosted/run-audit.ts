@@ -1,5 +1,5 @@
-import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
-import type { Db } from '../persistence/db.ts';
+import { insertFinishedRunEntries, insertFinishedRunEntriesIn } from '../persistence/audit-log.ts';
+import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import type { RunActor } from './run-access.ts';
 
 export type HostedAction =
@@ -16,14 +16,9 @@ function who(actor: RunActor) {
   return { kind: 'hosted', userId: actor.user.id, email: actor.user.email, role: actor.user.role };
 }
 
-export async function auditHosted(
-  db: Db,
-  runId: string,
-  actor: RunActor,
-  action: HostedAction,
-): Promise<void> {
+function entryOf(actor: RunActor, action: HostedAction) {
   const payload = { ...action, by: who(actor) };
-  const entry = {
+  return {
     at: new Date(),
     direction: 'harness' as const,
     kind: 'notification' as const,
@@ -33,18 +28,45 @@ export async function auditHosted(
     truncated: false,
     payload,
   };
+}
+
+async function audited(action: HostedAction['action'], write: () => Promise<void>): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
-      await insertFinishedRunEntries(db, runId, [entry]);
+      await write();
       return;
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code !== UNIQUE_VIOLATION || attempt >= ATTEMPTS) {
-        console.error('Could not audit a hosted run action:', action.action, code ?? 'unknown');
+        console.error('Could not audit a hosted run action:', action, code ?? 'unknown');
         return;
       }
     }
   }
+}
+
+export async function auditHosted(
+  db: Db,
+  runId: string,
+  actor: RunActor,
+  action: HostedAction,
+): Promise<void> {
+  const entry = entryOf(actor, action);
+  await audited(action.action, () => insertFinishedRunEntries(db, runId, [entry]));
+}
+
+async function writeOnce(
+  client: DbClient,
+  runId: string,
+  entry: ReturnType<typeof entryOf>,
+): Promise<void> {
+  await client.query('SELECT id FROM runs WHERE id = $1 FOR UPDATE', [runId]);
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM run_protocol_log
+     WHERE run_id = $1 AND method = 'spark/hosted_run' AND payload->>'action' = $2`,
+    [runId, entry.payload.action],
+  );
+  if (rowCount === 0) await insertFinishedRunEntriesIn(client, runId, [entry]);
 }
 
 export async function auditHostedOnce(
@@ -53,10 +75,8 @@ export async function auditHostedOnce(
   actor: RunActor,
   action: Extract<HostedAction, { action: 'hosted_start' | 'hosted_message' }>,
 ): Promise<void> {
-  const { rowCount } = await db.query(
-    `SELECT 1 FROM run_protocol_log
-     WHERE run_id = $1 AND method = 'spark/hosted_run' AND payload->>'action' = $2`,
-    [runId, action.action],
+  const entry = entryOf(actor, action);
+  await audited(action.action, () =>
+    withTransaction(db, (client) => writeOnce(client, runId, entry)),
   );
-  if (rowCount === 0) await auditHosted(db, runId, actor, action);
 }

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { insertApproval } from '../src/persistence/approvals.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { HOSTED_CLAUDE_SECRET } from '../src/hosted/claude-account.ts';
+import { auditHostedOnce } from '../src/hosted/run-audit.ts';
 import type { CloneRepository } from '../src/hosted/repo-projects.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
 import { insertCommandApproval, sendDo } from './approval-support.ts';
@@ -359,6 +360,35 @@ describe('recovering', () => {
     await start(cookie, body);
     const starts = (await auditOf(body.id)).filter((entry) => entry.action === 'hosted_start');
     expect(starts).toHaveLength(1);
+  });
+
+  it('writes one audit entry when the same action is audited at once', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const id = await start(cookie);
+    const [first] = await runsOf(id);
+    const action = { action: 'hosted_message' } as const;
+    await Promise.all(
+      Array.from({ length: 6 }, () => auditHostedOnce(t.db, first!.id, { kind: 'local' }, action)),
+    );
+    const messages = (await auditOf(id)).filter((entry) => entry.action === 'hosted_message');
+    expect(messages).toHaveLength(1);
+  });
+
+  it('labels each message by who asked it, for every reader', async () => {
+    const owner = await signIn(app, issuer);
+    const id = await start(owner.cookie);
+    const admin = await signIn(app, issuer, 'admin@example.com');
+    await followUp(id, admin.cookie).expect(201);
+    const other = await signIn(app, issuer, 'other@example.com');
+    const askers = async (cookie: string) => {
+      const shown = await view(id, cookie).expect(200);
+      return (shown.body.entries as { role: string; askedBy: string | null }[])
+        .filter((entry) => entry.role === 'user')
+        .map((entry) => entry.askedBy);
+    };
+    expect(await askers(owner.cookie)).toEqual(['you', 'other']);
+    expect(await askers(admin.cookie)).toEqual(['starter', 'you']);
+    expect(await askers(other.cookie)).toEqual(['starter', 'other']);
   });
 
   it('counts a run as working while any turn is still going', async () => {
