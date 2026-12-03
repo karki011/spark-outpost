@@ -5,6 +5,7 @@ import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { PanelTags } from './PanelTags.tsx';
+import { usePhoneSheet } from './use-phone-sheet.ts';
 import { RunFacts } from './RunFacts.tsx';
 import { StatusWord } from './StatusWord.tsx';
 import type { Target } from './targets.ts';
@@ -31,14 +32,22 @@ export function DetailPanel({
 }: DetailPanelProps) {
   const detail = useWorkItemDetail(target.workItemId);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus(), [target.conversationId]);
+  const sheetRef = useRef<HTMLElement>(null);
+  const { phone, trapTab } = usePhoneSheet(sheetRef);
+  useEffect(() => headingRef.current?.focus(), [target.conversationId, target.workItemId]);
   const workItem = detail.data?.workItem ?? null;
   const title = workItem?.title ?? target.title;
   const status = detail.data?.chat.status ?? target.status;
   const run = detail.data?.chat.latestRun ?? target.run;
   const tags = detail.data?.chat.tags ?? target.tags;
   return (
-    <aside className="sr-detail" aria-labelledby="sr-detail-title">
+    <aside
+      ref={sheetRef}
+      className="sr-detail"
+      role={phone ? 'dialog' : undefined}
+      aria-labelledby="sr-detail-title"
+      onKeyDown={trapTab}
+    >
       <header className="sr-detail-head">
         <h3 id="sr-detail-title" ref={headingRef} tabIndex={-1}>
           {title}
@@ -51,6 +60,7 @@ export function DetailPanel({
           onClick={onClose}
         >
           <XIcon />
+          <span className="sr-close-word">Close</span>
         </button>
       </header>
       <div className="sr-detail-state">

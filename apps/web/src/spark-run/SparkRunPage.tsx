@@ -19,6 +19,7 @@ import {
 import { freshTarget, targetDropped, type Target } from './targets.ts';
 import { useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
 import './spark-run.css';
+import './spark-run-phone.css';
 
 interface ProjectChoice {
   id: string;
