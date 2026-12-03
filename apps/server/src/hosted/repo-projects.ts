@@ -24,6 +24,7 @@ export type CloneRepository = (
 ) => Promise<void>;
 
 export const CLONE_DEADLINE_MS = 10 * 60_000;
+const STOP_WAIT_MS = 15_000;
 const LOW_SPEED = { GIT_HTTP_LOW_SPEED_LIMIT: '1000', GIT_HTTP_LOW_SPEED_TIME: '60' };
 
 export interface RepoProjectDeps {
@@ -86,25 +87,35 @@ async function lockFolders(cloneRoot: string, destination: string): Promise<void
   }
 }
 
+async function settled(work: Promise<void>, withinMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, withinMs);
+  });
+  await Promise.race([work.catch(() => undefined), waited]);
+  clearTimeout(timer);
+}
+
 async function cloneWithin(
   deps: RepoProjectDeps,
   repository: HostedRepository,
   landing: string,
   token: string | null,
 ): Promise<void> {
+  const deadlineMs = deps.cloneDeadlineMs ?? CLONE_DEADLINE_MS;
   const deadline = new AbortController();
+  const cloned = (deps.cloneRepository ?? gitClone)(repository, landing, token, deadline.signal);
+  cloned.catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      deadline.abort();
-      reject(new HostedCloneError(`Cloning ${repository.name} took too long. Try again.`));
-    }, deps.cloneDeadlineMs ?? CLONE_DEADLINE_MS);
+  const late = new Promise<'late'>((resolve) => {
+    timer = setTimeout(() => resolve('late'), deadlineMs);
   });
   try {
-    await Promise.race([
-      (deps.cloneRepository ?? gitClone)(repository, landing, token, deadline.signal),
-      late,
-    ]);
+    const outcome = await Promise.race([cloned.then(() => 'cloned' as const), late]);
+    if (outcome === 'cloned') return;
+    deadline.abort();
+    await settled(cloned, Math.min(STOP_WAIT_MS, deadlineMs));
+    throw new HostedCloneError(`Cloning ${repository.name} took too long. Try again.`);
   } finally {
     clearTimeout(timer);
   }
@@ -122,7 +133,9 @@ async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): P
     if (agentUser()) await run('chmod', ['-R', 'g-w', landing]);
     await rename(landing, destination);
   } catch (error) {
-    await rm(landing, { recursive: true, force: true });
+    await rm(landing, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
+      () => undefined,
+    );
     throw error;
   }
   return destination;

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -378,7 +378,14 @@ describe('recovering', () => {
     let calls = 0;
     const stalled: CloneRepository = async (repository, destination, token, signal) => {
       calls += 1;
-      if (calls === 1) return new Promise<void>(() => undefined);
+      if (calls === 1) {
+        await mkdir(destination, { recursive: true });
+        await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await mkdir(join(destination, 'objects'), { recursive: true });
+        await writeFile(join(destination, 'objects', 'pack'), 'late');
+        throw new Error('stopped');
+      }
       expect(signal.aborted).toBe(false);
       await fakeClone(repository, destination, token, signal);
     };
