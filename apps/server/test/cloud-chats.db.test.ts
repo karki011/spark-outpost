@@ -398,16 +398,16 @@ describe('a start that failed late', () => {
     const release = held();
     const id = await sendStart('Raced clone', await project(REPO_URL));
     const before = await cloudStartOf(local.db, local.workspaceId, id);
-    await wait(5);
     await markCloudStart(local.db, local.workspaceId, id, 'starting');
-    expect(await failCloudStart(local.db, local.workspaceId, id, before.sentAt, 'late')).toBe(
+    expect(await failCloudStart(local.db, local.workspaceId, id, before.attempt, 'late')).toBe(
       false,
     );
     expect((await page(id)).chat.start).toBe('starting');
     const now = await cloudStartOf(local.db, local.workspaceId, id);
-    expect(await failCloudStart(local.db, local.workspaceId, id, now.sentAt, 'late')).toBe(true);
+    expect(await failCloudStart(local.db, local.workspaceId, id, now.attempt, 'late')).toBe(true);
     expect((await page(id)).chat).toMatchObject({ start: 'failed', startError: 'late' });
     release();
+    await expect.poll(() => hostedCount('conversations', id), { timeout: 10_000 }).toBe(1);
   });
 });
 

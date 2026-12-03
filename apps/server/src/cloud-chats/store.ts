@@ -43,6 +43,7 @@ export interface CloudStart {
   repositoryId: string | null;
   state: CloudChatStart;
   sentAt: Date;
+  attempt: number;
 }
 
 export class CloudChatMissingError extends Error {}
@@ -184,9 +185,10 @@ export async function cloudStartOf(db: Db, workspaceId: string, id: string): Pro
     repository_id: string | null;
     start_state: CloudChatStart;
     start_sent_at: Date;
+    start_attempt: number;
   }>(
     `SELECT connection_id, spark_name, start_message_id, start_task, repository_id, start_state,
-       start_sent_at
+       start_sent_at, start_attempt
      FROM cloud_chats WHERE workspace_id = $1 AND id = $2`,
     [workspaceId, id],
   );
@@ -200,6 +202,7 @@ export async function cloudStartOf(db: Db, workspaceId: string, id: string): Pro
     repositoryId: row.repository_id,
     state: row.start_state,
     sentAt: row.start_sent_at,
+    attempt: row.start_attempt,
   };
 }
 
@@ -214,6 +217,7 @@ export async function markCloudStart(
     `UPDATE cloud_chats
      SET start_state = $3, start_error = $4,
        start_sent_at = CASE WHEN $3 = 'starting' THEN now() ELSE start_sent_at END,
+       start_attempt = CASE WHEN $3 = 'starting' THEN start_attempt + 1 ELSE start_attempt END,
        updated_at = now()
      WHERE workspace_id = $1 AND id = $2`,
     [workspaceId, id, state, error?.slice(0, 300) ?? null],
@@ -224,14 +228,13 @@ export async function failCloudStart(
   db: Db,
   workspaceId: string,
   id: string,
-  sentAt: Date,
+  attempt: number,
   error: string,
 ): Promise<boolean> {
   const { rowCount } = await db.query(
     `UPDATE cloud_chats SET start_state = 'failed', start_error = $4, updated_at = now()
-     WHERE workspace_id = $1 AND id = $2 AND start_state = 'starting'
-       AND date_trunc('milliseconds', start_sent_at) = date_trunc('milliseconds', $3::timestamptz)`,
-    [workspaceId, id, sentAt, error.slice(0, 300)],
+     WHERE workspace_id = $1 AND id = $2 AND start_state = 'starting' AND start_attempt = $3`,
+    [workspaceId, id, attempt, error.slice(0, 300)],
   );
   return (rowCount ?? 0) > 0;
 }

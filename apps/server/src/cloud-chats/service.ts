@@ -106,7 +106,7 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
   const waitingStart = async (chat: CloudChat): Promise<CloudChatPage> => {
     const start = await cloudStartOf(db, workspaceId, chat.id);
     if (starts.pastDeadline(start)) {
-      await failCloudStart(db, workspaceId, chat.id, start.sentAt, notStartedLine(chat.sparkName));
+      await failCloudStart(db, workspaceId, chat.id, start.attempt, notStartedLine(chat.sparkName));
       return { chat: await cloudChat(db, workspaceId, chat.id), view: null, problem: null };
     }
     return { chat, view: null, problem: null };

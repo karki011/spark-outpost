@@ -36,11 +36,11 @@ export function cloudStarts({ db, workspaceId, sparks, timing }: CloudStartDeps)
 
   const send = async (id: string, start: CloudStart) => {
     if (!start.connectionId) {
-      await failCloudStart(db, workspaceId, id, start.sentAt, signInLine(start.sparkName));
+      await failCloudStart(db, workspaceId, id, start.attempt, signInLine(start.sparkName));
       return;
     }
     if (!start.messageId || !start.task) {
-      await failCloudStart(db, workspaceId, id, start.sentAt, notStartedLine(start.sparkName));
+      await failCloudStart(db, workspaceId, id, start.attempt, notStartedLine(start.sparkName));
       return;
     }
     try {
@@ -65,7 +65,7 @@ export function cloudStarts({ db, workspaceId, sparks, timing }: CloudStartDeps)
       if (error instanceof HostedSparkError && STILL_GOING.has(error.kind)) return;
       const message =
         error instanceof HostedSparkError ? error.message : notStartedLine(start.sparkName);
-      await failCloudStart(db, workspaceId, id, start.sentAt, message);
+      await failCloudStart(db, workspaceId, id, start.attempt, message);
     }
   };
 
