@@ -6,20 +6,15 @@ import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import {
   chooseCloudTarget,
   cloudTargetOf,
+  forgetCloudStart,
   noteCloudSend,
   openCloudChat,
+  pendingCloudStart,
 } from './cloud-selection.ts';
 
 export const CLOUD_NO_ATTACHMENTS =
   'Attachments stay on this Mac. Remove them to run this chat in the cloud.';
 export const CLOUD_START_PENDING = 'The cloud chat is still starting. Send again once it opens.';
-
-interface PendingStart {
-  key: string;
-  id: string;
-  messageId: string;
-  ambiguous: boolean;
-}
 
 function startKey(connectionId: string, projectId: string | null, content: string): string {
   return JSON.stringify([connectionId, projectId, content]);
@@ -39,11 +34,10 @@ async function isSaved(id: string): Promise<boolean | null> {
 
 export function useCloudSend(conversationId: string, projectId: string | null) {
   const client = useQueryClient();
-  const pendingStart = useRef<PendingStart | null>(null);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const opened = async (chatId: string) => {
-    pendingStart.current = null;
+    forgetCloudStart(conversationId);
     chooseCloudTarget(conversationId, null);
     await client.invalidateQueries({ queryKey: cloudChatKeys.list });
     openCloudChat(chatId);
@@ -57,16 +51,8 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
       throw new Error(CLOUD_NO_ATTACHMENTS);
     }
     noteCloudSend(conversationId, null);
-    const key = startKey(connectionId, projectId, content);
-    if (pendingStart.current?.key !== key) {
-      pendingStart.current = {
-        key,
-        id: crypto.randomUUID(),
-        messageId: crypto.randomUUID(),
-        ambiguous: false,
-      };
-    }
-    const { id, messageId } = pendingStart.current;
+    const start = pendingCloudStart(conversationId, startKey(connectionId, projectId, content));
+    const { id, messageId } = start;
     inFlight.current = true;
     setPending(true);
     try {
@@ -80,15 +66,14 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
       await opened(chat.id);
       return true;
     } catch (error) {
-      const start = pendingStart.current;
-      if (start && !definitelyRefused(error)) start.ambiguous = true;
-      if (start && definitelyRefused(error)) {
+      if (!definitelyRefused(error)) start.ambiguous = true;
+      else {
         const saved = start.ambiguous ? await isSaved(start.id) : false;
         if (saved) {
           await opened(start.id);
           return true;
         }
-        if (saved === false) pendingStart.current = null;
+        if (saved === false) forgetCloudStart(conversationId);
       }
       noteCloudSend(conversationId, (error as Error).message);
       throw error;

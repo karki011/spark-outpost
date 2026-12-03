@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startCloudChat } from './cloud-chats-support.ts';
+import { connect, runsOn, startCloudChat } from './cloud-chats-support.ts';
+import { openChats } from './navigation.ts';
 import { resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { STUB_URL } from './ticket-seed.ts';
@@ -66,4 +67,39 @@ test('opening a cloud chat from the sidebar drawer closes the drawer', async ({ 
   await cloudRow(page, 'From the drawer').click();
   await expect(sidebar(page)).not.toBeInViewport();
   await expect(page.getByRole('main', { name: /^Cloud chat: From the drawer/ })).toBeVisible();
+});
+
+test('a start whose answer was lost keeps its ids across switching chats', async ({ page }) => {
+  await seedChats([{ title: 'First draft' }, { title: 'Second chat' }]);
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await sidebar(page).getByText('First draft').click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+  const bodies: { id: string; messageId: string }[] = [];
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    bodies.push(route.request().postDataJSON() as { id: string; messageId: string });
+    if (bodies.length > 1) return route.fallback();
+    await route.fetch();
+    return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Tidy the readme');
+  await input.press('Enter');
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  await sidebar(page).getByText('Second chat').click();
+  await expect(page.locator('.chat-title')).toHaveText('Second chat');
+  await sidebar(page).getByText('First draft').click();
+  await expect(input).toHaveValue('Tidy the readme');
+  await input.press('Enter');
+  await expect(page.getByRole('main', { name: /^Cloud chat: Tidy the readme/ })).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatchObject({ id: bodies[0]!.id, messageId: bodies[0]!.messageId });
+  await expect(cloudRow(page, 'Tidy the readme')).toHaveCount(1);
 });

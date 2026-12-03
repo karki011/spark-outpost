@@ -11,12 +11,13 @@ export interface HostedSparkRow {
   status: HostedSparkStatus;
   statusMessage: string | null;
   checkedAt: Date | null;
+  relinkPending: boolean;
 }
 
 export class HostedSparkTakenError extends Error {}
 
 const COLUMNS = `id, name, origin, email, role, status, status_message AS "statusMessage",
-  checked_at AS "checkedAt"`;
+  checked_at AS "checkedAt", relink_pending AS "relinkPending"`;
 
 export async function listHostedSparks(db: Db, workspaceId: string): Promise<HostedSparkRow[]> {
   const { rows } = await db.query<HostedSparkRow>(
@@ -59,6 +60,7 @@ export interface HostedSparkCheck {
   status: HostedSparkStatus;
   statusMessage: string | null;
   identity?: { name: string; email: string | null; role: 'admin' | 'member' | null };
+  relink?: boolean;
 }
 
 export async function recordHostedSparkCheck(
@@ -73,7 +75,8 @@ export async function recordHostedSparkCheck(
      SET status = $3, status_message = $4, checked_at = now(),
        name = COALESCE($5, name),
        email = CASE WHEN $6::boolean THEN $7 ELSE email END,
-       role = CASE WHEN $6::boolean THEN $8 ELSE role END
+       role = CASE WHEN $6::boolean THEN $8 ELSE role END,
+       relink_pending = relink_pending OR $9
      WHERE workspace_id = $1 AND id = $2`,
     [
       workspaceId,
@@ -84,6 +87,7 @@ export async function recordHostedSparkCheck(
       identity !== null,
       identity?.email ?? null,
       identity?.role ?? null,
+      check.relink === true,
     ],
   );
 }
@@ -94,4 +98,16 @@ export async function removeHostedSpark(db: Db, workspaceId: string, id: string)
     [workspaceId, id],
   );
   return (rowCount ?? 0) > 0;
+}
+
+export async function clearHostedSparkRelink(
+  db: Db,
+  workspaceId: string,
+  id: string,
+): Promise<void> {
+  await db.query(
+    `UPDATE hosted_spark_connections SET relink_pending = false
+     WHERE workspace_id = $1 AND id = $2`,
+    [workspaceId, id],
+  );
 }

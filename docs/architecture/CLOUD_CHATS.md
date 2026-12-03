@@ -20,29 +20,31 @@ The name people see is `SPARK_NAME`, else the public host (`hosted/settings.ts`)
 
 - **Connections** (`hosted_spark_connections`, migration 0321): origin, name, email, role, status (new, connected, signed out, unreachable). The token is a keychain secret `hosted-spark:<id>` and never leaves the API process. Settings → **Hosted Spark** (`hosted-sparks/HostedSparkSection.tsx`) adds, signs in, signs out (best-effort hosted revoke, then the secret is deleted) and removes. Addresses are `https` with no path, login, query or port (`parseHostedAddress`); `SPARK_HOSTED_SPARK_LOOPBACK=true` allows `http://127.0.0.1:<port>` for tests and a local stack.
 - **Status is last seen, not a gate.** An unreachable connection is still tried, and any call that goes through marks it connected again; Settings checks an unreachable Spark when it opens and offers **Check again**. Only signed out and new need a sign-in.
-- **Reconnecting.** Remove keeps cloud chats with no connection; when a connection for the same origin signs in or checks, they are linked to it again. The hosted Spark decides what that account may see: anyone signed in reads, and changes are refused for an account that didn't start the chat.
+- **Reconnecting.** Remove keeps cloud chats with no connection; when a connection for the same origin signs in, they are linked to it again (retried on the next call or page load if that fails). The hosted Spark decides what that account may see: anyone signed in reads, and changes are refused for an account that didn't start the chat.
 - **One client** (`hosted-sparks/client.ts`): the URL is built from the saved origin and checked before the request, `redirect: 'error'`, a 15-second timeout, every answer parsed with the contract schema, and errors mapped to unreachable, signed out (401 marks the connection), refused (plain text, at most 300 characters) or unreadable.
 - **Cloud chats** (`cloud_chats`, migration 0321): the hosted run id, the connection (kept as `NULL` after removal), the Spark's name and origin, a title, the local project, the repository, and the last status seen. The hosted Spark keeps the conversation; the Mac keeps no messages.
 
 ### A connection's credential
 
-`hosted-sparks/credentials.ts` owns everything that can change a connection's token, status or sign-in flow. `service.ts` does the network calls and goes through it; nothing else writes the secret.
+`hosted-sparks/credentials.ts` owns everything that can change a connection's token, status or sign-in flow. `service.ts` does the network calls and goes through it; nothing else writes the secret. The design is to serialize and act on what is stored, never on what an operation remembers from before it waited.
 
-- **Current.** The current credential is the one token in the keychain entry `hosted-spark:<id>`. Each sign-in, cancel, sign-out and remove advances the connection's generation at once, outside the lock. A sign-in completion may install only while its generation is still the latest.
-- **One lock per connection.** Every write to the secret, the status and the flow happens under that connection's lock. Network calls happen outside it: the token exchange, the account check and revocation.
-- **Re-check after every await.** Inside the lock, the generation is compared again after each await before the next write. A completion whose generation moved after it wrote the secret puts the previous token back (or deletes the entry) and installs nothing.
-- **Validate, then install.** A new token is checked with `GET /api/hosted/me` before it is installed. If that check fails, the new token is revoked and the previous credential stays untouched.
-- **Whoever replaces a token revokes it.** A completion that installs revokes the token it replaced. Sign-out and remove revoke the token they delete. A completion that doesn't install revokes its own token. Every exit counts, including errors. Revocation is best effort: when the hosted Spark can't be reached the local copy is still gone, and sign-out and remove report `revoked: false`.
-- **Status follows the credential that answered.** A check or call reads the token, makes its request outside the lock, then under the lock writes status only if that token is still current. An answer for a replaced or deleted token changes nothing.
-- **Flow resets belong to their generation.** Sign-out sets the flow back to idle only if no newer sign-in has started since.
-- **Relink before connected.** Cloud chats are relinked before a connection is marked connected again. If the relink fails, the status stays as it was, so the next call retries it. The hosted answer is still returned.
+Invariants:
 
-`apps/server/test/hosted-sparks-interleave.db.test.ts` pauses a second sign-in at the token exchange, the account check, the keychain read, the keychain write and revocation, and runs sign-out, remove, a newer sign-in or a check at each pause. It uses the hosted Spark's own token table as ground truth and checks:
+- **I1.** At most one token is stored per connection (the keychain entry `hosted-spark:<id>`), and every token Spark obtained that is not the stored one has had revocation attempted.
+- **I2.** After a sign-out or remove completes, nothing is stored, and no sign-in completion that began before it can store anything.
+- **I3.** The status and the identity always describe the stored token.
 
-- a removed connection has no secret and no live token;
-- otherwise there is one live token if a secret is stored, and none if not;
-- the status is connected exactly when a secret is stored;
-- the flow is waiting only while a newer sign-in is pending.
+Rules:
+
+- **One queue per connection.** Every step that reads or writes the token, the status or the flow runs in that connection's queue, one at a time: installing a sign-in, applying a check or call result, sign-out, remove and the no-token note. Network calls (the token exchange, `GET /api/hosted/me`, revocation, the call itself) and relinking cloud chats run outside it; only applying their result happens inside.
+- **Install acts on what is stored.** A sign-in's new token is checked with `GET /api/hosted/me` first; if that fails it is revoked and nothing changes. In the queue, install stops and revokes its token if the row is gone or a sign-out, remove or cancel was requested after this sign-in began. Otherwise it reads the stored token, stores its own, writes connected with its own identity and marks the chats for relinking, and revokes the token it replaced once out of the queue. If the status write fails, the previous token is put back and the new one revoked. Two racing sign-ins need nothing more: whichever installs second replaces and revokes the first.
+- **One counter crosses operations.** Sign-out, remove and cancel bump the connection's stop counter synchronously when requested; a sign-in records it when it begins and install compares it once, in the queue. A newer sign-in only closes the older one's loopback.
+- **Results apply to the token that produced them.** A check or call reads the token, makes its request, then in the queue applies the result only if that token is still the stored one (`null` for the no-token note). A successful call always submits connected; it is not skipped because the row looked connected before the request.
+- **Sign-out and remove capture first, delete last.** In the queue they read the stored token, write signed-out (or delete the row), then delete the secret; the captured token is revoked out of the queue. A failed status write or row delete leaves the token stored, so a retry does it all again. Once the row is deleted the captured token is revoked even if a later step fails. `revoked: true` means the revocation of the captured token succeeded, or nothing was stored.
+- **Relinking is maintenance, not status.** Install sets `relink_pending` (migration 0324) with connected; relinking runs after the install, outside the queue, and clears the flag. If it fails the connection stays connected and usable, and the next call, check or page load retries it.
+- **Flows.** Install shows connected only when no newer sign-in is waiting; sign-out resets the flow only when none is waiting; a failed completion shows its error only while it is still the latest sign-in and nothing was stopped since.
+
+`apps/server/test/hosted-sparks-interleave.db.test.ts` checks this with a table: for each pair of operations (install, a second install, a check, sign-out, remove) and each await point of the first (token exchange, account check, keychain read and write, revocation), it requests the second while the first waits, then asserts each request's status, the end state each requires (no row after remove, signed out after sign-out) and I1–I3, using the hosted Spark's own token table as ground truth. Further tests cover a cancel during a sign-in, a failed account check, a status write, row delete or keychain delete that fails during sign-out or remove, a paused relink with a newer sign-in, and a failed relink.
 
 ### Why a table of its own
 

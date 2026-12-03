@@ -96,7 +96,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
   };
 
   async function finish(row: HostedSparkRow, waiting: PendingSignIn, callback: LoopbackCallback) {
-    const fail = (message: string) => credentials.failSignIn(row.id, waiting.generation, message);
+    const fail = (message: string) => credentials.failSignIn(row.id, waiting.ticket, message);
     if (!callback.state || !sameText(callback.state, waiting.state)) {
       fail(HOSTED_SIGN_IN_WRONG_STATE);
       return;
@@ -133,37 +133,56 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       fail(error instanceof HostedSparkError ? error.message : SIGN_IN_UNFINISHED);
       return;
     }
+    let installed: boolean;
     try {
-      await credentials.install(row, waiting.generation, token, check);
+      installed = await credentials.install(row, waiting.ticket, token, check);
     } catch {
       fail(SIGN_IN_UNFINISHED);
+      return;
     }
+    if (installed) await relinkQuietly(row.id);
   }
 
   const tokenOf = async (row: HostedSparkRow): Promise<string> => {
     const token = await credentials.stored(row.id);
     if (token) return token;
     const error = new HostedSparkError('signed-out', `Sign in to ${row.name} again.`, 401);
-    await noteQuietly(row, null, { status: 'signed-out', statusMessage: error.message });
+    await applyQuietly(row, null, { status: 'signed-out', statusMessage: error.message });
     throw error;
   };
 
-  const noteQuietly = (row: HostedSparkRow, token: string | null, check: HostedSparkCheck) =>
-    credentials.note(row, token, check).catch((error: unknown) => {
+  const applyQuietly = (row: HostedSparkRow, token: string | null, check: HostedSparkCheck) =>
+    credentials.apply(row, token, check).catch((error: unknown) => {
       console.error('Hosted Spark status was not saved:', (error as Error).message);
     });
 
+  const relinkQuietly = async (id: string) => {
+    try {
+      const row = await hostedSpark(db, workspaceId, id);
+      if (row) await credentials.relink(row);
+    } catch (error) {
+      console.error('Cloud chats could not be relinked:', (error as Error).message);
+    }
+  };
+
+  const relinked = async (row: HostedSparkRow): Promise<HostedSparkRow> => {
+    if (!row.relinkPending) return row;
+    await credentials.relink(row);
+    return (await hostedSpark(db, workspaceId, row.id)) ?? row;
+  };
+
   return {
     async list(): Promise<HostedSpark[]> {
-      return (await listHostedSparks(db, workspaceId)).map(view);
+      const rows = await listHostedSparks(db, workspaceId);
+      return (await Promise.all(rows.map(relinked))).map(view);
     },
     async get(id: string): Promise<HostedSpark> {
-      return view(await need(id));
+      return view(await relinked(await need(id)));
     },
     settled: (id: string) => work.get(id) ?? Promise.resolve(),
     async signIn(id: string): Promise<GoogleSignInFlow> {
       const row = await need(id);
-      const generation = credentials.beginSignIn(id);
+      const ticket = credentials.beginSignIn(id);
       const pkce = newPkce();
       let waiting: PendingSignIn | null = null;
       const loopback = await startLoopback(
@@ -184,7 +203,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
         redirectUri: loopback.redirectUri,
         loopback,
         timer,
-        generation,
+        ticket,
       };
       const url = new URL('/api/hosted/app/authorize', row.origin);
       url.search = new URLSearchParams({
@@ -209,20 +228,20 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     },
     cancelSignIn: (id: string): GoogleSignInFlow => credentials.cancel(id),
     async check(id: string): Promise<HostedSpark> {
-      const row = await need(id);
+      const row = await relinked(await need(id));
       const token = await credentials.stored(id);
       if (!token) {
-        await credentials.note(row, null, {
+        await credentials.apply(row, null, {
           status: 'signed-out',
           statusMessage: `Sign in to ${row.name} again.`,
         });
         return view(await need(id));
       }
       try {
-        await credentials.note(row, token, await identityCheck(row, token));
+        await credentials.apply(row, token, await identityCheck(row, token));
       } catch (error) {
         if (!(error instanceof HostedSparkError)) throw error;
-        await credentials.note(row, token, {
+        await credentials.apply(row, token, {
           status: error.kind === 'signed-out' ? 'signed-out' : 'unreachable',
           statusMessage: error.message,
         });
@@ -237,19 +256,17 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       return { revoked: await credentials.remove(await need(id)) };
     },
     async call<T>(id: string, path: string, schema: z.ZodType<T>, call: HostedCall = {}) {
-      const row = await need(id);
+      const row = await relinked(await need(id));
       const token = await tokenOf(row);
       let answer: T;
       try {
         answer = await hostedCall(deps.fetch, row, path, schema, { ...call, token });
       } catch (error) {
         const check = error instanceof HostedSparkError ? failureCheck(error) : null;
-        if (check) await noteQuietly(row, token, check);
+        if (check) await applyQuietly(row, token, check);
         throw error;
       }
-      if (row.status !== 'connected') {
-        await noteQuietly(row, token, { status: 'connected', statusMessage: null });
-      }
+      await applyQuietly(row, token, { status: 'connected', statusMessage: null });
       return answer;
     },
   };

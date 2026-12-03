@@ -4,6 +4,7 @@ import { relinkCloudChats } from '../cloud-chats/store.ts';
 import type { Db } from '../persistence/db.ts';
 import { hostedSparkSecret, type SecretStore } from '../setup/secrets.ts';
 import {
+  clearHostedSparkRelink,
   hostedSpark,
   recordHostedSparkCheck,
   removeHostedSpark,
@@ -11,13 +12,18 @@ import {
   type HostedSparkRow,
 } from './store.ts';
 
+export interface SignInTicket {
+  attempt: number;
+  stops: number;
+}
+
 export interface PendingSignIn {
   state: string;
   verifier: string;
   redirectUri: string;
   loopback: Loopback;
   timer: NodeJS.Timeout;
-  generation: number;
+  ticket: SignInTicket;
 }
 
 export interface CredentialDeps {
@@ -39,25 +45,23 @@ export const endedSignIn = (
   message: string | null,
 ): GoogleSignInFlow => ({ ...IDLE_SIGN_IN, status, message });
 
-const SUPERSEDED = Symbol('superseded');
-
 export function hostedCredentials({ db, workspaceId, secrets, revoke }: CredentialDeps) {
-  const generations = new Map<string, number>();
-  const locks = new Map<string, Promise<unknown>>();
+  const stops = new Map<string, number>();
+  const attempts = new Map<string, number>();
+  const queues = new Map<string, Promise<unknown>>();
   const flows = new Map<string, GoogleSignInFlow>();
   const pending = new Map<string, PendingSignIn>();
 
-  const live = (id: string, generation: number) => generations.get(id) === generation;
+  const stopsOf = (id: string) => stops.get(id) ?? 0;
 
-  const advance = (id: string): number => {
-    const next = (generations.get(id) ?? 0) + 1;
-    generations.set(id, next);
-    return next;
+  const requestStop = (id: string) => {
+    stops.set(id, stopsOf(id) + 1);
+    closePending(id);
   };
 
-  const locked = <T>(id: string, task: () => Promise<T>): Promise<T> => {
-    const next = (locks.get(id) ?? Promise.resolve()).then(task, task);
-    locks.set(
+  const queued = <T>(id: string, task: () => Promise<T>): Promise<T> => {
+    const next = (queues.get(id) ?? Promise.resolve()).then(task, task);
+    queues.set(
       id,
       next.catch(() => undefined),
     );
@@ -72,6 +76,9 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
     pending.delete(id);
   };
 
+  const current = (id: string, ticket: SignInTicket) =>
+    attempts.get(id) === ticket.attempt && stopsOf(id) === ticket.stops;
+
   const record = (id: string, check: HostedSparkCheck) =>
     recordHostedSparkCheck(db, workspaceId, id, check);
 
@@ -82,25 +89,30 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
     return results.every(Boolean);
   };
 
-  async function relinkThenConnect(row: HostedSparkRow, check: HostedSparkCheck) {
+  async function store(row: HostedSparkRow, token: string, check: HostedSparkCheck) {
+    const key = hostedSparkSecret(row.id);
+    const previous = await secrets.get(key);
+    if (previous !== token) await secrets.set(key, token);
     try {
-      await relinkCloudChats(db, workspaceId, row.id, row.origin);
+      await record(row.id, { ...check, relink: true });
     } catch (error) {
-      console.error('Cloud chats could not be relinked:', (error as Error).message);
-      return;
+      if (previous) await secrets.set(key, previous);
+      else await secrets.delete(key);
+      throw error;
     }
-    await record(row.id, check);
+    return previous === token ? null : previous;
   }
 
   return {
     flowOf: (id: string) => flows.get(id) ?? IDLE_SIGN_IN,
-    live,
-    beginSignIn(id: string): number {
+    beginSignIn(id: string): SignInTicket {
       closePending(id);
-      return advance(id);
+      const attempt = (attempts.get(id) ?? 0) + 1;
+      attempts.set(id, attempt);
+      return { attempt, stops: stopsOf(id) };
     },
     hold(id: string, waiting: PendingSignIn, flow: GoogleSignInFlow): boolean {
-      if (!live(id, waiting.generation)) return false;
+      if (!current(id, waiting.ticket)) return false;
       closePending(id);
       pending.set(id, waiting);
       flows.set(id, flow);
@@ -117,78 +129,77 @@ export function hostedCredentials({ db, workspaceId, secrets, revoke }: Credenti
       flows.set(id, endedSignIn('failed', message));
     },
     cancel(id: string): GoogleSignInFlow {
-      advance(id);
-      closePending(id);
+      requestStop(id);
       flows.set(id, IDLE_SIGN_IN);
       return IDLE_SIGN_IN;
     },
-    failSignIn(id: string, generation: number, message: string) {
-      if (live(id, generation)) flows.set(id, endedSignIn('failed', message));
+    failSignIn(id: string, ticket: SignInTicket, message: string) {
+      if (current(id, ticket)) flows.set(id, endedSignIn('failed', message));
     },
     stored: (id: string) => secrets.get(hostedSparkSecret(id)),
     async install(
       row: HostedSparkRow,
-      generation: number,
+      ticket: SignInTicket,
       token: string,
       check: HostedSparkCheck,
     ): Promise<boolean> {
-      const key = hostedSparkSecret(row.id);
       let unused: (string | null)[] = [token];
       try {
-        await locked(row.id, async () => {
-          if (!live(row.id, generation) || !(await hostedSpark(db, workspaceId, row.id))) return;
-          const previous = await secrets.get(key);
-          if (!live(row.id, generation)) return;
-          await secrets.set(key, token);
-          try {
-            if (!live(row.id, generation)) throw SUPERSEDED;
-            await relinkThenConnect(row, check);
-          } catch (error) {
-            if (previous) await secrets.set(key, previous);
-            else await secrets.delete(key);
-            if (error === SUPERSEDED) return;
-            throw error;
-          }
-          unused = previous === token ? [] : [previous];
-          if (live(row.id, generation)) flows.set(row.id, endedSignIn('connected', null));
+        await queued(row.id, async () => {
+          if (stopsOf(row.id) !== ticket.stops) return;
+          if (!(await hostedSpark(db, workspaceId, row.id))) return;
+          unused = [await store(row, token, check)];
+          if (!pending.has(row.id)) flows.set(row.id, endedSignIn('connected', null));
         });
       } finally {
         await revokeAll(row, unused);
       }
       return !unused.includes(token);
     },
-    async note(row: HostedSparkRow, used: string | null, check: HostedSparkCheck): Promise<void> {
-      await locked(row.id, async () => {
+    async apply(row: HostedSparkRow, used: string | null, check: HostedSparkCheck): Promise<void> {
+      await queued(row.id, async () => {
         if ((await secrets.get(hostedSparkSecret(row.id))) !== used) return;
-        if (check.status === 'connected') await relinkThenConnect(row, check);
-        else await record(row.id, check);
+        await record(row.id, check);
       });
     },
+    async relink(row: HostedSparkRow): Promise<void> {
+      if (!row.relinkPending) return;
+      try {
+        await relinkCloudChats(db, workspaceId, row.id, row.origin);
+        await clearHostedSparkRelink(db, workspaceId, row.id);
+      } catch (error) {
+        console.error('Cloud chats could not be relinked:', (error as Error).message);
+      }
+    },
     async signOut(row: HostedSparkRow): Promise<boolean> {
-      const generation = advance(row.id);
-      closePending(row.id);
-      const token = await locked(row.id, async () => {
+      requestStop(row.id);
+      const token = await queued(row.id, async () => {
         const held = await secrets.get(hostedSparkSecret(row.id));
-        await secrets.delete(hostedSparkSecret(row.id));
         await record(row.id, { status: 'signed-out', statusMessage: null });
-        if (live(row.id, generation)) flows.set(row.id, IDLE_SIGN_IN);
+        await secrets.delete(hostedSparkSecret(row.id));
+        if (!pending.has(row.id)) flows.set(row.id, IDLE_SIGN_IN);
         return held;
       });
       return revokeAll(row, [token]);
     },
     async remove(row: HostedSparkRow): Promise<boolean> {
-      advance(row.id);
-      closePending(row.id);
-      const token = await locked(row.id, async () => {
-        const held = await secrets.get(hostedSparkSecret(row.id));
-        await secrets.delete(hostedSparkSecret(row.id));
-        await removeHostedSpark(db, workspaceId, row.id);
-        closePending(row.id);
-        flows.delete(row.id);
-        await secrets.delete(hostedSparkSecret(row.id));
-        return held;
-      });
-      return revokeAll(row, [token]);
+      requestStop(row.id);
+      let held: string | null = null;
+      let removed = false;
+      try {
+        await queued(row.id, async () => {
+          held = await secrets.get(hostedSparkSecret(row.id));
+          await removeHostedSpark(db, workspaceId, row.id);
+          removed = true;
+          closePending(row.id);
+          flows.delete(row.id);
+          await secrets.delete(hostedSparkSecret(row.id));
+        });
+      } catch (error) {
+        if (removed) await revokeAll(row, [held]);
+        throw error;
+      }
+      return revokeAll(row, [held]);
     },
   };
 }

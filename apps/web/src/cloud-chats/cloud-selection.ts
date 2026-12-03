@@ -66,3 +66,24 @@ export function noteCloudSend(conversationId: string, note: string | null): void
 export function useCloudSendNote(conversationId: string): string | null {
   return useSyncExternalStore(subscribe, () => state.notes.get(conversationId) ?? null);
 }
+
+export interface PendingCloudStart {
+  key: string;
+  id: string;
+  messageId: string;
+  ambiguous: boolean;
+}
+
+const pendingStarts = new Map<string, PendingCloudStart>();
+
+export function pendingCloudStart(conversationId: string, key: string): PendingCloudStart {
+  const held = pendingStarts.get(conversationId);
+  if (held?.key === key) return held;
+  const start = { key, id: crypto.randomUUID(), messageId: crypto.randomUUID(), ambiguous: false };
+  pendingStarts.set(conversationId, start);
+  return start;
+}
+
+export function forgetCloudStart(conversationId: string): void {
+  pendingStarts.delete(conversationId);
+}
