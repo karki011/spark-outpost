@@ -81,6 +81,21 @@ describe('compaction when the prompt cache expired', { timeout: 60_000 }, () => 
     expect(await sessionsOf(h, id)).toHaveLength(1);
   });
 
+  it('keeps the lifetime an earlier turn reported, and ignores another agent’s cache', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 4 * HOUR, 300);
+    await h.t.db.query(`UPDATE runs SET provider = 'codex' WHERE id = $1`, [first.run.id]);
+    const other = await say(h, id, 'Cache of another agent #ctx55');
+    expect(compacted(other.steps)).toBe(false);
+
+    await h.t.db.query(`UPDATE runs SET provider = 'claude' WHERE id = $1`, [first.run.id]);
+    await lastRequest(other.run.id, 3 * HOUR, null);
+    const next = await say(h, id, 'Read-only turn was the latest');
+    expect(next.steps).toContain(`${COLD_LINE} (idle 3h) (55% full)`);
+  });
+
   it('leaves a small chat and a chat with the setting off alone', async () => {
     h = await startCompactionHarness(['compact']);
     const id = await newChat(h, 'hands-off');

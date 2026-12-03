@@ -249,7 +249,8 @@ async function coldBefore(
 ): Promise<ColdCache | null> {
   if (input.assistant || !thresholds.compactColdCache || !candidate.settled) return null;
   if (!candidate.session.agentKey.startsWith(CONVERSATION_KEY_PREFIX)) return null;
-  return coldCacheAt(await lastCacheWrite(deps.db, input.identity.threadId), new Date());
+  const last = await lastCacheWrite(deps.db, input.identity.threadId, input.provider);
+  return coldCacheAt(last, new Date());
 }
 
 export async function compactBeforeTurn(

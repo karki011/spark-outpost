@@ -7,6 +7,7 @@ import {
   contextLevel,
   type CompactionThresholds,
   type ContextLevel,
+  type PromptCacheLast,
   type AdvisorUsage,
   type ConversationUsage,
   type Run,
@@ -63,8 +64,14 @@ function useThresholds(): RingSettings {
 export const COLD_COMPACTS = 'Spark starts your next message from a summary instead.';
 export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
 
-function coldAction(badge: CacheBadge | null, used: number, settings: RingSettings) {
-  if (badge?.kind !== 'expired' || !coldCacheApplies(used, settings.compactColdCache)) return null;
+function coldAction(
+  last: PromptCacheLast | null,
+  badge: CacheBadge | null,
+  used: number,
+  settings: RingSettings,
+) {
+  if (badge?.kind !== 'expired' || last?.ttlSeconds == null) return null;
+  if (!coldCacheApplies(used, settings.compactColdCache)) return null;
   return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
 }
 
@@ -122,7 +129,8 @@ export function ContextRing({
   const percent = contextPercent(used, size);
   const thresholds = useThresholds();
   const level = contextLevel(percent, thresholds);
-  const cache = useRingCache(useIdleCache(conversationId));
+  const lastCache = useIdleCache(conversationId);
+  const cache = useRingCache(lastCache);
   const label = cache.badge
     ? `${ringLabel(reading, percent)}. ${cache.badge.sentence}`
     : ringLabel(reading, percent);
@@ -213,7 +221,10 @@ export function ContextRing({
                 : 'Send a message to see how much of the context window it uses.'}
             </p>
             {cache.badge && (
-              <CacheRow badge={cache.badge} action={coldAction(cache.badge, used, thresholds)} />
+              <CacheRow
+                badge={cache.badge}
+                action={coldAction(lastCache, cache.badge, used, thresholds)}
+              />
             )}
             {chat && (
               <div className="ctx-usage">

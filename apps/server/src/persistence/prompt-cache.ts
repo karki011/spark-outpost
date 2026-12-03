@@ -228,14 +228,20 @@ export async function promptCacheFor(db: Queryable, conversationId: string): Pro
 export async function lastCacheWrite(
   db: Queryable,
   conversationId: string,
+  provider: string,
 ): Promise<LastCacheWrite | null> {
   const { rows } = await db.query<CacheRow>(
     `SELECT p.run_id, r.provider, COALESCE(p.model, r.used_model, r.model) AS model,
-       p.first_write, p.last_context, p.last_at, p.ttl_seconds
+       p.first_write, p.last_context, p.last_at,
+       COALESCE(p.ttl_seconds, (SELECT e.ttl_seconds
+         FROM run_prompt_cache e JOIN runs er ON er.id = e.run_id
+         WHERE er.conversation_id = $1 AND er.parent_run_id IS NULL AND er.provider = $2
+           AND e.ttl_seconds IS NOT NULL
+         ORDER BY e.last_at DESC LIMIT 1)) AS ttl_seconds
      FROM run_prompt_cache p JOIN runs r ON r.id = p.run_id
-     WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL
+     WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL AND r.provider = $2
      ORDER BY p.last_at DESC LIMIT 1`,
-    [conversationId],
+    [conversationId, provider],
   );
   const row = rows[0];
   if (!row) return null;
