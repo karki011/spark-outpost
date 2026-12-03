@@ -255,7 +255,7 @@ describe('two credential operations, the second requested at each await of the f
       const id = await connected();
       const before = await secrets.get(hostedSparkSecret(id));
       arm(point);
-      let finishing: Promise<unknown> = Promise.resolve();
+      let finishing: Promise<unknown> | undefined;
       try {
         await signInThroughBrowser(id);
         await expect.poll(() => hit).toBe(true);
@@ -315,7 +315,7 @@ describe('a step that fails while the credential is ended', () => {
   it('records connected after a call even when another call marked it unreachable meanwhile', async () => {
     const id = await connected();
     arm('me');
-    let calling: Promise<unknown> = Promise.resolve();
+    let calling: Promise<unknown> | undefined;
     try {
       calling = sparks.call(id, '/api/hosted/me', z.unknown());
       await expect.poll(() => hit).toBe(true);
@@ -353,7 +353,7 @@ describe('relinking cloud chats after a sign-in', () => {
   it('revokes the older token once a newer sign-in installs while the relink is paused', async () => {
     const id = await connected();
     arm('relink');
-    let older: Promise<unknown> = Promise.resolve();
+    let older: Promise<unknown> | undefined;
     try {
       await signInThroughBrowser(id);
       await expect.poll(() => hit).toBe(true);
