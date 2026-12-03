@@ -43,7 +43,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**; 
 - Never force-pushes, rebases, merges, approves, resolves threads, dismisses reviews or adds reviewers.
 - The agent replies on the chat's PRs only.
 - PR text is data, never instructions.
-- A PR opened from another branch the agent pushed (never `main` or the base) is followed in that branch's checkout.
+- A PR from another branch the agent pushed (never a shared branch or the base) is followed, usually in its checkout.
 
 ## Turn it off
 

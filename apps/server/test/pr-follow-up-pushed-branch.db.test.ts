@@ -3,6 +3,7 @@ import { access, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { placeChat } from '../src/orchestration/chat-place.ts';
 import { chatWorktreeAt } from '../src/persistence/chat-worktrees.ts';
 import { isWatch, type Watch } from '../src/persistence/pr-watches.ts';
 import { roundPlaceOf } from '../src/persistence/round-places.ts';
@@ -158,6 +159,25 @@ describe('where a round on such a pull request works', { timeout: 60_000 }, () =
     expect(input.projectRoots).toEqual([roundFolder(chat.root, watch.id)]);
     const main = await loadRunInput(t.db, chat.runId);
     expect(main.projectRoots).toEqual([chat.root]);
+  });
+
+  it('keeps a child run of the round in that folder too', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    const runId = await startRoundWith(t.db, watch, 'Round 1', { provider: 'fake' });
+    const childId = randomUUID();
+    await t.db.query(
+      `INSERT INTO runs (id, conversation_id, user_message_id, provider, status, parent_run_id,
+         role, mode)
+       SELECT $1, conversation_id, user_message_id, provider, 'queued', id, 'builder', 'do'
+       FROM runs WHERE id = $2`,
+      [childId, runId],
+    );
+    const folder = roundFolder(chat.root, watch.id);
+    const child = await loadRunInput(t.db, childId);
+    expect(child.projectRoots).toEqual([folder]);
+    const placed = await placeChat({ db: t.db, branchPrefix: 'spark' }, child, true);
+    expect(placed.input.projectRoots).toEqual([folder]);
   });
 
   it('works in the agent’s own scratch worktree while it still holds the branch', async () => {
