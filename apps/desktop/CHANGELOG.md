@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.3
+
+- **Tickets as a work list.** Status, due date, priority and project are columns, Projects and Sources filter from the side column, and a ticket a chat works on shows **Open chat** and **Move to** the next status at the top. **Created by me** lists the open tickets you reported or created, whoever they are assigned to.
+- **GitHub page in the Tickets layout.** A side column with All pull requests, views and repositories, sections and columns for checks, status, author and age, and details on the right that start with the Review box. Your own pull requests show from every repository, nested by repository.
+- **Background work in a chat.** Commands Claude left running in the background show under **Working in the background**, folded to one line with its counts; open one to see its latest output, or **Stop** it on its own.
+- **Comment on lines.** Select lines in the **Changes** drawer and **Comment**; each comment waits as a chip above the message box and goes to the agent with its file, lines and code.
+- **Cheaper returns to an idle chat.** Coming back to a large Claude chat after its prompt cache expired starts your message from Spark's summary, so the agent doesn't re-read the whole chat at full price. **Compact when the prompt cache has expired** is on by default.
+- **Pull requests.** Every pull request the agent opens is tracked, including ones from a background command or a branch it pushed. A chat's agent can comment on any pull request in its linked repository, as its mode says.
+- **Spark Run on a phone.** The page and the hosted Spark fit a phone, and the Runs list is the one view; the Board view is gone.
+- **Runs on a hosted Spark.** **New run** starts a run from a phone or a browser, and a run on a repository can end in a pull request Spark commits, pushes and opens in your name.
+
 ## 0.1.3-beta.3
 
 - **Cheaper returns to an idle chat.** Coming back to a large Claude chat after its prompt cache expired starts your message from Spark's summary, so the agent doesn't re-read the whole chat at full price. **Compact when the prompt cache has expired** is on by default.
