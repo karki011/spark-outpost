@@ -37,7 +37,16 @@ describe('deployment mode', () => {
       clientSecret: 'client-secret-value',
       adminEmails: ['admin@example.com', 'second@example.com'],
       allowedEmails: ['@example.com', 'guest@other.org'],
+      allowMissingEmailVerified: false,
     });
+  });
+
+  it('accepts a missing email_verified only when told to', () => {
+    const on = loadConfig({ ...HOSTED, OIDC_ALLOW_MISSING_EMAIL_VERIFIED: 'true' });
+    expect(hostedSettingsOf(on)?.allowMissingEmailVerified).toBe(true);
+    expect(() => loadConfig({ ...HOSTED, OIDC_ALLOW_MISSING_EMAIL_VERIFIED: 'yes' })).toThrow(
+      /OIDC_ALLOW_MISSING_EMAIL_VERIFIED/,
+    );
   });
 
   it.each([
@@ -63,8 +72,9 @@ describe('who may sign in', () => {
   const settings = {
     adminEmails: ['admin@example.com'],
     allowedEmails: ['@example.com', 'guest@other.org'],
+    allowMissingEmailVerified: false,
   };
-  const claims = (email: string | null, emailVerified = true) => ({
+  const claims = (email: string | null, emailVerified: boolean | null = true) => ({
     subject: 's',
     email,
     emailVerified,
@@ -82,5 +92,13 @@ describe('who may sign in', () => {
     expect(roleFor(claims(null), settings)).toBeNull();
     expect(roleFor(claims('someone@other.org'), settings)).toBeNull();
     expect(roleFor(claims('someone@sub.example.com'), settings)).toBeNull();
+  });
+
+  it('treats a missing email_verified as unverified unless the setting is on', () => {
+    expect(roleFor(claims('admin@example.com', null), settings)).toBeNull();
+    const lenient = { ...settings, allowMissingEmailVerified: true };
+    expect(roleFor(claims('admin@example.com', null), lenient)).toBe('admin');
+    expect(roleFor(claims('admin@example.com', false), lenient)).toBeNull();
+    expect(roleFor(claims('someone@other.org', null), lenient)).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ const claimsSchema = z.object({
 export interface IdTokenClaims {
   subject: string;
   email: string | null;
-  emailVerified: boolean;
+  emailVerified: boolean | null;
   name: string | null;
 }
 
@@ -160,7 +160,10 @@ function claimsOf(payload: unknown, expected: IdTokenExpectations): IdTokenClaim
   return {
     subject: claims.sub,
     email,
-    emailVerified: claims.email_verified === true || claims.email_verified === 'true',
+    emailVerified:
+      claims.email_verified === undefined
+        ? null
+        : claims.email_verified === true || claims.email_verified === 'true',
     name: claims.name?.trim().slice(0, 200) || null,
   };
 }

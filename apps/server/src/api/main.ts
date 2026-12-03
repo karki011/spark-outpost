@@ -90,6 +90,7 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
+import { startHostedSessionSweep } from '../hosted/session-roles.ts';
 
 const apiToken = takeLaunchToken(
   process.env,
@@ -429,7 +430,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune(pruning);
   void slackSocket.refresh();
-  if (hosted) return;
+  if (hosted) return startHostedSessionSweep(db, workspaceId, hosted.settings);
   reconcileRemote().catch((error: unknown) => {
     console.error('Could not check Tailscale Serve', (error as Error).message);
   });

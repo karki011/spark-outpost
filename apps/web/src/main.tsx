@@ -13,6 +13,7 @@ import { markScrollbarStyle } from './app/scrollbars.ts';
 import { startTouchViewport } from './app/touch-viewport.ts';
 import { warmTerminalFont } from './terminal/terminal-font.ts';
 import { followAppearance } from './theme/appearance.ts';
+import { configureHostedQueries, isHostedPage } from './hosted/deployment.ts';
 import { AppMotion } from './ui/transitions.tsx';
 import 'blobatar/motion.css';
 import './brand/blob-motion.css';
@@ -58,11 +59,17 @@ const SettingsWindowApp = lazy(() =>
     default: module.SettingsWindowApp,
   })),
 );
-const island = window.location.pathname === '/island';
-const settingsWindow = window.location.pathname === '/settings' && 'sparkDesktop' in window;
-const meetingAlert = window.location.pathname === '/meeting-alert';
-const macIndicator = window.location.pathname === '/mac-indicator';
-const mainWindow = !island && !settingsWindow && !meetingAlert && !macIndicator;
+const HostedApp = lazy(() =>
+  import('./hosted/HostedApp.tsx').then((module) => ({ default: module.HostedApp })),
+);
+const hosted = isHostedPage();
+if (hosted) configureHostedQueries(queryClient);
+const island = !hosted && window.location.pathname === '/island';
+const settingsWindow =
+  !hosted && window.location.pathname === '/settings' && 'sparkDesktop' in window;
+const meetingAlert = !hosted && window.location.pathname === '/meeting-alert';
+const macIndicator = !hosted && window.location.pathname === '/mac-indicator';
+const mainWindow = !hosted && !island && !settingsWindow && !meetingAlert && !macIndicator;
 const loadApp = () => import('./app/App.tsx').then((module) => ({ default: module.App }));
 const appLoading = mainWindow ? loadApp() : null;
 if (mainWindow) configureChatRetention(queryClient);
@@ -84,6 +91,13 @@ function Root() {
   const lockable = appLock() !== null;
   const lock = useAppLock();
   const concealed = useConcealed();
+  if (hosted) {
+    return (
+      <Suspense fallback={<div className="app" aria-hidden="true" />}>
+        <HostedApp />
+      </Suspense>
+    );
+  }
   if (island) return <IslandRoot />;
   if (meetingAlert) {
     if (concealed) return null;

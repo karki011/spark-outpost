@@ -3,8 +3,8 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { msToNextMinute, useMinuteClock } from './use-minute-clock.ts';
 
-function Shown() {
-  return <output>{new Date(useMinuteClock()).getMinutes()}</output>;
+function Shown({ running = true }: { running?: boolean }) {
+  return <output>{new Date(useMinuteClock(running)).getMinutes()}</output>;
 }
 
 beforeEach(() => {
@@ -32,5 +32,15 @@ describe('useMinuteClock', () => {
     expect(screen.getByRole('status').textContent).toBe('31');
     act(() => vi.advanceTimersByTime(60_000));
     expect(screen.getByRole('status').textContent).toBe('32');
+  });
+
+  it('stands still while paused and catches up when it runs again', () => {
+    const { rerender } = render(<Shown running={false} />);
+    act(() => vi.advanceTimersByTime(3 * 60_000));
+    expect(screen.getByRole('status').textContent).toBe('30');
+    rerender(<Shown running />);
+    expect(screen.getByRole('status').textContent).toBe('33');
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole('status').textContent).toBe('34');
   });
 });

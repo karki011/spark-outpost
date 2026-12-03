@@ -69,6 +69,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/web/src/slack/', groups: ['slack'] },
   { prefix: 'apps/web/src/spark/', groups: ['sparks'] },
   { prefix: 'apps/web/src/spark-run/', groups: ['spark-run'] },
+  { prefix: 'apps/web/src/hosted/', groups: ['spark-run'] },
   { prefix: 'apps/web/src/sparks-page/', groups: ['sparks'] },
   { prefix: 'apps/web/src/tasks/', groups: ['tasks', 'sub-chats'] },
   { prefix: 'apps/web/src/todo/', groups: ['tasks', 'chat'] },

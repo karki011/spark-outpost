@@ -1,0 +1,73 @@
+import { useState, useSyncExternalStore } from 'react';
+import { focusManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '../api/client.ts';
+import { useFirstContent } from '../app/first-content.ts';
+import { SparkRunView } from '../spark-run/SparkRunPage.tsx';
+import { hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
+import '../app/rail.css';
+import './hosted.css';
+
+const NO_PROJECTS: readonly { id: string; name: string }[] = [];
+
+function needsSignIn(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+function SignedOut() {
+  return (
+    <main className="hosted-out" aria-labelledby="hosted-out-title">
+      <h1 id="hosted-out-title">You’re signed out</h1>
+      <p>Sign in again to see Spark Run.</p>
+      <a className="btn primary" href={SIGN_IN_PATH}>
+        Sign in
+      </a>
+    </main>
+  );
+}
+
+export function HostedApp() {
+  const client = useQueryClient();
+  const [signedOut, setSignedOut] = useState(false);
+  const me = useQuery({ queryKey: hostedKeys.me, queryFn: hostedApi.me, enabled: !signedOut });
+  const signOut = useMutation({
+    mutationFn: hostedApi.signOut,
+    onSuccess: () => {
+      setSignedOut(true);
+      client.clear();
+    },
+  });
+  const focused = useSyncExternalStore(focusManager.subscribe, () => focusManager.isFocused());
+  useFirstContent(true);
+
+  if (signedOut) return <SignedOut />;
+  const name = me.data?.name ?? me.data?.email ?? null;
+  const email = me.data?.name ? me.data.email : null;
+  return (
+    <div className="hosted">
+      <header className="hosted-bar">
+        <span className="hosted-brand">Spark Outpost</span>
+        {name && (
+          <p className="hosted-who">
+            <span className="hosted-label">Signed in as</span>
+            <span className="hosted-name">{name}</span>
+            {email && <span className="hosted-email">{email}</span>}
+          </p>
+        )}
+        <button
+          type="button"
+          className="btn line sm"
+          disabled={signOut.isPending}
+          onClick={() => signOut.mutate()}
+        >
+          Sign out
+        </button>
+      </header>
+      {signOut.isError && !needsSignIn(signOut.error) && (
+        <p className="hosted-error" role="alert">
+          Could not sign out: {signOut.error.message}
+        </p>
+      )}
+      <SparkRunView projects={NO_PROJECTS} clockRunning={focused} />
+    </div>
+  );
+}

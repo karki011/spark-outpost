@@ -1,0 +1,94 @@
+.hosted {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--rail);
+}
+
+.hosted > .page {
+  margin: 0 var(--space-2) var(--space-2);
+}
+
+.hosted-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.hosted-brand {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hosted-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+}
+
+.hosted-label,
+.hosted-email {
+  color: var(--muted);
+}
+
+.hosted-name {
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.hosted-email {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .hosted-label {
+    display: none;
+  }
+
+  .hosted-who {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+
+.hosted-error {
+  margin: 0 var(--space-4) var(--space-2);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.hosted-out {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.hosted-out h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.hosted-out p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
