@@ -46,7 +46,7 @@ test('details open as a full-screen sheet that holds focus and gives it back', a
   const main = await openSparkRun(page);
   const opener = main.getByRole('button', { name: /^Details for Investigate/ });
   await opener.click();
-  const sheet = main.getByRole('complementary', { name: /^Investigate/ });
+  const sheet = main.getByRole('dialog', { name: /^Investigate/ });
   await expect(sheet).toBeVisible();
   const box = await sheet.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
@@ -64,6 +64,10 @@ test('details open as a full-screen sheet that holds focus and gives it back', a
   }
   expect(await sheet.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 
+  await sheet.getByRole('button', { name: 'Track as work item' }).click();
+  await expect(sheet.getByText('Tracked work')).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: /^Investigate/ })).toBeFocused();
+
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await expect(opener).toBeFocused();
@@ -74,5 +78,5 @@ test('the Close button closes the sheet', async ({ page }) => {
   const main = await openSparkRun(page);
   await main.getByRole('button', { name: /^Details for Investigate/ }).click();
   await main.getByRole('button', { name: 'Close details' }).tap();
-  await expect(main.getByRole('complementary')).toHaveCount(0);
+  await expect(main.getByRole('dialog')).toHaveCount(0);
 });

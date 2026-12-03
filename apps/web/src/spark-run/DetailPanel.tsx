@@ -33,8 +33,8 @@ export function DetailPanel({
   const detail = useWorkItemDetail(target.workItemId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
-  const trapTab = usePhoneSheet(sheetRef);
-  useEffect(() => headingRef.current?.focus(), [target.conversationId]);
+  const { phone, trapTab } = usePhoneSheet(sheetRef);
+  useEffect(() => headingRef.current?.focus(), [target.conversationId, target.workItemId]);
   const workItem = detail.data?.workItem ?? null;
   const title = workItem?.title ?? target.title;
   const status = detail.data?.chat.status ?? target.status;
@@ -44,6 +44,7 @@ export function DetailPanel({
     <aside
       ref={sheetRef}
       className="sr-detail"
+      role={phone ? 'dialog' : undefined}
       aria-labelledby="sr-detail-title"
       onKeyDown={trapTab}
     >
