@@ -391,19 +391,29 @@ describe('a start that failed late', () => {
     expect(await hostedCount('runs', body.id)).toBe(1);
   });
 
+  const plainStart = (task: string) => {
+    const ids = { id: randomUUID(), messageId: randomUUID() };
+    return { ...ids, connectionId: sparkId, projectId: null, task };
+  };
+
   it('settles a start without creating one, and refuses that id afterwards', async () => {
-    const body = {
-      id: randomUUID(),
-      messageId: randomUUID(),
-      connectionId: sparkId,
-      projectId: null,
-      task: 'Never arrived',
-    };
+    const body = plainStart('Never arrived');
     const settled = await client.send('post', `/api/cloud-chats/${body.id}/settle`).expect(200);
     expect(settled.body).toEqual({ chat: null });
     await client.send('post', '/api/cloud-chats', body).expect(400);
     expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toEqual([]);
     expect(await hostedCount('conversations', body.id)).toBe(0);
+  });
+
+  it('refuses an id again once its start was refused, even when the target is back', async () => {
+    const body = plainStart('Refused once');
+    optionsReached = 1;
+    optionsRefused = true;
+    await client.send('post', '/api/cloud-chats', body).expect(400);
+    optionsRefused = false;
+    await client.send('post', '/api/cloud-chats', body).expect(400);
+    await client.send('post', '/api/cloud-chats', { ...body, id: randomUUID() }).expect(201);
+    expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toHaveLength(1);
   });
 
   it('answers a repeated start with the chat it already saved, even when the target is gone', async () => {

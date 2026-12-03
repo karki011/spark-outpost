@@ -185,7 +185,12 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
       if (dropped.has(request.id)) {
         return Promise.reject(new BadRequestError(CLOUD_START_DROPPED));
       }
-      const attempt = open(request).finally(() => opening.delete(request.id));
+      const attempt = open(request)
+        .catch((error: unknown) => {
+          if (error instanceof BadRequestError) dropped.add(request.id);
+          throw error;
+        })
+        .finally(() => opening.delete(request.id));
       opening.set(request.id, attempt);
       return attempt;
     },
