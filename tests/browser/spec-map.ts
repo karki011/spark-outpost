@@ -301,7 +301,7 @@ export const SPEC_GROUPS = {
     'phone-passkey',
   ],
   'remote-sparks': ['remote-sparks', 'remote-custom-domain'],
-  'spark-run': ['spark-run', 'spark-run-page', 'hosted-shell'],
+  'spark-run': ['spark-run', 'spark-run-page', 'spark-run-phone', 'hosted-shell'],
   'docs-help': ['docs', 'docs-layout', 'docs-phone', 'help'],
 } as const satisfies Record<string, readonly string[]>;
 

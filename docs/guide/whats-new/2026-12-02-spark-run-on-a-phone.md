@@ -1,0 +1,1 @@
+change: Spark Run and the hosted Spark fit a phone: a tidy header with **Sign out** always in reach, filters that use the full width, rows that never run off the screen, and run details that open as a full-screen sheet with a **Close** button.
