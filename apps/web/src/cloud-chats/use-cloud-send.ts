@@ -32,9 +32,13 @@ export function definitelyRefused(error: unknown): boolean {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
-async function isSaved(id: string): Promise<boolean | null> {
+type StartState = 'saved' | 'opening' | 'absent';
+
+async function startState(id: string): Promise<StartState | null> {
   try {
-    return (await cloudChatsApi.list()).chats.some((chat) => chat.id === id);
+    const list = await cloudChatsApi.list();
+    if (list.chats.some((chat) => chat.id === id)) return 'saved';
+    return list.opening.includes(id) ? 'opening' : 'absent';
   } catch {
     return null;
   }
@@ -53,9 +57,10 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
     const held = heldCloudStart(conversationId);
     if (held?.key === key) return held;
     if (held) {
-      const saved = await isSaved(held.id);
-      if (saved === null) throw new Error(CLOUD_START_UNCHECKED);
-      if (saved) {
+      const state = await startState(held.id);
+      if (state === null) throw new Error(CLOUD_START_UNCHECKED);
+      if (state === 'opening') throw new Error(CLOUD_START_PENDING);
+      if (state === 'saved') {
         await opened(held.id);
         throw new Error(CLOUD_START_EARLIER);
       }
@@ -84,12 +89,12 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
     } catch (error) {
       if (!definitelyRefused(error)) held.ambiguous = true;
       else {
-        const saved = held.ambiguous ? await isSaved(held.id) : false;
-        if (saved) {
+        const state = held.ambiguous ? await startState(held.id) : 'absent';
+        if (state === 'saved') {
           await opened(held.id);
           return true;
         }
-        if (saved === false) forgetCloudStart(conversationId, held.id);
+        if (state === 'absent') forgetCloudStart(conversationId, held.id);
       }
       noteCloudSend(conversationId, (error as Error).message);
       throw error;

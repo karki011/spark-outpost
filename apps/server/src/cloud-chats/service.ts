@@ -166,6 +166,9 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
       const want = await wanted(projectId);
       return Promise.all((await sparks.list()).map((spark) => targetOf(spark, want)));
     },
+    opening(): string[] {
+      return [...opening.keys()];
+    },
     start(request: StartCloudChatRequest): Promise<CloudChat> {
       const running = opening.get(request.id);
       if (running) return running;

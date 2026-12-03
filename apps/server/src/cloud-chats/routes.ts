@@ -60,7 +60,10 @@ export function cloudChatRoutes(deps: CloudChatRouteDeps): Router {
   };
 
   router.get('/cloud-chats', async (_req, res) => {
-    const body: CloudChatList = { chats: await listCloudChats(db, workspaceId) };
+    const body: CloudChatList = {
+      chats: await listCloudChats(db, workspaceId),
+      opening: service?.opening() ?? [],
+    };
     res.json(body);
   });
 

@@ -92,6 +92,37 @@ test('a changed message first opens the chat a lost start already made', async (
   await expect(cloudRow(page, 'Write the release notes')).toHaveCount(1);
 });
 
+test('a changed message waits while the lost start is still being saved', async ({ page }) => {
+  await chooseCloud(page);
+  const bodies: { id: string; task: string }[] = [];
+  let saving = false;
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() === 'POST') {
+      bodies.push(route.request().postDataJSON() as { id: string; task: string });
+      await route.fetch();
+      return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+    }
+    if (!saving) return route.fallback();
+    return route.fulfill({ json: { chats: [], opening: [bodies[0]!.id] } });
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Write the release notes');
+  await input.press('Enter');
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  saving = true;
+  await input.fill('Something else');
+  await input.press('Enter');
+  await expect(page.getByText('The cloud chat is still starting.').first()).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  saving = false;
+  await input.fill('Something else');
+  await input.press('Enter');
+  await expect(
+    page.getByRole('main', { name: /^Cloud chat: Write the release notes/ }),
+  ).toBeVisible();
+  expect(bodies).toHaveLength(1);
+});
+
 test('two quick sends after a lost start make one cloud chat, not two', async ({ page }) => {
   await chooseCloud(page);
   const tasks: string[] = [];

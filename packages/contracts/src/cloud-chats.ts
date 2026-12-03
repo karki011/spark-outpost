@@ -24,7 +24,10 @@ export const cloudChatSchema = z.object({
 });
 export type CloudChat = z.infer<typeof cloudChatSchema>;
 
-export const cloudChatListSchema = z.object({ chats: z.array(cloudChatSchema) });
+export const cloudChatListSchema = z.object({
+  chats: z.array(cloudChatSchema),
+  opening: z.array(z.uuid()).default([]),
+});
 export type CloudChatList = z.infer<typeof cloudChatListSchema>;
 
 export const cloudChatPageSchema = z.object({
