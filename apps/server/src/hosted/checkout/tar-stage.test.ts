@@ -74,6 +74,32 @@ describe('hosted checkout archive', () => {
     expect(report.skipped).toEqual([{ path: 'out/etc/evil', reason: 'inside a link' }]);
   });
 
+  it('never lets a folder entry turn a link or a file into a folder', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'spark-outside-'));
+    try {
+      await extractTar(
+        chunks(
+          archive([
+            { name: './out', type: '2', link: outside },
+            { name: './out', type: '5' },
+            { name: './out/planted', body: 'through the link' },
+            { name: './plain', body: 'a file' },
+            { name: './plain', type: '5' },
+            { name: './plain/inside', body: 'under a file' },
+          ]),
+        ),
+        stage,
+        LIMITS,
+      );
+      expect(await readdir(outside)).toEqual([]);
+      expect((await lstat(join(stage, 'out'))).isSymbolicLink()).toBe(true);
+      expect((await lstat(join(stage, 'plain'))).isFile()).toBe(true);
+      expect((await readdir(stage)).sort()).toEqual(['out', 'plain']);
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it('drops git folders, escaping paths and special files', async () => {
     const report = await extractTar(
       chunks(

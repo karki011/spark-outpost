@@ -155,8 +155,13 @@ async function placeEntry(stage: Stage, reader: BlockReader, header: TarHeader):
     return skipData(reader, isFile ? header.size : 0);
   }
   if (header.type === '5') {
-    if (!stage.kinds.has(path)) await mkdir(join(stage.root, path));
-    stage.kinds.set(path, 'dir');
+    const known = stage.kinds.get(path);
+    if (known === undefined) {
+      await mkdir(join(stage.root, path));
+      stage.kinds.set(path, 'dir');
+    } else if (known !== 'dir') {
+      stage.skip(path, 'listed twice');
+    }
     return;
   }
   if (stage.kinds.has(path)) {
