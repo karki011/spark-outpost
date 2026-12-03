@@ -11,6 +11,10 @@ import {
   snapshotIndexPath,
 } from './snapshot-index.ts';
 import { sendInput } from './child-input.ts';
+import { emptyTree, hostedHistoryGit } from '../hosted/checkout/hosted-git.ts';
+import { HostedCheckoutError, hostedCheckoutAt } from '../hosted/checkout/layout.ts';
+import { hostedWorkingTree } from '../hosted/checkout/tree-copy.ts';
+import { trustedArgs, trustedEnv } from '../hosted/checkout/trusted-git.ts';
 
 const run = promisify(execFile);
 const GIT_TIMEOUT_MS = 60_000;
@@ -24,6 +28,8 @@ export async function git(
   args: string[],
   env: NodeJS.ProcessEnv = {},
 ): Promise<string> {
+  const hosted = hostedCheckoutAt(root);
+  if (hosted) return hostedHistoryGit(hosted, args, definedEnv(env));
   const { stdout } = await run('git', ['-C', root, ...args], {
     timeout: GIT_TIMEOUT_MS,
     maxBuffer: MAX_BUFFER,
@@ -32,17 +38,33 @@ export async function git(
   return stdout;
 }
 
+function definedEnv(env: NodeJS.ProcessEnv): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+}
+
+function showCommand(root: string, spec: string) {
+  const hosted = hostedCheckoutAt(root);
+  if (!hosted) {
+    return { args: ['-C', root, 'show', spec], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } };
+  }
+  const place = { gitDir: hosted.gitDir, workTree: emptyTree() };
+  return { args: trustedArgs(place, ['show', spec]), env: trustedEnv(place) };
+}
+
 export async function gitFileAt(
   root: string,
   ref: string,
   relative: string,
 ): Promise<Buffer | null> {
+  const command = showCommand(root, `${ref}:${relative}`);
   try {
-    const { stdout } = await run('git', ['-C', root, 'show', `${ref}:${relative}`], {
+    const { stdout } = await run('git', command.args, {
       timeout: GIT_TIMEOUT_MS,
       maxBuffer: MAX_BUFFER,
       encoding: 'buffer',
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: command.env,
     });
     return stdout;
   } catch {
@@ -51,6 +73,7 @@ export async function gitFileAt(
 }
 
 export async function isGitWorkTree(root: string): Promise<boolean> {
+  if (hostedCheckoutAt(root)) return true;
   try {
     return (await git(root, ['rev-parse', '--is-inside-work-tree'])).trim() === 'true';
   } catch {
@@ -104,6 +127,8 @@ async function treeFromHead(root: string, head: string, index: string): Promise<
 }
 
 export async function workingTree(root: string): Promise<string> {
+  const hosted = hostedCheckoutAt(root);
+  if (hosted) return hostedWorkingTree(hosted);
   const scratch = await mkdtemp(path.join(tmpdir(), 'spark-outpost-index-'));
   const index = path.join(scratch, 'index');
   try {
@@ -188,6 +213,7 @@ function hashLinkText(root: string, text: string): Promise<string> {
 }
 
 export async function worktreeBlob(root: string, relative: string): Promise<string | null> {
+  if (hostedCheckoutAt(root)) return null;
   try {
     const target = path.join(root, relative);
     if ((await lstat(target)).isSymbolicLink()) {
@@ -239,6 +265,8 @@ export async function revertGitChanges(
   snapshot: string,
   changes: readonly RunChange[],
 ): Promise<void> {
+  if (hostedCheckoutAt(root))
+    throw new HostedCheckoutError('A hosted run’s files are changed only by its agent.');
   const restored = changes.filter((change) => change.change !== 'added').map((c) => c.path);
   const added = changes.filter((change) => change.change === 'added').map((c) => c.path);
   for (const relative of added) {

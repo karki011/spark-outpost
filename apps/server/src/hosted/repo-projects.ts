@@ -1,18 +1,16 @@
-import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
-import { promisify } from 'node:util';
+import { chmod, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { cloneEnvironment, startGitClone } from '../projects/clone/clone-git.ts';
 import { cloneFailure } from '../projects/clone/clone-failure.ts';
 import { createProject } from '../projects/projects.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { READ_ONLY_FOLDER_MODE, agentUser, shareWithAgent } from './agent-user.ts';
+import { agentUser } from './agent-user.ts';
 import { HOSTED_GIT_SECRET } from './claude-account.ts';
 import type { HostedRepository } from './run-settings.ts';
 
-const run = promisify(execFile);
+const PRIVATE_FOLDER_MODE = 0o700;
 
 export class HostedCloneError extends Error {}
 
@@ -77,14 +75,8 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
-async function lockFolders(cloneRoot: string, destination: string): Promise<void> {
-  const parts = relative(cloneRoot, dirname(destination)).split(sep).filter(Boolean);
-  let folder = cloneRoot;
-  await shareWithAgent(folder, READ_ONLY_FOLDER_MODE);
-  for (const part of parts) {
-    folder = join(folder, part);
-    await shareWithAgent(folder, READ_ONLY_FOLDER_MODE);
-  }
+async function keepPrivate(cloneRoot: string): Promise<void> {
+  if (agentUser()) await chmod(cloneRoot, PRIVATE_FOLDER_MODE);
 }
 
 async function settled(work: Promise<void>, withinMs: number): Promise<void> {
@@ -123,14 +115,14 @@ async function cloneWithin(
 
 async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): Promise<string> {
   const destination = join(deps.cloneRoot, ...repository.id.split('/'));
+  await mkdir(deps.cloneRoot, { recursive: true });
+  await keepPrivate(deps.cloneRoot);
   if (await exists(join(destination, '.git'))) return destination;
   await mkdir(dirname(destination), { recursive: true });
-  await lockFolders(deps.cloneRoot, destination);
   const landing = `${destination}.cloning-${randomUUID()}`;
   const token = await deps.secrets.get(HOSTED_GIT_SECRET).catch(() => null);
   try {
     await cloneWithin(deps, repository, landing, token);
-    if (agentUser()) await run('chmod', ['-R', 'g-w', landing]);
     await rename(landing, destination);
   } catch (error) {
     await rm(landing, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
