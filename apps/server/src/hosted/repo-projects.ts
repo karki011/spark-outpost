@@ -8,6 +8,8 @@ import type { Queryable } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import { agentUser } from './agent-user.ts';
 import { HOSTED_GIT_SECRET } from './claude-account.ts';
+import { clonePlace } from './checkout/create.ts';
+import { trustedGit } from './checkout/trusted-git.ts';
 import type { HostedRepository } from './run-settings.ts';
 
 const PRIVATE_FOLDER_MODE = 0o700;
@@ -75,6 +77,23 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
+const FETCH_DEADLINE_MS = 2 * 60_000;
+
+async function refreshClone(
+  repository: HostedRepository,
+  destination: string,
+  token: string | null,
+): Promise<void> {
+  await trustedGit(
+    clonePlace(destination),
+    ['fetch', '--quiet', '--prune', repository.url, '+refs/heads/*:refs/remotes/origin/*'],
+    {
+      env: { ...LOW_SPEED, ...tokenEnvironment(repository, token) },
+      timeoutMs: FETCH_DEADLINE_MS,
+    },
+  ).catch(() => console.error(`Could not fetch ${repository.name} before a run`));
+}
+
 async function keepPrivate(cloneRoot: string): Promise<void> {
   if (agentUser()) await chmod(cloneRoot, PRIVATE_FOLDER_MODE);
 }
@@ -117,10 +136,13 @@ async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): P
   const destination = join(deps.cloneRoot, ...repository.id.split('/'));
   await mkdir(deps.cloneRoot, { recursive: true });
   await keepPrivate(deps.cloneRoot);
-  if (await exists(join(destination, '.git'))) return destination;
+  const token = await deps.secrets.get(HOSTED_GIT_SECRET).catch(() => null);
+  if (await exists(join(destination, '.git'))) {
+    if (agentUser()) await refreshClone(repository, destination, token);
+    return destination;
+  }
   await mkdir(dirname(destination), { recursive: true });
   const landing = `${destination}.cloning-${randomUUID()}`;
-  const token = await deps.secrets.get(HOSTED_GIT_SECRET).catch(() => null);
   try {
     await cloneWithin(deps, repository, landing, token);
     await rename(landing, destination);

@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   HOSTED_TASK_MAX_LENGTH,
   SPARK_RUN_STATUS_WORDS,
+  type HostedPublishChoice,
   type HostedRunView,
 } from '@spark-outpost/contracts';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
+import { PublishChoiceField } from './PublishResult.tsx';
 import { RunCards, RunConversation } from './RunConversation.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
 import './hosted-run.css';
@@ -19,17 +21,20 @@ const IDLE_POLL_MS = 15_000;
 type Change =
   | { kind: 'send'; text: string; messageId: string }
   | { kind: 'stop' }
-  | { kind: 'answer'; cardId: string; answer: 'allow' | 'deny' };
+  | { kind: 'answer'; cardId: string; answer: 'allow' | 'deny' }
+  | { kind: 'publish'; publish: HostedPublishChoice };
 
 function apply(id: string, change: Change): Promise<HostedRunView> {
   if (change.kind === 'send') return hostedRunApi.send(id, change.messageId, change.text);
   if (change.kind === 'stop') return hostedRunApi.stop(id);
+  if (change.kind === 'publish') return hostedRunApi.publish(id, change.publish);
   return hostedRunApi.answer(id, change.cardId, { answer: change.answer });
 }
 
 function failedWhat(change: Change): string {
   if (change.kind === 'send') return 'send your message';
   if (change.kind === 'stop') return 'stop the run';
+  if (change.kind === 'publish') return 'change what happens when it finishes';
   return 'answer the card';
 }
 
@@ -139,6 +144,13 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
             Stop
           </button>
         </div>
+      )}
+      {data.publish && data.canAct && (
+        <PublishChoiceField
+          value={data.publish}
+          disabled={busy}
+          onChange={(publish) => change.mutate({ kind: 'publish', publish })}
+        />
       )}
       <RunConversation entries={data.entries} starter={data.owner} />
       <RunCards

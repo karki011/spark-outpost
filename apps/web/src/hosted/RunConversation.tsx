@@ -1,5 +1,6 @@
 import type { HostedCard, HostedEntry } from '@spark-outpost/contracts';
 import { CheckIcon, ClockIcon } from '../ui/icons.tsx';
+import { PublishResult } from './PublishResult.tsx';
 
 function Steps({ entry }: { entry: Extract<HostedEntry, { kind: 'steps' }> }) {
   return (
@@ -35,16 +36,16 @@ export function RunConversation({ entries, starter }: RunConversationProps) {
   if (entries.length === 0) return <p className="sr-quiet">Nothing here yet.</p>;
   return (
     <ol className="hr-entries" aria-label="Conversation">
-      {entries.map((entry) =>
-        entry.kind === 'steps' ? (
-          <Steps key={entry.id} entry={entry} />
-        ) : (
+      {entries.map((entry) => {
+        if (entry.kind === 'steps') return <Steps key={entry.id} entry={entry} />;
+        if (entry.kind === 'publish') return <PublishResult key={entry.id} entry={entry} />;
+        return (
           <li key={entry.id} className="hr-message" data-role={entry.role}>
             <span className="hr-who">{speaker(entry, starter)}</span>
             <p>{entry.text}</p>
           </li>
-        ),
-      )}
+        );
+      })}
     </ol>
   );
 }

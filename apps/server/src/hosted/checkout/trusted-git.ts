@@ -51,6 +51,7 @@ export class TrustedGitError extends Error {
     message: string,
     readonly stderr: string,
     readonly code: number | string | null,
+    readonly stdout = '',
   ) {
     super(message);
   }
@@ -97,7 +98,8 @@ export function trustedGit(
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout);
         const code = (error as { code?: number | string }).code ?? null;
-        reject(new TrustedGitError(`git ${args[0] ?? ''} failed`, String(stderr), code));
+        const failed = `git ${args[0] ?? ''} failed`;
+        reject(new TrustedGitError(failed, String(stderr), code, String(stdout)));
       },
     );
     sendInput(child, options.input ?? '');

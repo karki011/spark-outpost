@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HOSTED_TASK_MAX_LENGTH, type StartHostedRunRequest } from '@spark-outpost/contracts';
+import {
+  HOSTED_TASK_MAX_LENGTH,
+  type HostedPublishChoice,
+  type StartHostedRunRequest,
+} from '@spark-outpost/contracts';
 import { usePhoneSheet } from '../spark-run/use-phone-sheet.ts';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
@@ -8,6 +12,7 @@ import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
+import { PublishChoiceField } from './PublishResult.tsx';
 import './hosted-run.css';
 
 const NO_REPOSITORY = '';
@@ -26,13 +31,16 @@ function titleOf(task: string): string {
   return task.trim().split('\n')[0]!.slice(0, 80);
 }
 
-function sameTry(
-  last: StartHostedRunRequest | null,
-  task: string,
-  repositoryId: string | null,
-): StartHostedRunRequest {
-  if (last && last.task === task && last.repositoryId === repositoryId) return last;
-  return { id: crypto.randomUUID(), messageId: crypto.randomUUID(), task, repositoryId };
+type RunAsk = Omit<StartHostedRunRequest, 'id' | 'messageId'>;
+
+function sameTry(last: StartHostedRunRequest | null, ask: RunAsk): StartHostedRunRequest {
+  const same =
+    last &&
+    last.task === ask.task &&
+    last.repositoryId === ask.repositoryId &&
+    last.publish === ask.publish;
+  if (same) return last;
+  return { id: crypto.randomUUID(), messageId: crypto.randomUUID(), ...ask };
 }
 
 export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
@@ -40,6 +48,7 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const options = useQuery({ queryKey: hostedRunKeys.options, queryFn: hostedRunApi.options });
   const [task, setTask] = useState('');
   const [repositoryId, setRepositoryId] = useState(NO_REPOSITORY);
+  const [publish, setPublish] = useState<HostedPublishChoice>('pull_request');
   const lastTry = useRef<StartHostedRunRequest | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const taskRef = useRef<HTMLTextAreaElement>(null);
@@ -55,7 +64,12 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || task.trim() === '' || start.isPending) return;
-    const request = sameTry(lastTry.current, task, repositoryId || null);
+    const chosen = repositoryId || null;
+    const request = sameTry(lastTry.current, {
+      task,
+      repositoryId: chosen,
+      publish: chosen ? publish : 'keep',
+    });
     lastTry.current = request;
     start.mutate(request, {
       onSuccess: ({ id }) => onStarted({ id, title: titleOf(request.task) }),
@@ -114,6 +128,9 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
             onChange={setRepositoryId}
           />
         </div>
+        {repositoryId !== NO_REPOSITORY && (
+          <PublishChoiceField value={publish} onChange={setPublish} />
+        )}
         {options.data && !options.data.canStart && (
           <p className="hr-note" role="status">
             {options.data.reason}
