@@ -7,7 +7,7 @@ order: 785
 summary: See every run on this computer, filter them, track a chat as a work item on a board and tag chats, from the Spark Run page.
 ---
 
-About 3 minutes. Mac app only. Runs stay on this computer.
+About 3 minutes. Mac app, or a hosted Spark after sign-in.
 
 ## Find a run
 

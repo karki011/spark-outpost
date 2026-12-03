@@ -75,3 +75,21 @@ export async function sessionUser(
 export async function endSession(db: Db, tokenHash: string): Promise<void> {
   await db.query(`DELETE FROM hosted_sessions WHERE token_hash = $1`, [tokenHash]);
 }
+
+export async function endUserSessions(db: Db, userId: string): Promise<void> {
+  await db.query(`DELETE FROM hosted_sessions WHERE user_id = $1`, [userId]);
+}
+
+export async function changeRole(db: Db, userId: string, role: HostedRole): Promise<void> {
+  await db.query(`UPDATE hosted_users SET role = $2 WHERE id = $1`, [userId, role]);
+}
+
+export async function usersWithSessions(db: Db, workspaceId: string): Promise<HostedUser[]> {
+  const result = await db.query<HostedUser>(
+    `SELECT u.id, u.email, u.name, u.role FROM hosted_users u
+     WHERE u.workspace_id = $1
+       AND EXISTS (SELECT 1 FROM hosted_sessions s WHERE s.user_id = u.id)`,
+    [workspaceId],
+  );
+  return result.rows;
+}

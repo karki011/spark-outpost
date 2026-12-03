@@ -165,7 +165,9 @@ export function createAppParts(options: AppOptions) {
   );
   app.use(compressRemoteJson());
   const web = options.webRoot
-    ? webApp(options.webRoot, appContentSecurityPolicy(artifactOrigin(options.port)))
+    ? webApp(options.webRoot, appContentSecurityPolicy(artifactOrigin(options.port)), {
+        hosted: Boolean(options.hosted),
+      })
     : null;
   if (web) app.use(web.files);
   app.use('/api', attachmentRoutes(options));

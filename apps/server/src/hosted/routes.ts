@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
+import type { HostedMe } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import { newSecret, secretHash } from '../remote/session.ts';
 import type { HostedAccess } from './access.ts';
@@ -125,7 +126,12 @@ export function hostedRoutes({ db, workspaceId, hosted }: HostedRouteDeps): Rout
 
   router.get('/hosted/me', (_req, res) => {
     const user = hostedUserOf(res);
-    res.json({ email: user?.email ?? null, name: user?.name ?? null, role: user?.role ?? null });
+    const me: HostedMe = {
+      email: user?.email ?? null,
+      name: user?.name ?? null,
+      role: user?.role ?? null,
+    };
+    res.json(me);
   });
 
   router.post('/hosted/sign-out', async (req, res) => {
