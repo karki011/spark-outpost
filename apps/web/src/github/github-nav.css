@@ -1,4 +1,4 @@
-.gh-body {
+.gh-frame {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -119,7 +119,7 @@
 }
 
 @container gh (max-width: 900px) {
-  .gh-body {
+  .gh-frame {
     flex-direction: column;
   }
 
