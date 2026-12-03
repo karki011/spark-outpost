@@ -241,6 +241,9 @@ test('removing the chosen hosted Spark sends the new chat to this Mac', async ({
   await expect(settings.getByRole('region', { name: 'Team Spark' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(runsOn(page)).toHaveCount(0);
+  await expect(
+    page.getByText('That hosted Spark can’t take this chat now, so it runs on this Mac.'),
+  ).toBeVisible();
 
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Stay on this Mac');
@@ -286,4 +289,93 @@ test('the Runs on menu opens at its chip and stays inside the window', async ({ 
     await page.keyboard.press('Escape');
     await expect(runsOn(page)).toBeFocused();
   }
+});
+
+test('a start that fails on the way is sent again with the same ids, one at a time', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+  const bodies: { id: string; messageId: string }[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    bodies.push(route.request().postDataJSON() as { id: string; messageId: string });
+    if (bodies.length > 1) return route.fallback();
+    await held;
+    return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Tidy the readme');
+  await input.press('Enter');
+  await expect.poll(() => bodies.length).toBe(1);
+  await input.fill('A second message');
+  await input.press('Enter');
+  await expect(input).toHaveValue('A second message');
+  await input.fill('');
+  release();
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  await expect(input).toHaveValue('Tidy the readme');
+  expect(bodies).toHaveLength(1);
+  await input.press('Enter');
+  await expect(page.getByRole('main', { name: /^Cloud chat: Tidy the readme/ })).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatchObject({ id: bodies[0]!.id, messageId: bodies[0]!.messageId });
+});
+
+test('a cloud reply being written survives the chat going out of reach', async ({ page }) => {
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Check the links');
+  await input.press('Enter');
+  const view = page.getByRole('main', { name: /^Cloud chat: Check the links/ });
+  const reply = view.getByRole('textbox', { name: 'Message to the cloud run' });
+  await reply.fill('Half a thought');
+
+  const settings = await hostedSection(page);
+  const card = settings.getByRole('region', { name: 'Team Spark' });
+  await card.getByRole('button', { name: 'Sign out' }).click();
+  await expect(card.getByText('Signed out', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('list', { name: 'Cloud chats' })
+    .getByRole('button', { name: /Check the links/ })
+    .click();
+  await expect(view.getByText('Sign in to Team Spark to see this chat.')).toBeVisible({
+    timeout: 25_000,
+  });
+  await expect(reply).toHaveCount(0);
+
+  const again = await hostedSection(page);
+  const popup = page.waitForEvent('popup');
+  await again
+    .getByRole('region', { name: 'Team Spark' })
+    .getByRole('button', { name: 'Sign in again' })
+    .click();
+  await (await popup).close();
+  await expect(
+    again.getByRole('region', { name: 'Team Spark' }).getByText('Connected', { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(reply).toHaveValue('Half a thought', { timeout: 25_000 });
 });
