@@ -59,7 +59,7 @@ export function repositoryOf(value: string): HostedRepository | null {
   }
   const last = parts.length - 1;
   parts[last] = parts[last]!.replace(/\.git$/, '');
-  if (!parts[last]) return null;
+  if (!parts[last] || /^\.+$/.test(parts[last]!)) return null;
   const path = parts.join('/');
   return {
     id: `${url.hostname}/${path}`,

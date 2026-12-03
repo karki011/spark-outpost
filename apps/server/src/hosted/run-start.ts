@@ -11,7 +11,7 @@ import {
   ownerIdOf,
   type RunActor,
 } from './run-access.ts';
-import { auditHosted } from './run-audit.ts';
+import { auditHostedOnce } from './run-audit.ts';
 import { HOSTED_CLAUDE_SECRET } from './claude-account.ts';
 import { repositoryProject, type CloneRepository } from './repo-projects.ts';
 import type { HostedRunSettings } from './run-settings.ts';
@@ -28,6 +28,7 @@ export interface HostedRunDeps {
   secrets: Pick<SecretStore, 'get'>;
   cloneRoot: string;
   cloneRepository?: CloneRepository | undefined;
+  cloneDeadlineMs?: number | undefined;
   fixedRunProvider?: string | undefined;
 }
 
@@ -57,7 +58,7 @@ async function claimChat(
   actor: RunActor,
   request: StartHostedRunRequest,
   projectId: string | null,
-): Promise<boolean> {
+): Promise<void> {
   const fresh = await client.query(
     `INSERT INTO conversations (id, workspace_id, title) VALUES ($1, $2, $3)
      ON CONFLICT (id) DO NOTHING RETURNING id`,
@@ -73,7 +74,7 @@ async function claimChat(
     if (rows[0]?.owner !== ownerIdOf(actor)) {
       throw new HostedRunConflictError('That run id is taken.');
     }
-    return false;
+    return;
   }
   await createConversation(client, deps.workspaceId, request.id, {
     ...(projectId ? { projectIds: [projectId] } : {}),
@@ -92,7 +93,6 @@ async function claimChat(
       [request.id, owner, request.repositoryId],
     );
   }
-  return true;
 }
 
 export async function startHostedRun(
@@ -108,9 +108,7 @@ export async function startHostedRun(
   if (repository === undefined) throw new BadRequestError('Pick one of this Spark’s repositories.');
   if (deps.hostedMode) await ensureClaudeConnection(deps.db, deps.workspaceId);
   const projectId = repository ? await repositoryProject(deps, repository) : null;
-  const created = await withTransaction(deps.db, (client) =>
-    claimChat(client, deps, actor, request, projectId),
-  );
+  await withTransaction(deps.db, (client) => claimChat(client, deps, actor, request, projectId));
   const target = await resolveRunTarget(deps, request.id);
   const sent = await sendUserMessage(
     deps.db,
@@ -119,12 +117,10 @@ export async function startHostedRun(
     target,
     deps.workspaceId,
   );
-  if (created) {
-    await auditHosted(deps.db, sent.run.id, actor, {
-      action: 'hosted_start',
-      repository: repository?.id ?? null,
-    });
-  }
+  await auditHostedOnce(deps.db, sent.run.id, actor, {
+    action: 'hosted_start',
+    repository: repository?.id ?? null,
+  });
   return request.id;
 }
 
@@ -136,7 +132,6 @@ export async function sendHostedMessage(
   text: string,
 ): Promise<void> {
   const target = await resolveRunTarget(deps, conversationId);
-  const seen = await deps.db.query('SELECT 1 FROM messages WHERE id = $1', [messageId]);
   const sent = await sendUserMessage(
     deps.db,
     conversationId,
@@ -144,7 +139,5 @@ export async function sendHostedMessage(
     target,
     deps.workspaceId,
   );
-  if (seen.rowCount === 0) {
-    await auditHosted(deps.db, sent.run.id, actor, { action: 'hosted_message' });
-  }
+  await auditHostedOnce(deps.db, sent.run.id, actor, { action: 'hosted_message' });
 }

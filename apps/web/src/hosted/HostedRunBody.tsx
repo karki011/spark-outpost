@@ -45,7 +45,8 @@ function Composer({ busy, onSend }: ComposerProps) {
     event?.preventDefault();
     if (busy || text.trim() === '') return;
     box.current?.focus();
-    onSend(text, () => setText(''));
+    const sentText = text;
+    onSend(sentText, () => setText((draft) => (draft === sentText ? '' : draft)));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit();
@@ -96,7 +97,8 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
   });
   const section = useRef<HTMLElement>(null);
   const keepFocus = () => {
-    if (section.current?.contains(document.activeElement)) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
     section.current?.closest('aside')?.querySelector<HTMLElement>('h3')?.focus();
   };
   const change = useMutation({
@@ -138,7 +140,10 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
           </button>
         </div>
       )}
-      <RunConversation entries={data.entries} />
+      <RunConversation
+        entries={data.entries}
+        asker={data.startedByYou ? 'You asked' : data.owner ? `${data.owner} asked` : 'Asked'}
+      />
       <RunCards
         cards={data.cards}
         canAct={data.canAct}

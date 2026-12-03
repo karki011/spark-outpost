@@ -146,6 +146,7 @@ export interface AppOptions
     settings: HostedRunSettings;
     cloneRoot: string;
     cloneRepository?: CloneRepository;
+    cloneDeadlineMs?: number;
   };
 }
 

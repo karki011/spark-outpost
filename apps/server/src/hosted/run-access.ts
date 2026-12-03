@@ -16,6 +16,7 @@ export interface ChatAccess {
   title: string;
   owner: string | null;
   canAct: boolean;
+  startedByYou: boolean;
 }
 
 export function runActor(res: Response, hostedMode: boolean): RunActor {
@@ -60,6 +61,7 @@ export async function chatAccess(
     title: row.title,
     owner: row.owner_name ?? row.owner_email,
     canAct: actsAsAdmin(actor) || ownsIt,
+    startedByYou: ownsIt || actor.kind === 'local',
   };
 }
 

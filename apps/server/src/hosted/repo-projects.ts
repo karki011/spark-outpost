@@ -20,7 +20,11 @@ export type CloneRepository = (
   repository: HostedRepository,
   destination: string,
   token: string | null,
+  signal: AbortSignal,
 ) => Promise<void>;
+
+export const CLONE_DEADLINE_MS = 10 * 60_000;
+const LOW_SPEED = { GIT_HTTP_LOW_SPEED_LIMIT: '1000', GIT_HTTP_LOW_SPEED_TIME: '60' };
 
 export interface RepoProjectDeps {
   db: Queryable;
@@ -28,6 +32,7 @@ export interface RepoProjectDeps {
   secrets: Pick<SecretStore, 'get'>;
   cloneRoot: string;
   cloneRepository?: CloneRepository | undefined;
+  cloneDeadlineMs?: number | undefined;
 }
 
 const cloning = new Map<string, Promise<string>>();
@@ -43,18 +48,20 @@ export function tokenEnvironment(repository: HostedRepository, token: string | n
   };
 }
 
-export const gitClone: CloneRepository = async (repository, destination, token) => {
+export const gitClone: CloneRepository = async (repository, destination, token, signal) => {
   const cloned = startGitClone({
     gitPath: 'git',
     url: repository.url,
     destination,
     env: {
       ...cloneEnvironment(process.env, { allowFileProtocol: false }),
+      ...LOW_SPEED,
       ...tokenEnvironment(repository, token),
     },
     config: [],
     onLine: () => undefined,
   });
+  signal.addEventListener('abort', () => cloned.stop(), { once: true });
   const { code, output } = await cloned.done;
   if (code !== 0) {
     const failure = cloneFailure(output, token ? [token] : []);
@@ -79,6 +86,30 @@ async function lockFolders(cloneRoot: string, destination: string): Promise<void
   }
 }
 
+async function cloneWithin(
+  deps: RepoProjectDeps,
+  repository: HostedRepository,
+  landing: string,
+  token: string | null,
+): Promise<void> {
+  const deadline = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      deadline.abort();
+      reject(new HostedCloneError(`Cloning ${repository.name} took too long. Try again.`));
+    }, deps.cloneDeadlineMs ?? CLONE_DEADLINE_MS);
+  });
+  try {
+    await Promise.race([
+      (deps.cloneRepository ?? gitClone)(repository, landing, token, deadline.signal),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): Promise<string> {
   const destination = join(deps.cloneRoot, ...repository.id.split('/'));
   if (await exists(join(destination, '.git'))) return destination;
@@ -87,7 +118,7 @@ async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): P
   const landing = `${destination}.cloning-${randomUUID()}`;
   const token = await deps.secrets.get(HOSTED_GIT_SECRET).catch(() => null);
   try {
-    await (deps.cloneRepository ?? gitClone)(repository, landing, token);
+    await cloneWithin(deps, repository, landing, token);
     if (agentUser()) await run('chmod', ['-R', 'g-w', landing]);
     await rename(landing, destination);
   } catch (error) {

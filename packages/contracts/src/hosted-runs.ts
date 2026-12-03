@@ -74,6 +74,7 @@ export const hostedRunViewSchema = z.object({
   title: z.string(),
   owner: z.string().nullable(),
   canAct: z.boolean(),
+  startedByYou: z.boolean(),
   status: sparkRunStatusSchema,
   working: z.boolean(),
   entries: z.array(hostedEntrySchema),

@@ -46,3 +46,17 @@ export async function auditHosted(
     }
   }
 }
+
+export async function auditHostedOnce(
+  db: Db,
+  runId: string,
+  actor: RunActor,
+  action: Extract<HostedAction, { action: 'hosted_start' | 'hosted_message' }>,
+): Promise<void> {
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM run_protocol_log
+     WHERE run_id = $1 AND method = 'spark/hosted_run' AND payload->>'action' = $2`,
+    [runId, action.action],
+  );
+  if (rowCount === 0) await auditHosted(db, runId, actor, action);
+}

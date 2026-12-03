@@ -66,6 +66,9 @@ describe('hosted run settings', () => {
       'file:///srv/app.git',
       'https://10.0.0.1/acme/app.git',
       'https://github.com/acme/../app.git',
+      'https://github.com/acme/app/..git',
+      'https://github.com/acme/app/...git',
+      'https://github.com/acme/.git',
       'https://github.com/',
     ]) {
       expect([address, repositoryOf(address)]).toEqual([address, null]);

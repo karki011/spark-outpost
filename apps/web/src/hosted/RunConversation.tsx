@@ -18,7 +18,12 @@ function Steps({ entry }: { entry: Extract<HostedEntry, { kind: 'steps' }> }) {
   );
 }
 
-export function RunConversation({ entries }: { entries: readonly HostedEntry[] }) {
+interface RunConversationProps {
+  entries: readonly HostedEntry[];
+  asker: string;
+}
+
+export function RunConversation({ entries, asker }: RunConversationProps) {
   if (entries.length === 0) return <p className="sr-quiet">Nothing here yet.</p>;
   return (
     <ol className="hr-entries" aria-label="Conversation">
@@ -27,7 +32,7 @@ export function RunConversation({ entries }: { entries: readonly HostedEntry[] }
           <Steps key={entry.id} entry={entry} />
         ) : (
           <li key={entry.id} className="hr-message" data-role={entry.role}>
-            <span className="hr-who">{entry.role === 'user' ? 'You asked' : 'Agent'}</span>
+            <span className="hr-who">{entry.role === 'user' ? asker : 'Agent'}</span>
             <p>{entry.text}</p>
           </li>
         ),
@@ -72,7 +77,8 @@ export function RunCards({ cards, canAct, busy, onAnswer }: RunCardsProps) {
             </div>
           ) : (
             <p className="sr-quiet">
-              {card.reason ?? (canAct ? null : 'Only the person who started this run can answer.')}
+              {card.reason ??
+                (canAct ? null : 'Only the person who started this run or an admin can answer.')}
             </p>
           )}
         </li>

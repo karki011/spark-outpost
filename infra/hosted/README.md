@@ -41,7 +41,7 @@ A signed-in person can start a run from **New run**, read it, send a follow-up, 
 
   ```sh
   docker compose -f infra/hosted/compose.yaml exec -T spark \
-    node --import tsx apps/server/src/hosted/set-secret.ts claude < claude-key.txt
+    node --import tsx /app/apps/server/src/hosted/set-secret.ts claude < claude-key.txt
   ```
 
   An Anthropic API key (`sk-ant-api…`) is passed to Claude Code as `ANTHROPIC_API_KEY`, a Claude Code token from `claude setup-token` (`sk-ant-oat…`) as `CLAUDE_CODE_OAUTH_TOKEN`. Send an empty input to remove it. Until a key is saved, **New run** says the Spark has no Claude key.
@@ -62,6 +62,7 @@ What it can still reach: the network (Claude's web tools follow its mode), its o
 - Pushing and pull requests: the agent has no git credentials and its checkout's git folder is read-only to it, so it can't commit or push; runs stay at **Automatic**.
 - Attachments, other providers, and Terminal sessions.
 - An agent session does not survive a container restart; the next message starts a new one.
+- An agent can edit, add and delete files anywhere in a repository's checkout, but it can't rename or delete the files and folders Spark checked out at the checkout's top level. The checkout's top folder is sticky so that the agent can't replace its `.git` pointer: a replaced pointer could aim Spark's own git at another repository Spark owns, such as the shared clone, and no ownership check would catch it.
 
 ## Start it
 

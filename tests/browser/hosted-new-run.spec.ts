@@ -67,6 +67,7 @@ function viewOf(id: string, canAct: boolean): HostedRunView {
     title: 'Fix login redirect',
     owner: 'Another Member',
     canAct,
+    startedByYou: canAct,
     status: 'needs_you',
     working: true,
     entries: [
@@ -126,6 +127,7 @@ test('the starter answers an ordinary card, and other cards stay in Spark Outpos
   page,
 }) => {
   const { panel, answers, requests } = await openSeededRun(page, true);
+  await expect(panel.getByText('You asked')).toBeVisible();
   const cards = panel.getByRole('list', { name: 'Waiting cards' });
   await expect(cards.getByText('Answer it in Spark Outpost.')).toBeVisible();
   await expect(cards.getByRole('button', { name: 'Allow once' })).toHaveCount(1);
@@ -160,11 +162,60 @@ test('an open run stops asking while the window is in the background', async ({ 
 test('someone else’s run is read-only', async ({ page }) => {
   const { panel } = await openSeededRun(page, false);
   await expect(panel.getByText('Only Another Member or an admin can change it.')).toBeVisible();
+  await expect(panel.getByText('Another Member asked')).toBeVisible();
+  await expect(
+    panel.getByText('Only the person who started this run or an admin can answer.'),
+  ).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Allow once' })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Stop' })).toHaveCount(0);
   await expect(panel.getByRole('textbox', { name: 'Follow-up' })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Track as work item' })).toHaveCount(0);
   await expect(panel.getByRole('textbox', { name: 'Add a tag' })).toHaveCount(0);
+});
+
+test('a follow-up typed while the last one is sending is kept', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/spark-run/chats/*/messages', async (route) => {
+    await held;
+    const id = new URL(route.request().url()).pathname.split('/')[4]!;
+    await route.fulfill({ status: 201, json: viewOf(id, true) });
+  });
+  const { panel } = await openSeededRun(page, true);
+  const box = panel.getByRole('textbox', { name: 'Follow-up' });
+  await box.fill('First note');
+  await panel.getByRole('button', { name: 'Send' }).click();
+  await box.fill('Second note');
+  release();
+  await expect(panel.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(box).toHaveValue('Second note');
+});
+
+test('an unchanged retry keeps its run, and a changed task starts a new one', async ({ page }) => {
+  const sent: { id: string; messageId: string }[] = [];
+  await page.route('**/api/spark-run/new-run', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 500, json: { error: 'Lost on the way.' } });
+  });
+  await openAsHosted(page);
+  const main = page.getByRole('main', { name: 'Spark Run' });
+  await main.getByRole('button', { name: 'New run' }).click();
+  const form = main.getByRole('complementary', { name: 'New run' });
+  await form.getByRole('textbox', { name: 'Task' }).fill(TASK);
+  const startButton = form.getByRole('button', { name: 'Start' });
+  await startButton.click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await startButton.click();
+  await expect.poll(() => sent.length).toBe(2);
+  await form.getByRole('textbox', { name: 'Task' }).fill(`${TASK} and the docs`);
+  await startButton.click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect(sent[1]).toEqual(sent[0]);
+  expect(sent[2]!.id).not.toBe(sent[0]!.id);
+  expect(sent[2]!.messageId).not.toBe(sent[0]!.messageId);
 });
 
 test.describe('on a phone', () => {

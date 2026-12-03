@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HOSTED_TASK_MAX_LENGTH } from '@spark-outpost/contracts';
+import { HOSTED_TASK_MAX_LENGTH, type StartHostedRunRequest } from '@spark-outpost/contracts';
 import { usePhoneSheet } from '../spark-run/use-phone-sheet.ts';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
@@ -26,22 +26,28 @@ function titleOf(task: string): string {
   return task.trim().split('\n')[0]!.slice(0, 80);
 }
 
+function sameTry(
+  last: StartHostedRunRequest | null,
+  task: string,
+  repositoryId: string | null,
+): StartHostedRunRequest {
+  if (last && last.task === task && last.repositoryId === repositoryId) return last;
+  return { id: crypto.randomUUID(), messageId: crypto.randomUUID(), task, repositoryId };
+}
+
 export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const client = useQueryClient();
   const options = useQuery({ queryKey: hostedRunKeys.options, queryFn: hostedRunApi.options });
   const [task, setTask] = useState('');
   const [repositoryId, setRepositoryId] = useState(NO_REPOSITORY);
-  const [ids] = useState(() => ({ id: crypto.randomUUID(), messageId: crypto.randomUUID() }));
+  const lastTry = useRef<StartHostedRunRequest | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const taskRef = useRef<HTMLTextAreaElement>(null);
   const { phone, trapTab } = usePhoneSheet(sheetRef);
   const repoId = useId();
   const start = useMutation({
-    mutationFn: () => hostedRunApi.start({ ...ids, task, repositoryId: repositoryId || null }),
-    onSuccess: ({ id }) => {
-      void client.invalidateQueries({ queryKey: sparkRunKeys.all });
-      onStarted({ id, title: titleOf(task) });
-    },
+    mutationFn: hostedRunApi.start,
+    onSuccess: () => void client.invalidateQueries({ queryKey: sparkRunKeys.all }),
   });
   useEffect(() => taskRef.current?.focus(), []);
 
@@ -49,7 +55,11 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || task.trim() === '' || start.isPending) return;
-    start.mutate();
+    const request = sameTry(lastTry.current, task, repositoryId || null);
+    lastTry.current = request;
+    start.mutate(request, {
+      onSuccess: ({ id }) => onStarted({ id, title: titleOf(request.task) }),
+    });
   };
   const choices = [
     { id: NO_REPOSITORY, label: 'No repository' },

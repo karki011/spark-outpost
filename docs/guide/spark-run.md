@@ -11,10 +11,10 @@ About 3 minutes. Mac app, or a hosted Spark after sign-in.
 
 ## Find a run
 
-1. Open **More** in the left bar, then **Spark Run**.
+1. On the Mac, open **More** in the left bar, then **Spark Run**. A hosted Spark opens on it.
 2. Select **Needs you**, **Working** or **Queued** to filter; select it again to clear.
 3. Narrow by status, way, project, tag or chat title. **Clear filters** resets all.
-4. Select a row to open its chat. **Details** opens a panel; Esc closes it.
+4. Select a row to open its chat (on a hosted Spark, its details). **Details** opens a panel; Esc closes it.
 
 A row shows the status as an icon and a word, the way (**Tracked work** or **Plain run**), branch, pull request, provider, model, working time, cost and any waiting card. **Load more** shows older runs.
 

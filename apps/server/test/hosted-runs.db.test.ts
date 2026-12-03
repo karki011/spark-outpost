@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -221,7 +221,8 @@ describe('who may do what', () => {
     const id = await start(owner.cookie);
     const other = await signIn(app, issuer, 'other@example.com');
     const shown = await view(id, other.cookie).expect(200);
-    expect(shown.body.canAct).toBe(false);
+    expect(shown.body).toMatchObject({ canAct: false, startedByYou: false });
+    expect((await view(id, owner.cookie).expect(200)).body.startedByYou).toBe(true);
     await followUp(id, other.cookie).expect(403);
     await stop(id, other.cookie).expect(403);
     await answer(id, randomUUID(), other.cookie).expect(403);
@@ -341,5 +342,63 @@ describe('answering cards', () => {
     const [run] = await runsOf(theirs);
     const card = await insertCommandApproval(t, run!.id, cloneRoot, 'ls');
     await answer(mine, card.id, cookie).expect(404);
+  });
+});
+
+describe('recovering', () => {
+  it('audits a start once when a retry finishes what a failed attempt began', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const body = startBody();
+    await createConversation(t.db, t.workspaceId, body.id);
+    await t.db.query(
+      `INSERT INTO hosted_chat_owners (conversation_id, user_id)
+       SELECT $1, id FROM hosted_users WHERE email = 'member@example.com'`,
+      [body.id],
+    );
+    await start(cookie, body);
+    await start(cookie, body);
+    const starts = (await auditOf(body.id)).filter((entry) => entry.action === 'hosted_start');
+    expect(starts).toHaveLength(1);
+  });
+
+  it('counts a run as working while any turn is still going', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const id = await start(cookie);
+    await followUp(id, cookie).expect(201);
+    const [first, second] = await runsOf(id);
+    await t.db.query(`UPDATE runs SET status = 'running' WHERE id = $1`, [first!.id]);
+    await t.db.query(`UPDATE runs SET status = 'cancelled' WHERE id = $1`, [second!.id]);
+    expect((await view(id, cookie).expect(200)).body).toMatchObject({
+      working: true,
+      status: 'working',
+    });
+  });
+
+  it('gives up on a clone that never finishes, and a later start clones again', async () => {
+    let calls = 0;
+    const stalled: CloneRepository = async (repository, destination, token, signal) => {
+      calls += 1;
+      if (calls === 1) return new Promise<void>(() => undefined);
+      expect(signal.aborted).toBe(false);
+      await fakeClone(repository, destination, token, signal);
+    };
+    const slow = createHostedApp(t, issuer, {
+      hostedRuns: {
+        settings: { agent: null, workDir: null, repositories: [REPO], testAgent: true },
+        cloneRoot,
+        cloneRepository: stalled,
+        cloneDeadlineMs: 200,
+      },
+    });
+    const { cookie } = await signIn(slow, issuer);
+    await hostedRequest(slow, 'post', '/api/spark-run/new-run', cookie)
+      .send(startBody(randomUUID(), REPO.id))
+      .expect(502);
+    await hostedRequest(slow, 'post', '/api/spark-run/new-run', cookie)
+      .send(startBody(randomUUID(), REPO.id))
+      .expect(201);
+    expect(calls).toBe(2);
+    const left = await readdir(join(cloneRoot, 'git.example.com', 'team'));
+    expect(left).toEqual(['app']);
   });
 });

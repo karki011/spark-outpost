@@ -76,13 +76,17 @@ function cardsOf(detail: ConversationDetail, chat: ChatAccess): HostedCard[] {
 export async function hostedRunView(db: Queryable, chat: ChatAccess): Promise<HostedRunView> {
   const detail = await getConversationDetail(db, chat.id);
   if (!detail) throw new SparkRunNotFoundError('Run not found.');
-  const latest = detail.runs.filter((run) => !run.parentRunId).at(-1) ?? null;
+  const topLevel = detail.runs.filter((run) => !run.parentRunId);
+  const active = topLevel.filter((run) => !isTerminalRunStatus(run.status));
+  const latest = active.at(-1) ?? topLevel.at(-1) ?? null;
+  const working = active.length > 0;
   const cards = cardsOf(detail, chat);
   return {
     id: chat.id,
     title: detail.conversation.title,
     owner: chat.owner,
     canAct: chat.canAct,
+    startedByYou: chat.startedByYou,
     status: statusOf(latest?.status ?? null, {
       started: latest !== null,
       archived: detail.conversation.archivedAt !== null,
@@ -91,7 +95,7 @@ export async function hostedRunView(db: Queryable, chat: ChatAccess): Promise<Ho
       pullState: null,
       keptChanges: false,
     }),
-    working: latest !== null && !isTerminalRunStatus(latest.status),
+    working,
     entries: entriesOf(detail),
     cards,
   };
