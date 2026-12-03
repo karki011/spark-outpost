@@ -17,6 +17,9 @@ export const newRunOptionsSchema = z.object({
 });
 export type NewRunOptions = z.infer<typeof newRunOptionsSchema>;
 
+export const hostedPublishChoiceSchema = z.enum(['pull_request', 'keep']);
+export type HostedPublishChoice = z.infer<typeof hostedPublishChoiceSchema>;
+
 const taskText = z.string().trim().min(1, 'Write a task.').max(HOSTED_TASK_MAX_LENGTH);
 
 export const startHostedRunRequestSchema = z.strictObject({
@@ -24,6 +27,7 @@ export const startHostedRunRequestSchema = z.strictObject({
   messageId: z.uuid(),
   task: taskText,
   repositoryId: z.string().min(1).max(300).nullable(),
+  publish: hostedPublishChoiceSchema.default('keep'),
 });
 export type StartHostedRunRequest = z.infer<typeof startHostedRunRequestSchema>;
 
@@ -37,6 +41,18 @@ export const hostedCardAnswerSchema = z.strictObject({
   answer: z.enum(['allow', 'deny']),
 });
 export type HostedCardAnswer = z.infer<typeof hostedCardAnswerSchema>;
+
+export const hostedPublishRequestSchema = z.strictObject({ publish: hostedPublishChoiceSchema });
+export type HostedPublishRequest = z.infer<typeof hostedPublishRequestSchema>;
+
+export const hostedPublishResultSchema = z.object({
+  outcome: z.enum(['publishing', 'published', 'pushed', 'not_published']),
+  line: z.string(),
+  branch: z.string().nullable(),
+  commit: z.string().nullable(),
+  pull: z.object({ number: z.number().int().positive(), url: z.string() }).nullable(),
+});
+export type HostedPublishResult = z.infer<typeof hostedPublishResultSchema>;
 
 export const hostedStepSchema = z.object({
   name: z.string(),
@@ -58,6 +74,11 @@ export const hostedEntrySchema = z.discriminatedUnion('kind', [
     steps: z.array(hostedStepSchema),
     more: z.number().int().nonnegative(),
   }),
+  z.object({
+    kind: z.literal('publish'),
+    id: z.string(),
+    result: hostedPublishResultSchema,
+  }),
 ]);
 export type HostedEntry = z.infer<typeof hostedEntrySchema>;
 
@@ -78,6 +99,7 @@ export const hostedRunViewSchema = z.object({
   startedByYou: z.boolean(),
   status: sparkRunStatusSchema,
   working: z.boolean(),
+  publish: hostedPublishChoiceSchema.nullable(),
   entries: z.array(hostedEntrySchema),
   cards: z.array(hostedCardSchema),
 });

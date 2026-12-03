@@ -10,6 +10,7 @@ import { readingOf } from './policy.ts';
 
 export interface Candidate extends CompactTarget {
   reading: ContextReading;
+  settled: boolean;
 }
 
 function modeOf(agentKey: string): RunMode | null {
@@ -38,6 +39,7 @@ export async function candidateFor(deps: TurnDeps, input: RunInput): Promise<Can
   return {
     session,
     reading,
+    settled: decision.stopped !== true && decision.interrupted !== true,
     mode: modeOf(session.agentKey),
     commands: commands.map((command) => command.name),
     compactTakesInput: compactTakesInput(commands),

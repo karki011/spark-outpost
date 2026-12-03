@@ -25,6 +25,13 @@ export interface CompactionThresholds {
 
 export interface CompactionSettings extends CompactionThresholds {
   compactAtBreak: boolean;
+  compactColdCache: boolean;
+}
+
+export const COLD_CACHE_MIN_TOKENS = 100_000;
+
+export function coldCacheApplies(contextTokens: number, compactColdCache: boolean): boolean {
+  return compactColdCache && contextTokens >= COLD_CACHE_MIN_TOKENS;
 }
 
 export const DEFAULT_COMPACTION_THRESHOLDS: CompactionThresholds = {

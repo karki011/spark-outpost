@@ -53,22 +53,43 @@ A signed-in person can start a run from **New run**, read it, send a follow-up, 
   An Anthropic API key (`sk-ant-api…`) is passed to Claude Code as `ANTHROPIC_API_KEY`, a Claude Code token from `claude setup-token` (`sk-ant-oat…`) as `CLAUDE_CODE_OAUTH_TOKEN`. Send an empty input to remove it. Until a key is saved, **New run** says the Spark has no Claude key.
 
 - **Repositories, optional.** `SPARK_REPOSITORIES` takes up to 20 comma-separated `https` git addresses with no login, port, query or `..` (for example `https://github.com/acme/app.git`). Anything else stops the start and names the setting. A run works on no repository or on one of these. Spark clones it into the `work` volume the first time someone picks it, once, and links it as a project; later runs reuse the clone.
-- **A git token, optional, for private repositories.** Save it the same way with `set-secret.ts git`. It is sent only to that repository's host, as a header in git's environment, never in a command line or a URL, and only for the clone.
+- **A git token, optional; needed to publish.** Save it the same way with `set-secret.ts git`. Spark uses it to clone and fetch a private repository and to push a run's branch. It is sent only to that repository's host, as a header in git's environment, never in a command line, a URL, a remote, a log, an audit entry or anything the agent can read. To publish it needs write access to the repository's contents and, on GitHub, to its pull requests (a fine-grained token with **Contents: read and write** and **Pull requests: read and write** on the listed repositories, or the same from a GitHub App). Without it a run that should publish keeps its changes and says the Spark has no git token.
 
-Runs use Claude with Spark's defaults: Claude's Auto mode at **Automatic**, so nothing is pushed and no pull request is opened.
+Runs use Claude with Spark's defaults (Claude's Auto mode at **Automatic**): the agent never pushes. Spark publishes for it.
+
+### Publishing
+
+**New run** asks **When it finishes**: **Open a pull request** (the default when a repository is picked) or **Keep changes on the server**. The person who started the run, or an admin, can change it on the open run; it applies from the next turn that ends.
+
+When a turn on a repository changed files and the choice is **Open a pull request**, the server, not the agent:
+
+1. Commits the checkout's files on the run's own `spark/*` branch, with the person who started the run as the author and Spark Outpost (`spark@spark-outpost.invalid`) as the committer. The message is the run's title.
+2. Pushes only that commit to that branch (`<commit>:refs/heads/spark/…`), never with force. A refused push (a branch rule, a hook, a bad token) is shown as one line and nothing else changes.
+3. On GitHub (github.com, or a GitHub Enterprise Server found through its `/api/v3/meta`), opens a pull request against the branch the run started from (the repository's default branch), or updates the open one the run already has. On any other host it pushes and says no pull request was opened.
+
+The open run shows the result as a line (Published, Pushed or Not published) with the pull request as a link, and the run list shows its pull request. A turn that changed nothing publishes nothing. A second turn adds a commit to the same branch and pull request. Stopping the run while it publishes publishes nothing more. Each publish and each change of the choice is an audit entry (`spark/hosted_run`) naming who, the outcome, the branch, the commit and the pull request number, never the task or the diff.
+
+What it leaves out:
+
+- Files that look like secret files, files over 100 MB and Git LFS files stop the publish with a line naming them.
+- Submodules are left as they are in the base commit. A folder with its own `.git` inside the checkout is committed as plain files without its `.git`. Symbolic links are committed as links, never as what they point to. `node_modules` folders and special files are skipped.
+- The repository's own git hooks are never run.
+- Spark doesn't follow up on the pull request (reviews, checks, merges), and the state shown is as of the last publish.
 
 ### What an agent can reach
 
-The image adds a second account, `spark-agent`, and every agent process runs as it through `sudo` (`infra/hosted/sudoers` lets the `node` account start processes as `spark-agent` and nothing else). Spark passes the agent an allowlisted environment plus the Claude key, never `DATABASE_URL`, `SECRET_FILE_KEY`, `OIDC_CLIENT_SECRET`, a session token or the launch token. As `spark-agent` it cannot read `/secrets`, `/data`, `/app/.local` or the API's and worker's process environments. It works in the chat's own folder under `/work`; clones there are read-only to it, so it reads a repository and changes the chat's checkout, not the shared clone. Spark's own git refuses to run in a folder the agent owns.
+The image adds a second account, `spark-agent`, and every agent process runs as it through `sudo` (`infra/hosted/sudoers` lets the `node` account start processes as `spark-agent` and nothing else). Spark passes the agent an allowlisted environment plus the Claude key, never `DATABASE_URL`, `SECRET_FILE_KEY`, `OIDC_CLIENT_SECRET`, the git token, a session token or the launch token. As `spark-agent` it cannot read `/secrets`, `/data`, `/app/.local` or the API's and worker's process environments.
+
+A run's checkout is the agent's own: it can add, change, rename and delete anything in it, top-level files and folders included. The checkout has no `.git` in it. Its git data lives in a folder only Spark can read, and the shared clones are private to Spark too, so the agent sees the files and none of the repository's history or settings. To publish, Spark copies the checkout through a stream the agent's own `tar` writes into a private folder, reads that stream as hostile (no paths outside the copy, no `.git`, never writing through a link) and runs its own git there with an explicit git folder and work tree, no system or user config, hooks and fsmonitor off and `https` the only protocol. Nothing the agent writes in its checkout can make Spark's git run a program or reach another repository.
 
 What it can still reach: the network (Claude's web tools follow its mode), its own Claude key, and every other run's folder, since all agents share one account. Treat everyone who can sign in as able to read every run's files and to spend the key.
 
 ### Not yet
 
-- Pushing and pull requests: the agent has no git credentials and its checkout's git folder is read-only to it, so it can't commit or push; runs stay at **Automatic**.
+- Following up on pull requests (reviews, checks, merging) and refreshing a pull request's state after it was opened.
+- One account per run: every agent can read every other run's checkout.
 - Attachments, other providers, and Terminal sessions.
 - An agent session does not survive a container restart; the next message starts a new one.
-- An agent can edit, add and delete files anywhere in a repository's checkout, but it can't rename or delete the files and folders Spark checked out at the checkout's top level. The checkout's top folder is sticky so that the agent can't replace its `.git` pointer: a replaced pointer could aim Spark's own git at another repository Spark owns, such as the shared clone, and no ownership check would catch it.
 
 ## Start it
 

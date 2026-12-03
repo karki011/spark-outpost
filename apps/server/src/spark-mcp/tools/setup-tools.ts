@@ -228,6 +228,7 @@ async function settings(context: SparkToolContext) {
       compactAtPercent: profile.compactAtPercent,
       compactAutomatically: profile.autoCompact,
       compactAtNaturalBreak: profile.compactAtBreak,
+      compactWhenCacheExpired: profile.compactColdCache,
       askAgainAfterKeepGoingAtPercent: reaskPercent(profile.compactAtPercent),
     },
     openPullRequestsAs: profile.prReadyForReview ? 'ready for review' : 'draft',

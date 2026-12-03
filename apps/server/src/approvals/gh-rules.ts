@@ -10,6 +10,7 @@ import {
 import { normalizeCommand, programName } from './commands.ts';
 import { ghArgs } from './gh-reads.ts';
 import { hostingCommands, hostingRead, publishesThroughGit } from './git-commands.ts';
+import { commentsOnAnotherPull, namesAnotherRepo, type OwnRepo } from './own-repo.ts';
 
 export interface SparkRuleContext {
   rules: SparkRuleSet;
@@ -28,8 +29,20 @@ export type GhRuling =
 
 const NONE: GhRuling = { kind: 'none' };
 const PUBLISH_RULED: Readonly<Record<string, ReadonlySet<string>>> = {
-  pr: new Set(['create', 'edit', 'comment']),
+  pr: new Set(['create', 'edit']),
 };
+const COMMENT_PREFIX = 'gh pr comment';
+
+export interface GhScope {
+  own: OwnRepo | null;
+  elsewhere: boolean;
+}
+
+const NO_SCOPE: GhScope = { own: null, elsewhere: true };
+
+export function scopeOf(command: string, own: OwnRepo | null): GhScope {
+  return { own, elsewhere: namesAnotherRepo(command) };
+}
 const APPROVES = /^(?:-a|--approve(?:=.*)?|-[a-zA-Z]*a[a-zA-Z]*)$/;
 const ADMIN = /^--admin(?:=.*)?$/;
 
@@ -70,13 +83,26 @@ function rulingFor(prefix: string, rules: SparkRuleContext): RuleRuling | null {
     : ghCommandRuling(rules.rules, prefix);
 }
 
-export function ghStanding(program: Program, rules: SparkRuleContext, once = false): GhStanding {
+function commentStanding(program: Program, rules: SparkRuleContext, scope: GhScope): GhStanding {
+  const exact = ghExactRuling(rules.rules, COMMENT_PREFIX);
+  if (exact) return standingOf(exact);
+  if (scope.elsewhere || !commentsOnAnotherPull(program.slice(1), scope.own)) return 'policy';
+  return standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
+}
+
+export function ghStanding(
+  program: Program,
+  rules: SparkRuleContext,
+  once = false,
+  scope: GhScope = NO_SCOPE,
+): GhStanding {
   if (programName(program) !== 'gh') return 'policy';
   if (hostingRead(program)) return 'read';
   const args = ghArgs(program.slice(1));
   const prefix = prefixOf(args);
   if (!prefix || ownGhRules(args).length > 0) return 'policy';
   if (once) return 'follows';
+  if (prefix === COMMENT_PREFIX) return commentStanding(program, rules, scope);
   const ruling = rulingFor(prefix, rules);
   const [group = '', verb = ''] = args;
   if (PUBLISH_RULED[group]?.has(verb) && !ruling) return 'policy';
@@ -132,25 +158,37 @@ function liftedBy(standing: GhStanding): boolean {
   return standing === 'follows' || standing === 'asks';
 }
 
-export function followsRule(program: Program, command: string, rules: SparkRuleContext): boolean {
-  return liftedBy(ghStanding(program, rules, onceFor(command, rules)));
+export function followsRule(
+  program: Program,
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null = null,
+): boolean {
+  return liftedBy(ghStanding(program, rules, onceFor(command, rules), scopeOf(command, own)));
 }
 
-export function ghRuling(command: string, rules: SparkRuleContext): GhRuling {
+export function ghRuling(
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null = null,
+): GhRuling {
   const once = onceFor(command, rules);
-  const writes = hostingCommands(command).filter(
-    (program) => ghStanding(program, rules, once) !== 'read',
-  );
+  const scope = scopeOf(command, own);
+  const standing = (program: Program) => ghStanding(program, rules, once, scope);
+  const writes = hostingCommands(command).filter((program) => standing(program) !== 'read');
   if (writes.length === 0) return NONE;
-  const standings = writes.map((program) => ghStanding(program, rules, once));
-  if (standings.includes('policy')) return NONE;
-  const refused = writes.find((program) => ghStanding(program, rules, once) === 'refused');
+  if (writes.map(standing).includes('policy')) return NONE;
+  const refused = writes.find((program) => standing(program) === 'refused');
   if (refused) return refusalOf(refused, rules);
-  const asking = writes.find((program) => ghStanding(program, rules, once) === 'asks');
+  const asking = writes.find((program) => standing(program) === 'asks');
   if (asking) return askingOf(asking, rules);
   return publishesThroughGit(command) ? NONE : { kind: 'follows' };
 }
 
-export function followsAny(command: string, rules: SparkRuleContext): boolean {
-  return hostingCommands(command).some((program) => followsRule(program, command, rules));
+export function followsAny(
+  command: string,
+  rules: SparkRuleContext,
+  own: OwnRepo | null = null,
+): boolean {
+  return hostingCommands(command).some((program) => followsRule(program, command, rules, own));
 }

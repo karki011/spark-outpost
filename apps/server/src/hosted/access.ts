@@ -43,6 +43,7 @@ export const HOSTED_RUN_ROUTES = [
   'POST /api/spark-run/chats/:id/messages',
   'POST /api/spark-run/chats/:id/stop',
   'POST /api/spark-run/chats/:id/cards/:cardId',
+  'POST /api/spark-run/chats/:id/publish',
 ] as const;
 
 export const SIGNED_IN_ROUTES = [

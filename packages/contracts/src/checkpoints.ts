@@ -138,6 +138,7 @@ export const checkpointPayloadSchema = z.object({
     .default(null),
   estimate: z.string().nullable().default(null),
   askAgainAt: z.number().int().nullable().default(null),
+  cacheExpired: z.boolean().optional(),
 });
 export type CheckpointPayload = z.infer<typeof checkpointPayloadSchema>;
 

@@ -6,6 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import { recordAssistantEvent } from '../companion/assistant-events.ts';
 import { insertCompaction, pendingCardInChat } from '../persistence/compactions.ts';
+import { lastCacheWrite } from '../persistence/prompt-cache.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import {
   SESSION_CLOSE_REASONS,
@@ -15,17 +16,19 @@ import {
   type ContextReading,
 } from '../persistence/provider-sessions.ts';
 import { autoContinueSeconds, compactionThresholds } from '../persistence/setup.ts';
-import { askCheckpoint, compactCard } from '../workflow/kept-record.ts';
+import { askCheckpoint, coldCacheCard, compactCard } from '../workflow/kept-record.ts';
 import { kilo } from '../agents/acp/long-context.ts';
 import type { Append, RunControl, TurnDeps } from '../workflow/agent-turn.ts';
 import { APPROVAL_POLL_MS, APPROVAL_TIMEOUT_MS } from '../workflow/approval-gate.ts';
 import { startsWithCommand, withAgentNote } from '../workflow/agent-note.ts';
 import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
+import { CONVERSATION_KEY_PREFIX } from '../workflow/conversation-session.ts';
 import { runEvents } from '../workflow/run-events.ts';
 import type { RunInput } from '../workflow/run-input.ts';
 import { HISTORY_TOOL_NOTE, taskDiff } from '../workflow/session-brief.ts';
 import { compactInSession, leaseLog, offersCompact } from './agent-compact.ts';
 import { candidateFor, type Candidate } from './candidate.ts';
+import { coldCacheAt, coldCardReason, type ColdCache } from './cold-cache.ts';
 import { startFreshChat, type FreshChat } from './fresh-chat.ts';
 import { handoffInstructions } from './handoff-instructions.ts';
 import { chatIdentifiers } from './identifiers.ts';
@@ -47,6 +50,7 @@ export const AGENT_COMPACTED_NOTE = `Your context was just compacted with /compa
 interface Compacting {
   candidate: Candidate;
   trigger: CompactTrigger;
+  cold: ColdCache | null;
 }
 
 function cardReason(
@@ -76,7 +80,12 @@ async function askFirst(
   thresholds: CompactionThresholds,
 ) {
   const seconds = await autoContinueSeconds(deps.db, input.workspaceId);
-  const reason = cardReason(compacting.candidate.reading, thresholds, compacting.trigger);
+  const card = compacting.cold
+    ? coldCacheCard(coldCardReason(compacting.cold))
+    : compactCard(
+        cardReason(compacting.candidate.reading, thresholds, compacting.trigger),
+        reaskPercent(thresholds.compactPercent),
+      );
   return askCheckpoint(
     {
       runStore: deps.runStore,
@@ -88,7 +97,7 @@ async function askFirst(
       pollMs: deps.approvalPollMs ?? APPROVAL_POLL_MS,
       autoContinueMs: seconds === null ? null : seconds * 1000,
     },
-    compactCard(reason, reaskPercent(thresholds.compactPercent)),
+    card,
     1,
   );
 }
@@ -194,9 +203,12 @@ async function compactNow(
   control: Pick<RunControl, 'signal'>,
   compacting: Compacting,
 ): Promise<BeforeTurn> {
-  const byAgent = await compactWithAgent(deps, lease, input, append, control, compacting);
   if (control.signal.aborted) return { kind: 'stopped' };
-  if (byAgent) return { kind: 'continue', input: byAgent };
+  if (!compacting.cold) {
+    const byAgent = await compactWithAgent(deps, lease, input, append, control, compacting);
+    if (control.signal.aborted) return { kind: 'stopped' };
+    if (byAgent) return { kind: 'continue', input: byAgent };
+  }
   return {
     kind: 'continue',
     input: await compactWithSpark(deps, lease, input, append, compacting),
@@ -230,6 +242,18 @@ async function breakBefore(
   return naturalBreak(deps.db, input);
 }
 
+async function coldBefore(
+  deps: TurnDeps,
+  input: RunInput,
+  candidate: Candidate,
+  thresholds: CompactionSettings,
+): Promise<ColdCache | null> {
+  if (input.assistant || !thresholds.compactColdCache || !candidate.settled) return null;
+  if (!candidate.session.agentKey.startsWith(CONVERSATION_KEY_PREFIX)) return null;
+  const last = await lastCacheWrite(deps.db, input.identity.threadId, input.provider);
+  return coldCacheAt(last, new Date());
+}
+
 export async function compactBeforeTurn(
   deps: BeforeTurnDeps,
   lease: Lease,
@@ -243,7 +267,9 @@ export async function compactBeforeTurn(
   const candidate = await candidateFor(deps, input);
   if (!candidate) return keep;
   const thresholds = await compactionThresholds(deps.db, input.workspaceId);
+  const coldCache = await coldBefore(deps, input, candidate, thresholds);
   const decision = compactStep({
+    coldCache,
     thresholds,
     reading: candidate.reading,
     snoozed: candidate.session.compactSnoozed,
@@ -251,7 +277,8 @@ export async function compactBeforeTurn(
     naturalBreak: await breakBefore(deps, input, candidate.reading, thresholds),
   });
   if (decision.step === 'none') return keep;
-  const compacting: Compacting = { candidate, trigger: decision.trigger };
+  const cold = decision.trigger.kind === 'cold' ? coldCache : null;
+  const compacting: Compacting = { candidate, trigger: decision.trigger, cold };
   if (input.assistant) {
     const compacted = await compactNow(deps, lease, input, append, control, compacting);
     if (compacted.kind !== 'continue') return compacted;
@@ -276,6 +303,6 @@ export async function compactBeforeTurn(
   if (answer.optionId === CHECKPOINT_OPTION.freshChat) {
     return moveToFreshChat(deps, input, candidate);
   }
-  await snoozeCompaction(deps.db, candidate.session.id);
+  if (!cold) await snoozeCompaction(deps.db, candidate.session.id);
   return keep;
 }

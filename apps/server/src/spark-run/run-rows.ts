@@ -91,8 +91,14 @@ export const RUN_FROM = `FROM runs r
     ORDER BY a.created_at, a.id LIMIT 1
   ) card ON true
   LEFT JOIN LATERAL (
-    SELECT w.url, w.number, w.pr_state FROM pr_watches w
-    WHERE w.conversation_id = c.id ORDER BY w.created_at DESC, w.id DESC LIMIT 1
+    SELECT p.url, p.number, p.pr_state FROM (
+      SELECT w.url, w.number, w.pr_state, w.created_at, w.id::text AS id FROM pr_watches w
+      WHERE w.conversation_id = c.id
+      UNION ALL
+      SELECT h.pull_url, h.pull_number, h.pull_state, h.updated_at, h.run_id::text
+      FROM hosted_publishes h
+      WHERE h.conversation_id = c.id AND h.pull_number IS NOT NULL
+    ) p ORDER BY p.created_at DESC, p.id DESC LIMIT 1
   ) pull ON true
   ${RUN_SPEND}`;
 

@@ -9,14 +9,15 @@ summary: See the commands Claude left running, read their latest output and stop
 
 See what Claude is still running after its reply. About 1 minute.
 
-When Claude moves a command to the background, **Working in the background** lists each task under the reply: **Running**, **Finished**, **Failed** or **Stopped**, what it is for, its command and its time.
+When Claude moves a command to the background, **Working in the background** shows under the reply as one line with a count: **1 running · 4 finished · 2 failed**.
 
-Once nothing runs, the list reads **Background work** and stays with the turn.
+Once nothing runs, it reads **Background work** and stays with the turn.
 
-1. Click a task, or press **Enter** or **Space** on it, to open its last lines of output. They refresh every 10 seconds while the task runs and the task stays open.
-2. A count in the output (tests, checks, 3 of 9) shows as a bar. **Last output 8 s ago** says how fresh it is.
-3. **No output for 4m** is only a warning. Spark never stops a quiet task.
-4. **Stop** ends that one task, where the agent allows it. **Stop all** ends the turn.
+1. Click the line to list each task: **Running**, **Finished**, **Failed** or **Stopped**, what it is for, its command and its time. Click it again to fold the list.
+2. Click a task, or press **Enter** or **Space** on it, to open its last lines of output. They refresh every 10 seconds while the task runs and the task stays open.
+3. A count in the output (tests, checks, 3 of 9) shows as a bar. **Last output 8 s ago** says how fresh it is.
+4. **No output for 4m** is only a warning. Spark never stops a quiet task.
+5. **Stop** ends that one task, where the agent allows it. **Stop all** ends the turn.
 
 Output is read on your Mac, with secret values hidden. Paired devices see each task's status and command, not its output.
 

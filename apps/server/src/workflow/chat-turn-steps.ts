@@ -5,6 +5,8 @@ import { linkTicketForChanges } from '../tickets/chat-link.ts';
 import type { ChatTurnHooks } from './chat-turn-hooks.ts';
 import { writeKeptRecord } from './kept-record-writer.ts';
 import { publishStep } from './publish-step.ts';
+import { hostedCheckouts } from '../hosted/checkout/layout.ts';
+import { hostedPublishStep } from '../hosted/publish/publish-step.ts';
 
 export const chatTurnSteps: ChatTurnHooks = {
   planTurn: chatPlanInput,
@@ -22,6 +24,7 @@ export const chatTurnSteps: ChatTurnHooks = {
     );
   },
   publish: (turn, reply) => {
+    if (hostedCheckouts()) return hostedPublishStep(turn, reply);
     const { deps, lease, input, append, control } = turn;
     return publishStep(deps, { lease, input, append, control, reply }, () =>
       gateBeforePublish(turn),

@@ -33,6 +33,7 @@ import { DEFAULT_BRANCH_PREFIX, repoTop, worktreePath } from '../projects/worktr
 import { shipBranchName } from '../ship/branch.ts';
 import { ticketBranchTitle } from '../tickets/chat-link.ts';
 import { gitInstalled } from '../ship/git.ts';
+import { hostedCheckouts, treeOf } from '../hosted/checkout/layout.ts';
 import type { Append } from '../workflow/agent-turn.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import { runEvents } from '../workflow/run-events.ts';
@@ -173,21 +174,30 @@ async function baseCommitOf(root: string, source: WorktreeSource): Promise<strin
   return (await git(root, ['rev-parse', '--verify', '-q', `${source.ref}^{commit}`])).trim();
 }
 
+function copyFolder(root: string, id: string): string {
+  const hosted = hostedCheckouts();
+  return hosted ? treeOf(hosted, id) : worktreePath(root, id);
+}
+
+async function copyPath(root: string, folder: string): Promise<string> {
+  if (hostedCheckouts()) return folder;
+  return path.join(folder, path.relative(await repoTop(root), root));
+}
+
 export async function createCopy(
   deps: ChatPlaceDeps,
   target: Target,
   planned: Planned,
 ): Promise<{ record: ChatWorktree; prep: DepsPrep | null }> {
   const { root } = target;
-  const top = await repoTop(root);
   const id = newId();
-  const folder = worktreePath(root, id);
+  const folder = copyFolder(root, id);
   const record: ChatWorktree = {
     id,
     conversationId: target.conversationId,
     projectId: target.projectId,
     repoRoot: root,
-    path: path.join(folder, path.relative(top, root)),
+    path: await copyPath(root, folder),
     branch: planned.source.branch,
     baseBranch: planned.baseBranch,
     baseRef: planned.baseRef,
@@ -204,6 +214,7 @@ export async function createCopy(
     await markChatWorktreeRemoved(deps.db, id);
     throw error;
   }
+  if (hostedCheckouts()) return { record, prep: null };
   if (deps.prepareLater) {
     deps.prepareLater({ main: root, copy: record.path });
     return { record, prep: null };
@@ -216,13 +227,22 @@ export async function createCopy(
   return { record, prep };
 }
 
+function hostedMisplaced(record: ChatWorktree): boolean {
+  const hosted = hostedCheckouts();
+  return hosted !== null && (record.inPlace || treeOf(hosted, record.id) !== record.path);
+}
+
 async function restoreCopy(db: Queryable, record: ChatWorktree): Promise<boolean> {
+  if (hostedMisplaced(record)) {
+    await markChatWorktreeRemoved(db, record.id);
+    return false;
+  }
   if (record.inPlace || (await exists(record.path))) return true;
   if (!(await branchTipOf(record.repoRoot, record.branch))) {
     await markChatWorktreeRemoved(db, record.id);
     return false;
   }
-  const folder = worktreePath(record.repoRoot, record.id);
+  const folder = copyFolder(record.repoRoot, record.id);
   await addChatWorktree(record.repoRoot, folder, { kind: 'existing', branch: record.branch });
   return true;
 }
@@ -292,6 +312,9 @@ const DIRTY_NOTE = 'Uncommitted changes in your checkout are not part of it.';
 
 async function freshPlace(deps: ChatPlaceDeps, input: RunInput, target: Target) {
   const { decision, branches, clean, notStacked } = await decide(deps, target, input.userRequest);
+  if (hostedCheckouts() && (decision.kind === 'checkout' || decision.kind === 'in_place')) {
+    throw new Error('A hosted run works only in its own checkout.');
+  }
   if (decision.kind === 'checkout') return { input, repoRoot: target.root, note: decision.note };
   if (decision.kind === 'in_place') {
     const record = await inPlace(deps, target, decision.branch);

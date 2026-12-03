@@ -3,6 +3,7 @@ import {
   newRunOptionsSchema,
   startHostedRunResponseSchema,
   type HostedCardAnswer,
+  type HostedPublishChoice,
   type HostedRunView,
   type NewRunOptions,
   type StartHostedRunRequest,
@@ -29,4 +30,6 @@ export const hostedRunApi = {
     request(hostedRunViewSchema, `${chat(id)}/stop`, post({})),
   answer: (id: string, cardId: string, body: HostedCardAnswer): Promise<HostedRunView> =>
     request(hostedRunViewSchema, `${chat(id)}/cards/${encodeURIComponent(cardId)}`, post(body)),
+  publish: (id: string, publish: HostedPublishChoice): Promise<HostedRunView> =>
+    request(hostedRunViewSchema, `${chat(id)}/publish`, post({ publish })),
 };

@@ -88,6 +88,26 @@ export function compactCard(reason: string, askAgainAt: number): CheckpointCard 
   };
 }
 
+export const COLD_CACHE_CARD_TITLE = 'This chat’s prompt cache expired';
+
+export function coldCacheCard(reason: string): CheckpointCard {
+  return {
+    kind: 'compact',
+    title: COLD_CACHE_CARD_TITLE,
+    payload: cardPayload({
+      kind: 'compact',
+      question: 'Start from a summary before your message?',
+      reason,
+      autoOption: CHECKPOINT_OPTION.keepGoing,
+      cacheExpired: true,
+    }),
+    options: [
+      allowOption(CHECKPOINT_OPTION.compactNow, 'Start from a summary'),
+      rejectOption(CHECKPOINT_OPTION.keepGoing, 'Keep going'),
+    ],
+  };
+}
+
 export interface CheckpointDeps {
   runStore: RunStore;
   runId: string;

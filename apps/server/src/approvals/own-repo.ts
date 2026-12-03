@@ -141,6 +141,14 @@ export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
   return commentsOnOwnPull(rest, own);
 }
 
+export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | null): boolean {
+  if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
+  const [group, verb, ...rest] = args;
+  if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
+  if (rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)))) return false;
+  return !(own && ownPullReply(args, own));
+}
+
 export function ownGhUse(args: readonly string[], own: OwnRepo): boolean {
   if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
   const [group, verb, ...rest] = args;

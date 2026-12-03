@@ -9,6 +9,7 @@ export const WARN_LABEL = 'Warn when context is';
 export const COMPACT_LABEL = 'Compact automatically at';
 export const IDLE_COMPACT_LABEL = 'Compact idle conversations';
 export const BREAK_LABEL = 'Compact at a natural break';
+export const COLD_LABEL = 'Compact when the prompt cache has expired';
 
 const WARN_INFO = {
   lead: 'The context ring in the composer turns amber at this point.',
@@ -175,6 +176,27 @@ function CompactAtSetting({ profile }: { profile: Profile }) {
   );
 }
 
+const COLD_INFO = {
+  lead: 'When you come back to a large Claude chat after its prompt cache expired, Spark starts your message from its own summary, so the agent doesn’t re-read the whole chat at full price.',
+  items: [
+    {
+      label: 'When',
+      text: 'The chat holds 100K tokens or more and the cache lifetime has passed.',
+    },
+    { label: 'Summary', text: 'Built by Spark from the chat, with no model call.' },
+    { label: 'Automatic off', text: 'A card asks first, each time the cache has expired.' },
+    { label: 'Not covered', text: 'Codex, a cache that expires mid-turn, Terminal sessions.' },
+  ],
+  footer: 'The full transcript always stays in the chat.',
+};
+
+function coldHint(on: boolean, profile: Profile): string {
+  if (!on) return 'Spark resumes the chat and the agent re-reads all of it.';
+  return profile.autoCompact
+    ? 'Spark starts your next message from a summary.'
+    : 'Spark asks with a card before your next message.';
+}
+
 function breakHint(on: boolean, profile: Profile): string {
   if (!on) return `Spark waits for ${profile.compactAtPercent}%.`;
   const action = profile.autoCompact ? 'compacts' : 'asks with the card';
@@ -213,6 +235,14 @@ export function CompactionSettings({ profile }: { profile: Profile }) {
         toUpdate={(value) => ({ compactIdleConversations: value })}
       />
       <BreakSetting profile={profile} />
+      <ProfileSwitchSetting
+        enabled={profile.compactColdCache}
+        label={COLD_LABEL}
+        info={COLD_INFO}
+        doc={{ page: 'expired-cache' }}
+        hint={(on) => coldHint(on, profile)}
+        toUpdate={(value) => ({ compactColdCache: value })}
+      />
     </section>
   );
 }

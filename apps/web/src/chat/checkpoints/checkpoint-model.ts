@@ -42,6 +42,8 @@ const TITLES: Record<CheckpointPayload['kind'], string> = {
   compact: 'This chat is almost full',
 };
 
+export const CACHE_EXPIRED_TITLE = 'This chat’s prompt cache expired';
+
 export const SPARK_QUESTIONS_TITLE = 'Spark has a few questions';
 const SPARK_QUESTION_TITLE = 'Spark has a question';
 
@@ -67,6 +69,7 @@ export function checkpointTitle(payload: CheckpointPayload): string {
   if ((payload.kind === 'plan' || payload.kind === 'pieces') && payload.question) {
     return payload.question;
   }
+  if (payload.kind === 'compact' && payload.cacheExpired) return CACHE_EXPIRED_TITLE;
   return TITLES[payload.kind];
 }
 

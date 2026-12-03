@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { BackgroundTask, BackgroundTaskState } from '@spark-outpost/contracts';
 import { api } from '../../api/client.ts';
-import { StrokeIcon } from '../../ui/icons.tsx';
+import { ChevronIcon, StrokeIcon } from '../../ui/icons.tsx';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneId } from '../split/chat-pane.ts';
 import { BackgroundTaskRow } from './BackgroundTaskRow.tsx';
 import { announcement, tallyLine } from './task-view.ts';
 import './background-strip.css';
@@ -70,24 +71,38 @@ function StripBody({
   said: string;
 }) {
   const { remote } = useRemoteClient();
+  const [open, setOpen] = useState(false);
+  const rowsId = usePaneId(`bgt-rows-${runId}`);
   return (
     <section className="bgt" aria-label="Background tasks">
       <div className="bgt-head">
-        <StrokeIcon path={LAYERS_PATH} />
-        <span className="bgt-head-title">
-          {working ? 'Working in the background' : 'Background work'}
-        </span>
-        <span className="bgt-tally">{tallyLine(tasks)}</span>
+        <button
+          type="button"
+          className="bgt-toggle bgt-head-toggle"
+          aria-expanded={open}
+          aria-controls={rowsId}
+          onClick={() => setOpen((shown) => !shown)}
+        >
+          <StrokeIcon path={LAYERS_PATH} />
+          <span className="bgt-head-title">
+            {working ? 'Working in the background' : 'Background work'}
+          </span>
+          <span className="bgt-tally">{tallyLine(tasks)}</span>
+          <span className={`bgt-chev${open ? ' open' : ''}`}>
+            <ChevronIcon />
+          </span>
+        </button>
         {working && (
           <span className="bgt-head-end">
             <StopAll runId={runId} />
           </span>
         )}
       </div>
-      <ul className="bgt-rows">
-        {tasks.map((task) => (
-          <BackgroundTaskRow key={task.id} runId={runId} task={task} remote={remote} />
-        ))}
+      <ul className="bgt-rows" id={rowsId} hidden={!open}>
+        {open &&
+          tasks.map((task) => (
+            <BackgroundTaskRow key={task.id} runId={runId} task={task} remote={remote} />
+          ))}
       </ul>
       <span className="sr-only" role="status">
         {said}

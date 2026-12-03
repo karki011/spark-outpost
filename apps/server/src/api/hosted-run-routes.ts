@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import {
   hostedCardAnswerSchema,
   hostedFollowUpRequestSchema,
+  hostedPublishRequestSchema,
   startHostedRunRequestSchema,
   type NewRunOptions,
   type StartHostedRunResponse,
@@ -16,6 +17,7 @@ import {
 } from '../hosted/run-access.ts';
 import { answerHostedCard, stopHostedRun } from '../hosted/run-actions.ts';
 import { HostedCloneError } from '../hosted/repo-projects.ts';
+import { changePublishChoice } from '../hosted/publish/publish-choice.ts';
 import {
   sendHostedMessage,
   startHostedRun,
@@ -80,6 +82,14 @@ export function hostedRunRoutes(deps: HostedRunDeps): Router {
     const actor = actorOf(res);
     const chat = await chatToActOn(db, workspaceId, paramId(req), actor);
     await answerHostedCard(db, workspaceId, chat, actor, paramId(req, 'cardId'), answer);
+    res.json(await hostedRunView(db, chat));
+  });
+
+  router.post('/spark-run/chats/:id/publish', async (req, res) => {
+    const { publish } = parseBody(hostedPublishRequestSchema, req);
+    const actor = actorOf(res);
+    const chat = await chatToActOn(db, workspaceId, paramId(req), actor);
+    await changePublishChoice(db, chat, actor, publish);
     res.json(await hostedRunView(db, chat));
   });
 

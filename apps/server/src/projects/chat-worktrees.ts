@@ -5,6 +5,8 @@ import { promisify } from 'node:util';
 import { commitWorkingTree, git, headCommit } from './snapshot.ts';
 import { applyTree, excludeSparkDir, tryMerge } from './worktrees.ts';
 import { guardCheckout } from '../hosted/agent-user.ts';
+import { createHostedCheckout, removeHostedCheckout } from '../hosted/checkout/create.ts';
+import { hostedCheckouts } from '../hosted/checkout/layout.ts';
 
 const run = promisify(execFile);
 const FETCH_TIMEOUT_MS = 15_000;
@@ -193,6 +195,11 @@ export async function addChatWorktree(
   target: string,
   source: WorktreeSource,
 ): Promise<void> {
+  const hosted = hostedCheckouts();
+  if (hosted) {
+    if (source.kind === 'remote') await fetchBranch(root, source.ref);
+    return createHostedCheckout(hosted, root, target, source);
+  }
   await excludeSparkDir(root);
   await mkdir(path.dirname(target), { recursive: true });
   await git(root, ['worktree', 'prune']).catch(() => undefined);
@@ -324,6 +331,10 @@ export async function saveWorktreeWork(copy: string, branch: string, message: st
 }
 
 export async function removeWorktreeDir(root: string, target: string): Promise<void> {
+  const hosted = hostedCheckouts();
+  if (hosted && path.resolve(target).startsWith(`${hosted.trees}${path.sep}`)) {
+    return removeHostedCheckout(hosted, root, target);
+  }
   await git(root, ['worktree', 'remove', '--force', target]).catch(() => undefined);
   await rm(target, { recursive: true, force: true });
   await git(root, ['worktree', 'prune']).catch(() => undefined);

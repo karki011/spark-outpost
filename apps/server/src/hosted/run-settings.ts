@@ -1,6 +1,8 @@
 import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { useAgentUser, type AgentUser } from './agent-user.ts';
+import { prepareLayout } from './checkout/create.ts';
+import { checkoutLayoutUnder, useHostedCheckouts } from './checkout/layout.ts';
 
 const USER_NAME = /^[a-z_][a-z0-9_-]{0,31}$/;
 const PATH_PART = /^[A-Za-z0-9._~-]{1,100}$/;
@@ -162,5 +164,12 @@ export function startHostedRuns(config: HostedRunFields, dataDir: string): Hoste
   const settings = hostedRunSettingsOf(config);
   useAgentUser(settings.agent);
   const workRoot = settings.workDir ?? dataDir;
+  const layout = settings.agent ? checkoutLayoutUnder(workRoot) : null;
+  useHostedCheckouts(layout);
+  if (layout) {
+    prepareLayout(layout).catch((error: unknown) =>
+      console.error('Could not prepare the folders for hosted checkouts', error),
+    );
+  }
   return { settings, workRoot, cloneRoot: join(workRoot, 'repos') };
 }

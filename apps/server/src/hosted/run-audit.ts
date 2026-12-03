@@ -6,7 +6,15 @@ export type HostedAction =
   | { action: 'hosted_start'; repository: string | null }
   | { action: 'hosted_message' }
   | { action: 'hosted_stop' }
-  | { action: 'hosted_card'; approvalId: string; answer: 'allow' | 'deny' };
+  | { action: 'hosted_card'; approvalId: string; answer: 'allow' | 'deny' }
+  | { action: 'hosted_publish_choice'; publish: 'pull_request' | 'keep' }
+  | {
+      action: 'hosted_publish';
+      outcome: 'published' | 'pushed' | 'not_published';
+      branch: string | null;
+      commit: string | null;
+      pullRequest: number | null;
+    };
 
 const UNIQUE_VIOLATION = '23505';
 const ATTEMPTS = 3;
