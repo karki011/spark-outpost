@@ -3,7 +3,6 @@ import {
   hostedRunViewSchema,
   newRunOptionsSchema,
   repositoryKey,
-  startHostedRunResponseSchema,
   type CloudChat,
   type CloudChatPage,
   type CloudTarget,
@@ -17,12 +16,14 @@ import { getProject } from '../projects/projects.ts';
 import { originUrlOf } from '../projects/repo-scan.ts';
 import { HostedSparkError } from '../hosted-sparks/client.ts';
 import { HostedSparkMissingError, type HostedSparks } from '../hosted-sparks/service.ts';
-import { addCloudChat, cloudChat, recordCloudView } from './store.ts';
+import { notStartedLine, signInLine, type CloudStarts } from './starts.ts';
+import { addCloudChat, cloudChat, cloudStartOf, markCloudStart, recordCloudView } from './store.ts';
 
 export interface CloudChatDeps {
   db: Db;
   workspaceId: string;
   sparks: HostedSparks;
+  starts: CloudStarts;
 }
 
 interface Wanted {
@@ -32,11 +33,9 @@ interface Wanted {
 
 const chatPath = (id: string) => `/api/spark-run/chats/${id}`;
 
-function signInLine(name: string): string {
-  return `Sign in to ${name} to see this chat.`;
-}
+export class CloudChatNotStartedError extends Error {}
 
-export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
+export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatDeps) {
   const wanted = async (projectId: string | null): Promise<Wanted> => {
     if (!projectId) return { key: null, projectName: null };
     const project = await getProject(db, workspaceId, projectId);
@@ -49,7 +48,7 @@ export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
     want: Wanted,
   ): Promise<CloudTarget> => {
     const base = { connectionId: spark.id, name: spark.name, repository: null };
-    if (spark.status !== 'connected') {
+    if (spark.status === 'new' || spark.status === 'signed-out') {
       return { ...base, available: false, reason: `Sign in to ${spark.name} first.` };
     }
     if (want.key === '') {
@@ -81,16 +80,27 @@ export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
 
   const page = async (chat: CloudChat): Promise<CloudChatPage> => {
     if (!chat.connectionId) return { chat, view: null, problem: signInLine(chat.sparkName) };
+    if (chat.start === 'failed' || starts.busy(chat.id)) return { chat, view: null, problem: null };
     try {
       const view = await sparks.call(
         chat.connectionId,
         `${chatPath(chat.id)}/view`,
         hostedRunViewSchema,
       );
+      if (chat.start === 'starting') await markCloudStart(db, workspaceId, chat.id, 'started');
       return await keep(chat, view);
     } catch (error) {
+      if (chat.start === 'starting' && isMissing(error)) return waitingStart(chat);
       return { chat, view: null, problem: problemOf(chat, error) };
     }
+  };
+
+  const waitingStart = async (chat: CloudChat): Promise<CloudChatPage> => {
+    if (starts.pastDeadline(await cloudStartOf(db, workspaceId, chat.id))) {
+      await markCloudStart(db, workspaceId, chat.id, 'failed', notStartedLine(chat.sparkName));
+      return { chat: await cloudChat(db, workspaceId, chat.id), view: null, problem: null };
+    }
+    return { chat, view: null, problem: null };
   };
 
   const keep = async (chat: CloudChat, view: HostedRunView): Promise<CloudChatPage> => {
@@ -101,6 +111,9 @@ export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
   const act = async (id: string, path: string, body: unknown): Promise<CloudChatPage> => {
     const chat = await cloudChat(db, workspaceId, id);
     if (!chat.connectionId) throw new HostedSparkMissingError(signInLine(chat.sparkName));
+    if (chat.start !== 'started') {
+      throw new CloudChatNotStartedError('This chat hasn’t started yet.');
+    }
     const view = await sparks.call(
       chat.connectionId,
       `${chatPath(id)}${path}`,
@@ -123,16 +136,7 @@ export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
       const target = await targetOf(spark, await wanted(request.projectId));
       if (!target.available)
         throw new BadRequestError(target.reason ?? 'This chat can’t run there.');
-      await sparks.call(spark.id, '/api/spark-run/new-run', startHostedRunResponseSchema, {
-        method: 'POST',
-        body: {
-          id: request.id,
-          messageId: request.messageId,
-          task: request.task,
-          repositoryId: target.repository,
-        },
-      });
-      return addCloudChat(db, workspaceId, {
+      const chat = await addCloudChat(db, workspaceId, {
         id: request.id,
         connectionId: spark.id,
         sparkName: spark.name,
@@ -140,7 +144,18 @@ export function createCloudChats({ db, workspaceId, sparks }: CloudChatDeps) {
         title: cloudChatTitle(request.task),
         projectId: request.projectId,
         repositoryId: target.repository,
+        messageId: request.messageId,
+        task: request.task,
       });
+      if (chat.start === 'starting') starts.begin(chat.id);
+      return chat;
+    },
+    async retry(id: string): Promise<CloudChat> {
+      const chat = await cloudChat(db, workspaceId, id);
+      if (chat.start === 'started' || starts.busy(id)) return chat;
+      await markCloudStart(db, workspaceId, id, 'starting');
+      starts.begin(id);
+      return cloudChat(db, workspaceId, id);
     },
     page: async (id: string) => page(await cloudChat(db, workspaceId, id)),
     send: (id: string, messageId: string, text: string) =>
@@ -155,8 +170,15 @@ function problemOf(chat: CloudChat, error: unknown): string {
   if (error instanceof HostedSparkMissingError) return signInLine(chat.sparkName);
   if (!(error instanceof HostedSparkError)) throw error;
   if (error.kind === 'signed-out') return signInLine(chat.sparkName);
+  if (error.kind === 'refused' && error.status === 403) {
+    return `${chat.sparkName} doesn’t let the account signed in here see this chat.`;
+  }
   if (error.kind === 'refused' && error.status === 404) {
     return `${chat.sparkName} no longer has this chat.`;
   }
   return error.message;
+}
+
+function isMissing(error: unknown): boolean {
+  return error instanceof HostedSparkError && error.kind === 'refused' && error.status === 404;
 }

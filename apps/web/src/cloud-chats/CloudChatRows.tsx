@@ -18,6 +18,8 @@ interface CloudChatRowsProps {
 }
 
 function rowLine(chat: CloudChat): string {
+  if (chat.start === 'starting') return 'Starting';
+  if (chat.start === 'failed') return 'Didn’t start';
   if (chat.working) return 'Working';
   return chat.status ? SPARK_RUN_STATUS_WORDS[chat.status] : 'Cloud chat';
 }
@@ -34,7 +36,7 @@ function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
         onClick={() => openCloudChat(chat.id)}
       >
         <span className="st" aria-hidden="true">
-          {chat.working ? <SpinnerIcon /> : <CloudIcon />}
+          {chat.working && chat.start !== 'failed' ? <SpinnerIcon /> : <CloudIcon />}
         </span>
         <span className="rt">
           <span className="row-title-line">

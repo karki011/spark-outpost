@@ -36,6 +36,7 @@ export const cloudChatsApi = {
   start: (body: StartCloudChatRequest): Promise<CloudChat> =>
     request(cloudChatSchema, '/cloud-chats', post(body)),
   page: (id: string): Promise<CloudChatPage> => request(cloudChatPageSchema, chat(id)),
+  retry: (id: string): Promise<CloudChat> => request(cloudChatSchema, `${chat(id)}/retry`, post()),
   send: (id: string, messageId: string, text: string): Promise<CloudChatPage> =>
     request(cloudChatPageSchema, `${chat(id)}/messages`, post({ messageId, text })),
   stop: (id: string): Promise<CloudChatPage> =>

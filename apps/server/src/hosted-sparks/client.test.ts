@@ -50,13 +50,22 @@ describe('calling a hosted Spark', () => {
     expect(seen).toHaveLength(1);
   });
 
-  it('says the Spark can’t be reached when the request fails or times out', async () => {
+  it('says the Spark can’t be reached when the request fails', async () => {
     const { fetchFn } = fakeFetch(() => {
-      throw new DOMException('The operation timed out.', 'TimeoutError');
+      throw new TypeError('fetch failed');
     });
     const error = await failure(hostedCall(fetchFn, TARGET, '/api/hosted/me', z.unknown()));
     expect(error.kind).toBe('unreachable');
     expect(error.message).toBe('Team Spark can’t be reached.');
+  });
+
+  it('says the Spark took too long when the request times out', async () => {
+    const { fetchFn } = fakeFetch(() => {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    });
+    const error = await failure(hostedCall(fetchFn, TARGET, '/api/hosted/me', z.unknown()));
+    expect(error.kind).toBe('timed-out');
+    expect(error.message).toBe('Team Spark took too long to answer.');
   });
 
   it('asks to sign in again on 401', async () => {

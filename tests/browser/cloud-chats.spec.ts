@@ -215,3 +215,75 @@ test('a cloud chat stays listed after signing out and says how to see it again',
   await expect(view.getByText('Sign in to Team Spark to see this chat.')).toBeVisible();
   await expect(view.getByRole('textbox', { name: 'Message to the cloud run' })).toHaveCount(0);
 });
+
+test('removing the chosen hosted Spark sends the new chat to this Mac', async ({ page }) => {
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+  await expect(runsOn(page)).toHaveText(/Runs on Cloud · Team Spark/);
+
+  const settings = await hostedSection(page);
+  await settings
+    .getByRole('region', { name: 'Team Spark' })
+    .getByRole('button', { name: 'Remove Team Spark' })
+    .click();
+  await page
+    .getByRole('alertdialog', { name: 'Remove Team Spark?' })
+    .getByRole('button', { name: 'Remove' })
+    .click();
+  await expect(settings.getByRole('region', { name: 'Team Spark' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(runsOn(page)).toHaveCount(0);
+
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Stay on this Mac');
+  await input.press('Enter');
+  await expect(page.getByText('Stay on this Mac').first()).toBeVisible();
+  await expect(page.getByRole('main', { name: /^Cloud chat: / })).toHaveCount(0);
+  const cloud = (await (await page.request.get('/api/cloud-chats')).json()) as {
+    chats: unknown[];
+  };
+  expect(cloud.chats).toEqual([]);
+});
+
+test('the Runs on menu opens at its chip and stays inside the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  const menu = page.getByRole('menu', { name: 'Runs on' });
+  for (const width of [1440, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    await runsOn(page).click();
+    await expect(menu.getByRole('menuitemradio', { name: /Cloud · Team Spark/ })).toContainText(
+      'Keeps going',
+    );
+    const chip = (await runsOn(page).boundingBox())!;
+    if (width === 1440) {
+      await expect
+        .poll(async () => Math.abs((await menu.boundingBox())!.x - chip.x))
+        .toBeLessThanOrEqual(4);
+    }
+    await page.waitForTimeout(300);
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(16);
+    expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
+    expect(box.y + box.height).toBeLessThanOrEqual(chip.y);
+    if (SHOTS) {
+      await page.screenshot({
+        path: `${SHOTS}/cloud-runs-on-menu${width === 1440 ? '' : '-narrow'}.png`,
+      });
+    }
+    await page.keyboard.press('Escape');
+    await expect(runsOn(page)).toBeFocused();
+  }
+});

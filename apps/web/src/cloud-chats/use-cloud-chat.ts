@@ -30,8 +30,13 @@ export function useCloudChat(id: string) {
   const page = useQuery({
     queryKey: key,
     queryFn: () => cloudChatsApi.page(id),
-    refetchInterval: (query) =>
-      focused ? (query.state.data?.view?.working ? WORKING_POLL_MS : IDLE_POLL_MS) : false,
+    refetchInterval: (query) => {
+      if (!focused) return false;
+      const data = query.state.data;
+      return data?.view?.working || data?.chat.start === 'starting'
+        ? WORKING_POLL_MS
+        : IDLE_POLL_MS;
+    },
     refetchIntervalInBackground: false,
   });
   const change = useMutation({
@@ -43,4 +48,12 @@ export function useCloudChat(id: string) {
     onError: () => void page.refetch(),
   });
   return { page, change };
+}
+
+export function useCloudRetry(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => cloudChatsApi.retry(id),
+    onSuccess: () => void client.invalidateQueries({ queryKey: cloudChatKeys.all }),
+  });
 }

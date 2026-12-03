@@ -27,7 +27,7 @@ Spark keeps the sign-in in your keychain. It ends after 30 days unused, 90 days 
 
 A project needs an origin remote the hosted Spark lists; otherwise the menu says why.
 
-The hosted Spark works on a fresh clone and sets the model and mode. Attachments stay on this Mac.
+It shows **Starting on <name>…** while the repository clones. If it doesn't start, **Retry** sends it again. Attachments stay on this Mac.
 
 ## Follow, reply and stop
 

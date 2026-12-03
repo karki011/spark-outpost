@@ -10,8 +10,21 @@
 }
 
 .mpop.runspop {
-  width: 380px;
-  max-width: min(calc(100vw - 2 * var(--space-4)), 100cqw);
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  min-width: min(380px, calc(100vw - 2 * var(--space-4)));
+  max-width: calc(100vw - 2 * var(--space-4));
+  transform-origin: bottom left;
+}
+
+.runspop .mopt b {
+  color: var(--text);
+}
+
+.runspop .mopt small {
+  color: var(--muted);
 }
 
 .runspop .mopt > .mi {
@@ -141,6 +154,18 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   background: var(--raise);
+}
+
+.cloud-start-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cloud-start-failed svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 .cloud-problem p {

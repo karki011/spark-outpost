@@ -28,7 +28,12 @@ let folders: string[];
 let client: ReturnType<typeof localClient>;
 let sparkId: string;
 
+let cloneGate: Promise<void> | null = null;
+let cloneFails = false;
+
 const fakeClone: CloneRepository = async (_repository, destination) => {
+  await cloneGate;
+  if (cloneFails) throw new Error('clone failed');
   await mkdir(destination, { recursive: true });
   await run('git', ['init', '-q', destination]);
 };
@@ -55,6 +60,8 @@ beforeEach(async () => {
   local = await createTestDb();
   remote = await createTestDb();
   folders = [];
+  cloneGate = null;
+  cloneFails = false;
   const cloneRoot = await tempFolder();
   live = await startLiveHostedSpark(remote, {
     settings: {
@@ -79,6 +86,7 @@ beforeEach(async () => {
       ...testAppOptions(local, { secrets }),
       hostedSparks: sparks,
       hostedSparkLoopback: true,
+      cloudChatStart: { timeoutMs: 300, deadlineMs: 1_500 },
     }),
   );
   const added = await client
@@ -104,9 +112,9 @@ async function targets(projectId?: string) {
   return cloudTargetListSchema.parse((await client.get(path).expect(200)).body).targets;
 }
 
-async function startChat(task = 'Add a dark mode toggle', projectId: string | null = null) {
+async function sendStart(task = 'Add a dark mode toggle', projectId: string | null = null) {
   const id = randomUUID();
-  await client
+  const sent = await client
     .send('post', '/api/cloud-chats', {
       id,
       messageId: randomUUID(),
@@ -115,6 +123,13 @@ async function startChat(task = 'Add a dark mode toggle', projectId: string | nu
       task,
     })
     .expect(201);
+  expect(sent.body.start).toBe('starting');
+  return id;
+}
+
+async function startChat(task = 'Add a dark mode toggle', projectId: string | null = null) {
+  const id = await sendStart(task, projectId);
+  await expect.poll(async () => (await page(id)).chat.start).toBe('started');
   return id;
 }
 
@@ -234,5 +249,113 @@ describe('a cloud chat', () => {
     expect(removed.problem).toBe('Sign in to Team Spark to see this chat.');
     const list = await client.get('/api/cloud-chats').expect(200);
     expect(list.body.chats).toHaveLength(1);
+  });
+});
+
+function held(): () => void {
+  let release = () => {};
+  cloneGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return release;
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function hostedCount(table: 'conversations' | 'runs', id: string): Promise<number> {
+  const column = table === 'conversations' ? 'id' : 'conversation_id';
+  const { rowCount } = await remote.db.query(`SELECT 1 FROM ${table} WHERE ${column} = $1`, [id]);
+  return rowCount ?? 0;
+}
+
+describe('starting while the hosted Spark clones', () => {
+  it('stays Starting through a timeout and picks the run up when it appears', async () => {
+    const release = held();
+    const id = await sendStart('Slow clone', await project(REPO_URL));
+    await wait(600);
+    const waiting = await page(id);
+    expect(waiting.chat.start).toBe('starting');
+    expect(waiting.view).toBeNull();
+    expect(waiting.problem).toBeNull();
+    release();
+    await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('started');
+    expect((await page(id)).view?.entries[0]).toMatchObject({ kind: 'message', role: 'user' });
+    expect(await hostedCount('conversations', id)).toBe(1);
+  });
+
+  it('fails after the deadline, and Retry reuses the ids without a second run', async () => {
+    const release = held();
+    const id = await sendStart('Slower clone', await project(REPO_URL));
+    await wait(1_800);
+    const failed = await page(id);
+    expect(failed.chat).toMatchObject({ start: 'failed' });
+    expect(failed.chat.startError).toMatch(/didn’t start this chat/);
+    await client
+      .send('post', `/api/cloud-chats/${id}/messages`, { messageId: randomUUID(), text: 'Hi' })
+      .expect(409);
+    release();
+    await expect.poll(() => hostedCount('conversations', id), { timeout: 10_000 }).toBe(1);
+    await client.send('post', `/api/cloud-chats/${id}/retry`).expect(200);
+    await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('started');
+    expect(await hostedCount('conversations', id)).toBe(1);
+    expect(await hostedCount('runs', id)).toBe(1);
+  });
+
+  it('fails with the hosted Spark’s reason when it refuses, and Retry starts it', async () => {
+    cloneFails = true;
+    const id = await sendStart('Broken clone', await project(REPO_URL));
+    await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('failed');
+    expect((await page(id)).chat.startError).toEqual(expect.any(String));
+    expect(await hostedCount('conversations', id)).toBe(0);
+    cloneFails = false;
+    await client.send('post', `/api/cloud-chats/${id}/retry`).expect(200);
+    await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('started');
+    expect(await hostedCount('conversations', id)).toBe(1);
+  });
+});
+
+async function connectAgain(email?: string): Promise<string> {
+  const added = await client
+    .send('post', '/api/hosted-sparks', { address: live.origin })
+    .expect(201);
+  const id = added.body.id as string;
+  const flow = await client.send('post', `/api/hosted-sparks/${id}/sign-in`).expect(200);
+  await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie(email));
+  await sparks.settled(id);
+  return id;
+}
+
+describe('reconnecting a removed hosted Spark', () => {
+  it('brings its cloud chats back when the same Spark is signed in again', async () => {
+    const id = await startChat();
+    await client.send('delete', `/api/hosted-sparks/${sparkId}`).expect(200);
+    const again = await connectAgain();
+    const back = await page(id);
+    expect(back.chat.connectionId).toBe(again);
+    expect(back.problem).toBeNull();
+    expect(back.view?.canAct).toBe(true);
+  });
+
+  it('shows a chat read-only to another account and refuses changes cleanly', async () => {
+    const id = await startChat();
+    await client.send('delete', `/api/hosted-sparks/${sparkId}`).expect(200);
+    await connectAgain('other@example.com');
+    const other = await page(id);
+    expect(other.problem).toBeNull();
+    expect(other.view?.canAct).toBe(false);
+    await client
+      .send('post', `/api/cloud-chats/${id}/messages`, { messageId: randomUUID(), text: 'Hi' })
+      .expect(403);
+  });
+});
+
+describe('an unreachable hosted Spark', () => {
+  it('is still offered and is connected again after a request goes through', async () => {
+    await local.db.query(
+      `UPDATE hosted_spark_connections SET status = 'unreachable', status_message = 'Down'`,
+    );
+    expect((await targets())[0]).toMatchObject({ available: true });
+    const list = await client.get('/api/hosted-sparks').expect(200);
+    expect(list.body.connections[0]).toMatchObject({ status: 'connected', statusMessage: null });
   });
 });

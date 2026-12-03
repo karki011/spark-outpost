@@ -97,6 +97,7 @@ import { hostedRoutes } from '../hosted/routes.ts';
 import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
 import { hostedSparkRoutes } from '../hosted-sparks/routes.ts';
 import { cloudChatRoutes } from '../cloud-chats/routes.ts';
+import type { CloudStartTiming } from '../cloud-chats/starts.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
 
 export interface AppOptions
@@ -148,6 +149,7 @@ export interface AppOptions
   hosted?: HostedAccess | null;
   hostedSparks?: HostedSparks | null;
   hostedSparkLoopback?: boolean;
+  cloudChatStart?: CloudStartTiming;
   hostedRuns?: {
     settings: HostedRunSettings;
     cloneRoot: string;

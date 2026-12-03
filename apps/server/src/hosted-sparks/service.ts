@@ -10,6 +10,7 @@ import { startLoopback, type Loopback, type LoopbackCallback } from '../calendar
 import type { Db } from '../persistence/db.ts';
 import { newPkce, sameText } from '../setup/pkce.ts';
 import { hostedSparkSecret, type SecretStore } from '../setup/secrets.ts';
+import { relinkCloudChats } from '../cloud-chats/store.ts';
 import { HostedSparkError, hostedCall, type HostedCall } from './client.ts';
 import {
   hostedSpark,
@@ -96,11 +97,20 @@ export function createHostedSparks(deps: HostedSparksDeps) {
   };
 
   const markFailure = async (id: string, error: HostedSparkError) => {
-    if (error.kind !== 'signed-out' && error.kind !== 'unreachable') return;
+    if (error.kind === 'refused' || error.kind === 'bad-response') return;
     await recordHostedSparkCheck(db, workspaceId, id, {
-      status: error.kind,
+      status: error.kind === 'signed-out' ? 'signed-out' : 'unreachable',
       statusMessage: error.message,
     });
+  };
+
+  const markReached = async (row: HostedSparkRow) => {
+    if (row.status === 'connected') return;
+    await recordHostedSparkCheck(db, workspaceId, row.id, {
+      status: 'connected',
+      statusMessage: null,
+    });
+    await relinkCloudChats(db, workspaceId, row.id, row.origin);
   };
 
   const identify = async (row: HostedSparkRow, token: string) => {
@@ -110,6 +120,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       statusMessage: null,
       identity: { name: me.sparkName, email: emailOf(me.email), role: me.role },
     });
+    await relinkCloudChats(db, workspaceId, row.id, row.origin);
   };
 
   async function finish(row: HostedSparkRow, waiting: Pending, callback: LoopbackCallback) {
@@ -255,10 +266,12 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     async call<T>(id: string, path: string, schema: z.ZodType<T>, call: HostedCall = {}) {
       const row = await need(id);
       try {
-        return await hostedCall(deps.fetch, row, path, schema, {
+        const answer = await hostedCall(deps.fetch, row, path, schema, {
           ...call,
           token: await tokenOf(row),
         });
+        await markReached(row);
+        return answer;
       } catch (error) {
         if (error instanceof HostedSparkError) await markFailure(id, error);
         throw error;

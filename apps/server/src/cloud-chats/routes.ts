@@ -11,7 +11,8 @@ import {
 import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
-import { createCloudChats } from './service.ts';
+import { CloudChatNotStartedError, createCloudChats } from './service.ts';
+import { CLOUD_START_TIMING, cloudStarts, type CloudStartTiming } from './starts.ts';
 import {
   CloudChatMissingError,
   archiveCloudChat,
@@ -25,20 +26,37 @@ export interface CloudChatRouteDeps {
   db: Db;
   workspaceId: string;
   hostedSparks?: HostedSparks | null;
+  cloudChatStart?: CloudStartTiming;
 }
 
 const targetsQuery = z.object({ projectId: z.uuid().optional() });
 
 export function cloudChatErrorStatus(error: unknown): { status: number; message: string } | null {
-  return error instanceof CloudChatMissingError ? { status: 404, message: error.message } : null;
+  if (error instanceof CloudChatMissingError) return { status: 404, message: error.message };
+  if (error instanceof CloudChatNotStartedError) return { status: 409, message: error.message };
+  return null;
 }
 
 export function cloudChatRoutes(deps: CloudChatRouteDeps): Router {
   const router = Router();
   const { db, workspaceId } = deps;
+  const sparks = deps.hostedSparks ?? null;
+  const service = sparks
+    ? createCloudChats({
+        db,
+        workspaceId,
+        sparks,
+        starts: cloudStarts({
+          db,
+          workspaceId,
+          sparks,
+          timing: deps.cloudChatStart ?? CLOUD_START_TIMING,
+        }),
+      })
+    : null;
   const chats = () => {
-    if (!deps.hostedSparks) throw new BadRequestError('Cloud chats are not available here.');
-    return createCloudChats({ db, workspaceId, sparks: deps.hostedSparks });
+    if (!service) throw new BadRequestError('Cloud chats are not available here.');
+    return service;
   };
 
   router.get('/cloud-chats', async (_req, res) => {
@@ -61,6 +79,10 @@ export function cloudChatRoutes(deps: CloudChatRouteDeps): Router {
 
   router.get('/cloud-chats/:id', async (req, res) => {
     res.json(await chats().page(paramId(req)));
+  });
+
+  router.post('/cloud-chats/:id/retry', async (req, res) => {
+    res.json(await chats().retry(paramId(req)));
   });
 
   router.post('/cloud-chats/:id/messages', async (req, res) => {

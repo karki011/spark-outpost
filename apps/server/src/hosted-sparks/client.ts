@@ -3,7 +3,8 @@ import type { z } from 'zod';
 export const HOSTED_REQUEST_TIMEOUT_MS = 15_000;
 const MESSAGE_MAX = 300;
 
-export type HostedSparkFailure = 'unreachable' | 'signed-out' | 'refused' | 'bad-response';
+export type HostedSparkFailure =
+  'unreachable' | 'timed-out' | 'signed-out' | 'refused' | 'bad-response';
 
 export class HostedSparkError extends Error {
   readonly kind: HostedSparkFailure;
@@ -25,6 +26,7 @@ export interface HostedCall {
   method?: 'GET' | 'POST';
   body?: unknown;
   token?: string | null;
+  timeoutMs?: number;
 }
 
 function plainMessage(data: unknown): string | null {
@@ -45,7 +47,7 @@ export async function hostedCall<T>(
   target: HostedTarget,
   path: string,
   schema: z.ZodType<T>,
-  { method = 'GET', body, token = null }: HostedCall = {},
+  { method = 'GET', body, token = null, timeoutMs = HOSTED_REQUEST_TIMEOUT_MS }: HostedCall = {},
 ): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -58,9 +60,12 @@ export async function hostedCall<T>(
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       redirect: 'error',
-      signal: AbortSignal.timeout(HOSTED_REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
-  } catch {
+  } catch (error) {
+    if ((error as Error).name === 'TimeoutError') {
+      throw new HostedSparkError('timed-out', `${target.name} took too long to answer.`);
+    }
     throw new HostedSparkError('unreachable', `${target.name} can’t be reached.`);
   }
   const data = (await response.json().catch(() => null)) as unknown;

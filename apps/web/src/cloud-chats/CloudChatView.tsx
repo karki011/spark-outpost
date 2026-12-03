@@ -18,6 +18,7 @@ import { CloudChatMenu } from './CloudChatMenu.tsx';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import { CloudComposer } from './CloudComposer.tsx';
 import { CloudWork } from './CloudWork.tsx';
+import { CloudStartLine } from './CloudStartLine.tsx';
 import { failedWhat, useCloudChat } from './use-cloud-chat.ts';
 import '../hosted/hosted-run.css';
 import './cloud-chats.css';
@@ -123,6 +124,7 @@ export function CloudChatView({ id }: { id: string }) {
             Status: {view ? SPARK_RUN_STATUS_WORDS[view.status] : 'unknown'}
           </p>
           {data.problem && <Problem page={data} />}
+          {!data.problem && chat.start !== 'started' && <CloudStartLine chat={chat} />}
           {view && <RunConversation entries={view.entries} starter={view.owner} />}
           {view?.working && <WorkingLine since={lastAsked(view.entries)} />}
           {view && (

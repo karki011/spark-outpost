@@ -150,6 +150,7 @@ GET /api/cloud-chats
 GET /api/cloud-chats/targets
 POST /api/cloud-chats
 GET /api/cloud-chats/:id
+POST /api/cloud-chats/:id/retry
 POST /api/cloud-chats/:id/messages
 POST /api/cloud-chats/:id/stop
 POST /api/cloud-chats/:id/cards/:cardId

@@ -1,9 +1,11 @@
 import { useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { CloudTarget } from '@spark-outpost/contracts';
 import { useHostedSparks } from '../hosted-sparks/use-hosted-sparks.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { ChevronIcon, CloudIcon, LaptopIcon, PlusIcon, TickIcon } from '../ui/icons.tsx';
+import { useMenuPosition } from '../ui/use-menu-position.ts';
 import { usePopover } from '../ui/use-popover.ts';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import {
@@ -15,6 +17,8 @@ import {
 import './cloud-chats.css';
 
 const LOST = 'That hosted Spark can’t take this chat now, so it runs on this Mac.';
+const MENU_EDGE = 16;
+const MENU_ROW = 76;
 
 interface RunsOnChipProps {
   conversationId: string;
@@ -32,13 +36,21 @@ function cloudLine(target: CloudTarget | undefined, projectName: string | null):
 
 export function RunsOnChip({ conversationId, projectId }: RunsOnChipProps) {
   const menuId = useId();
-  const { sparks } = useHostedSparks();
+  const { query: saved, sparks } = useHostedSparks();
   const chosen = useCloudTarget(conversationId);
   const note = useCloudSendNote(conversationId);
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
     HTMLButtonElement,
     HTMLDivElement
   >();
+  const placed = useMenuPosition({
+    open,
+    anchorRef,
+    panelRef,
+    wantedHeight: MENU_ROW * (sparks.length + 2),
+    edge: MENU_EDGE,
+  });
+  const position = { ...placed, width: undefined };
   const targets = useQuery({
     queryKey: cloudChatKeys.targets(projectId),
     queryFn: () => cloudChatsApi.targets(projectId),
@@ -47,7 +59,10 @@ export function RunsOnChip({ conversationId, projectId }: RunsOnChipProps) {
   });
   const byId = new Map(targets.data?.targets.map((target) => [target.connectionId, target]));
   const chosenTarget = chosen ? byId.get(chosen) : undefined;
-  const lost = chosen !== null && targets.data !== undefined && !chosenTarget?.available;
+  const removed =
+    chosen !== null && saved.isSuccess && !sparks.some((spark) => spark.id === chosen);
+  const lost =
+    removed || (chosen !== null && targets.data !== undefined && !chosenTarget?.available);
   useEffect(() => {
     if (!lost) return;
     chooseCloudTarget(conversationId, null);
@@ -79,73 +94,79 @@ export function RunsOnChip({ conversationId, projectId }: RunsOnChipProps) {
         </span>
         <ChevronIcon />
       </button>
-      <div
-        ref={panelRef}
-        id={menuId}
-        role="menu"
-        aria-label="Runs on"
-        className={open ? 'mpop left runspop open' : 'mpop left runspop'}
-      >
-        <div className="mgroup">Runs on</div>
-        <button
-          type="button"
-          role="menuitemradio"
-          className="mopt"
-          aria-checked={!cloud}
-          onClick={() => choose(null)}
+      {createPortal(
+        <div
+          ref={panelRef}
+          id={menuId}
+          role="menu"
+          aria-label="Runs on"
+          className={open ? 'mpop runspop open' : 'mpop runspop'}
+          style={position}
         >
-          <span className="mi">
-            <LaptopIcon />
-          </span>
-          <span>
-            <b>This Mac</b>
-            <small>Works on this computer, in this chat’s folder or worktree.</small>
-          </span>
-          <TickIcon />
-        </button>
-        {sparks.map((spark) => {
-          const target = byId.get(spark.id);
-          const available = target?.available === true;
-          return (
-            <button
-              key={spark.id}
-              type="button"
-              role="menuitemradio"
-              className="mopt"
-              aria-checked={cloud && chosen === spark.id}
-              aria-disabled={!available}
-              onClick={() => {
-                if (available) choose(spark.id);
-              }}
-            >
-              <span className="mi">
-                <CloudIcon />
-              </span>
-              <span>
-                <b>Cloud · {spark.name}</b>
-                <small>{cloudLine(target, target?.repository ? projectName(target) : null)}</small>
-              </span>
-              <TickIcon />
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          role="menuitem"
-          className="mopt"
-          onClick={() => {
-            setOpen(false);
-            requestSettings('hosted');
-          }}
-        >
-          <span className="mi">
-            <PlusIcon />
-          </span>
-          <span>
-            <b>Connect a hosted Spark…</b>
-          </span>
-        </button>
-      </div>
+          <div className="mgroup">Runs on</div>
+          <button
+            type="button"
+            role="menuitemradio"
+            className="mopt"
+            aria-checked={!cloud}
+            onClick={() => choose(null)}
+          >
+            <span className="mi">
+              <LaptopIcon />
+            </span>
+            <span>
+              <b>This Mac</b>
+              <small>Works on this computer, in this chat’s folder or worktree.</small>
+            </span>
+            <TickIcon />
+          </button>
+          {sparks.map((spark) => {
+            const target = byId.get(spark.id);
+            const available = target?.available === true;
+            return (
+              <button
+                key={spark.id}
+                type="button"
+                role="menuitemradio"
+                className="mopt"
+                aria-checked={cloud && chosen === spark.id}
+                aria-disabled={!available}
+                onClick={() => {
+                  if (available) choose(spark.id);
+                }}
+              >
+                <span className="mi">
+                  <CloudIcon />
+                </span>
+                <span>
+                  <b>Cloud · {spark.name}</b>
+                  <small>
+                    {cloudLine(target, target?.repository ? projectName(target) : null)}
+                  </small>
+                </span>
+                <TickIcon />
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="menuitem"
+            className="mopt"
+            onClick={() => {
+              setOpen(false);
+              requestSettings('hosted');
+            }}
+          >
+            <span className="mi">
+              <PlusIcon />
+            </span>
+            <span>
+              <b>Connect a hosted Spark…</b>
+            </span>
+          </button>
+        </div>,
+        document.body,
+      )}
       {note && (
         <span className="ctx-unlinked" role="alert">
           {note}

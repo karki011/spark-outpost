@@ -4,6 +4,9 @@ import { sparkRunStatusSchema } from './spark-run-status.ts';
 
 export const CLOUD_CHAT_TITLE_MAX = 200;
 
+export const cloudChatStartSchema = z.enum(['starting', 'started', 'failed']);
+export type CloudChatStart = z.infer<typeof cloudChatStartSchema>;
+
 export const cloudChatSchema = z.object({
   id: z.uuid(),
   connectionId: z.uuid().nullable(),
@@ -13,6 +16,8 @@ export const cloudChatSchema = z.object({
   projectId: z.uuid().nullable(),
   status: sparkRunStatusSchema.nullable(),
   working: z.boolean(),
+  start: cloudChatStartSchema,
+  startError: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   archived: z.boolean(),

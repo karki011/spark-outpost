@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HOSTED_SPARK_STATUS_WORDS, type HostedSpark } from '@spark-outpost/contracts';
 import { openOutside, outsideTarget } from '../browser/outside-link.ts';
@@ -65,6 +65,7 @@ function useSparkActions() {
     },
   });
   const cancel = useMutation({ mutationFn: hostedSparksApi.cancelSignIn, onSuccess: refresh });
+  const check = useMutation({ mutationFn: hostedSparksApi.check, onSuccess: refresh });
   const signOut = useMutation({
     mutationFn: hostedSparksApi.signOut,
     onSuccess: (result) => {
@@ -79,9 +80,9 @@ function useSparkActions() {
       refresh();
     },
   });
-  const busy = signIn.isPending || signOut.isPending || remove.isPending;
-  const error = signIn.error ?? cancel.error ?? signOut.error ?? remove.error;
-  return { note, busy, error, signIn, cancel, signOut, remove };
+  const busy = signIn.isPending || signOut.isPending || remove.isPending || check.isPending;
+  const error = signIn.error ?? cancel.error ?? signOut.error ?? remove.error ?? check.error;
+  return { note, busy, error, signIn, cancel, signOut, remove, check };
 }
 
 function SparkCard({ spark }: { spark: HostedSpark }) {
@@ -90,6 +91,14 @@ function SparkCard({ spark }: { spark: HostedSpark }) {
   const signedIn = spark.status === 'connected' || spark.status === 'unreachable';
   const [removing, setRemoving] = useState(false);
   const titleId = `hs-name-${spark.id}`;
+  const unreachable = spark.status === 'unreachable';
+  const checkedOnOpen = useRef(false);
+  const { check } = actions;
+  useEffect(() => {
+    if (!unreachable || checkedOnOpen.current) return;
+    checkedOnOpen.current = true;
+    check.mutate(spark.id);
+  }, [unreachable, check, spark.id]);
   return (
     <section className="hs-card" aria-labelledby={titleId}>
       <dl className="hs-facts">
@@ -152,6 +161,16 @@ function SparkCard({ spark }: { spark: HostedSpark }) {
             Open in browser
             <ExternalLinkIcon />
           </a>
+          {unreachable && (
+            <button
+              type="button"
+              className="btn primary sm"
+              disabled={actions.busy}
+              onClick={() => actions.check.mutate(spark.id)}
+            >
+              {actions.check.isPending ? 'Checking…' : 'Check again'}
+            </button>
+          )}
           {signedIn ? (
             <button
               type="button"
