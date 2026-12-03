@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
@@ -7,14 +7,20 @@ import {
   chooseCloudTarget,
   cloudTargetOf,
   forgetCloudStart,
+  heldCloudStart,
+  holdCloudStart,
   noteCloudSend,
   openCloudChat,
-  pendingCloudStart,
+  type PendingCloudStart,
 } from './cloud-selection.ts';
 
 export const CLOUD_NO_ATTACHMENTS =
   'Attachments stay on this Mac. Remove them to run this chat in the cloud.';
 export const CLOUD_START_PENDING = 'The cloud chat is still starting. Send again once it opens.';
+export const CLOUD_START_UNCHECKED =
+  'Spark couldn’t check whether your earlier message started a cloud chat. Try again.';
+export const CLOUD_START_EARLIER =
+  'Your earlier message had already started a cloud chat, so it’s open now.';
 
 function startKey(connectionId: string, projectId: string | null, content: string): string {
   return JSON.stringify([connectionId, projectId, content]);
@@ -34,26 +40,46 @@ async function isSaved(id: string): Promise<boolean | null> {
 
 export function useCloudSend(conversationId: string, projectId: string | null) {
   const client = useQueryClient();
-  const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const opened = async (chatId: string) => {
-    forgetCloudStart(conversationId);
+    forgetCloudStart(conversationId, chatId);
     chooseCloudTarget(conversationId, null);
     await client.invalidateQueries({ queryKey: cloudChatKeys.list });
     openCloudChat(chatId);
   };
+  const settledStart = async (key: string): Promise<PendingCloudStart> => {
+    const held = heldCloudStart(conversationId);
+    if (held?.key === key) return held;
+    if (held) {
+      const saved = await isSaved(held.id);
+      if (saved === null) throw new Error(CLOUD_START_UNCHECKED);
+      if (saved) {
+        await opened(held.id);
+        throw new Error(CLOUD_START_EARLIER);
+      }
+      forgetCloudStart(conversationId, held.id);
+    }
+    return holdCloudStart(conversationId, key);
+  };
   const send = useStableCallback(async (content: string, files: readonly unknown[]) => {
     const connectionId = cloudTargetOf(conversationId);
     if (!connectionId) return false;
-    if (inFlight.current) throw new Error(CLOUD_START_PENDING);
+    if (heldCloudStart(conversationId)?.sending) throw new Error(CLOUD_START_PENDING);
     if (files.length > 0) {
       noteCloudSend(conversationId, CLOUD_NO_ATTACHMENTS);
       throw new Error(CLOUD_NO_ATTACHMENTS);
     }
     noteCloudSend(conversationId, null);
-    const start = pendingCloudStart(conversationId, startKey(connectionId, projectId, content));
+    const key = startKey(connectionId, projectId, content);
+    let start: PendingCloudStart;
+    try {
+      start = await settledStart(key);
+    } catch (error) {
+      noteCloudSend(conversationId, (error as Error).message);
+      throw error;
+    }
     const { id, messageId } = start;
-    inFlight.current = true;
+    start.sending = true;
     setPending(true);
     try {
       const chat = await cloudChatsApi.start({
@@ -73,12 +99,12 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
           await opened(start.id);
           return true;
         }
-        if (saved === false) forgetCloudStart(conversationId);
+        if (saved === false) forgetCloudStart(conversationId, start.id);
       }
       noteCloudSend(conversationId, (error as Error).message);
       throw error;
     } finally {
-      inFlight.current = false;
+      start.sending = false;
       setPending(false);
     }
   });

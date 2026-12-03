@@ -72,18 +72,27 @@ export interface PendingCloudStart {
   id: string;
   messageId: string;
   ambiguous: boolean;
+  sending: boolean;
 }
 
 const pendingStarts = new Map<string, PendingCloudStart>();
 
-export function pendingCloudStart(conversationId: string, key: string): PendingCloudStart {
-  const held = pendingStarts.get(conversationId);
-  if (held?.key === key) return held;
-  const start = { key, id: crypto.randomUUID(), messageId: crypto.randomUUID(), ambiguous: false };
+export function heldCloudStart(conversationId: string): PendingCloudStart | null {
+  return pendingStarts.get(conversationId) ?? null;
+}
+
+export function holdCloudStart(conversationId: string, key: string): PendingCloudStart {
+  const start = {
+    key,
+    id: crypto.randomUUID(),
+    messageId: crypto.randomUUID(),
+    ambiguous: false,
+    sending: false,
+  };
   pendingStarts.set(conversationId, start);
   return start;
 }
 
-export function forgetCloudStart(conversationId: string): void {
-  pendingStarts.delete(conversationId);
+export function forgetCloudStart(conversationId: string, id: string): void {
+  if (pendingStarts.get(conversationId)?.id === id) pendingStarts.delete(conversationId);
 }
