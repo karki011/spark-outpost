@@ -3,6 +3,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { msysTable, msysTableNow, withMsysParents } from './msys-processes.ts';
 import type { PtyProcess } from './pty.ts';
+import { agentUser, signalAsAgent } from '../hosted/agent-user.ts';
 
 const execFileAsync = promisify(execFile);
 const PS_ARGS = ['-A', '-o', 'pid=,ppid=,tpgid=,args='];
@@ -20,12 +21,16 @@ const SCRIPT_EXTENSION = /\.(c?js|mjs|py|rb)$/;
 const COMMAND_MAX_LENGTH = 60;
 const NOT_A_COMMAND = /^\(.*\)$|<defunct>$/;
 
+function deniedToUs(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'EPERM' && agentUser() !== null;
+}
+
 export function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return deniedToUs(error);
   }
 }
 
@@ -242,12 +247,18 @@ export function signalGroup(
   }
 }
 
-function signal(pid: number, name: NodeJS.Signals) {
+function signal(pid: number, name: NodeJS.Signals): number | null {
   try {
     process.kill(pid, name);
-  } catch {
-    return;
+    return null;
+  } catch (error) {
+    return deniedToUs(error) ? pid : null;
   }
+}
+
+function signalAll(pids: readonly number[], name: NodeJS.Signals): void {
+  const denied = pids.flatMap((pid) => signal(pid, name) ?? []);
+  signalAsAgent(name, denied);
 }
 
 export function processTreeNow(root: number): number[] {
@@ -297,10 +308,12 @@ async function signalTree(
   }
   const table = await processTable();
   const targets = [...new Set(roots.flatMap((pid) => [pid, ...descendantsOf(pid, table)]))];
-  for (const pid of targets) signal(pid, first);
-  signal(-root, first);
+  signalAll([...targets, -root], first);
   const escalate = setTimeout(() => {
-    for (const pid of targets) if (isAlive(pid)) signal(pid, 'SIGKILL');
+    signalAll(
+      targets.filter((pid) => isAlive(pid)),
+      'SIGKILL',
+    );
   }, graceMs);
   escalate.unref();
 }

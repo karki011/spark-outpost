@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm } from 'node:fs/promises';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { PASS_THROUGH_MODE, shareWithAgent } from '../hosted/agent-user.ts';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -34,6 +35,10 @@ export async function ensureChatWorkFolder(base: string, conversationId: string)
   await mkdir(base, { recursive: true, mode: 0o700 });
   await mkdir(chatHome(base, conversationId), { recursive: true, mode: 0o700 });
   await mkdir(folder, { recursive: true, mode: 0o700 });
+  for (const parent of [dirname(base), base, chatHome(base, conversationId)]) {
+    await shareWithAgent(parent, PASS_THROUGH_MODE);
+  }
+  await shareWithAgent(folder);
   return folder;
 }
 

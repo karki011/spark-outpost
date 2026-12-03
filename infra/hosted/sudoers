@@ -1,0 +1,2 @@
+Defaults:node !requiretty, !use_pty, !lecture, !secure_path, umask=0007, umask_override
+node ALL=(spark-agent) NOPASSWD:SETENV: ALL

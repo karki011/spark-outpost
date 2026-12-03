@@ -4,6 +4,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { commitWorkingTree, git, headCommit } from './snapshot.ts';
 import { sendInput } from './child-input.ts';
+import { guardCheckout } from '../hosted/agent-user.ts';
 
 const run = promisify(execFile);
 const MAX_BUFFER = 64 * 1024 * 1024;
@@ -59,6 +60,7 @@ export async function addWorktree(
 ): Promise<void> {
   await mkdir(path.dirname(target), { recursive: true });
   await git(root, ['worktree', 'add', '--quiet', '-B', branch, target, base]);
+  await guardCheckout(target);
 }
 
 export async function commitWorktree(

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { commitWorkingTree, git, headCommit } from './snapshot.ts';
 import { applyTree, excludeSparkDir, tryMerge } from './worktrees.ts';
+import { guardCheckout } from '../hosted/agent-user.ts';
 
 const run = promisify(execFile);
 const FETCH_TIMEOUT_MS = 15_000;
@@ -212,6 +213,7 @@ export async function addChatWorktree(
       source.ref,
     ]);
   }
+  await guardCheckout(target);
 }
 
 export async function branchTipOf(root: string, branch: string): Promise<string | null> {

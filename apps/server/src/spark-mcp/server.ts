@@ -70,6 +70,7 @@ import { usageTools } from './tools/usage-tools.ts';
 import { workTools } from './tools/work-tools.ts';
 import { codeModeOffered } from '../codemode/catalog.ts';
 import { executeTool } from './tools/execute.ts';
+import { agentUser } from '../hosted/agent-user.ts';
 
 export const SPARK_MCP_NAME = 'spark';
 
@@ -236,7 +237,23 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_clone_repo',
 ]);
 
+export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
+  'spark_terminal_run',
+  'spark_push',
+  'spark_pull_request',
+  'spark_add_mcp_server',
+  'spark_update_mcp_server',
+  'spark_switch_mcp_server',
+  'spark_remove_mcp_server',
+  'spark_link_repo',
+  'spark_clone_repo',
+  'spark_research_repo',
+  'spark_sub_chats',
+  'spark_send_to_chat',
+]);
+
 function offeredTo(tool: SparkTool, scope: Partial<SparkScope>): boolean {
+  if (agentUser() && WITHHELD_FROM_HOSTED_AGENTS.has(tool.name)) return false;
   if (tool.name === 'spark_execute') return codeModeOffered(scope);
   if (tool.assistantOnly) return scope.assistant === true;
   if (scope.assistant) return !CHAT_TURN_ONLY.has(tool.name);

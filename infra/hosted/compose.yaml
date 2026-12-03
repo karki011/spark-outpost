@@ -40,11 +40,14 @@ services:
       SPARK_ADMIN_EMAILS: ${SPARK_ADMIN_EMAILS:?Set SPARK_ADMIN_EMAILS}
       SPARK_ALLOWED_EMAILS: ${SPARK_ALLOWED_EMAILS:-}
       OIDC_ALLOW_MISSING_EMAIL_VERIFIED: ${OIDC_ALLOW_MISSING_EMAIL_VERIFIED:-false}
+      SPARK_REPOSITORIES: ${SPARK_REPOSITORIES:-}
     volumes:
       - data:/data
       - secrets:/secrets
+      - work:/work
 
 volumes:
   db:
   data:
   secrets:
+  work:

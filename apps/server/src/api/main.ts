@@ -90,6 +90,8 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
+import { hostedRunSettingsOf } from '../hosted/run-settings.ts';
+import { useAgentUser } from '../hosted/agent-user.ts';
 import { startHostedSessionSweep } from '../hosted/session-roles.ts';
 
 const apiToken = takeLaunchToken(
@@ -200,7 +202,9 @@ const cloneDeps = {
 };
 const localDir = LOCAL_DATA_DIR;
 const nativeDataDir = sparkDataDir(config);
-const chatFolders = chatFoldersBase(nativeDataDir, config.BRANCH_PREFIX);
+const runSettings = hostedRunSettingsOf(config);
+useAgentUser(runSettings.agent);
+const chatFolders = chatFoldersBase(runSettings.workDir ?? nativeDataDir, config.BRANCH_PREFIX);
 const researchCopies = chatResearchBase(nativeDataDir, config.BRANCH_PREFIX);
 const nativeSessionsDir = join(nativeDataDir, config.BRANCH_PREFIX, 'terminal-sessions');
 const perInstance = config.SPARK_DATA_DIR ? '' : `-${config.API_PORT}`;
