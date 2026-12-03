@@ -96,6 +96,8 @@ const RESET_TABLES = [
   'calendar_marks',
   'meetings',
   'browser_history',
+  'cloud_chats',
+  'hosted_spark_connections',
 ];
 const LEFTOVER_RUN_WAIT_MS = 5000;
 

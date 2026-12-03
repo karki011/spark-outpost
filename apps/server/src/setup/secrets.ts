@@ -28,6 +28,9 @@ export const remoteSparkSecret = (sparkId: string): RemoteSparkSecretId =>
 export const remoteSparkAccessSecret = (sparkId: string): RemoteSparkSecretId =>
   `remote-spark-access:${sparkId}`;
 export type HostedSecretId = 'hosted:claude' | 'hosted:git';
+export type HostedSparkSecretId = `hosted-spark:${string}`;
+export const hostedSparkSecret = (connectionId: string): HostedSparkSecretId =>
+  `hosted-spark:${connectionId}`;
 export type SecretId =
   | ConnectableId
   | HostedSecretId
@@ -46,7 +49,8 @@ export type SecretId =
   | ShareSecretId
   | typeof CLOUDFLARE_UPLOAD_KEY_SECRET
   | typeof CLOUDFLARE_TUNNEL_TOKEN_SECRET
-  | RemoteSparkSecretId;
+  | RemoteSparkSecretId
+  | HostedSparkSecretId;
 
 export interface SecretStore {
   set(provider: SecretId, secret: string): Promise<void>;
@@ -68,6 +72,7 @@ function account(provider: SecretId): string {
     return `${provider}:refresh`;
   }
   if (provider.startsWith('share:')) return `${provider}:delete`;
+  if (provider.startsWith('hosted-spark:')) return `${provider}:app-token`;
   if (provider === 'github') return 'github:token';
   if (provider === 'github-app') return 'github:app';
   if (provider === PUSH_KEYS_SECRET) return 'remote:push:vapid';

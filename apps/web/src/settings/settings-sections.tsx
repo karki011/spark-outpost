@@ -39,6 +39,7 @@ import { COMPANION_LABEL } from './CompanionSetting.tsx';
 import { islandRows } from './DesktopCompanionSetting.tsx';
 import { MAC_CONTROL_LABEL, MacControlSection } from './MacControlSection.tsx';
 import { McpSection } from './mcp/McpSection.tsx';
+import { HOSTED_SPARK_ROWS, HostedSparkSection } from '../hosted-sparks/HostedSparkSection.tsx';
 import { NotificationsSection } from './NotificationsSection.tsx';
 import { privacyScreenRows, PrivacyScreenSection } from './PrivacyScreenSection.tsx';
 import { ProjectsSection } from './ProjectsSection.tsx';
@@ -297,6 +298,14 @@ export const SETTINGS_SECTIONS = [
         render: ({ off }) => !off && <McpSection />,
       },
     ],
+  },
+  {
+    id: 'hosted',
+    group: 'connections',
+    label: 'Hosted Spark',
+    icon: icons.HOSTED_SPARK_ICON,
+    rows: () => HOSTED_SPARK_ROWS,
+    render: () => <HostedSparkSection />,
   },
   {
     id: 'browser',

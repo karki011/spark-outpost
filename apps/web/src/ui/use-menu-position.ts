@@ -16,6 +16,7 @@ interface MenuPositionOptions {
   anchorRef: RefObject<HTMLElement | null>;
   panelRef: RefObject<HTMLElement | null>;
   wantedHeight: number;
+  edge?: number;
 }
 
 export function useMenuPosition({
@@ -23,6 +24,7 @@ export function useMenuPosition({
   anchorRef,
   panelRef,
   wantedHeight,
+  edge = EDGE,
 }: MenuPositionOptions): CSSProperties {
   const [position, setPosition] = useState<CSSProperties>({});
 
@@ -34,14 +36,14 @@ export function useMenuPosition({
     const minWidth = panelRef.current ? parseFloat(getComputedStyle(panelRef.current).minWidth) : 0;
     const shown = Math.max(rect.width, Number.isFinite(minWidth) ? minWidth : 0);
     setPosition({
-      left: Math.max(EDGE, Math.min(rect.left, window.innerWidth - shown - EDGE)),
+      left: Math.max(edge, Math.min(rect.left, window.innerWidth - shown - edge)),
       width: rect.width,
       ...(upward
         ? { bottom: window.innerHeight - rect.top + GAP, transformOrigin: 'bottom center' }
         : { top: rect.bottom + GAP, transformOrigin: 'top center' }),
       maxHeight: Math.min(MENU_MAX_HEIGHT, (upward ? rect.top : below) - GAP * 3),
     });
-  }, [anchorRef, panelRef, wantedHeight]);
+  }, [anchorRef, panelRef, wantedHeight, edge]);
 
   useLayoutEffect(() => {
     if (open) place();

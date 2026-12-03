@@ -13,6 +13,7 @@ export const SETTINGS_PAGE_IDS = [
   'pulls',
   'rules',
   'tools',
+  'hosted',
   'browser',
   'mac',
   'health',

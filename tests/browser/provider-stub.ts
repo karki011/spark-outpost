@@ -15,6 +15,7 @@ import { SLACK_LEGACY_USER_SCOPES, fakeSlack } from '../../apps/server/test/fake
 import { ticketFakes } from './ticket-stub.ts';
 import { handleGoogle, handlesGoogle } from './google-stub.ts';
 import { handleZoom, handlesZoom } from './zoom-stub.ts';
+import { handleHostedSpark, handlesHostedSpark } from './hosted-spark-stub.ts';
 import { removeTestTmpdirWhenStopped } from './test-tmpdir.ts';
 import { BUSY_TITLE, fakeShareService } from '../../apps/server/test/fake-share-service.ts';
 
@@ -157,6 +158,7 @@ const server = createServer((req, res) => {
   }
   if (path && handlesGoogle(path)) return void handleGoogle(req, res, path);
   if (path && handlesZoom(path)) return void handleZoom(req, res, path);
+  if (path && handlesHostedSpark(path)) return void handleHostedSpark(req, res, path);
   if (path === '/slack-test/reset') {
     slack = fakeSlack();
     return send(res, 200, { ok: true });

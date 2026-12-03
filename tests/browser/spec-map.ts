@@ -308,6 +308,9 @@ export const SPEC_GROUPS = {
     'hosted-shell',
     'hosted-new-run',
     'hosted-publish',
+    'cloud-chats',
+    'cloud-chats-ui',
+    'hosted-connect',
   ],
   'docs-help': ['docs', 'docs-layout', 'docs-phone', 'help'],
 } as const satisfies Record<string, readonly string[]>;

@@ -2,7 +2,7 @@ import { focusManager, type QueryClient } from '@tanstack/react-query';
 import { DEPLOYMENT_META_NAME } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
-import { hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
+import { hostedKeys, signInPathFor } from './hosted-api.ts';
 
 const REFRESH_MS = 15_000;
 const FOCUS_EVENTS = ['focus', 'blur', 'visibilitychange'] as const;
@@ -33,7 +33,7 @@ function signInOnRefusal(error: unknown, signIn: () => void): void {
 
 export function configureHostedQueries(
   client: QueryClient,
-  signIn: () => void = () => window.location.assign(SIGN_IN_PATH),
+  signIn: () => void = () => window.location.assign(signInPathFor(window.location.pathname)),
 ): void {
   followWindowFocus();
   const polling = { staleTime: REFRESH_MS, refetchInterval: REFRESH_MS };

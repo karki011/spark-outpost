@@ -12,6 +12,8 @@ interface ActiveChatsProps {
   searching: boolean;
   canDrag: boolean;
   hasChats: boolean;
+  hasCloudChats: boolean;
+  hasCloudMatches: boolean;
   projectById: ReadonlyMap<string, Project>;
   dnd: SidebarDnd;
   folds: SidebarFolds;
@@ -28,6 +30,8 @@ export function ActiveChats({
   searching,
   canDrag,
   hasChats,
+  hasCloudChats,
+  hasCloudMatches,
   projectById,
   dnd,
   folds,
@@ -50,7 +54,7 @@ export function ActiveChats({
   const loosePinned = rowsIn(pinnedIn(NO_PROJECT));
   const looseRest = rowsIn(LOOSE);
   const looseCount = loosePinned.length + looseRest.length;
-  const nothing = searching && shownBlocks.length === 0 && looseCount === 0;
+  const nothing = searching && shownBlocks.length === 0 && looseCount === 0 && !hasCloudMatches;
   if (nothing) return <p className="pempty wide">No active chats match “{search.trim()}”.</p>;
   return (
     <>
@@ -87,7 +91,7 @@ export function ActiveChats({
           pinned={loosePinned}
           unpinned={looseRest}
           empty={
-            blocks.length > 0
+            blocks.length > 0 || hasCloudChats
               ? null
               : hasChats
                 ? 'No active chats. Start one with New chat.'

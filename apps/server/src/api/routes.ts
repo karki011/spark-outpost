@@ -1,3 +1,5 @@
+import { cloudChatErrorStatus } from '../cloud-chats/routes.ts';
+import { hostedSparkErrorStatus } from '../hosted-sparks/routes.ts';
 import { pullDetailsErrorStatus } from '../github-inbox/details.ts';
 import { remoteDeviceOf } from '../remote/principal.ts';
 import { RecapNotFoundError, RecapNotReadyError } from '../recap/service.ts';
@@ -250,6 +252,8 @@ export function statusForError(error: unknown): { status: number; message: strin
     subChatErrorStatus(error) ??
     sparkRunErrorStatus(error) ??
     hostedRunErrorStatus(error) ??
+    hostedSparkErrorStatus(error) ??
+    cloudChatErrorStatus(error) ??
     adoptErrorStatus(error) ??
     pullDetailsErrorStatus(error) ??
     cloneErrorStatus(error) ??

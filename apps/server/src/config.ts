@@ -52,6 +52,10 @@ const configSchema = z.object({
   ...hostedConfigShape,
   ...hostedRunConfigShape,
   API_PORT: z.coerce.number().int().positive().default(4318),
+  SPARK_HOSTED_SPARK_LOOPBACK: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   ALLOWED_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://127.0.0.1:5173')

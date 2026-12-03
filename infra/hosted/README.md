@@ -25,6 +25,12 @@ The risk: with it on, Spark trusts the `email` claim as the provider sent it. En
 
 The email lists are checked again on every request. Removing someone from the lists ends all their sessions on their next request, and moving someone onto or off `SPARK_ADMIN_EMAILS` changes their role without a new sign-in. The lists are read from the environment at start, so restart the container after changing them; at start Spark also ends the sessions of anyone no longer on them. A session lasts up to 7 days, ends after 8 hours unused, and ends at **Sign out**. The page refreshes every 15 seconds while its window has focus, and each refresh counts as use, so a Spark Run window someone keeps focused stays signed in until the 7 days are up; a window without focus asks the server for nothing, so it idles out, and refreshes as soon as it has focus again. Its cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and only a hash of it is stored.
 
+### Spark Outpost on a Mac
+
+Someone on the lists can connect Spark Outpost on their Mac (**Settings → Hosted Spark**) and run chats here from it. The app opens `/api/hosted/app/authorize` in their default browser with a PKCE challenge and a loopback address (`http://127.0.0.1:<port>/hosted-spark/callback`, nothing else is accepted). After sign-in, the page names the computer and asks **Allow** or **Cancel**; Allow is a same-origin request with the session cookie. Spark then sends the browser back to the loopback address with a one-time code that works once, for 60 seconds, with the matching verifier and address, and only while the person is still on the lists. The app trades it for an app token (`POST /api/hosted/app/token`). A request that nobody answers ends after 10 minutes.
+
+The app sends the token as `Authorization: Bearer`. It reaches only the signed-in routes, never a page, a sign-in route or the confirmation page. Only a SHA-256 hash is stored (`hosted_app_tokens`). A token ends after 30 days unused, after 90 days in any case, at the app's **Sign out** (`POST /api/hosted/app/sign-out`), and when the person leaves the email lists, like a session. Set `SPARK_NAME` to the name people see in the app and on the confirmation page; without it they see the host name.
+
 ### What a signed-in person sees
 
 After sign-in the browser opens `SPARK_PUBLIC_URL` and gets the Spark Run page, admin or member, with their name, email and **Sign out** at the top. The image builds the web app and serves it from `WEB_ROOT`. On a hosted Spark the page shows Spark Run and nothing else; the server marks the page it serves as hosted, so the app never asks for the local app's routes. A row opens its details, since there is no chat to open there. When a session ends, the page goes to sign-in at its next request.
@@ -108,6 +114,7 @@ docker compose -f infra/hosted/compose.yaml up --build --wait
 - `SECRET_STORE=file`, `SECRET_FILE=/secrets/secrets.bin`, `SPARK_DATA_DIR=/data` and `WEB_ROOT=/app/apps/web/dist` are set in the image.
 - `SPARK_AGENT_USER`, `SPARK_AGENT_HOME` and `SPARK_WORK_DIR` name the agents' account, its home and the `work` volume; they are set in the image and only together. Without them a hosted Spark starts no runs.
 - `SPARK_HOSTED_TEST_AGENT=fake` with `AGENT_RUNTIME=fake` runs a fake agent for tests. Either alone stops the start.
+- `SPARK_NAME` (up to 60 characters) is the name shown in Spark Outpost and on the app confirmation page; the host name when unset.
 - `OIDC_ALLOW_MISSING_EMAIL_VERIFIED` is `false` unless set to `true`; see [Microsoft Entra ID](#microsoft-entra-id) for the risk.
 - `SECRET_FILE_KEY` must be base64 of exactly 32 bytes; startup fails and names the setting, never the value, when it is missing or malformed.
 - `DATABASE_URL` is built from `SPARK_DB_PASSWORD`, so use a URL-safe password such as the hex one above.

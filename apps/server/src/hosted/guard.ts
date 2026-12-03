@@ -4,7 +4,15 @@ import { matchesRoute, routeSegments, type RoutePattern } from '../api/route-mat
 import { MUTATING_METHODS, refusedForShape } from '../api/security.ts';
 import type { Db } from '../persistence/db.ts';
 import { secretHash } from '../remote/session.ts';
-import { SIGN_IN_PATH, publicPatterns, signedInPatterns, type HostedAccess } from './access.ts';
+import {
+  cookieOnlyPatterns,
+  originFreePatterns,
+  publicPatterns,
+  signedInPatterns,
+  type HostedAccess,
+} from './access.ts';
+import { bearerOf, bearerUser } from './app-bearer.ts';
+import { signInPathFrom } from './app-return.ts';
 import { sessionTokenOf } from './cookies.ts';
 import { withCurrentRole } from './session-roles.ts';
 import { sessionUser, type HostedUser } from './store.ts';
@@ -17,6 +25,7 @@ export interface HostedGuardDeps {
 
 const HEALTH: RoutePattern = { method: 'GET', segments: ['api', 'health'] };
 const USER_LOCAL = 'hostedUser';
+const APP_TOKEN_LOCAL = 'hostedAppToken';
 
 function refuse(res: Response, status: number, error: string): void {
   res.status(status).json({ error });
@@ -40,6 +49,10 @@ export function hostedUserOf(res: Response): HostedUser | null {
   return (res.locals[USER_LOCAL] as HostedUser | undefined) ?? null;
 }
 
+export function hostedAppTokenOf(res: Response): string | null {
+  return (res.locals[APP_TOKEN_LOCAL] as string | undefined) ?? null;
+}
+
 export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): RequestHandler {
   const { publicHost, publicOrigin } = hosted.settings;
 
@@ -52,12 +65,19 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
       refuse(res, 403, 'Use this Spark’s public address.');
       return;
     }
+    const bearer = bearerOf(req.headers.authorization);
+    delete req.headers.authorization;
     const origin = req.headers.origin;
-    if (origin ? origin !== publicOrigin : MUTATING_METHODS.has(req.method)) {
+    const originFree = bearer.kind !== 'none' || anyMatch(originFreePatterns, req);
+    if (origin ? origin !== publicOrigin : MUTATING_METHODS.has(req.method) && !originFree) {
       refuse(res, 403, 'This origin is not allowed.');
       return;
     }
     delete req.headers[API_TOKEN_HEADER];
+    if (bearer.kind !== 'none') {
+      await admitBearer(req, res, next, bearer.kind === 'token' ? bearer.token : null);
+      return;
+    }
     if (anyMatch(publicPatterns, req)) {
       next();
       return;
@@ -66,17 +86,43 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
     const stored = token ? await sessionUser(db, workspaceId, secretHash(token)) : null;
     const user = stored ? await withCurrentRole(db, stored, hosted.settings) : null;
     if (!user) {
-      if (isPageRequest(req)) res.set('Cache-Control', 'no-store').redirect(302, SIGN_IN_PATH);
-      else refuse(res, 401, 'Sign in first.');
+      if (isPageRequest(req)) {
+        res.set('Cache-Control', 'no-store').redirect(302, signInPathFrom(req.path));
+      } else {
+        refuse(res, 401, 'Sign in first.');
+      }
       return;
     }
     res.locals[USER_LOCAL] = user;
-    if (!isPageRequest(req) && !anyMatch(signedInPatterns, req)) {
+    const allowed = anyMatch(signedInPatterns, req) || anyMatch(cookieOnlyPatterns, req);
+    if (!isPageRequest(req) && !allowed) {
       refuse(res, 403, 'This is not available on a hosted Spark yet.');
       return;
     }
     if (refusedForShape(req, res)) return;
     if (isPageRequest(req)) res.set('Cache-Control', 'no-store');
+    next();
+  };
+
+  const admitBearer = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    token: string | null,
+  ) => {
+    if (isPageRequest(req) || !anyMatch(signedInPatterns, req)) {
+      refuse(res, 403, 'An app sign-in can’t open this.');
+      return;
+    }
+    const user = token ? await bearerUser(db, workspaceId, token, hosted.settings) : null;
+    if (!user) {
+      refuse(res, 401, 'Sign in again.');
+      return;
+    }
+    delete req.headers.cookie;
+    res.locals[USER_LOCAL] = user;
+    res.locals[APP_TOKEN_LOCAL] = token;
+    if (refusedForShape(req, res)) return;
     next();
   };
 

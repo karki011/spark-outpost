@@ -14,6 +14,7 @@ export const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`;
 export const SETTINGS: HostedSettings = {
   publicOrigin: PUBLIC_ORIGIN,
   publicHost: PUBLIC_HOST,
+  name: 'Team Spark',
   issuer: 'https://issuer.test',
   clientId: CLIENT_ID,
   clientSecret: CLIENT_SECRET,

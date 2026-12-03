@@ -14,6 +14,8 @@ import { AnalyticsSkeleton } from '../analytics/AnalyticsSkeleton.tsx';
 import { api, newDraftId, queryKeys } from '../api/client.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { ChatPanes } from '../chat/split/ChatPanes.tsx';
+import { CloudChatView } from '../cloud-chats/CloudChatView.tsx';
+import { closeCloudChat, useOpenCloudChatId } from '../cloud-chats/cloud-selection.ts';
 import { useChatSplit } from '../chat/split/use-chat-split.ts';
 import { queueDraft } from '../chat/composer/pending-draft.ts';
 import { StatusCompanion } from '../companion/StatusCompanion.tsx';
@@ -105,7 +107,21 @@ function ChatShell({ entering }: { entering: boolean }) {
     queryFn: api.listConversations,
   });
   const split = useChatSplit(conversations.data);
-  const selectChat = split.show;
+  const cloudChatId = useOpenCloudChatId();
+  const behindCloud = useRef(false);
+  const selectChat = useStableCallback((id: string) => {
+    if (!behindCloud.current) closeCloudChat();
+    behindCloud.current = false;
+    split.show(id);
+  });
+  const leaveChat = useStableCallback((id: string) => {
+    const left = split.leave(id);
+    behindCloud.current = !left && cloudChatId !== null;
+    queueMicrotask(() => {
+      behindCloud.current = false;
+    });
+    return left;
+  });
   const [draftId, setDraftId] = useState(newDraftId);
   const [settings, setSettings] = useSettingsState();
   const [storedView, setViewState] = useState<AppView>(() =>
@@ -228,13 +244,14 @@ function ChatShell({ entering }: { entering: boolean }) {
     [activeId, besideId],
   );
   const onScreenIds = onScreenChatIds({
-    chatsView: view === 'chats',
+    chatsView: view === 'chats' && cloudChatId === null,
     settingsOpen: settings !== null,
     shownIds,
   });
   useChatRetention(split.focus === 'secondary' ? besideId : activeId);
   useSeenChats(onScreenIds, chats, remote);
   const openBeside = useStableCallback((id: string) => {
+    closeCloudChat();
     split.openBeside(id, activeId);
     setView('chats');
   });
@@ -280,13 +297,15 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onSelect={selectChat}
                 onOpenByNumber={openChat}
                 onOpenBeside={split.canSplit ? openBeside : null}
-                onLeave={split.leave}
+                onLeave={leaveChat}
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
               />
             </OnScreenChat.Provider>
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />
-            {activeId ? (
+            {cloudChatId ? (
+              <CloudChatView key={cloudChatId} id={cloudChatId} />
+            ) : activeId ? (
               <ChatPanes primary={activeId} control={split} onOpenChat={openChat} />
             ) : (
               <main className="main" aria-busy="true" />

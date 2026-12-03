@@ -1,0 +1,261 @@
+.ctx-cloud.on,
+.cloud-tag,
+.cloud-row-tag,
+.cloud-tag-text {
+  color: var(--accent-text);
+}
+
+.ctx-cloud.on {
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.mpop.runspop {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  min-width: min(380px, calc(100vw - 2 * var(--space-4)));
+  max-width: calc(100vw - 2 * var(--space-4));
+  transform-origin: bottom left;
+}
+
+.runspop .mopt b {
+  color: var(--text);
+}
+
+.runspop .mopt small {
+  color: var(--muted);
+}
+
+.runspop .mopt > .mi {
+  flex: none;
+}
+
+.runspop .mopt > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.runspop .mopt b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cloud-bar-space {
+  flex: 1 1 auto;
+}
+
+.runspop .mopt[aria-disabled='true'] {
+  cursor: default;
+}
+
+.runspop .mopt[aria-disabled='true'] b {
+  color: var(--muted);
+}
+
+.runspop .mopt small {
+  white-space: normal;
+}
+
+.cloud-row-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.cloud-row-tag svg,
+.cloud-tag svg,
+.cloud-tag-text svg,
+.cloud-working svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.cloud-row .st svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cloud-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cloud-crumb {
+  flex: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cloud-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cloud-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  overflow: auto;
+}
+
+.cloud-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.cloud-working {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--accent-text);
+  font-size: 13px;
+}
+
+.cloud-note,
+.cloud-work-note,
+.cloud-foot-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cloud-foot-note {
+  font-size: 12px;
+}
+
+.cloud-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--raise);
+}
+
+.cloud-start-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cloud-start-failed svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.cloud-problem p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.cloud-work-wrap {
+  flex: none;
+  width: 18rem;
+}
+
+.cloud-work {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+
+.cloud-work a.btn {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cloud-work-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cloud-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: 13px;
+}
+
+.cloud-mono {
+  font-family: var(--font-mono);
+}
+
+.cloud-facts dt {
+  color: var(--muted);
+}
+
+.cloud-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloud-tag-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cloud-foot-chip {
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .cloud-body {
+    flex-direction: column;
+    padding: var(--space-3);
+  }
+
+  .cloud-work-wrap {
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-working svg,
+  .cloud-working .spin,
+  .cloud-row .st svg,
+  .cloud-row .st .spin {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .cloud-note,
+  .cloud-work-note,
+  .cloud-foot-note {
+    color: var(--text);
+  }
+}

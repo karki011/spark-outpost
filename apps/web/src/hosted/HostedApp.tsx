@@ -4,7 +4,8 @@ import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
 import { SparkRunView, type NewRunProps } from '../spark-run/SparkRunPage.tsx';
 import type { Target } from '../spark-run/targets.ts';
-import { hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
+import { AppConnectPage } from './AppConnectPage.tsx';
+import { appConnectRequestId, hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
 import { HostedRunBody, useHostedCanAct } from './HostedRunBody.tsx';
 import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
@@ -49,6 +50,12 @@ function SignedOut() {
 }
 
 export function HostedApp() {
+  const connectRequest = appConnectRequestId(window.location.pathname);
+  if (connectRequest) return <AppConnectPage requestId={connectRequest} />;
+  return <HostedRuns />;
+}
+
+function HostedRuns() {
   const client = useQueryClient();
   const [signedOut, setSignedOut] = useState(false);
   const me = useQuery({ queryKey: hostedKeys.me, queryFn: hostedApi.me, enabled: !signedOut });

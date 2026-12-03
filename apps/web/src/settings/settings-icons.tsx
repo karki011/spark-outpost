@@ -71,3 +71,7 @@ export const BROWSER_ICON = (
 );
 
 export const HEALTH_ICON = <path d="M3 12h4l2-5 4 10 2-5h6" />;
+
+export const HOSTED_SPARK_ICON = (
+  <path d="M7 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1 0 9.5Z" />
+);

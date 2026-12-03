@@ -32,6 +32,7 @@ describe('deployment mode', () => {
     expect(hostedSettingsOf(loadConfig(HOSTED))).toEqual({
       publicOrigin: 'https://spark.example.com',
       publicHost: 'spark.example.com',
+      name: 'spark.example.com',
       issuer: 'https://login.example.com/realms/team',
       clientId: 'spark',
       clientSecret: 'client-secret-value',
@@ -39,6 +40,13 @@ describe('deployment mode', () => {
       allowedEmails: ['@example.com', 'guest@other.org'],
       allowMissingEmailVerified: false,
     });
+  });
+
+  it('takes a display name, or falls back to the public host', () => {
+    expect(hostedSettingsOf(loadConfig({ ...HOSTED, SPARK_NAME: ' Team Spark ' }))?.name).toBe(
+      'Team Spark',
+    );
+    expect(() => loadConfig({ ...HOSTED, SPARK_NAME: 'x'.repeat(61) })).toThrow(/SPARK_NAME/);
   });
 
   it('accepts a missing email_verified only when told to', () => {

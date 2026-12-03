@@ -309,6 +309,10 @@ A hosted run on a listed repository publishes when a turn that changed files end
 
 Checked by `apps/server/test/hosted-publish.db.test.ts` (first and second turn, no changes, keep, refused push, stop during publishing, duplicate request, who may change the choice), `checkout.test.ts` and `tar-stage.test.ts` (hostile trees: planted `.git`, gitfiles, nested repositories, symlinks out, path escapes), the hosted browser specs, and a container run against a local https git server and GitHub API fake (no real host): top-level renames and deletes published, symlinks committed as links with no target content, no token in any process's argv during the push, in logs, the database or the audit.
 
+### Cloud chats from the Mac app
+
+The Mac app signs in to a hosted Spark with its own app token (loopback, PKCE, a confirmation page) and starts, follows and stops runs there as cloud chats. See `CLOUD_CHATS.md`.
+
 ### Spark Run page
 
 One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.

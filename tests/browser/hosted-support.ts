@@ -7,7 +7,12 @@ import {
 import { SIGNED_IN_ROUTES } from '../../apps/server/src/hosted/access.ts';
 
 const SIGNED_IN = SIGNED_IN_ROUTES.map(routePattern);
-export const ME = { email: 'member@example.com', name: 'Test Member', role: 'member' };
+export const ME = {
+  email: 'member@example.com',
+  name: 'Test Member',
+  role: 'member',
+  sparkName: 'Team Spark',
+};
 
 export function allowed(request: string): boolean {
   const [method, path] = request.split(' ') as [string, string];

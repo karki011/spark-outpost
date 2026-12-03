@@ -69,3 +69,10 @@ export async function startArtifactOrigin(options: ArtifactOriginOptions): Promi
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }
+
+export function startArtifactPages(options: ArtifactOriginOptions): Promise<ArtifactOrigin | null> {
+  return startArtifactOrigin(options).catch((error: unknown) => {
+    console.error('Could not start the artifact page server', (error as Error).message);
+    return null;
+  });
+}

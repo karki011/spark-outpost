@@ -9,7 +9,7 @@ import {
 import { LOCAL_DATA_DIR, loadConfig, sparkDataDir } from '../config.ts';
 import { chatFoldersBase } from '../chat-files/folders.ts';
 import { chatResearchBase } from '../chat-files/research-copies.ts';
-import { startArtifactOrigin } from '../artifacts/origin-server.ts';
+import { startArtifactPages } from '../artifacts/origin-server.ts';
 import { shareWiring } from '../artifacts/share-sweep.ts';
 import { scheduleWorkflows } from '../crew-flows/scheduler.ts';
 import { reviewRunnerDeps, startReviewRunner } from '../github-inbox/review/runner.ts';
@@ -90,6 +90,7 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
+import { localHostedSparks } from '../hosted-sparks/local.ts';
 import { diagnosticsPlacesOf } from './diagnostics-routes.ts';
 import { startHostedRuns } from '../hosted/run-settings.ts';
 import { startHostedSessionSweep } from '../hosted/session-roles.ts';
@@ -302,14 +303,11 @@ const nativeTerminals = await createNativeRuntime({
     appEvents.publish(JSON.stringify({ kind: 'terminal_start', conversationId, runId: null })),
 });
 desktopBrowser?.blockPorts([artifactPortFor(config.API_PORT)]);
-const startingArtifactPages = startArtifactOrigin({
+const startingArtifactPages = startArtifactPages({
   db,
   chatFolders,
   port: artifactPortFor(config.API_PORT),
   frameAncestors: [`http://127.0.0.1:${config.API_PORT}`, ...config.ALLOWED_ORIGINS],
-}).catch((error: unknown) => {
-  console.error('Could not start the artifact page server', (error as Error).message);
-  return null;
 });
 const clones = cloneJobsFor(cloneDeps);
 const [artifactPages] = await Promise.all([
@@ -332,6 +330,7 @@ const hosted = hostedAccessOf(config, fetch);
 const { app, reconcileRemote } = createAppParts({
   hosted,
   hostedRuns,
+  ...localHostedSparks(config, hosted, { db, workspaceId, secrets }),
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,

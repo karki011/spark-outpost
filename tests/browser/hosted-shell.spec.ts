@@ -105,7 +105,7 @@ test.describe('on a phone', () => {
     const name = 'Test Member With A Rather Long Name Indeed';
     await markPageHosted(page);
     await page.route('**/api/hosted/me', (route) =>
-      route.fulfill({ json: { email, name, role: 'member' } }),
+      route.fulfill({ json: { email, name, role: 'member', sparkName: 'Team Spark' } }),
     );
     await page.goto('/');
     const header = page.getByRole('banner').first();
