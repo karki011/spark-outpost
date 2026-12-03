@@ -22,6 +22,7 @@ import {
 } from '../persistence/pr-watches.ts';
 import { roundPlaceOf, standsApart } from '../persistence/round-places.ts';
 import { getTaskShip } from '../persistence/task-ships.ts';
+import { pickRemote } from '../ship/git.ts';
 import { pushedHead } from '../ship/published.ts';
 import { syncWithPull } from './branch-sync.ts';
 import { connectTo, shipDepsOf, startRoundRun, type FollowUpDeps } from './deps.ts';
@@ -124,8 +125,9 @@ export async function startRound(
   const apart = standsApart(found.place);
   if (apart && asks) return needsYou(watch, ASKS_ELSEWHERE_LINE);
   const root = found.place.path;
+  const remote = ship?.remote ?? (await pickRemote(root, watch.branch))?.name ?? 'origin';
   if (watch.headSha) {
-    const sync = await syncWithPull(root, ship?.remote ?? 'origin', watch.branch, watch.headSha);
+    const sync = await syncWithPull(root, remote, watch.branch, watch.headSha);
     if (sync === 'diverged' || sync === 'unreachable') return needsYou(watch, SYNC_LINES[sync]);
   }
   const round = watch.rounds + 1;
@@ -135,7 +137,7 @@ export async function startRound(
       number: watch.number,
       branch: watch.branch,
       round,
-      remote: ship?.remote ?? 'origin',
+      remote,
       base: branch.base,
       mergeState: asks ? null : branch.mergeState,
       reviewers: asks ? [] : watch.knownReviewers,

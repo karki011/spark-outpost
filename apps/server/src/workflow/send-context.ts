@@ -66,10 +66,12 @@ export function requestRoot(request: Pick<ApprovalRequest, 'roots' | 'cwd'>): st
 }
 
 const NAMED_REPO =
-  /(?:^|\s)(?:-R\s*|--repo(?:=|\s+))(?:[\w.-]+\/)?([\w.-]+\/[\w.-]+)(?=\s|$)|\brepos\/([\w.-]+\/[\w.-]+)\//g;
+  /(?:^|\s)(?:-R\s*|--repo(?:=|\s+))(?:[\w.-]+\/)?([\w.-]+\/[\w.-]+)(?=\s|$)|\brepos\/([\w.-]+\/[\w.-]+)\/|https?:\/\/[\w.-]+\/([\w.-]+\/[\w.-]+)\/pull\/\d+/g;
 
 export function namedRepos(command: string): string[] {
-  const named = [...command.matchAll(NAMED_REPO)].map((match) => match[1] ?? match[2] ?? '');
+  const named = [...command.matchAll(NAMED_REPO)].map(
+    (match) => match[1] ?? match[2] ?? match[3] ?? '',
+  );
   return [...new Set(named.map((slug) => slug.toLowerCase()))];
 }
 
@@ -104,7 +106,7 @@ export async function ownRepoFor(
   const { path: root, byName } = await commandRoot(request);
   if (!root || !request.command || !sendsContent(request.command)) return null;
   const branch = await ownBranch(db, root);
-  const remote = await pickRemote(root, branch).catch(() => null);
+  const remote = await pickRemote(root, byName ? null : branch).catch(() => null);
   const hosted = remote ? parseRemoteUrl(remote.url) : null;
   if (!hosted) return null;
   const followed = await followedPulls(db, runId, hosted).catch(() => null);

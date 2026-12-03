@@ -47,6 +47,16 @@ describe('publishPrompt', () => {
     expect(publishPrompt({ ...base, draftAsked: true })).toContain('Open it as a draft');
   });
 
+  it('offers resolving fixed threads only when Spark is not asking first', () => {
+    const round = { ...base, reason: 'follow-up' as const };
+    expect(publishPrompt({ ...round, resolves: true })).toContain(
+      'you may resolve the review threads whose items you fixed',
+    );
+    const asking = publishPrompt(round) ?? '';
+    expect(asking).toContain("Don't resolve review threads.");
+    expect(asking).not.toContain('you may resolve');
+  });
+
   it('pushes to the open pull request in a follow-up round and opens nothing', () => {
     const prompt = publishPrompt({ ...base, reason: 'follow-up', draftAsked: true }) ?? '';
     expect(prompt).toContain("Don't open another pull request or reply on GitHub");

@@ -38,7 +38,7 @@ export function replyScopeNote(own: OwnRepo): string | null {
   }
   const pulls = replyPullsOf(own);
   if (pulls.length === 0) {
-    return `Follow up on pull requests is already on. This chat has no open pull request of its own in ${own.slug}, so the setting is not what is missing: the pull request was opened somewhere else.`;
+    return `Follow up on pull requests is already on. Spark found no open pull request in ${own.slug} that it follows up for this chat, so the setting is not what is missing.`;
   }
   return `Follow up on pull requests is already on. This chat's own open pull requests in ${own.slug} are ${numbered(pulls)}; this command names another pull request or does more than reply.`;
 }

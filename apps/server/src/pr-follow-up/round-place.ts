@@ -1,4 +1,4 @@
-import { access, readdir, rm } from 'node:fs/promises';
+import { access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { inTempDir } from '../approvals/temp-dirs.ts';
 import { mainWorktree, projectMains } from '../crew-flows/pr-checkout.ts';
@@ -143,10 +143,10 @@ async function clean(folder: string): Promise<boolean> {
   return status.code === 0 && status.stdout.trim() === '';
 }
 
-async function removeFolder(main: string, folder: string): Promise<void> {
-  await maybe(() => git(main, ['worktree', 'remove', '--force', folder]));
-  await rm(folder, { recursive: true, force: true });
+async function removeFolder(main: string, folder: string): Promise<boolean> {
+  await maybe(() => git(main, ['worktree', 'remove', folder]));
   await maybe(() => git(main, ['worktree', 'prune']));
+  return !(await exists(folder));
 }
 
 const cloneDependencies: PrepareCheckout = (from, copy) =>
@@ -169,8 +169,8 @@ async function makeCheckout(watch: Watch, home: string, options: PlaceOptions): 
   if (!(await localBranch(main, home, watch.branch))) return lost(unfetchedLine(watch.branch));
   await maybe(() => excludeSparkDir(main));
   if (await exists(folder)) {
-    if (!(await clean(folder))) return lost(leftDirtyLine(watch.branch, folder));
-    await removeFolder(main, folder);
+    const removed = (await clean(folder)) && (await removeFolder(main, folder));
+    if (!removed) return lost(leftDirtyLine(watch.branch, folder));
   }
   await git(main, ['worktree', 'add', '--quiet', folder, watch.branch]);
   await guardCheckout(folder);
@@ -230,8 +230,7 @@ async function sweepEnded(db: Queryable): Promise<number> {
   for (const { id, open, place } of await sparkMadePlaces(db)) {
     if (open || !place.main) continue;
     const folder = roundFolder(place.main, id);
-    if ((await exists(folder)) && !(await clean(folder))) continue;
-    await removeFolder(place.main, folder);
+    if ((await exists(folder)) && !(await removeFolder(place.main, folder))) continue;
     await saveRoundPlace(db, id, null);
     removed += 1;
   }
@@ -247,9 +246,7 @@ async function sweepUnclaimed(db: Queryable): Promise<number> {
     for (const id of ids) {
       if (open.has(id) || kept.has(id)) continue;
       const folder = roundFolder(main, id);
-      if ((await exists(folder)) && !(await clean(folder))) continue;
-      await removeFolder(main, folder);
-      removed += 1;
+      if (await removeFolder(main, folder)) removed += 1;
     }
   }
   return removed;

@@ -146,6 +146,7 @@ describe('the repository a command names', () => {
     ['gh pr comment 2960 -R github.com/acme/api --body done', ['acme/api']],
     ['gh pr comment 2960 --repo=acme/api --body done', ['acme/api']],
     ['gh api -X POST repos/acme/api/pulls/2960/comments/5/replies -f body=x', ['acme/api']],
+    ['gh pr comment https://github.com/acme/api/pull/7 --body done', ['acme/api']],
     ['gh api repos/{owner}/{repo}/pulls/7/comments', []],
     ['gh pr comment 2960 --body done', []],
     ['gh pr comment 1 -R acme/api && gh pr comment 2 -R acme/app', ['acme/api', 'acme/app']],
