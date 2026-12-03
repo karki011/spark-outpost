@@ -55,7 +55,7 @@ test('Spark Run lists runs with status words and a filter narrows them', async (
   await expect(list.locator('.sr-row')).toHaveCount(3);
 });
 
-test('tracking a chat puts it on the board, and a tag survives a reload', async ({ page }) => {
+test('tracking a chat marks its run, and a tag survives a reload', async ({ page }) => {
   const main = await openSparkRun(page);
   const list = main.getByRole('list', { name: 'Runs, newest first' });
   await row(list, 'Migrate billing tables')
@@ -79,20 +79,10 @@ test('tracking a chat puts it on the board, and a tag survives a reload', async 
   await panel.getByRole('button', { name: 'Add tag' }).click();
   await expect(panel.getByRole('alert')).toContainText('Spark sets the provider tag itself');
 
-  await main.getByRole('radio', { name: 'Board' }).click();
-  const failed = main.getByRole('region', { name: 'Failed' });
-  await expect(failed.getByRole('button', { name: /Migrate billing tables/ })).toBeVisible();
-  await expect(main.getByRole('region', { name: 'Held' })).toHaveAttribute('data-empty');
-  const loose = main.getByRole('region', { name: 'No work item' });
-  await expect(loose).toContainText('Fix login redirect');
-  await expect(loose).not.toContainText('Migrate billing tables');
-
   await page.reload();
   const again = page.getByRole('main', { name: 'Spark Run' });
-  await expect(again.getByRole('radio', { name: 'Board' })).toBeChecked();
-  await again
-    .getByRole('region', { name: 'Failed' })
-    .getByRole('button', { name: /Migrate billing tables/ })
+  await row(again.getByRole('list', { name: 'Runs, newest first' }), 'Migrate billing tables')
+    .getByRole('button', { name: /^Details for/ })
     .click();
   const reopened = again.getByRole('complementary', { name: 'Migrate billing tables' });
   await expect(reopened.getByText('team:billing')).toBeVisible();
@@ -105,9 +95,9 @@ test('tracking a chat puts it on the board, and a tag survives a reload', async 
   await expect(reopened).toContainText('The chat is kept');
   await reopened.getByRole('button', { name: 'Stop tracking' }).click();
   await expect(reopened.getByRole('button', { name: 'Track as work item' })).toBeVisible();
-  await expect(again.getByRole('region', { name: 'No work item' })).toContainText(
-    'Migrate billing tables',
-  );
+  await expect(
+    row(again.getByRole('list', { name: 'Runs, newest first' }), 'Migrate billing tables'),
+  ).not.toContainText('Tracked work');
 });
 
 test('the keyboard reaches rows, opens a chat and returns focus from the panel', async ({

@@ -157,7 +157,6 @@ describe('a signed-in person', () => {
       const { cookie } = await signIn(app, issuer, email);
       await hostedRequest(app, 'get', '/api/spark-run/runs', cookie).expect(200);
       await hostedRequest(app, 'get', '/api/spark-run/summary', cookie).expect(200);
-      await hostedRequest(app, 'get', '/api/spark-run/board', cookie).expect(200);
       const wrong: [string, number][] = [];
       for (const route of registeredRoutes(app)) {
         if (PUBLIC.has(route) || SIGNED_IN.has(route)) continue;

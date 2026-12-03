@@ -2,13 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   ConversationTagsResponse,
-  SparkRunBoardResponse,
   SparkRunListResponse,
   WorkItem,
   WorkItemDetail,
 } from '@spark-outpost/contracts';
 import { createTestApp, localClient } from './app-support.ts';
-import { addRun, chatWithRun, keepFiles, terminalChat } from './spark-run-fixtures.ts';
+import { addRun, chatWithRun, keepFiles } from './spark-run-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -32,15 +31,6 @@ async function track(conversationId: string, title?: string): Promise<WorkItem> 
     .send('post', '/api/spark-run/work-items', { conversationId, ...(title ? { title } : {}) })
     .expect(201);
   return response.body as WorkItem;
-}
-
-async function board(): Promise<SparkRunBoardResponse> {
-  return (await client().get('/api/spark-run/board').expect(200)).body as SparkRunBoardResponse;
-}
-
-function column(view: SparkRunBoardResponse, status: string): string[] {
-  const found = view.columns.find((entry) => entry.status === status);
-  return found?.cards.map((card) => card.workItem.title) ?? [];
 }
 
 describe('work items', () => {
@@ -186,45 +176,7 @@ describe('work items', () => {
   });
 });
 
-describe('board', () => {
-  it('groups work items by column and lists recent untracked chats', async () => {
-    const working = await chatWithRun(t, 'Working chat', 'running');
-    const failing = await chatWithRun(t, 'Failing chat', 'failed');
-    const recent = await chatWithRun(t, 'Recent chat');
-    const old = await chatWithRun(t, 'Old chat');
-    await t.db.query(`UPDATE runs SET created_at = now() - interval '8 days' WHERE id = $1`, [
-      old.runId,
-    ]);
-    const held = await terminalChat(t, 'ready');
-    await track(working.conversationId, 'Working item');
-    await track(failing.conversationId, 'Failing item');
-    await track(held, 'Held item');
-    const closed = await chatWithRun(t, 'Closed chat', 'running');
-    const closedItem = await track(closed.conversationId, 'Closed item');
-    await client()
-      .send('patch', `/api/spark-run/work-items/${closedItem.id}`, { status: 'closed' })
-      .expect(200);
-
-    const view = await board();
-    expect(view.columns.map((entry) => entry.status)).toEqual([
-      'needs_you',
-      'working',
-      'queued',
-      'held',
-      'ready_for_review',
-      'done',
-      'failed',
-      'stopped',
-    ]);
-    expect(column(view, 'working')).toEqual(['Working item']);
-    expect(column(view, 'failed')).toEqual(['Failing item']);
-    expect(column(view, 'held')).toEqual(['Held item']);
-    expect(column(view, 'done')).toEqual(['Closed item']);
-    expect(view.noWorkItem.map((chat) => chat.chatTitle)).toEqual(['Recent chat']);
-    expect(view.noWorkItem[0]?.latestRun?.id).toBe(recent.runId);
-    expect(view.recentDays).toBe(7);
-  });
-
+describe('run list', () => {
   it('lists a tracked run as tracked in the run list', async () => {
     const chat = await chatWithRun(t, 'Tracked');
     await track(chat.conversationId);
