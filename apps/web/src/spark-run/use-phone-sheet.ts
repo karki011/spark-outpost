@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
 
 const PHONE = '(max-width: 520px)';
 const FOCUSABLE =
@@ -10,20 +10,31 @@ function focusables(sheet: HTMLElement): HTMLElement[] {
   );
 }
 
+function subscribePhone(onChange: () => void): () => void {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function isPhone(): boolean {
+  return window.matchMedia(PHONE).matches;
+}
+
 export function usePhoneSheet(sheet: RefObject<HTMLElement | null>) {
+  const phone = useSyncExternalStore(subscribePhone, isPhone);
   useEffect(() => {
-    if (!window.matchMedia(PHONE).matches) return;
+    if (!phone) return;
     const body = document.body;
     const before = body.style.overflow;
     body.style.overflow = 'hidden';
     return () => {
       body.style.overflow = before;
     };
-  }, []);
+  }, [phone]);
 
-  return (event: KeyboardEvent<HTMLElement>) => {
+  const trapTab = (event: KeyboardEvent<HTMLElement>) => {
     const root = sheet.current;
-    if (event.key !== 'Tab' || !root || !window.matchMedia(PHONE).matches) return;
+    if (event.key !== 'Tab' || !root || !phone) return;
     const items = focusables(root);
     const first = items[0];
     const last = items.at(-1);
@@ -38,4 +49,5 @@ export function usePhoneSheet(sheet: RefObject<HTMLElement | null>) {
       first.focus();
     }
   };
+  return { phone, trapTab };
 }

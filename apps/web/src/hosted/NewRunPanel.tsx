@@ -34,7 +34,7 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const [ids] = useState(() => ({ id: crypto.randomUUID(), messageId: crypto.randomUUID() }));
   const sheetRef = useRef<HTMLElement>(null);
   const taskRef = useRef<HTMLTextAreaElement>(null);
-  const trapTab = usePhoneSheet(sheetRef);
+  const { phone, trapTab } = usePhoneSheet(sheetRef);
   const repoId = useId();
   const start = useMutation({
     mutationFn: () => hostedRunApi.start({ ...ids, task, repositoryId: repositoryId || null }),
@@ -64,6 +64,7 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
     <aside
       ref={sheetRef}
       className="sr-detail hr-panel"
+      role={phone ? 'dialog' : undefined}
       aria-labelledby="hr-new-title"
       onKeyDown={trapTab}
     >

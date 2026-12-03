@@ -10,16 +10,18 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-async function startRun(page: Page) {
+type SheetRole = 'complementary' | 'dialog';
+
+async function startRun(page: Page, role: SheetRole = 'complementary') {
   const main = page.getByRole('main', { name: 'Spark Run' });
   const opener = main.getByRole('button', { name: 'New run' });
   await opener.click();
-  const form = main.getByRole('complementary', { name: 'New run' });
+  const form = main.getByRole(role, { name: 'New run' });
   await expect(form.getByRole('textbox', { name: 'Task' })).toBeFocused();
   await expect(form.getByRole('button', { name: 'Repository' })).toHaveText(/No repository/);
   await page.keyboard.type(TASK);
   await form.getByRole('button', { name: 'Start' }).click();
-  const panel = main.getByRole('complementary', { name: TASK });
+  const panel = main.getByRole(role, { name: TASK });
   await expect(panel.getByRole('list', { name: 'Conversation' })).toContainText(TASK);
   return panel;
 }
@@ -172,13 +174,13 @@ test.describe('on a phone', () => {
     await openAsHosted(page);
     const main = page.getByRole('main', { name: 'Spark Run' });
     await main.getByRole('button', { name: 'New run' }).click();
-    const form = main.getByRole('complementary', { name: 'New run' });
+    const form = main.getByRole('dialog', { name: 'New run' });
     const start = form.getByRole('button', { name: 'Start' });
     const box = await start.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(40);
     await noPageScroll(page);
     await form.getByRole('button', { name: 'Close new run' }).click();
-    const panel = await startRun(page);
+    const panel = await startRun(page, 'dialog');
     await expect(panel.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
     await noPageScroll(page);
   });
