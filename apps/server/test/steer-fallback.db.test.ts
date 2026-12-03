@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { EventType, SUBAGENTS_ACTIVITY, type RunEvent } from '@spark-outpost/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -67,7 +68,7 @@ describe('queued messages while the agent only waits', () => {
   it('never stops the turn for a queued message the agent could not take', async () => {
     const { conversationId, runId, lease } = await waitingTurn();
     const id = await queued(conversationId, 'Typed');
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -96,7 +97,7 @@ describe('queued messages while the agent only waits', () => {
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
     const announced: unknown[] = [];
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -127,7 +128,7 @@ describe('queued messages while the agent only waits', () => {
     const { conversationId, runId } = await waitingTurn();
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -150,7 +151,7 @@ describe('queued messages while the agent only waits', () => {
     const { conversationId, runId } = await waitingTurn();
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -171,7 +172,7 @@ describe('queued messages while the agent only waits', () => {
     const { conversationId, runId } = await waitingTurn();
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -198,7 +199,7 @@ describe('queued messages while the agent only waits', () => {
     const { conversationId, runId } = await waitingTurn();
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -242,7 +243,7 @@ describe('a message sent now that the agent cannot take while it waits', () => {
       expect(outcome).toBe('steering');
     }
 
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,

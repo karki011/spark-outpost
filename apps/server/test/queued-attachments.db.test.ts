@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -67,7 +68,7 @@ describe('attachments during an active turn', () => {
     expect(
       await sendNow(t.db, conversationId, { id, content: '', attachmentIds: [file.id] }, target),
     ).toBe('steering');
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -111,7 +112,7 @@ describe('attachments during an active turn', () => {
       { id, content: 'See this', attachmentIds: [file.id] },
       target,
     );
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -201,7 +202,7 @@ describe('attachments during an active turn', () => {
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: '', attachmentIds: [file.id] }, target);
     await t.db.query('DELETE FROM attachments WHERE id = $1', [file.id]);
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,
@@ -232,7 +233,7 @@ describe('attachments during an active turn', () => {
       await t.db.query('DELETE FROM attachments WHERE id = $1', [file.id]);
       const statuses: string[] = [];
       let delivered = 0;
-      const inbox = openMemberInbox(t.db, {
+      const inbox = openMemberInbox(pgRunStore(t.db), {
         conversationId,
         runId,
         topRunId: runId,
@@ -276,7 +277,7 @@ describe('attachments during an active turn', () => {
     const load = vi
       .spyOn(attachmentStore, 'queuedAttachmentFiles')
       .mockRejectedValueOnce(new Error('temporary storage read failure'));
-    const inbox = openMemberInbox(t.db, {
+    const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId,
       runId,
       topRunId: runId,

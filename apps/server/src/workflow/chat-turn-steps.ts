@@ -1,11 +1,9 @@
 import { gateBeforePublish } from '../crew-flows/before-publish.ts';
-import { noteEndedTurn } from '../crew-flows/trigger-events.ts';
 import { userText } from '../sub-chats/user-asked.ts';
 import { chatPlanInput } from '../plans/chat-plan-turn.ts';
 import { linkTicketForChanges } from '../tickets/chat-link.ts';
 import type { ChatTurnHooks } from './chat-turn-hooks.ts';
 import { writeKeptRecord } from './kept-record-writer.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import { publishStep } from './publish-step.ts';
 
 export const chatTurnSteps: ChatTurnHooks = {
@@ -13,7 +11,7 @@ export const chatTurnSteps: ChatTurnHooks = {
   async changesKept({ deps, lease, input, append }, files) {
     const { workspaceId, level } = input;
     await writeKeptRecord(
-      { db: deps.db, cards: runStoreOf(deps), append },
+      { db: deps.db, cards: deps.runStore, append },
       { runId: lease.runId, workspaceId, level },
       { files: [...files] },
     );
@@ -35,8 +33,10 @@ export const chatTurnSteps: ChatTurnHooks = {
       conversationId: input.identity.threadId,
       runId: lease.runId,
     };
-    await noteEndedTurn(deps.db, turn, changed).catch((error: unknown) =>
-      console.error('Could not note the workflow triggers of a finished turn', error),
-    );
+    await deps.runStore
+      .noteEndedTurn(turn, changed)
+      .catch((error: unknown) =>
+        console.error('Could not note the workflow triggers of a finished turn', error),
+      );
   },
 };

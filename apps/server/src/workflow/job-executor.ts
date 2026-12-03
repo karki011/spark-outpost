@@ -1,19 +1,15 @@
 import { executePluginReview } from '../agent-config/user-plugins/review.ts';
-import { isPluginReviewRun } from '../agent-config/user-plugins/review-store.ts';
 import type { ActiveWork } from '../diagnostics/event-loop-lag.ts';
 import { executeDigest } from '../digest/execute.ts';
-import { executeMeetingNotesRun, isMeetingNotesRun } from '../meetings/notes-model.ts';
-import { isDigestRun } from '../persistence/digests.ts';
-import { recapRunKind } from '../persistence/week-recaps.ts';
+import { executeMeetingNotesRun } from '../meetings/notes-model.ts';
 import { executeRecap } from '../recap/execute.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { Exclusive } from '../projects/chat-worktree-sweep.ts';
 import { runChatTurn } from './chat-turn.ts';
 import type { ChatTurnDeps } from './chat-turn-hooks.ts';
 import type { ParkedTurns } from './parked-turns.ts';
 import type { IdleLimits } from '../companion/assistant-idle.ts';
-import { chatTarget, drainQueue, type ResolveTarget } from './queue-drain.ts';
+import type { ResolveTarget } from './queue-drain.ts';
 
 export interface WorkerOptions extends ChatTurnDeps {
   pollMs?: number;
@@ -31,31 +27,14 @@ export interface JobExecutor {
 }
 
 async function runLease(options: WorkerOptions, lease: Lease): Promise<void> {
-  if (await isPluginReviewRun(options.db, lease.runId)) return executePluginReview(options, lease);
-  const recap = await recapRunKind(options.db, lease.runId);
-  if (recap) return executeRecap(options, lease, recap);
-  if (await isMeetingNotesRun(options.db, lease.runId)) {
-    return executeMeetingNotesRun(options, lease);
-  }
-  if (await isDigestRun(options.db, lease.runId)) return executeDigest(options, lease);
+  const store = options.runStore;
+  const run = await store.runKind(lease.runId);
+  if (run.kind === 'plugin_review') return executePluginReview(options, lease);
+  if (run.kind === 'recap') return executeRecap(options, lease, run.recap);
+  if (run.kind === 'meeting_notes') return executeMeetingNotesRun(options, lease);
+  if (run.kind === 'digest') return executeDigest(options, lease);
   await runChatTurn(options, lease);
-  await sendNextQueued(options, lease.runId);
-}
-
-async function sendNextQueued(options: WorkerOptions, runId: string): Promise<void> {
-  const { rows } = await options.db.query<{ conversation_id: string }>(
-    'SELECT conversation_id FROM runs WHERE id = $1 AND parent_run_id IS NULL',
-    [runId],
-  );
-  const conversationId = rows[0]?.conversation_id;
-  if (!conversationId) return;
-  await drainQueue(options.db, conversationId, queueTarget(options)).catch((error: unknown) =>
-    console.error(`Could not send the queued message for chat ${conversationId}`, error),
-  );
-}
-
-export function queueTarget(options: WorkerOptions): ResolveTarget {
-  return options.queueTarget ?? chatTarget(options.db);
+  await store.sendNextQueued(lease.runId);
 }
 
 export function jobExecutor(
@@ -63,7 +42,7 @@ export function jobExecutor(
   exclusive: Exclusive,
   wake: () => void,
 ): JobExecutor {
-  const store = runStoreOf(options);
+  const store = options.runStore;
   const active = new Set<Promise<void>>();
 
   return {

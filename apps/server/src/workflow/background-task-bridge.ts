@@ -1,11 +1,5 @@
-import {
-  clearTaskStop,
-  keepTaskOutputFile,
-  requestedTaskStops,
-} from '../persistence/background-tasks.ts';
-import type { Db } from '../persistence/db.ts';
-import { onRunSignal } from '../persistence/run-signals.ts';
 import type { TaskStopRequests } from '../providers/provider.ts';
+import type { RunRequests } from '../run-store/run-requests.ts';
 
 export interface BackgroundTaskBridge {
   stops: TaskStopRequests;
@@ -13,7 +7,11 @@ export interface BackgroundTaskBridge {
   dispose(): void;
 }
 
-export function backgroundTaskBridge(db: Db, runId: string, pollMs: number): BackgroundTaskBridge {
+export function backgroundTaskBridge(
+  requests: RunRequests,
+  runId: string,
+  pollMs: number,
+): BackgroundTaskBridge {
   const listeners = new Set<(taskId: string) => Promise<void>>();
   const handling = new Set<string>();
   const kept = new Map<string, string>();
@@ -22,14 +20,14 @@ export function backgroundTaskBridge(db: Db, runId: string, pollMs: number): Bac
     handling.add(taskId);
     try {
       for (const listener of listeners) await listener(taskId);
-      await clearTaskStop(db, runId, taskId);
+      await requests.clearTaskStop(runId, taskId);
     } finally {
       handling.delete(taskId);
     }
   };
   const poll = async () => {
     if (listeners.size === 0) return;
-    const requested = await requestedTaskStops(db, runId);
+    const requested = await requests.requestedTaskStops(runId);
     for (const taskId of requested) {
       if (!handling.has(taskId)) void handle(taskId).catch(() => undefined);
     }
@@ -38,7 +36,7 @@ export function backgroundTaskBridge(db: Db, runId: string, pollMs: number): Bac
   const check = () => {
     polling = polling.then(poll).catch(() => undefined);
   };
-  const unsubscribe = onRunSignal(runId, check);
+  const unsubscribe = requests.onSignal(runId, check);
   const timer = setInterval(check, pollMs);
 
   return {
@@ -51,7 +49,7 @@ export function backgroundTaskBridge(db: Db, runId: string, pollMs: number): Bac
     },
     async keep(taskId, path) {
       if (kept.get(taskId) === path) return;
-      await keepTaskOutputFile(db, runId, taskId, path);
+      await requests.keepTaskOutputFile(runId, taskId, path);
       kept.set(taskId, path);
     },
     dispose() {

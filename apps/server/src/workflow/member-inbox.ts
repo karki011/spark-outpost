@@ -3,21 +3,9 @@ import {
   type ChatAsk,
   type MemberMessage,
 } from '@spark-outpost/contracts';
-import { addToQueue } from '../persistence/chat-queue.ts';
-import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import { handQueueToWaitingTurn } from '../persistence/queue-handoff.ts';
-import {
-  claimMemberMessages,
-  markMissedMessages,
-  markUnreadOnStop,
-  removeMemberMessages,
-  setMemberMessageStatus,
-} from '../persistence/member-messages.ts';
-import { runWaitingOn } from '../persistence/subagents.ts';
-import { requestCancel } from '../persistence/runs.ts';
 import { shotAnchor } from '../persistence/browser-screenshots.ts';
-import { queuedAttachmentFiles } from '../persistence/attachments.ts';
+import type { RunInbox } from '../run-store/run-inbox.ts';
 import type {
   ProviderMessage,
   SteerOutcome,
@@ -53,7 +41,7 @@ export function messagePrompt(messages: readonly Pick<MemberMessage, 'body'>[]):
   return `${MESSAGE_HEADING}\n${shown}\n\nThe user sent this to you directly while you work. Act on it first, then finish what you were doing and reply with both.`;
 }
 
-export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
+export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberInbox {
   const { conversationId, runId, topRunId, append } = options;
   const anchor = () => {
     const reply = options.replySoFar?.();
@@ -68,7 +56,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
     leave = () => resolve('left');
   });
   const handedBack = new Set<string>();
-  const asks = steeredAsks(db, topRunId, options.observed);
+  const asks = steeredAsks(inbox, topRunId, options.observed);
   const fromChats = new Map<string, ChatAsk>();
   const asksAmong = (messages: readonly MemberMessage[]) =>
     messages.flatMap((message) => fromChats.get(message.id) ?? []);
@@ -81,17 +69,15 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
       }),
     );
   const interrupt = async (messages: readonly MemberMessage[]) => {
-    await setMemberMessageStatus(
-      db,
+    await inbox.setMessageStatus(
       messages.map((message) => message.id),
       'interrupting',
     );
     await announce(messages, 'interrupting');
-    await requestCancel(db, topRunId);
+    await inbox.requestStop(topRunId);
   };
   const missed = async (messages: readonly MemberMessage[]) => {
-    await setMemberMessageStatus(
-      db,
+    await inbox.setMessageStatus(
       messages.map((message) => message.id),
       'missed',
     );
@@ -100,24 +86,10 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
   const queueForLater = async (messages: readonly MemberMessage[]) => {
     for (const message of messages) handedBack.add(message.id);
     try {
-      await withTransaction(db, async (client) => {
-        await client.query('SELECT id FROM conversations WHERE id = $1 FOR UPDATE', [
-          conversationId,
-        ]);
-        await removeMemberMessages(
-          client,
-          messages.map((message) => message.id),
-        );
-        for (const { id, body, attachmentIds, annotations } of [...messages].reverse()) {
-          const origin = fromChats.has(id) ? { origin: 'chat' as const } : {};
-          await addToQueue(
-            client,
-            conversationId,
-            { id, content: body, attachmentIds, annotations, ...origin },
-            'front',
-          );
-        }
-      });
+      await inbox.requeueMessages(
+        conversationId,
+        messages.map((message) => ({ message, fromChat: fromChats.has(message.id) })),
+      );
     } catch {
       await missed(messages);
       return;
@@ -133,7 +105,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
     if (sentNow.length === 0) return;
     const onlyWaiting =
       sentNow.some((message) => message.attachmentIds?.length) ||
-      (await runWaitingOn(db, topRunId)) > 0;
+      (await inbox.childRunsWaiting(topRunId)) > 0;
     await (onlyWaiting ? queueForLater(sentNow) : interrupt(sentNow));
   };
   const prompt = async (messages: readonly MemberMessage[]): Promise<ProviderMessage | null> => {
@@ -143,7 +115,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
       const steered = await Promise.all(asksAmong(messages).map((ask) => asks.prompt(ask)));
       const text = [...(own.length > 0 ? [messagePrompt(own)] : []), ...steered].join('\n\n');
       return ids.length
-        ? { text, attachments: await queuedAttachmentFiles(db, conversationId, ids) }
+        ? { text, attachments: await inbox.messageAttachments(conversationId, ids) }
         : text;
     } catch {
       await missed(messages);
@@ -151,14 +123,13 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
     }
   };
   const claim = async (urgentOnly: boolean) => {
-    const claimed = await claimMemberMessages(db, runId, topRunId, urgentOnly, anchor());
+    const claimed = await inbox.claimMessages(runId, topRunId, urgentOnly, anchor());
     if (claimed.length === 0) return claimed;
     try {
       for (const [id, ask] of await asks.among(claimed)) fromChats.set(id, ask);
       return claimed;
     } catch {
-      await setMemberMessageStatus(
-        db,
+      await inbox.setMessageStatus(
         claimed.map((item) => item.id),
         'queued',
       );
@@ -167,7 +138,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
   };
   const handQueue = async () => {
     if (runId !== topRunId || !send) return;
-    const moved = await handQueueToWaitingTurn(db, conversationId, topRunId, [...handedBack]);
+    const moved = await inbox.handQueueToTurn(conversationId, topRunId, [...handedBack]);
     for (const id of moved) {
       handedBack.add(id);
       handedOver.add(id);
@@ -186,8 +157,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
       if (outcome === 'left') return;
       inFlight = [];
       if (outcome === 'later') {
-        await setMemberMessageStatus(
-          db,
+        await inbox.setMessageStatus(
           claimed.map((item) => item.id),
           'queued',
         );
@@ -201,8 +171,7 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
     }
     const urgent = claimed.filter((message) => message.urgency === 'now');
     const later = claimed.filter((message) => message.urgency !== 'now');
-    await setMemberMessageStatus(
-      db,
+    await inbox.setMessageStatus(
       later.map((message) => message.id),
       'queued',
     );
@@ -243,9 +212,9 @@ export function openMemberInbox(db: Db, options: InboxOptions): MemberInbox {
       }, options.answerWaitMs ?? ANSWER_WAIT_MS);
       await polling;
       clearTimeout(giveUp);
-      if (stopped) await markUnreadOnStop(db, runId);
-      else if (gaveUp && inFlight.length > 0) await setMemberMessageStatus(db, inFlight, 'missed');
-      await markMissedMessages(db, runId);
+      if (stopped) await inbox.markUnreadOnStop(runId);
+      else if (gaveUp && inFlight.length > 0) await inbox.setMessageStatus(inFlight, 'missed');
+      await inbox.markMissedMessages(runId);
     },
   };
 }

@@ -1,9 +1,6 @@
 import type { ChatAsk, MemberMessage } from '@spark-outpost/contracts';
-import { chatAsksById, markChatAskDelivered } from '../persistence/chat-asks.ts';
-import type { Db } from '../persistence/db.ts';
 import type { Observation } from '../persistence/observations.ts';
-import { askPromptFacts } from './asks.ts';
-import { steeredAskPrompt } from './message-prompt.ts';
+import type { RunInbox } from '../run-store/run-inbox.ts';
 
 export const STEERED_ASK_OBSERVATION: Observation = {
   source: 'private_data',
@@ -18,18 +15,18 @@ export interface SteeredAsks {
   delivered(asks: readonly ChatAsk[]): Promise<void>;
 }
 
-export function steeredAsks(db: Db, topRunId: string, record?: RecordObservation): SteeredAsks {
+export function steeredAsks(
+  inbox: Pick<RunInbox, 'chatAsksAmong' | 'chatAskPrompt' | 'markAskSteered'>,
+  topRunId: string,
+  record?: RecordObservation,
+): SteeredAsks {
   return {
-    among: (messages) =>
-      chatAsksById(
-        db,
-        messages.map((message) => message.id),
-      ),
-    prompt: async (ask) => steeredAskPrompt(await askPromptFacts(db, ask), ask.body),
+    among: (messages) => inbox.chatAsksAmong(messages.map((message) => message.id)),
+    prompt: (ask) => inbox.chatAskPrompt(ask),
     async delivered(asks) {
       if (asks.length === 0) return;
       record?.(STEERED_ASK_OBSERVATION);
-      for (const ask of asks) await markChatAskDelivered(db, ask.id, 'steer', topRunId);
+      for (const ask of asks) await inbox.markAskSteered(ask.id, topRunId);
     },
   };
 }

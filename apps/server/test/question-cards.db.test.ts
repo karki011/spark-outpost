@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -52,6 +53,7 @@ function asking(withdraw: AbortSignal = new AbortController().signal) {
   };
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([[provider.name, provider]]),
     leaseSeconds: 30,
     pollMs: 20,

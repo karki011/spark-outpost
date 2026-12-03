@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -150,6 +151,7 @@ describe('Start work from a Slack link', () => {
     const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
     const worker = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: new Map([[provider.name, provider]]),
       leaseSeconds: 30,
       pollMs: 20,

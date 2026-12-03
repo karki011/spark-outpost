@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,6 +57,7 @@ export async function startCompactionHarness(
   await connectAgents(t);
   const worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', fakeClaude(store, commands)]]),
     leaseSeconds: 30,
     pollMs: 20,

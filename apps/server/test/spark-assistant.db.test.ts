@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { modeForLegacy, sparkAssistantSchema } from '@spark-outpost/contracts';
@@ -79,6 +80,7 @@ describe('Ask Spark', () => {
     const id = await assistantId();
     worker = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: new Map([['codex', recordingProvider('codex')]]),
       leaseSeconds: 30,
       pollMs: 20,

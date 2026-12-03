@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
@@ -74,6 +75,7 @@ describe('live Claude Do run with approvals', () => {
     );
     const worker = startWorker({
       db: t.db,
+      runStore: pgRunStore(t.db),
       providers: createProviders('acp'),
       leaseSeconds: 30,
       pollMs: 100,

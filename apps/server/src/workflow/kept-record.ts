@@ -7,9 +7,7 @@ import {
   type RunChange,
 } from '@spark-outpost/contracts';
 import type { NewApproval } from '../persistence/approvals.ts';
-import type { Db } from '../persistence/db.ts';
 import { LeaseLostError, type RunStore } from '../run-store/run-store.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { Append } from './agent-turn.ts';
 import { waitForApproval, type ApprovalWaiters } from './approval-waiters.ts';
 import { runEvents } from './run-events.ts';
@@ -91,8 +89,7 @@ export function compactCard(reason: string, askAgainAt: number): CheckpointCard 
 }
 
 export interface CheckpointDeps {
-  db: Db;
-  runStore?: RunStore | undefined;
+  runStore: RunStore;
   runId: string;
   append: Append;
   waiters: ApprovalWaiters;
@@ -144,7 +141,7 @@ export async function askCheckpoint(
   card: CheckpointCard,
   sequence: number,
 ): Promise<CheckpointAnswer> {
-  const store = runStoreOf(deps);
+  const store = deps.runStore;
   const pending = await store.insertCard({
     ...checkpointApproval(deps.runId, card, sequence),
     autoContinueMs: card.payload.autoOption ? (deps.autoContinueMs ?? null) : null,

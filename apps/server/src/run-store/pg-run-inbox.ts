@@ -1,0 +1,64 @@
+import { queuedAttachmentFiles } from '../persistence/attachments.ts';
+import { addToQueue } from '../persistence/chat-queue.ts';
+import { chatAsksById, markChatAskDelivered } from '../persistence/chat-asks.ts';
+import { withTransaction, type Db } from '../persistence/db.ts';
+import {
+  claimMemberMessages,
+  markMissedMessages,
+  markUnreadOnStop,
+  removeMemberMessages,
+  setMemberMessageStatus,
+} from '../persistence/member-messages.ts';
+import { handQueueToWaitingTurn } from '../persistence/queue-handoff.ts';
+import { requestCancel } from '../persistence/runs.ts';
+import { runWaitingOn } from '../persistence/subagents.ts';
+import { askPromptFacts } from '../sub-chats/asks.ts';
+import { steeredAskPrompt } from '../sub-chats/message-prompt.ts';
+import type { RequeuedMessage, RunInbox } from './run-inbox.ts';
+
+async function requeueMessages(
+  db: Db,
+  conversationId: string,
+  messages: readonly RequeuedMessage[],
+): Promise<void> {
+  await withTransaction(db, async (client) => {
+    await client.query('SELECT id FROM conversations WHERE id = $1 FOR UPDATE', [conversationId]);
+    await removeMemberMessages(
+      client,
+      messages.map(({ message }) => message.id),
+    );
+    for (const { message, fromChat } of [...messages].reverse()) {
+      const { id, body, attachmentIds, annotations } = message;
+      const origin = fromChat ? { origin: 'chat' as const } : {};
+      await addToQueue(
+        client,
+        conversationId,
+        { id, content: body, attachmentIds, annotations, ...origin },
+        'front',
+      );
+    }
+  });
+}
+
+export function pgRunInbox(db: Db): RunInbox {
+  return {
+    claimMessages: (runId, topRunId, urgentOnly, anchor) =>
+      claimMemberMessages(db, runId, topRunId, urgentOnly, anchor),
+    setMessageStatus: (ids, status) => setMemberMessageStatus(db, ids, status),
+    requeueMessages: (conversationId, messages) => requeueMessages(db, conversationId, messages),
+    handQueueToTurn: (conversationId, topRunId, skip) =>
+      handQueueToWaitingTurn(db, conversationId, topRunId, skip),
+    childRunsWaiting: (topRunId) => runWaitingOn(db, topRunId),
+    messageAttachments: (conversationId, ids) => queuedAttachmentFiles(db, conversationId, ids),
+    chatAsksAmong: (ids) => chatAsksById(db, ids),
+    chatAskPrompt: async (ask) => steeredAskPrompt(await askPromptFacts(db, ask), ask.body),
+    markAskSteered: async (askId, topRunId) => {
+      await markChatAskDelivered(db, askId, 'steer', topRunId);
+    },
+    requestStop: async (runId) => {
+      await requestCancel(db, runId);
+    },
+    markUnreadOnStop: (runId) => markUnreadOnStop(db, runId),
+    markMissedMessages: (runId) => markMissedMessages(db, runId),
+  };
+}

@@ -14,14 +14,13 @@ import {
 import { ApprovalWaiters } from './approval-waiters.ts';
 import { askTurnAutoWhy, chosenModeWhy } from './ask-auto.ts';
 import { createQuestionGate } from './question-gate.ts';
-import { runStoreOf } from '../run-store/pg-run-store.ts';
 import type { RunStore } from '../run-store/run-store.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import { isEditingPosture } from '../orchestration/spark-capability.ts';
 
 export interface AskRunOptions {
   db: Db;
-  runStore?: RunStore | undefined;
+  runStore: RunStore;
   runId: string;
   provider: string;
   mode: string | null;
@@ -183,5 +182,5 @@ export function prepareQuestions(
 ): QuestionGate {
   const gate =
     approvals ?? createApprovalGate({ ...gateBasics(options), backup: async () => undefined });
-  return createQuestionGate(runStoreOf(options), options.runId, gate, options.observations);
+  return createQuestionGate(options.runStore, options.runId, gate, options.observations);
 }

@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createConversation } from '../src/persistence/conversations.ts';
@@ -42,7 +43,7 @@ interface Turn {
 }
 
 async function run(input: RunInput, turn: Turn): Promise<number[]> {
-  const session = await prepareTurnSession(t.db, input, SESSION_LIMITS);
+  const session = await prepareTurnSession(pgRunStore(t.db), input, SESSION_LIMITS);
   if (!session) throw new Error('The run was not tracked.');
   const sessionId = turn.sessionId ?? SESSION;
   await session.started({
@@ -115,7 +116,7 @@ describe("a run's cost when the agent reports its session's cumulative cost", ()
   });
 
   it('charges the run after one whose session row was closed while it ran only its own part', async () => {
-    const session = await prepareTurnSession(t.db, builder(), SESSION_LIMITS);
+    const session = await prepareTurnSession(pgRunStore(t.db), builder(), SESSION_LIMITS);
     await session?.started({
       kind: 'session',
       sessionId: SESSION,

@@ -79,7 +79,6 @@ async function askFirst(
   const reason = cardReason(compacting.candidate.reading, thresholds, compacting.trigger);
   return askCheckpoint(
     {
-      db: deps.db,
       runStore: deps.runStore,
       runId: lease.runId,
       append,

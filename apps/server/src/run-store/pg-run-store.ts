@@ -5,8 +5,14 @@ import {
   settleIfDue,
   settlePending,
 } from '../persistence/approvals.ts';
+import {
+  clearTaskStop,
+  keepTaskOutputFile,
+  requestedTaskStops,
+} from '../persistence/background-tasks.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { claimNextJob, renewLease } from '../persistence/jobs.ts';
+import { requestedMode } from '../persistence/requested-modes.ts';
 import {
   describeCommand,
   finishCommand,
@@ -15,7 +21,15 @@ import {
 } from '../persistence/run-commands.ts';
 import { appendRunEvents, isCancelRequested } from '../persistence/run-events.ts';
 import { onRunSignal } from '../persistence/run-signals.ts';
+import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { withRunUsage } from '../workflow/run-usage.ts';
+import { pgRunDispatch } from './pg-run-dispatch.ts';
+import { pgRunGateFacts } from './pg-run-gate-facts.ts';
+import { pgRunInbox } from './pg-run-inbox.ts';
+import { pgRunSessions } from './pg-run-sessions.ts';
+import { pgRunTurnRecords } from './pg-run-turn-records.ts';
+import { pgRunReports } from './pg-run-reports.ts';
+import type { RunRequests } from './run-requests.ts';
 import type { CommandSteps, RunStore } from './run-store.ts';
 
 export function pgCommandSteps(db: Queryable): CommandSteps {
@@ -27,12 +41,21 @@ export function pgCommandSteps(db: Queryable): CommandSteps {
   };
 }
 
-export function pgRunStore(db: Db): RunStore {
+function pgRunRequests(db: Db): RunRequests {
+  return {
+    isCancelRequested: (runId) => isCancelRequested(db, runId),
+    onSignal: onRunSignal,
+    requestedMode: (runId) => requestedMode(db, runId),
+    requestedTaskStops: (runId) => requestedTaskStops(db, runId),
+    clearTaskStop: (runId, taskId) => clearTaskStop(db, runId, taskId),
+    keepTaskOutputFile: (runId, taskId, path) => keepTaskOutputFile(db, runId, taskId, path),
+  };
+}
+
+export function pgRunStore(db: Db, queueTarget: ResolveTarget = chatTarget(db)): RunStore {
   return {
     claimNext: (leaseSeconds) => claimNextJob(db, leaseSeconds),
     renewLease: (lease, leaseSeconds) => renewLease(db, lease, leaseSeconds),
-    isCancelRequested: (runId) => isCancelRequested(db, runId),
-    onSignal: onRunSignal,
     appendEvents: async (lease, events, options) =>
       appendRunEvents(db, lease, await withRunUsage(db, lease.runId, events), options),
     insertCard: (card, settled) => insertApproval(db, card, settled),
@@ -41,14 +64,12 @@ export function pgRunStore(db: Db): RunStore {
     settleCard: (id, settlement) => settlePending(db, id, settlement),
     settleCardIfDue: (id, optionId) => settleIfDue(db, id, optionId),
     ...pgCommandSteps(db),
+    ...pgRunRequests(db),
+    ...pgRunReports(db),
+    ...pgRunDispatch(db, queueTarget),
+    ...pgRunGateFacts(db),
+    ...pgRunSessions(db),
+    ...pgRunInbox(db),
+    ...pgRunTurnRecords(db),
   };
-}
-
-interface RunStoreSource {
-  db: Db;
-  runStore?: RunStore | undefined;
-}
-
-export function runStoreOf(source: RunStoreSource): RunStore {
-  return source.runStore ?? pgRunStore(source.db);
 }

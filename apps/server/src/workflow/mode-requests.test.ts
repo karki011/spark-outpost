@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Db } from '../persistence/db.ts';
-import { dispatchRunSignal } from '../persistence/run-signals.ts';
+import { dispatchRunSignal, onRunSignal } from '../persistence/run-signals.ts';
 import { watchModeRequests } from './mode-requests.ts';
 
-function fakeDb(state: { mode: string | null }): Db {
-  return {
-    query: async () => ({ rows: [{ requested_mode: state.mode }] }),
-  } as unknown as Db;
+function fakeRequests(state: { mode: string | null }) {
+  return { requestedMode: async () => state.mode, onSignal: onRunSignal };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -14,7 +11,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 describe('watchModeRequests', () => {
   it('gives a request made before anyone subscribed to the first subscriber, once', async () => {
     const state = { mode: null as string | null };
-    const watch = watchModeRequests(fakeDb(state), 'run-1', 60_000);
+    const watch = watchModeRequests(fakeRequests(state), 'run-1', 60_000);
     await settle();
     state.mode = 'plan';
     dispatchRunSignal('run-1');
@@ -35,7 +32,7 @@ describe('watchModeRequests', () => {
 
   it('treats the mode already on the run when watching starts as applied', async () => {
     const state = { mode: 'plan' as string | null };
-    const watch = watchModeRequests(fakeDb(state), 'run-2', 60_000);
+    const watch = watchModeRequests(fakeRequests(state), 'run-2', 60_000);
     await settle();
     const heard: string[] = [];
     watch.subscribe((mode) => heard.push(mode));

@@ -1,3 +1,4 @@
+import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { digestStateSchema, type DigestState } from '@spark-outpost/contracts';
@@ -21,6 +22,7 @@ beforeEach(async () => {
   const fake = createFakeProvider({ stepMs: 0, wordMs: 0 });
   worker = startWorker({
     db: t.db,
+    runStore: pgRunStore(t.db),
     providers: new Map([['claude', fake]]),
     leaseSeconds: 30,
     pollMs: 20,
