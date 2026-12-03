@@ -24,6 +24,26 @@ The name people see is `SPARK_NAME`, else the public host (`hosted/settings.ts`)
 - **One client** (`hosted-sparks/client.ts`): the URL is built from the saved origin and checked before the request, `redirect: 'error'`, a 15-second timeout, every answer parsed with the contract schema, and errors mapped to unreachable, signed out (401 marks the connection), refused (plain text, at most 300 characters) or unreadable.
 - **Cloud chats** (`cloud_chats`, migration 0321): the hosted run id, the connection (kept as `NULL` after removal), the Spark's name and origin, a title, the local project, the repository, and the last status seen. The hosted Spark keeps the conversation; the Mac keeps no messages.
 
+### A connection's credential
+
+`hosted-sparks/credentials.ts` owns everything that can change a connection's token, status or sign-in flow. `service.ts` does the network calls and goes through it; nothing else writes the secret.
+
+- **Current.** The current credential is the one token in the keychain entry `hosted-spark:<id>`. Each sign-in, cancel, sign-out and remove advances the connection's generation at once, outside the lock. A sign-in completion may install only while its generation is still the latest.
+- **One lock per connection.** Every write to the secret, the status and the flow happens under that connection's lock. Network calls happen outside it: the token exchange, the account check and revocation.
+- **Re-check after every await.** Inside the lock, the generation is compared again after each await before the next write. A completion whose generation moved after it wrote the secret puts the previous token back (or deletes the entry) and installs nothing.
+- **Validate, then install.** A new token is checked with `GET /api/hosted/me` before it is installed. If that check fails, the new token is revoked and the previous credential stays untouched.
+- **Whoever replaces a token revokes it.** A completion that installs revokes the token it replaced. Sign-out and remove revoke the token they delete. A completion that doesn't install revokes its own token. Every exit counts, including errors. Revocation is best effort: when the hosted Spark can't be reached the local copy is still gone, and sign-out and remove report `revoked: false`.
+- **Status follows the credential that answered.** A check or call reads the token, makes its request outside the lock, then under the lock writes status only if that token is still current. An answer for a replaced or deleted token changes nothing.
+- **Flow resets belong to their generation.** Sign-out sets the flow back to idle only if no newer sign-in has started since.
+- **Relink before connected.** Cloud chats are relinked before a connection is marked connected again. If the relink fails, the status stays as it was, so the next call retries it. The hosted answer is still returned.
+
+`apps/server/test/hosted-sparks-interleave.db.test.ts` pauses a second sign-in at the token exchange, the account check, the keychain read, the keychain write and revocation, and runs sign-out, remove, a newer sign-in or a check at each pause. It uses the hosted Spark's own token table as ground truth and checks:
+
+- a removed connection has no secret and no live token;
+- otherwise there is one live token if a secret is stored, and none if not;
+- the status is connected exactly when a secret is stored;
+- the flow is waiting only while a newer sign-in is pending.
+
 ### Why a table of its own
 
 A cloud chat is not a `conversations` row. Everything that acts on a local chat reads `conversations`, `runs`, `messages`, `approvals` and `chat_queue`: the worker, the archive sweep, attention and pushes, agent tools that list chats, Ask Spark, sub-chats and workflows. A separate table keeps all of them blind to cloud chats by construction, with nothing to filter. `apps/server/test/cloud-chats.db.test.ts` checks that a started, followed-up, stopped cloud chat leaves no local conversation, run, message, approval or queue row, is not in `/api/conversations` or `/api/attention`, and survives `archiveInactive`. On the web side the open cloud chat is its own selection (`cloud-chats/cloud-selection.ts`), never a conversation id, so it never reaches `ChatView`.

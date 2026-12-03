@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Project } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
@@ -38,7 +37,7 @@ async function isSaved(id: string): Promise<boolean | null> {
   }
 }
 
-export function useCloudSend(conversationId: string, repos: readonly Project[]) {
+export function useCloudSend(conversationId: string, projectId: string | null) {
   const client = useQueryClient();
   const pendingStart = useRef<PendingStart | null>(null);
   const inFlight = useRef(false);
@@ -58,7 +57,6 @@ export function useCloudSend(conversationId: string, repos: readonly Project[]) 
       throw new Error(CLOUD_NO_ATTACHMENTS);
     }
     noteCloudSend(conversationId, null);
-    const projectId = repos[0]?.id ?? null;
     const key = startKey(connectionId, projectId, content);
     if (pendingStart.current?.key !== key) {
       pendingStart.current = {

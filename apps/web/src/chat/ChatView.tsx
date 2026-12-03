@@ -151,7 +151,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     ?.find((chat) => chat.id === conversationId);
   const title = detail.data?.conversation.title ?? summary?.title ?? '';
   const repos = useLinkedProjects(detail.data?.conversation.projectIds ?? NO_REPOS);
-  const cloudSend = useCloudSend(conversationId, repos);
+  const cloudSend = useCloudSend(conversationId, detail.data?.conversation.projectIds[0] ?? null);
   const settings = detail.data?.settings ?? null;
   const autonomyLevel =
     repos.length > 0 && settings && detail.data?.conversation.sessionType !== 'terminal'

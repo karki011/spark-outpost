@@ -21,7 +21,7 @@ interface CloudStartDeps {
   timing: CloudStartTiming;
 }
 
-const STILL_GOING = new Set(['timed-out', 'unreachable']);
+const STILL_GOING = new Set(['timed-out', 'unreachable', 'bad-response']);
 
 export function signInLine(name: string): string {
   return `Sign in to ${name} to see this chat.`;

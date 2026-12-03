@@ -48,7 +48,7 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
     if (!projectId) return { key: null, projectName: null };
     const project = await getProject(db, workspaceId, projectId);
     const url = await originUrlOf(project.rootPath);
-    return { key: url ? repositoryKey(url) : '', projectName: project.name };
+    return { key: (url ? repositoryKey(url) : null) ?? '', projectName: project.name };
   };
 
   const targetOf = async (
@@ -63,7 +63,7 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
       return {
         ...base,
         available: false,
-        reason: `${want.projectName} has no origin remote, so it can’t run in the cloud.`,
+        reason: `${want.projectName} has no origin remote a hosted Spark can clone, so it can’t run in the cloud.`,
       };
     }
     try {

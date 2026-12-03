@@ -55,4 +55,24 @@ describe('a hosted Spark answer', () => {
     });
     expect((await failure(origin)).kind).toBe('bad-response');
   });
+
+  it('with no body reads as null, as a sign-out answers', async () => {
+    const origin = await serve((response) => {
+      response.writeHead(204);
+      response.end();
+    });
+    const answer = await hostedCall(fetch, { name: 'Team Spark', origin }, '/api/x', z.null());
+    expect(answer).toBeNull();
+  });
+
+  it('that is not JSON never reads as null', async () => {
+    const origin = await serve((response) => {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<html>signed in elsewhere</html>');
+    });
+    const error = await hostedCall(fetch, { name: 'Team Spark', origin }, '/api/x', z.null()).catch(
+      (caught: unknown) => caught,
+    );
+    expect((error as HostedSparkError).kind).toBe('bad-response');
+  });
 });

@@ -49,11 +49,14 @@ function transportFailure(target: HostedTarget, error: unknown): HostedSparkErro
   return new HostedSparkError('unreachable', `${target.name} can’t be reached.`);
 }
 
+const UNREADABLE = Symbol('unreadable');
+
 function jsonOf(text: string): unknown {
+  if (text.trim() === '') return null;
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    return null;
+    return UNREADABLE;
   }
 }
 
@@ -90,8 +93,8 @@ export async function hostedCall<T>(
     const message = plainMessage(data) ?? `${target.name} refused that (${response.status}).`;
     throw new HostedSparkError('refused', message, response.status);
   }
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) {
+  const parsed = data === UNREADABLE ? null : schema.safeParse(data);
+  if (!parsed?.success) {
     throw new HostedSparkError('bad-response', `${target.name} sent an answer Spark can’t read.`);
   }
   return parsed.data;

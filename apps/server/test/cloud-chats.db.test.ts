@@ -33,10 +33,13 @@ let cloneGate: Promise<void> | null = null;
 let optionsGate: Promise<void> | null = null;
 let optionsReached = 0;
 let optionsRefused = false;
+let ackUnreadable = false;
 
 const gatedFetch: typeof fetch = async (input, init) => {
-  if (!String(input).endsWith('/api/spark-run/new-run') || (init?.method ?? 'GET') !== 'GET') {
-    return fetch(input, init);
+  if (!String(input).endsWith('/api/spark-run/new-run')) return fetch(input, init);
+  if (init?.method === 'POST') {
+    const sent = await fetch(input, init);
+    return ackUnreadable ? new Response('{"unexpected":true}', { status: sent.status }) : sent;
   }
   optionsReached += 1;
   if (optionsReached > 1 && optionsRefused) {
@@ -81,6 +84,7 @@ beforeEach(async () => {
   optionsGate = null;
   optionsReached = 0;
   optionsRefused = false;
+  ackUnreadable = false;
   cloneFails = false;
   const cloneRoot = await tempFolder();
   live = await startLiveHostedSpark(remote, {
@@ -172,6 +176,8 @@ describe('where a chat can run', () => {
     expect(refused!.reason).toMatch(/doesn’t offer team-app/);
     const noRemote = await project(null);
     expect((await targets(noRemote))[0]!.reason).toMatch(/no origin remote/);
+    const localRemote = await project('file:///srv/git/app.git');
+    expect((await targets(localRemote))[0]).toMatchObject({ available: false });
     const otherId = randomUUID();
     await client
       .send('post', '/api/cloud-chats', {
@@ -341,6 +347,13 @@ describe('starting while the hosted Spark clones', () => {
 });
 
 describe('a start that failed late', () => {
+  it('stays starting when the start is answered with something unreadable, then finds the run', async () => {
+    ackUnreadable = true;
+    const id = await sendStart('Odd answer');
+    await expect.poll(async () => (await page(id)).chat.start, { timeout: 10_000 }).toBe('started');
+    expect(await hostedCount('conversations', id)).toBe(1);
+  });
+
   it('answers a start repeated while the first still checks the target with the one chat', async () => {
     let release = () => {};
     optionsGate = new Promise<void>((resolve) => {
