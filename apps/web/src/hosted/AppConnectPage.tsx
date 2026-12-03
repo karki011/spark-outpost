@@ -1,0 +1,97 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  HOSTED_APP_CONNECT_PAGE,
+  hostedAppAnswerResultSchema,
+  hostedAppRequestViewSchema,
+  type HostedAppAnswer,
+} from '@spark-outpost/contracts';
+import { request } from '../api/client.ts';
+import { useFirstContent } from '../app/first-content.ts';
+import './hosted.css';
+
+const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
+
+export function appConnectRequestId(pathname: string): string | null {
+  if (!pathname.startsWith(HOSTED_APP_CONNECT_PAGE)) return null;
+  const id = pathname.slice(HOSTED_APP_CONNECT_PAGE.length);
+  return REQUEST_ID.test(id) ? id : null;
+}
+
+const requestPath = (id: string) => `/hosted/app/requests/${id}`;
+
+function Ended({ title, line }: { title: string; line: string }) {
+  return (
+    <main className="hosted-out" aria-labelledby="app-connect-title">
+      <h1 id="app-connect-title">{title}</h1>
+      <p>{line}</p>
+    </main>
+  );
+}
+
+export function AppConnectPage({ requestId }: { requestId: string }) {
+  useFirstContent(true);
+  const pending = useQuery({
+    queryKey: ['hosted', 'app-request', requestId],
+    queryFn: () => request(hostedAppRequestViewSchema, requestPath(requestId)),
+    retry: false,
+    refetchInterval: false,
+  });
+  const reply = useMutation({
+    mutationFn: (body: HostedAppAnswer) =>
+      request(hostedAppAnswerResultSchema, requestPath(requestId), {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: ({ redirect }) => window.location.assign(redirect),
+  });
+
+  if (reply.isSuccess) {
+    return reply.variables.answer === 'allow' ? (
+      <Ended title="Connected" line="Go back to Spark Outpost. You can close this tab." />
+    ) : (
+      <Ended title="Cancelled" line="Spark Outpost was not given access. You can close this tab." />
+    );
+  }
+  if (pending.isError) {
+    return <Ended title="This request has ended" line={pending.error.message} />;
+  }
+  if (!pending.data) {
+    return <main className="hosted-out" aria-busy="true" aria-label="Loading" />;
+  }
+  const { device, sparkName, email } = pending.data;
+  return (
+    <main className="hosted-out" aria-labelledby="app-connect-title">
+      <h1 id="app-connect-title">
+        Let Spark Outpost on {device} use your account on {sparkName}?
+      </h1>
+      <p>
+        {email ? `It will act as ${email}` : 'It will act as you'}: start chats, send messages, stop
+        runs and answer cards. You can sign it out from the app at any time.
+      </p>
+      <p>Only allow this if you just chose Connect in Spark Outpost on this computer.</p>
+      <div className="hosted-connect-buttons">
+        <button
+          type="button"
+          className="btn line"
+          disabled={reply.isPending}
+          onClick={() => reply.mutate({ answer: 'cancel' })}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={reply.isPending}
+          onClick={() => reply.mutate({ answer: 'allow' })}
+        >
+          Allow
+        </button>
+      </div>
+      {reply.isError && (
+        <p className="hosted-error" role="alert">
+          {reply.error.message}
+        </p>
+      )}
+    </main>
+  );
+}

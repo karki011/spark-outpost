@@ -1,4 +1,5 @@
 import type { Db } from '../persistence/db.ts';
+import { endUserAppTokens } from './app-sign-in-store.ts';
 import { roleForEmail } from './roles.ts';
 import type { HostedSettings } from './settings.ts';
 import { changeRole, endUserSessions, usersWithSessions, type HostedUser } from './store.ts';
@@ -13,6 +14,7 @@ export async function withCurrentRole(
   const role = roleForEmail(user.email, settings);
   if (!role) {
     await endUserSessions(db, user.id);
+    await endUserAppTokens(db, user.id);
     return null;
   }
   if (role !== user.role) await changeRole(db, user.id, role);

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_TOKEN_HEADER } from '@spark-outpost/contracts';
-import { PUBLIC_ROUTES, SIGNED_IN_ROUTES } from '../src/hosted/access.ts';
+import { COOKIE_ONLY_ROUTES, PUBLIC_ROUTES, SIGNED_IN_ROUTES } from '../src/hosted/access.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { sendDo } from './approval-support.ts';
 import { API_TOKEN, createTestApp, localClient } from './app-support.ts';
@@ -20,7 +20,7 @@ import { createTestDb, type TestDb } from './support.ts';
 const ID = '0198c0de-0000-7000-8000-000000000001';
 const WEB_APP_ROUTE = 'GET /{*path}';
 const PUBLIC = new Set<string>(PUBLIC_ROUTES);
-const SIGNED_IN = new Set<string>(SIGNED_IN_ROUTES);
+const SIGNED_IN = new Set<string>([...SIGNED_IN_ROUTES, ...COOKIE_ONLY_ROUTES]);
 
 let t: TestDb;
 let issuer: FakeIssuer;
@@ -95,7 +95,12 @@ describe('signing in', () => {
     const request = issuer.tokenRequests[0]!;
     expect(request.form.get('redirect_uri')).toBe(`https://${PUBLIC_HOST}/api/hosted/callback`);
     const me = await hostedRequest(app, 'get', '/api/hosted/me', cookie).expect(200);
-    expect(me.body).toEqual({ email: 'member@example.com', name: 'Test Member', role: 'member' });
+    expect(me.body).toEqual({
+      email: 'member@example.com',
+      name: 'Test Member',
+      role: 'member',
+      sparkName: 'Team Spark',
+    });
     const stored = await t.db.query(`SELECT token_hash FROM hosted_sessions`);
     expect(stored.rows).toHaveLength(1);
     expect(JSON.stringify(stored.rows)).not.toContain(token);

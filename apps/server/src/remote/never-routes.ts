@@ -5,6 +5,11 @@ GET /api/hosted/sign-in
 GET /api/hosted/callback
 GET /api/hosted/me
 POST /api/hosted/sign-out
+GET /api/hosted/app/authorize
+POST /api/hosted/app/token
+GET /api/hosted/app/requests/:id
+POST /api/hosted/app/requests/:id
+POST /api/hosted/app/sign-out
 GET /api/spark-run/runs
 GET /api/spark-run/summary
 POST /api/spark-run/work-items

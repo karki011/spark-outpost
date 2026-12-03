@@ -84,11 +84,24 @@ export async function changeRole(db: Db, userId: string, role: HostedRole): Prom
   await db.query(`UPDATE hosted_users SET role = $2 WHERE id = $1`, [userId, role]);
 }
 
+export async function hostedUserById(
+  db: Db,
+  workspaceId: string,
+  userId: string,
+): Promise<HostedUser | null> {
+  const result = await db.query<HostedUser>(
+    `SELECT id, email, name, role FROM hosted_users WHERE id = $1 AND workspace_id = $2`,
+    [userId, workspaceId],
+  );
+  return result.rows[0] ?? null;
+}
+
 export async function usersWithSessions(db: Db, workspaceId: string): Promise<HostedUser[]> {
   const result = await db.query<HostedUser>(
     `SELECT u.id, u.email, u.name, u.role FROM hosted_users u
      WHERE u.workspace_id = $1
-       AND EXISTS (SELECT 1 FROM hosted_sessions s WHERE s.user_id = u.id)`,
+       AND (EXISTS (SELECT 1 FROM hosted_sessions s WHERE s.user_id = u.id)
+         OR EXISTS (SELECT 1 FROM hosted_app_tokens t WHERE t.user_id = u.id))`,
     [workspaceId],
   );
   return result.rows;

@@ -5,6 +5,7 @@ import type { HostedMe } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import { newSecret, secretHash } from '../remote/session.ts';
 import type { HostedAccess } from './access.ts';
+import { appReturnCookie, appReturnPathOf } from './app-return.ts';
 import { sessionCookie, sessionTokenOf, signInAttemptOf, signInCookie } from './cookies.ts';
 import { hostedUserOf } from './guard.ts';
 import { IdTokenError } from './id-token.ts';
@@ -118,10 +119,12 @@ export function hostedRoutes({ db, workspaceId, hosted }: HostedRouteDeps): Rout
     });
     const token = newSecret();
     await createSession(db, userId, secretHash(token));
+    const back = appReturnPathOf(req.headers.cookie);
+    if (back) res.append('Set-Cookie', appReturnCookie(null));
     res
       .set('Cache-Control', 'no-store')
       .append('Set-Cookie', sessionCookie(token))
-      .redirect(302, '/');
+      .redirect(302, back ?? '/');
   });
 
   router.get('/hosted/me', (_req, res) => {
@@ -130,6 +133,7 @@ export function hostedRoutes({ db, workspaceId, hosted }: HostedRouteDeps): Rout
       email: user?.email ?? null,
       name: user?.name ?? null,
       role: user?.role ?? null,
+      sparkName: hosted.settings.name,
     };
     res.json(me);
   });

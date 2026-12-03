@@ -94,6 +94,7 @@ import { cloudflareRoutes, type CloudflareRouteDeps } from '../cloudflare/routes
 import type { HostedAccess } from '../hosted/access.ts';
 import { hostedGuard } from '../hosted/guard.ts';
 import { hostedRoutes } from '../hosted/routes.ts';
+import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
 
 export interface AppOptions
   extends
@@ -186,6 +187,7 @@ export function createAppParts(options: AppOptions) {
   app.use(remote.bodyGuard);
   app.use('/api', remote.routes);
   app.use('/api', hostedRoutes(options));
+  app.use('/api', hostedAppRoutes(options));
   app.get('/api/events', (req, res) => options.appEvents.subscribe(req, res));
   app.use('/api', apiRoutes({ ...options, warmTicketMentions: ticketMentionWarmer(options) }));
   app.use('/api', setupRoutes(options));

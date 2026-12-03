@@ -21,6 +21,7 @@ export const hostedConfigShape = {
   SPARK_DEPLOYMENT: z.enum(['local', 'hosted']).default('local'),
   API_HOST: z.string().trim().regex(LISTEN_HOST).default(LOCAL_API_HOST),
   SPARK_PUBLIC_URL: z.string().trim().optional(),
+  SPARK_NAME: z.string().trim().max(60).optional(),
   OIDC_ISSUER: z.string().trim().optional(),
   OIDC_CLIENT_ID: z.string().trim().optional(),
   OIDC_CLIENT_SECRET: z.string().trim().optional(),
@@ -33,6 +34,7 @@ interface HostedConfigFields {
   SPARK_DEPLOYMENT: 'local' | 'hosted';
   API_HOST: string;
   SPARK_PUBLIC_URL?: string | undefined;
+  SPARK_NAME?: string | undefined;
   OIDC_ISSUER?: string | undefined;
   OIDC_CLIENT_ID?: string | undefined;
   OIDC_CLIENT_SECRET?: string | undefined;
@@ -44,6 +46,7 @@ interface HostedConfigFields {
 export interface HostedSettings {
   publicOrigin: string;
   publicHost: string;
+  name: string;
   issuer: string;
   clientId: string;
   clientSecret: string | null;
@@ -135,9 +138,11 @@ export function hostedSettingsOf(config: HostedConfigFields): HostedSettings | n
   if (!publicOrigin || !issuer || !config.OIDC_CLIENT_ID) {
     throw new Error('Hosted settings were not checked before use.');
   }
+  const publicHost = new URL(publicOrigin).host;
   return {
     publicOrigin,
-    publicHost: new URL(publicOrigin).host,
+    publicHost,
+    name: config.SPARK_NAME || publicHost,
     issuer,
     clientId: config.OIDC_CLIENT_ID,
     clientSecret: config.OIDC_CLIENT_SECRET || null,

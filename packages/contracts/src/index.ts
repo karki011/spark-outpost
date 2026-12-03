@@ -89,6 +89,7 @@ export * from './analytics-summaries.ts';
 export * from './app-events.ts';
 export * from './api-token.ts';
 export * from './hosted.ts';
+export * from './hosted-app.ts';
 export * from './hosted-runs.ts';
 export * from './content-security-policy.ts';
 export * from './ship.ts';
