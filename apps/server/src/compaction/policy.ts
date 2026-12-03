@@ -1,10 +1,11 @@
-import { reaskPercent, type CompactionSettings } from '@spark-outpost/contracts';
+import { coldCacheApplies, reaskPercent, type CompactionSettings } from '@spark-outpost/contracts';
 import { COMPACT_AGENT_WORKED, COMPACT_SELF_DROP } from '../advisor/policy.ts';
 import type { ContextReading } from '../persistence/provider-sessions.ts';
 
 export type NaturalBreak = 'plan-done' | 'pull-request';
 
-export type CompactTrigger = { kind: 'threshold' } | { kind: 'break'; why: NaturalBreak };
+export type CompactTrigger =
+  { kind: 'threshold' } | { kind: 'break'; why: NaturalBreak } | { kind: 'cold'; idleMs: number };
 
 export type CompactDecision =
   { step: 'none' } | { step: 'ask' | 'compact'; trigger: CompactTrigger };
@@ -15,6 +16,7 @@ export interface CompactFacts {
   cardPending: boolean;
   thresholds: CompactionSettings;
   naturalBreak: NaturalBreak | null;
+  coldCache: { idleMs: number } | null;
 }
 
 const NOTHING: CompactDecision = { step: 'none' };
@@ -30,13 +32,20 @@ function breakTrigger(facts: CompactFacts, used: number): CompactTrigger | null 
   return { kind: 'break', why: facts.naturalBreak };
 }
 
+function coldTrigger(facts: CompactFacts, reading: ContextReading): CompactTrigger | null {
+  if (!facts.coldCache) return null;
+  if (!coldCacheApplies(reading.used, facts.thresholds.compactColdCache)) return null;
+  return { kind: 'cold', idleMs: facts.coldCache.idleMs };
+}
+
 export function compactStep(facts: CompactFacts): CompactDecision {
   if (!facts.reading || facts.cardPending) return NOTHING;
   const { compactPercent, autoCompact } = facts.thresholds;
   const used = usedPercent(facts.reading);
   const threshold = facts.snoozed ? reaskPercent(compactPercent) : compactPercent;
   const trigger: CompactTrigger | null =
-    used >= threshold ? { kind: 'threshold' } : breakTrigger(facts, used);
+    coldTrigger(facts, facts.reading) ??
+    (used >= threshold ? { kind: 'threshold' } : breakTrigger(facts, used));
   if (!trigger) return NOTHING;
   return { step: autoCompact ? 'compact' : 'ask', trigger };
 }

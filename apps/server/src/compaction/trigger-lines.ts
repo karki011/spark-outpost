@@ -1,3 +1,4 @@
+import { coldLine } from './cold-cache.ts';
 import type { CompactTrigger, NaturalBreak } from './policy.ts';
 
 export const NATURAL_BREAK_LINE = 'Context compacted at a natural break';
@@ -13,6 +14,7 @@ export function breakReason(why: NaturalBreak): string {
 }
 
 export function triggerLine(trigger: CompactTrigger, percent: number): string {
+  if (trigger.kind === 'cold') return `${coldLine(trigger.idleMs)} (${percent}% full)`;
   if (trigger.kind === 'break') {
     return `${NATURAL_BREAK_LINE}: ${breakReason(trigger.why)} (${percent}% full)`;
   }
@@ -20,6 +22,6 @@ export function triggerLine(trigger: CompactTrigger, percent: number): string {
 }
 
 export function cardTriggerText(trigger: CompactTrigger): string {
-  if (trigger.kind === 'threshold') return '';
+  if (trigger.kind !== 'break') return '';
   return ` ${breakReason(trigger.why).replace(/^the/, 'The')}, a natural break to compact.`;
 }

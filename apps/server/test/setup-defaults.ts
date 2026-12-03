@@ -23,6 +23,7 @@ export const NEW_PROFILE = {
   compactAtPercent: 80,
   autoCompact: true,
   compactAtBreak: true,
+  compactColdCache: true,
   heartbeat: true,
   wideWindow: 'rail',
   busyEnter: 'queue',

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   DEFAULT_COMPACTION_THRESHOLDS,
   advisorLabel,
+  coldCacheApplies,
   contextLevel,
   type CompactionThresholds,
   type ContextLevel,
@@ -23,6 +24,7 @@ import {
 import '../../usage/usage.css';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { CacheBadgeGlyph, CacheRow, useRingCache } from '../../usage/RingCache.tsx';
+import type { CacheBadge } from '../../usage/cache-badge.ts';
 import { useIdleCache } from '../project/chat-cache.ts';
 import { formatTokens } from './model-options.ts';
 
@@ -42,15 +44,28 @@ function ringNote(level: ContextLevel, thresholds: CompactionThresholds): string
     : 'Almost full. Spark asks before your next message whether to compact the chat.';
 }
 
-function useThresholds(): CompactionThresholds {
+interface RingSettings extends CompactionThresholds {
+  compactColdCache: boolean;
+}
+
+function useThresholds(): RingSettings {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const profile = setup.data?.profile;
-  if (!profile) return DEFAULT_COMPACTION_THRESHOLDS;
+  if (!profile) return { ...DEFAULT_COMPACTION_THRESHOLDS, compactColdCache: true };
   return {
     warnPercent: profile.compactWarnPercent,
     compactPercent: profile.compactAtPercent,
     autoCompact: profile.autoCompact,
+    compactColdCache: profile.compactColdCache,
   };
+}
+
+export const COLD_COMPACTS = 'Spark starts your next message from a summary instead.';
+export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
+
+function coldAction(badge: CacheBadge | null, used: number, settings: RingSettings) {
+  if (badge?.kind !== 'expired' || !coldCacheApplies(used, settings.compactColdCache)) return null;
+  return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
 }
 
 interface ContextRingProps {
@@ -197,7 +212,9 @@ export function ContextRing({
                 ? ringNote(level, thresholds)
                 : 'Send a message to see how much of the context window it uses.'}
             </p>
-            {cache.badge && <CacheRow badge={cache.badge} />}
+            {cache.badge && (
+              <CacheRow badge={cache.badge} action={coldAction(cache.badge, used, thresholds)} />
+            )}
             {chat && (
               <div className="ctx-usage">
                 <div title={costTip(usageTotals.costSource)}>

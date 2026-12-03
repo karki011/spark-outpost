@@ -41,6 +41,8 @@ const strip = (page: Page) =>
 
 const toggle = (scope: Locator) => scope.getByRole('button', { name: /Run the database tests/ });
 
+const head = (scope: Locator) => scope.getByRole('button', { name: /ackground/ });
+
 test('a background shell task shows what it runs, its live output and how it ended', async ({
   page,
 }) => {
@@ -50,6 +52,12 @@ test('a background shell task shows what it runs, its live output and how it end
     timeout: 30_000,
   });
   await expect(tasks.locator('.bgt-tally')).toHaveText('1 running');
+  await expect(head(tasks)).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle(tasks)).toHaveCount(0);
+  await expect(tasks.getByRole('button', { name: 'Stop all' })).toBeVisible();
+  await head(tasks).focus();
+  await page.keyboard.press('Enter');
+  await expect(head(tasks)).toHaveAttribute('aria-expanded', 'true');
   const row = toggle(tasks);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(row.locator('.bgt-status')).toHaveText('Running');
@@ -85,7 +93,14 @@ test('a background shell task shows what it runs, its live output and how it end
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(tasks.locator('.bgt-tail')).toHaveCount(0);
 
+  await head(tasks).click();
+  await expect(head(tasks)).toHaveAttribute('aria-expanded', 'false');
+  await expect(row).toHaveCount(0);
+  await expect(tasks.locator('.bgt-tally')).toHaveText('1 finished');
+
   await page.reload();
+  await expect(head(strip(page))).toHaveAttribute('aria-expanded', 'false');
+  await head(strip(page)).click();
   await expect(toggle(strip(page)).locator('.bgt-status')).toHaveText('Finished');
   await expect(strip(page).locator('.bgt-command')).toHaveText('pnpm test:db');
 });
@@ -93,6 +108,7 @@ test('a background shell task shows what it runs, its live output and how it end
 test('Stop on one background task stops it through the agent', async ({ page }) => {
   await ask(page, 'Run the tests #build #backgroundshellforever');
   const tasks = strip(page);
+  await head(tasks).click({ timeout: 30_000 });
   const row = toggle(tasks);
   await expect(row.locator('.bgt-status')).toHaveText('Running', { timeout: 30_000 });
   await row.click();

@@ -344,12 +344,25 @@ test('context compaction thresholds validate inline and save from Spark settings
   await expect(idle).toHaveAccessibleDescription(
     'Claude compacts a long chat or Terminal session left idle about an hour.',
   );
+  const cold = spark.getByRole('switch', { name: 'Compact when the prompt cache has expired' });
+  await expect(cold).toBeChecked();
+  await expect(cold).toHaveAccessibleDescription(
+    'Spark asks with a card before your next message.',
+  );
+  save = saved();
+  await cold.click();
+  await save;
+  await expect(cold).not.toBeChecked();
+  await expect(cold).toHaveAccessibleDescription(
+    'Spark resumes the chat and the agent re-reads all of it.',
+  );
   expect(await profile()).toMatchObject({
     compactWarnPercent: 65,
     compactAtPercent: 90,
     autoCompact: false,
     compactAtBreak: false,
     compactIdleConversations: true,
+    compactColdCache: false,
   });
 });
 
