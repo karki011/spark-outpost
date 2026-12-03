@@ -9,6 +9,7 @@ import { chatWorktreeAt } from '../src/persistence/chat-worktrees.ts';
 import { isWatch, type Watch } from '../src/persistence/pr-watches.ts';
 import { roundPlaceOf } from '../src/persistence/round-places.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
+import { syncWithPull } from '../src/pr-follow-up/branch-sync.ts';
 import { startRoundWith } from '../src/pr-follow-up/deps.ts';
 import {
   heldElsewhereLine,
@@ -269,6 +270,28 @@ describe('the remote a round syncs from', { timeout: 60_000 }, () => {
     git(chat.root, 'remote', 'add', 'upstream', 'https://github.com/acme/widgets.git');
     git(chat.root, 'config', `branch.${SIDE_BRANCH}.remote`, 'upstream');
     expect(await roundRemote(chat.root, SIDE_BRANCH, 'origin')).toBe('upstream');
+  });
+
+  it('fetches a head the folder lacks from the remote the branch tracks', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    const bare = path.join(base, 'side-remote.git');
+    const other = path.join(base, 'other-clone');
+    git(base, 'init', '-q', '--bare', '-b', 'main', bare);
+    git(chat.root, 'remote', 'add', 'upstream', bare);
+    git(chat.root, 'branch', SIDE_BRANCH);
+    git(chat.root, 'push', '-q', '-u', 'upstream', SIDE_BRANCH);
+    git(base, 'clone', '-q', '-b', SIDE_BRANCH, bare, other);
+    git(other, 'config', 'user.name', 'Test Person');
+    git(other, 'config', 'user.email', 'test@example.test');
+    await writeFile(path.join(other, 'notes.txt'), 'newer\n');
+    git(other, 'commit', '-qam', 'Newer head');
+    git(other, 'push', '-q', 'origin', SIDE_BRANCH);
+    const head = git(other, 'rev-parse', 'HEAD');
+
+    const remote = await roundRemote(chat.root, SIDE_BRANCH, null);
+    expect(remote).toBe('upstream');
+    expect(await syncWithPull(chat.root, remote, SIDE_BRANCH, head)).toBe('fast_forwarded');
+    expect(git(chat.root, 'rev-parse', SIDE_BRANCH)).toBe(head);
   });
 
   it('ignores a tracked or saved name that is not a remote of the folder', async () => {
