@@ -1,6 +1,6 @@
-import { isAbsolute } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
-import type { AgentUser } from './agent-user.ts';
+import { useAgentUser, type AgentUser } from './agent-user.ts';
 
 const USER_NAME = /^[a-z_][a-z0-9_-]{0,31}$/;
 const PATH_PART = /^[A-Za-z0-9._~-]{1,100}$/;
@@ -126,6 +126,12 @@ export function hostedRunConfigIssues(config: HostedRunFields): Issue[] {
       message: 'SPARK_HOSTED_TEST_AGENT is malformed.',
     });
   }
+  if (testAgent === TEST_AGENT_VALUE && config.AGENT_RUNTIME !== 'fake') {
+    issues.push({
+      path: 'SPARK_HOSTED_TEST_AGENT',
+      message: 'SPARK_HOSTED_TEST_AGENT works only with AGENT_RUNTIME=fake.',
+    });
+  }
   if (hosted && config.AGENT_RUNTIME === 'fake' && testAgent !== TEST_AGENT_VALUE) {
     issues.push({
       path: 'AGENT_RUNTIME',
@@ -141,6 +147,20 @@ export function hostedRunSettingsOf(config: HostedRunFields): HostedRunSettings 
     agent: agentSet ? { name: config.SPARK_AGENT_USER!, home: config.SPARK_AGENT_HOME! } : null,
     workDir: agentSet ? config.SPARK_WORK_DIR! : null,
     repositories: repositoriesOf(config.SPARK_REPOSITORIES) ?? [],
-    testAgent: config.SPARK_HOSTED_TEST_AGENT === TEST_AGENT_VALUE,
+    testAgent:
+      config.SPARK_HOSTED_TEST_AGENT === TEST_AGENT_VALUE && config.AGENT_RUNTIME === 'fake',
   };
+}
+
+export interface HostedRuns {
+  settings: HostedRunSettings;
+  workRoot: string;
+  cloneRoot: string;
+}
+
+export function startHostedRuns(config: HostedRunFields, dataDir: string): HostedRuns {
+  const settings = hostedRunSettingsOf(config);
+  useAgentUser(settings.agent);
+  const workRoot = settings.workDir ?? dataDir;
+  return { settings, workRoot, cloneRoot: join(workRoot, 'repos') };
 }

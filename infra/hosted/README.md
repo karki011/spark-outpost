@@ -29,7 +29,39 @@ The email lists are checked again on every request. Removing someone from the li
 
 After sign-in the browser opens `SPARK_PUBLIC_URL` and gets the Spark Run page, admin or member, with their name, email and **Sign out** at the top. The image builds the web app and serves it from `WEB_ROOT`. On a hosted Spark the page shows Spark Run and nothing else; the server marks the page it serves as hosted, so the app never asks for the local app's routes. A row opens its details, since there is no chat to open there. When a session ends, the page goes to sign-in at its next request.
 
-The routes a signed-in person reaches: the Spark Run page's routes, `GET /api/hosted/me` and `POST /api/hosted/sign-out`, plus the web app's files. Every other route answers 403 until a later phase opens it, and every route but `GET /api/health` and the two sign-in routes answers 401 without a session; a page or file request without a session goes to sign-in. Requests for another host, and writes from another origin, are refused. Terminal sessions, pairing and remote control, the Browser pane, Mac control, Voice and the Mac calendar stay on the Mac.
+The routes a signed-in person reaches: the Spark Run page's routes, the run routes (see [Runs](#runs)), `GET /api/hosted/me` and `POST /api/hosted/sign-out`, plus the web app's files. Every other route answers 403 until a later phase opens it, and every route but `GET /api/health` and the two sign-in routes answers 401 without a session; a page or file request without a session goes to sign-in. Requests for another host, and writes from another origin, are refused. Terminal sessions, pairing and remote control, the Browser pane, Mac control, Voice and the Mac calendar stay on the Mac.
+
+## Runs
+
+A signed-in person can start a run from **New run**, read it, send a follow-up, stop it and answer its ordinary cards. This is the **in-container worker** mode: the agents run inside this same container, next to the API and the worker, not in a sandbox of their own.
+
+### What you supply
+
+- **A Claude key.** Save it in the encrypted secret file from inside the running container; it is read from standard input, so it never appears in the process list or the shell history:
+
+  ```sh
+  docker compose -f infra/hosted/compose.yaml exec -T spark \
+    node --import tsx apps/server/src/hosted/set-secret.ts claude < claude-key.txt
+  ```
+
+  An Anthropic API key (`sk-ant-api…`) is passed to Claude Code as `ANTHROPIC_API_KEY`, a Claude Code token from `claude setup-token` (`sk-ant-oat…`) as `CLAUDE_CODE_OAUTH_TOKEN`. Send an empty input to remove it. Until a key is saved, **New run** says the Spark has no Claude key.
+
+- **Repositories, optional.** `SPARK_REPOSITORIES` takes up to 20 comma-separated `https` git addresses with no login, port, query or `..` (for example `https://github.com/acme/app.git`). Anything else stops the start and names the setting. A run works on no repository or on one of these. Spark clones it into the `work` volume the first time someone picks it, once, and links it as a project; later runs reuse the clone.
+- **A git token, optional, for private repositories.** Save it the same way with `set-secret.ts git`. It is sent only to that repository's host, as a header in git's environment, never in a command line or a URL, and only for the clone.
+
+Runs use Claude with Spark's defaults: Claude's Auto mode at **Automatic**, so nothing is pushed and no pull request is opened.
+
+### What an agent can reach
+
+The image adds a second account, `spark-agent`, and every agent process runs as it through `sudo` (`infra/hosted/sudoers` lets the `node` account start processes as `spark-agent` and nothing else). Spark passes the agent an allowlisted environment plus the Claude key, never `DATABASE_URL`, `SECRET_FILE_KEY`, `OIDC_CLIENT_SECRET`, a session token or the launch token. As `spark-agent` it cannot read `/secrets`, `/data`, `/app/.local` or the API's and worker's process environments. It works in the chat's own folder under `/work`; clones there are read-only to it, so it reads a repository and changes the chat's checkout, not the shared clone. Spark's own git refuses to run in a folder the agent owns.
+
+What it can still reach: the network (Claude's web tools follow its mode), its own Claude key, and every other run's folder, since all agents share one account. Treat everyone who can sign in as able to read every run's files and to spend the key.
+
+### Not yet
+
+- Pushing and pull requests: the agent has no git credentials and its checkout's git folder is read-only to it, so it can't commit or push; runs stay at **Automatic**.
+- Attachments, other providers, and Terminal sessions.
+- An agent session does not survive a container restart; the next message starts a new one.
 
 ## Start it
 
@@ -47,11 +79,13 @@ export SPARK_ALLOWED_EMAILS="@example.com"
 docker compose -f infra/hosted/compose.yaml up --build --wait
 ```
 
-`--wait` returns once the API answers its health check inside the container. Stop it with `docker compose -f infra/hosted/compose.yaml down`; the `db`, `data` and `secrets` volumes are kept.
+`--wait` returns once the API answers its health check inside the container. Stop it with `docker compose -f infra/hosted/compose.yaml down`; the `db`, `data`, `secrets` and `work` volumes are kept.
 
 ## Settings
 
 - `SECRET_STORE=file`, `SECRET_FILE=/secrets/secrets.bin`, `SPARK_DATA_DIR=/data` and `WEB_ROOT=/app/apps/web/dist` are set in the image.
+- `SPARK_AGENT_USER`, `SPARK_AGENT_HOME` and `SPARK_WORK_DIR` name the agents' account, its home and the `work` volume; they are set in the image and only together. Without them a hosted Spark starts no runs.
+- `SPARK_HOSTED_TEST_AGENT=fake` with `AGENT_RUNTIME=fake` runs a fake agent for tests. Either alone stops the start.
 - `OIDC_ALLOW_MISSING_EMAIL_VERIFIED` is `false` unless set to `true`; see [Microsoft Entra ID](#microsoft-entra-id) for the risk.
 - `SECRET_FILE_KEY` must be base64 of exactly 32 bytes; startup fails and names the setting, never the value, when it is missing or malformed.
 - `DATABASE_URL` is built from `SPARK_DB_PASSWORD`, so use a URL-safe password such as the hex one above.

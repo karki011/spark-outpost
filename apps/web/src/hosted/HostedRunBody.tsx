@@ -74,6 +74,15 @@ function Composer({ busy, onSend }: ComposerProps) {
   );
 }
 
+export function useHostedCanAct(conversationId: string): boolean {
+  const view = useQuery({
+    queryKey: hostedRunKeys.view(conversationId),
+    queryFn: () => hostedRunApi.view(conversationId),
+    select: (data) => data.canAct,
+  });
+  return view.data ?? false;
+}
+
 export function HostedRunBody({ conversationId }: { conversationId: string }) {
   const client = useQueryClient();
   const focused = useWindowFocused();

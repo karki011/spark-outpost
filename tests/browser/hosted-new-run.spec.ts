@@ -134,12 +134,35 @@ test('the starter answers an ordinary card, and other cards stay in Spark Outpos
   expect(requests.filter((request) => !allowed(request))).toEqual([]);
 });
 
+async function setWindowFocus(page: Page, focused: boolean) {
+  await page.evaluate((value) => {
+    document.hasFocus = () => value;
+    window.dispatchEvent(new Event(value ? 'focus' : 'blur'));
+  }, focused);
+}
+
+test('an open run stops asking while the window is in the background', async ({ page }) => {
+  await page.clock.install();
+  const { requests } = await openSeededRun(page, true);
+  const viewAsks = () => requests.filter((request) => request.endsWith('/view')).length;
+  await expect.poll(viewAsks).toBeGreaterThan(0);
+  await setWindowFocus(page, false);
+  const before = viewAsks();
+  await page.clock.runFor(30_000);
+  await page.clock.runFor(30_000);
+  expect(viewAsks()).toBe(before);
+  await setWindowFocus(page, true);
+  await expect.poll(viewAsks).toBeGreaterThan(before);
+});
+
 test('someone else’s run is read-only', async ({ page }) => {
   const { panel } = await openSeededRun(page, false);
   await expect(panel.getByText('Only Another Member or an admin can change it.')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Allow once' })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Stop' })).toHaveCount(0);
   await expect(panel.getByRole('textbox', { name: 'Follow-up' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Track as work item' })).toHaveCount(0);
+  await expect(panel.getByRole('textbox', { name: 'Add a tag' })).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {

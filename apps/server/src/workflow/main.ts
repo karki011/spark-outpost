@@ -3,8 +3,7 @@ import type { IntakeDeps } from '../advisor/jev-types.ts';
 import { createCodeScanner } from '../codescan/scanner.ts';
 import { loadConfig, sparkDataDir } from '../config.ts';
 import { chatFoldersBase } from '../chat-files/folders.ts';
-import { hostedRunSettingsOf } from '../hosted/run-settings.ts';
-import { useAgentUser } from '../hosted/agent-user.ts';
+import { startHostedRuns } from '../hosted/run-settings.ts';
 import { ActiveWork, startLagMonitor } from '../diagnostics/event-loop-lag.ts';
 import { createDb, POOL_MAX } from '../persistence/db.ts';
 import { configuredBackup } from '../persistence/startup-backup.ts';
@@ -31,10 +30,8 @@ import { connectDesktopBrowser } from '../browser/host-client.ts';
 import { processKillsSent } from '../terminal/process-group.ts';
 
 const config = loadConfig();
-const runSettings = hostedRunSettingsOf(config);
-useAgentUser(runSettings.agent);
 const chatFolders = chatFoldersBase(
-  runSettings.workDir ?? sparkDataDir(config),
+  startHostedRuns(config, sparkDataDir(config)).workRoot,
   config.BRANCH_PREFIX,
 );
 const db = createDb(config.DATABASE_URL, { max: POOL_MAX.worker });

@@ -88,6 +88,13 @@ describe('hosted run settings', () => {
     ).toThrow(/SPARK_HOSTED_TEST_AGENT/);
     const test = loadConfig({ ...HOSTED, AGENT_RUNTIME: 'fake', SPARK_HOSTED_TEST_AGENT: 'fake' });
     expect(hostedRunSettingsOf(test).testAgent).toBe(true);
+    expect(() => loadConfig({ ...HOSTED, SPARK_HOSTED_TEST_AGENT: 'fake' })).toThrow(
+      /SPARK_HOSTED_TEST_AGENT/,
+    );
+    expect(
+      hostedRunSettingsOf({ ...test, AGENT_RUNTIME: 'acp', SPARK_HOSTED_TEST_AGENT: 'fake' })
+        .testAgent,
+    ).toBe(false);
     expect(loadConfig({ DATABASE_URL, AGENT_RUNTIME: 'fake' }).AGENT_RUNTIME).toBe('fake');
   });
 });

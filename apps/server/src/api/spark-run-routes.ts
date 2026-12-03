@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import {
   createWorkItemRequestSchema,
   putConversationTagsRequestSchema,
@@ -8,6 +8,7 @@ import {
   type ConversationTagsResponse,
 } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
+import { chatToActOn, runActor } from '../hosted/run-access.ts';
 import { SparkRunNotFoundError, WorkItemConflictError } from '../spark-run/listed-chat.ts';
 import { listSparkRuns, sparkRunSummary } from '../spark-run/run-list.ts';
 import { getChatTags, replaceChatTags } from '../spark-run/tags.ts';
@@ -18,6 +19,7 @@ import { paramId, parseBody, parseQuery } from './validation.ts';
 interface SparkRunRouteDeps {
   db: Db;
   workspaceId: string;
+  hostedMode: boolean;
 }
 
 export function sparkRunErrorStatus(error: unknown): { status: number; message: string } | null {
@@ -26,8 +28,14 @@ export function sparkRunErrorStatus(error: unknown): { status: number; message: 
   return null;
 }
 
-export function sparkRunRoutes({ db, workspaceId }: SparkRunRouteDeps): Router {
+export function sparkRunRoutes({ db, workspaceId, hostedMode }: SparkRunRouteDeps): Router {
   const router = Router();
+  const mayChange = async (res: Response, conversationId: string) => {
+    if (hostedMode) await chatToActOn(db, workspaceId, conversationId, runActor(res, true));
+  };
+  const mayChangeItem = async (res: Response, id: string) => {
+    if (hostedMode) await mayChange(res, (await workItemById(db, workspaceId, id)).conversationId);
+  };
 
   router.get('/spark-run/runs', async (req, res) => {
     res.json(await listSparkRuns(db, workspaceId, parseQuery(sparkRunListQuerySchema, req)));
@@ -38,11 +46,9 @@ export function sparkRunRoutes({ db, workspaceId }: SparkRunRouteDeps): Router {
   });
 
   router.post('/spark-run/work-items', async (req, res) => {
-    const created = await createWorkItem(
-      db,
-      workspaceId,
-      parseBody(createWorkItemRequestSchema, req),
-    );
+    const request = parseBody(createWorkItemRequestSchema, req);
+    await mayChange(res, request.conversationId);
+    const created = await createWorkItem(db, workspaceId, request);
     res.status(201).json(await workItemById(db, workspaceId, created.id));
   });
 
@@ -52,11 +58,14 @@ export function sparkRunRoutes({ db, workspaceId }: SparkRunRouteDeps): Router {
 
   router.patch('/spark-run/work-items/:id', async (req, res) => {
     const id = paramId(req);
-    await updateWorkItem(db, workspaceId, id, parseBody(updateWorkItemRequestSchema, req));
+    const change = parseBody(updateWorkItemRequestSchema, req);
+    await mayChangeItem(res, id);
+    await updateWorkItem(db, workspaceId, id, change);
     res.json(await workItemById(db, workspaceId, id));
   });
 
   router.delete('/spark-run/work-items/:id', async (req, res) => {
+    await mayChangeItem(res, paramId(req));
     await deleteWorkItem(db, workspaceId, paramId(req));
     res.status(204).end();
   });
@@ -70,6 +79,7 @@ export function sparkRunRoutes({ db, workspaceId }: SparkRunRouteDeps): Router {
 
   router.put('/conversations/:id/tags', async (req, res) => {
     const { tags } = parseBody(putConversationTagsRequestSchema, req);
+    await mayChange(res, paramId(req));
     const body: ConversationTagsResponse = {
       tags: await replaceChatTags(db, workspaceId, paramId(req), tags),
     };

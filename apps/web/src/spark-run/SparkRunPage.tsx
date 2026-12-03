@@ -45,6 +45,7 @@ interface SparkRunViewProps {
   clockRunning?: boolean;
   NewRun?: ComponentType<NewRunProps> | undefined;
   runBody?: ((target: Target) => ReactNode) | undefined;
+  useCanChange?: ((conversationId: string) => boolean) | undefined;
 }
 
 function Empty({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -83,6 +84,7 @@ export function SparkRunView({
   clockRunning = true,
   NewRun,
   runBody,
+  useCanChange,
 }: SparkRunViewProps) {
   const now = useMinuteClock(clockRunning);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
@@ -182,6 +184,7 @@ export function SparkRunView({
             onOpenChat={onOpenChat}
             onChange={setTarget}
             runBody={runBody}
+            useCanChange={useCanChange}
           />
         )}
       </div>

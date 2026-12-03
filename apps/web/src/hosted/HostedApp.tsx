@@ -5,7 +5,7 @@ import { useFirstContent } from '../app/first-content.ts';
 import { SparkRunView, type NewRunProps } from '../spark-run/SparkRunPage.tsx';
 import type { Target } from '../spark-run/targets.ts';
 import { hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
-import { HostedRunBody } from './HostedRunBody.tsx';
+import { HostedRunBody, useHostedCanAct } from './HostedRunBody.tsx';
 import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
 import '../app/rail.css';
@@ -101,6 +101,7 @@ export function HostedApp() {
         clockRunning={focused}
         NewRun={NewRun}
         runBody={runBody}
+        useCanChange={useHostedCanAct}
       />
     </div>
   );

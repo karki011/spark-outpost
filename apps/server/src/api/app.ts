@@ -225,7 +225,7 @@ export function createAppParts(options: AppOptions) {
     }),
   );
   app.use('/api', subChatRoutes(options));
-  app.use('/api', sparkRunRoutes(options));
+  app.use('/api', sparkRunRoutes({ ...options, hostedMode: Boolean(options.hosted) }));
   if (options.hostedRuns) {
     app.use(
       '/api',

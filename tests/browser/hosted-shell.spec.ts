@@ -30,6 +30,11 @@ test('a hosted Spark shows only Spark Run and asks only for its routes @packaged
   await expect(panel.getByRole('button', { name: 'Open chat' })).toHaveCount(0);
   await panel.getByRole('button', { name: 'Track as work item' }).click();
   await expect(panel.getByText('Tracked work')).toBeVisible();
+  await expect(panel.getByRole('region', { name: 'Run conversation' })).toBeVisible();
+
+  await main.getByRole('button', { name: 'New run' }).click();
+  await expect(main.getByRole('complementary', { name: 'New run' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();

@@ -136,6 +136,7 @@ export async function sendHostedMessage(
   text: string,
 ): Promise<void> {
   const target = await resolveRunTarget(deps, conversationId);
+  const seen = await deps.db.query('SELECT 1 FROM messages WHERE id = $1', [messageId]);
   const sent = await sendUserMessage(
     deps.db,
     conversationId,
@@ -143,5 +144,7 @@ export async function sendHostedMessage(
     target,
     deps.workspaceId,
   );
-  await auditHosted(deps.db, sent.run.id, actor, { action: 'hosted_message' });
+  if (seen.rowCount === 0) {
+    await auditHosted(deps.db, sent.run.id, actor, { action: 'hosted_message' });
+  }
 }

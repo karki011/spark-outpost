@@ -7,7 +7,9 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { insertApproval } from '../src/persistence/approvals.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { HOSTED_CLAUDE_SECRET } from '../src/hosted/claude-account.ts';
 import type { CloneRepository } from '../src/hosted/repo-projects.ts';
+import { memorySecretStore } from '../src/setup/secrets.ts';
 import { insertCommandApproval, sendDo } from './approval-support.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import { createHostedApp, hostedRequest, signIn, type HostedApp } from './hosted-support.ts';
@@ -178,6 +180,39 @@ describe('starting a run', () => {
       .send(startBody())
       .expect(503);
   });
+
+  it('runs Claude at Automatic with Spark’s defaults once the deployer adds a key', async () => {
+    const secrets = memorySecretStore();
+    const real = createHostedApp(t, issuer, {
+      fixedRunProvider: null,
+      secrets,
+      hostedRuns: {
+        settings: {
+          agent: { name: 'spark-agent', home: '/home/spark-agent' },
+          workDir: null,
+          repositories: [],
+          testAgent: false,
+        },
+        cloneRoot,
+      },
+    });
+    const { cookie } = await signIn(real, issuer);
+    const missing = await hostedRequest(real, 'get', '/api/spark-run/new-run', cookie);
+    expect(missing.body).toMatchObject({ canStart: false, reason: expect.stringMatching(/key/) });
+    await secrets.set(HOSTED_CLAUDE_SECRET, 'sk-ant-api03-test-only');
+    const body = startBody();
+    await hostedRequest(real, 'post', '/api/spark-run/new-run', cookie).send(body).expect(201);
+    const { rows } = await t.db.query<{ provider: string; level: string; agent_mode: string }>(
+      `SELECT provider, level, agent_mode FROM runs WHERE conversation_id = $1`,
+      [body.id],
+    );
+    expect(rows).toEqual([
+      { provider: 'claude', level: 'hands-off', agent_mode: expect.any(String) },
+    ]);
+    expect(rows[0]!.agent_mode).toBe('auto');
+    const shown = await hostedRequest(real, 'get', `/api/spark-run/chats/${body.id}/view`, cookie);
+    expect(JSON.stringify(shown.body)).not.toContain('sk-ant-api03-test-only');
+  });
 });
 
 describe('who may do what', () => {
@@ -190,11 +225,34 @@ describe('who may do what', () => {
     await followUp(id, other.cookie).expect(403);
     await stop(id, other.cookie).expect(403);
     await answer(id, randomUUID(), other.cookie).expect(403);
+    await hostedRequest(app, 'put', `/api/conversations/${id}/tags`, other.cookie)
+      .send({ tags: [{ key: 'area', value: 'web' }] })
+      .expect(403);
+    await hostedRequest(app, 'post', '/api/spark-run/work-items', other.cookie)
+      .send({ conversationId: id })
+      .expect(403);
+    const tracked = await hostedRequest(app, 'post', '/api/spark-run/work-items', owner.cookie)
+      .send({ conversationId: id })
+      .expect(201);
+    const item = `/api/spark-run/work-items/${tracked.body.id}`;
+    await hostedRequest(app, 'patch', item, other.cookie).send({ title: 'Mine now' }).expect(403);
+    await hostedRequest(app, 'delete', item, other.cookie).expect(403);
+    await hostedRequest(app, 'get', item, other.cookie).expect(200);
     expect(await runsOf(id)).toHaveLength(1);
 
     const admin = await signIn(app, issuer, 'admin@example.com');
     expect((await view(id, admin.cookie).expect(200)).body.canAct).toBe(true);
-    await followUp(id, admin.cookie).expect(201);
+    await hostedRequest(app, 'patch', item, admin.cookie).send({ title: 'Renamed' }).expect(200);
+    const repeated = { messageId: randomUUID(), text: 'Once only' };
+    for (let sent = 0; sent < 2; sent += 1) {
+      await hostedRequest(app, 'post', `/api/spark-run/chats/${id}/messages`, admin.cookie)
+        .send(repeated)
+        .expect(201);
+    }
+    expect(await runsOf(id)).toHaveLength(2);
+    expect((await auditOf(id)).filter((entry) => entry.action === 'hosted_message')).toHaveLength(
+      1,
+    );
     const audit = await auditOf(id);
     expect(audit.at(-1)).toMatchObject({
       action: 'hosted_message',

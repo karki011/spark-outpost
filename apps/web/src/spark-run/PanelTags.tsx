@@ -6,9 +6,10 @@ import { useChatTags, useSparkRunMutations } from './use-spark-run.ts';
 interface PanelTagsProps {
   conversationId: string;
   snapshot: readonly SparkRunTag[];
+  readOnly?: boolean;
 }
 
-export function PanelTags({ conversationId, snapshot }: PanelTagsProps) {
+export function PanelTags({ conversationId, snapshot, readOnly = false }: PanelTagsProps) {
   const saved = useChatTags(conversationId);
   const { tags: save } = useSparkRunMutations(conversationId);
   const userTags: Tag[] = saved.data?.tags ?? userTagsOf(snapshot);
@@ -30,7 +31,7 @@ export function PanelTags({ conversationId, snapshot }: PanelTagsProps) {
             key={`${tag.key}:${tag.value}`}
             tag={tag}
             disabled={save.isPending}
-            onRemove={() => save.mutate(removeUserTag(userTags, tag))}
+            {...(readOnly ? {} : { onRemove: () => save.mutate(removeUserTag(userTags, tag)) })}
           />
         ))}
         {derived.map((tag) => (
@@ -40,13 +41,15 @@ export function PanelTags({ conversationId, snapshot }: PanelTagsProps) {
           <span className="sr-quiet">No tags.</span>
         )}
       </div>
-      <TagInput label="Add a tag" action="Add tag" disabled={save.isPending} onSubmit={add} />
+      {!readOnly && (
+        <TagInput label="Add a tag" action="Add tag" disabled={save.isPending} onSubmit={add} />
+      )}
       {save.isError && (
         <p className="sr-error" role="alert">
           {save.error.message}
         </p>
       )}
-      <p className="sr-quiet">Spark's own tags can't be removed.</p>
+      {!readOnly && <p className="sr-quiet">Spark's own tags can't be removed.</p>}
     </section>
   );
 }
