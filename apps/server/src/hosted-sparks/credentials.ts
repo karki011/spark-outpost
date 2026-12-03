@@ -41,8 +41,6 @@ export const endedSignIn = (
 
 const SUPERSEDED = Symbol('superseded');
 
-export type HostedCredentials = ReturnType<typeof hostedCredentials>;
-
 export function hostedCredentials({ db, workspaceId, secrets, revoke }: CredentialDeps) {
   const generations = new Map<string, number>();
   const locks = new Map<string, Promise<unknown>>();
