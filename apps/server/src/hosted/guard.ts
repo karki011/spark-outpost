@@ -6,6 +6,7 @@ import type { Db } from '../persistence/db.ts';
 import { secretHash } from '../remote/session.ts';
 import { SIGN_IN_PATH, publicPatterns, signedInPatterns, type HostedAccess } from './access.ts';
 import { sessionTokenOf } from './cookies.ts';
+import { withCurrentRole } from './session-roles.ts';
 import { sessionUser, type HostedUser } from './store.ts';
 
 export interface HostedGuardDeps {
@@ -62,7 +63,8 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
       return;
     }
     const token = sessionTokenOf(req.headers.cookie);
-    const user = token ? await sessionUser(db, workspaceId, secretHash(token)) : null;
+    const stored = token ? await sessionUser(db, workspaceId, secretHash(token)) : null;
+    const user = stored ? await withCurrentRole(db, stored, hosted.settings) : null;
     if (!user) {
       if (isPageRequest(req)) res.set('Cache-Control', 'no-store').redirect(302, SIGN_IN_PATH);
       else refuse(res, 401, 'Sign in first.');

@@ -205,7 +205,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
       ) : (
         <>
           <Problems problems={data.problems} />
-          <div className="gh-body">
+          <div className="gh-frame">
             <GithubViews
               counts={counts}
               fresh={grouped.review_requested.filter((item) => item.unseen).length}

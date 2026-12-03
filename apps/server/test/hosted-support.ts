@@ -18,12 +18,26 @@ export const SETTINGS: HostedSettings = {
   clientSecret: CLIENT_SECRET,
   adminEmails: ['admin@example.com'],
   allowedEmails: ['@example.com'],
+  allowMissingEmailVerified: false,
 };
 
 export type HostedApp = ReturnType<typeof createApp>;
 
-export function createHostedApp(t: TestDb, issuer: FakeIssuer = fakeIssuer()) {
-  return createApp({ ...testAppOptions(t), hosted: hostedAccess(SETTINGS, issuer.fetch) });
+export interface HostedAppChoices {
+  settings?: Partial<HostedSettings>;
+  webRoot?: string;
+}
+
+export function createHostedApp(
+  t: TestDb,
+  issuer: FakeIssuer = fakeIssuer(),
+  { settings = {}, webRoot }: HostedAppChoices = {},
+) {
+  return createApp({
+    ...testAppOptions(t),
+    ...(webRoot ? { webRoot } : {}),
+    hosted: hostedAccess({ ...SETTINGS, ...settings }, issuer.fetch),
+  });
 }
 
 export type HostedMethod = 'get' | 'head' | 'post' | 'put' | 'patch' | 'delete';

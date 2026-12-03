@@ -20,8 +20,15 @@ import { freshTarget, targetDropped, type Target } from './targets.ts';
 import { useSparkRuns, useSparkRunSummary } from './use-spark-run.ts';
 import './spark-run.css';
 
-interface SparkRunPageProps {
-  onOpenChat: (conversationId: string) => void;
+interface ProjectChoice {
+  id: string;
+  name: string;
+}
+
+interface SparkRunViewProps {
+  projects: readonly ProjectChoice[];
+  onOpenChat?: ((conversationId: string) => void) | undefined;
+  clockRunning?: boolean;
 }
 
 function Empty({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -49,12 +56,16 @@ function focusOpener(opener: HTMLElement | null, conversationId: string) {
   target?.focus();
 }
 
-export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
-  const now = useMinuteClock();
+export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: string) => void }) {
+  const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
+  return <SparkRunView projects={projects.data ?? []} onOpenChat={onOpenChat} />;
+}
+
+export function SparkRunView({ projects, onOpenChat, clockRunning = true }: SparkRunViewProps) {
+  const now = useMinuteClock(clockRunning);
   const [filters, setFilters] = useState<RunFilters>(DEFAULT_FILTERS);
   const [target, setTarget] = useState<Target | null>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   const runs = useSparkRuns(useMemo(() => listQuery(filters, now), [filters, now]));
   const summary = useSparkRunSummary(useMemo(() => summaryQuery(filters, now), [filters, now]));
   const rows = useMemo(() => runs.data?.pages.flatMap((page) => page.runs) ?? [], [runs.data]);
@@ -93,12 +104,7 @@ export function SparkRunPage({ onOpenChat }: SparkRunPageProps) {
         <h2 id="sr-title">Spark Run</h2>
       </header>
       <RunCounts summary={summary.data} active={filters.status} onPick={pickCount} />
-      <RunFilterBar
-        filters={filters}
-        projects={projects.data ?? []}
-        onChange={setFilters}
-        onClear={clear}
-      />
+      <RunFilterBar filters={filters} projects={projects} onChange={setFilters} onClear={clear} />
       <div className="sr-split" data-open={target ? '' : undefined}>
         <section className="sr-body" aria-label="Runs">
           {runs.data === undefined ? (

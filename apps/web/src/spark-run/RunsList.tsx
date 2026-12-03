@@ -36,7 +36,7 @@ interface RunRowProps {
   run: SparkRun;
   now: number;
   selected: boolean;
-  onOpenChat: (conversationId: string) => void;
+  onOpenChat?: ((conversationId: string) => void) | undefined;
   onDetails: (target: Target) => void;
 }
 
@@ -48,8 +48,8 @@ function RunRow({ run, now, selected, onOpenChat, onDetails }: RunRowProps) {
         type="button"
         className="sr-main"
         data-id={run.id}
-        title="Open chat"
-        onClick={() => onOpenChat(run.conversationId)}
+        title={onOpenChat ? 'Open chat' : 'Details'}
+        onClick={() => (onOpenChat ? onOpenChat(run.conversationId) : onDetails(targetOfRun(run)))}
       >
         <span className="sr-line">
           <StatusWord status={run.status} />
@@ -94,7 +94,7 @@ interface RunsListProps {
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
-  onOpenChat: (conversationId: string) => void;
+  onOpenChat?: ((conversationId: string) => void) | undefined;
   onDetails: (target: Target) => void;
 }
 
