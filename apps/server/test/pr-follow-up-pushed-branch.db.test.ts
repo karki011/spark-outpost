@@ -271,6 +271,14 @@ describe('the remote a round syncs from', { timeout: 60_000 }, () => {
     expect(await roundRemote(chat.root, SIDE_BRANCH, 'origin')).toBe('upstream');
   });
 
+  it('ignores a tracked or saved name that is not a remote of the folder', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    git(chat.root, 'branch', SIDE_BRANCH);
+    git(chat.root, 'config', `branch.${SIDE_BRANCH}.remote`, '.');
+    expect(await roundRemote(chat.root, SIDE_BRANCH, null)).toBe('origin');
+    expect(await roundRemote(chat.root, SIDE_BRANCH, 'elsewhere')).toBe('origin');
+  });
+
   it('falls back to the remote Ship saved, then the folder’s own', async () => {
     const chat = await chatOnBranch(t, base, 'widgets');
     git(chat.root, 'branch', SIDE_BRANCH);
@@ -298,6 +306,15 @@ describe('cleaning up a round’s checkout', { timeout: 60_000 }, () => {
     expect(await exists(roundFolder(chat.root, watch.id))).toBe(false);
     expect(await roundPlaceOf(t.db, watch.id)).toBeNull();
     expect(git(chat.root, 'branch', '--list', SIDE_BRANCH)).toContain(SIDE_BRANCH);
+  });
+
+  it('keeps a folder whose round is still running after its pull request is gone', async () => {
+    const { chat, watch } = await pushedAndOpened();
+    await placeRound(t.db, watch, noPrepare);
+    await startRoundWith(t.db, watch, 'Round 1', { provider: 'fake' });
+    await t.db.query('DELETE FROM pr_watches WHERE id = $1', [watch.id]);
+    await sweepNow();
+    expect(await exists(roundFolder(chat.root, watch.id))).toBe(true);
   });
 
   it('removes a folder whose pull request is no longer tracked', async () => {

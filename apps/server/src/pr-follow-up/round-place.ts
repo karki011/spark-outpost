@@ -13,7 +13,7 @@ import { isBranchName } from '../pr-tracking/pushed-branches.ts';
 import { git } from '../projects/snapshot.ts';
 import { cloneMatchingDependencies } from '../projects/worktree-deps.ts';
 import { WORKTREES_DIR, excludeSparkDir, repoTop } from '../projects/worktrees.ts';
-import { branchTip, pickRemote, runGit } from '../ship/git.ts';
+import { branchTip, pickRemote, remotes, runGit } from '../ship/git.ts';
 
 const FOLDER_PREFIX = 'follow-';
 const FETCH_MS = 60_000;
@@ -138,7 +138,9 @@ export async function roundRemote(
 ): Promise<string> {
   const tracked = await runGit(root, ['config', '--get', `branch.${branch}.remote`]);
   const named = tracked.code === 0 ? tracked.stdout.trim() : '';
-  return named || shipped || (await pickRemote(root, branch))?.name || 'origin';
+  const known = new Set((await remotes(root)).map((remote) => remote.name));
+  const usable = [named, shipped].find((name) => name && known.has(name));
+  return usable || (await pickRemote(root, branch))?.name || 'origin';
 }
 
 async function exists(target: string): Promise<boolean> {
@@ -229,7 +231,11 @@ async function leftFolders(main: string): Promise<string[]> {
 async function openWatches(db: Queryable, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const { rows } = await db.query<{ id: string }>(
-    "SELECT id FROM pr_watches WHERE id = ANY($1::uuid[]) AND pr_state = 'open'",
+    `SELECT id::text FROM pr_watches WHERE id = ANY($1::uuid[]) AND pr_state = 'open'
+     UNION
+     SELECT substr(route->>'resumeKey', 14) FROM runs
+     WHERE source = 'pr_follow_up' AND status IN ('queued', 'running', 'awaiting_approval')
+       AND substr(route->>'resumeKey', 14) = ANY($1::text[])`,
     [ids],
   );
   return new Set(rows.map((row) => row.id));
