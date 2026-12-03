@@ -49,10 +49,10 @@ afterEach(async () => {
 
 async function recordPush(chat: TrackedChat, command: string) {
   await t.db.query(
-    `INSERT INTO run_commands (id, run_id, conversation_id, command, cwd, live, status, exit_code,
-       output)
-     VALUES ($1, $2, $3, $4, $5, false, 'completed', 0, '')`,
-    [randomUUID(), chat.runId, chat.conversationId, command, './'],
+    `INSERT INTO run_commands (id, run_id, conversation_id, command, cwd, folder, live, status,
+       exit_code, output)
+     VALUES ($1, $2, $3, $4, './', $5, false, 'completed', 0, '')`,
+    [randomUUID(), chat.runId, chat.conversationId, command, chat.root],
   );
 }
 
@@ -95,6 +95,18 @@ describe('a pull request the agent opened from a branch it pushed', { timeout: 6
   it('is followed up although the branch is not in the chat’s worktree', async () => {
     const { watch } = await pushedAndOpened();
     expect(watch).toMatchObject({ number: 7, branch: SIDE_BRANCH, openedVia: 'agent' });
+  });
+
+  it('is followed up from an older record that kept only a relative folder', async () => {
+    const chat = await chatOnBranch(t, base, 'widgets');
+    await t.db.query(
+      `INSERT INTO run_commands (id, run_id, conversation_id, command, cwd, live, status)
+       VALUES ($1, $2, $3, $4, './', false, 'completed')`,
+      [randomUUID(), chat.runId, chat.conversationId, `git push origin ${SIDE_BRANCH}`],
+    );
+    await agentOpens(chat, SIDE_BRANCH);
+    const [pull] = await tracked(t, chat.conversationId);
+    expect(pull).toMatchObject({ number: 7, followUp: true });
   });
 
   it('is not followed up when the chat never pushed the branch', async () => {
