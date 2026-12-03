@@ -69,8 +69,9 @@ function coldAction(
   badge: CacheBadge | null,
   used: number,
   settings: RingSettings,
+  sameAgent: boolean,
 ) {
-  if (badge?.kind !== 'expired' || last?.ttlSeconds == null) return null;
+  if (!sameAgent || badge?.kind !== 'expired' || last?.ttlSeconds == null) return null;
   if (!coldCacheApplies(used, settings.compactColdCache)) return null;
   return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
 }
@@ -130,6 +131,7 @@ export function ContextRing({
   const thresholds = useThresholds();
   const level = contextLevel(percent, thresholds);
   const lastCache = useIdleCache(conversationId);
+  const sameAgent = runs.at(-1)?.provider === provider;
   const cache = useRingCache(lastCache);
   const label = cache.badge
     ? `${ringLabel(reading, percent)}. ${cache.badge.sentence}`
@@ -223,7 +225,7 @@ export function ContextRing({
             {cache.badge && (
               <CacheRow
                 badge={cache.badge}
-                action={coldAction(lastCache, cache.badge, used, thresholds)}
+                action={coldAction(lastCache, cache.badge, used, thresholds, sameAgent)}
               />
             )}
             {chat && (
