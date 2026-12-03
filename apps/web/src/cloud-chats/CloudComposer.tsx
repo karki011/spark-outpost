@@ -67,25 +67,16 @@ export function CloudComposer({
       }
       bar={
         <>
-          <span className="hint" />
+          <span className="cloud-bar-space" aria-hidden="true" />
           <SendButton
-            busy={false}
+            busy={working}
+            stopping={stopping}
             label="Send"
             tip={SEND_KEYS_TIP}
             disabled={!canSend}
             onSend={submit}
             onStop={onStop}
           />
-          {working && (
-            <SendButton
-              busy
-              stopping={stopping}
-              label="Stop"
-              disabled={busy}
-              onSend={submit}
-              onStop={onStop}
-            />
-          )}
         </>
       }
     >

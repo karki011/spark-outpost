@@ -9,6 +9,30 @@
   box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
+.mpop.runspop {
+  width: 380px;
+  max-width: min(calc(100vw - 2 * var(--space-4)), 100cqw);
+}
+
+.runspop .mopt > .mi {
+  flex: none;
+}
+
+.runspop .mopt > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.runspop .mopt b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cloud-bar-space {
+  flex: 1 1 auto;
+}
+
 .runspop .mopt[aria-disabled='true'] {
   cursor: default;
 }
@@ -18,7 +42,6 @@
 }
 
 .runspop .mopt small {
-  max-width: 22rem;
   white-space: normal;
 }
 
