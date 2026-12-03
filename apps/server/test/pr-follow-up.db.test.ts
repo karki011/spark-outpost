@@ -12,10 +12,12 @@ import { createProject } from '../src/projects/projects.ts';
 import { duePulls } from '../src/persistence/tracked-pulls.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
+import { roundPlaceOf } from '../src/persistence/round-places.ts';
 import { sendRoundMessage } from '../src/pr-follow-up/deps.ts';
 import { SPARK_REPLY_MARKER } from '../src/pr-follow-up/gather.ts';
 import { pollDue, pollWatch } from '../src/pr-follow-up/poller.ts';
 import { PR_REPLY_METHOD } from '../src/pr-follow-up/round.ts';
+import { roundFolder } from '../src/pr-follow-up/round-place.ts';
 import { CHAT_BUSY_LINE, PAUSED_LINE } from '../src/pr-follow-up/rounds.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
 import { snapshotRun } from '../src/projects/run-changes.ts';
@@ -271,7 +273,7 @@ describe('PR follow-up', { timeout: 60_000 }, () => {
     expect(JSON.stringify(await replyAudits(rounds[0]!.runId))).not.toContain(leaked);
   });
 
-  it('asks for the branch back when the chat worktree moved off it', async () => {
+  it('works in a checkout of the branch when the chat worktree moved off it', async () => {
     const { project } = await createProject(t.db, t.workspaceId, pull.repo.root);
     await setConversationProjects(t.db, t.workspaceId, pull.conversationId, [project.id]);
     git(pull.repo.root, 'switch', '-q', 'main');
@@ -292,10 +294,17 @@ describe('PR follow-up', { timeout: 60_000 }, () => {
     });
     git(copy, 'switch', '-q', '-c', 'spark/other-work');
     fake.pull.reviewComments = [emptyListComment];
-    const stopped = await poll();
-    expect(stopped).toMatchObject({ phase: 'needs_you', rounds: 0 });
-    expect(stopped.doing).toContain(`Check out ${PR_BRANCH}`);
-    expect(rounds).toEqual([]);
+    const started = await poll();
+    expect(started).toMatchObject({ phase: 'fixing', rounds: 1 });
+    const folder = roundFolder(pull.repo.root, pull.watch.id);
+    expect(await roundPlaceOf(t.db, pull.watch.id)).toEqual({
+      path: folder,
+      root: copy,
+      main: pull.repo.root,
+    });
+    expect(git(folder, 'branch', '--show-current')).toBe(PR_BRANCH);
+    expect(git(copy, 'branch', '--show-current')).toBe('spark/other-work');
+    expect(rounds[0]!.content).toContain(`working in a checkout of the pull request's branch`);
   });
 
   it('waits for a busy chat, then starts one round for everything that arrived meanwhile', async () => {

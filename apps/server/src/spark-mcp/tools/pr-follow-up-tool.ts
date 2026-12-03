@@ -13,13 +13,51 @@ export const pullNumberInput = z
   .optional()
   .describe('Pull request number. Defaults to the PRs Spark opened from this chat.');
 
-async function watchByNumber(context: SparkToolContext, number: number): Promise<Watch | null> {
-  const { rows } = await context.deps.db.query<{ id: string }>(
-    `SELECT id FROM pr_watches WHERE workspace_id = $1 AND number = $2
-     ORDER BY (conversation_id = $3) DESC, created_at DESC LIMIT 1`,
+export interface FollowedRow {
+  id: string;
+  conversation_id: string;
+  opened_via: string;
+  outside: boolean;
+  branch: string;
+  task_id: string | null;
+}
+
+async function rowByNumber(context: SparkToolContext, number: number): Promise<FollowedRow | null> {
+  const { rows } = await context.deps.db.query<FollowedRow>(
+    `SELECT id, conversation_id, opened_via, outside, branch, task_id FROM pr_watches
+     WHERE workspace_id = $1 AND number = $2
+     ORDER BY (conversation_id = $3) DESC, (follow_up AND task_id IS NOT NULL) DESC,
+       created_at DESC LIMIT 1`,
     [context.scope.workspaceId, number, context.scope.conversationId],
   );
-  return rows[0] ? getWatch(context.deps.db, rows[0].id) : null;
+  return rows[0] ?? null;
+}
+
+async function watchByNumber(context: SparkToolContext, number: number): Promise<Watch | null> {
+  const row = await rowByNumber(context, number);
+  return row ? getWatch(context.deps.db, row.id) : null;
+}
+
+export function notFollowedReason(
+  number: number,
+  row: FollowedRow | null,
+  chat: string | null,
+): string {
+  if (!row) {
+    return `Spark does not track PR #${number}: no chat opened it through Spark. Turning Follow up on pull requests on would not change that.`;
+  }
+  const tracked = `Spark tracks PR #${number} for its status but does not follow it up`;
+  const setting = 'The Follow up on pull requests setting is not the reason.';
+  if (row.conversation_id !== chat) return `${tracked} here: another chat tracks it. ${setting}`;
+  if (row.outside) {
+    return `${tracked}: it is in a repository this chat is not linked to. ${setting}`;
+  }
+  if (row.opened_via !== 'ship' && row.opened_via !== 'agent') {
+    return `${tracked}: this chat did not open it. ${setting}`;
+  }
+  if (row.task_id === null) return `${tracked}: it has no task in this chat. ${setting}`;
+  const branch = row.branch || 'its branch';
+  return `${tracked}: ${branch} is not this chat's own branch, is not checked out in its worktree and was not pushed by this chat's agent. ${setting}`;
 }
 
 export async function watchesFor(
@@ -27,8 +65,11 @@ export async function watchesFor(
   number: number | undefined,
 ): Promise<Watch[]> {
   if (number !== undefined) {
-    const watch = await watchByNumber(context, number);
-    if (!watch) throw new SparkToolError(`Spark is not following up on PR #${number}.`);
+    const row = await rowByNumber(context, number);
+    const watch = row ? await getWatch(context.deps.db, row.id) : null;
+    if (!watch) {
+      throw new SparkToolError(notFollowedReason(number, row, context.scope.conversationId));
+    }
     return [watch];
   }
   if (!context.scope.conversationId) {

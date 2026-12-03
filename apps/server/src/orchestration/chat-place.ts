@@ -350,6 +350,7 @@ export async function placeChat(
   create: boolean,
 ): Promise<PlacedChat> {
   const conversationId = input.identity.threadId;
+  if (input.roundFolder) return { input, repoRoot: input.roundFolder, note: null };
   const project = input.mode === 'do' ? await primaryProject(deps.db, conversationId) : null;
   if (!project) return { input, repoRoot: input.projectRoots[0] ?? null, note: null };
   const { id: projectId, root_path: root } = project;

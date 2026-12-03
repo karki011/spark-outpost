@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
+import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
+import { requestRoot } from '../workflow/send-context.ts';
+import { roundPrompt, SEPARATE_AGENT_RULE } from './prompt.ts';
+import { parseWorktrees } from './round-place.ts';
+
+const target = { repo: 'acme/widgets', number: 7, branch: 'feature/rename', round: 1 };
+
+describe('linked worktrees', () => {
+  it('reads each folder with the branch it holds', () => {
+    const listed = [
+      'worktree /repo\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main',
+      'worktree /private/tmp/x\nHEAD 2222222222222222222222222222222222222222\nbranch refs/heads/feature/rename',
+      'worktree /repo/.spark/worktrees/pr-1\nHEAD 3333333333333333333333333333333333333333\ndetached',
+    ].join('\n\n');
+    expect(parseWorktrees(`${listed}\n`)).toEqual([
+      { path: '/repo', branch: 'main' },
+      { path: '/private/tmp/x', branch: 'feature/rename' },
+      { path: '/repo/.spark/worktrees/pr-1', branch: null },
+    ]);
+  });
+});
+
+describe('the round prompt', () => {
+  it('says the agent works in the chat’s folder by default', () => {
+    expect(roundPrompt(target, [])).toContain(SEPARATE_AGENT_RULE);
+  });
+
+  it('says the agent works in a checkout of the branch when the round stands apart', () => {
+    const prompt = roundPrompt({ ...target, apart: true }, []);
+    expect(prompt).not.toContain(SEPARATE_AGENT_RULE);
+    expect(prompt).toContain(
+      "working in a checkout of the pull request's branch feature/rename, not in the chat's own folder",
+    );
+  });
+});
+
+describe('the note about a running round', () => {
+  const round = { number: 7, round: 2, doing: 'Fixing 1 item' };
+
+  it('says the round works in this folder', () => {
+    expect(roundRunningNote(round)).toContain('is working in this folder right now on PR #7');
+  });
+
+  it('names the branch when the round works in its own checkout', () => {
+    const note = roundRunningNote({ ...round, apart: 'feature/rename' });
+    expect(note).toContain('in its own checkout of feature/rename, not in this folder');
+    expect(note).not.toContain('working in this folder');
+  });
+});
+
+describe('why Spark is not following a pull request up', () => {
+  const row = {
+    id: 'w',
+    conversation_id: 'chat',
+    opened_via: 'agent',
+    outside: false,
+    branch: 'feature/rename',
+    task_id: 'task',
+  };
+
+  it.each([
+    [null, 'Spark does not track PR #7'],
+    [{ ...row, conversation_id: 'other' }, 'another chat tracks it'],
+    [{ ...row, outside: true }, 'a repository this chat is not linked to'],
+    [{ ...row, opened_via: 'discovery' }, 'this chat did not open it'],
+    [row, "feature/rename is not this chat's own branch"],
+  ])('%j', (found, expected) => {
+    const reason = notFollowedReason(7, found, 'chat');
+    expect(reason).toContain(expected);
+    expect(reason).toMatch(/setting is not the reason|would not change that/);
+  });
+});
+
+describe('the root a command is judged against', () => {
+  const roots = [
+    { path: '/work/app', ignore: [] },
+    { path: '/work/api', ignore: [] },
+  ];
+
+  it('is the linked folder the command runs in', () => {
+    expect(requestRoot({ roots, cwd: '/work/api/src' })).toBe('/work/api');
+    expect(requestRoot({ roots, cwd: '/work/app' })).toBe('/work/app');
+  });
+
+  it('is the first folder when the command runs somewhere else', () => {
+    expect(requestRoot({ roots, cwd: '/private/tmp/x' })).toBe('/work/app');
+    expect(requestRoot({ roots, cwd: '/work/application' })).toBe('/work/app');
+    expect(requestRoot({ roots, cwd: null })).toBe('/work/app');
+  });
+});

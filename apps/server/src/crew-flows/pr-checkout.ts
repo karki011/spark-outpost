@@ -108,7 +108,7 @@ async function fetchHead(root: string, pull: PullRef, ref: string): Promise<stri
   return fetched ? commitOf(root, ref) : null;
 }
 
-async function mainWorktree(root: string): Promise<string> {
+export async function mainWorktree(root: string): Promise<string> {
   const listed = await git(root, ['worktree', 'list', '--porcelain']);
   const first = listed.split('\n').find((line) => line.startsWith('worktree '));
   if (!first) throw new Error('No main worktree.');
@@ -266,7 +266,7 @@ async function runningCheckouts(db: Queryable): Promise<Set<string>> {
   return new Set(rows.map((row) => row.id));
 }
 
-async function projectMains(db: Queryable): Promise<string[]> {
+export async function projectMains(db: Queryable): Promise<string[]> {
   const { rows } = await db.query<{ root_path: string }>('SELECT root_path FROM projects');
   const mains = await Promise.all(rows.map((row) => maybe(() => mainWorktree(row.root_path))));
   return [...new Set(mains.filter((main): main is string => main !== null))];

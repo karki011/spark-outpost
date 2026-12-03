@@ -88,7 +88,7 @@ export interface ChatTurnFacts {
   project: ChatPromptProject | null;
   followUpRound: boolean;
   taskTurn: boolean;
-  roundRunning?: { number: number; round: number; doing: string } | null;
+  roundRunning?: text.RunningRound | null;
   workflowRunning?: string | null;
 }
 

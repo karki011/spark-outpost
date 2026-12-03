@@ -20,6 +20,8 @@ export interface ChatRepo {
 
 const SHARED_BRANCHES = new Set(['main', 'master', 'develop', 'trunk']);
 
+export const isSharedBranch = (name: string) => SHARED_BRANCHES.has(name);
+
 async function isFolder(target: string): Promise<boolean> {
   return stat(target).then(
     (info) => info.isDirectory(),

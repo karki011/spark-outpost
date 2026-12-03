@@ -57,6 +57,7 @@ export interface RunInput {
   modelSwitch?: ModelSwitch | null;
   followUpRound?: boolean;
   followUpLane?: boolean;
+  roundFolder?: string;
   workflowLane?: boolean;
   sparkRuleRetry?: boolean;
   assistantSent?: boolean;
@@ -102,6 +103,7 @@ interface RunRow {
   models: { id: string; label: string }[] | null;
   project_roots: string[];
   step_checkout: { path: string; root: string } | null;
+  round_place: { path: string; root: string } | null;
   run_mode: RunMode | null;
   start_as: StartAs | null;
   run_level: InvolvementLevel | null;
@@ -254,6 +256,13 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
              WHERE w.run_id = r.parent_run_id AND w.checkout_path IS NOT NULL
                AND COALESCE((r.route->'spark') ? 'step', false)
             ) AS step_checkout,
+            (SELECT jsonb_build_object('path', w.work_path, 'root', w.work_root)
+             FROM pr_watches w
+             JOIN runs lane ON lane.id = COALESCE(r.parent_run_id, r.id)
+             WHERE lane.source = 'pr_follow_up' AND w.conversation_id = c.id
+               AND w.work_path IS NOT NULL
+               AND lane.route->>'resumeKey' = 'pr-follow-up:' || w.id
+            ) AS round_place,
             EXISTS (
               SELECT 1 FROM chat_worktrees cw
               WHERE cw.conversation_id = c.id AND cw.removed_at IS NULL AND NOT cw.in_place
@@ -306,7 +315,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
     provider: row.provider,
     history: turns.history,
     settings: settingsOf(row),
-    projectRoots: row.project_roots,
+    projectRoots: stepRoots(row),
     mode: row.run_mode,
     level: row.run_level ?? UNSET_RUN_LEVEL,
     agentMode: row.agent_mode,
@@ -315,6 +324,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
     followUpRound: row.follow_up_round === true,
     followUpLane: row.follow_up_lane === true,
     ...(row.follow_up_lane === true ? { resumeKey: row.resume_key } : {}),
+    ...(roundPlace(row) ? { roundFolder: roundPlace(row)!.path } : {}),
     sparkRuleRetry: row.spark_rule_retry === true,
     assistantSent: row.assistant_sent === true,
     workflowStarted: row.workflow_started === true,
@@ -402,8 +412,14 @@ function agentCycleInput(runId: string, row: RunRow): RunInput {
   };
 }
 
+function roundPlace(row: RunRow): { path: string; root: string } | null {
+  const round = row.round_place;
+  if (!round || !row.project_roots.includes(round.root)) return null;
+  return round.path === row.project_roots[0] ? null : round;
+}
+
 function stepRoots(row: RunRow): string[] {
-  const checkout = row.step_checkout;
+  const checkout = row.step_checkout ?? roundPlace(row);
   if (!checkout) return row.project_roots;
   return [checkout.path, ...row.project_roots.filter((root) => root !== checkout.root)];
 }

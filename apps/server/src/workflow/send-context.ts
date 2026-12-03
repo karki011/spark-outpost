@@ -1,31 +1,44 @@
+import path from 'node:path';
 import type { ApprovalRequest } from '../approvals/decide.ts';
 import type { OwnRepo } from '../approvals/own-repo.ts';
 import { sendsContent } from '../approvals/secret-send.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { pickRemote } from '../ship/git.ts';
-import { parseRemoteUrl, repoSlug } from '../ship/remote.ts';
+import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import { taskBranch } from './publish-context.ts';
 
 interface OpenPull {
   number: number;
-  workspace_id: string;
+  branch: string;
   known_reviewers: string[];
 }
 
-async function ownOpenPull(db: Queryable, runId: string, branch: string): Promise<OpenPull | null> {
-  const { rows } = await db.query<OpenPull>(
-    `SELECT w.number, w.workspace_id, w.known_reviewers FROM pr_watches w
-     JOIN runs r ON r.conversation_id = w.conversation_id
-     WHERE r.id = $1 AND w.branch = $2 AND w.pr_state = 'open'
-       AND w.follow_up AND w.task_id IS NOT NULL
-     ORDER BY w.created_at DESC LIMIT 1`,
-    [runId, branch],
+type FollowUp = NonNullable<OwnRepo['followUp']>;
+
+async function followUpOf(db: Queryable, runId: string): Promise<FollowUp> {
+  const { rows } = await db.query<{ workspace_id: string }>(
+    `SELECT c.workspace_id FROM runs r JOIN conversations c ON c.id = r.conversation_id
+     WHERE r.id = $1`,
+    [runId],
   );
-  const pull = rows[0];
-  if (!pull) return null;
-  const settings = await prFollowUpSettings(db, pull.workspace_id);
-  return settings.enabled && !settings.ask ? pull : null;
+  const workspaceId = rows[0]?.workspace_id;
+  if (!workspaceId) return 'off';
+  const settings = await prFollowUpSettings(db, workspaceId);
+  if (!settings.enabled) return 'off';
+  return settings.ask ? 'ask' : 'on';
+}
+
+async function ownOpenPulls(db: Queryable, runId: string, repo: RemoteRepo): Promise<OpenPull[]> {
+  const { rows } = await db.query<OpenPull>(
+    `SELECT w.number, w.branch, w.known_reviewers FROM pr_watches w
+     JOIN runs r ON r.conversation_id = w.conversation_id
+     WHERE r.id = $1 AND w.pr_state = 'open' AND w.follow_up AND w.task_id IS NOT NULL
+       AND lower(w.host) = lower($2) AND lower(w.owner) = lower($3) AND lower(w.repo) = lower($4)
+     ORDER BY w.created_at DESC`,
+    [runId, repo.host, repo.owner, repo.name],
+  );
+  return rows;
 }
 
 async function ownBranch(db: Queryable, root: string): Promise<string | null> {
@@ -34,23 +47,38 @@ async function ownBranch(db: Queryable, root: string): Promise<string | null> {
   return task.branch;
 }
 
+function inside(root: string, target: string): boolean {
+  const relative = path.relative(root, target);
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+export function requestRoot(request: Pick<ApprovalRequest, 'roots' | 'cwd'>): string | null {
+  const { cwd } = request;
+  const holding = cwd ? request.roots.find((root) => inside(root.path, cwd)) : undefined;
+  return (holding ?? request.roots[0])?.path ?? null;
+}
+
 export async function ownRepoFor(
   db: Queryable,
   runId: string,
   request: ApprovalRequest,
 ): Promise<OwnRepo | null> {
-  const root = request.roots[0]?.path;
+  const root = requestRoot(request);
   if (!root || !request.command || !sendsContent(request.command)) return null;
   const branch = await ownBranch(db, root);
   const remote = await pickRemote(root, branch).catch(() => null);
   const hosted = remote ? parseRemoteUrl(remote.url) : null;
   if (!hosted) return null;
-  const pull = branch ? await ownOpenPull(db, runId, branch).catch(() => null) : null;
+  const followUp = await followUpOf(db, runId).catch((): FollowUp => 'off');
+  const pulls = followUp === 'on' ? await ownOpenPulls(db, runId, hosted).catch(() => []) : [];
+  const pull = branch ? pulls.find((entry) => entry.branch === branch) : undefined;
   return {
     host: hosted.host.toLowerCase(),
     slug: repoSlug(hosted).toLowerCase(),
     branch,
     pull: pull?.number ?? null,
     reviewers: pull?.known_reviewers ?? [],
+    replyPulls: pulls.map((entry) => entry.number),
+    followUp,
   };
 }
