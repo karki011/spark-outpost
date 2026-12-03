@@ -16,12 +16,14 @@ let meGate: Promise<void> | null = null;
 let signOutGate: Promise<void> | null = null;
 let setGate: Promise<void> | null = null;
 const reached = { me: 0, signOut: 0, set: 0 };
+let meFails = false;
 
 const gatedFetch: typeof fetch = async (input, init) => {
   const path = String(input);
   if (path.endsWith('/api/hosted/me')) {
     reached.me += 1;
     await meGate;
+    if (meFails) return new Response('{}', { status: 500 });
   }
   if (path.endsWith('/api/hosted/app/sign-out')) {
     reached.signOut += 1;
@@ -51,6 +53,7 @@ beforeEach(async () => {
   meGate = null;
   signOutGate = null;
   setGate = null;
+  meFails = false;
   Object.assign(reached, { me: 0, signOut: 0, set: 0 });
   sparks = createHostedSparks({
     db: t.db,
@@ -240,7 +243,7 @@ describe('a sign-in still finishing', () => {
     return [closed, open];
   }
 
-  async function supersededWhile(hold: 'set' | 'me') {
+  async function supersededWhile(hold: 'set' | 'me', failing = false) {
     const client = localApp();
     const added = await client
       .send('post', '/api/hosted-sparks', { address: live.origin })
@@ -254,14 +257,18 @@ describe('a sign-in still finishing', () => {
     await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie());
     await expect.poll(() => reached[hold]).toBe(before + 1);
     const second = await client.send('post', `/api/hosted-sparks/${id}/sign-in`).expect(200);
+    meFails = failing;
+    const revokedBefore = reached.signOut;
     open();
     await sparks.settled(id);
     expect(await secrets.get(hostedSparkSecret(id))).toBeNull();
     expect(await issued()).toBe(0);
     const list = (await client.get('/api/hosted-sparks').expect(200)).body;
     expect(list.connections[0].signIn.status).toBe('waiting');
+    expect(reached.signOut).toBe(revokedBefore + 1);
     setGate = null;
     meGate = null;
+    meFails = false;
     await allowInBrowser(live, second.body.authorizeUrl as string, await live.browserCookie());
     await sparks.settled(id);
     expect(await secrets.get(hostedSparkSecret(id))).toEqual(expect.any(String));
@@ -274,6 +281,10 @@ describe('a sign-in still finishing', () => {
 
   it('is discarded and revoked when a newer sign-in lands while it reads the account', async () => {
     await supersededWhile('me');
+  });
+
+  it('is discarded and revoked when reading the account fails after a newer sign-in', async () => {
+    await supersededWhile('me', true);
   });
 
   it('leaves nothing behind when a sign-in finishes during Remove', async () => {

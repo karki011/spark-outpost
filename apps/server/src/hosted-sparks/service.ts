@@ -99,14 +99,17 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     );
 
   const discard = async (row: HostedSparkRow, token: string) => {
-    if ((await secrets.get(hostedSparkSecret(row.id))) === token) {
-      await secrets.delete(hostedSparkSecret(row.id));
-      await recordHostedSparkCheck(db, workspaceId, row.id, {
-        status: 'signed-out',
-        statusMessage: null,
-      });
+    try {
+      if ((await secrets.get(hostedSparkSecret(row.id))) === token) {
+        await secrets.delete(hostedSparkSecret(row.id));
+        await recordHostedSparkCheck(db, workspaceId, row.id, {
+          status: 'signed-out',
+          statusMessage: null,
+        });
+      }
+    } finally {
+      await revoke(row, token);
     }
-    await revoke(row, token);
   };
 
   const view = (row: HostedSparkRow): HostedSpark => ({
@@ -162,6 +165,24 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     await relinkCloudChats(db, workspaceId, row.id, row.origin);
   };
 
+  const isCurrent = async (row: HostedSparkRow, waiting: Pending, token: string) =>
+    generations.get(row.id) === waiting.generation &&
+    (await hostedSpark(db, workspaceId, row.id)) !== null &&
+    (await secrets.get(hostedSparkSecret(row.id))) === token;
+
+  async function keep(row: HostedSparkRow, waiting: Pending, token: string) {
+    const wanted = () => generations.get(row.id) === waiting.generation;
+    try {
+      if (!(await hostedSpark(db, workspaceId, row.id)) || !wanted()) return;
+      await secrets.set(hostedSparkSecret(row.id), token);
+      if (!wanted()) return;
+      await identify(row, token);
+      if (wanted()) flows.set(row.id, ended('connected', null));
+    } finally {
+      if (!(await isCurrent(row, waiting, token).catch(() => false))) await discard(row, token);
+    }
+  }
+
   async function finish(row: HostedSparkRow, waiting: Pending, callback: LoopbackCallback) {
     if (!callback.state || !sameText(callback.state, waiting.state)) {
       flows.set(row.id, ended('failed', HOSTED_SIGN_IN_WRONG_STATE));
@@ -186,24 +207,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
           },
         },
       );
-      await locked(row.id, async () => {
-        const wanted = () => generations.get(row.id) === waiting.generation;
-        if (!(await hostedSpark(db, workspaceId, row.id)) || !wanted()) {
-          await revoke(row, token);
-          return;
-        }
-        await secrets.set(hostedSparkSecret(row.id), token);
-        if (!wanted()) {
-          await discard(row, token);
-          return;
-        }
-        await identify(row, token);
-        if (!wanted()) {
-          await discard(row, token);
-          return;
-        }
-        flows.set(row.id, ended('connected', null));
-      });
+      await locked(row.id, () => keep(row, waiting, token));
     } catch (error) {
       if (generations.get(row.id) !== waiting.generation) return;
       const message =

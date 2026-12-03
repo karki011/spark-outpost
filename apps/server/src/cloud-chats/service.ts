@@ -135,34 +135,43 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
     return keep(chat, view);
   };
 
+  const opening = new Map<string, Promise<CloudChat>>();
+
+  const open = async (request: StartCloudChatRequest): Promise<CloudChat> => {
+    const saved = await findCloudChat(db, workspaceId, request.id);
+    if (saved) {
+      if (saved.start === 'starting') starts.begin(saved.id);
+      return saved;
+    }
+    const spark = await sparks.get(request.connectionId);
+    const target = await targetOf(spark, await wanted(request.projectId));
+    if (!target.available) throw new BadRequestError(target.reason ?? 'This chat can’t run there.');
+    const chat = await addCloudChat(db, workspaceId, {
+      id: request.id,
+      connectionId: spark.id,
+      sparkName: spark.name,
+      sparkOrigin: spark.origin,
+      title: cloudChatTitle(request.task),
+      projectId: request.projectId,
+      repositoryId: target.repository,
+      messageId: request.messageId,
+      task: request.task,
+    });
+    if (chat.start === 'starting') starts.begin(chat.id);
+    return chat;
+  };
+
   return {
     async targets(projectId: string | null): Promise<CloudTarget[]> {
       const want = await wanted(projectId);
       return Promise.all((await sparks.list()).map((spark) => targetOf(spark, want)));
     },
-    async start(request: StartCloudChatRequest): Promise<CloudChat> {
-      const saved = await findCloudChat(db, workspaceId, request.id);
-      if (saved) {
-        if (saved.start === 'starting') starts.begin(saved.id);
-        return saved;
-      }
-      const spark = await sparks.get(request.connectionId);
-      const target = await targetOf(spark, await wanted(request.projectId));
-      if (!target.available)
-        throw new BadRequestError(target.reason ?? 'This chat can’t run there.');
-      const chat = await addCloudChat(db, workspaceId, {
-        id: request.id,
-        connectionId: spark.id,
-        sparkName: spark.name,
-        sparkOrigin: spark.origin,
-        title: cloudChatTitle(request.task),
-        projectId: request.projectId,
-        repositoryId: target.repository,
-        messageId: request.messageId,
-        task: request.task,
-      });
-      if (chat.start === 'starting') starts.begin(chat.id);
-      return chat;
+    start(request: StartCloudChatRequest): Promise<CloudChat> {
+      const running = opening.get(request.id);
+      if (running) return running;
+      const attempt = open(request).finally(() => opening.delete(request.id));
+      opening.set(request.id, attempt);
+      return attempt;
     },
     async retry(id: string): Promise<CloudChat> {
       const chat = await cloudChat(db, workspaceId, id);

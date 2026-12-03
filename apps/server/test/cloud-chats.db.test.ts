@@ -30,6 +30,22 @@ let client: ReturnType<typeof localClient>;
 let sparkId: string;
 
 let cloneGate: Promise<void> | null = null;
+let optionsGate: Promise<void> | null = null;
+let optionsReached = 0;
+let optionsRefused = false;
+
+const gatedFetch: typeof fetch = async (input, init) => {
+  if (!String(input).endsWith('/api/spark-run/new-run') || (init?.method ?? 'GET') !== 'GET') {
+    return fetch(input, init);
+  }
+  optionsReached += 1;
+  if (optionsReached > 1 && optionsRefused) {
+    return Response.json({ canStart: false, reason: 'Busy for a moment.', repositories: [] });
+  }
+  const answer = await fetch(input, init);
+  await optionsGate;
+  return answer;
+};
 let cloneFails = false;
 
 const fakeClone: CloneRepository = async (_repository, destination) => {
@@ -62,6 +78,9 @@ beforeEach(async () => {
   remote = await createTestDb();
   folders = [];
   cloneGate = null;
+  optionsGate = null;
+  optionsReached = 0;
+  optionsRefused = false;
   cloneFails = false;
   const cloneRoot = await tempFolder();
   live = await startLiveHostedSpark(remote, {
@@ -79,7 +98,7 @@ beforeEach(async () => {
     db: local.db,
     workspaceId: local.workspaceId,
     secrets,
-    fetch,
+    fetch: gatedFetch,
     deviceName: 'Test Mac',
   });
   client = localClient(
@@ -322,6 +341,41 @@ describe('starting while the hosted Spark clones', () => {
 });
 
 describe('a start that failed late', () => {
+  it('answers a start repeated while the first still checks the target with the one chat', async () => {
+    let release = () => {};
+    optionsGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const projectId = await project(REPO_URL);
+    const body = {
+      id: randomUUID(),
+      messageId: randomUUID(),
+      connectionId: sparkId,
+      projectId,
+      task: 'Twice',
+    };
+    const first = client.send('post', '/api/cloud-chats', body).then((r) => r);
+    await expect.poll(() => optionsReached).toBe(1);
+    optionsRefused = true;
+    const repeat = client.send('post', '/api/cloud-chats', body).then((r) => r);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    release();
+    const answers = await Promise.all([first, repeat]);
+    optionsRefused = false;
+    expect(answers.map((answer) => [answer.status, answer.body.id])).toEqual([
+      [201, body.id],
+      [201, body.id],
+    ]);
+    const later = await client.send('post', '/api/cloud-chats', body).expect(201);
+    expect(later.body.id).toBe(body.id);
+    await expect
+      .poll(async () => (await page(body.id)).chat.start, { timeout: 10_000 })
+      .toBe('started');
+    expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toHaveLength(1);
+    expect(await hostedCount('conversations', body.id)).toBe(1);
+    expect(await hostedCount('runs', body.id)).toBe(1);
+  });
+
   it('answers a repeated start with the chat it already saved, even when the target is gone', async () => {
     const id = randomUUID();
     const body = {
