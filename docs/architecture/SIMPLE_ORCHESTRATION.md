@@ -200,6 +200,8 @@ Publishing
 - <one line from the chat's autonomy and state>
 ```
 
+The excerpt is partial: today the How to split work section carries the lead's instructions, `delegationPolicy()` from `agents/delegation-policy.ts` ([DELEGATION.md](DELEGATION.md)), in place of the first three lines shown. Those instructions supply the "before writing code" ladder and "Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility", so the Engineering section does not repeat them.
+
 The block holds no safety rules, no role names and nothing about when to plan. It grants nothing: the gate and the publish rules decide, and the Publishing line only tells the agent what to expect.
 
 In a Do turn (not a Plan-first turn) the last How to split work line reads instead: "- When the user should choose, or a detail you need is missing, call AskUserQuestion (Codex: request_user_input) with the options instead of writing them in your reply, and use the answer it returns." Ask, read-only and Plan turns keep "ask one question and stop". This line was added on October 22, 2026 for question cards (ACP form elicitation) and needs the owner's confirmation.
@@ -239,7 +241,7 @@ Paths, branch names and repo names are data: line breaks and control characters 
 
 `publishPrompt` returns null unless there is unpublished work and a reason (Full auto → PR, the message asked, or a follow-up round). It keeps the wording the publish rules rely on: the chat's own branch only, never a force push, another branch, the base branch or a remote change, nothing merges, never `--no-verify`, exactly one pull request, and in a follow-up round no new pull request, no replies and no resolved threads. It asks for a draft only when the user asked for drafts (decision 2); "a draft when checks still fail", the title prefix and the notes about failing checks are gone because Spark no longer runs the checks. That wording needs the owner's confirmation.
 
-Credit: the engineering ladder ("stop at the first rung that holds", now only in the lead's instructions in `agents/delegation-policy.ts`, which every chat prompt carries) is adapted, in our own words, from Ponytail (https://github.com/DietrichGebert/ponytail, MIT).
+Credit: the engineering ladder ("stop at the first rung that holds", now only in the lead's instructions in `agents/delegation-policy.ts`, which every chat prompt carries, beside the "Never cut validation" line) is adapted, in our own words, from Ponytail (https://github.com/DietrichGebert/ponytail, MIT).
 
 ### 2.3 How each rule holds without roles
 
