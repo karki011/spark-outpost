@@ -111,6 +111,23 @@ describe('connecting a hosted Spark from the app', () => {
     expect(list.connections[0].status).toBe('signed-out');
   });
 
+  it('reads signed out when its keychain entry is gone, and is offered only to sign in', async () => {
+    const client = localApp();
+    const id = await connected(client);
+    await secrets.delete(hostedSparkSecret(id));
+    const refused = await client.get(`/api/hosted-sparks/${id}/options`).expect(409);
+    expect(refused.body.error).toBe('Sign in to Team Spark again.');
+    const list = hostedSparkListSchema.parse(
+      (await client.get('/api/hosted-sparks').expect(200)).body,
+    );
+    expect(list.connections[0]).toMatchObject({ status: 'signed-out' });
+    const targets = await client.get('/api/cloud-chats/targets').expect(200);
+    expect(targets.body.targets[0]).toMatchObject({
+      available: false,
+      reason: 'Sign in to Team Spark first.',
+    });
+  });
+
   it('refuses an address that is not a plain https name', async () => {
     const client = localApp(false);
     for (const address of [

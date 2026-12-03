@@ -7,12 +7,20 @@ import type { SidebarFolds } from './use-sidebar-folds.ts';
 interface HistoryChatsProps {
   chats: readonly ConversationSummary[];
   search: string | null;
+  hasCloudMatches: boolean;
   folds: SidebarFolds;
   renderRow: (chat: ConversationSummary, sortable: boolean, index: number) => ReactNode;
 }
 
-export function HistoryChats({ chats, search, folds, renderRow }: HistoryChatsProps) {
+export function HistoryChats({
+  chats,
+  search,
+  hasCloudMatches,
+  folds,
+  renderRow,
+}: HistoryChatsProps) {
   const groups = historyGroups(chats);
+  if (groups.length === 0 && hasCloudMatches) return null;
   if (groups.length === 0) {
     return (
       <p className="pempty wide">

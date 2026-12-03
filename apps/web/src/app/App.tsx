@@ -108,9 +108,19 @@ function ChatShell({ entering }: { entering: boolean }) {
   });
   const split = useChatSplit(conversations.data);
   const cloudChatId = useOpenCloudChatId();
+  const behindCloud = useRef(false);
   const selectChat = useStableCallback((id: string) => {
-    closeCloudChat();
+    if (!behindCloud.current) closeCloudChat();
+    behindCloud.current = false;
     split.show(id);
+  });
+  const leaveChat = useStableCallback((id: string) => {
+    const left = split.leave(id);
+    behindCloud.current = !left && cloudChatId !== null;
+    queueMicrotask(() => {
+      behindCloud.current = false;
+    });
+    return left;
   });
   const [draftId, setDraftId] = useState(newDraftId);
   const [settings, setSettings] = useSettingsState();
@@ -287,7 +297,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onSelect={selectChat}
                 onOpenByNumber={openChat}
                 onOpenBeside={split.canSplit ? openBeside : null}
-                onLeave={split.leave}
+                onLeave={leaveChat}
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
               />

@@ -7,6 +7,7 @@ const VIEW = {
   device: 'Maya’s MacBook Pro',
   sparkName: 'Team Spark',
   email: 'maya@example.com',
+  account: 'user-maya',
   expiresAt: new Date(Date.now() + 600_000).toISOString(),
 };
 
@@ -33,8 +34,8 @@ async function openConnectPageWith(page: Page, answer: (route: Route) => Promise
 async function openConnectPage(page: Page, answers: string[]) {
   await openConnectPageWith(page, async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: VIEW });
-    const body = route.request().postDataJSON() as { answer: string };
-    answers.push(body.answer);
+    const body = route.request().postDataJSON() as { answer: string; account: string };
+    answers.push(`${body.answer}:${body.account}`);
     return route.fulfill({ json: { redirect: '/connect-app/done' } });
   });
 }
@@ -57,14 +58,14 @@ test('the confirmation page names the computer and the account, and Allow answer
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Allow' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect.poll(() => answers).toEqual(['allow']);
+  await expect.poll(() => answers).toEqual(['allow:user-maya']);
 });
 
 test('Cancel sends the cancel answer', async ({ page }) => {
   const answers: string[] = [];
   await openConnectPage(page, answers);
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect.poll(() => answers).toEqual(['cancel']);
+  await expect.poll(() => answers).toEqual(['cancel:user-maya']);
 });
 
 test('a request that fails to load offers Try again; only a gone one has ended', async ({
@@ -92,4 +93,20 @@ test('a gone request has ended, and a signed-out one signs in back to it', async
   await page.route('**/api/hosted/sign-in*', (route) => route.fulfill({ body: 'signing in' }));
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`/api/hosted/sign-in\\?request=${REQUEST}$`));
+});
+
+test('Allow from a page whose account changed asks to reload and grants nothing', async ({
+  page,
+}) => {
+  await openConnectPageWith(page, async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: VIEW });
+    return route.fulfill({
+      status: 409,
+      json: { error: 'You’re signed in to a different account now. Reload this page.' },
+    });
+  });
+  await page.getByRole('button', { name: 'Allow' }).click();
+  await expect(page.getByRole('alert')).toContainText('different account');
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/connect-app/${REQUEST}$`));
 });

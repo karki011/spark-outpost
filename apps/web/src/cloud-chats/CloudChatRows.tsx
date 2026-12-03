@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { SPARK_RUN_STATUS_WORDS, type CloudChat } from '@spark-outpost/contracts';
 import { FoldSection } from '../conversations/FoldSection.tsx';
+import { useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CloudIcon, SpinnerIcon } from '../ui/icons.tsx';
@@ -25,6 +26,7 @@ function rowLine(chat: CloudChat): string {
 }
 
 function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
+  const layout = useSidebarLayout();
   const line = rowLine(chat);
   return (
     <li className={selected ? 'row cloud-row active' : 'row cloud-row'} data-cloud-chat={chat.id}>
@@ -33,7 +35,10 @@ function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
         className="row-open"
         aria-current={selected ? 'page' : undefined}
         title={`${chat.title} · Cloud · ${chat.sparkName} · ${line}`}
-        onClick={() => openCloudChat(chat.id)}
+        onClick={() => {
+          openCloudChat(chat.id);
+          layout?.closeDrawer();
+        }}
       >
         <span className="st" aria-hidden="true">
           {chat.working && chat.start !== 'failed' ? <SpinnerIcon /> : <CloudIcon />}
@@ -64,11 +69,11 @@ export function useCloudChatList() {
   });
 }
 
-export function useHasActiveCloudChats(search = ''): boolean {
+export function useHasCloudChats(archived: boolean, search = ''): boolean {
   const list = useCloudChatList();
   const needle = search.trim().toLowerCase();
   return (list.data?.chats ?? []).some(
-    (chat) => !chat.archived && chat.title.toLowerCase().includes(needle),
+    (chat) => chat.archived === archived && chat.title.toLowerCase().includes(needle),
   );
 }
 

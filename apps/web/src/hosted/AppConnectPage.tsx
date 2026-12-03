@@ -77,7 +77,7 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
   if (!pending.data) {
     return <main className="hosted-out" aria-busy="true" aria-label="Loading" />;
   }
-  const { device, sparkName, email } = pending.data;
+  const { device, sparkName, email, account } = pending.data;
   return (
     <main className="hosted-out" aria-labelledby="app-connect-title">
       <h1 id="app-connect-title">
@@ -93,7 +93,7 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
           type="button"
           className="btn line"
           disabled={reply.isPending}
-          onClick={() => reply.mutate({ answer: 'cancel' })}
+          onClick={() => reply.mutate({ answer: 'cancel', account })}
         >
           Cancel
         </button>
@@ -101,7 +101,7 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
           type="button"
           className="btn primary"
           disabled={reply.isPending}
-          onClick={() => reply.mutate({ answer: 'allow' })}
+          onClick={() => reply.mutate({ answer: 'allow', account })}
         >
           Allow
         </button>
@@ -110,6 +110,11 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
         <p className="hosted-error" role="alert">
           {reply.error.message}
         </p>
+      )}
+      {reply.error instanceof ApiError && reply.error.status === 409 && (
+        <button type="button" className="btn line" onClick={() => window.location.reload()}>
+          Reload
+        </button>
       )}
     </main>
   );

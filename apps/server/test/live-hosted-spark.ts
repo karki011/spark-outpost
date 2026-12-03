@@ -57,10 +57,14 @@ export async function allowInBrowser(
   const started = await fetch(authorizeUrl, { redirect: 'manual' });
   const page = started.headers.get('location') ?? '';
   const id = page.split('/').at(-1)!;
+  const view = await fetch(`${live.origin}/api/hosted/app/requests/${id}`, {
+    headers: { origin: live.origin, cookie },
+  });
+  const { account } = (await view.json()) as { account: string };
   const answered = await fetch(`${live.origin}/api/hosted/app/requests/${id}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: live.origin, cookie },
-    body: JSON.stringify({ answer: 'allow' }),
+    body: JSON.stringify({ answer: 'allow', account }),
   });
   const { redirect } = (await answered.json()) as { redirect: string };
   await fetch(redirect);

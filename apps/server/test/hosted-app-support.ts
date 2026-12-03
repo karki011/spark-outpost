@@ -46,14 +46,27 @@ export async function startRequest(app: HostedApp, pkce: Pkce): Promise<string> 
   return location.slice('/connect-app/'.length);
 }
 
-export function answer(app: HostedApp, id: string, cookie: string, choice: 'allow' | 'cancel') {
+export async function accountOf(app: HostedApp, id: string, cookie: string): Promise<string> {
+  const view = await hostedRequest(app, 'get', `/api/hosted/app/requests/${id}`, cookie).expect(
+    200,
+  );
+  return view.body.account as string;
+}
+
+export function answer(
+  app: HostedApp,
+  id: string,
+  cookie: string,
+  choice: 'allow' | 'cancel',
+  account: string,
+) {
   return request(app)
     .post(`/api/hosted/app/requests/${id}`)
     .connect('::1')
     .set('Host', PUBLIC_HOST)
     .set('Origin', PUBLIC_ORIGIN)
     .set('Cookie', cookie)
-    .send({ answer: choice });
+    .send({ answer: choice, account });
 }
 
 export interface Allowed {
@@ -64,7 +77,9 @@ export interface Allowed {
 export async function allowedCode(app: HostedApp, cookie: string): Promise<Allowed> {
   const pkce = newPkce();
   const id = await startRequest(app, pkce);
-  const allowed = await answer(app, id, cookie, 'allow').expect(200);
+  const allowed = await answer(app, id, cookie, 'allow', await accountOf(app, id, cookie)).expect(
+    200,
+  );
   const redirect = new URL(allowed.body.redirect as string);
   expect(`${redirect.origin}${redirect.pathname}`).toBe(REDIRECT_URI);
   expect(redirect.searchParams.get('state')).toBe(pkce.state);

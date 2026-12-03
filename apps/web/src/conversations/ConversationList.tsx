@@ -30,7 +30,7 @@ import { ChatRow } from './ChatRow.tsx';
 import { ChatRows } from './ChatRows.tsx';
 import { SidebarDndContext } from './SidebarDnd.tsx';
 import { HistoryChats } from './HistoryChats.tsx';
-import { CloudChatRows, useHasActiveCloudChats } from '../cloud-chats/CloudChatRows.tsx';
+import { CloudChatRows, useHasCloudChats } from '../cloud-chats/CloudChatRows.tsx';
 import { OlderChatsMore } from './OlderChatsMore.tsx';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
@@ -138,8 +138,8 @@ export const ConversationList = memo(function ConversationList({
   });
   const chats = leavingDeletedParents(all, actions.deleting);
   const searching = query !== '' || isFiltering(filter);
-  const hasCloudChats = useHasActiveCloudChats();
-  const hasCloudMatches = useHasActiveCloudChats(searching ? search : '');
+  const hasCloudChats = useHasCloudChats(false);
+  const hasCloudMatches = useHasCloudChats(tab !== 'active', searching ? search : '');
   const found = query !== '' ? leavingDeletedParents(results.data ?? [], actions.deleting) : chats;
   const visible = found.filter(
     (chat) => matchesFilter(filter, chat.category) && matchesTeammate(filter, chat.teammate),
@@ -431,6 +431,7 @@ export const ConversationList = memo(function ConversationList({
                   <HistoryChats
                     chats={visible}
                     search={searching ? search.trim() : null}
+                    hasCloudMatches={hasCloudMatches}
                     folds={folds}
                     renderRow={renderRow}
                   />

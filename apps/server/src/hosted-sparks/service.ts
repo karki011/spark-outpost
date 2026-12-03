@@ -142,11 +142,13 @@ export function createHostedSparks(deps: HostedSparksDeps) {
 
   const tokenOf = async (row: HostedSparkRow): Promise<string> => {
     const token = await credentials.stored(row.id);
-    if (!token) throw new HostedSparkError('signed-out', `Sign in to ${row.name} again.`, 401);
-    return token;
+    if (token) return token;
+    const error = new HostedSparkError('signed-out', `Sign in to ${row.name} again.`, 401);
+    await noteQuietly(row, null, { status: 'signed-out', statusMessage: error.message });
+    throw error;
   };
 
-  const noteQuietly = (row: HostedSparkRow, token: string, check: HostedSparkCheck) =>
+  const noteQuietly = (row: HostedSparkRow, token: string | null, check: HostedSparkCheck) =>
     credentials.note(row, token, check).catch((error: unknown) => {
       console.error('Hosted Spark status was not saved:', (error as Error).message);
     });

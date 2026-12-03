@@ -39,6 +39,8 @@ export interface HostedAppRouteDeps {
 
 const BAD_CODE = 'This sign-in code is not valid. Start again from Spark Outpost.';
 const GONE = 'This request has expired or was already answered. Start again from Spark Outpost.';
+const ACCOUNT_CHANGED =
+  'You’re signed in to a different account now. Reload this page to see which one Spark Outpost would use.';
 
 const passToNotFound: RequestHandler = (_req, _res, next) => next();
 
@@ -94,15 +96,20 @@ export function hostedAppRoutes({ db, workspaceId, hosted }: HostedAppRouteDeps)
       device: pending.device,
       sparkName: hosted.settings.name,
       email: hostedUserOf(res)?.email ?? null,
+      account: hostedUserOf(res)?.id ?? '',
       expiresAt: pending.expiresAt.toISOString(),
     };
     noStore(res).json(view);
   });
 
   router.post('/hosted/app/requests/:id', async (req, res) => {
-    const { answer } = parseBody(hostedAppAnswerSchema, req);
+    const { answer, account } = parseBody(hostedAppAnswerSchema, req);
     const user = hostedUserOf(res);
     const requestHash = requestHashOf(req);
+    if (answer === 'allow' && user && !sameText(account, user.id)) {
+      noStore(res).status(409).json({ error: ACCOUNT_CHANGED });
+      return;
+    }
     res.append('Set-Cookie', appReturnCookie(null));
     if (answer === 'cancel' || !user) {
       const cancelled = await cancelAppRequest(db, workspaceId, requestHash);

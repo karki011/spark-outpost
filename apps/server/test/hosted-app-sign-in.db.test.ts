@@ -8,6 +8,7 @@ import { sweepHostedSessions } from '../src/hosted/session-roles.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import {
   REDIRECT_URI,
+  accountOf,
   allowedCode,
   answer,
   appToken,
@@ -64,7 +65,7 @@ describe('connecting the app', () => {
       sparkName: 'Team Spark',
       email: 'member@example.com',
     });
-    const allowed = await answer(app, id, cookie, 'allow').expect(200);
+    const allowed = await answer(app, id, cookie, 'allow', view.body.account as string).expect(200);
     const code = new URL(allowed.body.redirect as string).searchParams.get('code')!;
     const exchanged = await tokenRequest(app, {
       code,
@@ -124,15 +125,31 @@ describe('connecting the app', () => {
     expect(callback.headers.location).toBe(started.headers.location);
   });
 
+  it('refuses Allow when the session now holds a different account than the page showed', async () => {
+    const first = await signIn(app, issuer);
+    const id = await startRequest(app, newPkce());
+    const shown = await accountOf(app, id, first.cookie);
+    const second = await signIn(app, issuer, 'other@example.com');
+    const refused = await answer(app, id, second.cookie, 'allow', shown).expect(409);
+    expect(refused.body.error).toMatch(/different account/);
+    expect(
+      (await t.db.query(`SELECT 1 FROM hosted_app_requests WHERE user_id IS NOT NULL`)).rowCount,
+    ).toBe(0);
+    const now = await accountOf(app, id, second.cookie);
+    expect(now).not.toBe(shown);
+    await answer(app, id, second.cookie, 'allow', now).expect(200);
+  });
+
   it('cancels with access_denied and issues nothing', async () => {
     const { cookie } = await signIn(app, issuer);
     const pkce = newPkce();
     const id = await startRequest(app, pkce);
-    const cancelled = await answer(app, id, cookie, 'cancel').expect(200);
+    const account = await accountOf(app, id, cookie);
+    const cancelled = await answer(app, id, cookie, 'cancel', account).expect(200);
     const redirect = new URL(cancelled.body.redirect as string);
     expect(redirect.searchParams.get('error')).toBe('access_denied');
     expect(redirect.searchParams.get('code')).toBeNull();
-    await answer(app, id, cookie, 'allow').expect(404);
+    await answer(app, id, cookie, 'allow', account).expect(404);
   });
 
   it('returns only to a loopback address on the fixed path', async () => {
@@ -179,7 +196,7 @@ describe('connecting the app', () => {
     await bearerRequest(app, 'post', path, token).expect(403);
     await bearerRequest(app, 'get', path, token).expect(403);
     await hostedRequest(app, 'post', path, cookie).set('Origin', 'https://evil.test').expect(403);
-    const noOrigin = await answer(app, id, cookie, 'allow').unset('Origin');
+    const noOrigin = await answer(app, id, cookie, 'allow', 'any').unset('Origin');
     expect(noOrigin.status).toBe(403);
   });
 
@@ -240,9 +257,10 @@ describe('connecting the app', () => {
   it('lets no request be answered after it expires', async () => {
     const { cookie } = await signIn(app, issuer);
     const id = await startRequest(app, newPkce());
+    const account = await accountOf(app, id, cookie);
     await t.db.query(`UPDATE hosted_app_requests SET expires_at = now() - interval '1 second'`);
     await hostedRequest(app, 'get', `/api/hosted/app/requests/${id}`, cookie).expect(404);
-    await answer(app, id, cookie, 'allow').expect(404);
+    await answer(app, id, cookie, 'allow', account).expect(404);
   });
 });
 

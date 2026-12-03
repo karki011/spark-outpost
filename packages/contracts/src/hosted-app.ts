@@ -23,12 +23,14 @@ export const hostedAppRequestViewSchema = z.object({
   device: z.string(),
   sparkName: z.string(),
   email: z.string().nullable(),
+  account: z.string(),
   expiresAt: z.string(),
 });
 export type HostedAppRequestView = z.infer<typeof hostedAppRequestViewSchema>;
 
 export const hostedAppAnswerSchema = z.strictObject({
   answer: z.enum(['allow', 'cancel']),
+  account: z.string().min(1).max(100),
 });
 export type HostedAppAnswer = z.infer<typeof hostedAppAnswerSchema>;
 

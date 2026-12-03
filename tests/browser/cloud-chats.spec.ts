@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { chooseCloud, connect, hostedSection, runsOn } from './cloud-chats-support.ts';
 import { STUB_URL } from './ticket-seed.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
@@ -36,23 +36,6 @@ async function addProject(page: Page, root: string) {
   expect(response.ok()).toBe(true);
 }
 
-async function hostedSection(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Hosted Spark' }).click();
-  return page.getByRole('dialog', { name: 'Hosted Spark' });
-}
-
-async function connect(page: Page) {
-  const settings = await hostedSection(page);
-  await settings.getByRole('textbox', { name: 'Hosted Spark address' }).fill(STUB_URL);
-  const popup = page.waitForEvent('popup');
-  await settings.getByRole('button', { name: 'Connect' }).click();
-  await (await popup).close();
-  const card = settings.getByRole('region', { name: 'Team Spark' });
-  await expect(card.getByText('Connected', { exact: true })).toBeVisible();
-  return { settings, card };
-}
-
 async function newChatIn(page: Page, root: string) {
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
@@ -61,8 +44,6 @@ async function newChatIn(page: Page, root: string) {
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
   await page.keyboard.press('Escape');
 }
-
-const runsOn = (page: Page) => page.getByRole('button', { name: /^Runs on / });
 
 test('Settings connects a hosted Spark through the browser, signs out and removes it', async ({
   page,
@@ -379,19 +360,6 @@ test('a cloud reply being written survives the chat going out of reach', async (
   await page.keyboard.press('Escape');
   await expect(reply).toHaveValue('Half a thought', { timeout: 25_000 });
 });
-
-async function chooseCloud(page: Page) {
-  await page.goto('/');
-  await connect(page);
-  await page.keyboard.press('Escape');
-  await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
-  await runsOn(page).click();
-  await page
-    .getByRole('menu', { name: 'Runs on' })
-    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
-    .click();
-}
 
 test('a start whose answer was lost and then refused opens the one chat it made', async ({
   page,
