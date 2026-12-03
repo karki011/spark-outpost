@@ -4,6 +4,10 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.3-beta.2
+
+- The GitHub page keeps the pull request list beside the side column after Settings was opened, instead of dropping it below.
+
 ## 0.1.3-beta.1
 
 - **Tickets as a work list.** Status, due date, priority and project are columns, Projects and Sources filter from the side column, and a ticket a chat works on shows **Open chat** and **Move to** the next status at the top.
