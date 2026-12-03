@@ -95,6 +95,8 @@ import type { HostedAccess } from '../hosted/access.ts';
 import { hostedGuard } from '../hosted/guard.ts';
 import { hostedRoutes } from '../hosted/routes.ts';
 import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
+import { hostedSparkRoutes } from '../hosted-sparks/routes.ts';
+import type { HostedSparks } from '../hosted-sparks/service.ts';
 
 export interface AppOptions
   extends
@@ -143,6 +145,8 @@ export interface AppOptions
   diagnostics?: DiagnosticsPlaces;
   activeWork?: ActiveWork;
   hosted?: HostedAccess | null;
+  hostedSparks?: HostedSparks | null;
+  hostedSparkLoopback?: boolean;
   hostedRuns?: {
     settings: HostedRunSettings;
     cloneRoot: string;
@@ -275,6 +279,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', signInRoutes(options));
   const remoteSparks = linkRemoteSparks(options, options.remoteSparkPort ?? null);
   app.use('/api', remoteSparkRoutes(options, remoteSparks));
+  app.use('/api', hostedSparkRoutes(options));
   app.use(
     '/api',
     resetRoutes({

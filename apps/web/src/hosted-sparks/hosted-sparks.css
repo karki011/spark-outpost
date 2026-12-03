@@ -1,0 +1,105 @@
+.hs-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hs-section > .lede {
+  margin: 0;
+}
+
+.hs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+
+.hs-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+  font-size: 13px;
+}
+
+.hs-facts dt {
+  color: var(--muted);
+}
+
+.hs-facts dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.hs-name {
+  font-weight: 600;
+}
+
+.hs-mono {
+  font-family: var(--font-mono);
+}
+
+.hs-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--warn-ink);
+  font-size: 13px;
+}
+
+.hs-status[data-ok] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.hs-status svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.hs-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hs-wait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hs-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hs-add .inp {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.hs-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}

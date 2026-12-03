@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
@@ -90,6 +91,8 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
 import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
+import { createHostedSparks } from '../hosted-sparks/service.ts';
+import { macNameOf } from '../remote-sparks/routes.ts';
 import { diagnosticsPlacesOf } from './diagnostics-routes.ts';
 import { startHostedRuns } from '../hosted/run-settings.ts';
 import { startHostedSessionSweep } from '../hosted/session-roles.ts';
@@ -329,9 +332,14 @@ const cliLocator = loginShellLocator(loginShell);
 const agentProbe = agentProbes(fake, secrets, cliLocator);
 const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
 const hosted = hostedAccessOf(config, fetch);
+const hostedSparks = hosted
+  ? null
+  : createHostedSparks({ db, workspaceId, secrets, fetch, deviceName: macNameOf(hostname()) });
 const { app, reconcileRemote } = createAppParts({
   hosted,
   hostedRuns,
+  hostedSparks,
+  hostedSparkLoopback: config.SPARK_HOSTED_SPARK_LOOPBACK,
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,

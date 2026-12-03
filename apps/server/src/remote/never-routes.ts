@@ -138,6 +138,14 @@ POST /api/remote/pairings
 POST /api/remote/pairings/:id/confirm
 POST /api/remote/pairings/:id/deny
 GET /api/remote/audit
+GET /api/hosted-sparks
+POST /api/hosted-sparks
+POST /api/hosted-sparks/:id/sign-in
+DELETE /api/hosted-sparks/:id/sign-in
+POST /api/hosted-sparks/:id/check
+GET /api/hosted-sparks/:id/options
+POST /api/hosted-sparks/:id/sign-out
+DELETE /api/hosted-sparks/:id
 GET /api/remote-sparks
 POST /api/remote-sparks
 PATCH /api/remote-sparks/:id

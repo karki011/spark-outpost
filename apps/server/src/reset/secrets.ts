@@ -9,6 +9,7 @@ import {
   SLACK_SECRET_IDS,
   SLACK_SIGN_IN_SECRET,
   googleCalendarSecret,
+  hostedSparkSecret,
   microsoftCalendarSecret,
   remoteSparkAccessSecret,
   remoteSparkSecret,
@@ -33,6 +34,9 @@ export async function storedSecretIds(db: Queryable, keepApiKeys: boolean): Prom
     ...signIns,
     ...(await cloudSubjects(db, 'google')).map(googleCalendarSecret),
     ...(await cloudSubjects(db, 'microsoft')).map(microsoftCalendarSecret),
+    ...(
+      await db.query<{ id: string }>('SELECT id FROM hosted_spark_connections ORDER BY id')
+    ).rows.map((row) => hostedSparkSecret(row.id)),
     ...(await remoteSparkIds(db)).flatMap((id) => [
       remoteSparkSecret(id),
       remoteSparkAccessSecret(id),
