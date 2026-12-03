@@ -93,6 +93,7 @@ async function fillTree(gitDir: string, tree: string, layout: CheckoutLayout): P
     unpack.stdout?.resume();
     pack.stdout!.pipe(unpack.stdin!);
     await Promise.all([finished(pack), finished(unpack)]);
+    await runAsAgent('chmod', ['2770', tree]);
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
