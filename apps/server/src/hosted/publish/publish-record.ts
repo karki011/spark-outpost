@@ -10,6 +10,7 @@ export interface PublishOutcome {
   branch?: string | null | undefined;
   commit?: string | null | undefined;
   pull?: { number: number; url: string } | null | undefined;
+  outstanding?: boolean | undefined;
 }
 
 export interface HostedPublishRow {
@@ -86,7 +87,7 @@ export async function finishPublish(
   await db.query(
     `UPDATE hosted_publishes SET status = $2, line = $3, branch = $4, commit_sha = $5,
        pull_number = $6, pull_url = $7, pull_state = CASE WHEN $6::int IS NULL THEN NULL ELSE 'open' END,
-       updated_at = now()
+       outstanding = $8, updated_at = now()
      WHERE run_id = $1 AND status = 'publishing'`,
     [
       runId,
@@ -96,8 +97,23 @@ export async function finishPublish(
       outcome.commit ?? null,
       outcome.pull?.number ?? null,
       outcome.pull?.url ?? null,
+      outcome.outstanding ?? false,
     ],
   );
+}
+
+export async function publishOutstanding(
+  db: Queryable,
+  conversationId: string,
+  runId: string,
+): Promise<boolean> {
+  const { rows } = await db.query<{ outstanding: boolean }>(
+    `SELECT (status = 'publishing' OR outstanding) AS outstanding
+     FROM hosted_publishes WHERE conversation_id = $1 AND run_id <> $2
+     ORDER BY created_at DESC LIMIT 1`,
+    [conversationId, runId],
+  );
+  return rows[0]?.outstanding ?? false;
 }
 
 export async function publishesOf(

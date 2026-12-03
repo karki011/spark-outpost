@@ -138,6 +138,16 @@ describe('hosted checkout archive', () => {
     await expect(extractTar(chunks(cut), stage, LIMITS)).rejects.toBeInstanceOf(StageRefusedError);
   });
 
+  it('counts a hard link’s copy against the size limit', async () => {
+    const linked = archive([
+      { name: './a.txt', body: 'four' },
+      { name: './b.txt', type: '1', link: './a.txt' },
+    ]);
+    await expect(
+      extractTar(chunks(linked), stage, { fileBytes: 1024, totalBytes: 5, entries: 100 }),
+    ).rejects.toBeInstanceOf(StageRefusedError);
+  });
+
   it('refuses a header whose checksum is wrong', async () => {
     const data = archive([{ name: './a.txt', body: 'x' }]);
     data[0] = 'b'.charCodeAt(0);

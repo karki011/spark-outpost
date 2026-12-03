@@ -10,6 +10,7 @@ import { auditHosted } from '../run-audit.ts';
 import { buildCommit, PublishRefusedError } from './commit.ts';
 import {
   claimPublish,
+  publishOutstanding,
   finishPublish,
   publishTargetOf,
   type PublishOutcome,
@@ -94,7 +95,7 @@ async function publishNow(
   );
   const secrets = deps.shipAccess?.secrets;
   const token = await secrets?.get(HOSTED_GIT_SECRET).catch(() => null);
-  if (!token) return { status: 'not_published', line: NO_TOKEN_LINE };
+  if (!token) return { status: 'not_published', line: NO_TOKEN_LINE, outstanding: true };
   stopIfAsked(control.signal);
   const title = await conversationTitle(turn);
   const built = await buildCommit(checkout, work.author, messageOf(title, target));
@@ -135,18 +136,18 @@ async function publishNow(
     const why =
       error instanceof Error && !control.signal.aborted ? error.message : 'it was stopped';
     const line = `Pushed ${branch} (${shortOf(commit)}), but the pull request was not opened: ${why}.`;
-    return { status: 'pushed', line, ...pushed };
+    return { status: 'pushed', line, ...pushed, outstanding: true };
   }
 }
 
 function failureOf(error: unknown, signal: AbortSignal): PublishOutcome {
   if (signal.aborted || error instanceof StoppedError)
-    return { status: 'not_published', line: STOPPED_LINE };
+    return { status: 'not_published', line: STOPPED_LINE, outstanding: true };
   if (error instanceof PublishRefusedError || error instanceof PushRefusedError) {
-    return { status: 'not_published', line: error.message };
+    return { status: 'not_published', line: error.message, outstanding: true };
   }
   console.error('Hosted publishing failed', error instanceof Error ? error.name : 'unknown');
-  return { status: 'not_published', line: FAILED_LINE };
+  return { status: 'not_published', line: FAILED_LINE, outstanding: true };
 }
 
 async function changedThisTurn(turn: ChatTurnContext): Promise<boolean> {
@@ -168,7 +169,10 @@ export async function hostedPublishStep(
   if (!target || target.choice !== 'pull_request') return reply;
   const runId = turn.lease.runId;
   if (!(await claimPublish(turn.deps.db, runId, conversationId))) return reply;
-  const outcome = (await changedThisTurn(turn).catch(() => true))
+  const due =
+    (await changedThisTurn(turn).catch(() => true)) ||
+    (await publishOutstanding(turn.deps.db, conversationId, runId));
+  const outcome = due
     ? await publishNow(turn, checkout, target, seams).catch((error: unknown) =>
         failureOf(error, turn.control.signal),
       )

@@ -11,6 +11,7 @@ CREATE TABLE hosted_publishes (
   pull_url text CHECK (char_length(pull_url) BETWEEN 1 AND 500),
   pull_state text CHECK (pull_state IN ('open', 'closed', 'merged')),
   line text NOT NULL DEFAULT '' CHECK (char_length(line) <= 500),
+  outstanding boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

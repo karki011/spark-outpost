@@ -332,6 +332,32 @@ describe('publishing a hosted run', () => {
     expect(calls).toEqual([]);
   });
 
+  it('tries an unfinished publication again on a turn that changes nothing', async () => {
+    const started = await startRun();
+    await renameAndDelete(started.tree);
+    const refusing: PublishSeams = {
+      push: async () => {
+        throw new PushRefusedError('Not published: git.example.com refused the push.');
+      },
+    };
+    await hostedPublishStep(turnOf(started), REPLY, refusing);
+    await hostedRequest(app, 'post', `/api/spark-run/chats/${started.id}/messages`, started.cookie)
+      .send({ messageId: randomUUID(), text: 'Try publishing again' })
+      .expect(201);
+    const { rows } = await t.db.query<{ id: string }>(
+      `SELECT id FROM runs WHERE conversation_id = $1 AND id <> $2`,
+      [started.id, started.runId],
+    );
+    const second = { ...started, runId: rows[0]!.id };
+    await snapshotRun(t.db, second.runId, started.tree);
+    await hostedPublishStep(turnOf(second), REPLY, seams);
+    expect(pushes.map((push) => push.branch)).toEqual([started.branch]);
+    expect((await publishes(started.id)).map((row) => row.status)).toEqual([
+      'not_published',
+      'published',
+    ]);
+  });
+
   it('pushes nothing when the run is stopped while publishing', async () => {
     const started = await startRun();
     await renameAndDelete(started.tree);

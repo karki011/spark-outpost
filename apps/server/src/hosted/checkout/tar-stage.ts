@@ -1,4 +1,4 @@
-import { copyFile, mkdir, open, symlink } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, open, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   BLOCK,
@@ -189,7 +189,9 @@ async function placeHardLink(stage: Stage, path: string, target: string): Promis
     stage.skip(path, 'special file');
     return;
   }
-  await copyFile(join(stage.root, source.path), join(stage.root, path));
+  const from = join(stage.root, source.path);
+  stage.addBytes(path, (await lstat(from)).size);
+  await copyFile(from, join(stage.root, path));
   stage.kinds.set(path, 'file');
   stage.report.files += 1;
 }
