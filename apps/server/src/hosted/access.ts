@@ -27,10 +27,20 @@ export const SPARK_RUN_ROUTES = [
   'PUT /api/conversations/:id/tags',
 ] as const;
 
+export const HOSTED_RUN_ROUTES = [
+  'GET /api/spark-run/new-run',
+  'POST /api/spark-run/new-run',
+  'GET /api/spark-run/chats/:id/view',
+  'POST /api/spark-run/chats/:id/messages',
+  'POST /api/spark-run/chats/:id/stop',
+  'POST /api/spark-run/chats/:id/cards/:cardId',
+] as const;
+
 export const SIGNED_IN_ROUTES = [
   'GET /api/hosted/me',
   'POST /api/hosted/sign-out',
   ...SPARK_RUN_ROUTES,
+  ...HOSTED_RUN_ROUTES,
 ] as const;
 
 export const publicPatterns: readonly RoutePattern[] = PUBLIC_ROUTES.map(routePattern);

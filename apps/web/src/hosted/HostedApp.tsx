@@ -1,13 +1,36 @@
-import { useState, useSyncExternalStore } from 'react';
-import { focusManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
-import { SparkRunView } from '../spark-run/SparkRunPage.tsx';
+import { SparkRunView, type NewRunProps } from '../spark-run/SparkRunPage.tsx';
+import type { Target } from '../spark-run/targets.ts';
 import { hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
+import { HostedRunBody } from './HostedRunBody.tsx';
+import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
+import { useWindowFocused } from './use-window-focused.ts';
 import '../app/rail.css';
 import './hosted.css';
 
 const NO_PROJECTS: readonly { id: string; name: string }[] = [];
+
+function startedTarget({ id, title }: StartedRun): Target {
+  return {
+    conversationId: id,
+    workItemId: null,
+    title,
+    chatTitle: title,
+    status: 'queued',
+    archived: false,
+    tags: [],
+    run: null,
+  };
+}
+
+function NewRun({ onClose, onOpened }: NewRunProps) {
+  return <NewRunPanel onClose={onClose} onStarted={(run) => onOpened(startedTarget(run))} />;
+}
+
+const runBody = (target: Target) => <HostedRunBody conversationId={target.conversationId} />;
 
 function needsSignIn(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
@@ -36,7 +59,7 @@ export function HostedApp() {
       client.clear();
     },
   });
-  const focused = useSyncExternalStore(focusManager.subscribe, () => focusManager.isFocused());
+  const focused = useWindowFocused();
   useFirstContent(true);
 
   if (signedOut) return <SignedOut />;
@@ -73,7 +96,12 @@ export function HostedApp() {
           Could not sign out: {signOut.error.message}
         </p>
       )}
-      <SparkRunView projects={NO_PROJECTS} clockRunning={focused} />
+      <SparkRunView
+        projects={NO_PROJECTS}
+        clockRunning={focused}
+        NewRun={NewRun}
+        runBody={runBody}
+      />
     </div>
   );
 }

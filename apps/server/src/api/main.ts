@@ -332,6 +332,10 @@ const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cli
 const hosted = hostedAccessOf(config, fetch);
 const { app, reconcileRemote } = createAppParts({
   hosted,
+  hostedRuns: {
+    settings: runSettings,
+    cloneRoot: join(runSettings.workDir ?? nativeDataDir, 'repos'),
+  },
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
   clones,

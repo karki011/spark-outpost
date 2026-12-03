@@ -1,5 +1,5 @@
 import './spark-run-detail.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -20,6 +20,7 @@ interface DetailPanelProps {
   onClose: () => void;
   onOpenChat?: ((conversationId: string) => void) | undefined;
   onChange: (target: Target) => void;
+  runBody?: ((target: Target) => ReactNode) | undefined;
 }
 
 export function DetailPanel({
@@ -29,6 +30,7 @@ export function DetailPanel({
   onClose,
   onOpenChat,
   onChange,
+  runBody,
 }: DetailPanelProps) {
   const detail = useWorkItemDetail(target.workItemId);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -95,9 +97,13 @@ export function DetailPanel({
         </p>
       )}
       {run && <RunFacts run={run} now={now} />}
-      {run?.waitingCard && (
-        <p className="sr-waiting">Card waiting: {run.waitingCard.title}. Answer it in the chat.</p>
-      )}
+      {runBody
+        ? runBody(target)
+        : run?.waitingCard && (
+            <p className="sr-waiting">
+              Card waiting: {run.waitingCard.title}. Answer it in the chat.
+            </p>
+          )}
       <PanelTags conversationId={target.conversationId} snapshot={tags} />
       {target.workItemId ? (
         <>

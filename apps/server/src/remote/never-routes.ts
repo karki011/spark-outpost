@@ -11,6 +11,12 @@ POST /api/spark-run/work-items
 GET /api/spark-run/work-items/:id
 PATCH /api/spark-run/work-items/:id
 DELETE /api/spark-run/work-items/:id
+GET /api/spark-run/new-run
+POST /api/spark-run/new-run
+GET /api/spark-run/chats/:id/view
+POST /api/spark-run/chats/:id/messages
+POST /api/spark-run/chats/:id/stop
+POST /api/spark-run/chats/:id/cards/:cardId
 GET /api/conversations/:id/tags
 PUT /api/conversations/:id/tags
 GET /api/github/inbox

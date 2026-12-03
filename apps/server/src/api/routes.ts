@@ -64,6 +64,7 @@ import { githubReviewErrorStatus } from './github-review-routes.ts';
 import { queueErrorStatus } from './queue-routes.ts';
 import { subChatErrorStatus } from './sub-chat-routes.ts';
 import { sparkRunErrorStatus } from './spark-run-routes.ts';
+import { hostedRunErrorStatus } from './hosted-run-routes.ts';
 import { adoptErrorStatus } from './adopt-pull-routes.ts';
 import { interruptionErrorStatus } from './interruption-routes.ts';
 import { sparkRulesErrorStatus } from './spark-rules-routes.ts';
@@ -248,6 +249,7 @@ export function statusForError(error: unknown): { status: number; message: strin
     queueErrorStatus(error) ??
     subChatErrorStatus(error) ??
     sparkRunErrorStatus(error) ??
+    hostedRunErrorStatus(error) ??
     adoptErrorStatus(error) ??
     pullDetailsErrorStatus(error) ??
     cloneErrorStatus(error) ??

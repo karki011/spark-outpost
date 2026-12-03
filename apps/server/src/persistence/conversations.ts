@@ -337,6 +337,7 @@ export type SendMessageInput = Omit<
     | 'pages'
     | 'workflow'
     | 'chat'
+    | 'hosted'
     | undefined;
   startAs?: StartAs;
   continuesRunId?: string;
