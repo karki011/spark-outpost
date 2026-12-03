@@ -146,6 +146,33 @@ test('a changed message is not sent while the earlier start is still unknown', a
   expect(tasks).toEqual(['Write the release notes']);
 });
 
+test('a refusal that never reached the start keeps its ids for the next try', async ({ page }) => {
+  await chooseCloud(page);
+  const ids: string[] = [];
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    ids.push((route.request().postDataJSON() as { id: string }).id);
+    if (ids.length === 1) {
+      await route.fetch();
+      return route.fulfill({ status: 502, json: { error: 'The connection dropped.' } });
+    }
+    if (ids.length === 2) return route.fulfill({ status: 403, json: { error: 'Not allowed.' } });
+    return route.fallback();
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Write the release notes');
+  await input.press('Enter');
+  await expect(page.getByText('The connection dropped.').first()).toBeVisible();
+  await input.press('Enter');
+  await expect(page.getByText('Not allowed.').first()).toBeVisible();
+  await input.press('Enter');
+  await expect(
+    page.getByRole('main', { name: /^Cloud chat: Write the release notes/ }),
+  ).toBeVisible();
+  expect(new Set(ids).size).toBe(1);
+  await expect(cloudRow(page, 'Write the release notes')).toHaveCount(1);
+});
+
 test('choosing This Mac after a lost cloud start opens that cloud chat, not a local run', async ({
   page,
 }) => {

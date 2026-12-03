@@ -30,6 +30,10 @@ export function definitelyRefused(error: unknown): boolean {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
+function startRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 400;
+}
+
 export function useCloudSend(conversationId: string, projectId: string | null) {
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -48,7 +52,7 @@ export function useCloudSend(conversationId: string, projectId: string | null) {
       });
       await opened(chat.id);
     } catch (error) {
-      if (definitelyRefused(error)) forgetCloudStart(conversationId, held.id);
+      if (startRefused(error)) forgetCloudStart(conversationId, held.id);
       throw error;
     }
   };
