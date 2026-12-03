@@ -41,6 +41,7 @@ services:
       SPARK_ALLOWED_EMAILS: ${SPARK_ALLOWED_EMAILS:-}
       OIDC_ALLOW_MISSING_EMAIL_VERIFIED: ${OIDC_ALLOW_MISSING_EMAIL_VERIFIED:-false}
       SPARK_REPOSITORIES: ${SPARK_REPOSITORIES:-}
+      SPARK_NAME: ${SPARK_NAME:-}
     volumes:
       - data:/data
       - secrets:/secrets

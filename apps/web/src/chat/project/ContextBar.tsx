@@ -11,6 +11,7 @@ import { ChatBranch } from './ChatBranch.tsx';
 import { ProjectFolders } from './ProjectFolders.tsx';
 import { showsPlaceMenu } from './place-picker-model.ts';
 import { WorkPlaceMenu } from './WorkPlaceMenu.tsx';
+import { RunsOnChip } from '../../cloud-chats/RunsOnChip.tsx';
 import { useProjectBranch } from './use-chat-repos.ts';
 import { useChatWorkspace } from './use-chat-workspace.ts';
 
@@ -45,11 +46,13 @@ export function ContextBar({
   conversationId,
   repos,
   popover,
+  fresh = false,
   suggestion,
 }: {
   conversationId: string;
   repos: Project[];
   popover: RepoPopover;
+  fresh?: boolean;
   suggestion?: ReactNode;
 }) {
   const primary = repos[0] ?? null;
@@ -71,7 +74,12 @@ export function ContextBar({
   );
   const setupChip = setup && <AgentSetup key={primary.id} repos={repos} labelled />;
   const hasDetails = phone ? Boolean(branchChip) || Boolean(placeMenu) || setup : setup;
-  const people = <TalkToChip conversationId={conversationId} />;
+  const people = (
+    <>
+      {fresh && <RunsOnChip conversationId={conversationId} projectId={primary?.id ?? null} />}
+      <TalkToChip conversationId={conversationId} />
+    </>
+  );
   useDefaultSpark(conversationId);
   const closeDetails = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!detailsOpen || event.key !== 'Escape' || event.defaultPrevented) return;

@@ -55,6 +55,7 @@ const serverEnv = {
   ...(existsSync(builtTmux) ? { SPARK_TMUX_BIN: builtTmux } : {}),
   PATH: `${path.resolve('tests/browser/bin')}:${FAKE_CLAUDE_BIN}:/usr/bin:/bin`,
   CLI_LOOKUP_LOGIN_SHELL: 'false',
+  SPARK_HOSTED_SPARK_LOOPBACK: 'true',
   CLAUDE_CONFIG_DIR,
   FAKE_CODEX_STATE,
   FAKE_GH_STATE,

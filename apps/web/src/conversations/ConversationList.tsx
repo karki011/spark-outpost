@@ -30,6 +30,7 @@ import { ChatRow } from './ChatRow.tsx';
 import { ChatRows } from './ChatRows.tsx';
 import { SidebarDndContext } from './SidebarDnd.tsx';
 import { HistoryChats } from './HistoryChats.tsx';
+import { CloudChatRows } from '../cloud-chats/CloudChatRows.tsx';
 import { OlderChatsMore } from './OlderChatsMore.tsx';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
@@ -396,6 +397,11 @@ export const ConversationList = memo(function ConversationList({
               aria-busy={searching && results.isFetching}
             >
               <div key={tab} className="list-in">
+                <CloudChatRows
+                  archived={tab !== 'active'}
+                  search={searching ? search : ''}
+                  folds={folds}
+                />
                 {tab === 'active' ? (
                   <ActiveChats
                     search={search}

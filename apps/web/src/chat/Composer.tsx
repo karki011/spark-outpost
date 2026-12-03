@@ -321,6 +321,7 @@ export function Composer({
               conversationId={conversationId}
               repos={repos}
               popover={repoPopover}
+              fresh={runs.length === 0}
               suggestion={
                 <SparkSuggestion
                   conversationId={conversationId}

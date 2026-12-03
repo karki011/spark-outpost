@@ -297,6 +297,10 @@ The first hosted runs use the **in-container worker** mode: the worker and its a
 - **Audit.** Every start, message, stop and card answer is an audit entry (`spark/hosted_run`) naming the hosted user, never the text.
 - **Not yet.** Pushing and pull requests (no git credentials reach the agent, and its git folder is read-only), attachments, other providers, a session that survives a restart, and one account per run.
 
+### Cloud chats from the Mac app
+
+The Mac app signs in to a hosted Spark with its own app token (loopback, PKCE, a confirmation page) and starts, follows and stops runs there as cloud chats. See `CLOUD_CHATS.md`.
+
 ### Spark Run page
 
 One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.

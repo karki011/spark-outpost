@@ -1,0 +1,66 @@
+import { useSyncExternalStore } from 'react';
+
+interface CloudSelection {
+  openId: string | null;
+  targets: ReadonlyMap<string, string>;
+  notes: ReadonlyMap<string, string>;
+}
+
+let state: CloudSelection = { openId: null, targets: new Map(), notes: new Map() };
+const listeners = new Set<() => void>();
+
+function update(next: Partial<CloudSelection>): void {
+  state = { ...state, ...next };
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function withEntry(
+  map: ReadonlyMap<string, string>,
+  key: string,
+  value: string | null,
+): Map<string, string> {
+  const next = new Map(map);
+  if (value === null) next.delete(key);
+  else next.set(key, value);
+  return next;
+}
+
+export function openCloudChat(id: string): void {
+  update({ openId: id });
+}
+
+export function closeCloudChat(): void {
+  if (state.openId !== null) update({ openId: null });
+}
+
+export function useOpenCloudChatId(): string | null {
+  return useSyncExternalStore(subscribe, () => state.openId);
+}
+
+export function chooseCloudTarget(conversationId: string, connectionId: string | null): void {
+  update({
+    targets: withEntry(state.targets, conversationId, connectionId),
+    notes: withEntry(state.notes, conversationId, null),
+  });
+}
+
+export function cloudTargetOf(conversationId: string): string | null {
+  return state.targets.get(conversationId) ?? null;
+}
+
+export function useCloudTarget(conversationId: string): string | null {
+  return useSyncExternalStore(subscribe, () => state.targets.get(conversationId) ?? null);
+}
+
+export function noteCloudSend(conversationId: string, note: string | null): void {
+  update({ notes: withEntry(state.notes, conversationId, note) });
+}
+
+export function useCloudSendNote(conversationId: string): string | null {
+  return useSyncExternalStore(subscribe, () => state.notes.get(conversationId) ?? null);
+}

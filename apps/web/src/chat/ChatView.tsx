@@ -82,6 +82,7 @@ import type { SessionChoice } from '../terminal/SessionTypePicker.tsx';
 import { ChatTeammate } from '../teammates/ChatTeammate.tsx';
 import { AssistantReadOnly } from '../settings/assistant/AssistantReadOnly.tsx';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { useCloudSend } from '../cloud-chats/use-cloud-send.ts';
 
 const NO_REPOS: string[] = [];
 const NO_TASKS: TaskOverview[] = [];
@@ -150,6 +151,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     ?.find((chat) => chat.id === conversationId);
   const title = detail.data?.conversation.title ?? summary?.title ?? '';
   const repos = useLinkedProjects(detail.data?.conversation.projectIds ?? NO_REPOS);
+  const cloudSend = useCloudSend(conversationId, repos);
   const settings = detail.data?.settings ?? null;
   const autonomyLevel =
     repos.length > 0 && settings && detail.data?.conversation.sessionType !== 'terminal'
@@ -380,6 +382,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 attachments={attachments}
                 quotes={quotes}
                 onSend={async (content, files, annotations) => {
+                  if (await cloudSend(content, files)) return;
                   sends.send({ content, attachments: files, annotations });
                 }}
                 onStop={stop.stop}

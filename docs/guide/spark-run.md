@@ -38,4 +38,6 @@ Spark's own tags (`provider`, `model`, `source`, `way`, `outcome`) have a dashed
 
 You change only runs you started; an admin changes any. Runs never push or open pull requests.
 
+To start a chat there from the Mac app, see [Run a chat on a hosted Spark](cloud-chats.md).
+
 **Next:** [Work from the GitHub page](github-page.md)

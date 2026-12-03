@@ -1,0 +1,217 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { resetTestDatabase } from './database.ts';
+import { openChats } from './navigation.ts';
+import { clickSettings } from './rail-menu.ts';
+import { STUB_URL } from './ticket-seed.ts';
+
+const SHOTS = process.env.SPARK_SHOTS ?? '';
+let base = '';
+
+test.describe.configure({ timeout: 90_000 });
+
+test.beforeEach(async () => {
+  base = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'spark-cloud-chats-')));
+  await fetch(`${STUB_URL}/hosted-test/reset`);
+  await resetTestDatabase({ onboarded: true });
+});
+
+test.afterEach(() => {
+  rmSync(base, { recursive: true, force: true });
+});
+
+function folder(name: string, origin: string | null): string {
+  const root = path.join(base, name);
+  execFileSync('git', ['init', '-q', '-b', 'main', root]);
+  if (origin) execFileSync('git', ['-C', root, 'remote', 'add', 'origin', origin]);
+  return root;
+}
+
+async function addProject(page: Page, root: string) {
+  const response = await page.request.post('/api/projects', { data: { rootPath: root } });
+  expect(response.ok()).toBe(true);
+}
+
+async function hostedSection(page: Page) {
+  await clickSettings(page);
+  await page.getByRole('tab', { name: 'Hosted Spark' }).click();
+  return page.getByRole('dialog', { name: 'Hosted Spark' });
+}
+
+async function connect(page: Page) {
+  const settings = await hostedSection(page);
+  await settings.getByRole('textbox', { name: 'Hosted Spark address' }).fill(STUB_URL);
+  const popup = page.waitForEvent('popup');
+  await settings.getByRole('button', { name: 'Connect' }).click();
+  await (await popup).close();
+  const card = settings.getByRole('region', { name: 'Team Spark' });
+  await expect(card.getByText('Connected', { exact: true })).toBeVisible();
+  return { settings, card };
+}
+
+async function newChatIn(page: Page, root: string) {
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.locator('.ctx-repo').first().click();
+  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
+  await page.keyboard.press('Escape');
+}
+
+const runsOn = (page: Page) => page.getByRole('button', { name: /^Runs on / });
+
+test('Settings connects a hosted Spark through the browser, signs out and removes it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const { settings, card } = await connect(page);
+  await expect(card.getByText('maya@example.com · member')).toBeVisible();
+  await expect(card.getByText('acme/web')).toBeVisible();
+  const scan = await new AxeBuilder({ page }).include('.hs-section').analyze();
+  expect(scan.violations).toEqual([]);
+  if (SHOTS) await settings.screenshot({ path: `${SHOTS}/cloud-settings.png` });
+
+  await card.getByRole('button', { name: 'Sign out' }).click();
+  await expect(card.getByText('Signed out', { exact: true })).toBeVisible();
+  const state = (await (await fetch(`${STUB_URL}/hosted-test/state`)).json()) as {
+    tokens: number;
+    revoked: number;
+  };
+  expect(state).toMatchObject({ tokens: 0, revoked: 1 });
+
+  await card.getByRole('button', { name: 'Remove Team Spark' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Remove Team Spark?' });
+  await confirm.getByRole('button', { name: 'Remove' }).click();
+  await expect(settings.getByRole('region', { name: 'Team Spark' })).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: 'Connect' })).toBeVisible();
+});
+
+test('Runs on shows only with a hosted Spark and explains a project it can’t take', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const offered = folder('web', 'git@github.com:acme/web.git');
+  const local = folder('notes', null);
+  await addProject(page, offered);
+  await addProject(page, local);
+  await newChatIn(page, local);
+  await expect(runsOn(page)).toHaveCount(0);
+
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await expect(runsOn(page)).toHaveText(/Runs on This Mac/);
+  await runsOn(page).click();
+  const menu = page.getByRole('menu', { name: 'Runs on' });
+  const cloud = menu.getByRole('menuitemradio', { name: /Cloud · Team Spark/ });
+  await expect(cloud).toHaveAttribute('aria-disabled', 'true');
+  await expect(cloud).toContainText('notes has no origin remote');
+  await cloud.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('menuitemradio', { name: /This Mac/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(runsOn(page)).toBeFocused();
+});
+
+test('a cloud chat starts on the hosted Spark, follows up, answers a card and stops', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const offered = folder('web', 'https://github.com/acme/web.git');
+  await addProject(page, offered);
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await newChatIn(page, offered);
+
+  await runsOn(page).click();
+  const menu = page.getByRole('menu', { name: 'Runs on' });
+  const cloud = menu.getByRole('menuitemradio', { name: /Cloud · Team Spark/ });
+  await expect(cloud).toContainText('Keeps going when this Mac sleeps');
+  await cloud.focus();
+  await page.keyboard.press('Enter');
+  await expect(runsOn(page)).toHaveText(/Runs on Cloud · Team Spark/);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/cloud-new-chat.png` });
+
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Fix the settings page title');
+  await input.press('Enter');
+
+  const view = page.getByRole('main', { name: /^Cloud chat: Fix the settings page title/ });
+  await expect(view).toBeVisible();
+  await expect(view.getByText('Cloud · Team Spark').first()).toBeVisible();
+  await expect(view.getByText('Working in the cloud')).toBeVisible();
+  const rows = page.getByRole('list', { name: 'Cloud chats' });
+  await expect(rows.getByRole('button', { name: /Fix the settings page title/ })).toBeVisible();
+
+  const state = (await (await fetch(`${STUB_URL}/hosted-test/state`)).json()) as {
+    chats: { id: string }[];
+  };
+  const chatId = state.chats[0]!.id;
+  await fetch(`${STUB_URL}/hosted-test/reply/${chatId}`, {
+    method: 'POST',
+    body: JSON.stringify({ text: 'The title now reads Settings.' }),
+  });
+  await expect(view.getByText('The title now reads Settings.')).toBeVisible({ timeout: 25_000 });
+
+  const reply = view.getByRole('textbox', { name: 'Message to the cloud run' });
+  await reply.fill('Also check the tab order');
+  await reply.press('Enter');
+  await expect(view.getByText('Also check the tab order')).toBeVisible();
+
+  await fetch(`${STUB_URL}/hosted-test/card/${chatId}`, { method: 'POST', body: '{}' });
+  const cards = view.getByRole('list', { name: 'Waiting cards' });
+  await expect(cards.getByText('Run pnpm test')).toBeVisible({ timeout: 10_000 });
+  const scan = await new AxeBuilder({ page }).include('.cloud-chat').analyze();
+  expect(scan.violations).toEqual([]);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/cloud-running.png` });
+  await cards.getByRole('button', { name: /Deny/ }).click();
+  await expect(cards.getByText('Run pnpm test')).toHaveCount(0);
+
+  await view.getByRole('button', { name: /^Stop/ }).click();
+  await expect(view.getByText('Working in the cloud')).toHaveCount(0);
+  const after = (await (await fetch(`${STUB_URL}/hosted-test/state`)).json()) as {
+    chats: { stopped: boolean; cards: unknown[] }[];
+  };
+  expect(after.chats[0]).toMatchObject({ stopped: true, cards: [] });
+
+  const local = await page.request.get('/api/conversations');
+  expect(JSON.stringify(await local.json())).not.toContain(chatId);
+});
+
+test('a cloud chat stays listed after signing out and says how to see it again', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Summarise the open issues');
+  await input.press('Enter');
+  await expect(page.getByRole('main', { name: /^Cloud chat: / })).toBeVisible();
+
+  const settings = await hostedSection(page);
+  const card = settings.getByRole('region', { name: 'Team Spark' });
+  await card.getByRole('button', { name: 'Sign out' }).click();
+  await expect(card.getByText('Signed out', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.reload();
+  const rows = page.getByRole('list', { name: 'Cloud chats' });
+  await rows.getByRole('button', { name: /Summarise the open issues/ }).click();
+  const view = page.getByRole('main', { name: /^Cloud chat: Summarise the open issues/ });
+  await expect(view.getByText('Sign in to Team Spark to see this chat.')).toBeVisible();
+  await expect(view.getByRole('textbox', { name: 'Message to the cloud run' })).toHaveCount(0);
+});

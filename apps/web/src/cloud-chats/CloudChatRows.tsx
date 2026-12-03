@@ -1,0 +1,83 @@
+import { useQuery } from '@tanstack/react-query';
+import { SPARK_RUN_STATUS_WORDS, type CloudChat } from '@spark-outpost/contracts';
+import { FoldSection } from '../conversations/FoldSection.tsx';
+import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
+import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { CloudIcon, SpinnerIcon } from '../ui/icons.tsx';
+import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { openCloudChat, useOpenCloudChatId } from './cloud-selection.ts';
+import './cloud-chats.css';
+
+const FOLD_KEY = 'section:cloud';
+const LIST_POLL_MS = 30_000;
+
+interface CloudChatRowsProps {
+  archived: boolean;
+  search: string;
+  folds: SidebarFolds;
+}
+
+function rowLine(chat: CloudChat): string {
+  if (chat.working) return 'Working';
+  return chat.status ? SPARK_RUN_STATUS_WORDS[chat.status] : 'Cloud chat';
+}
+
+function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
+  const line = rowLine(chat);
+  return (
+    <li className={selected ? 'row cloud-row active' : 'row cloud-row'} data-cloud-chat={chat.id}>
+      <button
+        type="button"
+        className="row-open"
+        aria-current={selected ? 'page' : undefined}
+        title={`${chat.title} · Cloud · ${chat.sparkName} · ${line}`}
+        onClick={() => openCloudChat(chat.id)}
+      >
+        <span className="st" aria-hidden="true">
+          {chat.working ? <SpinnerIcon /> : <CloudIcon />}
+        </span>
+        <span className="rt">
+          <span className="row-title-line">
+            <span className="tt">{chat.title}</span>
+          </span>
+          <span className="row-line">{line}</span>
+        </span>
+        <span className="cloud-row-tag">
+          <CloudIcon />
+          Cloud
+          <span className="sr-only"> · {chat.sparkName}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {
+  const phone = useRemoteClient();
+  const openId = useOpenCloudChatId();
+  const list = useQuery({
+    queryKey: cloudChatKeys.list,
+    queryFn: cloudChatsApi.list,
+    enabled: !phone.remote,
+    refetchInterval: LIST_POLL_MS,
+  });
+  const needle = search.trim().toLowerCase();
+  const chats = (list.data?.chats ?? []).filter(
+    (chat) => chat.archived === archived && chat.title.toLowerCase().includes(needle),
+  );
+  if (chats.length === 0) return null;
+  const key = `${FOLD_KEY}:${archived ? 'history' : 'active'}`;
+  return (
+    <FoldSection
+      label="Cloud"
+      open={needle !== '' || folds.isOpen(key)}
+      onToggle={() => folds.toggle(key)}
+    >
+      <ul className="rows" aria-label="Cloud chats">
+        {chats.map((chat) => (
+          <CloudRow key={chat.id} chat={chat} selected={chat.id === openId} />
+        ))}
+      </ul>
+    </FoldSection>
+  );
+}
