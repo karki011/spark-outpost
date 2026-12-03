@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 interface PendingMessage {
   text: string;
   messageId: string;
+  uncertain: boolean;
 }
 
 const drafts = new Map<string, string>();
@@ -32,10 +33,17 @@ export function cloudMessageId(chatId: string, text: string): string {
   const pending = pendingMessages.get(chatId);
   if (pending?.text === text) return pending.messageId;
   const messageId = crypto.randomUUID();
-  pendingMessages.set(chatId, { text, messageId });
+  pendingMessages.set(chatId, { text, messageId, uncertain: false });
   return messageId;
 }
 
 export function settleCloudMessage(chatId: string, messageId: string) {
   if (pendingMessages.get(chatId)?.messageId === messageId) pendingMessages.delete(chatId);
+}
+
+export function failCloudMessage(chatId: string, messageId: string, refused: boolean) {
+  const pending = pendingMessages.get(chatId);
+  if (pending?.messageId !== messageId) return;
+  if (!refused) pending.uncertain = true;
+  else if (!pending.uncertain) pendingMessages.delete(chatId);
 }

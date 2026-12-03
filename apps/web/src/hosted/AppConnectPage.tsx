@@ -1,22 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  HOSTED_APP_CONNECT_PAGE,
   hostedAppAnswerResultSchema,
   hostedAppRequestViewSchema,
   type HostedAppAnswer,
 } from '@spark-outpost/contracts';
 import { ApiError, request } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
-import { SIGN_IN_PATH } from './hosted-api.ts';
+import { signInPathFor } from './hosted-api.ts';
 import './hosted.css';
-
-const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
-
-export function appConnectRequestId(pathname: string): string | null {
-  if (!pathname.startsWith(HOSTED_APP_CONNECT_PAGE)) return null;
-  const id = pathname.slice(HOSTED_APP_CONNECT_PAGE.length);
-  return REQUEST_ID.test(id) ? id : null;
-}
 
 const requestPath = (id: string) => `/hosted/app/requests/${id}`;
 
@@ -58,14 +49,30 @@ export function AppConnectPage({ requestId }: { requestId: string }) {
       <main className="hosted-out" aria-labelledby="app-connect-title">
         <h1 id="app-connect-title">Sign in to continue</h1>
         <p>Sign in, and this page comes back to finish connecting Spark Outpost.</p>
-        <a className="btn primary" href={SIGN_IN_PATH}>
+        <a className="btn primary" href={signInPathFor(window.location.pathname)}>
           Sign in
         </a>
       </main>
     );
   }
-  if (pending.isError) {
+  if (pending.isError && pending.error instanceof ApiError && pending.error.status === 404) {
     return <Ended title="This request has ended" line={pending.error.message} />;
+  }
+  if (pending.isError) {
+    return (
+      <main className="hosted-out" aria-labelledby="app-connect-title">
+        <h1 id="app-connect-title">Couldn’t load this request</h1>
+        <p>Try again. The request stays open until it expires.</p>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={pending.isFetching}
+          onClick={() => void pending.refetch()}
+        >
+          Try again
+        </button>
+      </main>
+    );
   }
   if (!pending.data) {
     return <main className="hosted-out" aria-busy="true" aria-label="Loading" />;

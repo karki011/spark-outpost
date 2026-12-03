@@ -1,8 +1,20 @@
 import { z } from 'zod';
-import { hostedMeSchema, type HostedMe } from '@spark-outpost/contracts';
+import { HOSTED_APP_CONNECT_PAGE, hostedMeSchema, type HostedMe } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 
 export const SIGN_IN_PATH = '/api/hosted/sign-in';
+const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
+
+export function appConnectRequestId(pathname: string): string | null {
+  if (!pathname.startsWith(HOSTED_APP_CONNECT_PAGE)) return null;
+  const id = pathname.slice(HOSTED_APP_CONNECT_PAGE.length);
+  return REQUEST_ID.test(id) ? id : null;
+}
+
+export function signInPathFor(pathname: string): string {
+  const requestId = appConnectRequestId(pathname);
+  return requestId ? `${SIGN_IN_PATH}?request=${requestId}` : SIGN_IN_PATH;
+}
 
 export const hostedKeys = {
   me: ['hosted', 'me'] as const,

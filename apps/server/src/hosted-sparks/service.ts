@@ -98,6 +98,17 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       () => false,
     );
 
+  const discard = async (row: HostedSparkRow, token: string) => {
+    if ((await secrets.get(hostedSparkSecret(row.id))) === token) {
+      await secrets.delete(hostedSparkSecret(row.id));
+      await recordHostedSparkCheck(db, workspaceId, row.id, {
+        status: 'signed-out',
+        statusMessage: null,
+      });
+    }
+    await revoke(row, token);
+  };
+
   const view = (row: HostedSparkRow): HostedSpark => ({
     id: row.id,
     name: row.name,
@@ -176,13 +187,21 @@ export function createHostedSparks(deps: HostedSparksDeps) {
         },
       );
       await locked(row.id, async () => {
-        const current = await hostedSpark(db, workspaceId, row.id);
-        if (!current || generations.get(row.id) !== waiting.generation) {
+        const wanted = () => generations.get(row.id) === waiting.generation;
+        if (!(await hostedSpark(db, workspaceId, row.id)) || !wanted()) {
           await revoke(row, token);
           return;
         }
         await secrets.set(hostedSparkSecret(row.id), token);
+        if (!wanted()) {
+          await discard(row, token);
+          return;
+        }
         await identify(row, token);
+        if (!wanted()) {
+          await discard(row, token);
+          return;
+        }
         flows.set(row.id, ended('connected', null));
       });
     } catch (error) {
@@ -297,12 +316,19 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       });
     },
     async remove(id: string): Promise<{ revoked: boolean }> {
-      const { revoked } = await this.signOut(id);
-      await locked(id, async () => {
-        flows.delete(id);
+      const row = await need(id);
+      bump(id);
+      clear(id);
+      return locked(id, async () => {
+        const token = await secrets.get(hostedSparkSecret(id));
+        const revoked = token ? await revoke(row, token) : true;
+        await secrets.delete(hostedSparkSecret(id));
         await removeHostedSpark(db, workspaceId, id);
+        clear(id);
+        flows.delete(id);
+        await secrets.delete(hostedSparkSecret(id));
+        return { revoked };
       });
-      return { revoked };
     },
     async call<T>(id: string, path: string, schema: z.ZodType<T>, call: HostedCall = {}) {
       const row = await need(id);

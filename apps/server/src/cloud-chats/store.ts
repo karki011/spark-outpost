@@ -78,13 +78,22 @@ export async function listCloudChats(db: Db, workspaceId: string): Promise<Cloud
   return rows.map(toChat);
 }
 
-export async function cloudChat(db: Db, workspaceId: string, id: string): Promise<CloudChat> {
+export async function findCloudChat(
+  db: Db,
+  workspaceId: string,
+  id: string,
+): Promise<CloudChat | null> {
   const { rows } = await db.query<CloudChatRow>(
     `SELECT ${COLUMNS} FROM cloud_chats WHERE workspace_id = $1 AND id = $2`,
     [workspaceId, id],
   );
-  if (!rows[0]) throw new CloudChatMissingError('Cloud chat not found.');
-  return toChat(rows[0]);
+  return rows[0] ? toChat(rows[0]) : null;
+}
+
+export async function cloudChat(db: Db, workspaceId: string, id: string): Promise<CloudChat> {
+  const chat = await findCloudChat(db, workspaceId, id);
+  if (!chat) throw new CloudChatMissingError('Cloud chat not found.');
+  return chat;
 }
 
 export async function addCloudChat(

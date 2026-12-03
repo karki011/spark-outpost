@@ -322,6 +322,24 @@ describe('starting while the hosted Spark clones', () => {
 });
 
 describe('a start that failed late', () => {
+  it('answers a repeated start with the chat it already saved, even when the target is gone', async () => {
+    const id = randomUUID();
+    const body = {
+      id,
+      messageId: randomUUID(),
+      connectionId: sparkId,
+      projectId: null,
+      task: 'Once',
+    };
+    await client.send('post', '/api/cloud-chats', body).expect(201);
+    const other = await project('https://git.example.com/team/other.git');
+    const again = await client
+      .send('post', '/api/cloud-chats', { ...body, projectId: other })
+      .expect(201);
+    expect(again.body.id).toBe(id);
+    expect((await client.get('/api/cloud-chats').expect(200)).body.chats).toHaveLength(1);
+  });
+
   it('never fails a start that Retry has sent again since', async () => {
     const release = held();
     const id = await sendStart('Raced clone', await project(REPO_URL));

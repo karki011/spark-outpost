@@ -22,6 +22,7 @@ import {
   cloudChat,
   cloudStartOf,
   failCloudStart,
+  findCloudChat,
   markCloudStart,
   recordCloudView,
 } from './store.ts';
@@ -140,6 +141,11 @@ export function createCloudChats({ db, workspaceId, sparks, starts }: CloudChatD
       return Promise.all((await sparks.list()).map((spark) => targetOf(spark, want)));
     },
     async start(request: StartCloudChatRequest): Promise<CloudChat> {
+      const saved = await findCloudChat(db, workspaceId, request.id);
+      if (saved) {
+        if (saved.start === 'starting') starts.begin(saved.id);
+        return saved;
+      }
       const spark = await sparks.get(request.connectionId);
       const target = await targetOf(spark, await wanted(request.projectId));
       if (!target.available)

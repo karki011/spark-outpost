@@ -87,7 +87,8 @@ describe('connecting the app', () => {
     const started = await hostedRequest(app, 'get', authorizePath(pkce)).expect(302);
     const back = [started.headers['set-cookie']].flat()[0]!.split(';')[0]!;
     const page = await hostedRequest(app, 'get', started.headers.location as string).expect(302);
-    expect(page.headers.location).toBe('/api/hosted/sign-in');
+    const id = (started.headers.location as string).split('/').at(-1)!;
+    expect(page.headers.location).toBe(`/api/hosted/sign-in?request=${id}`);
     issuer.answerWith(({ form }) => issuer.idToken(issuer.nonceForCode(form.get('code') ?? '')));
     const signInStart = await hostedRequest(app, 'get', '/api/hosted/sign-in').expect(302);
     const attempt = [signInStart.headers['set-cookie']].flat()[0]!.split(';')[0]!;
@@ -98,6 +99,27 @@ describe('connecting the app', () => {
       `/api/hosted/callback?code=${code}&state=${state}`,
     )
       .set('Cookie', `${attempt}; ${back}`)
+      .expect(302);
+    expect(callback.headers.location).toBe(started.headers.location);
+  });
+
+  it('returns to the same request when the session ends before it is answered', async () => {
+    const pkce = newPkce();
+    const started = await hostedRequest(app, 'get', authorizePath(pkce)).expect(302);
+    const id = (started.headers.location as string).split('/').at(-1)!;
+    issuer.answerWith(({ form }) => issuer.idToken(issuer.nonceForCode(form.get('code') ?? '')));
+    const signInStart = await hostedRequest(app, 'get', `/api/hosted/sign-in?request=${id}`).expect(
+      302,
+    );
+    const cookies = [signInStart.headers['set-cookie']].flat().map((c) => c!.split(';')[0]!);
+    expect(cookies.some((cookie) => cookie.endsWith(`=${id}`))).toBe(true);
+    const { code, state } = issuer.authorize(signInStart.headers.location as string);
+    const callback = await hostedRequest(
+      app,
+      'get',
+      `/api/hosted/callback?code=${code}&state=${state}`,
+    )
+      .set('Cookie', cookies.join('; '))
       .expect(302);
     expect(callback.headers.location).toBe(started.headers.location);
   });

@@ -379,3 +379,81 @@ test('a cloud reply being written survives the chat going out of reach', async (
   await page.keyboard.press('Escape');
   await expect(reply).toHaveValue('Half a thought', { timeout: 25_000 });
 });
+
+async function chooseCloud(page: Page) {
+  await page.goto('/');
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await runsOn(page).click();
+  await page
+    .getByRole('menu', { name: 'Runs on' })
+    .getByRole('menuitemradio', { name: /Cloud · Team Spark/ })
+    .click();
+}
+
+test('a start whose answer was lost and then refused opens the one chat it made', async ({
+  page,
+}) => {
+  await chooseCloud(page);
+  const ids: string[] = [];
+  await page.route('**/api/cloud-chats', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    ids.push((route.request().postDataJSON() as { id: string }).id);
+    if (ids.length === 1) {
+      await route.fetch();
+      return route.abort('failed');
+    }
+    if (ids.length === 2) {
+      return route.fulfill({ status: 400, json: { error: 'Team Spark can’t take it now.' } });
+    }
+    return route.fallback();
+  });
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Lost on the way');
+  await input.press('Enter');
+  await expect.poll(() => ids.length).toBe(1);
+  await expect(input).toHaveValue('Lost on the way');
+  await input.press('Enter');
+  await expect(page.getByRole('main', { name: /^Cloud chat: Lost on the way/ })).toBeVisible();
+  expect(new Set(ids).size).toBe(1);
+  const cloud = (await (await page.request.get('/api/cloud-chats')).json()) as {
+    chats: unknown[];
+  };
+  expect(cloud.chats).toHaveLength(1);
+});
+
+test('a follow-up whose answer was lost keeps its id through a refusal until it goes', async ({
+  page,
+}) => {
+  await chooseCloud(page);
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Start here');
+  await input.press('Enter');
+  const view = page.getByRole('main', { name: /^Cloud chat: Start here/ });
+  const reply = view.getByRole('textbox', { name: 'Message to the cloud run' });
+  await expect(reply).toBeVisible();
+  const messageIds: string[] = [];
+  await page.route('**/api/cloud-chats/*/messages', async (route) => {
+    messageIds.push((route.request().postDataJSON() as { messageId: string }).messageId);
+    if (messageIds.length === 1) {
+      await route.fetch();
+      return route.abort('failed');
+    }
+    if (messageIds.length === 2) {
+      return route.fulfill({ status: 409, json: { error: 'Sign in to Team Spark again.' } });
+    }
+    return route.fallback();
+  });
+  await reply.fill('One more thing');
+  await reply.press('Enter');
+  await expect(view.getByText(/Could not send your message/)).toBeVisible();
+  await expect(reply).toHaveValue('One more thing');
+  await reply.press('Enter');
+  await expect(view.getByText(/Sign in to Team Spark again/)).toBeVisible();
+  expect(messageIds).toEqual([messageIds[0], messageIds[0]]);
+  await reply.press('Enter');
+  await expect(reply).toHaveValue('');
+  expect(messageIds).toEqual([messageIds[0], messageIds[0], messageIds[0]]);
+});

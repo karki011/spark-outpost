@@ -5,7 +5,6 @@ import { MUTATING_METHODS, refusedForShape } from '../api/security.ts';
 import type { Db } from '../persistence/db.ts';
 import { secretHash } from '../remote/session.ts';
 import {
-  SIGN_IN_PATH,
   cookieOnlyPatterns,
   originFreePatterns,
   publicPatterns,
@@ -13,6 +12,7 @@ import {
   type HostedAccess,
 } from './access.ts';
 import { bearerOf, bearerUser } from './app-bearer.ts';
+import { signInPathFrom } from './app-return.ts';
 import { sessionTokenOf } from './cookies.ts';
 import { withCurrentRole } from './session-roles.ts';
 import { sessionUser, type HostedUser } from './store.ts';
@@ -86,8 +86,11 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
     const stored = token ? await sessionUser(db, workspaceId, secretHash(token)) : null;
     const user = stored ? await withCurrentRole(db, stored, hosted.settings) : null;
     if (!user) {
-      if (isPageRequest(req)) res.set('Cache-Control', 'no-store').redirect(302, SIGN_IN_PATH);
-      else refuse(res, 401, 'Sign in first.');
+      if (isPageRequest(req)) {
+        res.set('Cache-Control', 'no-store').redirect(302, signInPathFrom(req.path));
+      } else {
+        refuse(res, 401, 'Sign in first.');
+      }
       return;
     }
     res.locals[USER_LOCAL] = user;
