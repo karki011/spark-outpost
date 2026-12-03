@@ -97,7 +97,7 @@ Three tables, all in the control plane's PostgreSQL:
 | `jobs`        | The existing table, extended: work item, kind, runner kind, the runner that claimed it, lease                     |
 | `work_events` | Append-only history: every status change, job start and end, card, publish, with who or what caused it            |
 
-`work_items` is the one owner of status. The board in the web UI, the Slack thread's checklist message and `spark_attention` all read it; none keeps its own copy.
+`work_items` is the one owner of status. The Spark Run page, the Slack thread's checklist message and `spark_attention` all read it; none keeps its own copy.
 
 Dedup key: `(source, source_key)` is unique, so a second mention in the same thread, a retried webhook or a repeated alert adds an event to the existing work item instead of starting another.
 
@@ -124,7 +124,7 @@ An agent opens a work item with one Spark tool, `spark_work_item`, which follows
 - **Stale runner.** A report with an old lease token is refused, as `PLAN.md` §15 already requires.
 - **Duplicate event.** Refused by the dedup key, or by the event id for a webhook delivery.
 - **Control plane restart.** Runners retry with backoff; a job keeps working and reports when the API is back, inside its lease.
-- **Stop.** A person stops a work item from the board or the thread; the control plane marks the job and the runner sees it at its next heartbeat.
+- **Stop.** A person stops a work item from the page or the thread; the control plane marks the job and the runner sees it at its next heartbeat.
 
 ## 5. Intake
 
@@ -206,7 +206,7 @@ Network: a sandbox reaches the control plane, the credential proxy and nothing e
 
 The agent's mode and the chat's autonomy level keep their meaning. What changes is where a card is answered and what an unattended run may publish.
 
-- **Cards go to the work item's home.** A card is posted in the Slack thread and on the board with the same content as on the Mac. Buttons in Slack are not enough for a card that needs more than yes or no: a hold-to-confirm card, a change shown before and after and a Spark rules card are answered in the web UI, signed in, and the thread links to them.
+- **Cards go to the work item's home.** A card is posted in the Slack thread and on the Spark Run page with the same content as on the Mac. Buttons in Slack are not enough for a card that needs more than yes or no: a hold-to-confirm card, a change shown before and after and a Spark rules card are answered in the web UI, signed in, and the thread links to them.
 - **Who may answer** is a role (section 9), and every answer records who gave it.
 - **A waiting card ends the job.** The sandbox exits; the answer starts the next job. Nothing waits on a running container. Before it exits, the runner saves a checkpoint (below), so no edit is lost.
 - **Publishing.** Today a turn a workflow started never publishes. That stays the default. An environment may turn on **Unattended runs may open pull requests**, off by default, which lets a job push its own `spark/*` branch and open its pull request when the work item's chat is at Full auto → PR. It never grants a force push, another branch, a merge or a review, and the recommended Spark rules still apply on top.
@@ -290,7 +290,7 @@ Phase 3 started with the server side of sign-in (`apps/server/src/hosted/`, migr
 
 One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.
 
-- **Views:** **Runs** (a list, newest first) and **Board** (work items in columns by status; runs with no work item sit in one **No work item** column).
+- **View:** **Runs**, a list, newest first. A **Board** view (work items in columns by status) was built and then removed: nobody creates work items by hand, so every chat sat in its **No work item** column, the empty columns collapsed into strips, it showed less than the list and it did not work on a phone.
 - **A row shows:** status as an icon plus a word, what started it (person, thread, schedule, webhook), the way it runs, environment, Spark or workflow, agent and model, where it runs (cloud sandbox or whose computer), elapsed time, tokens and cost, branch and pull request, and a waiting card if there is one.
 - **Status words:** the sub-chat vocabulary (Needs you, Working, Held, Ready for review, Done) plus **Queued**, **Failed** and **Stopped**.
 - **Top of the page:** counts for Needs you, Working and Queued, and standing agents with how long each has been up.
@@ -302,7 +302,7 @@ The Mac app shows the same page for a hosted workspace it is signed in to, and i
 
 ### An open run
 
-Mock: `docs/design/mocks/spark-run-detail-mock.png` (the list and board are `spark-run-mock.png`).
+Mock: `docs/design/mocks/spark-run-detail-mock.png` (the list is `spark-run-mock.png`; its Board mock is historical).
 
 - **While it works:** the chat with its steps live, a strip of the work item's jobs, and a message box. A message from a signed-in member is steered into the running turn where the agent supports it and queued otherwise; when the sandbox has ended it starts the next job. Replies in the Slack thread arrive in the same chat. Text from a review, an alert or a ticket is shown as data and labelled so.
 - **Beside it:** live elapsed time, tokens, model cost, sandbox cost and tool calls; the branch, pull request and changed files; tags; the history from `work_events`.
@@ -407,7 +407,7 @@ Each phase ships something a person can use and ends with the tests in section 1
 | 1     | Headless Linux server: a file secret backend, the OS-check audit, a CI job that boots the server on Linux        | Small  |
 | 2     | Runner over the API: job claim, heartbeat, events and reports through HTTPS with a job token; the Docker backend | Large  |
 | 3     | Hybrid: the hosted control plane with sign-in and roles, and the Mac app as a local runner                       | Large  |
-| 4     | Work items, the Work board, Slack threads as intake and home                                                     | Medium |
+| 4     | Work items, Slack threads as intake and home                                                                     | Medium |
 | 5     | Environments, the secret providers, the credential proxy, network rules                                          | Large  |
 | 6     | The first cloud backend, the storage interface on S3-API storage                                                 | Medium |
 | 7     | Webhook and ticket intake, the `event` trigger, fan-out, the unattended publish switch                           | Medium |

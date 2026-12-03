@@ -26,15 +26,6 @@ export function useSparkRunSummary(query: string) {
   });
 }
 
-export function useSparkRunBoard(enabled: boolean) {
-  return useQuery({
-    queryKey: sparkRunKeys.board,
-    queryFn: sparkRunApi.board,
-    enabled,
-    staleTime: 0,
-  });
-}
-
 export function useWorkItemDetail(id: string | null) {
   return useQuery({
     queryKey: sparkRunKeys.workItem(id ?? ''),

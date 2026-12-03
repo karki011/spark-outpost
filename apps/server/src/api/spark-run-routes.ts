@@ -8,7 +8,6 @@ import {
   type ConversationTagsResponse,
 } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
-import { sparkRunBoard } from '../spark-run/board.ts';
 import { SparkRunNotFoundError, WorkItemConflictError } from '../spark-run/listed-chat.ts';
 import { listSparkRuns, sparkRunSummary } from '../spark-run/run-list.ts';
 import { getChatTags, replaceChatTags } from '../spark-run/tags.ts';
@@ -36,10 +35,6 @@ export function sparkRunRoutes({ db, workspaceId }: SparkRunRouteDeps): Router {
 
   router.get('/spark-run/summary', async (req, res) => {
     res.json(await sparkRunSummary(db, workspaceId, parseQuery(sparkRunFiltersSchema, req)));
-  });
-
-  router.get('/spark-run/board', async (_req, res) => {
-    res.json(await sparkRunBoard(db, workspaceId));
   });
 
   router.post('/spark-run/work-items', async (req, res) => {
