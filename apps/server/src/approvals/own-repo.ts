@@ -16,6 +16,7 @@ export interface OwnRepo {
   pull: number | null;
   reviewers?: readonly string[];
   replyPulls?: readonly number[];
+  byName?: boolean;
   followUp?: 'on' | 'ask' | 'off';
 }
 
@@ -175,6 +176,25 @@ function repliesElsewhere(args: readonly string[], own: OwnRepo | null): boolean
   });
 }
 
+const TEXT_FLAGS = new Set(['-b', '--body', '-F', '--body-file', '-t', '--title']);
+
+function repoFlagValues(args: readonly string[]): string[] {
+  return args.flatMap((token, index) => {
+    if (TEXT_FLAGS.has(args[index - 1] ?? '')) return [];
+    if (/^-R[^=]/.test(token)) return [token.slice(2)];
+    if (!REPO_FLAGS.has(flagName(token))) return [];
+    const inline = token.indexOf('=');
+    return [inline === -1 ? (args[index + 1] ?? '') : token.slice(inline + 1)];
+  });
+}
+
+function namesOwnRepoItself(args: readonly string[], own: OwnRepo): boolean {
+  if (repoFlagValues(args).some((value) => namesOwnRepo(value, own))) return true;
+  if (args[0] !== 'api') return selectors(args.slice(2)).some((word) => isUrl(word));
+  const endpoint = apiEndpoint(apiWords(args.slice(1))) ?? '';
+  return new RegExp(`^/?repos/${escaped(own.slug)}/`, 'i').test(endpoint);
+}
+
 function replySelector(word: string, own: OwnRepo): boolean {
   const pulls = replyPullsOf(own);
   if (isUrl(word)) {
@@ -194,6 +214,7 @@ function commentsOnOwnPull(rest: readonly string[], own: OwnRepo): boolean {
 
 export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
   if (repliesElsewhere(args, own)) return false;
+  if (own.byName && !namesOwnRepoItself(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group === 'api') return repliesThroughApi(apiWords(args.slice(1)), own);
   if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;

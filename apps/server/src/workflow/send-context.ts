@@ -79,13 +79,21 @@ async function slugOf(root: string): Promise<string | null> {
   return hosted ? repoSlug(hosted).toLowerCase() : null;
 }
 
-async function commandRoot(request: ApprovalRequest): Promise<string | null> {
+interface CommandRoot {
+  path: string | null;
+  byName: boolean;
+}
+
+async function commandRoot(request: ApprovalRequest): Promise<CommandRoot> {
+  const usual = requestRoot(request);
   const named = namedRepos(request.command ?? '');
-  if (named.length !== 1) return requestRoot(request);
+  if (named.length !== 1) return { path: usual, byName: false };
   for (const root of request.roots) {
-    if ((await slugOf(root.path)) === named[0]) return root.path;
+    if (root.path !== usual && (await slugOf(root.path)) === named[0]) {
+      return { path: root.path, byName: true };
+    }
   }
-  return requestRoot(request);
+  return { path: usual, byName: false };
 }
 
 export async function ownRepoFor(
@@ -93,7 +101,7 @@ export async function ownRepoFor(
   runId: string,
   request: ApprovalRequest,
 ): Promise<OwnRepo | null> {
-  const root = await commandRoot(request);
+  const { path: root, byName } = await commandRoot(request);
   if (!root || !request.command || !sendsContent(request.command)) return null;
   const branch = await ownBranch(db, root);
   const remote = await pickRemote(root, branch).catch(() => null);
@@ -110,5 +118,6 @@ export async function ownRepoFor(
     reviewers: pull?.known_reviewers ?? [],
     replyPulls: pulls.map((entry) => entry.number),
     ...(followed ? { followUp: followed.followUp } : {}),
+    ...(byName ? { byName } : {}),
   };
 }

@@ -73,6 +73,29 @@ describe('replies on the chat’s pull requests', () => {
   });
 });
 
+describe('a repository picked because the command named it', () => {
+  const named: OwnRepo = { ...OWN, byName: true };
+
+  it.each([
+    'gh pr comment 2960 --repo acme/app --body done',
+    'gh pr comment 2960 -Racme/app --body done',
+    'gh pr comment https://github.com/acme/app/pull/2960 --body done',
+    'gh api -X POST repos/acme/app/pulls/2960/comments/55/replies -f body=Fixed',
+  ])('%s names it and is a reply there', (command) => {
+    expect(ownPullReply(words(command), named)).toBe(true);
+  });
+
+  it.each([
+    'gh pr comment --body done',
+    'gh pr comment 2960 --body done',
+    'gh pr comment 2960 --body --repo acme/app',
+    'gh api -X POST repos/{owner}/{repo}/issues/2960/comments -f body=Fixed',
+    'gh api graphql -f query=mutation{resolveReviewThread(input:{threadId:"T1"}){thread{isResolved}}}',
+  ])('%s runs in the working folder and is not', (command) => {
+    expect(ownPullReply(words(command), named)).toBe(false);
+  });
+});
+
 describe('why a reply was refused', () => {
   const refused = 'gh api -X POST repos/acme/app/pulls/31/comments/55/replies -f body=Fixed';
   const task = { branch: BRANCH, protectedBranches: ['main'], pull: 2202 };
