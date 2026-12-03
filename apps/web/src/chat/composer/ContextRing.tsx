@@ -132,7 +132,7 @@ export function ContextRing({
   const level = contextLevel(percent, thresholds);
   const lastCache = useIdleCache(conversationId);
   const lastRun = runs.at(-1);
-  const resumesCleanly = lastRun?.provider === provider && lastRun.status !== 'cancelled';
+  const resumesCleanly = lastRun?.provider === provider && lastRun.status === 'succeeded';
   const cache = useRingCache(lastCache);
   const label = cache.badge
     ? `${ringLabel(reading, percent)}. ${cache.badge.sentence}`
