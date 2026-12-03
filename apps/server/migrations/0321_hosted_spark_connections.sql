@@ -20,6 +20,7 @@ CREATE TABLE cloud_chats (
   spark_name text NOT NULL CHECK (char_length(spark_name) BETWEEN 1 AND 60),
   spark_origin text NOT NULL CHECK (char_length(spark_origin) BETWEEN 8 AND 300),
   title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 200),
+  renamed boolean NOT NULL DEFAULT false,
   project_id uuid REFERENCES projects (id) ON DELETE SET NULL,
   repository_id text CHECK (char_length(repository_id) BETWEEN 1 AND 300),
   last_status text CHECK (char_length(last_status) <= 40),

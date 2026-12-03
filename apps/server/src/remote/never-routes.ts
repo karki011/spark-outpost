@@ -146,6 +146,15 @@ POST /api/hosted-sparks/:id/check
 GET /api/hosted-sparks/:id/options
 POST /api/hosted-sparks/:id/sign-out
 DELETE /api/hosted-sparks/:id
+GET /api/cloud-chats
+GET /api/cloud-chats/targets
+POST /api/cloud-chats
+GET /api/cloud-chats/:id
+POST /api/cloud-chats/:id/messages
+POST /api/cloud-chats/:id/stop
+POST /api/cloud-chats/:id/cards/:cardId
+PATCH /api/cloud-chats/:id
+DELETE /api/cloud-chats/:id
 GET /api/remote-sparks
 POST /api/remote-sparks
 PATCH /api/remote-sparks/:id

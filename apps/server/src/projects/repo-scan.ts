@@ -58,11 +58,15 @@ export function originUrlIn(config: string): string | null {
   return null;
 }
 
-export async function originOf(root: string): Promise<string | null> {
+export async function originUrlOf(root: string): Promise<string | null> {
   const gitDir = await gitDirOf(root);
   if (!gitDir) return null;
   const config = await readText(await configFileOf(gitDir));
-  const url = config === null ? null : originUrlIn(config);
+  return config === null ? null : originUrlIn(config);
+}
+
+export async function originOf(root: string): Promise<string | null> {
+  const url = await originUrlOf(root);
   const repo = url ? parseRemoteUrl(url) : null;
   return repo ? repoSlug(repo) : null;
 }

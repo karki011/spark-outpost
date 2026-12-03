@@ -96,6 +96,7 @@ import { hostedGuard } from '../hosted/guard.ts';
 import { hostedRoutes } from '../hosted/routes.ts';
 import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
 import { hostedSparkRoutes } from '../hosted-sparks/routes.ts';
+import { cloudChatRoutes } from '../cloud-chats/routes.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
 
 export interface AppOptions
@@ -280,6 +281,7 @@ export function createAppParts(options: AppOptions) {
   const remoteSparks = linkRemoteSparks(options, options.remoteSparkPort ?? null);
   app.use('/api', remoteSparkRoutes(options, remoteSparks));
   app.use('/api', hostedSparkRoutes(options));
+  app.use('/api', cloudChatRoutes(options));
   app.use(
     '/api',
     resetRoutes({
