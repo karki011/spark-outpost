@@ -49,7 +49,7 @@ export function HostedApp() {
         {name && (
           <p className="hosted-who">
             <span className="hosted-label">Signed in as</span>
-            <span className="hosted-name" title={name}>
+            <span className="hosted-name" title={email ? `${name} (${email})` : name}>
               {name}
             </span>
             {email && (

@@ -72,18 +72,12 @@
 }
 
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .hosted-label {
+  .hosted-label,
+  .hosted-email {
     display: none;
   }
 
-  .hosted-who {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
-  }
-
-  .hosted-name,
-  .hosted-email {
+  .hosted-name {
     max-width: 100%;
   }
 }
