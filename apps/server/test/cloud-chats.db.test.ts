@@ -174,6 +174,12 @@ describe('a cloud chat', () => {
     expect(first.chat).toMatchObject({ title: 'Add a dark mode toggle', projectId: matching });
     expect(first.view?.entries[0]).toMatchObject({ kind: 'message', role: 'user', askedBy: 'you' });
     expect(first.view?.canAct).toBe(true);
+    expect(first.view?.publish).toBe('pull_request');
+    const owner = await remote.db.query<{ publish: string }>(
+      `SELECT publish FROM hosted_chat_owners WHERE conversation_id = $1`,
+      [id],
+    );
+    expect(owner.rows[0]?.publish).toBe('pull_request');
 
     const sent = await client
       .send('post', `/api/cloud-chats/${id}/messages`, {

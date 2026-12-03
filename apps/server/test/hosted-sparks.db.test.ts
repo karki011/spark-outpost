@@ -11,16 +11,24 @@ let t: TestDb;
 let live: LiveHostedSpark;
 let secrets: SecretStore;
 let sparks: HostedSparks;
+let tokenGate: Promise<void> | null = null;
+
+const gatedFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (String(input).endsWith('/api/hosted/app/token')) await tokenGate;
+  return response;
+};
 
 beforeEach(async () => {
   t = await createTestDb();
   live = await startLiveHostedSpark(t);
   secrets = memorySecretStore();
+  tokenGate = null;
   sparks = createHostedSparks({
     db: t.db,
     workspaceId: t.workspaceId,
     secrets,
-    fetch,
+    fetch: gatedFetch,
     deviceName: 'Maya’s MacBook',
   });
 });
@@ -126,5 +134,73 @@ describe('connecting a hosted Spark from the app', () => {
     }
     await client.send('post', '/api/hosted-sparks', { address: 'spark.example.com' }).expect(201);
     await client.send('post', '/api/hosted-sparks', { address: 'spark.example.com' }).expect(409);
+  });
+});
+
+describe('a sign-in still finishing', () => {
+  let release = () => {};
+
+  function holdTokens() {
+    tokenGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  }
+
+  async function issued(): Promise<number> {
+    return (await t.db.query(`SELECT 1 FROM hosted_app_tokens`)).rowCount ?? 0;
+  }
+
+  async function signInHeld(client: ReturnType<typeof localApp>) {
+    const added = await client
+      .send('post', '/api/hosted-sparks', { address: live.origin })
+      .expect(201);
+    const id = added.body.id as string;
+    const flow = await client.send('post', `/api/hosted-sparks/${id}/sign-in`).expect(200);
+    await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie());
+    await expect.poll(issued).toBe(1);
+    return id;
+  }
+
+  it('is discarded and revoked when sign-out finishes first', async () => {
+    holdTokens();
+    const client = localApp();
+    const id = await signInHeld(client);
+    await client.send('post', `/api/hosted-sparks/${id}/sign-out`).expect(200);
+    release();
+    await sparks.settled(id);
+    expect(await secrets.get(hostedSparkSecret(id))).toBeNull();
+    const list = (await client.get('/api/hosted-sparks').expect(200)).body;
+    expect(list.connections[0]).toMatchObject({ status: 'signed-out' });
+    expect(await issued()).toBe(0);
+  });
+
+  it('is discarded and revoked when Remove finishes first', async () => {
+    holdTokens();
+    const client = localApp();
+    const id = await signInHeld(client);
+    await client.send('delete', `/api/hosted-sparks/${id}`).expect(200);
+    release();
+    await sparks.settled(id);
+    expect(await secrets.get(hostedSparkSecret(id))).toBeNull();
+    expect((await client.get('/api/hosted-sparks').expect(200)).body.connections).toEqual([]);
+    expect(await issued()).toBe(0);
+  });
+
+  it('is discarded when a newer sign-in starts, and the newer one connects', async () => {
+    holdTokens();
+    const client = localApp();
+    const id = await signInHeld(client);
+    const second = await client.send('post', `/api/hosted-sparks/${id}/sign-in`).expect(200);
+    release();
+    await sparks.settled(id);
+    expect(await secrets.get(hostedSparkSecret(id))).toBeNull();
+    expect(await issued()).toBe(0);
+    tokenGate = null;
+    await allowInBrowser(live, second.body.authorizeUrl as string, await live.browserCookie());
+    await sparks.settled(id);
+    expect(await secrets.get(hostedSparkSecret(id))).toEqual(expect.any(String));
+    const list = (await client.get('/api/hosted-sparks').expect(200)).body;
+    expect(list.connections[0]).toMatchObject({ status: 'connected' });
+    expect(await issued()).toBe(1);
   });
 });

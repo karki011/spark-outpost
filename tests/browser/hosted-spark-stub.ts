@@ -70,6 +70,7 @@ function view(chat: StubChat): HostedRunView {
     startedByYou: true,
     status: chat.stopped ? 'stopped' : status,
     working: chat.working,
+    publish: null,
     entries: chat.entries,
     cards: chat.cards,
   };

@@ -209,6 +209,10 @@
   font-size: 13px;
 }
 
+.cloud-mono {
+  font-family: var(--font-mono);
+}
+
 .cloud-facts dt {
   color: var(--muted);
 }

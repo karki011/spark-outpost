@@ -43,6 +43,7 @@ interface Pending {
   redirectUri: string;
   loopback: Loopback;
   timer: NodeJS.Timeout;
+  generation: number;
 }
 
 const IDLE: GoogleSignInFlow = {
@@ -69,6 +70,33 @@ export function createHostedSparks(deps: HostedSparksDeps) {
   const flows = new Map<string, GoogleSignInFlow>();
   const pending = new Map<string, Pending>();
   const work = new Map<string, Promise<void>>();
+  const generations = new Map<string, number>();
+  const locks = new Map<string, Promise<unknown>>();
+
+  const bump = (id: string): number => {
+    const next = (generations.get(id) ?? 0) + 1;
+    generations.set(id, next);
+    return next;
+  };
+
+  const locked = <T>(id: string, task: () => Promise<T>): Promise<T> => {
+    const next = (locks.get(id) ?? Promise.resolve()).then(task, task);
+    locks.set(
+      id,
+      next.catch(() => undefined),
+    );
+    return next;
+  };
+
+  const revoke = (row: HostedSparkRow, token: string): Promise<boolean> =>
+    hostedCall(deps.fetch, row, '/api/hosted/app/sign-out', z.null(), {
+      method: 'POST',
+      body: {},
+      token,
+    }).then(
+      () => true,
+      () => false,
+    );
 
   const view = (row: HostedSparkRow): HostedSpark => ({
     id: row.id,
@@ -147,10 +175,18 @@ export function createHostedSparks(deps: HostedSparksDeps) {
           },
         },
       );
-      await secrets.set(hostedSparkSecret(row.id), token);
-      await identify(row, token);
-      flows.set(row.id, ended('connected', null));
+      await locked(row.id, async () => {
+        const current = await hostedSpark(db, workspaceId, row.id);
+        if (!current || generations.get(row.id) !== waiting.generation) {
+          await revoke(row, token);
+          return;
+        }
+        await secrets.set(hostedSparkSecret(row.id), token);
+        await identify(row, token);
+        flows.set(row.id, ended('connected', null));
+      });
     } catch (error) {
+      if (generations.get(row.id) !== waiting.generation) return;
       const message =
         error instanceof HostedSparkError ? error.message : 'The sign-in could not be finished.';
       flows.set(row.id, ended('failed', message));
@@ -174,6 +210,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     async signIn(id: string): Promise<GoogleSignInFlow> {
       const row = await need(id);
       clear(id);
+      const generation = bump(id);
       const pkce = newPkce();
       let waiting: Pending | null = null;
       const loopback = await startLoopback(
@@ -192,12 +229,19 @@ export function createHostedSparks(deps: HostedSparksDeps) {
         flows.set(id, ended('failed', HOSTED_SIGN_IN_TIMED_OUT));
       }, HOSTED_SIGN_IN_TTL_MS);
       timer.unref();
+      if (generations.get(id) !== generation) {
+        clearTimeout(timer);
+        loopback.close();
+        throw new HostedSparkMissingError('A newer sign-in replaced this one.');
+      }
+      clear(id);
       waiting = {
         state: pkce.state,
         verifier: pkce.verifier,
         redirectUri: loopback.redirectUri,
         loopback,
         timer,
+        generation,
       };
       pending.set(id, waiting);
       const url = new URL('/api/hosted/app/authorize', row.origin);
@@ -218,6 +262,7 @@ export function createHostedSparks(deps: HostedSparksDeps) {
       return flow;
     },
     cancelSignIn(id: string): GoogleSignInFlow {
+      bump(id);
       clear(id);
       flows.set(id, IDLE);
       return IDLE;
@@ -237,30 +282,26 @@ export function createHostedSparks(deps: HostedSparksDeps) {
     },
     async signOut(id: string): Promise<{ spark: HostedSpark; revoked: boolean }> {
       const row = await need(id);
-      const token = await secrets.get(hostedSparkSecret(id));
-      const revoked = token
-        ? await hostedCall(deps.fetch, row, '/api/hosted/app/sign-out', z.null(), {
-            method: 'POST',
-            body: {},
-            token,
-          }).then(
-            () => true,
-            () => false,
-          )
-        : true;
-      await secrets.delete(hostedSparkSecret(id));
+      bump(id);
       clear(id);
-      flows.set(id, IDLE);
-      await recordHostedSparkCheck(db, workspaceId, id, {
-        status: 'signed-out',
-        statusMessage: null,
+      return locked(id, async () => {
+        const token = await secrets.get(hostedSparkSecret(id));
+        const revoked = token ? await revoke(row, token) : true;
+        await secrets.delete(hostedSparkSecret(id));
+        flows.set(id, IDLE);
+        await recordHostedSparkCheck(db, workspaceId, id, {
+          status: 'signed-out',
+          statusMessage: null,
+        });
+        return { spark: view(await need(id)), revoked };
       });
-      return { spark: view(await need(id)), revoked };
     },
     async remove(id: string): Promise<{ revoked: boolean }> {
       const { revoked } = await this.signOut(id);
-      flows.delete(id);
-      await removeHostedSpark(db, workspaceId, id);
+      await locked(id, async () => {
+        flows.delete(id);
+        await removeHostedSpark(db, workspaceId, id);
+      });
       return { revoked };
     },
     async call<T>(id: string, path: string, schema: z.ZodType<T>, call: HostedCall = {}) {

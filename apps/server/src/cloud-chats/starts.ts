@@ -55,6 +55,7 @@ export function cloudStarts({ db, workspaceId, sparks, timing }: CloudStartDeps)
             messageId: start.messageId,
             task: start.task,
             repositoryId: start.repositoryId,
+            publish: start.repositoryId ? 'pull_request' : 'keep',
           },
           timeoutMs: timing.timeoutMs,
         },
