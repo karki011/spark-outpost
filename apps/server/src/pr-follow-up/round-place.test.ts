@@ -3,7 +3,7 @@ import { pushedHere, type ChatRepo } from '../pr-tracking/chat-repos.ts';
 import { notFollowedReason } from '../spark-mcp/tools/pr-follow-up-tool.ts';
 import { roundRunningNote } from '../workflow/chat-prompt-text.ts';
 import { namedRepos, requestRoot } from '../workflow/send-context.ts';
-import { roundPrompt, SEPARATE_AGENT_RULE } from './prompt.ts';
+import { resolveLine, roundPrompt, SEPARATE_AGENT_RULE } from './prompt.ts';
 import { parseWorktrees } from './round-place.ts';
 
 const target = { repo: 'acme/widgets', number: 7, branch: 'feature/rename', round: 1 };
@@ -34,6 +34,23 @@ describe('the round prompt', () => {
     expect(prompt).toContain(
       "working in a checkout of the pull request's branch feature/rename, not in the chat's own folder",
     );
+  });
+});
+
+describe('resolving threads in a round', () => {
+  const thread = { kind: 'review_comment' } as never;
+  const check = { kind: 'check' } as never;
+
+  it('is offered for fixed review threads once the push succeeded', () => {
+    const line = resolveLine({ ...target, resolves: true }, [thread]);
+    expect(line).toContain('you may resolve the review threads on PR #7 whose items you fixed');
+    expect(line).toContain('Leave open every thread you pushed back on');
+  });
+
+  it('is not offered when Spark asks first or no review thread is in the round', () => {
+    const refused = "Don't resolve review threads.";
+    expect(resolveLine({ ...target, resolves: false }, [thread])).toBe(refused);
+    expect(resolveLine({ ...target, resolves: true }, [check])).toBe(refused);
   });
 });
 

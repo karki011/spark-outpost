@@ -78,7 +78,7 @@ When items are queued, follow-up is not stopped (below), and the branch is in sy
 
 The round's run gets `work_path` in place of `work_root` as its first project root (`workflow/run-input.ts` `round_place`, found through the run's `pr-follow-up:<watch id>` resume key, child runs included). `persistence/round-places.ts` `roundCheckoutAt` makes `chatWorktreeAt` answer for that folder with the branch as the chat's own branch while the pull request is open and followed, so the gate, `spark_push` and the publish step treat it exactly as they treat the chat's worktree, and stop doing so when it is merged or closed. The round prompt and the main agent's turn note say the round works in its own checkout. **Ask before pushing and replying** pushes with Ship from the chat's own folder, so with it on such a round goes to the user instead. The worker removes a Spark-made checkout (never the branch, never a folder Spark did not make) once its pull request is no longer open and the folder is clean, and removes clean `follow-*` folders whose watch is gone; a folder with uncommitted changes is never deleted, and one that left its branch with such changes sends the round to the user (`sweepRoundCheckouts`, every 10 minutes).
 
-The turn's publish step uses the follow-up prompt: push fixes to the same branch, no new pull request, no replies and no resolved threads.
+The turn's publish step uses the follow-up prompt: push fixes to the same branch, no new pull request and no replies. After the push the agent may resolve the review threads whose items it fixed (`prompt.ts` `resolveLine`, offered when the round holds a review comment and **Ask before pushing and replying** is off): it leaves open every thread it pushed back on, answered or left for the user, and the resolve goes through the gate under its mode like any reply on the chat's own pull request.
 
 Before a round starts (`round.ts`, `rounds.ts`):
 
@@ -106,7 +106,7 @@ When the run ends, `settleRound` compares the branch with its remote-tracking re
 
 **Ask before pushing and replying** (`profiles.pr_follow_up_ask`, off by default) keeps the earlier flow: the fix stays in the working tree, one `spark_action` card (`pr_follow_up`) lists the push and each reply, and on confirm Spark pushes with Ship's `push` mode (no agent turn is running by then) and replies.
 
-Spark never force-pushes, merges, approves, resolves threads or dismisses reviews.
+Spark never force-pushes, merges, approves or dismisses reviews, and never resolves a thread itself: only the agent does, for threads it fixed.
 
 ### The agent's own replies
 

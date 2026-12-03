@@ -43,6 +43,18 @@ describe('replies on the chat’s pull requests', () => {
     expect(ownPullReply(words(command), OWN)).toBe(false);
   });
 
+  it('lets the agent resolve threads when the chat owns a followed pull request', () => {
+    const elsewhere: OwnRepo = { ...OWN, pull: null, replyPulls: [2960] };
+    const none: OwnRepo = { ...OWN, pull: null, replyPulls: [] };
+    const resolve =
+      'gh api graphql -f query=mutation{resolveReviewThread(input:{threadId:"T1"}){thread{isResolved}}}';
+    const merge =
+      'gh api graphql -f query=mutation{mergePullRequest(input:{pullRequestId:"P"}){clientMutationId}}';
+    expect(ownPullReply(words(resolve), elsewhere)).toBe(true);
+    expect(ownPullReply(words(resolve), none)).toBe(false);
+    expect(ownPullReply(words(merge), elsewhere)).toBe(false);
+  });
+
   it('keeps opening and editing to the pull request on the folder’s own branch', () => {
     expect(ownGhUse(words('gh pr edit 2202 --title x'), OWN)).toBe(true);
     expect(ownGhUse(words('gh pr edit 2960 --title x'), OWN)).toBe(false);

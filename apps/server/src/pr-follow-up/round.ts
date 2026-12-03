@@ -140,6 +140,7 @@ export async function startRound(
       mergeState: asks ? null : branch.mergeState,
       reviewers: asks ? [] : watch.knownReviewers,
       apart,
+      resolves: !asks,
     },
     queued,
   );
