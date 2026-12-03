@@ -59,6 +59,7 @@ test('the sections sit under five groups, each tab described by its group', asyn
     'GitHub',
     'Spark rules',
     'Connectors',
+    'Hosted Spark',
     'Health',
     'About',
   ]);
