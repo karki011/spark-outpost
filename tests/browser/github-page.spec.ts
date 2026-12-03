@@ -4,7 +4,7 @@ import { rail } from './browser-view-support.ts';
 import { connectorCard } from './connector-cards.ts';
 import { resetTestDatabase } from './database.ts';
 import { inbox, ITEMS, pull, stubInbox } from './github-page-support.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings, openSettingsTab } from './rail-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -271,4 +271,35 @@ test('GitHub page picks up new pull requests by itself every two minutes', async
   expect(reads).toBe(before);
   await page.clock.fastForward(61_000);
   await expect(list).toContainText('Opened a minute ago');
+});
+
+test('GitHub page keeps the pull request list beside a long repository list after Settings opens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const many = Array.from({ length: 32 }, (_, index) =>
+    pull(String(index + 10), { repo: `acme/repo-${index}`, id: `acme/repo-${index}#1` }),
+  );
+  await stubInbox(page, inbox({ items: [...ITEMS, ...many] }));
+  await page.goto('/');
+  await openSettingsTab(page, 'Connectors');
+  await page.keyboard.press('Escape');
+  await rail(page)
+    .getByRole('button', { name: /^GitHub/ })
+    .click();
+
+  const main = page.getByRole('main', { name: 'GitHub' });
+  const nav = main.getByRole('navigation', { name: 'Pull request views' });
+  const list = main.getByRole('region', { name: 'Pull requests' });
+  await expect(list.locator('.gh-main[data-id]').first()).toBeVisible();
+  const navBox = await nav.boundingBox();
+  const listBox = await list.boundingBox();
+  if (!navBox || !listBox) throw new Error('GitHub page layout did not render');
+  expect(listBox.x).toBeGreaterThanOrEqual(navBox.x + navBox.width - 1);
+  expect(Math.abs(listBox.y - navBox.y)).toBeLessThan(4);
+  expect(listBox.y + listBox.height).toBeLessThanOrEqual(900);
+  expect(await nav.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  expect(await nav.evaluate((node) => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    900,
+  );
 });
