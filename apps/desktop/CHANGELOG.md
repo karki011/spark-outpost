@@ -4,6 +4,14 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.3-beta.3
+
+- **Cheaper returns to an idle chat.** Coming back to a large Claude chat after its prompt cache expired starts your message from Spark's summary, so the agent doesn't re-read the whole chat at full price. **Compact when the prompt cache has expired** is on by default.
+- **Background work folds away.** **Working in the background** starts as one line with its counts; click it to list the tasks.
+- **Comment on any pull request.** A chat's agent can comment on any pull request in its linked repository, not only the one the chat opened. It asks or runs as the agent's mode says, and under the recommended rules the refusal card offers **Allow gh pr comment and retry**.
+- **Spark Run on a phone.** The page and the hosted Spark fit a phone, with filters at full width and run details as a full-screen sheet. The Board view is gone; the Runs list is the one view.
+- **Runs on a hosted Spark.** **New run** starts a run from a phone or a browser; its panel shows the conversation and lets its starter answer ordinary cards, send a follow-up and stop it. A run on a repository can end in a pull request: pick **When it finishes**, and Spark commits on the run's own branch in your name, pushes it and opens the pull request.
+
 ## 0.1.3-beta.2
 
 - The GitHub page keeps the pull request list beside the side column after Settings was opened, instead of dropping it below.
