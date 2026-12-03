@@ -187,6 +187,18 @@ test('an expired cache of another agent changes nothing', async ({ page }) => {
   );
 });
 
+test('an expired cache after a stopped turn changes nothing', async ({ page }) => {
+  const { runId } = await claudeChat('cancelled');
+  await sql('UPDATE runs SET context_used = 182000, context_size = 1000000 WHERE id = $1', [runId]);
+  await cached(runId, 300, 30);
+  await open(page);
+
+  await ring(page).click();
+  await expect(page.locator('.ctx-cache')).toContainText(
+    'Spark only shows this; it changes nothing.',
+  );
+});
+
 test('an expired cache on a small chat changes nothing', async ({ page }) => {
   const { runId } = await claudeChat('succeeded');
   await sql('UPDATE runs SET context_used = 60000, context_size = 200000 WHERE id = $1', [runId]);

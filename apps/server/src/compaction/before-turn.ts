@@ -203,6 +203,7 @@ async function compactNow(
   control: Pick<RunControl, 'signal'>,
   compacting: Compacting,
 ): Promise<BeforeTurn> {
+  if (control.signal.aborted) return { kind: 'stopped' };
   if (!compacting.cold) {
     const byAgent = await compactWithAgent(deps, lease, input, append, control, compacting);
     if (control.signal.aborted) return { kind: 'stopped' };
