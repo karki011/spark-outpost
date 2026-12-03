@@ -30,7 +30,7 @@ import { ChatRow } from './ChatRow.tsx';
 import { ChatRows } from './ChatRows.tsx';
 import { SidebarDndContext } from './SidebarDnd.tsx';
 import { HistoryChats } from './HistoryChats.tsx';
-import { CloudChatRows } from '../cloud-chats/CloudChatRows.tsx';
+import { CloudChatRows, useHasActiveCloudChats } from '../cloud-chats/CloudChatRows.tsx';
 import { OlderChatsMore } from './OlderChatsMore.tsx';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
@@ -138,6 +138,7 @@ export const ConversationList = memo(function ConversationList({
   });
   const chats = leavingDeletedParents(all, actions.deleting);
   const searching = query !== '' || isFiltering(filter);
+  const hasCloudChats = useHasActiveCloudChats();
   const found = query !== '' ? leavingDeletedParents(results.data ?? [], actions.deleting) : chats;
   const visible = found.filter(
     (chat) => matchesFilter(filter, chat.category) && matchesTeammate(filter, chat.teammate),
@@ -408,6 +409,7 @@ export const ConversationList = memo(function ConversationList({
                     searching={searching}
                     canDrag={canDrag}
                     hasChats={chats.length > 0}
+                    hasCloudChats={hasCloudChats}
                     projectById={projectById}
                     dnd={dnd}
                     folds={folds}

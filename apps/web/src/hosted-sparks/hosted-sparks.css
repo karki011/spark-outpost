@@ -103,3 +103,8 @@
   color: var(--danger);
   font-size: 13px;
 }
+
+.hs-buttons a.btn {
+  color: var(--text);
+  text-decoration: none;
+}

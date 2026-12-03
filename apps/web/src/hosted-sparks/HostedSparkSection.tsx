@@ -5,6 +5,7 @@ import { openOutside, outsideTarget } from '../browser/outside-link.ts';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CheckIcon, ExternalLinkIcon, WarnIcon } from '../ui/icons.tsx';
+import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { hostedSparkKeys, hostedSparksApi } from './hosted-sparks-api.ts';
 import { useHostedSparkOptions, useHostedSparks } from './use-hosted-sparks.ts';
 import './hosted-sparks.css';
@@ -30,7 +31,13 @@ function Repositories({ spark }: { spark: HostedSpark }) {
   const options = useHostedSparkOptions(spark.id, spark.status === 'connected');
   if (spark.status !== 'connected') return <dd>Sign in to see them.</dd>;
   if (options.isError) return <dd>{options.error.message}</dd>;
-  if (!options.data) return <dd>Loading…</dd>;
+  if (!options.data) {
+    return (
+      <dd>
+        <Skeleton label="Loading its repositories" shape="lines" rows={1} />
+      </dd>
+    );
+  }
   const names = options.data.repositories.map((repository) => repository.name);
   return (
     <dd>

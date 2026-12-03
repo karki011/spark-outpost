@@ -12,6 +12,7 @@ interface ActiveChatsProps {
   searching: boolean;
   canDrag: boolean;
   hasChats: boolean;
+  hasCloudChats: boolean;
   projectById: ReadonlyMap<string, Project>;
   dnd: SidebarDnd;
   folds: SidebarFolds;
@@ -28,6 +29,7 @@ export function ActiveChats({
   searching,
   canDrag,
   hasChats,
+  hasCloudChats,
   projectById,
   dnd,
   folds,
@@ -87,7 +89,7 @@ export function ActiveChats({
           pinned={loosePinned}
           unpinned={looseRest}
           empty={
-            blocks.length > 0
+            blocks.length > 0 || hasCloudChats
               ? null
               : hasChats
                 ? 'No active chats. Start one with New chat.'

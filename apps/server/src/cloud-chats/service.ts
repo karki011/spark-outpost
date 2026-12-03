@@ -160,5 +160,3 @@ function problemOf(chat: CloudChat, error: unknown): string {
   }
   return error.message;
 }
-
-export type CloudChats = ReturnType<typeof createCloudChats>;

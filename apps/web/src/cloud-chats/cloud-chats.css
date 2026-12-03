@@ -142,6 +142,11 @@
   background: var(--panel);
 }
 
+.cloud-work a.btn {
+  color: var(--text);
+  text-decoration: none;
+}
+
 .cloud-work-title {
   margin: 0;
   font-size: 13px;

@@ -52,15 +52,24 @@ function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
   );
 }
 
-export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {
+export function useCloudChatList() {
   const phone = useRemoteClient();
-  const openId = useOpenCloudChatId();
-  const list = useQuery({
+  return useQuery({
     queryKey: cloudChatKeys.list,
     queryFn: cloudChatsApi.list,
     enabled: !phone.remote,
     refetchInterval: LIST_POLL_MS,
   });
+}
+
+export function useHasActiveCloudChats(): boolean {
+  const list = useCloudChatList();
+  return (list.data?.chats ?? []).some((chat) => !chat.archived);
+}
+
+export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {
+  const openId = useOpenCloudChatId();
+  const list = useCloudChatList();
   const needle = search.trim().toLowerCase();
   const chats = (list.data?.chats ?? []).filter(
     (chat) => chat.archived === archived && chat.title.toLowerCase().includes(needle),

@@ -23,8 +23,8 @@ export function bearerRequest(
   path: string,
   token: string,
 ) {
-  const sent = request(app)
-    [method](path)
+  const client = request(app);
+  const sent = client[method](path)
     .connect('::1')
     .set('Host', PUBLIC_HOST)
     .set('Authorization', `Bearer ${token}`);
