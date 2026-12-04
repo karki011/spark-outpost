@@ -199,6 +199,14 @@ export async function reviewJobFor(
   return row?.material ? { material: row.material, pull: row.pull_id } : null;
 }
 
+export async function reviewedHead(db: Queryable, workflowRunId: string): Promise<string | null> {
+  const { rows } = await db.query<{ head_sha: string }>(
+    'SELECT head_sha FROM github_reviews WHERE workflow_run_id = $1',
+    [workflowRunId],
+  );
+  return rows[0]?.head_sha ?? null;
+}
+
 export async function earlierReview(
   db: Queryable,
   workspaceId: string,

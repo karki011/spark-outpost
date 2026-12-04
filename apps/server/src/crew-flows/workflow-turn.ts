@@ -8,6 +8,7 @@ import { newId } from '../persistence/ids.ts';
 import { listProjects } from '../projects/projects.ts';
 import { insertOrchestration, updateOrchestration } from '../persistence/orchestrations.ts';
 import { reviewOptions, settleReviewOfWorkflowRun } from '../github-inbox/review/settle.ts';
+import { reviewedHead } from '../github-inbox/review/views.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import { runEvents } from '../workflow/run-events.ts';
@@ -107,6 +108,8 @@ async function finishTurn(h: Handoff, end: WorkflowEnd, note: string): Promise<v
 async function reviewPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace> {
   const { db } = h.deps;
   const projects = await listProjects(db, h.input.workspaceId).catch(() => []);
+  const head = await reviewedHead(db, turn.run.id);
+  if (!head) return { kind: 'none' };
   const place = await placeRunPull({
     db,
     workspaceId: h.input.workspaceId,
@@ -114,6 +117,7 @@ async function reviewPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPla
     pullId: turn.run.pull,
     roots: projects.map((project) => project.rootPath),
     always: true,
+    head,
   });
   return place.kind === 'checkout' ? place : { kind: 'none' };
 }

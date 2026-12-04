@@ -34,6 +34,7 @@ export interface CheckoutAsk {
   pullId: string | null;
   roots: readonly string[];
   always?: boolean;
+  head?: string | null;
   prepare?: (main: string, copy: string) => Promise<unknown>;
 }
 
@@ -157,6 +158,14 @@ async function onSameCode(ask: CheckoutAsk, root: string, pull: PullRef, head: s
   return (await commitOf(root, 'HEAD')) === head;
 }
 
+async function pinnedHead(main: string, ask: CheckoutAsk, fetched: string) {
+  if (!ask.head || fetched === ask.head) return fetched;
+  const wanted = await commitOf(main, ask.head);
+  if (wanted !== ask.head) return null;
+  await git(main, ['update-ref', checkoutRef(ask.workflowRunId), wanted]);
+  return wanted;
+}
+
 async function onWatchedBranch(ask: CheckoutAsk, root: string, pull: PullRef) {
   const branch = await maybe(() => checkedOut(root));
   const watched = await maybe(() => watchedBranch(ask, pull));
@@ -169,7 +178,8 @@ async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Prom
   const folder = checkoutFolder(main, ask.workflowRunId);
   const project = path.join(folder, path.relative(await repoTop(root), root));
   await record(ask, project, root, main);
-  const head = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const fetched = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const head = fetched && ask.head ? await pinnedHead(main, ask, fetched) : fetched;
   if (!head) {
     await removeRunCheckout(ask.db, ask.workflowRunId);
     return { kind: 'unfetched', pull };
