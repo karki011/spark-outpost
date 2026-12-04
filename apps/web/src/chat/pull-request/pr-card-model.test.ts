@@ -56,6 +56,16 @@ describe('the facts on a pull request row', () => {
     expect(rowFacts(watch({ rounds: 1, phase: 'watching' }))).toEqual([]);
   });
 
+  it('says Approved only when the review verdict is an approval', () => {
+    expect(rowFacts(watch({ review: 'approved' }))).toEqual([
+      { key: 'review', text: 'Approved', tone: 'good' },
+    ]);
+    expect(rowFacts(watch({ review: 'changes_requested' }))).toEqual([]);
+    expect(rowFacts(watch({ review: 'none' }))).toEqual([]);
+    expect(rowFacts(watch({ review: 'approved', prState: 'merged' }))).toEqual([]);
+    expect(rowSummary(watch({ review: 'approved' }))).toBe('Pull request #7: Open, Approved');
+  });
+
   it('shows only the final state once the pull request ended', () => {
     const merged = watch({ prState: 'merged', checks: 'failing', newComments: 4 });
     expect(rowFacts(merged)).toEqual([]);

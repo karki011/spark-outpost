@@ -8,7 +8,7 @@ import { NO_PULL_REQUEST } from '../orchestration/no-pull-request.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { opensDraftPullRequests } from '../persistence/pr-settings.ts';
+import { opensDraftPullRequests, prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { watchesForConversation } from '../persistence/pr-watches.ts';
 import { runTask } from '../persistence/tasks.ts';
 import { runChanges } from '../projects/run-changes.ts';
@@ -161,6 +161,7 @@ async function publishedByAgent(
     pullBase: plan.pullBase,
     adopted: await adoptedPrompt(db, plan.root, plan.branch),
     sandboxedGit: turn.input.provider === 'codex',
+    resolves: !(await prFollowUpSettings(db, workspaceId)).ask,
   });
   if (!prompt) return turn.reply;
   await closeMessage(turn.append, await withWorkMessage(turn.append, turn.reply), true);

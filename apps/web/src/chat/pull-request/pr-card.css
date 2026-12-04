@@ -134,6 +134,10 @@
   color: var(--warn);
 }
 
+.prc-fact.good {
+  color: var(--success);
+}
+
 .prc-state {
   flex-shrink: 0;
   padding-right: 6px;

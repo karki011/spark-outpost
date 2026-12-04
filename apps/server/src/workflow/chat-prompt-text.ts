@@ -76,8 +76,23 @@ export function oneLine(value: string): string {
   return value.replace(BREAKS_A_LINE, ' ').trim();
 }
 
-export function roundRunningNote(round: { number: number; round: number; doing: string }): string {
-  return `A separate follow-up agent is working in this folder right now on PR #${round.number} (round ${round.round}; ${oneLine(round.doing)}). It has its own session and does not see this conversation. Answer the user as usual. Before you or the user change the work it is doing, or edit files it may be editing, stop it with spark_pr_follow_up_round (action "stop"), or tell it to wait or what changed with action "message". Don't commit or push its unfinished edits.`;
+export interface RunningRound {
+  number: number;
+  round: number;
+  doing: string;
+  apart?: string | null;
+}
+
+export function roundRunningNote(round: RunningRound): string {
+  const about = `on PR #${round.number} (round ${round.round}; ${oneLine(round.doing)})`;
+  const session =
+    'It has its own session and does not see this conversation. Answer the user as usual.';
+  const control =
+    'stop it with spark_pr_follow_up_round (action "stop"), or tell it to wait or what changed with action "message".';
+  if (round.apart) {
+    return `A separate follow-up agent is working right now ${about}, in its own checkout of ${oneLine(round.apart)}, not in this folder. ${session} Before you or the user change that branch, ${control} Don't push to that branch while it works.`;
+  }
+  return `A separate follow-up agent is working in this folder right now ${about}. ${session} Before you or the user change the work it is doing, or edit files it may be editing, ${control} Don't commit or push its unfinished edits.`;
 }
 
 export function workflowRunningNote(name: string): string {

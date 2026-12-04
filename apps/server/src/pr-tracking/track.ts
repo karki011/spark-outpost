@@ -9,7 +9,14 @@ import {
   type TrackedPull,
 } from '../persistence/tracked-pulls.ts';
 import { parsePullUrl } from '../tickets/pull-status.ts';
-import { chatRepoOf, chatRepos, checkedOutHere, ownedBranch } from './chat-repos.ts';
+import {
+  chatRepoOf,
+  chatRepos,
+  checkedOutHere,
+  ownedBranch,
+  pushedHere,
+  type ChatRepo,
+} from './chat-repos.ts';
 
 export interface PullSighting {
   conversationId: string;
@@ -109,6 +116,17 @@ async function audit(db: Db, runId: string, sighting: PullSighting, tracked: Tra
 const OPENED_BY_CHAT: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent']);
 const GUESSES_OWN_BRANCH: ReadonlySet<PrOpenedVia> = new Set(['ship', 'agent', 'terminal']);
 
+interface OpenedHead {
+  address: PullAddress;
+  head: string;
+  base: string | null;
+}
+
+function chatsOwnHead(repos: readonly ChatRepo[], opened: OpenedHead): boolean {
+  if (checkedOutHere(repos, opened.address, opened.head)) return true;
+  return opened.head !== opened.base && pushedHere(repos, opened.address, opened.head);
+}
+
 export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tracked | null> {
   const address = pullAddress(sighting.url);
   const chat = address ? await chatOf(db, sighting.conversationId) : null;
@@ -119,8 +137,9 @@ export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tra
   const byChat = OPENED_BY_CHAT.has(sighting.via);
   const guesses = head !== null || GUESSES_OWN_BRANCH.has(sighting.via);
   const owned = guesses ? ownedBranch(repos, address, head) : null;
+  const base = sighting.base ?? null;
   const ownHead =
-    owned !== null || (byChat && head !== null && checkedOutHere(repos, address, head));
+    owned !== null || (byChat && head !== null && chatsOwnHead(repos, { address, head, base }));
   const tracked = await trackPull(db, {
     ...address,
     workspaceId: chat.workspace_id,
@@ -147,9 +166,9 @@ export async function withOwnHead<T extends TrackedPull>(
   before: TrackedPull,
   read: T,
 ): Promise<T> {
-  const guessed = before.followUp && !read.followUp && read.branch !== before.branch;
-  if (!guessed || !OPENED_BY_CHAT.has(before.openedVia)) return read;
+  const followable = !read.followUp && !read.outside && read.taskId !== null && read.branch !== '';
+  if (!followable || !OPENED_BY_CHAT.has(before.openedVia)) return read;
   const repos = await chatRepos(db, before.conversationId);
-  const here = checkedOutHere(repos, before, read.branch);
+  const here = chatsOwnHead(repos, { address: before, head: read.branch, base: read.base });
   return here ? { ...read, followUp: true } : read;
 }
