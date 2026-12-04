@@ -84,7 +84,7 @@ test('the pane marks the tab the agent is working on and says what it last did',
     /driving/,
   );
   await expect(pane.getByText('Spark is driving')).toBeVisible();
-  await expect(pane.getByLabel('Address')).toHaveValue(`${SITE}/guide`);
+  await expect(pane.getByLabel('Address')).toHaveValue('docs.example.com/guide');
   await animationsSettled(page);
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
