@@ -19,6 +19,7 @@ import { noteProjectMove } from './project-move.ts';
 import { withChatFolder } from './chat-folder.ts';
 import { storeAppender } from './run-appender.ts';
 import { runEvents } from './run-events.ts';
+import { createStartClock, startsReply } from './start-clock.ts';
 import { noteRevertedFiles } from './revert-note.ts';
 import type { RunInput } from './run-input.ts';
 
@@ -93,6 +94,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
   const control = startControl(deps, lease);
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};
+  const clock = createStartClock();
   let input = await deps.runStore.runInput(lease.runId);
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });
@@ -104,6 +106,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     if (!placed) return;
     const prepared = await prepareTurn(deps, lease, placed.input, append, control);
     if (!prepared) return;
+    clock.mark('place and prepare');
     const reverted = await noteRevertedFiles(deps.db, prepared);
     input = reverted.input;
     if (isWrapUp(input)) {
@@ -116,9 +119,16 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     const ready = await readyToWork(start, handed);
     if (!ready) return;
     input = ready.input;
+    clock.mark('work place');
     const prompted = await withChatPrompt(deps, input, ready.prefs);
+    const started = { chat: input.identity.threadId, provider: input.provider };
     const reply = await runAgentTurn(prompted, lease, input, append, control, {
       prefs: ready.prefs,
+      clock,
+      onOutput: (output) => {
+        const line = startsReply(output) ? clock.firstOutput() : null;
+        if (line) console.log(`Turn start of chat ${started.chat} (${started.provider}): ${line}`);
+      },
     });
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
     if (reply.outcome === 'succeeded') await reverted.delivered();

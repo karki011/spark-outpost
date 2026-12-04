@@ -97,6 +97,7 @@ export interface TurnOptions {
   keepSnapshot?: RunSnapshot | undefined;
   secondPrompt?: boolean;
   prefs?: SparkPreferences;
+  clock?: { mark(phase: string): void };
 }
 
 export interface TurnResult {
@@ -246,6 +247,7 @@ export async function runAgentTurn(
         sparkCommandScope(deps.db, lease.runId, input, { observations }),
       ]);
     const { userMcp, userPlugins } = extensions;
+    options.clock?.mark('preflight');
     const trustedCommands = commandAllowlistFromRules(repo.flatMap((root) => root.allowRules));
     const gateOptions = {
       db: deps.db,
@@ -346,6 +348,7 @@ export async function runAgentTurn(
         ...(userPlugins.length > 0 ? { userPlugins } : {}),
         ...(userMcp.length > 0 ? { userMcp } : {}),
         spark,
+        ...(options.clock ? { clock: options.clock } : {}),
         sparkScope: {
           codeMode: spark.codeMode,
           workspaceId: input.workspaceId,
