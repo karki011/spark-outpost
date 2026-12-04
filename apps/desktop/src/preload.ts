@@ -197,6 +197,10 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     pageText: (profile: string, tabId: string) =>
       ipcRenderer.invoke(IPC.browserViewPageText, profile, tabId),
     clearZooms: (profile: string) => ipcRenderer.invoke(IPC.browserViewClearZooms, profile),
+    icons: (profile: string, origins: string[]) =>
+      ipcRenderer.invoke(IPC.browserViewIcons, profile, origins),
+    onIconsChanged: (callback: (profile: unknown) => void) =>
+      listen(IPC.browserViewIconsChanged, callback),
     onPicked: (callback: (pick: unknown) => void) => listen(IPC.browserViewPicked, callback),
     searchEngine: () => ipcRenderer.invoke(IPC.browserViewSearchEngine),
     setSearchEngine: (engine: string) => ipcRenderer.invoke(IPC.browserViewSetSearchEngine, engine),

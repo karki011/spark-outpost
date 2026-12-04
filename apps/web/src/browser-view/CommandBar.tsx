@@ -12,6 +12,7 @@ import { recheckNativePlacement } from '../browser/use-view-placement.ts';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { ArchiveIcon, ClockIcon, SearchIcon, SparkleIcon, XIcon } from '../ui/icons.tsx';
 import { GlobeIcon } from '../browser/BrowserIcons.tsx';
+import { SiteIcon } from '../browser/SiteIcon.tsx';
 import { Keys, type ShortcutKeys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
@@ -26,6 +27,8 @@ import {
 } from './command-bar-model.ts';
 import { ProfileBadge } from './ProfileSwitch.tsx';
 import { useSearchEngine } from './search-engine.ts';
+
+const SITE_GROUPS: ReadonlySet<BarGroup> = new Set(['tabs', 'favorites', 'history']);
 
 const GROUP_ICONS: Record<BarGroup, ReactNode> = {
   address: <GlobeIcon />,
@@ -205,7 +208,16 @@ export function CommandBar(props: CommandBarProps) {
                   onPointerMove={() => setActive(index)}
                 >
                   <span className="bv-cmd-icon" aria-hidden="true">
-                    {GROUP_ICONS[row.group]}
+                    {SITE_GROUPS.has(row.group) && 'url' in row.target ? (
+                      <SiteIcon
+                        profile={profile}
+                        url={row.target.url}
+                        label={row.title}
+                        fallback={GROUP_ICONS[row.group]}
+                      />
+                    ) : (
+                      GROUP_ICONS[row.group]
+                    )}
                   </span>
                   <span className="sp-main">
                     <span className="sp-title">{row.title}</span>

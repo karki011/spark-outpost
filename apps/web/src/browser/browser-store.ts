@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   SPARK_ACTION_OPTION,
   browserClosedTabSchema,
+  browserFoundSchema,
   browserPaneStateSchema,
   browserPickSchema,
   browserSelectedTextSchema,
@@ -13,6 +14,7 @@ import {
 } from '@spark-outpost/contracts';
 import { approvalsApi } from '../api/approvals.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
+import type { PageFinder } from './FindBar.tsx';
 
 export interface ChatBrowser {
   tabs: readonly BrowserPaneTab[];
@@ -150,4 +152,15 @@ export async function closeBrowserTab(chatId: string, tabId: string): Promise<vo
 
 export function activeTab(browser: ChatBrowser): BrowserPaneTab | null {
   return browser.tabs.find((tab) => tab.active) ?? null;
+}
+
+export function paneFinder(chatId: string): PageFinder {
+  return {
+    send: (command) => sendBrowserCommand(chatId, command),
+    onFound: (tabId, listener) =>
+      desktopBrowser()?.onFound((raw) => {
+        const found = browserFoundSchema.safeParse(raw).data;
+        if (found && found.chatId === chatId && found.tabId === tabId) listener(found);
+      }),
+  };
 }

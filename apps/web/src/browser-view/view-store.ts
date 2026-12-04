@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import {
   EMPTY_BROWSER_LAYOUT,
   browserProfileSchema,
+  browserViewFoundSchema,
   browserViewSnapshotSchema,
   browserViewStateSchema,
   type BrowserFavorite,
@@ -11,6 +12,7 @@ import {
   type BrowserViewLayout,
   type BrowserViewSplit,
 } from '@spark-outpost/contracts';
+import type { PageFinder } from '../browser/FindBar.tsx';
 import { openOutside } from '../browser/outside-link.ts';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
 
@@ -190,4 +192,15 @@ export function useBrowserViewOpener(open: () => void): void {
       viewOpeners.delete(open);
     };
   }, [open]);
+}
+
+export function viewFinder(profile: BrowserProfile): PageFinder {
+  return {
+    send: (command) => sendViewCommand(profile, command),
+    onFound: (tabId, listener) =>
+      desktopBrowserView()?.onFound((raw) => {
+        const found = browserViewFoundSchema.safeParse(raw).data;
+        if (found && found.profile === profile && found.tabId === tabId) listener(found);
+      }),
+  };
 }

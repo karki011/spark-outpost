@@ -4,6 +4,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { BrowserHistoryEntry, BrowserProfile } from '@spark-outpost/contracts';
 import { browserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
+import type { SearchRow } from './address-model.ts';
+import { SiteIcon } from './SiteIcon.tsx';
 import { pageAddress, pageLabel } from './page-label.ts';
 import { recheckNativePlacement } from './use-view-placement.ts';
 
@@ -35,20 +37,23 @@ export function stepSuggestion(active: number, count: number, key: string): numb
 interface AddressSuggestionsProps {
   id: string;
   entries: readonly BrowserHistoryEntry[];
+  search: SearchRow | null;
   active: number;
   onActive(index: number): void;
   onPick(url: string): void;
 }
 
 export function AddressSuggestions(props: AddressSuggestionsProps) {
-  const { id, entries, active, onActive, onPick } = props;
+  const { id, entries, search, active, onActive, onPick } = props;
+  const last = entries.length;
+  const searching = search !== null;
   useEffect(() => {
     recheckNativePlacement();
     return recheckNativePlacement;
-  }, [entries.length]);
+  }, [entries.length, searching]);
 
   return (
-    <ul className="bp-suggest" id={id} role="listbox" aria-label="Pages you visited">
+    <ul className="bp-suggest" id={id} role="listbox" aria-label="Suggestions">
       {entries.map((entry, index) => (
         <li
           key={entry.url}
@@ -60,12 +65,27 @@ export function AddressSuggestions(props: AddressSuggestionsProps) {
           onPointerMove={() => onActive(index)}
           onClick={() => onPick(entry.url)}
         >
+          <SiteIcon profile={entry.profile} url={entry.url} label={entry.title} fallback={null} />
           <span className="bp-suggest-title">{pageLabel(entry.title, entry.url)}</span>
           {pageAddress(entry.title, entry.url) && (
             <span className="bp-suggest-url">{entry.url}</span>
           )}
         </li>
       ))}
+      {search && (
+        <li
+          id={`${id}-${last}`}
+          role="option"
+          aria-selected={active === last}
+          className={active === last ? 'bp-suggest-row act' : 'bp-suggest-row'}
+          onPointerDown={(event) => event.preventDefault()}
+          onPointerMove={() => onActive(last)}
+          onClick={() => onPick(search.url)}
+        >
+          <span className="bp-suggest-title">{search.title}</span>
+          <span className="bp-suggest-url">{search.detail}</span>
+        </li>
+      )}
     </ul>
   );
 }

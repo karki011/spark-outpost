@@ -121,8 +121,18 @@ test('the address bar, tabs and badges drive the shell', async ({ page }) => {
   const address = pane.getByLabel('Address');
 
   await address.fill('how do I center a div');
+  const search = pane.getByRole('option', {
+    name: /^Search DuckDuckGo for “how do I center a div”/,
+  });
+  await expect(search).toContainText('Sends what you typed to DuckDuckGo');
+  expect(await calls(page, 'command')).toEqual([]);
   await address.press('Enter');
-  await expect(pane.getByRole('alert')).toContainText('Type a web address');
+  expect((await calls(page, 'command')).at(-1)).toMatchObject({
+    command: {
+      command: 'navigate',
+      url: expect.stringMatching(/^https:\/\/duckduckgo\.com\/.*center/),
+    },
+  });
   await address.fill('localhost:5173');
   await address.press('Enter');
   expect((await calls(page, 'command')).at(-1)).toEqual({

@@ -70,3 +70,17 @@ export function chooseOpenTab(tabs: readonly TabFacts[], url: string, wanted?: s
   if (sameOrigin) return { action: 'navigate', tabId: sameOrigin.id };
   return roomForNew(tabs);
 }
+
+interface ListedTab {
+  active: boolean;
+  peek?: boolean;
+}
+
+export function tabsAfterClose<T extends ListedTab>(tabs: readonly T[], closed: T): T[] {
+  const listed = tabs.filter((tab) => !tab.peek);
+  const left = listed.filter((tab) => tab !== closed);
+  const at = listed.indexOf(closed);
+  const next = left[at < 0 ? left.length - 1 : Math.min(at, left.length - 1)];
+  if (closed.active && next) next.active = true;
+  return tabs.filter((tab) => tab !== closed);
+}

@@ -8,9 +8,10 @@ import {
 } from '@spark-outpost/contracts';
 import { SplitViewIcon } from '../browser/BrowserIcons.tsx';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
-import { PinIcon, PlusIcon, SpinnerIcon, UnpinIcon } from '../ui/icons.tsx';
+import { PinIcon, PlusIcon, UnpinIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { PANE_KEYS } from '../browser/pane-shortcuts.ts';
+import { SiteIcon } from '../browser/SiteIcon.tsx';
 import { TabAudio } from '../browser/TabAudio.tsx';
 import { tabLabel } from '../browser/tab-label.ts';
 import { useTabOrder } from '../browser/use-tab-order.ts';
@@ -37,10 +38,6 @@ interface TabListProps {
 
 const elementId = (id: string) => `bv-tab-${id}`;
 const tabElementId = (tab: BrowserPaneTab) => elementId(tab.id);
-
-export function initialOf(label: string): string {
-  return (label.trim()[0] ?? '?').toUpperCase();
-}
 
 function nextIndex(key: string, current: number, count: number): number | null {
   if (key === 'ArrowDown') return (current + 1) % count;
@@ -99,9 +96,7 @@ export function TabList({ profile, tabs, split, label, rowExtras, rowProps }: Ta
                 {...order.handlers(tab.id)}
                 onClick={() => select(tab)}
               >
-                <span className="bv-tile" aria-hidden="true">
-                  {tab.loading ? <SpinnerIcon /> : initialOf(title)}
-                </span>
+                <SiteIcon profile={profile} url={tab.url} label={title} loading={tab.loading} />
                 <span className="bv-tab-title">{title}</span>
                 {splitHolds(split, tab.id) && (
                   <span className="bv-tab-split">

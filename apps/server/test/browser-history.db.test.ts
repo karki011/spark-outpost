@@ -72,6 +72,25 @@ describe('browser history', () => {
     expect(await search('personal', '_x')).toEqual([]);
   });
 
+  it('ranks what you typed for by how often and how lately you went there', async () => {
+    const often = 'https://docs.example.com/often';
+    const once = 'https://docs.example.com/once';
+    const old = 'https://docs.example.com/old';
+    for (let visits = 0; visits < 5; visits += 1) {
+      await recordHistory(t.db, t.workspaceId, visit({ url: often }));
+      await recordHistory(t.db, t.workspaceId, visit({ url: old }));
+    }
+    await recordHistory(t.db, t.workspaceId, visit({ url: once }));
+    await age(often, 24);
+    await age(old, 24 * 60);
+    expect((await search('personal', 'docs')).map((entry) => entry.url)).toEqual([
+      often,
+      once,
+      old,
+    ]);
+    expect((await search('personal')).map((entry) => entry.url)).toEqual([once, often, old]);
+  });
+
   it('clears a time range and leaves older visits', async () => {
     await recordHistory(t.db, t.workspaceId, visit({ url: 'https://a.example/' }));
     await recordHistory(t.db, t.workspaceId, visit({ url: 'https://b.example/' }));

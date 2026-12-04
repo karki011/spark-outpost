@@ -26,6 +26,7 @@ import type { SendsTo } from './selection-menu.ts';
 import { showTab } from './devtools-dock.ts';
 import { browserSession, devtoolsSession, type SessionGuards } from './sessions.ts';
 import { PaneTab } from './tab.ts';
+import { tabsAfterClose } from './tab-rules.ts';
 
 export interface PanesOptions {
   window(): BrowserWindow | null;
@@ -289,9 +290,7 @@ export class BrowserPanes {
     const pane = this.chats.get(chatId);
     const tab = pane?.tabs.find((candidate) => candidate.id === tabId);
     if (!pane || !tab) return;
-    pane.tabs = pane.tabs.filter((candidate) => candidate !== tab);
-    const next = pane.tabs.filter((candidate) => !candidate.peek).at(-1);
-    if (tab.active && next) next.active = true;
+    pane.tabs = tabsAfterClose(pane.tabs, tab);
     this.changed(pane);
     try {
       tab.close();

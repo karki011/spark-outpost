@@ -1,0 +1,1 @@
+change: Tabs, favorites, archived tabs, address suggestions and the command bar show each site's own icon, fetched by the page itself and kept on this computer per profile; a site without one keeps its letter

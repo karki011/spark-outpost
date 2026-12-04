@@ -52,6 +52,8 @@ export async function withDesktopBrowser(page: Page) {
     let linksIn = 'spark';
     const openLinkListeners = new Set<(url: unknown) => void>();
     let archiveSetting = { on: true, afterMinutes: 720 };
+    const siteIcons = new Map<string, string>();
+    const iconListeners = new Set<(profile: unknown) => void>();
     Object.assign(window, {
       browserCalls: calls,
       browserPush: (chatId: string, tabs: Record<string, unknown>[]) => {
@@ -66,6 +68,11 @@ export async function withDesktopBrowser(page: Page) {
         textListeners.forEach((listener) => listener(selected)),
       browserShortcut: (event: unknown) => shortcutListeners.forEach((listener) => listener(event)),
       browserFound: (found: unknown) => foundListeners.forEach((listener) => listener(found)),
+      browserViewIcon: (profile: string, origin: string, icon: string | null) => {
+        if (icon === null) siteIcons.delete(`${profile} ${origin}`);
+        else siteIcons.set(`${profile} ${origin}`, icon);
+        iconListeners.forEach((listener) => listener(profile));
+      },
       browserViewPush: (
         profile: string,
         tabs: Record<string, unknown>[],
@@ -128,6 +135,18 @@ export async function withDesktopBrowser(page: Page) {
             calls.push({ kind: 'view-archive', payload: setting });
             archiveSetting = setting;
             return archiveSetting;
+          },
+          icons: async (profile: string, origins: string[]) => {
+            calls.push({ kind: 'view-icons', payload: { profile, origins } });
+            const found = origins.flatMap((origin) => {
+              const icon = siteIcons.get(`${profile} ${origin}`);
+              return icon ? [[origin, icon] as const] : [];
+            });
+            return Object.fromEntries(found);
+          },
+          onIconsChanged: (listener: (profile: unknown) => void) => {
+            iconListeners.add(listener);
+            return () => iconListeners.delete(listener);
           },
           searchEngine: async () => searchEngine,
           setSearchEngine: async (engine: string) => {

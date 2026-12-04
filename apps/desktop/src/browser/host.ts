@@ -18,6 +18,7 @@ import {
   browserPlacementSchema,
   type BrowserCommand,
   type BrowserFound,
+  type BrowserProfile,
   type BrowserSelectedText,
   type BrowserShortcut,
   type BrowserShortcutEvent,
@@ -32,6 +33,8 @@ import { savedPageZooms } from './page-zoom.ts';
 import { BrowserPanes } from './panes.ts';
 import { pickRunner } from './pick-runner.ts';
 import { loadRecentOrigins } from './recent-origins.ts';
+import { loadSiteIcons } from './site-icons.ts';
+import { watchSiteIcon } from './tab-icon.ts';
 import {
   readPageSelection,
   selectedPageText,
@@ -107,6 +110,14 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
   await removeRetiredPartitions(options.userData, options.log);
   const origins = await loadRecentOrigins(options.userData, options.log);
   const saved = await loadSavedView(options.userData, options.log);
+  const icons = await loadSiteIcons(options.userData, options.log);
+  const watchIcon = (tab: PaneTab, profile: BrowserProfile) =>
+    watchSiteIcon(tab.contents(), {
+      blockedPorts: () => blocked,
+      found: (origin, icon) => {
+        if (icons.set(profile, origin, icon)) send(IPC.browserViewIconsChanged, profile);
+      },
+    });
   const send = (channel: string, payload: unknown) => {
     const window = options.window();
     if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
@@ -146,7 +157,10 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     stateChanged: (state) => send(IPC.browserStateChanged, state),
     snapshot: (chatId, image) => send(IPC.browserSnapshot, { chatId, image }),
     localOriginSeen: (projectId, origin) => origins.note(projectId, origin),
-    visited: (tab, url, same) => history.visited(tab, url, same ? tab.currentTitle() : ''),
+    visited: (tab, url, same) => {
+      watchIcon(tab, 'work');
+      history.visited(tab, url, same ? tab.currentTitle() : '');
+    },
     titled: (tab, title) => history.titled(tab, title),
     contextMenu: (tab, params) => showSelectionMenu(tab, params),
     addShortcut: (tab) => void addSelection(tab),
@@ -229,6 +243,8 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     zooms: (profile) =>
       profile === 'work' ? workZooms : savedPageZooms(saved, profile, zoomChanged),
     zoomsCleared: () => panes.syncZooms(),
+    icons,
+    watchIcon,
     send,
     guarded,
     log: options.log,
