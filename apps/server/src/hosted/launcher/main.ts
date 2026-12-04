@@ -1,4 +1,4 @@
-import { checkDockerEngine, checkRunImage, runContainers } from './containers.ts';
+import { checkDockerEngine, checkRunImage, prepareHomesRoot, runContainers } from './containers.ts';
 import { dockerCli } from './docker.ts';
 import { launcherServer } from './server.ts';
 import { loadLauncherSettings } from './settings.ts';
@@ -15,6 +15,7 @@ async function main(): Promise<void> {
   const docker = dockerCli();
   await checkDockerEngine(docker);
   await checkRunImage(docker, settings);
+  await prepareHomesRoot(docker, settings);
   await removeStaleSocket(settings.socket);
   const server = launcherServer(settings.token, runContainers(settings, docker), log);
   const umask = process.umask(PRIVATE_UMASK);

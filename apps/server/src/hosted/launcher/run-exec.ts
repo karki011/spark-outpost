@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { lstatSync, mkdirSync, rmSync } from 'node:fs';
 import { constants } from 'node:os';
 import { FRAME, FrameDecoder, frameJson, type Frame } from './framing.ts';
 
@@ -37,7 +38,20 @@ function startOf(frame: Frame): Start {
   return frameJson(frame) as Start;
 }
 
+function ensureTemp(): void {
+  const temp = process.env.TMPDIR;
+  if (!temp) return;
+  const found = lstatSync(temp, { throwIfNoEntry: false });
+  if (found && !found.isDirectory()) rmSync(temp, { force: true });
+  mkdirSync(temp, { recursive: true, mode: 0o700 });
+}
+
 function begin(start: Start): void {
+  try {
+    ensureTemp();
+  } catch {
+    fail('could not prepare the temporary folder');
+  }
   const started = spawn(start.command, start.args, {
     cwd: start.cwd,
     env: { ...process.env, ...start.env },

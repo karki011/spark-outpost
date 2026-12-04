@@ -62,6 +62,22 @@ function exec(
   return runExec(socketPath, token, id, { command, args, cwd: tree(id), env }, stdin);
 }
 
+function volumeStat(paths: string[]): string {
+  return dockerOk([
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '-v',
+    `${volume}:/v`,
+    BASE_IMAGE,
+    'stat',
+    '-c',
+    '%n %u:%g %a',
+    ...paths.map((path) => `/v/${path}`),
+  ]);
+}
+
 function volumeRead(path: string): string {
   return dockerOk([
     'run',
@@ -156,6 +172,7 @@ describe.skipIf(skipReason !== null)(
         '/v/trees/b/w',
         '/v/trees/c/w',
         '/v/trees/e/w',
+        '/v/trees/f/w',
       ]);
       const started = await startLauncher(launcherEnv(image));
       launcher = started.child;
@@ -251,6 +268,26 @@ describe.skipIf(skipReason !== null)(
         expect((await exec('a', 'test', ['-e', path])).code, path).toBe(1);
       }
     }, 60_000);
+
+    it('never follows a link a run plants for its temporary folder', async () => {
+      const watched = ['', 'homes', 'homes/b', 'trees', 'trees/b', 'trees/b/w'];
+      const before = volumeStat(watched);
+      expect(before).toContain('/v/homes 0:0 755');
+      for (const target of ['/work/trees/b/w', '/work', '/homes', '/homes/b']) {
+        const planted = await exec('f', 'sh', [
+          '-c',
+          `rm -rf "$TMPDIR" && ln -s ${target} "$TMPDIR"`,
+        ]);
+        expect(planted.code, target).toBe(0);
+        expect((await launcherRequest(socketPath, token, 'DELETE', '/runs/f')).status).toBe(204);
+        const again = await exec('f', 'sh', [
+          '-c',
+          '[ -d "$TMPDIR" ] && [ ! -L "$TMPDIR" ] && stat -c "%u %a" "$TMPDIR" "$HOME"',
+        ]);
+        expect(again, target).toMatchObject({ code: 0, stdout: '1000 700\n1000 700\n' });
+        expect(volumeStat(watched), target).toBe(before);
+      }
+    }, 120_000);
 
     it('creates the container with the launcher’s limits and labels', () => {
       const inspected = JSON.parse(dockerOk(['container', 'inspect', name('a')]))[0] as {

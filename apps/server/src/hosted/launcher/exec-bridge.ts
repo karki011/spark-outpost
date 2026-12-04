@@ -73,9 +73,8 @@ export function bridgeExec(
     if (frame.type !== FRAME.start)
       throw new LauncherRefusal(400, 'The first frame must start the exec.');
     const request = execRequestOf(frameJson(frame), id);
-    await containers.ensureRunning(id);
-    if (socket.destroyed || finished) return;
-    const spawned = containers.exec(id);
+    const spawned = await containers.startExec(id, () => !socket.destroyed && !finished);
+    if (!spawned) return;
     child = spawned;
     spawned.stdin.on('error', () => undefined);
     pipeOut(spawned.stdout, FRAME.stdout);

@@ -8,6 +8,7 @@ import {
   listArgs,
   logsArgs,
   prepareHomeArgs,
+  prepareHomesRootArgs,
   removeArgs,
   runKeyOf,
   startArgs,
@@ -92,13 +93,37 @@ describe('docker argv', () => {
     expect(createArgs(settings, ID)).not.toContain('-e');
   });
 
-  it('prepares the home with no network and only the capabilities it needs', () => {
+  it('prepares only the run’s home folder, mounting only the homes folder', () => {
     const args = prepareHomeArgs(settings, ID);
     expect(valuesAfter(args, '--network')).toEqual(['none']);
-    expect(valuesAfter(args, '--cap-add')).toEqual(['CHOWN', 'DAC_OVERRIDE', 'FOWNER']);
-    expect(valuesAfter(args, '--entrypoint')).toEqual(['install']);
-    expect(args.slice(-2)).toEqual([`/work/homes/${ID}`, `/work/homes/${ID}/tmp`]);
+    expect(valuesAfter(args, '--cap-add')).toEqual(['CHOWN', 'FOWNER']);
+    expect(valuesAfter(args, '--mount')).toEqual([
+      'type=volume,src=spark-outpost-hosted_work,dst=/homes,volume-subpath=homes',
+    ]);
+    expect(valuesAfter(args, '--entrypoint')).toEqual(['sh']);
+    expect(args.slice(-4)).toEqual(['sh', `/homes/${ID}`, '999', '999']);
+    expect(args.join(' ')).not.toContain('tmp');
     expect(args).not.toContain('--env');
+  });
+
+  it('checks the home is a real folder before changing it, never following a link', () => {
+    const script = prepareHomeArgs(settings, ID).at(-5)!;
+    expect(script).toContain('[ -L "$home" ]');
+    expect(script).toContain('rm -f -- "$home"');
+    expect(script).toContain('chown -h --');
+    expect(script.indexOf('[ -L')).toBeLessThan(script.indexOf('chown'));
+  });
+
+  it('makes the homes folder once with the whole volume and refuses a link there', () => {
+    const args = prepareHomesRootArgs(settings);
+    expect(valuesAfter(args, '--mount')).toEqual([
+      'type=volume,src=spark-outpost-hosted_work,dst=/work',
+    ]);
+    expect(valuesAfter(args, '--network')).toEqual(['none']);
+    const script = args.at(-1)!;
+    expect(script).toContain('[ -L "/work/homes" ]');
+    expect(script).toContain('exit 3');
+    expect(script).not.toMatch(/trees|\$1/);
   });
 
   it('runs every exec through the fixed wrapper with nothing from the caller', () => {

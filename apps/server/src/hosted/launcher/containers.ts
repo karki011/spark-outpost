@@ -13,6 +13,7 @@ import {
   listArgs,
   logsArgs,
   prepareHomeArgs,
+  prepareHomesRootArgs,
   removeArgs,
   runKeyOf,
   startArgs,
@@ -31,8 +32,7 @@ export interface RunSummary {
 }
 
 export interface RunContainers {
-  ensureRunning(id: string): Promise<void>;
-  exec(id: string): ChildProcessWithoutNullStreams;
+  startExec(id: string, wanted: () => boolean): Promise<ChildProcessWithoutNullStreams | null>;
   stop(id: string): Promise<void>;
   remove(id: string): Promise<void>;
   list(): Promise<RunSummary[]>;
@@ -100,6 +100,13 @@ export async function checkRunImage(docker: DockerRunner, settings: LauncherSett
   if (problem) throw new Error(problem);
 }
 
+export async function prepareHomesRoot(docker: DockerRunner, settings: LauncherSettings) {
+  const result = await docker.run(prepareHomesRootArgs(settings));
+  if (result.code !== 0) {
+    throw new Error('The run launcher could not prepare the homes folder in SPARK_WORK_VOLUME.');
+  }
+}
+
 export function memoryBytesOf(usage: string): number | undefined {
   const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*([A-Za-z]+)\s*\//.exec(usage);
   const unit = match ? UNITS[match[2]!] : undefined;
@@ -140,7 +147,7 @@ export function ownedBy(settings: LauncherSettings, id: string, labels: Record<s
 }
 
 export function runContainers(settings: LauncherSettings, docker: DockerRunner): RunContainers {
-  const pending = new Map<string, Promise<void>>();
+  const pending = new Map<string, Promise<unknown>>();
 
   async function inspect(id: string): Promise<Inspected | null> {
     const result = await docker.run(inspectArgs(settings, id));
@@ -174,7 +181,7 @@ export function runContainers(settings: LauncherSettings, docker: DockerRunner):
     if (result.code !== 0) {
       throw new LauncherRefusal(
         502,
-        `Docker could not create the run container; check that /work/trees/${id} exists in the work volume.`,
+        `Docker could not create the run container; check that /work/trees/${id} and the homes folder exist in the work volume.`,
       );
     }
   }
@@ -185,26 +192,37 @@ export function runContainers(settings: LauncherSettings, docker: DockerRunner):
     if (!inspected?.running) await step(startArgs(settings, id), 'start');
   }
 
-  async function ensureRunning(id: string): Promise<void> {
+  async function queued<T>(id: string, operation: () => Promise<T>): Promise<T> {
     runIdOf(id);
     const earlier = pending.get(id) ?? Promise.resolve();
-    const next = earlier.catch(() => undefined).then(() => bringUp(id));
+    const next = earlier.catch(() => undefined).then(operation);
     pending.set(id, next);
     try {
-      await next;
+      return await next;
     } finally {
       if (pending.get(id) === next) pending.delete(id);
     }
   }
 
-  async function stop(id: string): Promise<void> {
-    await owned(id);
-    await step(stopArgs(settings, id), 'stop');
+  function startExec(id: string, wanted: () => boolean) {
+    return queued(id, async () => {
+      await bringUp(id);
+      return wanted() ? docker.spawn(execArgs(settings, id)) : null;
+    });
   }
 
-  async function remove(id: string): Promise<void> {
-    await owned(id);
-    await step(removeArgs(settings, id), 'remove');
+  function stop(id: string): Promise<void> {
+    return queued(id, async () => {
+      await owned(id);
+      await step(stopArgs(settings, id), 'stop');
+    });
+  }
+
+  function remove(id: string): Promise<void> {
+    return queued(id, async () => {
+      await owned(id);
+      await step(removeArgs(settings, id), 'remove');
+    });
   }
 
   async function memoryByName(names: string[]): Promise<Map<string, number>> {
@@ -258,8 +276,7 @@ export function runContainers(settings: LauncherSettings, docker: DockerRunner):
   }
 
   return {
-    ensureRunning,
-    exec: (id) => docker.spawn(execArgs(settings, id)),
+    startExec,
     stop,
     remove,
     list,

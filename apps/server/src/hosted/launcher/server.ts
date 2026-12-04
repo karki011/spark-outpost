@@ -113,7 +113,7 @@ export function launcherServer(token: string, containers: RunContainers, log: La
 
   const server = createServer((request, response) => void handle(request, response));
 
-  server.on('upgrade', (request: IncomingMessage, socket: Duplex) => {
+  server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => undefined);
     if (!authorized(request.headers.authorization, token)) return rejectUpgrade(socket, 401);
     let route: Route | null;
@@ -130,6 +130,7 @@ export function launcherServer(token: string, containers: RunContainers, log: La
       'HTTP/1.1 101 Switching Protocols\r\nUpgrade: spark-exec\r\nConnection: Upgrade\r\n\r\n',
     );
     log('exec', route.id);
+    if (head.length > 0) socket.unshift(head);
     bridgeExec(socket, route.id!, containers, log);
   });
 

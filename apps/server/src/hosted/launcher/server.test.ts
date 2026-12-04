@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +10,7 @@ import { LAUNCHER_TOKEN, launcherSettings } from '../../../test/launcher-setting
 import { runContainers } from './containers.ts';
 import { runKeyOf } from './docker-args.ts';
 import type { DockerResult, DockerRunner } from './docker.ts';
-import { FRAME, MAX_FRAME_PAYLOAD, encodeFrame } from './framing.ts';
+import { FRAME, MAX_FRAME_PAYLOAD, encodeFrame, encodeJsonFrame } from './framing.ts';
 import { launcherServer } from './server.ts';
 
 const settings = launcherSettings();
@@ -31,6 +32,7 @@ interface Fake {
   running: boolean;
   children: ChildProcess[];
   imageLabels: Record<string, string> | null;
+  prepGate: Promise<void> | null;
 }
 
 function fakeDocker(fake: Fake): DockerRunner {
@@ -46,7 +48,13 @@ function fakeDocker(fake: Fake): DockerRunner {
       }
       if (args[0] === 'image') return ok(JSON.stringify(fake.imageLabels));
       if (args[0] === 'create') fake.labels = OWNED;
+      if (args[0] === 'run' && fake.prepGate) await fake.prepGate;
       if (args[0] === 'start') fake.running = true;
+      if (args[0] === 'stop' || args[0] === 'rm') {
+        fake.running = false;
+        for (const child of fake.children) child.kill('SIGKILL');
+      }
+      if (args[0] === 'rm') fake.labels = null;
       if (args[0] === 'ps') {
         const row = {
           Labels: `spark.install=spark-outpost-hosted,spark.run=run-1,spark.run-key=${KEY}`,
@@ -86,7 +94,14 @@ let logged: string[];
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'sl-'));
   socketPath = join(folder, 'l.sock');
-  fake = { calls: [], labels: null, running: false, children: [], imageLabels: null };
+  fake = {
+    calls: [],
+    labels: null,
+    running: false,
+    children: [],
+    imageLabels: null,
+    prepGate: null,
+  };
   logged = [];
   server = launcherServer(
     LAUNCHER_TOKEN,
@@ -179,18 +194,18 @@ describe('launcher server', () => {
     const call = (method: string, path: string) =>
       launcherRequest(socketPath, LAUNCHER_TOKEN, method, path);
     expect((await call('POST', `/runs/${ID}/stop`)).status).toBe(204);
-    expect((await call('DELETE', `/runs/${ID}`)).status).toBe(204);
     expect(await call('GET', `/runs/${ID}/logs?tail=5`)).toEqual({
       status: 200,
       body: 'log line\n',
     });
+    expect((await call('DELETE', `/runs/${ID}`)).status).toBe(204);
     expect(fake.calls.map((args) => args[0])).toEqual([
       'container',
       'stop',
       'container',
-      'rm',
-      'container',
       'logs',
+      'container',
+      'rm',
     ]);
   });
 
@@ -247,5 +262,67 @@ describe('launcher server', () => {
     const exited = new Promise((resolve) => child.once('exit', (_code, signal) => resolve(signal)));
     session.socket.destroy();
     expect(await exited).toBe('SIGKILL');
+  });
+
+  it.each([
+    ['stop', 'POST', `/runs/${ID}/stop`, 'stop'],
+    ['delete', 'DELETE', `/runs/${ID}`, 'rm'],
+  ])(
+    'applies a %s that arrives while the first exec is starting after it, and ends that exec',
+    async (_name, method, path, verb) => {
+      let release = () => undefined as void;
+      fake.prepGate = new Promise<void>((resolve) => (release = resolve));
+      const session = await openExec(socketPath, LAUNCHER_TOKEN, ID, start);
+      if (!('socket' in session)) throw new Error('expected an upgrade');
+      await vi.waitFor(() => expect(fake.calls.some((args) => args[0] === 'run')).toBe(true));
+      const answered = launcherRequest(socketPath, LAUNCHER_TOKEN, method, path);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(fake.calls.some((args) => args[0] === verb)).toBe(false);
+      release();
+      expect((await answered).status).toBe(204);
+      const result = await session.result;
+      expect(result.code).toBe(137);
+      expect(fake.calls.map((args) => args[0])).toEqual([
+        'container',
+        'image',
+        'run',
+        'create',
+        'start',
+        'exec',
+        'container',
+        verb,
+      ]);
+      expect(fake.running).toBe(false);
+    },
+  );
+
+  it('takes a start frame sent in the same write as the request headers', async () => {
+    const raw = connect(socketPath);
+    const request = [
+      `POST /runs/${ID}/exec HTTP/1.1`,
+      'Host: launcher',
+      `Authorization: Bearer ${LAUNCHER_TOKEN}`,
+      'Connection: Upgrade',
+      'Upgrade: spark-exec',
+      '',
+      '',
+    ].join('\r\n');
+    const received: Buffer[] = [];
+    raw.on('data', (chunk: Buffer) => received.push(chunk));
+    const closed = new Promise((resolve) => raw.on('close', resolve));
+    raw.write(
+      Buffer.concat([
+        Buffer.from(request),
+        encodeJsonFrame(FRAME.start, start),
+        encodeFrame(FRAME.stdin, 'early'),
+        encodeFrame(FRAME.stdinEnd),
+      ]),
+    );
+    await closed;
+    const text = Buffer.concat(received).toString('latin1');
+    expect(text.startsWith('HTTP/1.1 101')).toBe(true);
+    expect(text).toContain('early');
+    expect(text).toContain(SECRET);
+    expect(fake.calls.at(-1)?.[0]).toBe('exec');
   });
 });

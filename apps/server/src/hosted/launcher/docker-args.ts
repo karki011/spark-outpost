@@ -1,5 +1,4 @@
 import { createHmac } from 'node:crypto';
-import { posix } from 'node:path';
 import { runIdOf, runTreeOf } from './requests.ts';
 import type { LauncherSettings } from './settings.ts';
 
@@ -8,7 +7,6 @@ export const INSTALL_LABEL = 'spark.install';
 export const RUN_KEY_LABEL = 'spark.run-key';
 export const RESERVED_LABELS = [RUN_LABEL, INSTALL_LABEL, RUN_KEY_LABEL] as const;
 export const RUN_HOME = '/home/spark-run';
-const PREP_ROOT = '/work';
 
 export function runKeyOf(settings: LauncherSettings, id: string): string {
   return createHmac('sha256', settings.token).update(runIdOf(id), 'utf8').digest('hex');
@@ -22,8 +20,27 @@ function volumeMount(settings: LauncherSettings, destination: string, subpath: s
   return `type=volume,src=${settings.workVolume},dst=${destination},volume-subpath=${subpath}`;
 }
 
-export function prepareHomeArgs(settings: LauncherSettings, id: string): string[] {
-  const home = posix.join(PREP_ROOT, 'homes', runIdOf(id));
+const WORK_ROOT = '/work';
+const HOMES_MOUNT = '/homes';
+const notAFolder = (path: string) =>
+  `[ -L "${path}" ] || { [ -e "${path}" ] && [ ! -d "${path}" ]; }`;
+const HOMES_ROOT_SCRIPT = [
+  'set -e',
+  `if ${notAFolder('/work/homes')}; then echo 'homes in the work volume is not a folder' >&2; exit 3; fi`,
+  'mkdir -p /work/homes',
+  'chown 0:0 /work/homes',
+  'chmod 755 /work/homes',
+].join('\n');
+const HOME_SCRIPT = [
+  'set -e',
+  'home="$1"',
+  `if ${notAFolder('$home')}; then rm -f -- "$home"; fi`,
+  'mkdir -p -- "$home"',
+  'chown -h -- "$2:$3" "$home"',
+  'chmod 700 -- "$home"',
+].join('\n');
+
+function rootStep(settings: LauncherSettings, capabilities: string[], mount: string): string[] {
   return [
     'run',
     '--rm',
@@ -33,30 +50,39 @@ export function prepareHomeArgs(settings: LauncherSettings, id: string): string[
     '0:0',
     '--cap-drop',
     'ALL',
-    '--cap-add',
-    'CHOWN',
-    '--cap-add',
-    'DAC_OVERRIDE',
-    '--cap-add',
-    'FOWNER',
+    ...capabilities.flatMap((capability) => ['--cap-add', capability]),
     '--security-opt',
     'no-new-privileges',
     '--label',
     `${INSTALL_LABEL}=${settings.install}`,
     '--mount',
-    `type=volume,src=${settings.workVolume},dst=${PREP_ROOT}`,
+    mount,
     '--entrypoint',
-    'install',
+    'sh',
     settings.image,
-    '-d',
-    '-o',
+    '-c',
+  ];
+}
+
+export function prepareHomesRootArgs(settings: LauncherSettings): string[] {
+  return [
+    ...rootStep(
+      settings,
+      ['CHOWN', 'DAC_OVERRIDE', 'FOWNER'],
+      `type=volume,src=${settings.workVolume},dst=${WORK_ROOT}`,
+    ),
+    HOMES_ROOT_SCRIPT,
+  ];
+}
+
+export function prepareHomeArgs(settings: LauncherSettings, id: string): string[] {
+  return [
+    ...rootStep(settings, ['CHOWN', 'FOWNER'], volumeMount(settings, HOMES_MOUNT, 'homes')),
+    HOME_SCRIPT,
+    'sh',
+    `${HOMES_MOUNT}/${runIdOf(id)}`,
     String(settings.uid),
-    '-g',
     String(settings.gid),
-    '-m',
-    '700',
-    home,
-    posix.join(home, 'tmp'),
   ];
 }
 
