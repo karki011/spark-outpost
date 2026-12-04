@@ -278,6 +278,27 @@ describe('reload', () => {
     expect(tab.paneTab().error).toBeNull();
   });
 
+  it('loads the link that failed, not the page it was on', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    contentsOf(tab).emit('did-fail-load', {}, -102, 'ERR_CONNECTION_REFUSED', NEWS, true);
+    await run(panes, tab, { command: 'reload' });
+    expect(loadsOf(NEWS)).toBe(1);
+    expect(loadsOf(DOCS)).toBe(1);
+    expect(tab.paneTab().url).toBe(NEWS);
+  });
+
+  it('reloads the page after a crash', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    contentsOf(tab).emit('did-fail-load', {}, -102, 'ERR_CONNECTION_REFUSED', NEWS, true);
+    contentsOf(tab).emit('did-start-loading');
+    contentsOf(tab).crash();
+    await run(panes, tab, { command: 'reload' });
+    expect(loadsOf(NEWS)).toBe(0);
+    expect(loadsOf(DOCS)).toBe(2);
+  });
+
   it('wakes a sleeping tab, which loads its page', async () => {
     const panes = makePanes();
     const tab = await openTab(panes, DOCS);
