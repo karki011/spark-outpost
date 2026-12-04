@@ -5,6 +5,8 @@ import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
 
 const foundSchema = z.record(z.string(), z.string().startsWith('data:image/'));
 const SEPARATOR = '\n';
+const BATCH_MAX = 200;
+const ORIGIN_CHARS_MAX = 300;
 
 const icons = new Map<string, string | null>();
 const waiting = new Map<BrowserProfile, Set<string>>();
@@ -17,14 +19,26 @@ function emit(): void {
   for (const listener of listeners) listener();
 }
 
+export function iconBatches(origins: readonly string[]): string[][] {
+  const askable = origins.filter((origin) => origin.length <= ORIGIN_CHARS_MAX);
+  const batches: string[][] = [];
+  for (let at = 0; at < askable.length; at += BATCH_MAX) {
+    batches.push(askable.slice(at, at + BATCH_MAX));
+  }
+  return batches;
+}
+
 async function flush(profile: BrowserProfile): Promise<void> {
   const origins = [...(waiting.get(profile) ?? [])];
   waiting.delete(profile);
-  const answer = await desktopBrowserView()
-    ?.icons?.(profile, origins)
-    .catch(() => null);
-  const found = foundSchema.safeParse(answer).data ?? {};
-  for (const origin of origins) icons.set(keyOf(profile, origin), found[origin] ?? null);
+  for (const batch of iconBatches(origins)) {
+    const answer = await desktopBrowserView()
+      ?.icons?.(profile, batch)
+      .catch(() => null);
+    const found = foundSchema.safeParse(answer);
+    if (!found.success) continue;
+    for (const origin of batch) icons.set(keyOf(profile, origin), found.data[origin] ?? null);
+  }
   emit();
 }
 
