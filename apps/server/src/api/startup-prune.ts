@@ -8,6 +8,7 @@ import { pruneEmptyConversations } from '../persistence/conversations.ts';
 import type { Db } from '../persistence/db.ts';
 import { pruneSlackLog } from '../persistence/slack.ts';
 import { pruneRemoteAudit } from '../remote/store.ts';
+import { pruneHostedAudit } from '../hosted/providers.ts';
 
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 const LOG_RETENTION_DAYS = 90;
@@ -37,6 +38,7 @@ export async function pruneOldRows(options: StartupPrune): Promise<void> {
     ['empty chats', () => pruneEmptyConversations(db, workspaceId)],
     ['unlinked attachments', () => pruneUnlinkedAttachments(db, workspaceId)],
     ['old audit entries', () => pruneProtocolLog(db, options.auditRetentionDays)],
+    ['old hosted audit entries', () => pruneHostedAudit(db, options.auditRetentionDays)],
     ['old Slack log rows', () => pruneSlackLog(db, LOG_RETENTION_DAYS)],
     ['old remote control entries', () => pruneRemoteAudit(db, LOG_RETENTION_DAYS)],
   ];

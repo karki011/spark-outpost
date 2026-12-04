@@ -49,6 +49,7 @@ import {
   type SparkTools,
 } from './spark-tools.ts';
 import type { AcpProviderOptions } from './acp-provider.ts';
+import { hostedCredentialRevision } from '../../hosted/claude-account.ts';
 import { withStartingModel } from './starting-model-env.ts';
 
 export interface Workspace {
@@ -139,7 +140,7 @@ export async function planLaunch(
         .then(() => shareWithAgent(workdir))
         .then(() => null)
     : newScratch();
-  const [policy, scratch, userMcp, own, plugins, floor] = await orDiscard(
+  const [policy, scratch, userMcp, own, plugins, floor, credential] = await orDiscard(
     together([
       browsing ? openProject(definition, roots) : null,
       making,
@@ -147,6 +148,7 @@ export async function planLaunch(
       definition.repoStyle === 'codex' ? processEnvironment(options).then(codexUserMcpNames) : [],
       definition.repoStyle === 'claude' ? prepareUserPlugins(turn.userPlugins ?? []) : null,
       turnFloor(),
+      hostedCredentialRevision(options.secrets, definition.id),
     ]),
     making,
   );
@@ -206,6 +208,7 @@ export async function planLaunch(
     codexServers: own,
     rules,
     floor,
+    credential,
   });
   return {
     workspace: {

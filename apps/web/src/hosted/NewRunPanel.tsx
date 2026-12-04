@@ -11,6 +11,7 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import { AgentField, agentPick, defaultAgentKey } from './AgentField.tsx';
 import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
 import { PublishChoiceField } from './PublishResult.tsx';
 import './hosted-run.css';
@@ -38,7 +39,9 @@ function sameTry(last: StartHostedRunRequest | null, ask: RunAsk): StartHostedRu
     last &&
     last.task === ask.task &&
     last.repositoryId === ask.repositoryId &&
-    last.publish === ask.publish;
+    last.publish === ask.publish &&
+    last.agent === ask.agent &&
+    last.model === ask.model;
   if (same) return last;
   return { id: crypto.randomUUID(), messageId: crypto.randomUUID(), ...ask };
 }
@@ -49,6 +52,7 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const [task, setTask] = useState('');
   const [repositoryId, setRepositoryId] = useState(NO_REPOSITORY);
   const [publish, setPublish] = useState<HostedPublishChoice>('pull_request');
+  const [agentChoice, setAgentChoice] = useState<string | null>(null);
   const lastTry = useRef<StartHostedRunRequest | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const taskRef = useRef<HTMLTextAreaElement>(null);
@@ -61,6 +65,10 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   useEffect(() => taskRef.current?.focus(), []);
 
   const ready = options.data?.canStart === true;
+  const agents = options.data?.agents ?? [];
+  const chosenPick = agentChoice === null ? null : agentPick(agents, agentChoice);
+  const agentValue = chosenPick ? agentChoice! : defaultAgentKey(agents);
+  const picked = chosenPick ?? agentPick(agents, agentValue);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || task.trim() === '' || start.isPending) return;
@@ -69,6 +77,7 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
       task,
       repositoryId: chosen,
       publish: chosen ? publish : 'keep',
+      ...(picked ? { agent: picked.agent, model: picked.model } : {}),
     });
     lastTry.current = request;
     start.mutate(request, {
@@ -130,6 +139,9 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
         </div>
         {repositoryId !== NO_REPOSITORY && (
           <PublishChoiceField value={publish} onChange={setPublish} />
+        )}
+        {agents.length > 0 && (
+          <AgentField agents={agents} value={agentValue} onChange={setAgentChoice} />
         )}
         {options.data && !options.data.canStart && (
           <p className="hr-note" role="status">

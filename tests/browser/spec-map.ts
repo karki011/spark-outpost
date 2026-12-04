@@ -307,6 +307,7 @@ export const SPEC_GROUPS = {
     'spark-run-phone',
     'hosted-shell',
     'hosted-new-run',
+    'hosted-providers',
     'hosted-publish',
     'cloud-chats',
     'cloud-chats-ui',

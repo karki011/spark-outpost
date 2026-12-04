@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hostedAgentChoiceSchema, hostedProviderIdSchema } from './hosted-providers.ts';
 import { sparkRunStatusSchema } from './spark-run-status.ts';
 
 export const HOSTED_TASK_MAX_LENGTH = 20_000;
@@ -14,6 +15,7 @@ export const newRunOptionsSchema = z.object({
   canStart: z.boolean(),
   reason: z.string().nullable(),
   repositories: z.array(hostedRepositorySchema),
+  agents: z.array(hostedAgentChoiceSchema).default([]),
 });
 export type NewRunOptions = z.infer<typeof newRunOptionsSchema>;
 
@@ -28,6 +30,8 @@ export const startHostedRunRequestSchema = z.strictObject({
   task: taskText,
   repositoryId: z.string().min(1).max(300).nullable(),
   publish: hostedPublishChoiceSchema.default('keep'),
+  agent: hostedProviderIdSchema.optional(),
+  model: z.string().min(1).max(100).optional(),
 });
 export type StartHostedRunRequest = z.infer<typeof startHostedRunRequestSchema>;
 

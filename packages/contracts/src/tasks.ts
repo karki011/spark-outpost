@@ -141,6 +141,7 @@ export interface TaskListPlan {
 const providerLabels: Record<string, string> = {
   claude: 'Claude',
   codex: 'Codex',
+  zai: 'Z.ai',
   jev: 'Jev',
   fake: 'Fake provider',
 };

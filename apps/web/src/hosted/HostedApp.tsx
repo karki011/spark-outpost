@@ -7,10 +7,13 @@ import type { Target } from '../spark-run/targets.ts';
 import { AppConnectPage } from './AppConnectPage.tsx';
 import { appConnectRequestId, hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
 import { HostedRunBody, useHostedCanAct } from './HostedRunBody.tsx';
+import { ManageNav, type ManageSection } from './ManageNav.tsx';
 import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
+import { ProvidersPage } from './ProvidersPage.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
 import '../app/rail.css';
 import './hosted.css';
+import './hosted-manage.css';
 
 const NO_PROJECTS: readonly { id: string; name: string }[] = [];
 
@@ -58,6 +61,7 @@ export function HostedApp() {
 function HostedRuns() {
   const client = useQueryClient();
   const [signedOut, setSignedOut] = useState(false);
+  const [section, setSection] = useState<ManageSection>('runs');
   const me = useQuery({ queryKey: hostedKeys.me, queryFn: hostedApi.me, enabled: !signedOut });
   const signOut = useMutation({
     mutationFn: hostedApi.signOut,
@@ -103,13 +107,27 @@ function HostedRuns() {
           Could not sign out: {signOut.error.message}
         </p>
       )}
-      <SparkRunView
-        projects={NO_PROJECTS}
-        clockRunning={focused}
-        NewRun={NewRun}
-        runBody={runBody}
-        useCanChange={useHostedCanAct}
-      />
+      <div className="hm">
+        {me.data?.role === 'admin' && (
+          <ManageNav
+            sparkName={me.data.sparkName}
+            role="admin"
+            value={section}
+            onChange={setSection}
+          />
+        )}
+        {section === 'providers' && me.data?.role === 'admin' ? (
+          <ProvidersPage />
+        ) : (
+          <SparkRunView
+            projects={NO_PROJECTS}
+            clockRunning={focused}
+            NewRun={NewRun}
+            runBody={runBody}
+            useCanChange={useHostedCanAct}
+          />
+        )}
+      </div>
     </div>
   );
 }

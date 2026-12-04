@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useAgentUser } from '../../hosted/agent-user.ts';
+import { memorySecretStore } from '../../setup/secrets.ts';
 import {
   agentEnvironment,
   processEnvironment,
@@ -100,5 +102,31 @@ describe('Claude on Windows', () => {
       PATH: 'x',
     });
     expect(withGitBashOnly(agentDefinitions.codex, { PATH: 'x' }, 'win32')).toEqual({ PATH: 'x' });
+  });
+});
+
+describe('a hosted Spark’s agent environment', () => {
+  afterEach(() => useAgentUser(null));
+
+  it('runs Z.ai with the hosted Z.ai key and never the Claude key', async () => {
+    useAgentUser({ name: 'spark-agent', home: '/home/spark-agent' });
+    const secrets = memorySecretStore({
+      'hosted:claude': 'sk-ant-api03-claude',
+      'hosted:zai': 'hosted-zai-key',
+      zai: 'mac-zai-key',
+    });
+    const own = { PATH: '/usr/bin', HOME: '/home/spark-agent' };
+    const zai = await agentEnvironment(
+      { definition: agentDefinitions.zai, env: own, secrets },
+      '/work',
+    );
+    expect(zai.ANTHROPIC_AUTH_TOKEN).toBe('hosted-zai-key');
+    expect(JSON.stringify(zai)).not.toMatch(/sk-ant-api03-claude|mac-zai-key/);
+    const claude = await agentEnvironment(
+      { definition: agentDefinitions.claude, env: own, secrets },
+      '/work',
+    );
+    expect(claude.ANTHROPIC_API_KEY).toBe('sk-ant-api03-claude');
+    expect(JSON.stringify(claude)).not.toMatch(/hosted-zai-key|mac-zai-key/);
   });
 });

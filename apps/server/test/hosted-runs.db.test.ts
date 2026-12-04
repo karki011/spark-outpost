@@ -110,6 +110,10 @@ describe('starting a run', () => {
       canStart: true,
       reason: null,
       repositories: [{ id: REPO.id, name: REPO.name }],
+      agents: [
+        expect.objectContaining({ id: 'claude', defaultModel: 'default' }),
+        expect.objectContaining({ id: 'zai', defaultModel: 'opus' }),
+      ],
     });
     const id = await start(cookie);
     const runs = await runsOf(id);
