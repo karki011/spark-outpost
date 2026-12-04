@@ -12,7 +12,6 @@ import {
 import { redactText, redactValue } from '../audit/redact.ts';
 import { insertApproval } from '../persistence/approvals.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
-import { primaryChatWorktree } from '../persistence/chat-worktrees.ts';
 import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import {
   feedbackFor,
@@ -21,8 +20,8 @@ import {
   type StoredFeedback,
   type Watch,
 } from '../persistence/pr-watches.ts';
+import { roundPlaceOf, standsApart } from '../persistence/round-places.ts';
 import { getTaskShip } from '../persistence/task-ships.ts';
-import { checkedOut } from '../pr-tracking/chat-repos.ts';
 import { pushedHead } from '../ship/published.ts';
 import { syncWithPull } from './branch-sync.ts';
 import { connectTo, shipDepsOf, startRoundRun, type FollowUpDeps } from './deps.ts';
@@ -30,6 +29,7 @@ import { FollowUpBlocked, pendingPush, postReply, pushRound, replyText } from '.
 import { followUpMode } from './mode.ts';
 import { itemNotes, noteKind, roundPrompt } from './prompt.ts';
 import { noteRoundOutcome, UNFINISHED } from './round-outcome.ts';
+import { placeRound, roundRemote, shippedFrom, unmatchedRoot } from './round-place.ts';
 import {
   CHAT_BUSY_LINE,
   changedNothing,
@@ -51,6 +51,9 @@ const SYNC_LINES = {
   unreachable:
     'Spark couldn’t read the PR branch from the remote. Check the connection, then ask Spark for another round.',
 };
+
+const ASKS_ELSEWHERE_LINE =
+  'This pull request’s branch is not the one in this chat’s worktree, and Ask before pushing and replying only works there. Turn that setting off in Settings → GitHub, or handle the feedback in the chat.';
 
 function needsYou(watch: Watch, doing: string): Watch {
   return { ...watch, phase: 'needs_you', doing, roundRunId: null, approvalId: null };
@@ -116,10 +119,15 @@ export async function startRound(
   const merges = mergeRoundDue(mergeKey, watch.mergeRoundFor, asks);
   if (queued.length === 0 && !merges) return needsYou(watch, line);
   const ship = watch.taskId ? await getTaskShip(deps.db, watch.taskId) : null;
-  const root = await roundRoot(deps, watch);
-  if (!root) return needsYou(watch, lostBranchLine(watch.branch));
+  const found = await placeRound(deps.db, watch, { prepare: deps.prepareCheckout });
+  if (found.kind === 'lost') return needsYou(watch, found.line);
+  const apart = standsApart(found.place);
+  if (apart && asks) return needsYou(watch, ASKS_ELSEWHERE_LINE);
+  const root = found.place.path;
+  const shipped = ship && shippedFrom(ship.rootPath, found.place) ? ship.remote : null;
+  const remote = await roundRemote(root, watch.branch, shipped);
   if (watch.headSha) {
-    const sync = await syncWithPull(root, ship?.remote ?? 'origin', watch.branch, watch.headSha);
+    const sync = await syncWithPull(root, remote, watch.branch, watch.headSha);
     if (sync === 'diverged' || sync === 'unreachable') return needsYou(watch, SYNC_LINES[sync]);
   }
   const round = watch.rounds + 1;
@@ -129,10 +137,12 @@ export async function startRound(
       number: watch.number,
       branch: watch.branch,
       round,
-      remote: ship?.remote ?? 'origin',
+      remote,
       base: branch.base,
       mergeState: asks ? null : branch.mergeState,
       reviewers: asks ? [] : watch.knownReviewers,
+      apart,
+      resolves: !asks,
     },
     queued,
   );
@@ -386,19 +396,6 @@ async function settle(
   };
 }
 
-function lostBranchLine(branch: string): string {
-  return `This chat's worktree isn't on ${branch}. Check out ${branch} there and Spark follows up again.`;
-}
-
-async function roundRoot(deps: FollowUpDeps, watch: Watch): Promise<string | null> {
-  const worktree = await primaryChatWorktree(deps.db, watch.conversationId);
-  const ship = watch.taskId ? await getTaskShip(deps.db, watch.taskId) : null;
-  const root =
-    worktree?.branch === watch.branch ? worktree.path : (ship?.rootPath ?? worktree?.path ?? null);
-  if (!root || root !== worktree?.path) return root;
-  return (await checkedOut(root)) === watch.branch ? root : null;
-}
-
 async function settleRound(
   deps: FollowUpDeps,
   watch: Watch,
@@ -412,7 +409,8 @@ async function settleRound(
     });
   }
   const planned = await feedbackFor(deps.db, watch.id, ['planned']);
-  const root = await roundRoot(deps, watch);
+  const place = await roundPlaceOf(deps.db, watch.id);
+  const root = place?.path ?? (await unmatchedRoot(deps.db, watch));
   const state = root ? await pushedHead(root, watch.branch) : null;
   const moved = state?.head != null && state.head !== watch.headSha;
   const settings = await prFollowUpSettings(deps.db, watch.workspaceId);

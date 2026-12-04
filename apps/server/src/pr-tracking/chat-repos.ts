@@ -1,4 +1,6 @@
 import { stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import path from 'node:path';
 import { chatWorktreesOf, type ChatWorktree } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { PullAddress } from '../persistence/tracked-pulls.ts';
@@ -92,6 +94,12 @@ export async function chatRepos(db: Queryable, conversationId: string): Promise<
   return repos;
 }
 
+export function pushFolder(cwd: string | null): string | null {
+  if (!cwd) return null;
+  if (cwd === '~' || cwd.startsWith('~/')) return path.join(homedir(), cwd.slice(1));
+  return path.isAbsolute(cwd) ? cwd : null;
+}
+
 async function addPushed(db: Queryable, conversationId: string, repos: ChatRepo[]) {
   if (repos.length === 0) return;
   const pushed = await pushedBranches(db, conversationId);
@@ -99,9 +107,10 @@ async function addPushed(db: Queryable, conversationId: string, repos: ChatRepo[
   for (const branch of pushed) {
     if (SHARED_BRANCHES.has(branch.name)) continue;
     let repo = repos.length === 1 ? repos[0]!.repo : null;
-    if (branch.cwd) {
-      if (!byCwd.has(branch.cwd)) byCwd.set(branch.cwd, await remoteRepo(branch.cwd, null));
-      repo = byCwd.get(branch.cwd) ?? repo;
+    const folder = pushFolder(branch.cwd);
+    if (folder) {
+      if (!byCwd.has(folder)) byCwd.set(folder, await remoteRepo(folder, null));
+      repo = byCwd.get(folder) ?? repo;
     }
     const known = repo ? repos.find((entry) => sameRepo(entry.repo, repo)) : undefined;
     if (known) add(repos, known.repo, [{ name: branch.name, kind: 'pushed' }]);
@@ -128,6 +137,16 @@ export function ownedBranch(
   );
   if (head === null) return owned[0]?.name ?? null;
   return owned.some((branch) => branch.name === head) ? head : null;
+}
+
+export function pushedHere(
+  repos: readonly ChatRepo[],
+  address: PullAddress,
+  head: string,
+): boolean {
+  return (chatRepoOf(repos, address)?.branches ?? []).some(
+    (branch) => branch.name === head && branch.kind === 'pushed',
+  );
 }
 
 export function checkedOutHere(

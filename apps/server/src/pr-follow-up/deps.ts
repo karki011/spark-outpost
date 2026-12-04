@@ -15,6 +15,7 @@ export interface FollowUpDeps {
   jev?: IntakeDeps | null;
   connect?: (workspaceId: string, host: string) => Promise<GitHubConnection | null>;
   startRound?: (watch: Watch, content: string) => Promise<string>;
+  prepareCheckout?: (from: string, copy: string) => Promise<unknown>;
   now?: () => Date;
   signal?: AbortSignal;
 }

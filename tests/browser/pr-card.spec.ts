@@ -255,6 +255,32 @@ test('a check that finishes updates the row without moving the message box or ta
   await expect(input).toHaveValue('Still typing while the checks run');
 });
 
+test('the row says Approved only while the review verdict is an approval', async ({
+  page,
+  request,
+}) => {
+  const approval = {
+    user: { login: 'bob' },
+    state: 'APPROVED',
+    submitted_at: '2026-10-05T08:00:00Z',
+  };
+  const objection = {
+    user: { login: 'alice' },
+    state: 'CHANGES_REQUESTED',
+    submitted_at: '2026-10-05T09:00:00Z',
+  };
+  await addPull(request, { ...BUSY_PULL, checks: [], reviewComments: [], reviews: [approval] });
+  await openSeeded(page);
+  const row = card(page).locator('.prc-row');
+  await expect(row.locator('.prc-fact.good')).toHaveText('Approved', POLLED);
+  const status = page.getByRole('region', { name: 'PR status' }).getByRole('status');
+  await expect(status).toContainText('Pull request #7: Open, Approved');
+  await shoot(page, 'pr-card-approved', ['light', 'dark']);
+
+  await changePull(request, { reviews: [approval, objection] });
+  await expect(row).not.toContainText('Approved', POLLED);
+});
+
 test('two pull requests get a row each, newest first, and a draft says so', async ({
   page,
   request,

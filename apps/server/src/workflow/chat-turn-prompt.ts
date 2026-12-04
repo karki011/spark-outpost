@@ -71,8 +71,10 @@ const ACTIVE = `('queued', 'running', 'awaiting_approval')`;
 
 async function roundRunning(db: Queryable, input: RunInput) {
   if (input.parentRunId !== null || input.followUpLane) return null;
-  const { rows } = await db.query<{ number: number; round: number; doing: string }>(
-    `SELECT w.number, w.rounds AS round, COALESCE(w.doing, '') AS doing FROM pr_watches w
+  const { rows } = await db.query<NonNullable<ChatTurnFacts['roundRunning']>>(
+    `SELECT w.number, w.rounds AS round, COALESCE(w.doing, '') AS doing,
+       CASE WHEN w.work_path <> w.work_root THEN w.branch END AS apart
+     FROM pr_watches w
      JOIN runs r ON r.id = w.round_run_id
      WHERE w.conversation_id = $1 AND w.phase = 'fixing' AND r.status IN ${ACTIVE}
      ORDER BY r.created_at DESC LIMIT 1`,

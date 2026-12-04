@@ -100,6 +100,14 @@ function shownCwd(
   return options.chatFolder && label === './' ? null : label;
 }
 
+function storedFolder(
+  folder: string | null,
+  options: Pick<CommandRecorderOptions, 'chatFolder'>,
+): string | null {
+  if (options.chatFolder || !folder) return null;
+  return path.isAbsolute(folder) ? folder : null;
+}
+
 const custom = (name: string, value: unknown): RunEvent => ({
   type: EventType.CUSTOM,
   name,
@@ -136,12 +144,13 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
 
   const start = async (output: Extract<CommandEvent, { kind: 'command_started' }>) => {
     if (open.has(output.id)) return;
+    const folder = output.cwd ?? options.projectRoots[0] ?? null;
     const started: CommandStarted = {
       id: newId(),
       command: stored(output.command),
       description: output.description ? stored(output.description) : null,
       toolCallId: output.id.slice(0, COMMAND_TEXT_MAX),
-      cwd: shownCwd(output.cwd ?? options.projectRoots[0] ?? null, options),
+      cwd: shownCwd(folder, options),
       live: output.live,
       startedAt: new Date(now()).toISOString(),
       ...shotAnchor(options.replySoFar().shown, options.replySoFar().held),
@@ -160,7 +169,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
       savedAt: now(),
     });
     await inOrder(async () => {
-      await steps.startCommand(runId, started);
+      await steps.startCommand(runId, started, storedFolder(folder, options));
       await append(custom(COMMAND_STARTED, started));
     });
   };

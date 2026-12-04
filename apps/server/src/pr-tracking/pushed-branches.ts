@@ -29,6 +29,7 @@ const REF_LINE =
 interface PushRow {
   command: string;
   cwd: string | null;
+  folder: string | null;
   output: string;
 }
 
@@ -55,7 +56,7 @@ export async function pushedBranches(
   conversationId: string,
 ): Promise<PushedBranch[]> {
   const { rows } = await db.query<PushRow>(
-    `SELECT command, cwd, right(COALESCE(output, ''), $3) AS output FROM run_commands
+    `SELECT command, cwd, folder, right(COALESCE(output, ''), $3) AS output FROM run_commands
      WHERE conversation_id = $1 AND command ~ '\\mgit\\M' AND command ~ '\\mpush\\M'
        AND COALESCE(exit_code, 0) = 0
      ORDER BY started_at DESC, id DESC LIMIT $2`,
@@ -64,8 +65,9 @@ export async function pushedBranches(
   const found = new Map<string, PushedBranch>();
   for (const row of rows) {
     for (const name of branchesOfPush(row.command, row.output)) {
-      const key = `${row.cwd ?? ''}\u0000${name}`;
-      if (!found.has(key)) found.set(key, { name, cwd: row.cwd });
+      const cwd = row.folder ?? row.cwd;
+      const key = `${cwd ?? ''}\u0000${name}`;
+      if (!found.has(key)) found.set(key, { name, cwd });
     }
   }
   return [...found.values()].slice(0, PUSHED_BRANCHES_MAX);

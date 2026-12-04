@@ -12,6 +12,7 @@ export interface PublishPromptFacts {
   adopted?: AdoptedPrompt | null;
   localOnly?: boolean;
   sandboxedGit?: boolean;
+  resolves?: boolean;
 }
 
 export interface AdoptedPrompt {
@@ -45,10 +46,13 @@ function adoptedLine(adopted: AdoptedPrompt): string {
   return `This branch is @${adopted.author}'s pull request #${adopted.pull}, adopted for this chat: push to it without force, update it by merging its base (never rebase), and don't open another pull request or change its title or description.`;
 }
 
-function followUpLines(branch: string, remote?: string): string[] {
+function followUpLines(branch: string, resolves: boolean, remote?: string): string[] {
+  const after = resolves
+    ? 'After the push you may resolve the review threads whose items you fixed, and re-request review only from reviewers already on this pull request, as the round message said.'
+    : "Don't resolve review threads. After the push you may re-request review only from reviewers already on this pull request, as the round message said.";
   return [
     `The fix for this pull request's feedback is finished. If you changed files or merged the base branch, commit what is uncommitted and ${pushStep(branch, remote)}; the pull request updates itself. If you changed nothing and made no commit, do nothing.`,
-    "Don't open another pull request, reply on GitHub or resolve threads: Spark posts your per-item lines as the replies. After the push you may re-request review only from reviewers already on this pull request, as the round message said.",
+    `Don't open another pull request or reply on GitHub: Spark posts your per-item lines as the replies. ${after}`,
     `${LIMITS} ${HOOKS}`,
     UNSEEN,
     'End your reply with the same per-item lines as before.',
@@ -96,7 +100,9 @@ function promptLines(branch: string, facts: PublishPromptFacts): string[] {
       'Never skip hooks (no `--no-verify`). If the commit still fails, report it.',
       UNSEEN,
     ];
-  if (facts.reason === 'follow-up') return followUpLines(branch, facts.adopted?.remote);
+  if (facts.reason === 'follow-up') {
+    return followUpLines(branch, facts.resolves === true, facts.adopted?.remote);
+  }
   if (facts.adopted) return adoptedLines(branch, facts.adopted);
   if (facts.reason === 'asked-push') return pushOnlyLines(branch);
   return firstPublishLines(branch, facts);

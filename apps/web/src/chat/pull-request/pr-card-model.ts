@@ -3,7 +3,7 @@ import { ciState, PULL_STATE_LABELS, pullState } from './pull-request-model.ts';
 
 export const PR_DISMISSED = 'spark-outpost.pr-card.dismissed';
 
-export type FactTone = 'bad' | 'prog' | 'warn' | 'plain';
+export type FactTone = 'bad' | 'prog' | 'warn' | 'good' | 'plain';
 
 export interface RowFact {
   key: string;
@@ -25,6 +25,7 @@ export function rowFacts(watch: PrWatch): RowFact[] {
   const ci = ciState(watch);
   if (ci === 'failing') facts.push({ key: 'ci', text: 'Checks failing', tone: 'bad' });
   if (ci === 'pending') facts.push({ key: 'ci', text: 'Checks running', tone: 'prog' });
+  if (watch.review === 'approved') facts.push({ key: 'review', text: 'Approved', tone: 'good' });
   const waiting = needYou(watch);
   if (waiting > 0) facts.push({ key: 'need', text: `${waiting} need you`, tone: 'warn' });
   if (watch.newComments > 0) {

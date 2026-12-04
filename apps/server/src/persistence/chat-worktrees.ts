@@ -6,6 +6,7 @@ import {
   type WorkPlace,
 } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
+import { roundCheckoutAt } from './round-places.ts';
 
 export interface ChatWorktree {
   id: string;
@@ -138,7 +139,7 @@ export async function chatWorktreeAt(db: Queryable, path: string): Promise<ChatW
     'SELECT * FROM chat_worktrees WHERE path = $1 AND removed_at IS NULL AND NOT in_place',
     [path],
   );
-  return rows[0] ? toRecord(rows[0]) : null;
+  return rows[0] ? toRecord(rows[0]) : roundCheckoutAt(db, path);
 }
 
 export async function adoptedBranchAt(db: Queryable, path: string): Promise<string | null> {
