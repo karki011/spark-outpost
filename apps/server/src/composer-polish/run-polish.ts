@@ -90,7 +90,14 @@ export async function runPolish(
       ...cli,
     };
     if (options.signal.aborted) throw new ProviderError('Polish stopped.');
-    agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env, undefined, true);
+    agent = startAgentProcess(
+      null,
+      options.launch ?? definition.launch(),
+      workdir,
+      env,
+      undefined,
+      true,
+    );
     const running = agent;
     const client = acp
       .client(CLIENT_INFO)

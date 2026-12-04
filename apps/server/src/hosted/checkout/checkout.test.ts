@@ -5,10 +5,14 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { git, gitChanges, isGitWorkTree, takeGitSnapshot } from '../../projects/snapshot.ts';
+import { hostedWorkingTree } from './tree-copy.ts';
+import { runSandbox, useRunSandbox } from '../sandbox/run-sandbox.ts';
 import { createHostedCheckout, prepareLayout, removeHostedCheckout } from './create.ts';
 import {
   HostedCheckoutError,
+  checkoutIdAt,
   checkoutLayoutUnder,
+  hostedCheckoutAt,
   treeOf,
   useHostedCheckouts,
   type CheckoutLayout,
@@ -59,6 +63,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   useHostedCheckouts(null);
+  useRunSandbox(null);
   await rm(base, { recursive: true, force: true });
 });
 
@@ -143,5 +148,40 @@ describe('hosted checkout', () => {
     expect(await exists(join(layout.gitDirs, 'chat1'))).toBe(false);
     expect(await sh(clone, 'worktree', 'list')).not.toContain('spark/t/x');
     expect(await sh(clone, 'branch', '--list', 'spark/t/x')).toContain('spark/t/x');
+  });
+
+  it('runs every agent command of a checkout in the sandbox under that checkout’s run', async () => {
+    const shared = runSandbox();
+    const ran: [string | null, string][] = [];
+    useRunSandbox({
+      spawn(runKey, request) {
+        ran.push([runKey, request.command]);
+        return shared.spawn(runKey, request);
+      },
+    });
+    const other = treeOf(layout, 'chat2');
+    await createHostedCheckout(layout, clone, other, {
+      kind: 'new',
+      branch: 'spark/t/y',
+      from: 'main',
+    });
+    await hostedWorkingTree(hostedCheckoutAt(other, layout)!);
+    await removeHostedCheckout(layout, clone, other);
+    expect(ran).toEqual([
+      ['chat2', 'mkdir'],
+      ['chat2', 'tar'],
+      ['chat2', 'chmod'],
+      ['chat2', 'tar'],
+      ['chat2', 'find'],
+    ]);
+  });
+
+  it('names a run only for a checkout’s own tree', () => {
+    expect(checkoutIdAt(tree, layout)).toBe('chat1');
+    expect(checkoutIdAt(join(tree, 'src'), layout)).toBeNull();
+    expect(checkoutIdAt(join(layout.trees, 'chat1'), layout)).toBeNull();
+    expect(checkoutIdAt(layout.trees, layout)).toBeNull();
+    expect(checkoutIdAt(base, layout)).toBeNull();
+    expect(checkoutIdAt(tree, null)).toBeNull();
   });
 });

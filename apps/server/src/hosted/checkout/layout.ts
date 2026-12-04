@@ -48,6 +48,14 @@ export function gitDirLinkOf(layout: CheckoutLayout, id: string): string {
   return join(layout.gitDirs, id);
 }
 
+export function checkoutIdAt(root: string, layout: CheckoutLayout | null = current): string | null {
+  if (!layout) return null;
+  const parts = relative(layout.trees, resolve(root)).split(sep);
+  const [id, folder] = parts;
+  if (parts.length !== 2 || folder !== TREE_FOLDER || !id || !ID.test(id)) return null;
+  return id;
+}
+
 function idUnder(layout: CheckoutLayout, root: string): string | null {
   const inside = relative(layout.trees, resolve(root));
   if (inside === '') throw new HostedCheckoutError('Spark runs no git in the checkouts folder.');

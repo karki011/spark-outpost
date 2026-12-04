@@ -76,7 +76,12 @@ async function register(clone: string, tree: string, source: CheckoutSource): Pr
   return gitDir;
 }
 
-async function fillTree(gitDir: string, tree: string, layout: CheckoutLayout): Promise<void> {
+async function fillTree(
+  id: string,
+  gitDir: string,
+  tree: string,
+  layout: CheckoutLayout,
+): Promise<void> {
   const stage = await mkdtemp(join(layout.stages, 'checkout-'));
   try {
     const files = join(stage, 'files');
@@ -89,11 +94,11 @@ async function fillTree(gitDir: string, tree: string, layout: CheckoutLayout): P
       env: trustedEnv(place, { COPYFILE_DISABLE: '1' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    const unpack = spawnAsAgent('tar', ['-x', '-f', '-', '--no-same-owner', '-C', tree]);
+    const unpack = spawnAsAgent(id, 'tar', ['-x', '-f', '-', '--no-same-owner', '-C', tree]);
     unpack.stdout?.resume();
     pack.stdout!.pipe(unpack.stdin!);
     await Promise.all([finished(pack), finished(unpack)]);
-    await runAsAgent('chmod', ['2770', tree]);
+    await runAsAgent(id, 'chmod', ['2770', tree]);
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
@@ -113,13 +118,13 @@ export async function createHostedCheckout(
   const gitDir = await register(clone, tree, source);
   await symlink(gitDir, link);
   try {
-    await runAsAgent('mkdir', ['-m', '2770', '--', tree]);
+    await runAsAgent(id, 'mkdir', ['-m', '2770', '--', tree]);
     await chmod(folder, AGENT_ENTERS);
     if (!(await lstat(tree)).isDirectory())
       throw new AgentCommandError('The checkout is not a folder.');
     if (!hostedCheckoutAt(tree, layout))
       throw new HostedCheckoutError('The checkout is misplaced.');
-    await fillTree(gitDir, tree, layout);
+    await fillTree(id, gitDir, tree, layout);
   } catch (error) {
     await removeHostedCheckout(layout, clone, tree).catch(() => undefined);
     throw error;
@@ -136,7 +141,7 @@ export async function removeHostedCheckout(
   if (treeOf(layout, id) !== tree) throw new HostedCheckoutError('That is not a hosted checkout.');
   const place = clonePlace(clone);
   await trustedGit(place, ['worktree', 'unlock', tree]).catch(() => undefined);
-  await runAsAgent('find', [tree, '-mindepth', '1', '-delete']).catch(() => undefined);
+  await runAsAgent(id, 'find', [tree, '-mindepth', '1', '-delete']).catch(() => undefined);
   await rmdir(tree).catch(() => undefined);
   await rmdir(folder).catch(() => undefined);
   await trustedGit(place, ['worktree', 'prune']).catch(() => undefined);

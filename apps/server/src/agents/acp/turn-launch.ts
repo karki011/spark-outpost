@@ -14,6 +14,7 @@ import { resolveUserMcp } from '../../mcp/launch.ts';
 import { together } from '../../workflow/together.ts';
 import { primaryRoot, type PathPolicy } from '../../projects/path-policy.ts';
 import { shareWithAgent } from '../../hosted/agent-user.ts';
+import { checkoutIdAt } from '../../hosted/checkout/layout.ts';
 import { agentEnvironment, processEnvironment } from './agent-env.ts';
 import { cliEnvironment } from './agent-cli.ts';
 import { claudeReadsMcpOverStdin } from './cli-version.ts';
@@ -278,6 +279,7 @@ export async function spawnConnection(
       definition.repoStyle === 'codex' ? tools : null,
     );
     const connection = await startLiveConnection({
+      runKey: checkoutIdAt(workspace.cwd),
       launch: options.launch ?? definition.launch(),
       cwd: workspace.cwd,
       home: workspace.home,

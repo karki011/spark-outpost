@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { agentSpawn } from '../hosted/agent-user.ts';
+import { checkoutIdAt } from '../hosted/checkout/layout.ts';
+import { runSandbox } from '../hosted/sandbox/run-sandbox.ts';
 import type { ProviderOutput, ProviderTurn } from './provider.ts';
 
 export const FAKE_SHELL_TRIGGER = '#agent-sh\n';
@@ -10,13 +10,15 @@ export function wantsAgentShell(prompt: string): boolean {
 }
 
 function runScript(script: string, cwd: string, signal: AbortSignal | undefined) {
-  const launch = agentSpawn('/bin/sh', ['-c', script], {
-    PATH: process.env.PATH ?? '/usr/bin:/bin',
-    LC_ALL: 'C',
-  });
   return new Promise<{ code: number | null; output: string }>((resolve) => {
     let output = '';
-    const child = spawn(launch.command, launch.args, { cwd, env: launch.env, signal });
+    const { child } = runSandbox().spawn(checkoutIdAt(cwd), {
+      command: '/bin/sh',
+      args: ['-c', script],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LC_ALL: 'C' },
+      cwd,
+      signal,
+    });
     const keep = (chunk: Buffer) => {
       output = (output + chunk.toString('utf8')).slice(-OUTPUT_TAIL);
     };
