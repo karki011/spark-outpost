@@ -146,7 +146,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     stateChanged: (state) => send(IPC.browserStateChanged, state),
     snapshot: (chatId, image) => send(IPC.browserSnapshot, { chatId, image }),
     localOriginSeen: (projectId, origin) => origins.note(projectId, origin),
-    visited: (tab, url) => history.visited(tab, url),
+    visited: (tab, url, same) => history.visited(tab, url, same ? tab.currentTitle() : ''),
     titled: (tab, title) => history.titled(tab, title),
     contextMenu: (tab, params) => showSelectionMenu(tab, params),
     addShortcut: (tab) => void addSelection(tab),

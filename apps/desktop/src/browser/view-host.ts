@@ -312,7 +312,7 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
     tabsMax: BROWSER_VIEW_TABS_MAX,
     partition: (key) => profilePartition(browserProfileSchema.parse(key)),
     guards: options.guards,
-    visited: (tab, url) => history.visited(tab, url, ''),
+    visited: (tab, url, same) => history.visited(tab, url, same ? tab.currentTitle() : ''),
     titled: (tab, title) => history.titled(tab, title),
     pageZooms: (key) => options.zooms(browserProfileSchema.parse(key)),
     shiftedLink: (opener, url) => arrange.shiftedLink(opener, url),
@@ -432,7 +432,7 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
   async function openTab(profile: BrowserProfile, url: string): Promise<boolean> {
     restore(profile);
     if (panes.tabsOf(profile).length >= BROWSER_VIEW_TABS_MAX) return false;
-    await command(profile, { command: 'new_tab', url });
+    void command(profile, { command: 'new_tab', url }).catch(() => undefined);
     return true;
   }
 

@@ -2,6 +2,7 @@ import './view-stage.css';
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import type { BrowserPaneTab, BrowserProfile, BrowserViewSplit } from '@spark-outpost/contracts';
 import { ShowingIcon } from '../browser/BrowserIcons.tsx';
+import { LoadFailed } from '../browser/LoadFailed.tsx';
 import { tabLabel } from '../browser/tab-label.ts';
 import { useNativePlacement, type PlaceView } from '../browser/use-view-placement.ts';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
@@ -20,10 +21,10 @@ export function StartPage({
 }) {
   if (tab?.error) {
     return (
-      <div className="bp-start" role="status">
-        <b>This page didn’t load</b>
-        <p>{tab.error}</p>
-      </div>
+      <LoadFailed
+        error={tab.error}
+        onRetry={() => sendViewCommand(profile, { command: 'reload', tabId: tab.id })}
+      />
     );
   }
   if (tab?.loading) {

@@ -95,7 +95,10 @@ describe('the saved Browser view', () => {
   it('opens a clicked link in a new tab of the profile asked for, web addresses only', async () => {
     const { view } = startTestBrowser();
     expect(await invoke('browser-view:open-tab', 'work', NEWS)).toBe(true);
-    expect(view.panes.tabsOf('work').map((tab) => tab.currentUrl())).toEqual([NEWS]);
+    expect(view.panes.tabsOf('work')).toHaveLength(1);
+    await vi.waitFor(() =>
+      expect(view.panes.tabsOf('work').map((tab) => tab.currentUrl())).toEqual([NEWS]),
+    );
     expect(view.panes.tabsOf('personal')).toEqual([]);
     for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'https://a:b@example.com/']) {
       await expect(invoke('browser-view:open-tab', 'work', url)).rejects.toThrow();
@@ -230,7 +233,9 @@ describe('moving a chat tab to the Browser view', () => {
     await tab.load(NEWS);
     expect(await toView(chats, view, { chatId: CHAT, tabId: tab.id })).toEqual({ ok: true });
     expect(chats.tabsOf(CHAT)).toEqual([]);
-    expect(view.panes.tabsOf('work').map((item) => item.currentUrl())).toContain(NEWS);
+    await vi.waitFor(() =>
+      expect(view.panes.tabsOf('work').map((item) => item.currentUrl())).toContain(NEWS),
+    );
     expect(view.panes.tabsOf('personal')).toEqual([]);
   });
 

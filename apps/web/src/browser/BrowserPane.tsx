@@ -27,6 +27,7 @@ import { ToolButton } from './ToolButton.tsx';
 import { BrowserTabs } from './BrowserTabs.tsx';
 import { FindBar } from './FindBar.tsx';
 import { HandoffBanner } from './HandoffBanner.tsx';
+import { LoadFailed } from './LoadFailed.tsx';
 import { defaultBrowserUrl, openInDefaultBrowser } from './chat-links.ts';
 import {
   PANE_KEYS,
@@ -55,14 +56,13 @@ interface BrowserPaneProps {
 function StartPage({ chatId, tab }: { chatId: string; tab: BrowserPaneTab | null }) {
   if (tab?.error) {
     return (
-      <div className="bp-start">
-        <div role="status">
-          <b>This page didn’t load</b>
-          <p>{tab.error}</p>
-          <p>If it is your dev server, start it in the terminal, then reload.</p>
-        </div>
+      <LoadFailed
+        error={tab.error}
+        onRetry={() => sendBrowserCommand(chatId, { command: 'reload', tabId: tab.id })}
+      >
+        <p>If it is your dev server, start it in the terminal, then try again.</p>
         <PreviewStart chatId={chatId} tab={tab} />
-      </div>
+      </LoadFailed>
     );
   }
   return (

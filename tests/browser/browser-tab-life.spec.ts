@@ -81,11 +81,24 @@ test('Reload works on a page that did not load', async ({ page }) => {
   const { pane, chatId } = await openPane(page);
   await push(page, chatId, { ...agentTab, owner: 'user', error: 'ERR_CONNECTION_REFUSED' });
   await expect(pane.getByText('This page didn’t load')).toBeVisible();
+  await expect(pane.getByText('Nothing is answering at this address.')).toBeVisible();
+  await expect(pane.getByText('ERR_CONNECTION_REFUSED')).toBeVisible();
+  const before = (await calls(page, 'command')).length;
+  const reload = { chatId, command: { command: 'reload', tabId: 't1' } };
   await pane.getByRole('button', { name: 'Reload' }).click();
-  expect((await calls(page, 'command')).at(-1)).toEqual({
-    chatId,
-    command: { command: 'reload', tabId: 't1' },
-  });
+  await pane.getByRole('button', { name: 'Try again' }).click();
+  expect((await calls(page, 'command')).slice(before)).toEqual([reload, reload]);
+});
+
+test('the address bar shows a line while the page loads', async ({ page }) => {
+  await withDesktopBrowser(page);
+  const { pane, chatId } = await openPane(page);
+  const loading = pane.getByRole('progressbar', { name: 'Loading page' });
+  await push(page, chatId, { ...agentTab, owner: 'user', loading: true });
+  await expect(loading).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Stop loading' })).toBeVisible();
+  await push(page, chatId, { ...agentTab, owner: 'user' });
+  await expect(loading).toHaveCount(0);
 });
 
 test('the toolbar and Alt+Cmd+I open developer tools for the shown tab', async ({ page }) => {

@@ -1,3 +1,4 @@
+import './address-bar.css';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { addressToUrl, type BrowserPaneTab, type BrowserProfile } from '@spark-outpost/contracts';
 import { usePaneId } from '../chat/split/chat-pane.ts';
@@ -58,42 +59,47 @@ export function AddressBar({
 
   return (
     <form className="bp-address" onSubmit={submit}>
-      <input
-        ref={input}
-        className="inp bp-url"
-        type="text"
-        inputMode="url"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        aria-label="Address"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={found.length > 0}
-        aria-controls={found.length > 0 ? listId : undefined}
-        aria-activedescendant={chosen ? `${listId}-${active}` : undefined}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
-        placeholder={placeholder}
-        value={draft ?? url}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          setActive(-1);
-          setInvalid(false);
-        }}
-        onFocus={(event) => {
-          setFocused(true);
-          event.target.select();
-        }}
-        onBlur={() => setFocused(false)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setDraft(null);
-          const next = stepSuggestion(active, found.length, event.key);
-          if (next === null) return;
-          event.preventDefault();
-          setActive(next);
-        }}
-      />
+      <span className="bp-url-wrap">
+        <input
+          ref={input}
+          className="inp bp-url"
+          type="text"
+          inputMode="url"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          aria-label="Address"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={found.length > 0}
+          aria-controls={found.length > 0 ? listId : undefined}
+          aria-activedescendant={chosen ? `${listId}-${active}` : undefined}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          placeholder={placeholder}
+          value={draft ?? url}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setActive(-1);
+            setInvalid(false);
+          }}
+          onFocus={(event) => {
+            setFocused(true);
+            event.target.select();
+          }}
+          onBlur={() => setFocused(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setDraft(null);
+            const next = stepSuggestion(active, found.length, event.key);
+            if (next === null) return;
+            event.preventDefault();
+            setActive(next);
+          }}
+        />
+        {tab?.loading && (
+          <span className="bp-progress" role="progressbar" aria-label="Loading page" />
+        )}
+      </span>
       {found.length > 0 && (
         <AddressSuggestions
           id={listId}

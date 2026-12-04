@@ -44,7 +44,8 @@ export function paneHistory(sink: HistorySink | undefined) {
   const send = recorder(sink);
   const profileOf = (tab: OwnedTab) => (tab.owner === 'user' ? 'work' : null);
   return {
-    visited: (tab: OwnedTab, url: string) => send(event('visit', profileOf(tab), url, '')),
+    visited: (tab: OwnedTab, url: string, title: string) =>
+      send(event('visit', profileOf(tab), url, title)),
     titled: (tab: OwnedTab, title: string) =>
       send(event('title', profileOf(tab), tab.currentUrl(), title)),
   };
