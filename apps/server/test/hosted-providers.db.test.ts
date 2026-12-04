@@ -314,15 +314,15 @@ describe('overlapping and late changes', () => {
 
   it('refuses a run when the last key goes after the availability check', async () => {
     let asked = 0;
-    const vanishing: SecretStore = {
-      ...secrets,
+    const backing = secrets;
+    secrets = {
+      ...backing,
       get: async (id) => {
-        if (id !== 'hosted:claude') return secrets.get(id);
+        if (id !== 'hosted:claude') return backing.get(id);
         asked += 1;
         return asked === 1 ? CLAUDE_KEY : null;
       },
     };
-    secrets = vanishing;
     const server = app();
     const member = await signIn(server, issuer);
     const refused = await hostedRequest(server, 'post', '/api/spark-run/new-run', member.cookie)
