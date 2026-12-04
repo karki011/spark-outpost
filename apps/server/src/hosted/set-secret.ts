@@ -32,13 +32,10 @@ export async function saveHostedSecret(
   if (value !== '' && !validHostedKey(value)) {
     throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
   }
+  if (value === '') await store.delete(NAMES[name]);
+  else await store.set(NAMES[name], value);
   if (name !== 'git') await store.set(HOSTED_KEY_ID_SECRETS[name], randomUUID());
-  if (value === '') {
-    await store.delete(NAMES[name]);
-    return `Removed the ${LABELS[name]}.`;
-  }
-  await store.set(NAMES[name], value);
-  return `Saved the ${LABELS[name]}.`;
+  return value === '' ? `Removed the ${LABELS[name]}.` : `Saved the ${LABELS[name]}.`;
 }
 
 async function main(): Promise<void> {

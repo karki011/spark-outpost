@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { memorySecretStore } from '../setup/secrets.ts';
+import { memorySecretStore, type SecretId } from '../setup/secrets.ts';
 import { claudeAuthEnvironment, hostedAgentEnvironment } from './claude-account.ts';
 import { saveHostedSecret, secretName } from './set-secret.ts';
 
@@ -37,6 +37,24 @@ describe('hosted secrets', () => {
     await saveHostedSecret(store, 'claude', '');
     expect(await store.get('hosted:claude:key-id')).not.toBe('claude-id');
     expect(await store.get('hosted:claude')).toBeNull();
+  });
+
+  it('changes the key before its id, so a new id never names the earlier key', async () => {
+    const inner = memorySecretStore({ 'hosted:zai': 'old-key', 'hosted:zai:key-id': 'old-id' });
+    const writes: string[] = [];
+    const store = {
+      set: async (name: SecretId, value: string) => {
+        writes.push(name);
+        await inner.set(name, value);
+      },
+      delete: async (name: SecretId) => {
+        writes.push(name);
+        await inner.delete(name);
+      },
+    };
+    await saveHostedSecret(store, 'zai', 'new-key');
+    await saveHostedSecret(store, 'zai', '');
+    expect(writes).toEqual(['hosted:zai', 'hosted:zai:key-id', 'hosted:zai', 'hosted:zai:key-id']);
   });
 
   it('gives each agent only its own provider’s key', async () => {
