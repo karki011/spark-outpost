@@ -42,13 +42,55 @@ services:
       OIDC_ALLOW_MISSING_EMAIL_VERIFIED: ${OIDC_ALLOW_MISSING_EMAIL_VERIFIED:-false}
       SPARK_REPOSITORIES: ${SPARK_REPOSITORIES:-}
       SPARK_NAME: ${SPARK_NAME:-}
+      SPARK_RUN_SANDBOX: ${SPARK_RUN_SANDBOX:-shared}
+      SPARK_LAUNCHER_SOCKET: /run/spark-launcher/launcher.sock
+      SPARK_LAUNCHER_TOKEN: ${SPARK_LAUNCHER_TOKEN:-}
     volumes:
       - data:/data
       - secrets:/secrets
       - work:/work
+      - launcher-sock:/run/spark-launcher
+
+  launcher:
+    image: spark-outpost-hosted
+    pull_policy: never
+    profiles: [launcher]
+    restart: unless-stopped
+    init: true
+    user: '0:0'
+    working_dir: /app/apps/server
+    command: ['node', '--import', 'tsx', 'src/hosted/launcher/main.ts']
+    healthcheck:
+      test: ['CMD', 'test', '-S', '/run/spark-launcher/launcher.sock']
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    environment:
+      SPARK_LAUNCHER_SOCKET: /run/spark-launcher/launcher.sock
+      SPARK_LAUNCHER_TOKEN: ${SPARK_LAUNCHER_TOKEN:-}
+      SPARK_INSTALL: ${SPARK_INSTALL:-spark-outpost-hosted}
+      SPARK_RUN_IMAGE: ${SPARK_RUN_IMAGE:-spark-outpost-hosted}
+      SPARK_RUN_MEMORY: ${SPARK_RUN_MEMORY:-4g}
+      SPARK_RUN_CPUS: ${SPARK_RUN_CPUS:-2}
+      SPARK_RUN_PIDS: ${SPARK_RUN_PIDS:-1024}
+      SPARK_RUN_NETWORK: ${SPARK_RUN_NETWORK:-spark-outpost-runs}
+      SPARK_WORK_VOLUME: ${SPARK_WORK_VOLUME:-spark-outpost-hosted_work}
+      SPARK_RUN_UID: ${SPARK_RUN_UID:-999}
+      SPARK_RUN_GID: ${SPARK_RUN_GID:-999}
+    volumes:
+      - launcher-sock:/run/spark-launcher
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - runs
 
 volumes:
   db:
   data:
   secrets:
   work:
+  launcher-sock:
+
+networks:
+  runs:
+    name: ${SPARK_RUN_NETWORK:-spark-outpost-runs}

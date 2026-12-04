@@ -26,7 +26,9 @@
       "entry": [
         "test/fake-*.ts",
         "test/echo-mcp-server.mjs",
-        "src/terminal/session-host/host-entry.ts"
+        "src/terminal/session-host/host-entry.ts",
+        "src/hosted/launcher/main.ts",
+        "src/hosted/launcher/run-exec.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.{ts,mjs}"]
     },
