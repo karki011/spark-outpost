@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chatTicketsSchema, ticketInboxSchema, type ChatTickets } from '@spark-outpost/contracts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
-import { linkTicketForBuild } from '../src/tickets/chat-link.ts';
+import { linkTicketForBuild, linkTicketForReply } from '../src/tickets/chat-link.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { JIRA_EMAIL, JIRA_TOKEN } from './fake-jira.ts';
 import { LINEAR_KEY } from './fake-linear.ts';
@@ -66,6 +66,16 @@ async function build(content: string, conversationId?: string) {
   return chat;
 }
 
+async function reply(content: string, conversationId?: string) {
+  const chat = await say(content, conversationId);
+  await linkTicketForReply(t.db, {
+    workspaceId: t.workspaceId,
+    conversationId: chat,
+    request: content,
+  });
+  return chat;
+}
+
 async function chatTickets(conversationId: string): Promise<ChatTickets> {
   return chatTicketsSchema.parse((await get(`/api/conversations/${conversationId}/tickets`)).body);
 }
@@ -117,6 +127,33 @@ describe('linking a chat to the ticket it works on', () => {
     expect(keysOf((await chatTickets(later)).mentioned)).toEqual(['ENG-12']);
     await say('Thanks', later);
     expect(await chatTickets(later)).toEqual(NOTHING);
+  });
+
+  it('links a reply that changed no files when the message works on one ticket', async () => {
+    await connectLinear();
+    const planned = await reply('Plan the fix for ENG-12');
+    expect(keysOf((await chatTickets(planned)).linked)).toEqual(['ENG-12']);
+
+    const cited = await reply('Explain ENG-12');
+    expect(await chatTickets(cited)).toEqual({
+      linked: [],
+      suggested: [],
+      mentioned: [expect.objectContaining({ key: 'ENG-12' })],
+    });
+
+    const several = await reply('Fix ENG-12 and ENG-13');
+    const view = await chatTickets(several);
+    expect(view.linked).toEqual([]);
+    expect(view.suggested).toEqual([]);
+    expect(keysOf(view.mentioned)).toEqual(['ENG-12', 'ENG-13']);
+
+    const unlinked = await reply('Fix ENG-13');
+    await post(`/api/conversations/${unlinked}/tickets/unlink`, {
+      source: 'linear',
+      key: 'ENG-13',
+    }).expect(200);
+    await reply('Fix ENG-13', unlinked);
+    expect((await chatTickets(unlinked)).linked).toEqual([]);
   });
 
   it('suggests instead of linking when a build names several tickets', async () => {

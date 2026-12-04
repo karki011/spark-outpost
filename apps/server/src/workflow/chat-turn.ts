@@ -56,6 +56,7 @@ async function afterReply(
       );
   }
   if (reply.outcome !== 'succeeded') return reply;
+  await hooks.replied?.(turn);
   const result = hooks.publish ? await hooks.publish(turn, reply) : reply;
   if (!hooks.changesKept || input.mode !== 'do' || result.outcome === 'lease_lost') return result;
   const changes = await deps.runStore.runChanges(input.workspaceId, lease.runId);

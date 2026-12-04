@@ -36,12 +36,13 @@ export async function linkTicketForBuild(db: Queryable, turn: BuildTurn): Promis
   const { conversationId, workspaceId } = turn;
   const states = await chatTicketStates(db, conversationId);
   if ([...states.values()].includes('linked')) return;
-  const target = turn.builds ? buildTarget(turn.request, known) : null;
+  const target = buildTarget(turn.request, known);
   const stateOf = (ticket: CachedTicket): ChatTicketState | undefined => states.get(refOf(ticket));
   if (target && (stateOf(target) === undefined || stateOf(target) === 'suggested')) {
     await saveChatTicket(db, workspaceId, conversationId, target, 'linked', 'message');
     return;
   }
+  if (!turn.builds) return;
   for (const { ticket } of known) {
     if (stateOf(ticket) !== undefined) continue;
     await saveChatTicket(db, workspaceId, conversationId, ticket, 'suggested', 'message');
@@ -49,6 +50,10 @@ export async function linkTicketForBuild(db: Queryable, turn: BuildTurn): Promis
 }
 
 export type ChangedTurn = Omit<BuildTurn, 'builds'>;
+
+export function linkTicketForReply(db: Queryable, turn: ChangedTurn): Promise<void> {
+  return linkTicketForBuild(db, { ...turn, builds: false });
+}
 
 export function linkTicketForChanges(
   db: Queryable,
