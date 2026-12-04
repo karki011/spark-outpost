@@ -17,7 +17,8 @@ const OAUTH_TOKEN = /^sk-ant-oat/;
 
 export const NO_HOSTED_CLAUDE_KEY =
   'This Spark has no Claude key yet. An admin adds one in AI providers.';
-export const NO_HOSTED_ZAI_KEY = 'This Spark has no Z.ai key yet. An admin adds one in AI providers.';
+export const NO_HOSTED_ZAI_KEY =
+  'This Spark has no Z.ai key yet. An admin adds one in AI providers.';
 
 export const NO_HOSTED_KEY: Readonly<Record<HostedProviderId, string>> = {
   claude: NO_HOSTED_CLAUDE_KEY,
@@ -28,8 +29,9 @@ export function claudeAuthEnvironment(key: string): Record<string, string> {
   return OAUTH_TOKEN.test(key) ? { CLAUDE_CODE_OAUTH_TOKEN: key } : { ANTHROPIC_API_KEY: key };
 }
 
-const AUTH_ENVIRONMENT: Readonly<Record<HostedProviderId, (key: string) => Record<string, string>>> =
-  { claude: claudeAuthEnvironment, zai: zaiAuthEnvironment };
+const AUTH_ENVIRONMENT: Readonly<
+  Record<HostedProviderId, (key: string) => Record<string, string>>
+> = { claude: claudeAuthEnvironment, zai: zaiAuthEnvironment };
 
 export function isHostedProvider(id: string): id is HostedProviderId {
   return id === 'claude' || id === 'zai';

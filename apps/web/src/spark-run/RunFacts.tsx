@@ -1,4 +1,4 @@
-import type { SparkRun } from '@spark-outpost/contracts';
+import { providerLabel, type SparkRun } from '@spark-outpost/contracts';
 import { BranchIcon } from '../ui/icons.tsx';
 import { formatElapsed } from '../ui/elapsed.ts';
 import { LiveElapsed } from '../ui/LiveElapsed.tsx';
@@ -27,7 +27,7 @@ function Working({ run }: { run: SparkRun }) {
 
 export function RunFacts({ run, now }: { run: SparkRun; now: number }) {
   const cost = formatCost(run.measures.costUsd, run.measures.costSource);
-  const agent = [run.provider, run.model].filter(Boolean).join(' · ');
+  const agent = [providerLabel(run.provider), run.model].filter(Boolean).join(' · ');
   return (
     <span className="sr-facts">
       {run.branch && (

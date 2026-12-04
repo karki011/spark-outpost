@@ -11,6 +11,7 @@ const OPTIONS: NewRunOptions = {
   canStart: true,
   reason: null,
   repositories: [{ id: 'github.com/acme/app', name: 'acme/app' }],
+  agents: [],
 };
 
 test.beforeEach(async () => {

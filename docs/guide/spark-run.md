@@ -4,7 +4,7 @@ nav: Spark Run
 section: Projects and shipping
 type: how-to
 order: 785
-summary: See every run, filter them, track a chat as a work item, tag chats, and on a hosted Spark start and steer runs, from the Spark Run page.
+summary: See every run, filter them, track a chat as a work item, tag chats, and on a hosted Spark start and steer runs and manage provider keys, from the Spark Run page.
 ---
 
 About 3 minutes. Mac app, or a hosted Spark after sign-in.
@@ -32,12 +32,22 @@ Spark's own tags (`provider`, `model`, `source`, `way`, `outcome`) have a dashed
 
 ## Start a run on a hosted Spark
 
-1. Select **New run**, write the task, pick **No repository** or a repository, then **Start**.
+1. Select **New run**, write the task and pick **No repository** or a repository.
 2. With a repository, **When it finishes** offers **Open a pull request** (the default) or **Keep changes on the server**.
-3. The panel shows the conversation. **Allow once** or **Deny** answers a card. **Follow-up** sends more; **Stop** stops.
+3. **Agent** picks the provider and model, for example **Z.ai · GLM-5.3**. It lists only providers with a key; Claude is the default. Then select **Start**.
+4. The panel shows the conversation. **Allow once** or **Deny** answers a card. **Follow-up** sends more; **Stop** stops.
 
 After a turn that changed files, Spark commits in your name, pushes the run's branch and opens the pull request; a line under the turn says what happened. The agent never gets the git token.
 
 You change only your own runs; an admin changes any.
+
+## Add a provider key on a hosted Spark
+
+Admins only. Members see only **Runs**.
+
+1. In the section list, select **AI providers**.
+2. Select **Add key** on **Claude** or **Z.ai**, paste the key, then **Save key**. **Replace** swaps it; **Remove** takes it away.
+
+The row shows **Key set**, who set it and when, never the key. A run gets only its own provider's key.
 
 **Next:** [Work from the GitHub page](github-page.md)

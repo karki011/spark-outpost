@@ -43,19 +43,23 @@ A signed-in person can start a run from **New run**, read it, send a follow-up, 
 
 ### What you supply
 
-- **A Claude key.** Save it in the encrypted secret file from inside the running container; it is read from standard input, so it never appears in the process list or the shell history:
+- **An AI provider key: Claude, Z.ai or both.** An admin adds it after signing in, under **AI providers** in the web app (**Add key**, **Replace**, **Remove**). The field is write-only: the key goes to the server once, is stored in the encrypted secret file (`hosted:claude`, `hosted:zai`) and is never sent back, logged or audited. Each change is an audit entry (`hosted_audit`) naming who and which provider. You can also save a key from inside the running container; it is read from standard input, so it never appears in the process list or the shell history:
 
   ```sh
   docker compose -f infra/hosted/compose.yaml exec -T spark \
     node --import tsx /app/apps/server/src/hosted/set-secret.ts claude < claude-key.txt
   ```
 
-  An Anthropic API key (`sk-ant-api…`) is passed to Claude Code as `ANTHROPIC_API_KEY`, a Claude Code token from `claude setup-token` (`sk-ant-oat…`) as `CLAUDE_CODE_OAUTH_TOKEN`. Send an empty input to remove it. Until a key is saved, **New run** says the Spark has no Claude key.
+  Use `zai` instead of `claude` for a Z.ai key. A key saved this way shows as set, without who or when. An Anthropic API key (`sk-ant-api…`) is passed to Claude Code as `ANTHROPIC_API_KEY`, a Claude Code token from `claude setup-token` (`sk-ant-oat…`) as `CLAUDE_CODE_OAUTH_TOKEN`. A Z.ai key runs Claude Code against Z.ai's Anthropic endpoint (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`), as the Mac app does. Send an empty input to remove it. Until a key is saved, **New run** says the Spark has no AI provider key.
 
 - **Repositories, optional.** `SPARK_REPOSITORIES` takes up to 20 comma-separated `https` git addresses with no login, port, query or `..` (for example `https://github.com/acme/app.git`). Anything else stops the start and names the setting. A run works on no repository or on one of these. Spark clones it into the `work` volume the first time someone picks it, once, and links it as a project; later runs reuse the clone.
 - **A git token, optional; needed to publish.** Save it the same way with `set-secret.ts git`. Spark uses it to clone and fetch a private repository and to push a run's branch. It is sent only to that repository's host, as a header in git's environment, never in a command line, a URL, a remote, a log, an audit entry or anything the agent can read. To publish it needs write access to the repository's contents and, on GitHub, to its pull requests (a fine-grained token with **Contents: read and write** and **Pull requests: read and write** on the listed repositories, or the same from a GitHub App). Without it a run that should publish keeps its changes and says the Spark has no git token.
 
-Runs use Claude with Spark's defaults (Claude's Auto mode at **Automatic**): the agent never pushes. Spark publishes for it.
+**New run** offers an **Agent**: each provider that has a key, with its models (Claude: Default, Opus, Sonnet, Haiku; Z.ai: GLM-5.3, GLM-5.3-Flash), Claude's default first. Only the chosen provider's key goes into that run's agent; the other is never in its environment. A run, or a follow-up, on a provider whose key was removed is refused with one line. Runs use Spark's defaults at **Automatic**, in the provider's own default mode (Claude's Auto; Z.ai's Manual, so a Z.ai run asks before acting and its cards wait on the run), and the agent never pushes. Spark publishes for it. The run list and the run show which agent it used. Spark Outpost's cloud chats don't pick an agent yet: they run on Claude, or on Z.ai when only Z.ai has a key.
+
+### Who sees what
+
+An admin sees a section list headed by the Spark's name: **Runs** and **AI providers**. A member sees only **Runs**, with no section list, and is refused the provider routes (`GET /api/spark-run/providers`, `PUT` and `DELETE /api/spark-run/providers/:provider/key`, where `:provider` is `claude` or `zai`) with 403; without a session they answer 401.
 
 ### Publishing
 
@@ -78,17 +82,17 @@ What it leaves out:
 
 ### What an agent can reach
 
-The image adds a second account, `spark-agent`, and every agent process runs as it through `sudo` (`infra/hosted/sudoers` lets the `node` account start processes as `spark-agent` and nothing else). Spark passes the agent an allowlisted environment plus the Claude key, never `DATABASE_URL`, `SECRET_FILE_KEY`, `OIDC_CLIENT_SECRET`, the git token, a session token or the launch token. As `spark-agent` it cannot read `/secrets`, `/data`, `/app/.local` or the API's and worker's process environments.
+The image adds a second account, `spark-agent`, and every agent process runs as it through `sudo` (`infra/hosted/sudoers` lets the `node` account start processes as `spark-agent` and nothing else). Spark passes the agent an allowlisted environment plus the run's provider key, never `DATABASE_URL`, `SECRET_FILE_KEY`, `OIDC_CLIENT_SECRET`, the git token, a session token or the launch token. As `spark-agent` it cannot read `/secrets`, `/data`, `/app/.local` or the API's and worker's process environments.
 
 A run's checkout is the agent's own: it can add, change, rename and delete anything in it, top-level files and folders included. The checkout has no `.git` in it. Its git data lives in a folder only Spark can read, and the shared clones are private to Spark too, so the agent sees the files and none of the repository's history or settings. To publish, Spark copies the checkout through a stream the agent's own `tar` writes into a private folder, reads that stream as hostile (no paths outside the copy, no `.git`, never writing through a link) and runs its own git there with an explicit git folder and work tree, no system or user config, hooks and fsmonitor off and `https` the only protocol. Nothing the agent writes in its checkout can make Spark's git run a program or reach another repository.
 
-What it can still reach: the network (Claude's web tools follow its mode), its own Claude key, and every other run's folder, since all agents share one account. Treat everyone who can sign in as able to read every run's files and to spend the key.
+What it can still reach: the network (Claude's web tools follow its mode), its own provider key, and every other run's folder, since all agents share one account. Treat everyone who can sign in as able to read every run's files and to spend the key.
 
 ### Not yet
 
 - Following up on pull requests (reviews, checks, merging) and refreshing a pull request's state after it was opened.
 - One account per run: every agent can read every other run's checkout.
-- Attachments, other providers, and Terminal sessions.
+- Attachments, providers other than Claude and Z.ai, and Terminal sessions.
 - An agent session does not survive a container restart; the next message starts a new one.
 
 ## Start it

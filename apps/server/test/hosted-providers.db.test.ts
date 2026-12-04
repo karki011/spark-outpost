@@ -229,10 +229,7 @@ describe('choosing the agent for a run', () => {
     const server = app(true);
     const member = await signIn(server, issuer);
     const options = await hostedRequest(server, 'get', '/api/spark-run/new-run', member.cookie);
-    expect(options.body.agents.map((agent: { id: string }) => agent.id)).toEqual([
-      'claude',
-      'zai',
-    ]);
+    expect(options.body.agents.map((agent: { id: string }) => agent.id)).toEqual(['claude', 'zai']);
     for (const agent of ['claude', 'zai']) {
       const body = startBody(agent);
       await hostedRequest(server, 'post', '/api/spark-run/new-run', member.cookie)

@@ -5,19 +5,6 @@
   background: var(--rail);
 }
 
-.hosted > .page {
-  margin: 0 var(--space-2) var(--space-2);
-}
-
-@media (max-width: 520px) {
-  .hosted > .page {
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-}
-
 .hosted-bar {
   display: flex;
   align-items: center;
