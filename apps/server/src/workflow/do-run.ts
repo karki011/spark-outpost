@@ -38,6 +38,7 @@ export interface AskTurn {
   identity: { threadId: string };
   workflowStep?: boolean | undefined;
   testRun?: boolean | undefined;
+  reviewRun?: boolean | undefined;
   stepEdits?: boolean | undefined;
   stepUpdatesBase?: boolean | undefined;
 }
@@ -88,6 +89,7 @@ export function prepareAskRun(options: AskRunOptions, turn: AskTurn): ApprovalGa
     posture: 'read_only',
     askRun: true,
     ...(turn.testRun ? { holdsSends: true } : {}),
+    ...(turn.reviewRun ? { readsOnly: true } : {}),
     ...(turn.workflowStep && turn.stepEdits ? { askEdits: true } : {}),
     ...(turn.workflowStep && turn.stepUpdatesBase ? { askBaseUpdate: true } : {}),
     askAuto: async () =>

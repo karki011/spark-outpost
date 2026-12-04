@@ -211,6 +211,23 @@ describe('when no checkout is made', () => {
     expect(checkoutRefs(repo.root)).toBe('');
   });
 
+  it('still makes a checkout for a run that must never work in the linked folder', async () => {
+    git(repo.root, 'reset', '-q', '--hard', repo.pullHead);
+    const id = await newRun();
+
+    const placed = await placeRunPull({
+      db: t.db,
+      workspaceId: t.workspaceId,
+      workflowRunId: id,
+      pullId: PULL_ID,
+      roots: [repo.root],
+      always: true,
+      prepare: async () => undefined,
+    });
+    expect(placed).toMatchObject({ kind: 'checkout', head: repo.pullHead });
+    expect(checkoutOf(placed).path).not.toBe(repo.root);
+  });
+
   it('says so and stays on the chat’s branch when the pull request cannot be fetched', async () => {
     const id = await newRun('acme/widgets#99');
     const placed = await place(id, 'acme/widgets#99');

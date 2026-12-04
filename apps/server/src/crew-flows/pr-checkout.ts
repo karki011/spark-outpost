@@ -33,6 +33,8 @@ export interface CheckoutAsk {
   workflowRunId: string;
   pullId: string | null;
   roots: readonly string[];
+  always?: boolean;
+  head?: string | null;
   prepare?: (main: string, copy: string) => Promise<unknown>;
 }
 
@@ -156,20 +158,33 @@ async function onSameCode(ask: CheckoutAsk, root: string, pull: PullRef, head: s
   return (await commitOf(root, 'HEAD')) === head;
 }
 
-async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Promise<PullPlace> {
+async function pinnedHead(main: string, ask: CheckoutAsk, fetched: string) {
+  if (!ask.head || fetched === ask.head) return fetched;
+  const wanted = await commitOf(main, ask.head);
+  if (wanted !== ask.head) return null;
+  await git(main, ['update-ref', checkoutRef(ask.workflowRunId), wanted]);
+  return wanted;
+}
+
+async function onWatchedBranch(ask: CheckoutAsk, root: string, pull: PullRef) {
   const branch = await maybe(() => checkedOut(root));
   const watched = await maybe(() => watchedBranch(ask, pull));
-  if (branch && watched && branch === watched) return { kind: 'none' };
+  return Boolean(branch && watched && branch === watched);
+}
+
+async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Promise<PullPlace> {
+  if (!ask.always && (await onWatchedBranch(ask, root, pull))) return { kind: 'none' };
   const main = await mainWorktree(root);
   const folder = checkoutFolder(main, ask.workflowRunId);
   const project = path.join(folder, path.relative(await repoTop(root), root));
   await record(ask, project, root, main);
-  const head = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const fetched = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const head = fetched && ask.head ? await pinnedHead(main, ask, fetched) : fetched;
   if (!head) {
     await removeRunCheckout(ask.db, ask.workflowRunId);
     return { kind: 'unfetched', pull };
   }
-  if (await onSameCode(ask, root, pull, head)) {
+  if (!ask.always && (await onSameCode(ask, root, pull, head))) {
     await removeRunCheckout(ask.db, ask.workflowRunId);
     return { kind: 'none' };
   }
@@ -341,6 +356,11 @@ export function checkoutStepLine(place: PullPlace, attached = false): string | n
       : `${about}: read the pull request from GitHub.`;
   }
   return null;
+}
+
+export function reviewPlaceLine(place: PullPlace): string | null {
+  if (place.kind !== 'checkout') return null;
+  return `Your working folder is a temporary checkout of the pull request at its head (${shortSha(place.head)}, a detached HEAD with no branch), so you can read the whole repository, not only the diff. Reading files and read-only commands run there; anything that changes files, installs or runs other programs is refused. Spark deletes the checkout when the review ends.`;
 }
 
 export function checkoutNote(

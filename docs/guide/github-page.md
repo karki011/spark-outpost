@@ -38,4 +38,6 @@ Drag the details' edge to resize. Wide windows reopen the last one viewed. Esc c
 3. Turn on **Review automatically**: requested reviews run, again on new commits. Drafts wait.
 4. **Reviewer may post to GitHub** allows posts on that pull request only; **Reviewer may approve** needs it, never merges. Its instructions decide.
 
+The reviewer reads the repository when Spark can fetch it.
+
 **Next:** [Read a pull request review](review-pull-requests.md)
