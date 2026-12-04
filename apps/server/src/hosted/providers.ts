@@ -9,7 +9,7 @@ import { ZAI_MODELS } from '../agents/acp/zai.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { HOSTED_PROVIDER_SECRETS } from './claude-account.ts';
+import { HOSTED_KEY_ID_SECRETS, HOSTED_PROVIDER_SECRETS } from './claude-account.ts';
 import type { RunActor } from './run-access.ts';
 
 export const HOSTED_PROVIDERS = hostedProviderIdSchema.options;
@@ -67,14 +67,23 @@ export async function providerStatuses(
   workspaceId: string,
   secrets: Pick<SecretStore, 'get'>,
 ): Promise<HostedProviderStatus[]> {
-  const { rows } = await db.query<{ provider: string; set_by_name: string | null; set_at: Date }>(
-    `SELECT provider, set_by_name, set_at FROM hosted_provider_keys WHERE workspace_id = $1`,
+  const { rows } = await db.query<{
+    provider: string;
+    key_id: string;
+    set_by_name: string | null;
+    set_at: Date;
+  }>(
+    `SELECT provider, key_id, set_by_name, set_at FROM hosted_provider_keys
+     WHERE workspace_id = $1`,
     [workspaceId],
   );
   const statuses: HostedProviderStatus[] = [];
   for (const provider of HOSTED_PROVIDERS) {
     const keySet = await hasKey(secrets, provider);
-    const row = keySet ? rows.find((entry) => entry.provider === provider) : undefined;
+    const keyId = keySet
+      ? await secrets.get(HOSTED_KEY_ID_SECRETS[provider]).catch(() => null)
+      : null;
+    const row = rows.find((entry) => entry.provider === provider && entry.key_id === keyId);
     statuses.push({
       id: provider,
       name: HOSTED_PROVIDER_LABELS[provider],
@@ -117,19 +126,24 @@ async function audit(
 export async function setProviderKey(
   db: Db,
   workspaceId: string,
-  secrets: Pick<SecretStore, 'set'>,
+  secrets: Pick<SecretStore, 'set' | 'delete'>,
   actor: RunActor,
   provider: HostedProviderId,
   key: string,
 ): Promise<void> {
+  const keyId = newId();
+  await secrets.delete(HOSTED_KEY_ID_SECRETS[provider]);
   await secrets.set(HOSTED_PROVIDER_SECRETS[provider], key);
+  await secrets.set(HOSTED_KEY_ID_SECRETS[provider], keyId);
   await withTransaction(db, async (client) => {
     await client.query(
-      `INSERT INTO hosted_provider_keys (workspace_id, provider, set_by, set_by_name, set_at)
-       VALUES ($1, $2, $3, $4, now())
+      `INSERT INTO hosted_provider_keys
+         (workspace_id, provider, key_id, set_by, set_by_name, set_at)
+       VALUES ($1, $2, $3, $4, $5, now())
        ON CONFLICT (workspace_id, provider) DO UPDATE
-         SET set_by = EXCLUDED.set_by, set_by_name = EXCLUDED.set_by_name, set_at = now()`,
-      [workspaceId, provider, actor.kind === 'hosted' ? actor.user.id : null, nameOf(actor)],
+         SET key_id = EXCLUDED.key_id, set_by = EXCLUDED.set_by,
+             set_by_name = EXCLUDED.set_by_name, set_at = now()`,
+      [workspaceId, provider, keyId, actor.kind === 'hosted' ? actor.user.id : null, nameOf(actor)],
     );
     await audit(client, workspaceId, actor, 'provider_key_set', provider);
   });
@@ -143,6 +157,7 @@ export async function removeProviderKey(
   provider: HostedProviderId,
 ): Promise<void> {
   await secrets.delete(HOSTED_PROVIDER_SECRETS[provider]);
+  await secrets.delete(HOSTED_KEY_ID_SECRETS[provider]);
   await withTransaction(db, async (client) => {
     await client.query(
       `DELETE FROM hosted_provider_keys WHERE workspace_id = $1 AND provider = $2`,
@@ -150,4 +165,10 @@ export async function removeProviderKey(
     );
     await audit(client, workspaceId, actor, 'provider_key_removed', provider);
   });
+}
+
+export async function pruneHostedAudit(db: Db, retentionDays: number): Promise<void> {
+  await db.query(`DELETE FROM hosted_audit WHERE created_at < now() - make_interval(days => $1)`, [
+    retentionDays,
+  ]);
 }

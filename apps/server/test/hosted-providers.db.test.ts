@@ -3,6 +3,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveHostedSecret } from '../src/hosted/set-secret.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import { createHostedApp, hostedRequest, signIn, type HostedApp } from './hosted-support.ts';
@@ -83,6 +84,9 @@ describe('managing AI provider keys', () => {
     await setKey(server, admin.cookie, 'claude', CLAUDE_KEY).expect(200);
     await setKey(server, admin.cookie, 'claude', `${CLAUDE_KEY}-2`).expect(200);
     expect(await secrets.get('hosted:claude')).toBe(`${CLAUDE_KEY}-2`);
+    await saveHostedSecret(secrets, 'claude', `${CLAUDE_KEY}-cli`);
+    const fromCli = await hostedRequest(server, 'get', '/api/spark-run/providers', admin.cookie);
+    expect(fromCli.body.providers[0]).toMatchObject({ keySet: true, setBy: null, setAt: null });
 
     const removed = await hostedRequest(
       server,
@@ -196,13 +200,13 @@ describe('choosing the agent for a run', () => {
       .expect(201);
     expect(await chatOf(body.id)).toEqual({
       provider: 'zai',
-      overrides: { zai: { level: 'hands-off', model: 'haiku' } },
+      overrides: { zai: { level: 'hands-off', model: 'haiku', agentMode: 'acceptEdits' } },
     });
     const { rows } = await t.db.query<{ provider: string; model: string; agent_mode: string }>(
       `SELECT provider, model, agent_mode FROM runs WHERE conversation_id = $1`,
       [body.id],
     );
-    expect(rows).toEqual([{ provider: 'zai', model: 'haiku', agent_mode: 'default' }]);
+    expect(rows).toEqual([{ provider: 'zai', model: 'haiku', agent_mode: 'acceptEdits' }]);
 
     const unnamed = startBody();
     await hostedRequest(server, 'post', '/api/spark-run/new-run', member.cookie)

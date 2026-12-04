@@ -32,6 +32,7 @@ import type { HostedRunSettings } from './run-settings.ts';
 export const HOSTED_RUN_SOURCE = 'hosted';
 const DEFAULT_PROVIDER: HostedProviderId = 'claude';
 const HOSTED_LEVEL = 'hands-off';
+const HOSTED_MODES: Partial<Record<HostedProviderId, string>> = { zai: 'acceptEdits' };
 
 export interface HostedRunDeps {
   db: Db;
@@ -132,7 +133,12 @@ async function claimChat(
     ...(projectId ? { projectIds: [projectId] } : {}),
   });
   if (deps.hostedMode) {
-    const choices = { level: HOSTED_LEVEL, ...(agent.model ? { model: agent.model } : {}) };
+    const mode = HOSTED_MODES[agent.provider];
+    const choices = {
+      level: HOSTED_LEVEL,
+      ...(agent.model ? { model: agent.model } : {}),
+      ...(mode ? { agentMode: mode } : {}),
+    };
     await client.query(`UPDATE conversations SET provider = $2, overrides = $3 WHERE id = $1`, [
       request.id,
       agent.provider,

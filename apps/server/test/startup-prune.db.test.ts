@@ -64,6 +64,21 @@ describe('pruning old rows after the API starts', () => {
     expect(await ids('attachments')).toEqual([]);
   });
 
+  it('removes hosted audit entries older than the audit retention', async () => {
+    for (const age of ['20 days', '1 day']) {
+      await t.db.query(
+        `INSERT INTO hosted_audit (id, workspace_id, role, action, created_at)
+         VALUES ($1, $2, 'local', 'provider_key_set', now() - $3::interval)`,
+        [randomUUID(), t.workspaceId, age],
+      );
+    }
+    await pruneOldRows({ db: t.db, workspaceId: t.workspaceId, auditRetentionDays: 14 });
+    const { rows } = await t.db.query<{ old: boolean }>(
+      `SELECT created_at < now() - interval '14 days' AS old FROM hosted_audit`,
+    );
+    expect(rows).toEqual([{ old: false }]);
+  });
+
   it('reports a step that fails and still runs the others', async () => {
     const stale = await oldEmptyChat();
     await oldUnsentAttachment();

@@ -27,7 +27,8 @@ export const remoteSparkSecret = (sparkId: string): RemoteSparkSecretId =>
   `remote-spark:${sparkId}`;
 export const remoteSparkAccessSecret = (sparkId: string): RemoteSparkSecretId =>
   `remote-spark-access:${sparkId}`;
-export type HostedSecretId = 'hosted:claude' | 'hosted:zai' | 'hosted:git';
+export type HostedSecretId =
+  'hosted:claude' | 'hosted:zai' | 'hosted:git' | 'hosted:claude:key-id' | 'hosted:zai:key-id';
 export type HostedSparkSecretId = `hosted-spark:${string}`;
 export const hostedSparkSecret = (connectionId: string): HostedSparkSecretId =>
   `hosted-spark:${connectionId}`;

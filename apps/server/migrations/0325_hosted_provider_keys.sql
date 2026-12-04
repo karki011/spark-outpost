@@ -1,6 +1,7 @@
 CREATE TABLE hosted_provider_keys (
   workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
   provider text NOT NULL CHECK (provider IN ('claude', 'zai')),
+  key_id uuid NOT NULL,
   set_by uuid REFERENCES hosted_users (id) ON DELETE SET NULL,
   set_by_name text CHECK (char_length(set_by_name) BETWEEN 1 AND 320),
   set_at timestamptz NOT NULL DEFAULT now(),

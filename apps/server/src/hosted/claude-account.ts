@@ -13,6 +13,11 @@ export const HOSTED_PROVIDER_SECRETS = {
   zai: HOSTED_ZAI_SECRET,
 } as const satisfies Record<HostedProviderId, string>;
 
+export const HOSTED_KEY_ID_SECRETS = {
+  claude: 'hosted:claude:key-id',
+  zai: 'hosted:zai:key-id',
+} as const satisfies Record<HostedProviderId, string>;
+
 const OAUTH_TOKEN = /^sk-ant-oat/;
 
 export const NO_HOSTED_CLAUDE_KEY =

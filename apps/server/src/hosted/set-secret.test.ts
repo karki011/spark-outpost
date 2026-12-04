@@ -22,6 +22,20 @@ describe('hosted secrets', () => {
     expect(await store.get('hosted:zai')).toBe('zai-key.abc');
   });
 
+  it('forgets who set a provider key when the command replaces or removes it', async () => {
+    const store = memorySecretStore({
+      'hosted:zai': 'old-key',
+      'hosted:zai:key-id': 'id-from-the-page',
+      'hosted:claude:key-id': 'claude-id',
+    });
+    await expect(saveHostedSecret(store, 'zai', 'two words')).rejects.toThrow(/spaces/);
+    expect(await store.get('hosted:zai:key-id')).toBe('id-from-the-page');
+    await saveHostedSecret(store, 'zai', 'new-key');
+    expect(await store.get('hosted:zai:key-id')).toBeNull();
+    await saveHostedSecret(store, 'claude', '');
+    expect(await store.get('hosted:claude:key-id')).toBeNull();
+  });
+
   it('gives each agent only its own provider’s key', async () => {
     const parent = { PATH: '/usr/bin', HOME: '/home/node' };
     const store = memorySecretStore({

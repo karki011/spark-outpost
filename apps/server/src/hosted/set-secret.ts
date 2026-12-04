@@ -3,7 +3,11 @@ import { isAbsolute } from 'node:path';
 import { HOSTED_KEY_MAX_LENGTH, HOSTED_KEY_PATTERN } from '@spark-outpost/contracts';
 import { fileSecretStore, secretFileKey } from '../setup/secret-file.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { HOSTED_GIT_SECRET, HOSTED_PROVIDER_SECRETS } from './claude-account.ts';
+import {
+  HOSTED_GIT_SECRET,
+  HOSTED_KEY_ID_SECRETS,
+  HOSTED_PROVIDER_SECRETS,
+} from './claude-account.ts';
 
 const NAMES = { ...HOSTED_PROVIDER_SECRETS, git: HOSTED_GIT_SECRET } as const;
 const LABELS = { claude: 'Claude key', zai: 'Z.ai key', git: 'git token' } as const;
@@ -24,12 +28,13 @@ export async function saveHostedSecret(
   input: string,
 ): Promise<string> {
   const value = input.trim();
+  if (value !== '' && !validHostedKey(value)) {
+    throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
+  }
+  if (name !== 'git') await store.delete(HOSTED_KEY_ID_SECRETS[name]);
   if (value === '') {
     await store.delete(NAMES[name]);
     return `Removed the ${LABELS[name]}.`;
-  }
-  if (!validHostedKey(value)) {
-    throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
   }
   await store.set(NAMES[name], value);
   return `Saved the ${LABELS[name]}.`;

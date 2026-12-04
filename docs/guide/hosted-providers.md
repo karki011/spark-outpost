@@ -23,6 +23,6 @@ Select **Remove**, then **Remove** again. New runs and follow-ups on that provid
 
 ## What a run gets
 
-**New run** lists only providers with a key, and a run gets only its own provider's key. A Z.ai run starts in Manual, so its cards wait on the run.
+**New run** lists only providers with a key, and a run gets only its own provider's key. A Z.ai run starts in **Accept edits**: it changes files without asking, and other cards wait on the run.
 
 **Next:** [Watch every run on Spark Run](spark-run.md)
