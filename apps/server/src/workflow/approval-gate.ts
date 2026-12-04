@@ -92,6 +92,7 @@ export interface GateDeps {
   changesProject?: boolean;
   askRun?: boolean;
   askEdits?: boolean;
+  readsOnly?: boolean;
   askBaseUpdate?: boolean;
   workRun?: boolean;
   askAuto?: () => Promise<string | null>;
@@ -383,6 +384,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       changesProject: deps.changesProject === true,
       askRun: deps.askRun === true,
       askEdits: deps.askEdits === true,
+      readsOnly: deps.readsOnly === true,
       baseUpdate: facts.baseUpdate,
       workRun: deps.workRun === true,
       askAutoWhy: autoAsked(deps, request) && deps.askAuto ? await deps.askAuto() : null,

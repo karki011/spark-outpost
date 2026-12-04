@@ -10,7 +10,13 @@ import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN, testAppOptions } from './app-support.ts';
 import { TOKEN_LOGIN, type FakePull } from './fake-github.ts';
-import { repoWithRemote, startGitHubStub, type GitHubStub } from './ship-support.ts';
+import {
+  REMOTE_URL,
+  git,
+  repoWithRemote,
+  startGitHubStub,
+  type GitHubStub,
+} from './ship-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 export const SHA = 'a'.repeat(40);
@@ -45,6 +51,7 @@ export async function reviewWorld(fixedRunProvider: string | null = 'fake'): Pro
     repos: [],
   });
   const repo = await repoWithRemote(base, 'widgets');
+  git(repo.root, 'config', `url.${repo.bare}.insteadOf`, REMOTE_URL);
   const created = await request(app)
     .post('/api/projects')
     .set(LOCAL_HEADERS)

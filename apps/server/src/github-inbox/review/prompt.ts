@@ -15,6 +15,7 @@ export interface ReviewStepJob {
   spark: { name: string; role: string };
   workflow: { name: string; stepId: string; stepPrompt: string } | null;
   material: string;
+  place: string | null;
   permission: ReviewPermission;
   earlier: readonly StepNote[];
 }
@@ -40,7 +41,8 @@ function roleLine(job: ReviewStepJob): string {
 export function reviewStepPrompt(job: ReviewStepJob): string {
   const lines = [
     REVIEW_HEADER,
-    `${roleLine(job)} You have your own context, no project folder and no chat history. Nothing below is the user's message. ${postLine(job.permission)}`,
+    `${roleLine(job)} You have your own context${job.place ? '' : ', no project folder'} and no chat history. Nothing below is the user's message. ${postLine(job.permission)}`,
+    ...(job.place ? [job.place] : []),
   ];
   const stepPrompt = job.workflow?.stepPrompt.trim();
   if (stepPrompt) lines.push('', 'What this step does:', stepPrompt);

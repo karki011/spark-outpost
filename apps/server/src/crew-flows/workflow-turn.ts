@@ -5,6 +5,7 @@ import { userText } from '../sub-chats/user-asked.ts';
 import { addToQueue } from '../persistence/chat-queue.ts';
 import { withTransaction } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
+import { listProjects } from '../projects/projects.ts';
 import { insertOrchestration, updateOrchestration } from '../persistence/orchestrations.ts';
 import { reviewOptions, settleReviewOfWorkflowRun } from '../github-inbox/review/settle.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
@@ -103,8 +104,24 @@ async function finishTurn(h: Handoff, end: WorkflowEnd, note: string): Promise<v
   });
 }
 
+async function reviewPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace> {
+  const { db } = h.deps;
+  const projects = await listProjects(db, h.input.workspaceId).catch(() => []);
+  const place = await placeRunPull({
+    db,
+    workspaceId: h.input.workspaceId,
+    workflowRunId: turn.run.id,
+    pullId: turn.run.pull,
+    roots: projects.map((project) => project.rootPath),
+    always: true,
+  });
+  return place.kind === 'checkout' ? place : { kind: 'none' };
+}
+
 async function pullPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace> {
-  if (turn.run.kind !== 'run' || !turn.run.pull) return { kind: 'none' };
+  if (!turn.run.pull) return { kind: 'none' };
+  if (turn.run.kind === 'review') return reviewPlaceOf(h, turn);
+  if (turn.run.kind !== 'run') return { kind: 'none' };
   return placeRunPull({
     db: h.deps.db,
     workspaceId: h.input.workspaceId,

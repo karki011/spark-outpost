@@ -31,7 +31,7 @@ import {
   startStep,
   type TurnWorkflowRun,
 } from './run-records.ts';
-import { checkoutStepLine, type PullPlace } from './pr-checkout.ts';
+import { checkoutStepLine, reviewPlaceLine, type PullPlace } from './pr-checkout.ts';
 import type { BaseUpdate } from '../approvals/base-update.ts';
 import { chatBaseUpdate } from '../workflow/step-base.ts';
 import { stepPlaceFor } from './step-place-gather.ts';
@@ -133,6 +133,7 @@ function promptFor(run: Running, step: WorkflowStep, spark: StepSpark, access: S
           ? null
           : { name: turn.workflow.name, stepId: step.id, stepPrompt: step.prompt },
       material: review.material,
+      place: reviewPlaceLine(run.options.pull ?? { kind: 'none' }),
       permission: review.permission,
       earlier: passedOn(run, step, turn.workflow),
     });
@@ -210,7 +211,7 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
         attempt: 1,
         agentLabel: sparkWho(spark),
         ...childFields(settings),
-        mode: hasProject(h.input) ? 'ask' : 'chat',
+        mode: hasProject(h.input) || run.options.pull?.kind === 'checkout' ? 'ask' : 'chat',
         prompt: promptFor(run, step, spark, access),
         route: {
           name: spark.name,

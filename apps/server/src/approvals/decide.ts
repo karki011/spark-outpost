@@ -119,6 +119,8 @@ export {
   PUBLISH_FULL_AUTO_WHY,
 } from './decide-publish.ts';
 export { OUTSIDE_DELETE_REASON, OUTSIDE_WRITE_REASON, SECRET_REASON } from './rails.ts';
+export const READS_ONLY_REASON =
+  'A pull request review only reads: this command is not one Spark knows to be read-only';
 export const SAFE_READ_WHY = ALLOWED_REASONS.safeRead;
 export const ASK_AUTO_WHY = ALLOWED_REASONS.askAuto;
 export const ASK_TURN_ASKS =
@@ -138,6 +140,7 @@ export interface DecideOptions {
   files?: FileLister;
   askRun?: boolean;
   askEdits?: boolean;
+  readsOnly?: boolean;
   baseUpdate?: BaseUpdate | null;
   workRun?: boolean;
   askAutoWhy?: string | null;
@@ -237,6 +240,9 @@ function fixedRefusal(
     (options.askEdits === true && stepEditInside(request)) || updating?.kind === 'allow';
   const asking = options.askRun && !editing ? askRunChange(request, view) : null;
   if (asking) return asking;
+  if (options.readsOnly && request.kind === 'execute' && !onlyReads(request, view)) {
+    return READS_ONLY_REASON;
+  }
   if (forced?.kind === 'refuse') return forced.reason;
   if (request.kind !== 'edit') return null;
   for (const target of request.paths) {

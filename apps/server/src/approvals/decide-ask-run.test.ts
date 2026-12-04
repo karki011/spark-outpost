@@ -3,6 +3,7 @@ import {
   ASK_AUTO_WHY,
   ASK_TURN_ASKS,
   NO_RUN_RULES,
+  READS_ONLY_REASON,
   SAFE_READ_WHY,
   decide,
   type ApprovalRequest,
@@ -155,5 +156,24 @@ describe('decide() in an Ask run without auto-allow', () => {
 
   it.each(REPORTED_READS)('runs the read-only compound command %s', (command) => {
     expect(asking(command)).toEqual({ verdict: 'allow', by: 'level', why: SAFE_READ_WHY });
+  });
+
+  it('refuses every command that is not read-only in a pull request review, whatever the mode', () => {
+    const reviewing = (command: string) =>
+      decide('read_only', run(command), NO_RUN_RULES, [], {
+        askRun: true,
+        readsOnly: true,
+        askAutoWhy: ASK_AUTO_WHY,
+      });
+    expect(reviewing('git log --oneline -5')).toEqual({
+      verdict: 'allow',
+      by: 'level',
+      why: SAFE_READ_WHY,
+    });
+    expect(reviewing('pnpm test')).toEqual({ verdict: 'reject', reason: READS_ONLY_REASON });
+    expect(reviewing('./scripts/check.sh')).toEqual({
+      verdict: 'reject',
+      reason: READS_ONLY_REASON,
+    });
   });
 });
