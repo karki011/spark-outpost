@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.1
+
+- **Cloud chats.** Connect your team's hosted Spark in **Settings → Hosted Spark**, then pick **Runs on → Cloud** in a new chat to run it there. It keeps going when this Mac sleeps, and you follow up, answer cards and stop it from the chat list's **Cloud** section.
+- **Pull request follow-up.** A pull request the agent opened from a branch it pushed outside the chat's worktree is followed up, in any linked repository. After a round pushes its fix, the agent resolves the review threads it fixed; threads it pushed back on stay open. The PR row says **Approved** when the review verdict is approved.
+- **An agent that checks its work.** A chat's agent says in two lines when your request has a flaw or a simpler path, reproduces a bug before fixing it and adds a test, tries an interface change in the running app, and never weakens or skips a check to pass it.
+- **Provider keys on a hosted Spark.** Admins add, replace and remove Claude and Z.ai keys under **AI providers**, and **New run** picks the agent and its model. A run gets only its own provider's key.
+
 ## 0.1.3
 
 - **Tickets as a work list.** Status, due date, priority and project are columns, Projects and Sources filter from the side column, and a ticket a chat works on shows **Open chat** and **Move to** the next status at the top. **Created by me** lists the open tickets you reported or created, whoever they are assigned to.
