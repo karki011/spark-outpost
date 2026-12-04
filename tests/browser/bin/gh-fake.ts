@@ -32,8 +32,9 @@ function fields(): Record<string, string | boolean | number> {
 }
 
 function apiPath(): string {
-  const skip = new Set(['--hostname', '-X', '-f', '-F']);
+  const skip = new Set(['--hostname', '-X', '-f', '-F', '-H']);
   for (let index = 1; index < args.length; index += 1) {
+    if (args[index] === '-i') continue;
     if (skip.has(args[index]!)) {
       index += 1;
       continue;

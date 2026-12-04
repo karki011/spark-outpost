@@ -11,6 +11,10 @@ Settings → Work → GitHub → **Open pull requests as**: Ready for review (de
 Ship registers a `pr_watches` row for every PR it opens or updates (chat, task, repo, number, branch). `startPrFollowUp` in the worker ticks every 15 s and polls due watches:
 
 - `watching` / `needs_you`: read the PR; stop (`done`) when merged or closed. Otherwise gather, triage and maybe start a round. The interval starts at 2 minutes and doubles while nothing changes, up to 30 minutes; any new item resets it.
+- **GitHub's rate limit.** Every GitHub request, on all three connections (GitHub App sign-in, saved token, `gh`), goes through one guard per workspace, host and connection (`ship/github/guard.ts`), kept in memory:
+  - **Conditional reads** (`conditional.ts`). A GET is sent with the `ETag` of the last answer for that path; GitHub answers 304 for a page that has not changed, which does not count against the hourly limit, and Spark uses the answer it kept (400 paths at most per guard). Writes and GraphQL are sent as they are. `gh` is called with `-i` so its status and headers are read (`parseGhAnswer`).
+  - **Budget** (`rate-limit.ts`). The guard reads `x-ratelimit-remaining`, `-limit` and `-reset` of the core REST budget from every answer. Under a fifth left, a pull request on that host is polled at most every 10 minutes (`LOW_BUDGET_SECONDS`), fix rounds included, until the reset.
+  - **Used up.** A 403 or 429 with `retry-after`, or with nothing remaining, stops requests on that guard until the time GitHub gave (an hour at most), and every pull request on the host waits until then (`pauseHost`); only when no time is known does it wait 30 minutes. The card's "tries again" line is that time.
 - `fixing` / `confirming`: no GitHub reads; check the round run or the confirm card every 20 s. A decided card also wakes the poller through the `approvals` notification.
 
 Webhooks would replace most polling; they need a public endpoint or the GitHub App, so they are left for later.

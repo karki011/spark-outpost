@@ -1,6 +1,18 @@
 import { GitHubApiError, type GitHubRequest, type GitHubResponse } from './connection.ts';
 
 const MAX_PAUSE_MS = 60 * 60_000;
+const LOW_SHARE = 0.2;
+
+export interface Budget {
+  remaining: number;
+  limit: number;
+  resetAt: number;
+}
+
+export interface RateLimit {
+  until: number;
+  budget?: Budget | null;
+}
 
 function pauseUntil(response: GitHubResponse, now: number): number | null {
   if (response.status !== 403 && response.status !== 429) return null;
@@ -14,6 +26,22 @@ function pauseUntil(response: GitHubResponse, now: number): number | null {
   return Math.min(reset, now + MAX_PAUSE_MS);
 }
 
+function count(response: GitHubResponse, name: string): number | null {
+  const text = response.header(name);
+  const value = text === null || text === '' ? Number.NaN : Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+function budgetOf(response: GitHubResponse): Budget | null {
+  const resource = response.header('x-ratelimit-resource');
+  if (resource !== null && resource !== 'core') return null;
+  const remaining = count(response, 'x-ratelimit-remaining');
+  const limit = count(response, 'x-ratelimit-limit');
+  const reset = count(response, 'x-ratelimit-reset');
+  if (remaining === null || limit === null || reset === null || limit <= 0) return null;
+  return { remaining, limit, resetAt: reset * 1000 };
+}
+
 function limitError(until: number): GitHubApiError {
   const time = new Date(until).toLocaleTimeString(undefined, {
     hour: '2-digit',
@@ -22,8 +50,10 @@ function limitError(until: number): GitHubApiError {
   return new GitHubApiError(429, `GitHub's rate limit is used up. Try again after ${time}.`);
 }
 
-export interface RateLimit {
-  until: number;
+export function runningLow(limit: RateLimit, now: number): boolean {
+  const budget = limit.budget;
+  if (!budget || now >= budget.resetAt) return false;
+  return budget.remaining < budget.limit * LOW_SHARE;
 }
 
 export function honouringRateLimit(
@@ -31,9 +61,10 @@ export function honouringRateLimit(
   limit: RateLimit,
   now: () => number,
 ): GitHubRequest {
-  return async (method, path, body) => {
+  return async (method, path, body, headers) => {
     if (now() < limit.until) throw limitError(limit.until);
-    const response = await request(method, path, body);
+    const response = await request(method, path, body, headers);
+    limit.budget = budgetOf(response) ?? limit.budget ?? null;
     const until = pauseUntil(response, now());
     if (until === null) return response;
     limit.until = until;

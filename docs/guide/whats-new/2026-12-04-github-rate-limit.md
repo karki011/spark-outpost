@@ -1,0 +1,1 @@
+change: Pull request tracking uses far fewer GitHub requests: a pull request that has not changed costs nothing against GitHub's hourly limit, Spark slows its checks when the limit is nearly used up, and after a limit it tries again at the time GitHub gives instead of a flat 30 minutes; this holds for the GitHub sign-in, a saved token and `gh`

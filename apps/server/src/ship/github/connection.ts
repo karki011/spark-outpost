@@ -43,6 +43,7 @@ export type GitHubRequest = (
   method: 'GET' | 'POST' | 'PATCH',
   path: string,
   body?: Record<string, string | boolean>,
+  headers?: Record<string, string>,
 ) => Promise<GitHubResponse>;
 
 export interface GitHubConnection {

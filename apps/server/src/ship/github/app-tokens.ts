@@ -7,10 +7,10 @@ import {
   type TokenTimes,
 } from '../../persistence/github-app.ts';
 import type { SecretStore } from '../../setup/secrets.ts';
-import type { GitHubAppConfig } from './app-config.ts';
+import { GITHUB_APP_HOST, type GitHubAppConfig } from './app-config.ts';
 import { refreshTokens, type AppTokens } from './app-oauth.ts';
 import { GitHubApiError, type GitHubRequest } from './connection.ts';
-import { honouringRateLimit, type RateLimit } from './rate-limit.ts';
+import { forgetGuard, guarded } from './guard.ts';
 import { tokenRequest } from './transports.ts';
 
 const REFRESH_MARGIN_MS = 5 * 60_000;
@@ -34,7 +34,6 @@ const bundleSchema = z.object({
 
 const seenGeneration = new Map<string, number>();
 const refreshing = new Map<string, Promise<string | null>>();
-const rateLimits = new Map<string, RateLimit>();
 
 const clock = (deps: AppTokenDeps) => deps.now?.() ?? Date.now();
 const time = (iso: string | null) => (iso ? new Date(iso) : null);
@@ -135,17 +134,12 @@ export async function appAccessToken(deps: AppTokenDeps): Promise<string | null>
   }
 }
 
-function rateLimitFor(workspaceId: string): RateLimit {
-  const known = rateLimits.get(workspaceId);
-  if (known) return known;
-  const limit = { until: 0 };
-  rateLimits.set(workspaceId, limit);
-  return limit;
-}
+const appGuard = (workspaceId: string) =>
+  ({ workspaceId, host: GITHUB_APP_HOST, method: 'app' }) as const;
 
 export function forgetAppTokens(workspaceId: string): void {
   seenGeneration.delete(workspaceId);
-  rateLimits.delete(workspaceId);
+  forgetGuard(appGuard(workspaceId));
 }
 
 export function appRequest(deps: AppTokenDeps, apiBase: string): GitHubRequest {
@@ -158,5 +152,5 @@ export function appRequest(deps: AppTokenDeps, apiBase: string): GitHubRequest {
     const renewed = await refreshAppToken(deps, token).catch(() => null);
     return renewed ? send(renewed)(method, path, body) : first;
   };
-  return honouringRateLimit(request, rateLimitFor(deps.workspaceId), () => clock(deps));
+  return guarded(request, appGuard(deps.workspaceId), () => clock(deps));
 }
