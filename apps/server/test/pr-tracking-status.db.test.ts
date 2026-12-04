@@ -9,6 +9,7 @@ import { pollDue, startPrFollowUp } from '../src/pr-follow-up/poller.ts';
 import { conversationWatches } from '../src/pr-follow-up/view.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { restConnection, type GitHubRequest } from '../src/ship/github/connection.ts';
+import { forgetGuard, guarded } from '../src/ship/github/guard.ts';
 import { honouringRateLimit } from '../src/ship/github/rate-limit.ts';
 import type { FakePull } from './fake-github.ts';
 import {
@@ -225,6 +226,50 @@ describe('when GitHub cannot be read', () => {
     clock += 60_000;
     expect(await pollDue(using)).toBe(0);
     expect(calls).toHaveLength(1);
+  });
+
+  it('waits for the time GitHub gave, not a flat half hour', async () => {
+    await agentOpens(t, chat, GADGETS_3);
+    const key = { workspaceId: t.workspaceId, host: 'github.com', method: 'app' as const };
+    const limited: GitHubRequest = async () => ({
+      status: 429,
+      data: null,
+      header: (name) => (name === 'retry-after' ? '300' : null),
+    });
+    const request = guarded(limited, key, () => clock);
+    const using = { ...deps(), connect: async () => restConnection('app', 'github.com', request) };
+    try {
+      const [pull] = await pollLater(using);
+      expect(pull!.pollProblem).toBe('rate_limit');
+      expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
+    } finally {
+      forgetGuard(key);
+    }
+  });
+
+  it('checks less often while the hour’s budget is nearly used up', async () => {
+    await connectToken(t, secrets);
+    await outsidePull({ checks: [check(1, 'test', 'in_progress', null)] });
+    const key = { workspaceId: t.workspaceId, host: 'github.com', method: 'app' as const };
+    const headers: Record<string, string> = {
+      'x-ratelimit-limit': '5000',
+      'x-ratelimit-remaining': '300',
+      'x-ratelimit-reset': String(Math.floor(clock / 1000) + 2 * 60 * 60),
+    };
+    const low: GitHubRequest = async () => ({
+      status: 200,
+      data: {},
+      header: (name) => headers[name] ?? null,
+    });
+    try {
+      const [usual] = await pollLater();
+      expect(usual!.nextPollAt.getTime() - clock).toBe(120_000);
+      await guarded(low, key, () => clock)('GET', '/user');
+      const [paced] = await pollLater();
+      expect(paced!.nextPollAt.getTime() - clock).toBe(600_000);
+    } finally {
+      forgetGuard(key);
+    }
   });
 });
 

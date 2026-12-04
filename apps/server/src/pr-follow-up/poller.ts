@@ -1,3 +1,4 @@
+import { hostPace } from '../ship/github/guard.ts';
 import { advisorEntry } from '../providers/catalog.ts';
 import { getApproval } from '../persistence/approvals.ts';
 import type { Queryable } from '../persistence/db.ts';
@@ -58,6 +59,7 @@ import { isTrusted, writersAmong } from './trust.ts';
 const TICK_MS = 15_000;
 const MAX_ERROR_CHARS = 300;
 const FOLLOW_UP_OFF_LINE = 'PR follow-up is off in Settings.';
+const LOW_BUDGET_SECONDS = 10 * 60;
 const RATE_LIMIT_LINE = 'GitHub’s rate limit is used up.';
 
 async function jevAccess(
@@ -245,7 +247,9 @@ function busy(pull: TrackedPull): boolean {
 
 function schedule(deps: FollowUpDeps, pull: TrackedPull): TrackedPull {
   const now = nowOf(deps);
-  const seconds = busy(pull) ? BUSY_INTERVAL_SECONDS : pull.intervalSeconds;
+  const usual = busy(pull) ? BUSY_INTERVAL_SECONDS : pull.intervalSeconds;
+  const low = hostPace(pull.workspaceId, pull.host, now.getTime()).low;
+  const seconds = low ? Math.max(usual, LOW_BUDGET_SECONDS) : usual;
   return { ...pull, lastPolledAt: now, nextPollAt: new Date(now.getTime() + seconds * 1000) };
 }
 
@@ -313,7 +317,9 @@ export async function pollWatch(deps: FollowUpDeps, pull: TrackedPull): Promise<
 }
 
 async function pauseHost(deps: FollowUpDeps, limited: TrackedPull): Promise<void> {
-  const until = new Date(nowOf(deps).getTime() + MAX_INTERVAL_SECONDS * 1000);
+  const now = nowOf(deps).getTime();
+  const reset = hostPace(limited.workspaceId, limited.host, now).until;
+  const until = new Date(reset > now ? reset : now + MAX_INTERVAL_SECONDS * 1000);
   await deferPulls(
     deps.db,
     limited.workspaceId,

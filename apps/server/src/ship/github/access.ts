@@ -28,6 +28,7 @@ import { createTtlCache, GH_CLI_TTL_MS, type TtlCache } from './gh-cli-cache.ts'
 import { appRequest, appTokensSaved, forgetAppTokens } from './app-tokens.ts';
 import { restConnection, type GitHubConnection, type GitHubRequest } from './connection.ts';
 import { validateToken } from './token.ts';
+import { forgetGuard, guarded } from './guard.ts';
 import { ghCliRequest, tokenRequest } from './transports.ts';
 
 export const DEFAULT_GITHUB_HOST = 'github.com';
@@ -100,7 +101,13 @@ async function probeGhCli(deps: GitHubDeps, host: string): Promise<GhCli | null>
 }
 
 function ghConnection(deps: GitHubDeps, path: string, host: string): GitHubConnection {
-  return restConnection('gh_cli', host, ghCliRequest(path, host, deps.runCommand));
+  const key = { workspaceId: deps.workspaceId, host, method: 'gh_cli' as const };
+  const request = ghCliRequest(path, host, deps.runCommand);
+  return restConnection(
+    'gh_cli',
+    host,
+    guarded(request, key, () => clock(deps)),
+  );
 }
 
 async function tokenConnection(deps: GitHubDeps, host: string): Promise<GitHubConnection | null> {
@@ -108,10 +115,12 @@ async function tokenConnection(deps: GitHubDeps, host: string): Promise<GitHubCo
   if (!info || info.host !== host) return null;
   const token = await deps.secrets.get('github').catch(() => null);
   if (!token) return null;
+  const key = { workspaceId: deps.workspaceId, host, method: 'token' as const };
+  const request = tokenRequest(apiBaseFor(host, deps.apiUrl), token, deps.fetch);
   return restConnection(
     'token',
     host,
-    tokenRequest(apiBaseFor(host, deps.apiUrl), token, deps.fetch),
+    guarded(request, key, () => clock(deps)),
   );
 }
 
@@ -286,6 +295,7 @@ export async function saveToken(
   const info = await validateToken(host, request, await projectRepos(deps, host));
   await deps.secrets.set('github', token);
   await saveGitHubToken(deps.db, deps.workspaceId, info);
+  forgetGuard({ workspaceId: deps.workspaceId, host, method: 'token' });
   forgetGhCli(deps);
   return gitHubStatus(deps);
 }
