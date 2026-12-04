@@ -88,11 +88,30 @@ function rejectUpgrade(socket: Duplex, status: number): void {
   socket.end(`HTTP/1.1 ${status} Refused\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 }
 
-export function launcherServer(token: string, containers: RunContainers, log: LauncherLog): Server {
+export interface LauncherServer {
+  server: Server;
+  close(): Promise<void>;
+}
+
+function urlOf(request: IncomingMessage): URL {
+  try {
+    return new URL(request.url ?? '/', 'http://launcher');
+  } catch {
+    throw new LauncherRefusal(400, 'That request target is malformed.');
+  }
+}
+
+export function launcherServer(
+  token: string,
+  containers: RunContainers,
+  log: LauncherLog,
+): LauncherServer {
+  const execSockets = new Set<Duplex>();
+
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const url = new URL(request.url ?? '/', 'http://launcher');
     let route: Route | null = null;
     try {
+      const url = urlOf(request);
       if (!authorized(request.headers.authorization, token)) {
         throw new LauncherRefusal(401, 'The launcher token is missing or wrong.');
       }
@@ -111,17 +130,16 @@ export function launcherServer(token: string, containers: RunContainers, log: La
     }
   }
 
-  const server = createServer((request, response) => void handle(request, response));
+  const server = createServer((request, response) => {
+    handle(request, response).catch(() => response.destroy());
+  });
 
   server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => undefined);
     if (!authorized(request.headers.authorization, token)) return rejectUpgrade(socket, 401);
     let route: Route | null;
     try {
-      route = routeOf(
-        request.method ?? '',
-        new URL(request.url ?? '/', 'http://launcher').pathname,
-      );
+      route = routeOf(request.method ?? '', urlOf(request).pathname);
     } catch {
       return rejectUpgrade(socket, 400);
     }
@@ -131,8 +149,17 @@ export function launcherServer(token: string, containers: RunContainers, log: La
     );
     log('exec', route.id);
     if (head.length > 0) socket.unshift(head);
+    execSockets.add(socket);
+    socket.once('close', () => execSockets.delete(socket));
     bridgeExec(socket, route.id!, containers, log);
   });
 
-  return server;
+  function close(): Promise<void> {
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    server.closeAllConnections();
+    for (const socket of execSockets) socket.destroy();
+    return closed;
+  }
+
+  return { server, close };
 }

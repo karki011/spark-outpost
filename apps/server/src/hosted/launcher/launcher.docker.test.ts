@@ -44,7 +44,7 @@ const labelledImage = `spark-launcher-test:${suffix}-labelled`;
 const token = randomBytes(32).toString('hex');
 const SECRET = `sk-ant-api03-${randomBytes(12).toString('hex')}`;
 const MEMORY_BYTES = 256 * 1024 * 1024;
-const name = (id: string) => `spark-run-${install}-${id}`;
+const name = (id: string) => `spark-run.${id}.${install}`;
 const tree = (id: string) => `/work/trees/${id}/w`;
 
 let folder = '';
@@ -132,7 +132,7 @@ function cleanUp(): void {
   const ids = docker(['ps', '-aq', '--filter', `label=spark.install=${install}`]).stdout.split(
     '\n',
   );
-  const strays = docker(['ps', '-aq', '--filter', `name=spark-run-${install}-`]).stdout.split('\n');
+  const strays = docker(['ps', '-aq', '--filter', `name=[.]${install}$`]).stdout.split('\n');
   const all = [...ids, ...strays].map((id) => id.trim()).filter(Boolean);
   if (all.length > 0) docker(['rm', '-f', ...new Set(all)]);
   docker(['volume', 'rm', '-f', volume]);
@@ -409,6 +409,24 @@ describe.skipIf(skipReason !== null)(
         client: 'connected',
         agent: 'EACCES',
       });
+    }, 60_000);
+
+    it('ends running commands and exits promptly on SIGTERM', async () => {
+      const session = await openExec(socketPath, token, 'a', {
+        command: 'sleep',
+        args: ['7777'],
+        cwd: tree('a'),
+        env: {},
+      });
+      if (!('socket' in session)) throw new Error('expected an upgrade');
+      await eventually(() => docker(['top', name('a')]).stdout.includes('sleep 7777'));
+      const exited = new Promise<number | null>((resolve) => launcher!.once('exit', resolve));
+      const started = Date.now();
+      launcher!.kill('SIGTERM');
+      expect(await exited).toBe(0);
+      expect(Date.now() - started).toBeLessThan(5_000);
+      await session.result;
+      await eventually(() => !docker(['top', name('a')]).stdout.includes('sleep 7777'));
     }, 60_000);
   },
 );

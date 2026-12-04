@@ -1,6 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { request } from 'node:http';
 import { join } from 'node:path';
+import { cliEnv } from '../src/hosted/launcher/docker.ts';
 
 const SERVER_ROOT = join(import.meta.dirname, '..');
 export const BASE_IMAGE = 'node:22-bookworm-slim';
@@ -53,7 +54,7 @@ export function startLauncher(
 ): Promise<{ child: ChildProcess; output: () => string }> {
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/hosted/launcher/main.ts'], {
     cwd: SERVER_ROOT,
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
+    env: { ...cliEnv(process.env), ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

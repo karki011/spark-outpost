@@ -36,6 +36,7 @@ export function bridgeExec(
   let child: ChildProcessWithoutNullStreams | null = null;
   let started = false;
   let finished = false;
+  let draining = false;
 
   function finish(frame: Buffer): void {
     if (finished) return;
@@ -53,16 +54,20 @@ export function bridgeExec(
       queued.push(frame);
       return;
     }
-    if (!child.stdin.write(frame)) {
+    if (!child.stdin.write(frame) && !draining) {
+      draining = true;
       socket.pause();
-      child.stdin.once('drain', () => socket.resume());
+      child.stdin.once('drain', () => {
+        draining = false;
+        socket.resume();
+      });
     }
   }
 
   function pipeOut(stream: Readable, type: FrameType): void {
     stream.on('data', (chunk: Buffer) => {
       if (socket.destroyed) return;
-      if (!socket.write(encodeFrame(type, chunk))) {
+      if (!socket.write(encodeFrame(type, chunk)) && !stream.isPaused()) {
         stream.pause();
         socket.once('drain', () => stream.resume());
       }
@@ -85,11 +90,13 @@ export function bridgeExec(
     );
     spawned.stdin.write(encodeJsonFrame(FRAME.start, request));
     for (const early of queued.splice(0)) forward(early);
+    if (!draining) socket.resume();
   }
 
   function handle(frame: Frame): void {
     if (!started) {
       started = true;
+      socket.pause();
       begin(frame).catch((error: unknown) => {
         if (!(error instanceof LauncherRefusal) || error.status >= 500) log('exec failed', id);
         refuse(error);

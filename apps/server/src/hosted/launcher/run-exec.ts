@@ -67,9 +67,22 @@ function begin(start: Start): void {
   });
 }
 
+function writeToChild(payload: Buffer): void {
+  const input = child?.stdin;
+  if (!input || input.write(payload) || process.stdin.isPaused()) return;
+  process.stdin.pause();
+  const resume = () => {
+    input.off('drain', resume);
+    input.off('close', resume);
+    process.stdin.resume();
+  };
+  input.on('drain', resume);
+  input.on('close', resume);
+}
+
 function handle(frame: Frame): void {
   if (!child) return begin(startOf(frame));
-  if (frame.type === FRAME.stdin) child.stdin?.write(frame.payload);
+  if (frame.type === FRAME.stdin) writeToChild(frame.payload);
   else if (frame.type === FRAME.stdinEnd) child.stdin?.end();
 }
 

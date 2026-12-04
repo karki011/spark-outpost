@@ -80,6 +80,7 @@ services:
       SPARK_WORK_VOLUME: ${SPARK_WORK_VOLUME:-spark-outpost-hosted_work}
       SPARK_RUN_UID: ${SPARK_RUN_UID:-999}
       SPARK_RUN_GID: ${SPARK_RUN_GID:-999}
+      SPARK_RUN_WRAPPER: ${SPARK_RUN_WRAPPER:-}
     volumes:
       - launcher-sock:/run/spark-launcher
       - /var/run/docker.sock:/var/run/docker.sock

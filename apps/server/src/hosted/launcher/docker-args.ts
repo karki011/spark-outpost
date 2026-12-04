@@ -13,7 +13,7 @@ export function runKeyOf(settings: LauncherSettings, id: string): string {
 }
 
 export function containerName(settings: LauncherSettings, id: string): string {
-  return `spark-run-${settings.install}-${runIdOf(id)}`;
+  return `spark-run.${runIdOf(id)}.${settings.install}`;
 }
 
 function volumeMount(settings: LauncherSettings, destination: string, subpath: string): string {

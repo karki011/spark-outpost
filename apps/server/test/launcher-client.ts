@@ -1,5 +1,6 @@
 import { request } from 'node:http';
 import type { Socket } from 'node:net';
+import { StringDecoder } from 'node:string_decoder';
 import {
   FRAME,
   FrameDecoder,
@@ -49,11 +50,13 @@ export function launcherRequest(
 function collect(socket: Socket, head: Buffer): Promise<ExecResult> {
   const decoder = new FrameDecoder();
   const result: ExecResult = { stdout: '', stderr: '', code: null, error: null };
+  const stdout = new StringDecoder('utf8');
+  const stderr = new StringDecoder('utf8');
   return new Promise((resolve) => {
     const take = (chunk: Buffer) => {
       for (const frame of decoder.push(chunk)) {
-        if (frame.type === FRAME.stdout) result.stdout += frame.payload.toString('utf8');
-        else if (frame.type === FRAME.stderr) result.stderr += frame.payload.toString('utf8');
+        if (frame.type === FRAME.stdout) result.stdout += stdout.write(frame.payload);
+        else if (frame.type === FRAME.stderr) result.stderr += stderr.write(frame.payload);
         else if (frame.type === FRAME.exit)
           result.code = (frameJson(frame) as { code: number }).code;
         else if (frame.type === FRAME.error)
@@ -62,7 +65,11 @@ function collect(socket: Socket, head: Buffer): Promise<ExecResult> {
     };
     if (head.length > 0) take(head);
     socket.on('data', take);
-    socket.on('close', () => resolve(result));
+    socket.on('close', () => {
+      result.stdout += stdout.end();
+      result.stderr += stderr.end();
+      resolve(result);
+    });
     socket.on('error', () => undefined);
   });
 }

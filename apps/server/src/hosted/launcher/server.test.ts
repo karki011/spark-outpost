@@ -1,7 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
-import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +10,7 @@ import { runContainers } from './containers.ts';
 import { runKeyOf } from './docker-args.ts';
 import type { DockerResult, DockerRunner } from './docker.ts';
 import { FRAME, MAX_FRAME_PAYLOAD, encodeFrame, encodeJsonFrame } from './framing.ts';
-import { launcherServer } from './server.ts';
+import { launcherServer, type LauncherServer } from './server.ts';
 
 const settings = launcherSettings();
 const ID = 'run-1';
@@ -21,9 +20,9 @@ const OWNED = { 'spark.run': ID, 'spark.install': 'spark-outpost-hosted', 'spark
 const ECHO_UNTIL_STDIN_END = `
 let seen = Buffer.alloc(0);
 process.stdin.on('data', (chunk) => {
-  process.stdout.write(chunk);
-  seen = Buffer.concat([seen, chunk]);
-  if (seen.subarray(-5).equals(Buffer.from([3, 0, 0, 0, 0]))) process.exit(0);
+  seen = Buffer.concat([seen.subarray(-5), chunk]);
+  const ended = seen.subarray(-5).equals(Buffer.from([3, 0, 0, 0, 0]));
+  process.stdout.write(chunk, () => ended && process.exit(0));
 });`;
 
 interface Fake {
@@ -58,7 +57,7 @@ function fakeDocker(fake: Fake): DockerRunner {
       if (args[0] === 'ps') {
         const row = {
           Labels: `spark.install=spark-outpost-hosted,spark.run=run-1,spark.run-key=${KEY}`,
-          Names: 'spark-run-spark-outpost-hosted-run-1',
+          Names: 'spark-run.run-1.spark-outpost-hosted',
           State: 'running',
           CreatedAt: 'now',
         };
@@ -71,7 +70,7 @@ function fakeDocker(fake: Fake): DockerRunner {
       }
       if (args[0] === 'stats')
         return ok(
-          `${JSON.stringify({ Name: 'spark-run-spark-outpost-hosted-run-1', MemUsage: '1.5MiB / 4GiB' })}\n`,
+          `${JSON.stringify({ Name: 'spark-run.run-1.spark-outpost-hosted', MemUsage: '1.5MiB / 4GiB' })}\n`,
         );
       if (args[0] === 'logs') return ok('log line\n');
       return ok();
@@ -87,7 +86,7 @@ function fakeDocker(fake: Fake): DockerRunner {
 
 let folder: string;
 let socketPath: string;
-let server: Server;
+let launcher: LauncherServer;
 let fake: Fake;
 let logged: string[];
 
@@ -103,17 +102,16 @@ beforeEach(async () => {
     prepGate: null,
   };
   logged = [];
-  server = launcherServer(
+  launcher = launcherServer(
     LAUNCHER_TOKEN,
     runContainers(settings, fakeDocker(fake)),
     (operation, id) => logged.push(`${operation} ${id ?? ''}`),
   );
-  await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+  await new Promise<void>((resolve) => launcher.server.listen(socketPath, resolve));
 });
 
 afterEach(async () => {
-  server.closeAllConnections();
-  await new Promise((resolve) => server.close(resolve));
+  if (launcher.server.listening) await launcher.close();
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -324,5 +322,51 @@ describe('launcher server', () => {
     expect(text).toContain('early');
     expect(text).toContain(SECRET);
     expect(fake.calls.at(-1)?.[0]).toBe('exec');
+  });
+
+  it('stops reading stdin while the container starts and keeps it in order', async () => {
+    let release = () => undefined as void;
+    fake.prepGate = new Promise<void>((resolve) => (release = resolve));
+    const session = await openExec(socketPath, LAUNCHER_TOKEN, ID, start);
+    if (!('socket' in session)) throw new Error('expected an upgrade');
+    const count = 128;
+    for (let index = 0; index < count; index += 1) {
+      const chunk = Buffer.alloc(64 * 1024, 46);
+      chunk.write(`chunk-${index}|`);
+      session.socket.write(encodeFrame(FRAME.stdin, chunk));
+    }
+    session.socket.write(encodeFrame(FRAME.stdinEnd));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(session.socket.writableLength).toBeGreaterThan(2 * 1024 * 1024);
+    release();
+    const result = await session.result;
+    const seen = [...result.stdout.matchAll(/chunk-(\d+)\|/g)].map((match) => Number(match[1]));
+    expect(seen).toEqual(Array.from({ length: count }, (_, index) => index));
+    expect(result.code).toBe(0);
+  }, 20_000);
+
+  it('answers 400 to a malformed request target and keeps serving', async () => {
+    const raw = connect(socketPath);
+    const received: Buffer[] = [];
+    raw.on('data', (chunk: Buffer) => received.push(chunk));
+    const closed = new Promise((resolve) => raw.on('close', resolve));
+    raw.write(`GET //[/ HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${LAUNCHER_TOKEN}\r\n\r\n`);
+    await closed;
+    expect(Buffer.concat(received).toString('latin1')).toMatch(/^HTTP\/1\.1 400/);
+    expect((await launcherRequest(socketPath, LAUNCHER_TOKEN, 'GET', '/runs')).status).toBe(200);
+  });
+
+  it('ends open execs promptly when it shuts down', async () => {
+    const session = await openExec(socketPath, LAUNCHER_TOKEN, ID, start);
+    if (!('socket' in session)) throw new Error('expected an upgrade');
+    await vi.waitFor(() => expect(fake.children).toHaveLength(1));
+    const killed = new Promise((resolve) =>
+      fake.children[0]!.once('exit', (_code, signal) => resolve(signal)),
+    );
+    const started = Date.now();
+    await launcher.close();
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(await killed).toBe('SIGKILL');
+    await session.result;
   });
 });

@@ -125,10 +125,11 @@ CI builds the image, starts it, checks that it refuses requests without a sessio
 
 ## Run containers (launcher)
 
-The launcher is a small service for running each run in a container of its own. It is the only part of the deployment that holds the Docker socket. Nothing uses it yet: with `SPARK_RUN_SANDBOX` unset or `shared` (the default), runs work as described in [Runs](#runs) and the launcher need not run. Start it with the `launcher` profile:
+The launcher is a small service for running each run in a container of its own. It is the only part of the deployment that holds the Docker socket. Nothing uses it yet: with `SPARK_RUN_SANDBOX` unset or `shared` (the default), runs work as described in [Runs](#runs) and the launcher need not run. Generate the token once, keep it with the database password and the secret file key, and set the same value every time you start:
 
 ```sh
-export SPARK_LAUNCHER_TOKEN="$(openssl rand -hex 32)"
+openssl rand -hex 32 > launcher-token.txt
+export SPARK_LAUNCHER_TOKEN="$(cat launcher-token.txt)"
 docker compose -f infra/hosted/compose.yaml --profile launcher up --build --wait
 ```
 
@@ -154,12 +155,12 @@ Volume subpaths need Docker Engine 26.0 or later (API 1.45); the launcher checks
 
 ### Launcher settings
 
-- `SPARK_LAUNCHER_TOKEN`, required by the launcher: at least 32 printable characters, shared with the `spark` service. A short or missing token stops the start and names the setting, never the value.
+- `SPARK_LAUNCHER_TOKEN`, required by the launcher: at least 32 characters, each a printable ASCII character other than a space (`!` to `~`), shared with the `spark` service. A short or missing token stops the start and names the setting, never the value.
 - `SPARK_LAUNCHER_SOCKET`: the socket path; compose sets `/run/spark-launcher/launcher.sock` in both services.
-- `SPARK_LAUNCHER_CLIENT_UID` and `SPARK_LAUNCHER_CLIENT_GID`, both required (compose sets `1000`, the `node` account the API runs as): the owner of the socket. Changing `SPARK_LAUNCHER_TOKEN` changes every run key, so the launcher then refuses the run containers it made before; remove them with `docker rm`.
+- `SPARK_LAUNCHER_CLIENT_UID` and `SPARK_LAUNCHER_CLIENT_GID`, both required (compose sets `1000`, the `node` account the API runs as): the owner of the socket. Changing `SPARK_LAUNCHER_TOKEN` changes every run key, so the launcher then refuses the run containers it made before. Before changing it, stop those containers and remove them with `docker rm`, or remove running ones with `docker rm --force`, which ends their commands.
+- `SPARK_RUN_WRAPPER` (optional): the wrapper's path in the run image; compose passes it through, and it defaults to `/app/apps/server/src/hosted/launcher/run-exec.ts`.
 - `SPARK_INSTALL` (default `spark-outpost-hosted`): the `spark.install` label value, so two installs on one host never touch each other's containers.
 - `SPARK_RUN_IMAGE` (default `spark-outpost-hosted`), `SPARK_RUN_MEMORY` (`4g`), `SPARK_RUN_CPUS` (`2`), `SPARK_RUN_PIDS` (`1024`).
 - `SPARK_RUN_NETWORK` (default `spark-outpost-runs`): compose creates it when the profile is on.
 - `SPARK_WORK_VOLUME` (default `spark-outpost-hosted_work`): the Docker name of the `work` volume, which carries the compose project prefix.
 - `SPARK_RUN_UID` and `SPARK_RUN_GID` (default `999`): must match `spark-agent` in the image, which owns the run trees; check with `docker compose -f infra/hosted/compose.yaml run --rm --no-deps spark id spark-agent`. Neither may be 0.
-- `SPARK_RUN_WRAPPER`: the wrapper's path in the run image; it defaults to the path above.

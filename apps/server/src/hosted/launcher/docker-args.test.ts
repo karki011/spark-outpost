@@ -41,7 +41,7 @@ describe('docker argv', () => {
   it('shapes the run container from the launcher’s own settings', () => {
     const args = createArgs(settings, ID);
     expect(args[0]).toBe('create');
-    expect(valuesAfter(args, '--name')).toEqual([`spark-run-spark-outpost-hosted-${ID}`]);
+    expect(valuesAfter(args, '--name')).toEqual([`spark-run.${ID}.spark-outpost-hosted`]);
     expect(args).toContain('--init');
     expect(args).toContain('--no-healthcheck');
     expect(valuesAfter(args, '--user')).toEqual(['999:999']);
@@ -143,6 +143,13 @@ describe('docker argv', () => {
     expect(runKeyOf(launcherSettings({ SPARK_LAUNCHER_TOKEN: 'z'.repeat(40) }), ID)).not.toBe(
       runKeyOf(settings, ID),
     );
+  });
+
+  it('names containers so that no two install and run pairs collide', () => {
+    const first = containerName(launcherSettings({ SPARK_INSTALL: 'team-blue' }), 'r1');
+    const second = containerName(launcherSettings({ SPARK_INSTALL: 'team' }), 'blue-r1');
+    expect(first).not.toBe(second);
+    expect(containerName(launcherSettings({ SPARK_INSTALL: 'a.b' }), 'c')).toBe('spark-run.c.a.b');
   });
 
   it('never puts the token in any argv', () => {

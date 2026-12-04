@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   await checkRunImage(docker, settings);
   await prepareHomesRoot(docker, settings);
   await removeStaleSocket(settings.socket);
-  const server = launcherServer(settings.token, runContainers(settings, docker), log);
+  const { server, close } = launcherServer(settings.token, runContainers(settings, docker), log);
   const umask = process.umask(PRIVATE_UMASK);
   try {
     await new Promise<void>((resolve, reject) => {
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
   }
   await restrictSocket(settings.socket, settings);
   log('listening');
-  const stop = () => server.close(() => process.exit(0));
+  const stop = () => void close().then(() => process.exit(0));
   process.once('SIGTERM', stop);
   process.once('SIGINT', stop);
 }
