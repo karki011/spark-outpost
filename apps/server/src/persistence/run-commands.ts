@@ -55,12 +55,13 @@ export async function insertCommand(
   db: Queryable,
   runId: string,
   command: CommandStarted,
+  folder: string | null = null,
 ): Promise<void> {
   await db.query(
     `INSERT INTO run_commands
        (id, run_id, conversation_id, command, description, tool_call_id, cwd, live,
-        started_at, text_offset, text_before, text_held)
-     SELECT $1, r.id, r.conversation_id, $3, $4, $5, $6, $7, $8, $9, $10, $11
+        started_at, text_offset, text_before, text_held, folder)
+     SELECT $1, r.id, r.conversation_id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
      FROM runs r WHERE r.id = $2
      ON CONFLICT (id) DO NOTHING`,
     [
@@ -75,6 +76,7 @@ export async function insertCommand(
       command.textOffset,
       command.textBefore,
       command.textHeld,
+      folder,
     ],
   );
 }

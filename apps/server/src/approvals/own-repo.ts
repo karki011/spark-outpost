@@ -15,6 +15,32 @@ export interface OwnRepo {
   branch: string | null;
   pull: number | null;
   reviewers?: readonly string[];
+  replyPulls?: readonly number[];
+  byName?: boolean;
+  followUp?: 'on' | 'ask' | 'off';
+}
+
+export function replyPullsOf(own: OwnRepo): readonly number[] {
+  return own.replyPulls ?? (own.pull === null ? [] : [own.pull]);
+}
+
+function numbered(pulls: readonly number[]): string {
+  return pulls.map((pull) => `#${pull}`).join(', ');
+}
+
+export function replyScopeNote(own: OwnRepo): string | null {
+  if (own.followUp === undefined) return null;
+  if (own.followUp === 'off') {
+    return 'Follow up on pull requests is off in Settings → GitHub, so the agent does not reply on pull requests.';
+  }
+  if (own.followUp === 'ask') {
+    return 'Follow up on pull requests asks before pushing and replying, so Spark posts the replies after the user confirms them.';
+  }
+  const pulls = replyPullsOf(own);
+  if (pulls.length === 0) {
+    return `Follow up on pull requests is already on. Spark found no open pull request in ${own.slug} that it follows up for this chat, so the setting is not what is missing.`;
+  }
+  return `Follow up on pull requests is already on. This chat's own open pull requests in ${own.slug} are ${numbered(pulls)}; this command names another pull request or does more than reply.`;
 }
 
 const URL_WORD = /^[a-z][a-z0-9+.-]*:\/\/|^[\w.+-]+@[\w.-]+:/i;
@@ -90,7 +116,8 @@ function onlyReplyMutations(args: readonly string[], own: OwnRepo): boolean {
   const text = flagValues(args, API_FIELD_FLAGS).join('\n');
   if (!/\bmutation\b/.test(text)) return false;
   const calls = [...text.matchAll(MUTATION_CALL)].map((match) => match[1]!);
-  return own.pull !== null && calls.length > 0 && calls.every((name) => REPLY_MUTATIONS.has(name));
+  const replies = replyPullsOf(own).length > 0;
+  return replies && calls.length > 0 && calls.every((name) => REPLY_MUTATIONS.has(name));
 }
 
 function ownGraphql(args: readonly string[], own: OwnRepo): boolean {
@@ -100,9 +127,10 @@ function ownGraphql(args: readonly string[], own: OwnRepo): boolean {
 }
 
 function replyEndpoint(endpoint: string, own: OwnRepo): boolean {
-  if (own.pull === null) return false;
+  const pulls = replyPullsOf(own);
+  if (pulls.length === 0) return false;
   const repo = `(?:${escaped(REPO_PLACEHOLDER)}|${escaped(own.slug)})`;
-  const pull = String(own.pull);
+  const pull = `(?:${pulls.join('|')})`;
   const routes = [
     `pulls/${pull}/comments(?:/\\d+/replies)?`,
     `issues/${pull}/comments`,
@@ -128,13 +156,65 @@ function ownApi(given: readonly string[], own: OwnRepo): boolean {
   return apiMethod(args) === 'GET' || repliesThroughApi(args, own);
 }
 
+const PULL_IN_URL = /\/pull\/(\d+)(?:[/?#]|$)/;
+
+const REPO_FLAGS = new Set(['-R', '--repo']);
+
+function namesOwnRepo(value: string, own: OwnRepo): boolean {
+  const named = value.toLowerCase();
+  return named === own.slug || named === `${own.host}/${own.slug}`;
+}
+
+function repliesElsewhere(args: readonly string[], own: OwnRepo | null): boolean {
+  return args.some((token, index) => {
+    if (/^-R[^=]/.test(token)) return !(own && namesOwnRepo(token.slice(2), own));
+    if (!GH_ELSEWHERE.test(token)) return false;
+    if (!own || !REPO_FLAGS.has(flagName(token))) return true;
+    const inline = token.indexOf('=');
+    const value = inline === -1 ? (args[index + 1] ?? '') : token.slice(inline + 1);
+    return !namesOwnRepo(value, own);
+  });
+}
+
+const TEXT_FLAGS = new Set(['-b', '--body', '-F', '--body-file', '-t', '--title']);
+
+function repoFlagValues(args: readonly string[]): string[] {
+  return args.flatMap((token, index) => {
+    if (TEXT_FLAGS.has(args[index - 1] ?? '')) return [];
+    if (/^-R[^=]/.test(token)) return [token.slice(2)];
+    if (!REPO_FLAGS.has(flagName(token))) return [];
+    const inline = token.indexOf('=');
+    return [inline === -1 ? (args[index + 1] ?? '') : token.slice(inline + 1)];
+  });
+}
+
+function namesOwnRepoItself(args: readonly string[], own: OwnRepo): boolean {
+  if (repoFlagValues(args).some((value) => namesOwnRepo(value, own))) return true;
+  if (args[0] !== 'api') return selectors(args.slice(2)).some((word) => isUrl(word));
+  const endpoint = apiEndpoint(apiWords(args.slice(1))) ?? '';
+  return new RegExp(`^/?repos/${escaped(own.slug)}/`, 'i').test(endpoint);
+}
+
+function replySelector(word: string, own: OwnRepo): boolean {
+  const pulls = replyPullsOf(own);
+  if (isUrl(word)) {
+    const named = PULL_IN_URL.exec(word)?.[1];
+    return ownUrl(word, own) && named !== undefined && pulls.includes(Number(named));
+  }
+  if (word === own.branch) return own.pull !== null;
+  return /^#?\d+$/.test(word) && pulls.includes(Number(word.replace(/^#/, '')));
+}
+
 function commentsOnOwnPull(rest: readonly string[], own: OwnRepo): boolean {
-  if (own.pull === null || rest.some((word) => isUrl(word) && !ownUrl(word, own))) return false;
-  return namesOwnPull(rest, own);
+  if (rest.some((word) => isUrl(word) && !ownUrl(word, own))) return false;
+  const named = selectors(rest);
+  if (named.length === 0) return own.pull !== null;
+  return replyPullsOf(own).length > 0 && named.every((word) => replySelector(word, own));
 }
 
 export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
-  if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
+  if (repliesElsewhere(args, own)) return false;
+  if (own.byName && !namesOwnRepoItself(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group === 'api') return repliesThroughApi(apiWords(args.slice(1)), own);
   if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
@@ -142,7 +222,7 @@ export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
 }
 
 export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | null): boolean {
-  if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
+  if (repliesElsewhere(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
   if (rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)))) return false;

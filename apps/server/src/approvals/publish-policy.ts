@@ -17,7 +17,13 @@ import {
   DEFAULT_RULE_CONTEXT,
   type SparkRuleContext,
 } from './gh-rules.ts';
-import { namesAnotherRepo, ownPullReply, reviewRequestOf, type OwnRepo } from './own-repo.ts';
+import {
+  namesAnotherRepo,
+  ownPullReply,
+  replyScopeNote,
+  reviewRequestOf,
+  type OwnRepo,
+} from './own-repo.ts';
 
 export interface FollowUpRound {
   workspaceId: string;
@@ -199,7 +205,10 @@ function ghRefusal(
   const [group, verb, ...rest] = args;
   const opens = group === 'pr' && verb !== undefined && GH_PR_WRITES.has(verb);
   if (opens && ownPullTarget(rest, task)) return null;
-  return own && ownPullReply(args, own) ? null : ghRailReason(ghSubcommand(args));
+  if (own && ownPullReply(args, own)) return null;
+  const replies = group === 'api' || (group === 'pr' && verb === 'comment');
+  const note = own && replies ? replyScopeNote(own) : null;
+  return [ghRailReason(ghSubcommand(args)), note].filter(Boolean).join('. ');
 }
 
 type Program = readonly string[];

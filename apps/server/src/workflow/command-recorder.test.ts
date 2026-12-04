@@ -118,6 +118,20 @@ describe('command recorder', () => {
     expect(t.streamed()).toContain('token is [redacted:secret_value]');
   });
 
+  it('saves the real folder of a command and sends only its label', async () => {
+    const t = setup();
+    await t.recorder.observe({
+      kind: 'command_started',
+      id: 'c1',
+      command: 'git push origin side',
+      cwd: '/repo/packages/api',
+      live: true,
+    });
+    expect(t.saved[0]!.values.at(-1)).toBe('/repo/packages/api');
+    const started = t.events.filter((event) => event.name === COMMAND_STARTED);
+    expect(JSON.stringify(started)).not.toContain('/repo/packages');
+  });
+
   it('shows no folder for a command in the hidden folder of a chat with no project', async () => {
     const t = setup(undefined, true);
     await t.recorder.observe({

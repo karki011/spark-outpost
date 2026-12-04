@@ -152,7 +152,7 @@ test('the row says who is watching, from the first check to the merge, without m
   );
   await expect(mark(page)).toHaveClass(/quiet/);
   await expect(mark(page)).not.toHaveClass(/pulse/);
-  await expect(status(page)).toHaveText('Pull request #7: Open, Spark is watching');
+  await expect(status(page)).toHaveText('Pull request #7: Open, Approved, Spark is watching');
   const composer = await box(page.locator('.composer'));
   const collapsed = await box(row(page));
   expect(collapsed.height).toBe(32);
@@ -164,7 +164,7 @@ test('the row says who is watching, from the first check to the merge, without m
 
   await changePull(request, { checks: [check(71, 'in_progress', null)] });
   await expect(status(page)).toHaveText(
-    'Pull request #7: Open, Checks running, Waiting for checks',
+    'Pull request #7: Open, Checks running, Approved, Waiting for checks',
     POLLED,
   );
   await expect(mark(page)).toHaveClass(/live pulse/);
@@ -177,13 +177,13 @@ test('the row says who is watching, from the first check to the merge, without m
     `UPDATE pr_watches SET checks = 'failing', ${FREEZE},
        failing_checks = '[{"name":"test","url":null}]'::jsonb`,
   );
-  await expect(row(page)).toContainText('Checks failingWatchingOpen');
+  await expect(row(page)).toContainText('Checks failingApprovedWatchingOpen');
   await expect(mark(page)).not.toHaveClass(/pulse/);
 
   const runId = await startRound(conversationId);
-  await expect(row(page)).toContainText('Checks failingRound 2Agent is on itOpen');
+  await expect(row(page)).toContainText('Checks failingApprovedRound 2Agent is on itOpen');
   await expect(status(page)).toHaveText(
-    'Pull request #7: Open, Checks failing, Round 2, Agent is on it',
+    'Pull request #7: Open, Checks failing, Approved, Round 2, Agent is on it',
   );
   await expect(mark(page)).toHaveClass(/live pulse/);
   await expect(mark(page)).toHaveAccessibleName(
@@ -198,9 +198,9 @@ test('the row says who is watching, from the first check to the merge, without m
   await page.keyboard.press('Escape');
 
   await leaveItemForYou(runId);
-  await expect(row(page)).toContainText('Checks failing1 need you1 new commentOpen');
+  await expect(row(page)).toContainText('Checks failingApproved1 need you1 new commentOpen');
   await expect(status(page)).toHaveText(
-    'Pull request #7: Open, Checks failing, 1 need you, 1 new comment, Needs you',
+    'Pull request #7: Open, Checks failing, Approved, 1 need you, 1 new comment, Needs you',
   );
   await expect(mark(page)).toHaveClass(/warn/);
   await expect(mark(page)).not.toHaveClass(/pulse/);
@@ -247,7 +247,7 @@ test('with follow-up off the row says so and the panel has the switch to turn it
   await page.keyboard.press('Space');
   await expect(mark(page)).toHaveText('Watching');
   await expect(detail(page).getByRole('switch')).toHaveCount(0);
-  await expect(status(page)).toHaveText('Pull request #7: Open, Spark is watching');
+  await expect(status(page)).toHaveText('Pull request #7: Open, Approved, Spark is watching');
   expect((await (await request.get('/api/setup')).json()).profile.prFollowUp).toBe(true);
   expect(await box(row(page))).toEqual(collapsed);
   expect(await box(page.locator('.composer'))).toEqual(composer);
@@ -283,7 +283,7 @@ test('a check that fails pauses watching and says why, and so does missing acces
   await expect(mark(page)).toHaveAccessibleName(
     'Watching is paused. The last check failed: GitHub answered 502 Bad Gateway. Spark tries again in 10 min.',
   );
-  await expect(status(page)).toHaveText('Pull request #7: Open, Watching is paused');
+  await expect(status(page)).toHaveText('Pull request #7: Open, Approved, Watching is paused');
   expect(await box(row(page))).toEqual(collapsed);
   await toggle(page).click();
   await expect(detail(page)).toContainText('Watching is paused');
