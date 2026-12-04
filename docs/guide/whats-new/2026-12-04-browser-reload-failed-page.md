@@ -1,0 +1,1 @@
+change: **Reload** and ⌘R now work on a page that did not load or stopped working, in the chat's Browser pane and the Browser view; before, the button was disabled there and you had to press Return in the address bar

@@ -1,0 +1,1 @@
+change: The chat's Browser pane no longer shows the "The agent opened …" and "Stays open until you close it" lines under the address bar; the tab's **Agent** badge and its pin say the same, and "Copied URL" shows beside the address bar instead of in a row of its own

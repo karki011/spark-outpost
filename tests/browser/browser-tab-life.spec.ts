@@ -39,38 +39,52 @@ test('an agent tab stays open after its turn, pinning stops reuse and × closes 
   await withDesktopBrowser(page);
   const { pane, chatId } = await openPane(page);
   await push(page, chatId, { ...agentTab, driving: true });
-  const life = pane.getByRole('group', { name: 'Agent tab' });
-  const line = 'Stays open until you close it·the agent may reuse it·Pin so it isn’t reused';
-  await expect(life).toHaveText(line);
+  const pin = pane.getByRole('button', { name: 'Keep Docs open' });
+  await expect(pin).toHaveAttribute(
+    'title',
+    'Stays open until you close it. Pin so the agent doesn’t reuse it',
+  );
+  await expect(pane.getByText('Stays open until you close it')).toHaveCount(0);
 
   await push(page, chatId, agentTab);
-  await expect(life).toHaveText(line);
   await expect(pane.getByRole('tab', { name: /Docs/ })).toBeVisible();
 
-  await life.getByRole('button', { name: 'Pin so it isn’t reused' }).click();
+  await pin.click();
   expect((await calls(page, 'command')).at(-1)).toEqual({
     chatId,
     command: { command: 'pin', tabId: 't1', pinned: true },
   });
 
   await push(page, chatId, { ...agentTab, kept: true });
-  await expect(
-    pane.getByRole('status').filter({ hasText: 'Kept open until you close it' }),
-  ).toBeVisible();
-  await expect(life).toBeHidden();
+  await expect(pin).toHaveAttribute('title', 'Kept open until you close it');
+  await expect(pane.getByText('Kept open until you close it')).toHaveCount(0);
 
   await push(page, chatId, { ...agentTab, pinned: true });
-  await expect(pane.getByText('Kept open until you close it')).toBeHidden();
-  await expect(life).toBeHidden();
+  await expect(pane.getByRole('button', { name: 'Unpin Docs' })).toHaveAttribute(
+    'title',
+    'Pinned: the agent won’t reuse it',
+  );
 
   await push(page, chatId, { ...agentTab, owner: 'user' });
-  await expect(life).toBeHidden();
+  await expect(pin).toHaveCount(0);
 
   await push(page, chatId, agentTab);
   await pane.getByRole('button', { name: 'Close Docs' }).click();
   expect((await calls(page, 'command')).at(-1)).toEqual({
     chatId,
     command: { command: 'close', tabId: 't1' },
+  });
+});
+
+test('Reload works on a page that did not load', async ({ page }) => {
+  await withDesktopBrowser(page);
+  const { pane, chatId } = await openPane(page);
+  await push(page, chatId, { ...agentTab, owner: 'user', error: 'ERR_CONNECTION_REFUSED' });
+  await expect(pane.getByText('This page didn’t load')).toBeVisible();
+  await pane.getByRole('button', { name: 'Reload' }).click();
+  expect((await calls(page, 'command')).at(-1)).toEqual({
+    chatId,
+    command: { command: 'reload', tabId: 't1' },
   });
 });
 

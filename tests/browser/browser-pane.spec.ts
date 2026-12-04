@@ -182,7 +182,7 @@ test('the address bar, tabs and badges drive the shell', async ({ page }) => {
     );
   }, id);
   await expect(pane.getByText('Spark is driving')).toBeVisible();
-  await expect(pane.getByRole('group', { name: 'Agent tab' })).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Keep Docs open' })).toBeVisible();
 });
 
 test('a dialog over the pane swaps the page for its snapshot', async ({ page }) => {
@@ -430,7 +430,7 @@ test('closing the pane keeps it closed when the chat gets work', async ({ page }
   await expect(panel.getByRole('tab', { name: 'Work' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the pane opens with a notice when the agent opens a page', async ({ page }) => {
+test('the pane opens when the agent opens a page', async ({ page }) => {
   await withDesktopBrowser(page);
   const pane = await openPane(page);
   const id = await chatId(page);
@@ -460,8 +460,8 @@ test('the pane opens with a notice when the agent opens a page', async ({ page }
     },
   ]);
   await expect(pane).toBeVisible();
-  const notice = pane.getByRole('group', { name: 'Opened by the agent' });
-  await expect(notice).toContainText('The agent opened Docs');
+  await expect(pane.getByRole('tab', { name: /Docs/ })).toContainText('Agent');
+  await expect(pane.getByText('The agent opened')).toHaveCount(0);
 
   await page.keyboard.press('ControlOrMeta+Shift+B');
   await expect(pane).toBeHidden();
@@ -479,5 +479,4 @@ test('the pane opens with a notice when the agent opens a page', async ({ page }
 
   await toggleHeaderPane(page, 'Browser');
   await expect(pane).toBeVisible();
-  await expect(notice).toHaveCount(0);
 });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { BrowserPaneTab } from '@spark-outpost/contracts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
-import { ExternalLinkIcon } from '../ui/icons.tsx';
+import { CheckIcon, ExternalLinkIcon } from '../ui/icons.tsx';
 import {
   DevtoolsIcon,
   GlobeIcon,
@@ -17,7 +17,6 @@ import {
 import {
   acceptBrowserState,
   activeTab,
-  dismissAgentOpened,
   sendBrowserCommand,
   setPaneNotice,
   useChatBrowser,
@@ -39,7 +38,6 @@ import {
 import { PageTools, ZoomBadge } from './PageTools.tsx';
 import { PageWidthMenu } from './PageWidthMenu.tsx';
 import { PreviewBadge, PreviewStart } from './PreviewControls.tsx';
-import { tabLabel } from './tab-label.ts';
 import { hiddenPlacement, useViewPlacement, type BrowserHome } from './use-view-placement.ts';
 import { MAC, shortcutText } from '../ui/shortcuts.ts';
 
@@ -85,32 +83,6 @@ function StartPage({ chatId, tab }: { chatId: string; tab: BrowserPaneTab | null
 function isDevtoolsKey(event: KeyboardEvent<HTMLElement>): boolean {
   return (
     event.altKey && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.code === 'KeyI'
-  );
-}
-
-function AgentTabNote({ chatId, tab }: { chatId: string; tab: BrowserPaneTab }) {
-  if (tab.pinned) return null;
-  if (tab.kept) {
-    return (
-      <span className="bp-agent-life" role="status">
-        Kept open until you close it
-      </span>
-    );
-  }
-  return (
-    <span className="bp-agent-life" role="group" aria-label="Agent tab">
-      <span>Stays open until you close it</span>
-      <span aria-hidden="true">·</span>
-      <span>the agent may reuse it</span>
-      <span aria-hidden="true">·</span>
-      <button
-        type="button"
-        className="bp-link"
-        onClick={() => sendBrowserCommand(chatId, { command: 'pin', tabId: tab.id, pinned: true })}
-      >
-        Pin so it isn’t reused
-      </button>
-    </span>
   );
 }
 
@@ -184,7 +156,6 @@ export function BrowserPane({
   };
   const blank = !tab || tab.url === '' || tab.error !== null;
   const outside = defaultBrowserUrl(tab?.url ?? null, window.location.origin);
-  const agentTab = browser.tabs.find((candidate) => candidate.id === browser.agentOpened) ?? null;
   const destination = home.sendsTo === 'terminal' ? 'the terminal' : 'the chat';
 
   return (
@@ -239,7 +210,7 @@ export function BrowserPane({
           <ToolButton
             label="Reload"
             keys={PANE_KEYS.reload}
-            disabled={blank}
+            disabled={!tab || tab.url === ''}
             onClick={() => act('reload')}
           >
             <ReloadIcon />
@@ -252,6 +223,12 @@ export function BrowserPane({
           </p>
         ) : (
           <AddressBar key={tabKey} commands={commands} tab={tab} history="work" />
+        )}
+        {copied > 0 && (
+          <span className="bp-copied" role="status">
+            <CheckIcon />
+            <span>Copied URL</span>
+          </span>
         )}
         <ZoomBadge tab={tab} commands={commands} />
         <ToolButton
@@ -318,11 +295,6 @@ export function BrowserPane({
         />
       )}
       <div className="bp-status" aria-live="polite">
-        {copied > 0 && (
-          <span className="bp-copied" role="status">
-            Copied URL
-          </span>
-        )}
         {browser.notice && (
           <span className="bp-notice" role="alert">
             <span>{browser.notice}</span>
@@ -331,15 +303,6 @@ export function BrowserPane({
             </button>
           </span>
         )}
-        {agentTab && (
-          <span className="bp-agent-opened" role="group" aria-label="Opened by the agent">
-            <span className="bp-badge drive">The agent opened {tabLabel(agentTab)}</span>
-            <button type="button" className="bp-link" onClick={() => dismissAgentOpened(chatId)}>
-              Dismiss
-            </button>
-          </span>
-        )}
-        {tab?.owner === 'agent' && tab.url !== '' && <AgentTabNote chatId={chatId} tab={tab} />}
         {tab?.owner === 'agent' && tab.lastAction && (
           <span className="bp-agent-did" role="status">
             Agent: {tab.lastAction}

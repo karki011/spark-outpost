@@ -444,8 +444,10 @@ export class PaneTab {
     if (step === 'forward' && !history.canGoForward()) return false;
     if (step === 'back') history.goBack();
     if (step === 'forward') history.goForward();
-    if (step === 'reload') contents.reload();
-    if (step === 'hard_reload') contents.reloadIgnoringCache();
+    const again = step === 'reload' || step === 'hard_reload';
+    if (again && this.error !== null) void this.load(this.url);
+    else if (step === 'reload') contents.reload();
+    else if (step === 'hard_reload') contents.reloadIgnoringCache();
     if (step === 'stop') contents.stop();
     this.touch();
     return true;
