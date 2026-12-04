@@ -253,3 +253,38 @@ describe('print and picture in picture', () => {
     expect(expressions).toEqual([]);
   });
 });
+
+describe('reload', () => {
+  const loadsOf = (url: string) => net.requests.filter((request) => request.url === url).length;
+
+  it('reloads a page that loaded', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    const reload = vi.spyOn(contentsOf(tab), 'reload');
+    await run(panes, tab, { command: 'reload' });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(loadsOf(DOCS)).toBe(1);
+  });
+
+  it('loads the address again when the page did not load', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    const reload = vi.spyOn(contentsOf(tab), 'reload');
+    contentsOf(tab).emit('did-fail-load', {}, -102, 'ERR_CONNECTION_REFUSED', DOCS, true);
+    expect(tab.paneTab().error).toBe('ERR_CONNECTION_REFUSED');
+    await run(panes, tab, { command: 'reload' });
+    expect(reload).not.toHaveBeenCalled();
+    expect(loadsOf(DOCS)).toBe(2);
+    expect(tab.paneTab().error).toBeNull();
+  });
+
+  it('wakes a sleeping tab, which loads its page', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    tab.sleep();
+    expect(tab.view()).toBeNull();
+    await run(panes, tab, { command: 'reload' });
+    expect(tab.view()).not.toBeNull();
+    expect(loadsOf(DOCS)).toBe(2);
+  });
+});
