@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Browser favicons</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-ink:#fff;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--info:#2a5fb8;--r:16px;--page:#fbfbfc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-ink:#05231c;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--info:#8ab4ff;--page:#0f1317}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1480px}
+h1{font-size:19px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 24px}
+.cap{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.cap b{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:inline-grid;place-items:center;font-size:12px}
+.cap h2{font-size:15px;margin:0}
+.why{margin:0 0 10px 32px;color:var(--muted);font-size:12px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.faint{color:var(--faint)}.muted{color:var(--muted)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sec{margin-bottom:30px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+
+.fav{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#fff;flex:none}
+.fav.lg{width:30px;height:30px;border-radius:8px;font-size:15px}
+.f1{background:#24292f}.f2{background:#5e6ad2}.f3{background:#d9480f}.f4{background:#1a73e8}.f5{background:#0f9d58}.f6{background:#7b3fe4}.f7{background:#c2255c}.f8{background:#e8a100}
+.letter{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:var(--muted);background:var(--raise);flex:none;border:1px solid var(--line)}
+.letter.lg{width:30px;height:30px;border-radius:8px;font-size:13px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);flex:none;margin:0 2px}
+.gi{width:18px;height:18px;display:inline-grid;place-items:center;color:var(--faint);flex:none}
+
+.app{display:grid;grid-template-columns:250px 1fr;height:520px}
+.sb{background:var(--rail);padding:12px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);min-width:0}
+.seg{display:flex;background:var(--raise);border-radius:8px;padding:2px}
+.seg span{flex:1;height:24px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted)}
+.seg span.on{background:var(--panel);color:var(--text)}
+.favs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.favs div{height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.h{font-size:11px;font-weight:700;color:var(--faint);padding:0 6px}
+.tab{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:8px;min-width:0}
+.tab.on{background:var(--panel);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tabs{display:grid;gap:2px}
+.main{display:flex;flex-direction:column;min-width:0;position:relative}
+.tool{display:flex;align-items:center;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ib{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;color:var(--muted)}
+.bar{flex:1;height:32px;border-radius:9px;background:var(--raise);display:flex;align-items:center;gap:8px;padding:0 10px;min-width:0}
+.bar .host{font-weight:600}
+.pg{flex:1;background:var(--page);padding:22px;display:grid;gap:10px;align-content:start}
+.sk{height:9px;border-radius:5px;background:var(--raise)}
+.cmd{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:560px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.22);padding:6px}
+.cmd .in{height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.caret{display:inline-block;width:1.5px;height:16px;background:var(--accent);vertical-align:-3px}
+.g{font-size:11px;font-weight:700;color:var(--faint);padding:6px 10px 2px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;min-width:0}
+.row.on{background:var(--accent-soft)}
+.row .tx{min-width:0;flex:1;display:grid}
+.row .t{font-weight:600}
+.row .u{font-size:12px;color:var(--faint)}
+.pill{height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;background:var(--accent-soft);color:var(--accent-text);flex:none}
+
+.states{display:grid;grid-template-columns:repeat(5,1fr)}
+.states>div{padding:14px;display:grid;gap:8px;align-content:start}
+.states>div+div{border-left:1px solid var(--line)}
+.states .k{font-weight:700;font-size:13px}
+.states .d{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:8px;background:var(--raise);max-width:100%}
+
+.strip{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);background:var(--rail)}
+.strip .tab{width:170px;height:28px}
+.pad{padding:12px}
+.hist{display:grid}
+.hist .row+.row{border-top:1px solid var(--line);border-radius:0}
+.hist .when{font-size:12px;color:var(--faint);flex:none}
+.rules{margin:0;padding:14px 14px 14px 32px;display:grid;gap:6px;font-size:13px}
+.rules b{font-weight:700}
+</style>
+</head>
+<body>
+<h1>Site icons in the browser</h1>
+<p class="lede">Every place a letter tile or a generic glyph stands in for a site today, shown with the site's own icon. Icons here are placeholders, not real site icons.</p>
+
+<section class="sec">
+  <div class="cap"><b>1</b><h2>Browser view: favorites, pinned, tabs, address bar and command bar</h2></div>
+  <p class="why">One icon per site, the same in every list. The command bar (⌘T) shows it on tabs, favorites and history rows.</p>
+  <div class="frame app">
+    <aside class="sb">
+      <div class="seg"><span class="on">Work</span><span>Personal</span></div>
+      <div class="favs"><div><span class="fav lg f1">G</span></div><div><span class="fav lg f2">L</span></div><div><span class="fav lg f4">D</span></div><div><span class="letter lg">L</span></div></div>
+      <div><div class="h">Pinned</div>
+        <div class="tabs"><div class="tab"><span class="fav f5">S</span><span class="ell">Sprint board</span></div><div class="tab"><span class="fav f7">F</span><span class="ell">Design system</span></div></div></div>
+      <div><div class="h">Today</div>
+        <div class="tabs">
+          <div class="tab on"><span class="fav f1">G</span><span class="ell">Fix retry backoff · Pull request #482</span></div>
+          <div class="tab"><span class="fav f2">L</span><span class="ell">ENG-2291 Rate limits</span></div>
+          <div class="tab"><i class="spin"></i><span class="ell">docs.stripe.com</span></div>
+          <div class="tab"><span class="fav f4">D</span><span class="ell">Team sync notes</span><span class="faint" style="margin-left:auto">♪</span></div>
+          <div class="tab"><span class="letter">L</span><span class="ell">localhost:5173</span></div>
+          <div class="tab"><span class="fav f8">N</span><span class="ell">Retry strategies explained</span></div>
+        </div></div>
+    </aside>
+    <div class="main">
+      <div class="tool"><span class="ib">‹</span><span class="ib">›</span><span class="ib">↻</span>
+        <div class="bar"><span class="fav f1">G</span><span class="host">github.com</span><span class="faint ell">Fix retry backoff · Pull request #482</span><span class="gi" style="margin-left:auto">🔒</span></div></div>
+      <div class="pg"><i class="sk" style="width:38%;height:14px"></i><i class="sk" style="width:82%"></i><i class="sk" style="width:74%"></i><i class="sk" style="width:60%"></i></div>
+      <div class="cmd">
+        <div class="in"><span class="gi">⌕</span><span>ret<span class="caret"></span></span></div>
+        <div class="g">Open tabs</div>
+        <div class="row on"><span class="fav f1">G</span><div class="tx"><span class="t ell">Fix retry backoff · Pull request #482</span><span class="u ell">github.com/acme/api/pull/482</span></div><span class="pill">Switch</span></div>
+        <div class="row"><span class="fav f8">N</span><div class="tx"><span class="t ell">Retry strategies explained</span><span class="u ell">notes.example.com/retry-strategies</span></div><span class="pill">Switch</span></div>
+        <div class="g">History</div>
+        <div class="row"><span class="fav f5">S</span><div class="tx"><span class="t ell">Retro · Sprint 41</span><span class="u ell">sheets.example.com/retro-41</span></div></div>
+        <div class="row"><span class="letter">A</span><div class="tx"><span class="t ell">api.internal.test/retries</span><span class="u ell faint">No title yet</span></div></div>
+        <div class="row"><span class="gi">⌕</span><div class="tx"><span class="t">Search DuckDuckGo for "ret"</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="cap"><b>2</b><h2>What the icon slot shows</h2></div>
+  <p class="why">The slot never jumps in size: the spinner, the icon and the letter all sit in the same 18 px square.</p>
+  <div class="frame states">
+    <div><span class="chip"><i class="spin"></i><span class="ell">docs.stripe.com</span></span><span class="k">Loading</span><span class="d">Spinner until the page reports its icon or finishes.</span></div>
+    <div><span class="chip"><span class="fav f2">L</span><span class="ell">ENG-2291 Rate limits</span></span><span class="k">Site icon</span><span class="d">The page's own icon, kept per site.</span></div>
+    <div><span class="chip"><span class="fav f2" style="opacity:.55">L</span><span class="ell muted">ENG-2291 Rate limits</span></span><span class="k">Asleep or archived</span><span class="d">The kept icon, so a restored tab is recognisable before it loads.</span></div>
+    <div><span class="chip"><span class="letter">L</span><span class="ell">localhost:5173</span></span><span class="k">No icon</span><span class="d">Letter tile, as today: localhost, files, sites without one.</span></div>
+    <div><span class="chip"><span class="letter">!</span><span class="ell">This page didn't load</span></span><span class="k">Failed</span><span class="d">Kept icon if there is one, else the tile. Never a broken image.</span></div>
+  </div>
+</section>
+
+<div class="grid">
+<section>
+  <div class="cap"><b>3</b><h2>Chat's Browser pane</h2></div>
+  <p class="why">The same icons in the pane's tab strip and under its address bar as you type.</p>
+  <div class="frame">
+    <div class="strip"><div class="tab on"><span class="fav f6">P</span><span class="ell">Preview · Checkout</span></div><div class="tab"><span class="fav f1">G</span><span class="ell">acme/api: Actions</span></div><div class="tab"><i class="spin"></i><span class="ell">vercel.example.com</span></div></div>
+    <div class="pad">
+      <div class="bar" style="outline:2px solid var(--accent);background:var(--panel)"><span class="fav f1">G</span><span>git<span class="caret"></span></span></div>
+      <div style="border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:4px">
+        <div class="row on"><span class="fav f1">G</span><div class="tx"><span class="t ell">acme/api: Actions</span><span class="u ell">github.com/acme/api/actions</span></div></div>
+        <div class="row"><span class="fav f1">G</span><div class="tx"><span class="t ell">Fix retry backoff · Pull request #482</span><span class="u ell">github.com/acme/api/pull/482</span></div></div>
+        <div class="row"><span class="fav f3">G</span><div class="tx"><span class="t ell">Git hooks · Handbook</span><span class="u ell">handbook.example.com/eng/git-hooks</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="cap"><b>4</b><h2>Settings → Browser pane: history</h2></div>
+  <p class="why">The history list gets icons too. Clearing history clears the kept icons for those sites.</p>
+  <div class="frame hist">
+    <div class="row"><span class="fav f1">G</span><div class="tx"><span class="t ell">Fix retry backoff · Pull request #482</span><span class="u ell">github.com/acme/api/pull/482</span></div><span class="when">09:41</span></div>
+    <div class="row"><span class="fav f2">L</span><div class="tx"><span class="t ell">ENG-2291 Rate limits</span><span class="u ell">linear.example.com/issue/ENG-2291</span></div><span class="when">09:38</span></div>
+    <div class="row"><span class="fav f4">D</span><div class="tx"><span class="t ell">Team sync notes</span><span class="u ell">docs.example.com/d/team-sync</span></div><span class="when">09:12</span></div>
+    <div class="row"><span class="letter">L</span><div class="tx"><span class="t ell">localhost:5173/checkout</span><span class="u ell faint">No title yet</span></div><span class="when">Yesterday</span></div>
+  </div>
+</section>
+</div>
+
+<section class="sec" style="margin-top:30px;margin-bottom:0">
+  <div class="cap"><b>5</b><h2>Rules behind it</h2></div>
+  <div class="frame"><ul class="rules">
+    <li><b>Fetched by the page's own tab</b>, in its profile, then checked (an image, small) and handed to Spark's window as data. Spark's window loads nothing from the site.</li>
+    <li><b>Kept per profile.</b> Personal icons stay with Personal: no agent, tool or paired device sees them, like its history.</li>
+    <li><b>Cleared with history</b> and with <b>Sign out of everything</b>.</li>
+    <li><b>Never sent to a model</b> and never written to the audit.</li>
+    <li><b>Paired devices</b> keep letter tiles.</li>
+  </ul></div>
+</section>
+</body>
+</html>

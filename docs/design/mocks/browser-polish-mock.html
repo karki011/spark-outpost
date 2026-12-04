@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Browser polish</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-ink:#fff;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--danger:#bb3430;--danger-soft:rgba(187,52,48,.09);--warn:#8a4a00;--success:#007460;--info:#2a5fb8;--r:16px;--r-sm:10px;--page:#fbfbfc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-ink:#05231c;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--danger:#ff7b72;--danger-soft:rgba(255,123,114,.11);--warn:#f0bf6c;--success:#5fd3a6;--info:#8ab4ff;--page:#0f1317}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1480px}
+svg{flex:none}
+h1{font-size:19px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 24px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.card{min-width:0}
+.cap{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
+.cap b{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:inline-grid;place-items:center;font-size:12px;flex:none;align-self:center}
+.cap h2{font-size:15px;margin:0}
+.why{margin:0 0 10px 32px;color:var(--muted);font-size:12px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pad{padding:14px}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.two>div{padding:14px;min-width:0}
+.two>div+div{border-left:1px solid var(--line)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;margin-bottom:10px}
+.tag.now{color:var(--faint)}.tag.new{color:var(--accent-text)}
+.mono{font:500 12px "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+.bar{height:32px;border-radius:9px;background:var(--raise);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;position:relative;overflow:hidden;border:1px solid transparent}
+.bar.focus{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent-soft)}
+.bar .prog{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);border-radius:2px}
+.bar .host{font-weight:600}
+.sel{background:var(--accent-soft);border-radius:3px;padding:1px 0}
+.caret{display:inline-block;width:1.5px;height:15px;background:var(--accent);vertical-align:-3px}
+.kbd{font:600 11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--muted);background:var(--panel)}
+.ib{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;color:var(--muted)}
+.tool{display:flex;align-items:center;gap:4px}
+.tool .bar{flex:1}
+
+.fav{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#fff;flex:none}
+.f1{background:#24292f}.f2{background:#5e6ad2}.f3{background:#d9480f}.f4{background:#1a73e8}.f5{background:#0f9d58}.f6{background:#7b3fe4}
+.letter{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:var(--muted);background:var(--raise);flex:none}
+.gi{width:18px;height:18px;display:inline-grid;place-items:center;color:var(--faint);flex:none}
+
+.sug{border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:4px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.10)}
+.row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;min-width:0}
+.row.on{background:var(--accent-soft)}
+.row .tx{min-width:0;flex:1;display:grid}
+.row .t{font-weight:600;font-size:13px}
+.row .u{font-size:12px;color:var(--faint)}
+.pill{height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:4px;background:var(--raise);color:var(--muted);flex:none}
+.pill.a{background:var(--accent-soft);color:var(--accent-text)}
+.grp{font-size:11px;font-weight:700;color:var(--faint);padding:6px 8px 2px;text-transform:none}
+
+.steps{display:grid;gap:8px}
+.step{display:flex;align-items:center;gap:8px;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line-strong);flex:none}
+.dot.a{background:var(--accent)}
+.wait{flex:1;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+.go{flex:1;height:6px;border-radius:3px;background:var(--accent)}
+.mini{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
+.mini .mt{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
+.mini .mb{height:74px;background:var(--page);padding:10px;display:grid;gap:6px;align-content:start}
+.sk{height:8px;border-radius:4px;background:var(--raise)}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);flex:none}
+
+.side{width:100%;display:grid;gap:2px}
+.tab{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:8px;font-size:13px;min-width:0}
+.tab.on{background:var(--raise);font-weight:600}
+
+.page{background:var(--page);height:210px;position:relative;border-top:1px solid var(--line)}
+.err{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center}
+.err h3{margin:4px 0 0;font-size:15px}
+.err p{margin:0;color:var(--muted);font-size:12px;max-width:300px}
+.btn{height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--text);background:var(--panel)}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.find{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.12);font-size:12px}
+.find .q{width:120px;font-weight:600}
+.toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);height:28px;padding:0 12px;border-radius:999px;background:var(--text);color:var(--panel);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.status{position:absolute;left:8px;bottom:8px;max-width:70%;height:24px;padding:0 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted);display:inline-flex;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.menu{position:absolute;right:26px;bottom:14px;width:216px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.16);font-size:13px}
+.menu div{padding:4px 8px;border-radius:6px;display:flex;justify-content:space-between}
+.menu div.on{background:var(--accent);color:var(--accent-ink)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.lines{padding:16px;display:grid;gap:8px;width:55%}
+.hl{background:#ffd84d;color:#16191e;border-radius:3px;padding:0 2px}
+.link{color:var(--info);text-decoration:underline}
+.states{display:grid;gap:10px}
+.lab{font-size:12px;color:var(--faint);margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>Browser polish: six changes</h1>
+<p class="lede">A mock of every recommendation. Left of each pair is today, right is proposed. Favicons here are placeholders, not real site icons.</p>
+
+<div class="grid">
+
+<section class="card">
+  <div class="cap"><b>1</b><h2>Links open instantly</h2></div>
+  <p class="why">Switch to the Browser view when the tab is created, not after the page has finished loading.</p>
+  <div class="frame two">
+    <div>
+      <span class="tag now">Today</span>
+      <div class="steps">
+        <div class="step"><i class="dot"></i>Click link</div>
+        <div class="step"><i class="dot"></i><span class="wait"></span><span class="faint">nothing happens while the page loads</span></div>
+        <div class="step"><i class="dot"></i>Browser view appears, page already done</div>
+      </div>
+    </div>
+    <div>
+      <span class="tag new">Proposed</span>
+      <div class="steps">
+        <div class="step"><i class="dot a"></i>Click link</div>
+        <div class="step"><i class="dot a"></i>Browser view appears at once</div>
+      </div>
+      <div class="mini">
+        <div class="mt"><i class="spin"></i><span class="ell" style="font-weight:600">linear.app</span><span class="faint">Loading…</span></div>
+        <div style="height:2px;background:var(--raise)"><div style="height:2px;width:38%;background:var(--accent)"></div></div>
+        <div class="mb"><i class="sk" style="width:60%"></i><i class="sk" style="width:85%"></i><i class="sk" style="width:45%"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="cap"><b>2</b><h2>Real titles in suggestions</h2></div>
+  <p class="why">Title first, the address always on the second line. An untitled page falls back to host and path, never the raw URL.</p>
+  <div class="frame two">
+    <div>
+      <span class="tag now">Today</span>
+      <div class="row"><span class="gi">◷</span><div class="tx"><span class="t ell">https://github.com/acme/api/pull/482/files#diff-9c1</span></div></div>
+      <div class="row"><span class="gi">◷</span><div class="tx"><span class="t ell">github.com</span></div></div>
+      <div class="row"><span class="gi">◷</span><div class="tx"><span class="t ell">github.com</span></div></div>
+      <div class="row"><span class="gi">◷</span><div class="tx"><span class="t ell">https://app.example.com/#/settings/billing?tab=2</span></div></div>
+    </div>
+    <div>
+      <span class="tag new">Proposed</span>
+      <div class="row on"><span class="fav f1">G</span><div class="tx"><span class="t ell">Fix retry backoff · Pull request #482</span><span class="u ell">github.com/acme/api/pull/482/files</span></div></div>
+      <div class="row"><span class="fav f1">G</span><div class="tx"><span class="t ell">acme/api: Issues</span><span class="u ell">github.com/acme/api/issues</span></div></div>
+      <div class="row"><span class="fav f1">G</span><div class="tx"><span class="t ell">Actions · acme/api</span><span class="u ell">github.com/acme/api/actions</span></div></div>
+      <div class="row"><span class="fav f6">E</span><div class="tx"><span class="t ell">app.example.com/settings/billing</span><span class="u ell faint">No title yet</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="cap"><b>3</b><h2>Loading and errors you can read</h2></div>
+  <p class="why">A thin progress line in the address bar, the host as the title until the page names itself, and a plain error with Try again.</p>
+  <div class="frame">
+    <div class="pad states">
+      <div><div class="lab">Loading</div>
+        <div class="tool"><span class="ib">‹</span><span class="ib">›</span><span class="ib">✕</span>
+          <div class="bar"><span class="gi">🔒</span><span class="host">docs.stripe.com</span><span class="faint">/payments/quickstart</span><i class="prog" style="width:62%"></i></div></div>
+      </div>
+    </div>
+    <div class="page">
+      <div class="err">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--faint)"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/></svg>
+        <h3>You're offline</h3>
+        <p>Spark couldn't reach docs.stripe.com. Check your connection, then try again.</p>
+        <div style="display:flex;gap:8px;margin-top:6px"><span class="btn p">Try again</span><span class="btn">Details</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="cap"><b>4</b><h2>Favicons</h2></div>
+  <p class="why">Site icons in tabs, suggestions and the command bar, with the letter tile kept as the fallback.</p>
+  <div class="frame two">
+    <div>
+      <span class="tag now">Today</span>
+      <div class="side">
+        <div class="tab on"><span class="letter">G</span><span class="ell">Fix retry backoff · Pull request #482</span></div>
+        <div class="tab"><span class="letter">L</span><span class="ell">ENG-2291 Rate limits</span></div>
+        <div class="tab"><span class="letter">S</span><span class="ell">Quickstart | Stripe Docs</span></div>
+        <div class="tab"><span class="letter">G</span><span class="ell">Team sync notes</span></div>
+        <div class="tab"><span class="letter">L</span><span class="ell">localhost:5173</span></div>
+      </div>
+    </div>
+    <div>
+      <span class="tag new">Proposed</span>
+      <div class="side">
+        <div class="tab on"><span class="fav f1">G</span><span class="ell">Fix retry backoff · Pull request #482</span></div>
+        <div class="tab"><span class="fav f2">L</span><span class="ell">ENG-2291 Rate limits</span></div>
+        <div class="tab"><i class="spin" style="margin:0 3px"></i><span class="ell">docs.stripe.com</span></div>
+        <div class="tab"><span class="fav f4">D</span><span class="ell">Team sync notes</span><span class="faint" style="margin-left:auto">♪</span></div>
+        <div class="tab"><span class="letter">L</span><span class="ell">localhost:5173</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="cap"><b>5</b><h2>One smart address bar</h2></div>
+  <p class="why">Host and lock at rest, the full address on focus, and one list for tabs, history and search, in the Browser view too.</p>
+  <div class="frame pad states">
+    <div><div class="lab">At rest</div>
+      <div class="bar"><span class="gi">🔒</span><span class="host">github.com</span><span class="faint ell">Fix retry backoff · Pull request #482</span></div></div>
+    <div><div class="lab">Focused: full address, selected</div>
+      <div class="bar focus"><span class="gi">🔒</span><span class="sel mono">https://github.com/acme/api/pull/482/files</span></div></div>
+    <div><div class="lab">Typing "lin": completes inline, most used first</div>
+      <div class="bar focus"><span class="fav f2">L</span><span>lin<span class="caret"></span><span class="sel">ear.app/acme/inbox</span></span><span class="faint" style="margin-left:auto">Linear · Inbox</span></div>
+      <div class="sug">
+        <div class="row on"><span class="fav f2">L</span><div class="tx"><span class="t ell">Linear · Inbox</span><span class="u ell">linear.app/acme/inbox</span></div><span class="kbd">↵</span></div>
+        <div class="row"><span class="fav f2">L</span><div class="tx"><span class="t ell">ENG-2291 Rate limits</span><span class="u ell">linear.app/acme/issue/ENG-2291</span></div><span class="pill a">Switch to tab</span></div>
+        <div class="row"><span class="fav f3">H</span><div class="tx"><span class="t ell">Linting rules · Handbook</span><span class="u ell">handbook.example.com/eng/linting</span></div></div>
+        <div class="row"><span class="gi">⌕</span><div class="tx"><span class="t ell">Search DuckDuckGo for "lin"</span></div><span class="kbd">⌘↵</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="cap"><b>6</b><h2>The basics, in the Browser view</h2></div>
+  <p class="why">Find on page, a "Copied URL" note, the link address on hover, a full right-click menu, and closing a tab lands on its neighbour.</p>
+  <div class="frame">
+    <div class="pad"><div class="tool"><span class="ib">‹</span><span class="ib">›</span><span class="ib">↻</span>
+      <div class="bar"><span class="gi">🔒</span><span class="host">handbook.example.com</span><span class="faint ell">Linting rules · Handbook</span></div></div></div>
+    <div class="page" style="height:312px">
+      <div class="lines">
+        <div style="font-weight:700;font-size:14px">Linting rules</div>
+        <div class="muted" style="font-size:12px">Every package runs the shared <span class="hl">lint</span> preset. See the <span class="link">release checklist</span> before changing a <span class="hl" style="outline:2px solid var(--accent)">lint</span> rule.</div>
+        <i class="sk" style="width:90%"></i><i class="sk" style="width:70%"></i>
+      </div>
+      <div class="toast">✓ Copied URL</div>
+      <div class="find"><span class="q">lint</span><span class="faint">2 of 7</span><span class="ib">⌃</span><span class="ib">⌄</span><span class="ib">✕</span></div>
+      <div class="status ell">handbook.example.com/eng/release-checklist</div>
+      <div class="menu"><div>Back</div><div>Forward</div><div class="on">Reload <span>⌘R</span></div><hr><div>Copy URL <span class="faint">⇧⌘C</span></div><div>Find on page… <span class="faint">⌘F</span></div><hr><div>Ask Spark about this page</div></div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>
