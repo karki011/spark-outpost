@@ -41,7 +41,9 @@ export function bridgeExec(
   function finish(frame: Buffer): void {
     if (finished) return;
     finished = true;
-    if (!socket.destroyed) socket.end(frame);
+    if (socket.destroyed) return;
+    socket.end(frame);
+    socket.resume();
   }
 
   function refuse(error: unknown): void {
@@ -109,6 +111,7 @@ export function bridgeExec(
   }
 
   socket.on('data', (chunk: Buffer) => {
+    if (finished) return;
     try {
       for (const frame of decoder.push(chunk)) handle(frame);
     } catch (error) {

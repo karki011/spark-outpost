@@ -235,6 +235,35 @@ describe('launcher server', () => {
     expect(fake.calls).toEqual([]);
   });
 
+  it('closes the connection of a refused exec once the caller ends its side', async () => {
+    const raw = connect({ path: socketPath, allowHalfOpen: true });
+    const request = [
+      `POST /runs/${ID}/exec HTTP/1.1`,
+      'Host: launcher',
+      `Authorization: Bearer ${LAUNCHER_TOKEN}`,
+      'Connection: Upgrade',
+      'Upgrade: spark-exec',
+      '',
+      '',
+    ].join('\r\n');
+    const ended = new Promise((resolve) => raw.on('end', resolve));
+    raw.resume();
+    raw.write(
+      Buffer.concat([
+        Buffer.from(request),
+        encodeJsonFrame(FRAME.start, { ...start, env: { LD_PRELOAD: '/x.so' } }),
+      ]),
+    );
+    await ended;
+    raw.end();
+    const open = () =>
+      new Promise<number>((resolve) =>
+        launcher.server.getConnections((_, count) => resolve(count)),
+      );
+    await expect.poll(open).toBe(0);
+    raw.destroy();
+  });
+
   it('refuses a stream whose first frame is not a start frame', async () => {
     const session = await openExec(socketPath, LAUNCHER_TOKEN, ID, encodeFrame(FRAME.stdin, 'x'));
     if (!('socket' in session)) throw new Error('expected an upgrade');
