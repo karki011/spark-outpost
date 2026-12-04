@@ -1,17 +1,21 @@
 import { text } from 'node:stream/consumers';
 import { isAbsolute } from 'node:path';
+import { HOSTED_KEY_MAX_LENGTH, HOSTED_KEY_PATTERN } from '@spark-outpost/contracts';
 import { fileSecretStore, secretFileKey } from '../setup/secret-file.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { HOSTED_CLAUDE_SECRET, HOSTED_GIT_SECRET } from './claude-account.ts';
+import { HOSTED_GIT_SECRET, HOSTED_PROVIDER_SECRETS } from './claude-account.ts';
 
-const NAMES = { claude: HOSTED_CLAUDE_SECRET, git: HOSTED_GIT_SECRET } as const;
-const LABELS = { claude: 'Claude key', git: 'git token' } as const;
-const VALUE = /^[\x21-\x7e]{1,4096}$/;
+const NAMES = { ...HOSTED_PROVIDER_SECRETS, git: HOSTED_GIT_SECRET } as const;
+const LABELS = { claude: 'Claude key', zai: 'Z.ai key', git: 'git token' } as const;
 
 type Name = keyof typeof NAMES;
 
 export function secretName(argument: string | undefined): Name | null {
-  return argument === 'claude' || argument === 'git' ? argument : null;
+  return argument === 'claude' || argument === 'zai' || argument === 'git' ? argument : null;
+}
+
+function validHostedKey(value: string): boolean {
+  return value.length <= HOSTED_KEY_MAX_LENGTH && HOSTED_KEY_PATTERN.test(value);
 }
 
 export async function saveHostedSecret(
@@ -24,14 +28,18 @@ export async function saveHostedSecret(
     await store.delete(NAMES[name]);
     return `Removed the ${LABELS[name]}.`;
   }
-  if (!VALUE.test(value)) throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
+  if (!validHostedKey(value)) {
+    throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
+  }
   await store.set(NAMES[name], value);
   return `Saved the ${LABELS[name]}.`;
 }
 
 async function main(): Promise<void> {
   const name = secretName(process.argv[2]);
-  if (!name) throw new Error('Name the secret: claude or git. Send its value on standard input.');
+  if (!name) {
+    throw new Error('Name the secret: claude, zai or git. Send its value on standard input.');
+  }
   const file = process.env.SECRET_FILE ?? '';
   const key = secretFileKey(process.env.SECRET_FILE_KEY ?? '');
   if (!isAbsolute(file) || !key) throw new Error('SECRET_FILE and SECRET_FILE_KEY must be set.');

@@ -86,6 +86,7 @@ import type { PushKeys } from '../remote/push-keys.ts';
 import { subChatRoutes } from './sub-chat-routes.ts';
 import { sparkRunRoutes } from './spark-run-routes.ts';
 import { hostedRunRoutes } from './hosted-run-routes.ts';
+import { hostedProviderRoutes } from './hosted-provider-routes.ts';
 import type { HostedRunSettings } from '../hosted/run-settings.ts';
 import type { CloneRepository } from '../hosted/repo-projects.ts';
 import { artifactShareRoutes } from '../artifacts/share-routes.ts';
@@ -246,6 +247,15 @@ export function createAppParts(options: AppOptions) {
         hostedMode: Boolean(options.hosted),
         secrets: options.secrets,
         fixedRunProvider: options.fixedRunProvider,
+      }),
+    );
+    app.use(
+      '/api',
+      hostedProviderRoutes({
+        db: options.db,
+        workspaceId: options.workspaceId,
+        hostedMode: Boolean(options.hosted),
+        secrets: options.secrets,
       }),
     );
   }

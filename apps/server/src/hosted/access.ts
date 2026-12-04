@@ -46,12 +46,19 @@ export const HOSTED_RUN_ROUTES = [
   'POST /api/spark-run/chats/:id/publish',
 ] as const;
 
+export const HOSTED_PROVIDER_ROUTES = [
+  'GET /api/spark-run/providers',
+  'PUT /api/spark-run/providers/:provider/key',
+  'DELETE /api/spark-run/providers/:provider/key',
+] as const;
+
 export const SIGNED_IN_ROUTES = [
   'GET /api/hosted/me',
   'POST /api/hosted/sign-out',
   'POST /api/hosted/app/sign-out',
   ...SPARK_RUN_ROUTES,
   ...HOSTED_RUN_ROUTES,
+  ...HOSTED_PROVIDER_ROUTES,
 ] as const;
 
 export const publicPatterns: readonly RoutePattern[] = PUBLIC_ROUTES.map(routePattern);

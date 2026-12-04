@@ -1,4 +1,9 @@
-import { UNTITLED_CONVERSATION, type StartHostedRunRequest } from '@spark-outpost/contracts';
+import {
+  UNTITLED_CONVERSATION,
+  type HostedAgentChoice,
+  type HostedProviderId,
+  type StartHostedRunRequest,
+} from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../api/run-target.ts';
 import { BadRequestError } from '../api/validation.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
@@ -12,12 +17,20 @@ import {
   type RunActor,
 } from './run-access.ts';
 import { auditHostedOnce } from './run-audit.ts';
-import { HOSTED_CLAUDE_SECRET } from './claude-account.ts';
+import { NO_HOSTED_KEY, isHostedProvider } from './claude-account.ts';
+import {
+  HOSTED_PROVIDERS,
+  agentChoice,
+  hasKey,
+  keyedProviders,
+  offersModel,
+  pinnedModel,
+} from './providers.ts';
 import { repositoryProject, type CloneRepository } from './repo-projects.ts';
 import type { HostedRunSettings } from './run-settings.ts';
 
 export const HOSTED_RUN_SOURCE = 'hosted';
-const HOSTED_PROVIDER = 'claude';
+const DEFAULT_PROVIDER: HostedProviderId = 'claude';
 const HOSTED_LEVEL = 'hands-off';
 
 export interface HostedRunDeps {
@@ -35,21 +48,59 @@ export interface HostedRunDeps {
 export const NO_AGENT_ACCOUNT =
   'This Spark has no separate account for agents, so it can’t start runs. Use the image in infra/hosted.';
 
-export async function startUnavailable(deps: HostedRunDeps): Promise<string | null> {
-  if (!deps.hostedMode || deps.settings.testAgent) return null;
-  if (!deps.settings.agent) return NO_AGENT_ACCOUNT;
-  const key = await deps.secrets.get(HOSTED_CLAUDE_SECRET).catch(() => null);
-  return key ? null : 'This Spark has no Claude key yet. Ask the person who runs it to add one.';
+export const NO_PROVIDER_KEY =
+  'This Spark has no AI provider key yet. Ask an admin to add one in AI providers.';
+
+function keysNeeded(deps: HostedRunDeps): boolean {
+  return deps.hostedMode && !deps.settings.testAgent;
 }
 
-async function ensureClaudeConnection(db: Db, workspaceId: string): Promise<void> {
-  if (await activeConnection(db, workspaceId, HOSTED_PROVIDER)) return;
-  await saveConnection(db, workspaceId, HOSTED_PROVIDER, {
-    method: 'cli',
-    detail: 'Claude Code on this server',
-    summary: 'Claude Code on this server',
+async function offeredProviders(deps: HostedRunDeps): Promise<HostedProviderId[]> {
+  return keysNeeded(deps) ? keyedProviders(deps.secrets) : [...HOSTED_PROVIDERS];
+}
+
+export async function startUnavailable(deps: HostedRunDeps): Promise<string | null> {
+  if (!keysNeeded(deps)) return null;
+  if (!deps.settings.agent) return NO_AGENT_ACCOUNT;
+  return (await keyedProviders(deps.secrets)).length > 0 ? null : NO_PROVIDER_KEY;
+}
+
+export async function agentChoices(deps: HostedRunDeps): Promise<HostedAgentChoice[]> {
+  return (await offeredProviders(deps)).map(agentChoice);
+}
+
+async function chosenProvider(
+  deps: HostedRunDeps,
+  agent: HostedProviderId | undefined,
+): Promise<HostedProviderId> {
+  if (agent) {
+    if (keysNeeded(deps) && !(await hasKey(deps.secrets, agent))) {
+      throw new HostedRunUnavailableError(NO_HOSTED_KEY[agent]);
+    }
+    return agent;
+  }
+  const offered = await offeredProviders(deps);
+  return offered.includes(DEFAULT_PROVIDER) ? DEFAULT_PROVIDER : (offered[0] ?? DEFAULT_PROVIDER);
+}
+
+async function ensureConnection(
+  db: Db,
+  workspaceId: string,
+  provider: HostedProviderId,
+): Promise<void> {
+  if (await activeConnection(db, workspaceId, provider)) return;
+  const summary = `${agentChoice(provider).name} on this server`;
+  await saveConnection(db, workspaceId, provider, {
+    method: provider === 'claude' ? 'cli' : 'api_key',
+    detail: summary,
+    summary,
     models: [],
   });
+}
+
+interface RunAgent {
+  provider: HostedProviderId;
+  model: string | null;
 }
 
 async function claimChat(
@@ -58,6 +109,7 @@ async function claimChat(
   actor: RunActor,
   request: StartHostedRunRequest,
   projectId: string | null,
+  agent: RunAgent,
 ): Promise<void> {
   const fresh = await client.query(
     `INSERT INTO conversations (id, workspace_id, title) VALUES ($1, $2, $3)
@@ -80,10 +132,11 @@ async function claimChat(
     ...(projectId ? { projectIds: [projectId] } : {}),
   });
   if (deps.hostedMode) {
+    const choices = { level: HOSTED_LEVEL, ...(agent.model ? { model: agent.model } : {}) };
     await client.query(`UPDATE conversations SET provider = $2, overrides = $3 WHERE id = $1`, [
       request.id,
-      HOSTED_PROVIDER,
-      JSON.stringify({ [HOSTED_PROVIDER]: { level: HOSTED_LEVEL } }),
+      agent.provider,
+      JSON.stringify({ [agent.provider]: choices }),
     ]);
   }
   const owner = ownerIdOf(actor);
@@ -107,9 +160,16 @@ export async function startHostedRun(
     ? deps.settings.repositories.find((candidate) => candidate.id === request.repositoryId)
     : null;
   if (repository === undefined) throw new BadRequestError('Pick one of this Spark’s repositories.');
-  if (deps.hostedMode) await ensureClaudeConnection(deps.db, deps.workspaceId);
+  const provider = await chosenProvider(deps, request.agent);
+  if (!offersModel(provider, request.model)) {
+    throw new BadRequestError('Pick one of this agent’s models.');
+  }
+  const agent = { provider, model: pinnedModel(provider, request.model) };
+  if (deps.hostedMode) await ensureConnection(deps.db, deps.workspaceId, provider);
   const projectId = repository ? await repositoryProject(deps, repository) : null;
-  await withTransaction(deps.db, (client) => claimChat(client, deps, actor, request, projectId));
+  await withTransaction(deps.db, (client) =>
+    claimChat(client, deps, actor, request, projectId, agent),
+  );
   const target = await resolveRunTarget(deps, request.id);
   const sent = await sendUserMessage(
     deps.db,
@@ -132,6 +192,7 @@ export async function sendHostedMessage(
   messageId: string,
   text: string,
 ): Promise<void> {
+  await refuseWithoutKey(deps, conversationId);
   const target = await resolveRunTarget(deps, conversationId);
   const sent = await sendUserMessage(
     deps.db,
@@ -141,4 +202,17 @@ export async function sendHostedMessage(
     deps.workspaceId,
   );
   await auditHostedOnce(deps.db, sent.run.id, actor, { action: 'hosted_message' });
+}
+
+async function refuseWithoutKey(deps: HostedRunDeps, conversationId: string): Promise<void> {
+  if (!keysNeeded(deps)) return;
+  const { rows } = await deps.db.query<{ provider: string | null }>(
+    'SELECT provider FROM conversations WHERE id = $1',
+    [conversationId],
+  );
+  const provider = rows[0]?.provider;
+  if (!provider || !isHostedProvider(provider)) return;
+  if (!(await hasKey(deps.secrets, provider))) {
+    throw new HostedRunUnavailableError(NO_HOSTED_KEY[provider]);
+  }
 }

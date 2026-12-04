@@ -8,7 +8,7 @@ import type { CodexRepoOptions } from './repo-session.ts';
 import { withBackgroundedCommands } from './claude-env.ts';
 import { withBackgroundSubagents } from './subagent-env.ts';
 import { agentUser } from '../../hosted/agent-user.ts';
-import { hostedClaudeEnvironment } from '../../hosted/claude-account.ts';
+import { hostedAgentEnvironment, isHostedProvider } from '../../hosted/claude-account.ts';
 
 function withHiddenServers(env: Record<string, string>, names: readonly string[]) {
   if (names.length === 0) return env;
@@ -78,7 +78,8 @@ async function baseEnvironment(
   repo: CodexRepoOptions | null,
 ): Promise<Record<string, string>> {
   const { definition } = options;
-  if (definition.keyEnvironment) {
+  const hosted = agentUser() !== null && isHostedProvider(definition.id);
+  if (definition.keyEnvironment && !hosted) {
     const key = await options.secrets?.get(definition.id).catch(() => null);
     if (!key) {
       throw new ProviderError(
@@ -89,8 +90,8 @@ async function baseEnvironment(
     return definition.keyEnvironment(key);
   }
   const base =
-    agentUser() && definition.id === 'claude'
-      ? await hostedClaudeEnvironment(options.secrets, options.env)
+    hosted && isHostedProvider(definition.id)
+      ? await hostedAgentEnvironment(definition.id, options.secrets, options.env)
       : await processEnvironment(options);
   if (definition.repoStyle !== 'codex') {
     return {

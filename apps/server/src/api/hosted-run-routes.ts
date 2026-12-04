@@ -19,6 +19,7 @@ import { answerHostedCard, stopHostedRun } from '../hosted/run-actions.ts';
 import { HostedCloneError } from '../hosted/repo-projects.ts';
 import { changePublishChoice } from '../hosted/publish/publish-choice.ts';
 import {
+  agentChoices,
   sendHostedMessage,
   startHostedRun,
   startUnavailable,
@@ -46,6 +47,7 @@ export function hostedRunRoutes(deps: HostedRunDeps): Router {
       canStart: reason === null,
       reason,
       repositories: deps.settings.repositories.map(({ id, name }) => ({ id, name })),
+      agents: reason === null ? await agentChoices(deps) : [],
     };
     res.json(options);
   });

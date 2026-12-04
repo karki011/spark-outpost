@@ -74,6 +74,12 @@ export function zaiEnvironment(
   return {
     ...inheritedEnvironment(parent),
     CLAUDE_CONFIG_DIR: configDir,
+    ...zaiAuthEnvironment(apiKey),
+  };
+}
+
+export function zaiAuthEnvironment(apiKey: string): Record<string, string> {
+  return {
     ANTHROPIC_BASE_URL: ZAI_ANTHROPIC_BASE_URL,
     ANTHROPIC_AUTH_TOKEN: apiKey,
     ...slotEnvironment('OPUS', MAIN_MODEL),

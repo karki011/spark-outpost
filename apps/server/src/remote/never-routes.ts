@@ -23,6 +23,9 @@ POST /api/spark-run/chats/:id/messages
 POST /api/spark-run/chats/:id/stop
 POST /api/spark-run/chats/:id/cards/:cardId
 POST /api/spark-run/chats/:id/publish
+GET /api/spark-run/providers
+PUT /api/spark-run/providers/:provider/key
+DELETE /api/spark-run/providers/:provider/key
 GET /api/conversations/:id/tags
 PUT /api/conversations/:id/tags
 GET /api/github/inbox
