@@ -126,3 +126,50 @@ docker compose -f infra/hosted/compose.yaml up --build --wait
 - A missing or malformed sign-in setting stops the start and names the setting, never a value.
 
 CI builds the image, starts it, checks that it refuses requests without a session, that the web app is in it, and the secret file across a restart in `.github/workflows/hosted.yml`.
+
+## Run containers (launcher)
+
+The launcher is a small service for running each run in a container of its own. It is the only part of the deployment that holds the Docker socket. Nothing uses it yet: with `SPARK_RUN_SANDBOX` unset or `shared` (the default), runs work as described in [Runs](#runs) and the launcher need not run. Generate the token once and keep it with the database password and the secret file key:
+
+```sh
+openssl rand -hex 32 > launcher-token.txt
+```
+
+Never run that again for this deployment: a new token makes the launcher refuse the run containers it made before. Every start uses the saved value:
+
+```sh
+export SPARK_LAUNCHER_TOKEN="$(cat launcher-token.txt)"
+docker compose -f infra/hosted/compose.yaml --profile launcher up --build --wait
+```
+
+The Docker socket is root on the host: whoever can talk to it can start a privileged container that mounts `/`. The launcher's narrowness is the guarantee, so it accepts very little:
+
+- It listens only on a Unix socket in the `launcher-sock` volume, which only the `spark` service shares. The socket is mode 0660 and owned by `SPARK_LAUNCHER_CLIENT_UID:SPARK_LAUNCHER_CLIENT_GID` (the `node` account, 1000, in compose), so the agents' account (`spark-agent`, 999) in the `spark` container cannot connect to it at all. On top of that it answers only requests that carry `Authorization: Bearer <SPARK_LAUNCHER_TOKEN>` (compared in constant time). It opens no TCP port.
+- `POST /runs/<id>/exec` upgrades the connection (`Upgrade: spark-exec`) to a framed stream: a start frame with `command`, `args`, `cwd` and `env`, then stdin frames and a stdin-end frame; the launcher answers with stdout, stderr and exit frames, or one error frame. It creates the run's container if there is none, starts it if it is stopped, and runs the command with `docker exec`. A dropped connection kills that command and its process group, so restarting or stopping the launcher ends every running command; the containers and their files stay.
+- `POST /runs/<id>/stop` stops the container, `DELETE /runs/<id>` removes the container and never its files (the run's tree and its home, `homes/<id>`, stay in the work volume; removing them belongs to a later change to the run lifecycle), `GET /runs` lists this install's run containers (id, running or stopped, memory in use while running, created), and `GET /runs/<id>/logs?tail=N` returns up to the last 1,000 lines and 64 KiB.
+- Operations on one run happen one at a time, in the order they arrive. A stop or delete that arrives while an exec is still creating or starting the run's container waits for it, then applies: after a stop the container is stopped, after a delete it is gone, and in both cases that exec ends with an exit frame (137).
+
+The caller chooses only the run id, the command, its arguments, its working folder and its environment. The launcher refuses:
+
+- a run id that is not 1 to 64 letters, digits, `_` or `-` (the same ids as a run's checkout);
+- a working folder outside `/work/trees/<id>`;
+- environment names that are not `[A-Z_][A-Z0-9_]*`, and `HOME`, `TMPDIR`, `NODE_OPTIONS`, `NODE_PATH`, `BASH_ENV`, `ENV` and every `LD_*` and `DOCKER_*` name; `PATH` is allowed;
+- a request with a body (all but exec), a frame over 1 MiB, and unknown fields;
+- any operation on a container that lacks the labels `spark.run=<id>`, `spark.install=<SPARK_INSTALL>` and `spark.run-key=<key>`, where the key is the HMAC-SHA256 of the run id under `SPARK_LAUNCHER_TOKEN`, so only a container this launcher created matches;
+- a `SPARK_RUN_IMAGE` that carries any of those three labels, since a container inherits its image's labels: the launcher refuses to start, and checks again before each create.
+
+Everything else comes from the launcher's own settings. A run container runs `sleep infinity` from `SPARK_RUN_IMAGE` with `--init` and no health check, as `SPARK_RUN_UID:SPARK_RUN_GID`, with every capability dropped, `no-new-privileges`, the memory (and the same swap limit), CPU and process limits, on `SPARK_RUN_NETWORK` (a network of its own, not the one the database is on), and two mounts from the work volume: the run's own tree at `/work/trees/<id>` and its own home at `/home/spark-run` (`homes/<id>`). At start the launcher makes `homes/` in the work volume, owned by root with mode 0755, and stops if something other than a folder is there. Before each create a one-off root container that mounts only `homes/` makes or fixes `homes/<id>` alone: it replaces anything there that is not a real folder, never follows a link and touches nothing inside it. The run cannot plant anything at that name, since `homes/` is root's. The wrapper, running as the run's account, makes the temporary folder (`/home/spark-run/tmp`) before each command and replaces it if it is a link or a file. It never mounts `/data`, `/secrets`, `/work/git`, `/work/repos` or another run's tree. The command, its arguments, its folder and its environment go to a small wrapper in the image (`apps/server/src/hosted/launcher/run-exec.ts`) over the exec's standard input, never in a `docker create` or `docker exec` argument or `-e`, so `docker inspect`, `docker logs` and a process list show none of them. The launcher logs run ids and operation names only.
+
+Volume subpaths need Docker Engine 26.0 or later (API 1.45); the launcher checks at start and stops with that message on an older engine.
+
+### Launcher settings
+
+- `SPARK_LAUNCHER_TOKEN`, required by the launcher: at least 32 characters, each a printable ASCII character other than a space (`!` to `~`), shared with the `spark` service. A short or missing token stops the start and names the setting, never the value.
+- `SPARK_LAUNCHER_SOCKET`: the socket path; compose sets `/run/spark-launcher/launcher.sock` in both services.
+- `SPARK_LAUNCHER_CLIENT_UID` and `SPARK_LAUNCHER_CLIENT_GID`, both required (compose sets `1000`, the `node` account the API runs as): the owner of the socket. Changing `SPARK_LAUNCHER_TOKEN` changes every run key, so the launcher then refuses the run containers it made before. Before changing it, stop those containers and remove them with `docker rm`, or remove running ones with `docker rm --force`, which ends their commands.
+- `SPARK_RUN_WRAPPER` (optional): the wrapper's path in the run image; compose passes it through, and it defaults to `/app/apps/server/src/hosted/launcher/run-exec.ts`.
+- `SPARK_INSTALL` (default `spark-outpost-hosted`): the `spark.install` label value, so two installs on one host never touch each other's containers.
+- `SPARK_RUN_IMAGE` (default `spark-outpost-hosted`), `SPARK_RUN_MEMORY` (`4g`), `SPARK_RUN_CPUS` (`2`), `SPARK_RUN_PIDS` (`1024`).
+- `SPARK_RUN_NETWORK` (default `spark-outpost-runs`): compose creates it when the profile is on.
+- `SPARK_WORK_VOLUME` (default `spark-outpost-hosted_work`): the Docker name of the `work` volume, which carries the compose project prefix.
+- `SPARK_RUN_UID` and `SPARK_RUN_GID` (default `999`): must match `spark-agent` in the image, which owns the run trees; check with `docker compose -f infra/hosted/compose.yaml run --rm --no-deps spark id spark-agent`. Neither may be 0.
