@@ -80,7 +80,9 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
     },
   );
   assertProtocolVersion(definition.name, init);
+  turn.clock?.mark('initialize');
   await assertSignedIn(ctx, init, definition.name);
+  turn.clock?.mark('sign-in check');
   const spark = sparkAcpServer(tools, definition, init);
   const claude = withClaudeSpark(
     withSparkFloor(
@@ -109,6 +111,7 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
     workspace.replay,
     signal,
   );
+  turn.clock?.mark(opened.continued ? 'session resumed' : 'session opened');
   const stored = opened.continued ? (turn.session?.resume?.title ?? null) : null;
   const name = stored ? { requested: stored, stored } : null;
   connection.attach({ init, session: opened.session, request: plan.request, name });
@@ -187,6 +190,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       connection.settings(),
     );
     connection.keepSettings(applied.live);
+    turn.clock?.mark('settings');
     push(settingsOutputs(applied, workspace.repo?.following ?? null));
     push(agentInfoOutputs(init));
     const sessionNotes = turn.session ? [sessionNote(opened, turn.session)] : [];
@@ -237,6 +241,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       signal.removeEventListener('abort', cancel);
       return 'cancelled';
     }
+    turn.clock?.mark('prompt built');
     const stopReason = await runPrompts({
       session: {
         prompt: (sent) => session.prompt(sent),

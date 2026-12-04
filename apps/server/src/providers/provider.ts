@@ -133,6 +133,7 @@ export interface ProviderTurn {
   userMcp?: readonly UserMcpLaunch[];
   spark?: SparkSessionPrefs;
   sparkScope?: SparkScope;
+  clock?: { mark(phase: string): void };
 }
 
 export type MessagePhase = 'commentary' | 'final';

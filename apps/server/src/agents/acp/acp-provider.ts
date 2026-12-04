@@ -164,9 +164,11 @@ async function runSession(
       return;
     }
     const plan = await planLaunch(options, turn, legacyPermissions);
+    turn.clock?.mark('launch plan');
     const connected = await connect(options, pool, turn, plan, legacyPermissions, push, mapper);
     connection = connected.connection;
     agent = connection.agent;
+    turn.clock?.mark(connection.opened() ? 'live session' : 'agent process');
     const stopReason = await Promise.race([
       converse({
         connection,
