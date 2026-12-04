@@ -1,10 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  HostedProviderId,
-  HostedProviders,
-  HostedProviderStatus,
-} from '@spark-outpost/contracts';
+import type { HostedProviders, HostedProviderStatus } from '@spark-outpost/contracts';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { CheckIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -78,33 +74,37 @@ export function ProvidersPage() {
   const now = useMinuteClock();
   const providers = useQuery({ queryKey: providerKeys.all, queryFn: providersApi.list });
   const [editing, setEditing] = useState<Editing>(null);
-  const close = () => {
-    const id = editing?.provider.id;
-    setEditing(null);
-    if (!id) return;
+  const shown = useRef<Editing>(null);
+  const show = (next: Editing) => {
+    shown.current = next;
+    setEditing(next);
+  };
+  const finish = (started: Editing) => {
+    if (!started || shown.current !== started) return;
+    show(null);
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(`[data-provider-key="${id}"]`)?.focus(),
+      document.querySelector<HTMLElement>(`[data-provider-key="${started.provider.id}"]`)?.focus(),
     );
   };
-  const saved = (data: HostedProviders) => {
+  const saved = (data: HostedProviders, started: Editing) => {
     client.setQueryData(providerKeys.all, data);
     void client.invalidateQueries({ queryKey: hostedRunKeys.options });
-    close();
+    finish(started);
   };
   const setKey = useMutation({
-    mutationFn: ({ id, key }: { id: HostedProviderId; key: string }) =>
-      providersApi.setKey(id, key),
-    onSuccess: saved,
+    mutationFn: ({ started, key }: { started: NonNullable<Editing>; key: string }) =>
+      providersApi.setKey(started.provider.id, key),
+    onSuccess: (data, { started }) => saved(data, started),
   });
   const removeKey = useMutation({
-    mutationFn: providersApi.removeKey,
+    mutationFn: (started: NonNullable<Editing>) => providersApi.removeKey(started.provider.id),
     onSuccess: saved,
-    onError: close,
+    onError: (_error, started) => finish(started),
   });
   const edit = (next: Editing) => {
     setKey.reset();
-    removeKey.reset();
-    setEditing(next);
+    if (!removeKey.isPending) removeKey.reset();
+    show(next);
   };
 
   return (
@@ -139,8 +139,8 @@ export function ProvidersPage() {
           provider={editing.provider}
           saving={setKey.isPending}
           failure={setKey.isError ? `Could not save the key: ${setKey.error.message}` : null}
-          onSave={(key) => setKey.mutate({ id: editing.provider.id, key })}
-          onClose={close}
+          onSave={(key) => setKey.mutate({ started: editing, key })}
+          onClose={() => finish(editing)}
         />
       )}
       {editing?.kind === 'remove' && (
@@ -150,8 +150,8 @@ export function ProvidersPage() {
             text: `New runs and follow-ups on ${editing.provider.name} are refused until an admin adds a key again.`,
           }}
           confirmLabel="Remove"
-          onCancel={close}
-          onConfirm={() => removeKey.mutate(editing.provider.id)}
+          onCancel={() => finish(editing)}
+          onConfirm={() => removeKey.mutate(editing)}
         />
       )}
     </main>

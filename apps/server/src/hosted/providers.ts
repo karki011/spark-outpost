@@ -147,7 +147,28 @@ async function storeKey(secrets: KeySecrets, provider: HostedProviderId, stored:
   await writeSecret(secrets, HOSTED_KEY_ID_SECRETS[provider], stored.keyId);
 }
 
-async function changeKey(
+const changing = new Map<HostedProviderId, Promise<unknown>>();
+
+function oneAtATime<T>(provider: HostedProviderId, task: () => Promise<T>): Promise<T> {
+  const next = (changing.get(provider) ?? Promise.resolve()).then(task, task);
+  changing.set(
+    provider,
+    next.catch(() => undefined),
+  );
+  return next;
+}
+
+function changeKey(
+  db: Db,
+  secrets: KeySecrets,
+  provider: HostedProviderId,
+  next: StoredKey,
+  record: (client: DbClient) => Promise<void>,
+): Promise<void> {
+  return oneAtATime(provider, () => changeKeyNow(db, secrets, provider, next, record));
+}
+
+async function changeKeyNow(
   db: Db,
   secrets: KeySecrets,
   provider: HostedProviderId,

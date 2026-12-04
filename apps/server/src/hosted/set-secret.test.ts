@@ -43,6 +43,7 @@ describe('hosted secrets', () => {
     const inner = memorySecretStore({ 'hosted:zai': 'old-key', 'hosted:zai:key-id': 'old-id' });
     const writes: string[] = [];
     const store = {
+      get: (name: SecretId) => inner.get(name),
       set: async (name: SecretId, value: string) => {
         writes.push(name);
         await inner.set(name, value);
@@ -55,6 +56,23 @@ describe('hosted secrets', () => {
     await saveHostedSecret(store, 'zai', 'new-key');
     await saveHostedSecret(store, 'zai', '');
     expect(writes).toEqual(['hosted:zai', 'hosted:zai:key-id', 'hosted:zai', 'hosted:zai:key-id']);
+  });
+
+  it('puts the earlier key back when its new id can’t be written', async () => {
+    const inner = memorySecretStore({ 'hosted:zai': 'old-key', 'hosted:zai:key-id': 'old-id' });
+    const store = {
+      get: (name: SecretId) => inner.get(name),
+      set: async (name: SecretId, value: string) => {
+        if (name === 'hosted:zai:key-id') throw new Error('disk is full');
+        await inner.set(name, value);
+      },
+      delete: (name: SecretId) => inner.delete(name),
+    };
+    await expect(saveHostedSecret(store, 'zai', 'new-key')).rejects.toThrow('disk is full');
+    expect(await inner.get('hosted:zai')).toBe('old-key');
+    await expect(saveHostedSecret(store, 'zai', '')).rejects.toThrow('disk is full');
+    expect(await inner.get('hosted:zai')).toBe('old-key');
+    expect(await inner.get('hosted:zai:key-id')).toBe('old-id');
   });
 
   it('gives each agent only its own provider’s key', async () => {

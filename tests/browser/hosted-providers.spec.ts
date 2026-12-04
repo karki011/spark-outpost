@@ -64,6 +64,39 @@ test('an admin adds and removes a provider key without seeing it again', async (
   expect(requests.filter((request) => !allowed(request))).toEqual([]);
 });
 
+test('a slow removal never closes the key dialog opened after it', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/spark-run/providers/claude/key', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback();
+    await held;
+    return route.fallback();
+  });
+  await openAsHosted(page, ADMIN);
+  const providers = await openProviders(page);
+  const claude = providers.getByRole('listitem', { name: 'Claude' });
+  await claude.getByRole('button', { name: 'Add Claude key' }).click();
+  await page.getByRole('textbox', { name: 'API key' }).fill(KEY);
+  await page.getByRole('button', { name: 'Save key' }).click();
+  await expect(claude).toContainText('Key set');
+
+  await claude.getByRole('button', { name: 'Remove Claude key' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Remove the Claude key?' });
+  await confirm.getByRole('button', { name: 'Remove' }).click();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await providers.getByRole('button', { name: 'Add Z.ai key' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a Z.ai key' });
+  await dialog.getByRole('textbox', { name: 'API key' }).fill('typed-while-removing');
+  release();
+  await expect(claude).toContainText('No key');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'API key' })).toHaveValue(
+    'typed-while-removing',
+  );
+});
+
 test('a member sees only Runs and never asks for providers', async ({ page }) => {
   const requests = await openAsHosted(page);
   await expect(page.getByRole('main', { name: 'Spark Run' })).toBeVisible();

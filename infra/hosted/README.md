@@ -43,7 +43,7 @@ A signed-in person can start a run from **New run**, read it, send a follow-up, 
 
 ### What you supply
 
-- **An AI provider key: Claude, Z.ai or both.** An admin adds it after signing in, under **AI providers** in the web app (**Add key**, **Replace**, **Remove**). The field is write-only: the key goes to the server once, is stored in the encrypted secret file (`hosted:claude`, `hosted:zai`) and is never sent back, logged or audited. A change either is recorded as an audit entry (`hosted_audit`) naming who and which provider or does not happen, kept for `AUDIT_RETENTION_DAYS` (14 by default) like the run audit. You can also save a key from inside the running container; it is read from standard input, so it never appears in the process list or the shell history:
+- **An AI provider key: Claude, Z.ai or both.** An admin adds it after signing in, under **AI providers** in the web app (**Add key**, **Replace**, **Remove**). The field is write-only: the key goes to the server once, is stored in the encrypted secret file (`hosted:claude`, `hosted:zai`) and is never sent back, logged or audited. A change made on the page either is recorded as an audit entry (`hosted_audit`) naming who and which provider or does not happen; entries are kept for `AUDIT_RETENTION_DAYS` (14 by default) like the run audit. Changes made with the command below are not audited. You can also save a key from inside the running container; it is read from standard input, so it never appears in the process list or the shell history:
 
   ```sh
   docker compose -f infra/hosted/compose.yaml exec -T spark \
