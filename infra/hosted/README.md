@@ -125,10 +125,15 @@ CI builds the image, starts it, checks that it refuses requests without a sessio
 
 ## Run containers (launcher)
 
-The launcher is a small service for running each run in a container of its own. It is the only part of the deployment that holds the Docker socket. Nothing uses it yet: with `SPARK_RUN_SANDBOX` unset or `shared` (the default), runs work as described in [Runs](#runs) and the launcher need not run. Generate the token once, keep it with the database password and the secret file key, and set the same value every time you start:
+The launcher is a small service for running each run in a container of its own. It is the only part of the deployment that holds the Docker socket. Nothing uses it yet: with `SPARK_RUN_SANDBOX` unset or `shared` (the default), runs work as described in [Runs](#runs) and the launcher need not run. Generate the token once and keep it with the database password and the secret file key:
 
 ```sh
 openssl rand -hex 32 > launcher-token.txt
+```
+
+Never run that again for this deployment: a new token makes the launcher refuse the run containers it made before. Every start uses the saved value:
+
+```sh
 export SPARK_LAUNCHER_TOKEN="$(cat launcher-token.txt)"
 docker compose -f infra/hosted/compose.yaml --profile launcher up --build --wait
 ```
