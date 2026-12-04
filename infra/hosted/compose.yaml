@@ -69,6 +69,8 @@ services:
     environment:
       SPARK_LAUNCHER_SOCKET: /run/spark-launcher/launcher.sock
       SPARK_LAUNCHER_TOKEN: ${SPARK_LAUNCHER_TOKEN:-}
+      SPARK_LAUNCHER_CLIENT_UID: ${SPARK_LAUNCHER_CLIENT_UID:-1000}
+      SPARK_LAUNCHER_CLIENT_GID: ${SPARK_LAUNCHER_CLIENT_GID:-1000}
       SPARK_INSTALL: ${SPARK_INSTALL:-spark-outpost-hosted}
       SPARK_RUN_IMAGE: ${SPARK_RUN_IMAGE:-spark-outpost-hosted}
       SPARK_RUN_MEMORY: ${SPARK_RUN_MEMORY:-4g}

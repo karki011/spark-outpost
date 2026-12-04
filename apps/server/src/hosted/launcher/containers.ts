@@ -1,16 +1,20 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import {
   INSTALL_LABEL,
+  RESERVED_LABELS,
+  RUN_KEY_LABEL,
   RUN_LABEL,
   VERSION_ARGS,
   containerName,
   createArgs,
   execArgs,
+  imageLabelsArgs,
   inspectArgs,
   listArgs,
   logsArgs,
   prepareHomeArgs,
   removeArgs,
+  runKeyOf,
   startArgs,
   statsArgs,
   stopArgs,
@@ -79,6 +83,23 @@ export async function checkDockerEngine(docker: DockerRunner): Promise<void> {
   }
 }
 
+export function imageLabelProblem(labels: Record<string, string> | null): string | null {
+  const reserved = RESERVED_LABELS.find((key) => labels !== null && key in labels);
+  if (!reserved) return null;
+  return `SPARK_RUN_IMAGE carries the label ${reserved}, which only the run launcher may set on a run container.`;
+}
+
+async function runImageProblem(docker: DockerRunner, settings: LauncherSettings) {
+  const result = await docker.run(imageLabelsArgs(settings));
+  if (result.code !== 0) return 'The run launcher cannot inspect SPARK_RUN_IMAGE.';
+  return imageLabelProblem(JSON.parse(result.stdout) as Record<string, string> | null);
+}
+
+export async function checkRunImage(docker: DockerRunner, settings: LauncherSettings) {
+  const problem = await runImageProblem(docker, settings);
+  if (problem) throw new Error(problem);
+}
+
 export function memoryBytesOf(usage: string): number | undefined {
   const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*([A-Za-z]+)\s*\//.exec(usage);
   const unit = match ? UNITS[match[2]!] : undefined;
@@ -111,7 +132,11 @@ function inspectedOf(text: string): Inspected {
 }
 
 export function ownedBy(settings: LauncherSettings, id: string, labels: Record<string, string>) {
-  return labels[RUN_LABEL] === id && labels[INSTALL_LABEL] === settings.install;
+  return (
+    labels[RUN_LABEL] === id &&
+    labels[INSTALL_LABEL] === settings.install &&
+    labels[RUN_KEY_LABEL] === runKeyOf(settings, id)
+  );
 }
 
 export function runContainers(settings: LauncherSettings, docker: DockerRunner): RunContainers {
@@ -142,6 +167,8 @@ export function runContainers(settings: LauncherSettings, docker: DockerRunner):
   }
 
   async function create(id: string): Promise<void> {
+    const problem = await runImageProblem(docker, settings);
+    if (problem) throw new LauncherRefusal(500, problem);
     await step(prepareHomeArgs(settings, id), 'prepare the home of');
     const result = await docker.run(createArgs(settings, id));
     if (result.code !== 0) {

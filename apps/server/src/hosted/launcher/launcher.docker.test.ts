@@ -17,11 +17,30 @@ import {
 import { FRAME, encodeFrame } from './framing.ts';
 
 const skipReason = dockerSkipReason();
+const SOCKET_CHECK = `
+import { spawnSync } from 'node:child_process';
+import { statSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { restrictSocket } from '/launcher/socket-access.ts';
+const path = '/tmp/launcher.sock';
+const server = createServer((socket) => socket.end());
+await new Promise((resolve) => server.listen(path, resolve));
+await restrictSocket(path, { clientUid: 1000, clientGid: 1000 });
+const connect = (uid) => {
+  const probe = "const s=require('net').connect('" + path + "');s.on('connect',()=>{console.log('connected');process.exit(0)});s.on('error',(e)=>{console.log(e.code);process.exit(0)})";
+  return spawnSync(process.execPath, ['-e', probe], { uid, gid: uid, encoding: 'utf8' }).stdout.trim();
+};
+const stat = statSync(path);
+const result = { mode: (stat.mode & 0o777).toString(8), owner: stat.uid + ':' + stat.gid, client: connect(1000), agent: connect(999) };
+server.close();
+console.log(JSON.stringify(result));
+`;
 const suffix = randomBytes(4).toString('hex');
 const install = `spark-launcher-test-${suffix}`;
 const volume = `spark-launcher-test-${suffix}`;
 const network = `spark-launcher-test-${suffix}`;
 const image = `spark-launcher-test:${suffix}`;
+const labelledImage = `spark-launcher-test:${suffix}-labelled`;
 const token = randomBytes(32).toString('hex');
 const SECRET = `sk-ant-api03-${randomBytes(12).toString('hex')}`;
 const MEMORY_BYTES = 256 * 1024 * 1024;
@@ -68,6 +87,30 @@ function buildImage(): void {
   dockerOk(['build', '--pull=false', '--quiet', '-t', image, dir]);
 }
 
+function launcherEnv(runImage: string, socket = socketPath): Record<string, string> {
+  return {
+    SPARK_LAUNCHER_SOCKET: socket,
+    SPARK_LAUNCHER_TOKEN: token,
+    SPARK_LAUNCHER_CLIENT_UID: String(process.getuid!()),
+    SPARK_LAUNCHER_CLIENT_GID: String(process.getgid!()),
+    SPARK_RUN_IMAGE: runImage,
+    SPARK_RUN_MEMORY: '256m',
+    SPARK_RUN_CPUS: '1',
+    SPARK_RUN_PIDS: '256',
+    SPARK_RUN_NETWORK: network,
+    SPARK_WORK_VOLUME: volume,
+    SPARK_RUN_UID: '1000',
+    SPARK_RUN_GID: '1000',
+    SPARK_INSTALL: install,
+  };
+}
+
+function buildLabelledImage(): void {
+  const dir = mkdtempSync(join(folder, 'labelled-'));
+  writeFileSync(join(dir, 'Dockerfile'), `FROM ${image}\nLABEL spark.install=${install}\n`);
+  dockerOk(['build', '--pull=false', '--quiet', '-t', labelledImage, dir]);
+}
+
 function cleanUp(): void {
   launcher?.kill('SIGKILL');
   const ids = docker(['ps', '-aq', '--filter', `label=spark.install=${install}`]).stdout.split(
@@ -78,7 +121,7 @@ function cleanUp(): void {
   if (all.length > 0) docker(['rm', '-f', ...new Set(all)]);
   docker(['volume', 'rm', '-f', volume]);
   docker(['network', 'rm', network]);
-  docker(['image', 'rm', '-f', image]);
+  docker(['image', 'rm', '-f', labelledImage, image]);
   if (folder) rmSync(folder, { recursive: true, force: true });
 }
 
@@ -114,19 +157,7 @@ describe.skipIf(skipReason !== null)(
         '/v/trees/c/w',
         '/v/trees/e/w',
       ]);
-      const started = await startLauncher({
-        SPARK_LAUNCHER_SOCKET: socketPath,
-        SPARK_LAUNCHER_TOKEN: token,
-        SPARK_RUN_IMAGE: image,
-        SPARK_RUN_MEMORY: '256m',
-        SPARK_RUN_CPUS: '1',
-        SPARK_RUN_PIDS: '256',
-        SPARK_RUN_NETWORK: network,
-        SPARK_WORK_VOLUME: volume,
-        SPARK_RUN_UID: '1000',
-        SPARK_RUN_GID: '1000',
-        SPARK_INSTALL: install,
-      });
+      const started = await startLauncher(launcherEnv(image));
       launcher = started.child;
       launcherOutput = started.output;
     }, 180_000);
@@ -286,22 +317,61 @@ describe.skipIf(skipReason !== null)(
       expect((await launcherRequest(socketPath, token, 'DELETE', '/runs/c')).status).toBe(404);
     }, 60_000);
 
-    it('refuses a container that lacks this run’s labels', async () => {
+    it('refuses a container whose launcher labels come from its image', async () => {
+      buildLabelledImage();
       dockerOk([
         'create',
         '--name',
         name('d'),
         '--label',
         'spark.run=d',
-        image,
+        labelledImage,
         'sleep',
         'infinity',
       ]);
+      const labels = JSON.parse(
+        dockerOk(['container', 'inspect', '--format', '{{json .Config.Labels}}', name('d')]),
+      ) as Record<string, string>;
+      expect(labels).toMatchObject({ 'spark.run': 'd', 'spark.install': install });
       const result = await exec('d', 'true', []);
       expect(result.error).toMatch(/not one of this Spark/);
       expect((await launcherRequest(socketPath, token, 'POST', '/runs/d/stop')).status).toBe(403);
       expect((await launcherRequest(socketPath, token, 'DELETE', '/runs/d')).status).toBe(403);
       expect(docker(['container', 'inspect', name('d')]).code).toBe(0);
+    }, 60_000);
+
+    it('refuses to start with a run image that carries a launcher label', async () => {
+      buildLabelledImage();
+      await expect(
+        startLauncher(launcherEnv(labelledImage, join(folder, 'other.sock'))),
+      ).rejects.toThrow(/SPARK_RUN_IMAGE carries the label spark\.install/);
+    }, 60_000);
+
+    it('lets only the client account connect to the socket', () => {
+      const script = join(folder, 'socket-check.mts');
+      writeFileSync(script, SOCKET_CHECK);
+      const output = dockerOk([
+        'run',
+        '--rm',
+        '--network',
+        'none',
+        '--user',
+        '0:0',
+        '-v',
+        `${import.meta.dirname}:/launcher:ro`,
+        '-v',
+        `${script}:/check.mts:ro`,
+        '--entrypoint',
+        'node',
+        BASE_IMAGE,
+        '/check.mts',
+      ]);
+      expect(JSON.parse(output.trim().split('\n').pop()!)).toEqual({
+        mode: '660',
+        owner: '1000:1000',
+        client: 'connected',
+        agent: 'EACCES',
+      });
     }, 60_000);
   },
 );

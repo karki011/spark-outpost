@@ -13,6 +13,8 @@ export interface LauncherSettings {
   gid: number;
   install: string;
   wrapper: string;
+  clientUid: number;
+  clientGid: number;
 }
 
 export const DEFAULT_WRAPPER = '/app/apps/server/src/hosted/launcher/run-exec.ts';
@@ -24,6 +26,7 @@ const IMAGE = /^[a-z0-9][a-z0-9._/:@-]{0,254}$/;
 const MEMORY = /^[1-9][0-9]{0,6}[kmg]$/;
 const CPUS = /^(?:[1-9][0-9]{0,2}|0)(?:\.[0-9]{1,2})?$/;
 const POSITIVE_INTEGER = /^[1-9][0-9]{0,8}$/;
+const ID_NUMBER = /^(?:0|[1-9][0-9]{0,8})$/;
 const WRAPPER = /^\/[A-Za-z0-9._/-]+\.(?:ts|mjs|js)$/;
 
 type Env = Record<string, string | undefined>;
@@ -83,5 +86,7 @@ export function loadLauncherSettings(env: Env): LauncherSettings {
     gid: Number(setting(env, 'SPARK_RUN_GID', POSITIVE_INTEGER)),
     install: setting(env, 'SPARK_INSTALL', INSTALL),
     wrapper,
+    clientUid: Number(setting(env, 'SPARK_LAUNCHER_CLIENT_UID', ID_NUMBER)),
+    clientGid: Number(setting(env, 'SPARK_LAUNCHER_CLIENT_GID', ID_NUMBER)),
   };
 }

@@ -14,6 +14,8 @@ export const LAUNCHER_ENV = {
   SPARK_RUN_UID: '999',
   SPARK_RUN_GID: '999',
   SPARK_INSTALL: 'spark-outpost-hosted',
+  SPARK_LAUNCHER_CLIENT_UID: '1000',
+  SPARK_LAUNCHER_CLIENT_GID: '1000',
 };
 
 export function launcherSettings(overrides: Record<string, string> = {}): LauncherSettings {

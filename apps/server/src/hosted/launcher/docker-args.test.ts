@@ -9,6 +9,7 @@ import {
   logsArgs,
   prepareHomeArgs,
   removeArgs,
+  runKeyOf,
   startArgs,
   stopArgs,
 } from './docker-args.ts';
@@ -54,6 +55,7 @@ describe('docker argv', () => {
     expect(valuesAfter(args, '--label')).toEqual([
       `spark.run=${ID}`,
       'spark.install=spark-outpost-hosted',
+      `spark.run-key=${runKeyOf(settings, ID)}`,
     ]);
     expect(valuesAfter(args, '--entrypoint')).toEqual(['sleep']);
     expect(args.slice(-2)).toEqual(['spark-outpost-hosted', 'infinity']);
@@ -108,6 +110,14 @@ describe('docker argv', () => {
       '--disable-warning=ExperimentalWarning',
       '/app/apps/server/src/hosted/launcher/run-exec.ts',
     ]);
+  });
+
+  it('derives a run key from the token and the run id without revealing the token', () => {
+    expect(runKeyOf(settings, ID)).toMatch(/^[0-9a-f]{64}$/);
+    expect(runKeyOf(settings, ID)).not.toBe(runKeyOf(settings, 'run-8'));
+    expect(runKeyOf(launcherSettings({ SPARK_LAUNCHER_TOKEN: 'z'.repeat(40) }), ID)).not.toBe(
+      runKeyOf(settings, ID),
+    );
   });
 
   it('never puts the token in any argv', () => {

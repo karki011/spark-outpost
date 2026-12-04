@@ -1,11 +1,18 @@
+import { createHmac } from 'node:crypto';
 import { posix } from 'node:path';
 import { runIdOf, runTreeOf } from './requests.ts';
 import type { LauncherSettings } from './settings.ts';
 
 export const RUN_LABEL = 'spark.run';
 export const INSTALL_LABEL = 'spark.install';
+export const RUN_KEY_LABEL = 'spark.run-key';
+export const RESERVED_LABELS = [RUN_LABEL, INSTALL_LABEL, RUN_KEY_LABEL] as const;
 export const RUN_HOME = '/home/spark-run';
 const PREP_ROOT = '/work';
+
+export function runKeyOf(settings: LauncherSettings, id: string): string {
+  return createHmac('sha256', settings.token).update(runIdOf(id), 'utf8').digest('hex');
+}
 
 export function containerName(settings: LauncherSettings, id: string): string {
   return `spark-run-${settings.install}-${runIdOf(id)}`;
@@ -83,6 +90,8 @@ export function createArgs(settings: LauncherSettings, id: string): string[] {
     `${RUN_LABEL}=${id}`,
     '--label',
     `${INSTALL_LABEL}=${settings.install}`,
+    '--label',
+    `${RUN_KEY_LABEL}=${runKeyOf(settings, id)}`,
     '--mount',
     volumeMount(settings, tree, `trees/${id}`),
     '--mount',
@@ -113,6 +122,10 @@ export function execArgs(settings: LauncherSettings, id: string): string[] {
 
 export function inspectArgs(settings: LauncherSettings, id: string): string[] {
   return ['container', 'inspect', '--format', '{{json .}}', containerName(settings, id)];
+}
+
+export function imageLabelsArgs(settings: LauncherSettings): string[] {
+  return ['image', 'inspect', '--format', '{{json .Config.Labels}}', settings.image];
 }
 
 export function startArgs(settings: LauncherSettings, id: string): string[] {

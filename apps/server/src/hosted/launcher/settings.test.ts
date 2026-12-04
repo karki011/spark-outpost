@@ -17,6 +17,8 @@ describe('launcher settings', () => {
       gid: 999,
       install: 'spark-outpost-hosted',
       wrapper: DEFAULT_WRAPPER,
+      clientUid: 1000,
+      clientGid: 1000,
     });
   });
 
@@ -52,6 +54,8 @@ describe('launcher settings', () => {
     ['SPARK_RUN_GID', '0'],
     ['SPARK_INSTALL', 'Upper'],
     ['SPARK_RUN_WRAPPER', 'relative.ts'],
+    ['SPARK_LAUNCHER_CLIENT_UID', '-1'],
+    ['SPARK_LAUNCHER_CLIENT_GID', 'node'],
   ])('refuses %s=%j', (key, value) => {
     expect(() => loadLauncherSettings({ ...LAUNCHER_ENV, [key]: value })).toThrow(new RegExp(key));
   });

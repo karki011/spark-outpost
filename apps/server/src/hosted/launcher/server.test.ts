@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { launcherRequest, openExec, runExec } from '../../../test/launcher-client.ts';
 import { LAUNCHER_TOKEN, launcherSettings } from '../../../test/launcher-settings.ts';
 import { runContainers } from './containers.ts';
+import { runKeyOf } from './docker-args.ts';
 import type { DockerResult, DockerRunner } from './docker.ts';
 import { FRAME, MAX_FRAME_PAYLOAD, encodeFrame } from './framing.ts';
 import { launcherServer } from './server.ts';
@@ -14,7 +15,8 @@ import { launcherServer } from './server.ts';
 const settings = launcherSettings();
 const ID = 'run-1';
 const SECRET = 'sk-ant-api03-very-secret-value';
-const OWNED = { 'spark.run': ID, 'spark.install': 'spark-outpost-hosted' };
+const KEY = runKeyOf(settings, ID);
+const OWNED = { 'spark.run': ID, 'spark.install': 'spark-outpost-hosted', 'spark.run-key': KEY };
 const ECHO_UNTIL_STDIN_END = `
 let seen = Buffer.alloc(0);
 process.stdin.on('data', (chunk) => {
@@ -28,6 +30,7 @@ interface Fake {
   labels: Record<string, string> | null;
   running: boolean;
   children: ChildProcess[];
+  imageLabels: Record<string, string> | null;
 }
 
 function fakeDocker(fake: Fake): DockerRunner {
@@ -41,11 +44,12 @@ function fakeDocker(fake: Fake): DockerRunner {
           JSON.stringify({ Config: { Labels: fake.labels }, State: { Running: fake.running } }),
         );
       }
+      if (args[0] === 'image') return ok(JSON.stringify(fake.imageLabels));
       if (args[0] === 'create') fake.labels = OWNED;
       if (args[0] === 'start') fake.running = true;
       if (args[0] === 'ps') {
         const row = {
-          Labels: 'spark.install=spark-outpost-hosted,spark.run=run-1',
+          Labels: `spark.install=spark-outpost-hosted,spark.run=run-1,spark.run-key=${KEY}`,
           Names: 'spark-run-spark-outpost-hosted-run-1',
           State: 'running',
           CreatedAt: 'now',
@@ -82,7 +86,7 @@ let logged: string[];
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'sl-'));
   socketPath = join(folder, 'l.sock');
-  fake = { calls: [], labels: null, running: false, children: [] };
+  fake = { calls: [], labels: null, running: false, children: [], imageLabels: null };
   logged = [];
   server = launcherServer(
     LAUNCHER_TOKEN,
@@ -132,8 +136,12 @@ describe('launcher server', () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it('refuses to touch a container without this run’s labels', async () => {
-    fake.labels = { 'spark.run': ID, 'spark.install': 'someone-else' };
+  it.each([
+    ['another install', { ...OWNED, 'spark.install': 'someone-else' }],
+    ['no run key', { 'spark.run': ID, 'spark.install': 'spark-outpost-hosted' }],
+    ['another run’s key', { ...OWNED, 'spark.run-key': runKeyOf(settings, 'run-2') }],
+  ])('refuses to touch a container with %s', async (_name, labels) => {
+    fake.labels = labels;
     for (const [method, path] of [
       ['POST', `/runs/${ID}/stop`],
       ['DELETE', `/runs/${ID}`],
@@ -144,6 +152,13 @@ describe('launcher server', () => {
     const result = await runExec(socketPath, LAUNCHER_TOKEN, ID, start);
     expect(result.error).toMatch(/not one of this Spark/);
     expect(fake.calls.every((args) => args[0] === 'container')).toBe(true);
+  });
+
+  it('refuses to create a run container from an image that carries a launcher label', async () => {
+    fake.imageLabels = { 'spark.run-key': 'planted' };
+    const result = await runExec(socketPath, LAUNCHER_TOKEN, ID, start);
+    expect(result.error).toMatch(/carries the label spark\.run-key/);
+    expect(fake.calls.map((args) => args[0])).toEqual(['container', 'image']);
   });
 
   it('answers 404 for a run with no container', async () => {
@@ -183,6 +198,7 @@ describe('launcher server', () => {
     const result = await runExec(socketPath, LAUNCHER_TOKEN, ID, start, 'typed input');
     expect(fake.calls.map((args) => args[0])).toEqual([
       'container',
+      'image',
       'run',
       'create',
       'start',
