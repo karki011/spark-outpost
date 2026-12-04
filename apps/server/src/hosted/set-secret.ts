@@ -3,7 +3,7 @@ import { text } from 'node:stream/consumers';
 import { isAbsolute } from 'node:path';
 import { HOSTED_KEY_MAX_LENGTH, HOSTED_KEY_PATTERN } from '@spark-outpost/contracts';
 import { fileSecretStore, secretFileKey } from '../setup/secret-file.ts';
-import type { SecretStore } from '../setup/secrets.ts';
+import type { SecretId, SecretStore } from '../setup/secrets.ts';
 import {
   HOSTED_GIT_SECRET,
   HOSTED_KEY_ID_SECRETS,
@@ -23,8 +23,17 @@ function validHostedKey(value: string): boolean {
   return value.length <= HOSTED_KEY_MAX_LENGTH && HOSTED_KEY_PATTERN.test(value);
 }
 
-export async function saveHostedSecret(
+async function writeOrRemove(
   store: Pick<SecretStore, 'set' | 'delete'>,
+  id: SecretId,
+  value: string,
+): Promise<void> {
+  if (value === '') await store.delete(id);
+  else await store.set(id, value);
+}
+
+export async function saveHostedSecret(
+  store: Pick<SecretStore, 'get' | 'set' | 'delete'>,
   name: Name,
   input: string,
 ): Promise<string> {
@@ -32,9 +41,16 @@ export async function saveHostedSecret(
   if (value !== '' && !validHostedKey(value)) {
     throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
   }
-  if (value === '') await store.delete(NAMES[name]);
-  else await store.set(NAMES[name], value);
-  if (name !== 'git') await store.set(HOSTED_KEY_ID_SECRETS[name], randomUUID());
+  const previous = name === 'git' ? null : await store.get(NAMES[name]);
+  await writeOrRemove(store, NAMES[name], value);
+  if (name !== 'git') {
+    try {
+      await store.set(HOSTED_KEY_ID_SECRETS[name], randomUUID());
+    } catch (error) {
+      await writeOrRemove(store, NAMES[name], previous ?? '');
+      throw error;
+    }
+  }
   return value === '' ? `Removed the ${LABELS[name]}.` : `Saved the ${LABELS[name]}.`;
 }
 

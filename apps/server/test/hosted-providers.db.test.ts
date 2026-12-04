@@ -3,6 +3,8 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setProviderKey } from '../src/hosted/providers.ts';
+import type { Db } from '../src/persistence/db.ts';
 import { saveHostedSecret } from '../src/hosted/set-secret.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
@@ -151,12 +153,16 @@ describe('managing AI provider keys', () => {
       `ALTER TABLE hosted_audit ADD CONSTRAINT no_more_audit CHECK (false) NOT VALID`,
     );
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await setKey(server, admin.cookie, 'zai', `${ZAI_KEY}-new`).expect(500);
-    await hostedRequest(server, 'delete', '/api/spark-run/providers/zai/key', admin.cookie)
-      .send({})
-      .expect(500);
-    expect(JSON.stringify(logged.mock.calls)).not.toContain('never-shown');
-    logged.mockRestore();
+    try {
+      await setKey(server, admin.cookie, 'zai', `${ZAI_KEY}-new`).expect(500);
+      await hostedRequest(server, 'delete', '/api/spark-run/providers/zai/key', admin.cookie)
+        .send({})
+        .expect(500);
+      expect(JSON.stringify(logged.mock.calls)).not.toContain('never-shown');
+    } finally {
+      logged.mockRestore();
+      await t.db.query(`ALTER TABLE hosted_audit DROP CONSTRAINT no_more_audit`);
+    }
     expect(await secrets.get('hosted:zai')).toBe(ZAI_KEY);
     expect(await secrets.get('hosted:zai:key-id')).toBe(before);
     expect((await auditRows()).map((row) => row.action)).toEqual(['provider_key_set']);
@@ -277,5 +283,52 @@ describe('choosing the agent for a run', () => {
         .expect(201);
       expect((await chatOf(body.id))?.provider).toBe(agent);
     }
+  });
+});
+
+describe('overlapping and late changes', () => {
+  it('keeps the later key when an earlier overlapping change fails', async () => {
+    await secrets.set('hosted:zai', 'zai-before');
+    const missingUser = {
+      kind: 'hosted' as const,
+      user: { id: randomUUID(), email: 'gone@example.com', name: 'Gone', role: 'admin' as const },
+    };
+    const slow = Object.create(t.db) as Db;
+    slow.connect = (async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return t.db.connect();
+    }) as Db['connect'];
+    const results = await Promise.allSettled([
+      setProviderKey(slow, t.workspaceId, secrets, missingUser, 'zai', 'zai-failed'),
+      setProviderKey(t.db, t.workspaceId, secrets, { kind: 'local' }, 'zai', 'zai-after'),
+    ]);
+    expect(
+      results.map((result) => (result.status === 'rejected' ? String(result.reason) : 'ok')),
+    ).toEqual([expect.stringMatching(/foreign key/), 'ok']);
+    expect(await secrets.get('hosted:zai')).toBe('zai-after');
+    const { rows } = await t.db.query<{ key_id: string }>(
+      `SELECT key_id FROM hosted_provider_keys WHERE provider = 'zai'`,
+    );
+    expect(rows).toEqual([{ key_id: await secrets.get('hosted:zai:key-id') }]);
+  });
+
+  it('refuses a run when the last key goes after the availability check', async () => {
+    let asked = 0;
+    const backing = secrets;
+    secrets = {
+      ...backing,
+      get: async (id) => {
+        if (id !== 'hosted:claude') return backing.get(id);
+        asked += 1;
+        return asked === 1 ? CLAUDE_KEY : null;
+      },
+    };
+    const server = app();
+    const member = await signIn(server, issuer);
+    const refused = await hostedRequest(server, 'post', '/api/spark-run/new-run', member.cookie)
+      .send(startBody())
+      .expect(503);
+    expect(refused.body.error).toMatch(/no AI provider key/);
+    expect((await t.db.query(`SELECT 1 FROM runs`)).rowCount).toBe(0);
   });
 });

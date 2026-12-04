@@ -81,7 +81,11 @@ async function chosenProvider(
     return agent;
   }
   const offered = await offeredProviders(deps);
-  return offered.includes(DEFAULT_PROVIDER) ? DEFAULT_PROVIDER : (offered[0] ?? DEFAULT_PROVIDER);
+  if (offered.includes(DEFAULT_PROVIDER)) return DEFAULT_PROVIDER;
+  const first = offered[0];
+  if (first) return first;
+  if (keysNeeded(deps)) throw new HostedRunUnavailableError(NO_PROVIDER_KEY);
+  return DEFAULT_PROVIDER;
 }
 
 async function ensureConnection(
