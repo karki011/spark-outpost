@@ -172,12 +172,15 @@ describe('the ticket a chat turn works on', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('is linked when files changed, once, to the chat and its task', async () => {
+  it('is linked by the first turn that works on it, once, to the chat and its task', async () => {
     const conversationId = await openChat(t, { root });
     const file = join(root, 'notes.txt');
 
-    await turn(conversationId, 'Fix ENG-12');
+    await turn(conversationId, 'Explain ENG-12');
     expect(await linkedKeys(conversationId)).toEqual([]);
+
+    await turn(conversationId, 'Fix ENG-12');
+    expect(await linkedKeys(conversationId)).toEqual(['ENG-12']);
 
     await turn(conversationId, `Fix ENG-12 #fswrite ${file}`);
     expect(await linkedKeys(conversationId)).toEqual(['ENG-12']);
