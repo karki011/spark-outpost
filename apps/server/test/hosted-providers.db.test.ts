@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { fakeIssuer, type FakeIssuer } from './fake-oidc-issuer.ts';
 import { createHostedApp, hostedRequest, signIn, type HostedApp } from './hosted-support.ts';
@@ -116,6 +116,20 @@ describe('managing AI provider keys', () => {
       const refused = await setKey(server, admin.cookie, 'claude', key).expect(400);
       expect(JSON.stringify(refused.body)).not.toContain('secret');
     }
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const broken = await hostedRequest(
+      server,
+      'put',
+      '/api/spark-run/providers/claude/key',
+      admin.cookie,
+    )
+      .set('Content-Type', 'application/json')
+      .send(`{"key": "${CLAUDE_KEY}`)
+      .expect(400);
+    expect(broken.body.error).toBe('The request body is not valid JSON.');
+    expect(JSON.stringify(broken.body)).not.toContain(CLAUDE_KEY);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(CLAUDE_KEY);
+    logged.mockRestore();
     await setKey(server, admin.cookie, 'codex', CLAUDE_KEY).expect(404);
     await hostedRequest(server, 'put', '/api/spark-run/providers/claude/key', admin.cookie)
       .send({ key: CLAUDE_KEY, extra: true })

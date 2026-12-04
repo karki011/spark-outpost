@@ -52,6 +52,7 @@ function ProviderRow({
         <button
           type="button"
           className={provider.keySet ? 'btn line sm' : 'btn primary sm'}
+          data-provider-key={provider.id}
           aria-label={`${provider.keySet ? 'Replace' : 'Add'} ${provider.name} key`}
           onClick={() => onEdit({ kind: 'key', provider })}
         >
@@ -77,10 +78,18 @@ export function ProvidersPage() {
   const now = useMinuteClock();
   const providers = useQuery({ queryKey: providerKeys.all, queryFn: providersApi.list });
   const [editing, setEditing] = useState<Editing>(null);
+  const close = () => {
+    const id = editing?.provider.id;
+    setEditing(null);
+    if (!id) return;
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`[data-provider-key="${id}"]`)?.focus(),
+    );
+  };
   const saved = (data: HostedProviders) => {
     client.setQueryData(providerKeys.all, data);
     void client.invalidateQueries({ queryKey: hostedRunKeys.options });
-    setEditing(null);
+    close();
   };
   const setKey = useMutation({
     mutationFn: ({ id, key }: { id: HostedProviderId; key: string }) =>
@@ -90,7 +99,7 @@ export function ProvidersPage() {
   const removeKey = useMutation({
     mutationFn: providersApi.removeKey,
     onSuccess: saved,
-    onError: () => setEditing(null),
+    onError: close,
   });
   const edit = (next: Editing) => {
     setKey.reset();
@@ -131,7 +140,7 @@ export function ProvidersPage() {
           saving={setKey.isPending}
           failure={setKey.isError ? `Could not save the key: ${setKey.error.message}` : null}
           onSave={(key) => setKey.mutate({ id: editing.provider.id, key })}
-          onClose={() => setEditing(null)}
+          onClose={close}
         />
       )}
       {editing?.kind === 'remove' && (
@@ -141,7 +150,7 @@ export function ProvidersPage() {
             text: `New runs and follow-ups on ${editing.provider.name} are refused until an admin adds a key again.`,
           }}
           confirmLabel="Remove"
-          onCancel={() => setEditing(null)}
+          onCancel={close}
           onConfirm={() => removeKey.mutate(editing.provider.id)}
         />
       )}

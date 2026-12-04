@@ -49,6 +49,7 @@ test('an admin adds and removes a provider key without seeing it again', async (
   await dialog.getByRole('button', { name: 'Save key' }).click();
   await expect(dialog).toBeHidden();
   await expect(claude).toContainText('Key set');
+  await expect(claude.getByRole('button', { name: 'Replace Claude key' })).toBeFocused();
   await expect(page.locator('body')).not.toContainText(KEY);
   expect(await page.content()).not.toContain(KEY);
 
@@ -56,6 +57,7 @@ test('an admin adds and removes a provider key without seeing it again', async (
   const confirm = page.getByRole('alertdialog', { name: 'Remove the Claude key?' });
   await confirm.getByRole('button', { name: 'Remove' }).click();
   await expect(claude).toContainText('No key');
+  await expect(claude.getByRole('button', { name: 'Add Claude key' })).toBeFocused();
 
   await nav.getByRole('button', { name: 'Runs' }).click();
   await expect(page.getByRole('main', { name: 'Spark Run' })).toBeVisible();
