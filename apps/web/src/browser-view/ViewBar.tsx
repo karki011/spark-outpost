@@ -94,7 +94,7 @@ export function ViewBar({
         <ToolButton
           label="Reload"
           keys={PANE_KEYS.reload}
-          disabled={blank}
+          disabled={!tab || tab.url === ''}
           onClick={() => act('reload')}
         >
           <ReloadIcon />

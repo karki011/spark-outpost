@@ -26,6 +26,12 @@ function nextIndex(key: string, current: number, count: number): number | null {
   return null;
 }
 
+function pinTitle(tab: BrowserPaneTab): string {
+  if (tab.pinned) return 'Pinned: the agent won’t reuse it';
+  if (tab.kept) return 'Kept open until you close it';
+  return 'Stays open until you close it. Pin so the agent doesn’t reuse it';
+}
+
 function PageTab({
   chatId,
   tab,
@@ -77,7 +83,7 @@ function PageTab({
           className="bp-tab-x"
           aria-label={tab.pinned ? `Unpin ${label}` : `Keep ${label} open`}
           aria-pressed={tab.pinned}
-          title={tab.pinned ? 'Pinned: stays open' : 'Keep this tab after the turn ends'}
+          title={pinTitle(tab)}
           onClick={() =>
             sendBrowserCommand(chatId, { command: 'pin', tabId: tab.id, pinned: !tab.pinned })
           }

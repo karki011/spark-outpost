@@ -34,7 +34,7 @@ Drag the pane's edge or pick **Page width**.
 
 Agents are signed in wherever you are. **Settings** → **Browser pane** signs out. **Open developer tools** (**⌥⌘I**) docks yours.
 
-An agent's tab stays until you close it; **Pin so it isn’t reused** stops that.
+An agent's tab stays until you close it; its pin stops the agent reusing it.
 
 Websites follow the [agent mode](agent-mode.md); your own tab always asks. Page text is untrusted.
 

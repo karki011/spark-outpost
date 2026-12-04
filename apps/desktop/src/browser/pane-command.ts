@@ -85,6 +85,8 @@ export async function runPaneCommand(
     await hooks.pick(tab, action.mode);
   } else {
     tab.keep();
-    tab.history(action.command);
+    const again = action.command === 'reload' || action.command === 'hard_reload';
+    if (again && !tab.view()) await tab.wake();
+    else tab.history(action.command);
   }
 }

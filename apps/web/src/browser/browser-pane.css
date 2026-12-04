@@ -85,16 +85,6 @@
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-.bp-agent-life {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .bp-agent-did {
   min-width: 0;
   overflow: hidden;
@@ -236,21 +226,6 @@
   align-items: baseline;
   gap: 8px;
   color: var(--text);
-}
-
-.bp-agent-opened {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.bp-agent-opened .bp-badge {
-  min-width: 0;
-  flex-shrink: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .bp-loading {
@@ -496,5 +471,16 @@
 }
 
 .bp-copied {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
   color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bp-copied svg {
+  width: 14px;
+  height: 14px;
 }

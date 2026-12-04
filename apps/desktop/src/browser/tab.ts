@@ -101,6 +101,7 @@ export class PaneTab {
   lastUsed = Date.now();
   status: number | null = null;
   error: string | null = null;
+  private failedUrl: string | null = null;
   private url: string;
   private title = '';
   private loading = false;
@@ -313,8 +314,9 @@ export class PaneTab {
       this.hooks.visited(url, true);
       this.hooks.changed();
     });
-    contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    contents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
+      this.failedUrl = url;
       this.note({ loading: false, error: description || 'The page did not load.' });
     });
     contents.on('found-in-page', (_event, result) => {
@@ -387,6 +389,7 @@ export class PaneTab {
     if (change.loading !== undefined) this.loading = change.loading;
     if (change.title !== undefined) this.title = change.title;
     if (change.error !== undefined) this.error = change.error;
+    if (change.error === null) this.failedUrl = null;
     this.hooks.changed();
   }
 
@@ -444,8 +447,10 @@ export class PaneTab {
     if (step === 'forward' && !history.canGoForward()) return false;
     if (step === 'back') history.goBack();
     if (step === 'forward') history.goForward();
-    if (step === 'reload') contents.reload();
-    if (step === 'hard_reload') contents.reloadIgnoringCache();
+    const again = step === 'reload' || step === 'hard_reload';
+    if (again && this.error !== null) void this.load(this.failedUrl || this.url);
+    else if (step === 'reload') contents.reload();
+    else if (step === 'hard_reload') contents.reloadIgnoringCache();
     if (step === 'stop') contents.stop();
     this.touch();
     return true;
