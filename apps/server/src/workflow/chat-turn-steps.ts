@@ -10,6 +10,15 @@ import { hostedPublishStep } from '../hosted/publish/publish-step.ts';
 
 export const chatTurnSteps: ChatTurnHooks = {
   planTurn: chatPlanInput,
+  async replied({ deps, input }) {
+    const { workspaceId } = input;
+    const turn = { workspaceId, conversationId: input.identity.threadId, request: userText(input) };
+    await deps.runStore
+      .linkTicketForReply(turn)
+      .catch((error: unknown) =>
+        console.error('Could not link the chat to the ticket its message names', error),
+      );
+  },
   async changesKept({ deps, lease, input, append }, files) {
     const { workspaceId, level } = input;
     await writeKeptRecord(

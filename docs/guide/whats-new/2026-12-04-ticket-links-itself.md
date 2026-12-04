@@ -1,0 +1,1 @@
+change: A chat links itself to a ticket as soon as your message works on exactly one ("fix ABC-123", a pasted ticket link), in any mode and before any file changes; **Unlink** on the ticket chip in the chat's header undoes it and sticks

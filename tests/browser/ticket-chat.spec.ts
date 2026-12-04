@@ -249,6 +249,11 @@ test('several tickets or a reference only suggest, and Unlink sticks', async ({ 
   );
 
   await newChatOn(page, null);
+  await send(page, 'How should we fix WEB-433?');
+  await expect(chip(page, 'WEB-433')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.chat-ticket-bar')).toHaveCount(0);
+
+  await newChatOn(page, null);
   await send(page, 'Fix NOPE-404 today');
   await expect(page.locator('.chat-title')).toContainText('NOPE-404');
   await expect(page.locator('.chat-ticket-bar')).toHaveCount(0);

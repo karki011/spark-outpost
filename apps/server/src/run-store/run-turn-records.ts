@@ -2,6 +2,7 @@ import type { RunChanges, RunEvent } from '@spark-outpost/contracts';
 import type { EndedTurn } from '../crew-flows/trigger-events.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { SparkPreferences } from '../persistence/setup.ts';
+import type { ChangedTurn } from '../tickets/chat-link.ts';
 import type { RunInput } from '../workflow/run-input.ts';
 
 export interface RunTurnRecords {
@@ -17,4 +18,5 @@ export interface RunTurnRecords {
     link: { conversationId: string; artifactId: string },
   ): Promise<RunEvent | null>;
   noteEndedTurn(turn: EndedTurn, changed: boolean): Promise<void>;
+  linkTicketForReply(turn: ChangedTurn): Promise<void>;
 }
