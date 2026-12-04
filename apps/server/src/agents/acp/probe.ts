@@ -86,7 +86,7 @@ export async function probeCapabilities(
     const catalog = located.CODEX_PATH
       ? readCodexModelFacts(located.CODEX_PATH)
       : Promise.resolve(null);
-    agent = startAgentProcess(options.launch ?? definition.launch(), workdir, env);
+    agent = startAgentProcess(null, options.launch ?? definition.launch(), workdir, env);
     const running = agent;
     let account: ProviderAccount | null = null;
     const client = acp

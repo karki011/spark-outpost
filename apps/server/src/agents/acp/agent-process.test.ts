@@ -33,6 +33,7 @@ function forceKill(pid: number): void {
 
 async function agentWithJob(): Promise<{ agent: AgentProcess; root: number; job: number }> {
   const agent = startAgentProcess(
+    null,
     { command: process.execPath, args: ['-e', STRAY_JOB] },
     tmpdir(),
     AGENT_ENV,

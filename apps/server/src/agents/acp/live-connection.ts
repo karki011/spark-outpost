@@ -32,6 +32,7 @@ import { rememberToolCalls } from './tool-call-memory.ts';
 export type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
 
 export interface ConnectionSpec {
+  runKey: string | null;
   launch: AgentLaunch;
   cwd: string;
   home: string;
@@ -96,7 +97,7 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
   const slot = createBindingSlot(signalUnbound);
   const updates = createMessageQueue<SessionMessage>();
   const heldRequests: RequestUsage[] = [];
-  const agent = startAgentProcess(spec.launch, spec.cwd, spec.env, tap.observer);
+  const agent = startAgentProcess(spec.runKey, spec.launch, spec.cwd, spec.env, tap.observer);
   const handle = <T>(use: (handlers: TurnHandlers) => Promise<T> | T) => slot.handlers().then(use);
   const client = acp
     .client(CLIENT_INFO)

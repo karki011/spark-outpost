@@ -3,7 +3,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { msysTable, msysTableNow, withMsysParents } from './msys-processes.ts';
 import type { PtyProcess } from './pty.ts';
-import { agentUser, signalAsAgent } from '../hosted/agent-user.ts';
+import { agentUser } from '../hosted/agent-user.ts';
+import { signalAsAgent } from '../hosted/sandbox/shared.ts';
 
 const execFileAsync = promisify(execFile);
 const PS_ARGS = ['-A', '-o', 'pid=,ppid=,tpgid=,args='];

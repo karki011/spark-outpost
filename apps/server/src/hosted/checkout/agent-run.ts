@@ -1,5 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { agentSpawn } from '../agent-user.ts';
+import type { ChildProcess } from 'node:child_process';
+import { runSandbox } from '../sandbox/run-sandbox.ts';
 
 const AGENT_COMMAND_MS = 10 * 60_000;
 const ERROR_TAIL = 2_000;
@@ -10,14 +10,18 @@ function agentEnv(): Record<string, string> {
   return { PATH: process.env.PATH ?? '/usr/bin:/bin', LC_ALL: 'C', COPYFILE_DISABLE: '1' };
 }
 
-export function spawnAsAgent(command: string, args: readonly string[]): ChildProcess {
-  const launch = agentSpawn(command, args, agentEnv());
-  return spawn(launch.command, launch.args, {
+export function spawnAsAgent(
+  runKey: string,
+  command: string,
+  args: readonly string[],
+): ChildProcess {
+  return runSandbox().spawn(runKey, {
+    command,
+    args,
+    env: agentEnv(),
     cwd: '/',
-    env: launch.env,
-    stdio: ['pipe', 'pipe', 'pipe'],
     timeout: AGENT_COMMAND_MS,
-  });
+  }).child;
 }
 
 export function finished(child: ChildProcess, okCodes: readonly number[] = [0]): Promise<void> {
@@ -36,8 +40,12 @@ export function finished(child: ChildProcess, okCodes: readonly number[] = [0]):
   });
 }
 
-export async function runAsAgent(command: string, args: readonly string[]): Promise<void> {
-  const child = spawnAsAgent(command, args);
+export async function runAsAgent(
+  runKey: string,
+  command: string,
+  args: readonly string[],
+): Promise<void> {
+  const child = spawnAsAgent(runKey, command, args);
   child.stdin?.end();
   child.stdout?.resume();
   await finished(child);

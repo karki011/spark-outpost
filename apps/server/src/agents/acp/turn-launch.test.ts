@@ -3,11 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useAgentUser } from '../../hosted/agent-user.ts';
+import { checkoutLayoutUnder, treeOf, useHostedCheckouts } from '../../hosted/checkout/layout.ts';
+import { useRunSandbox, type RunSpawn } from '../../hosted/sandbox/run-sandbox.ts';
 import { ProviderError, type ProviderTurn } from '../../providers/provider.ts';
 import { memorySecretStore } from '../../setup/secrets.ts';
 import { agentDefinitions } from './agents.ts';
 import { changedParts } from './connection-key.ts';
-import { discardScratch, planLaunch } from './turn-launch.ts';
+import { discardScratch, planLaunch, spawnConnection } from './turn-launch.ts';
 
 let dir: string;
 let savedTmp: string | undefined;
@@ -94,5 +96,34 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     } finally {
       useAgentUser(null);
     }
+  });
+
+  it('starts the agent in the sandbox under the run of the checkout it works in', async () => {
+    const layout = checkoutLayoutUnder(join(dir, 'work'));
+    const started: { runKey: string | null; request: RunSpawn }[] = [];
+    useHostedCheckouts(layout);
+    useRunSandbox({
+      spawn(runKey, request) {
+        started.push({ runKey, request });
+        throw new Error('recorded');
+      },
+    });
+    try {
+      for (const cwd of [treeOf(layout, 'run-7'), join(dir, 'chat-folder')]) {
+        const plan = await planLaunch(options, turn(), false);
+        const inTree = { ...plan, workspace: { ...plan.workspace, cwd } };
+        await expect(spawnConnection(options, turn(), inTree, null, false)).rejects.toThrow(
+          'recorded',
+        );
+      }
+    } finally {
+      useRunSandbox(null);
+      useHostedCheckouts(null);
+    }
+    expect(started.map((entry) => [entry.runKey, entry.request.cwd])).toEqual([
+      ['run-7', treeOf(layout, 'run-7')],
+      [null, join(dir, 'chat-folder')],
+    ]);
+    expect(await scratchFolders()).toEqual([]);
   });
 });

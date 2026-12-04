@@ -18,11 +18,12 @@ export const AGENT_TAR_ARGS = [
 ];
 
 export async function copyTreeInto(
+  runKey: string,
   tree: string,
   files: string,
   limits: StageLimits = SNAPSHOT_LIMITS,
 ): Promise<StageReport> {
-  const tar = spawnAsAgent('tar', [...AGENT_TAR_ARGS, '-C', tree, '.']);
+  const tar = spawnAsAgent(runKey, 'tar', [...AGENT_TAR_ARGS, '-C', tree, '.']);
   tar.stdin?.end();
   const done = finished(tar, TAR_OK);
   done.catch(() => undefined);
@@ -55,7 +56,7 @@ export async function stagedCopy(
   try {
     const files = join(stage, 'files');
     await mkdir(files, { mode: 0o700 });
-    const report = await copyTreeInto(checkout.tree, files, limits);
+    const report = await copyTreeInto(checkout.id, checkout.tree, files, limits);
     return {
       place: { gitDir: checkout.gitDir, workTree: files },
       index: join(stage, 'index'),
