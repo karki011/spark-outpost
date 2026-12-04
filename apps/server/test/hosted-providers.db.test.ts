@@ -142,6 +142,28 @@ describe('managing AI provider keys', () => {
     expect(await auditRows()).toEqual([]);
   });
 
+  it('changes no key when its audit entry can’t be written', async () => {
+    const server = app();
+    const admin = await signIn(server, issuer, 'admin@example.com');
+    await setKey(server, admin.cookie, 'zai', ZAI_KEY).expect(200);
+    const before = await secrets.get('hosted:zai:key-id');
+    await t.db.query(
+      `ALTER TABLE hosted_audit ADD CONSTRAINT no_more_audit CHECK (false) NOT VALID`,
+    );
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await setKey(server, admin.cookie, 'zai', `${ZAI_KEY}-new`).expect(500);
+    await hostedRequest(server, 'delete', '/api/spark-run/providers/zai/key', admin.cookie)
+      .send({})
+      .expect(500);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('never-shown');
+    logged.mockRestore();
+    expect(await secrets.get('hosted:zai')).toBe(ZAI_KEY);
+    expect(await secrets.get('hosted:zai:key-id')).toBe(before);
+    expect((await auditRows()).map((row) => row.action)).toEqual(['provider_key_set']);
+    const shown = await hostedRequest(server, 'get', '/api/spark-run/providers', admin.cookie);
+    expect(shown.body.providers[1]).toMatchObject({ keySet: true, setBy: 'Test Member' });
+  });
+
   it('keeps members and signed-out people out', async () => {
     const server = app();
     const member = await signIn(server, issuer);

@@ -2,8 +2,11 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useAgentUser } from '../../hosted/agent-user.ts';
 import { ProviderError, type ProviderTurn } from '../../providers/provider.ts';
+import { memorySecretStore } from '../../setup/secrets.ts';
 import { agentDefinitions } from './agents.ts';
+import { changedParts } from './connection-key.ts';
 import { discardScratch, planLaunch } from './turn-launch.ts';
 
 let dir: string;
@@ -68,5 +71,28 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     await expect(failed).rejects.toBeInstanceOf(ProviderError);
     await expect(failed).rejects.toThrow(`can't open the project folder ${missing}`);
     expect(await scratchFolders()).toEqual([]);
+  });
+
+  it('reopens a hosted session after the provider key changes, never carrying the key', async () => {
+    const workdir = join(dir, 'hosted-chat');
+    const session = { workdir } as NonNullable<ProviderTurn['session']>;
+    const secrets = memorySecretStore({
+      'hosted:claude': 'sk-ant-api03-first',
+      'hosted:claude:key-id': 'revision-1',
+    });
+    const hosted = { ...options, secrets };
+    useAgentUser({ name: 'spark-agent', home: dir });
+    try {
+      const first = await planLaunch(hosted, turn({ session }), false);
+      const same = await planLaunch(hosted, turn({ session }), false);
+      expect(changedParts(first.key, same.key)).toEqual([]);
+      await secrets.set('hosted:claude', 'sk-ant-api03-second');
+      await secrets.set('hosted:claude:key-id', 'revision-2');
+      const replaced = await planLaunch(hosted, turn({ session }), false);
+      expect(changedParts(first.key, replaced.key)).toEqual(['credential']);
+      expect(JSON.stringify(replaced.key)).not.toMatch(/sk-ant-api03|revision-2/);
+    } finally {
+      useAgentUser(null);
+    }
   });
 });

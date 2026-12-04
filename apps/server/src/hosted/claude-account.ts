@@ -3,6 +3,7 @@ import { ProviderError } from '../providers/provider.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import { inheritedEnvironment } from '../agents/acp/inherited-env.ts';
 import { zaiAuthEnvironment } from '../agents/acp/zai.ts';
+import { agentUser } from './agent-user.ts';
 
 export const HOSTED_CLAUDE_SECRET = 'hosted:claude';
 export const HOSTED_ZAI_SECRET = 'hosted:zai';
@@ -55,4 +56,12 @@ export async function hostedAgentEnvironment(
     ...AUTH_ENVIRONMENT[provider](key),
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
   };
+}
+
+export async function hostedCredentialRevision(
+  secrets: Pick<SecretStore, 'get'> | undefined,
+  provider: string,
+): Promise<string | null> {
+  if (!agentUser() || !isHostedProvider(provider)) return null;
+  return (await secrets?.get(HOSTED_KEY_ID_SECRETS[provider]).catch(() => null)) ?? null;
 }

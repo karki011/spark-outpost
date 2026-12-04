@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { text } from 'node:stream/consumers';
 import { isAbsolute } from 'node:path';
 import { HOSTED_KEY_MAX_LENGTH, HOSTED_KEY_PATTERN } from '@spark-outpost/contracts';
@@ -31,7 +32,7 @@ export async function saveHostedSecret(
   if (value !== '' && !validHostedKey(value)) {
     throw new Error(`That ${LABELS[name]} has spaces or unusual characters.`);
   }
-  if (name !== 'git') await store.delete(HOSTED_KEY_ID_SECRETS[name]);
+  if (name !== 'git') await store.set(HOSTED_KEY_ID_SECRETS[name], randomUUID());
   if (value === '') {
     await store.delete(NAMES[name]);
     return `Removed the ${LABELS[name]}.`;

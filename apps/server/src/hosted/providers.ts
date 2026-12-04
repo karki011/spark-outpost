@@ -8,7 +8,7 @@ import {
 import { ZAI_MODELS } from '../agents/acp/zai.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import type { SecretStore } from '../setup/secrets.ts';
+import type { SecretId, SecretStore } from '../setup/secrets.ts';
 import { HOSTED_KEY_ID_SECRETS, HOSTED_PROVIDER_SECRETS } from './claude-account.ts';
 import type { RunActor } from './run-access.ts';
 
@@ -123,19 +123,61 @@ async function audit(
   );
 }
 
+type KeySecrets = Pick<SecretStore, 'get' | 'set' | 'delete'>;
+
+interface StoredKey {
+  key: string | null;
+  keyId: string | null;
+}
+
+async function storedKey(secrets: KeySecrets, provider: HostedProviderId): Promise<StoredKey> {
+  return {
+    key: await secrets.get(HOSTED_PROVIDER_SECRETS[provider]),
+    keyId: await secrets.get(HOSTED_KEY_ID_SECRETS[provider]),
+  };
+}
+
+async function writeSecret(secrets: KeySecrets, id: SecretId, value: string | null) {
+  if (value === null) await secrets.delete(id);
+  else await secrets.set(id, value);
+}
+
+async function storeKey(secrets: KeySecrets, provider: HostedProviderId, stored: StoredKey) {
+  await writeSecret(secrets, HOSTED_PROVIDER_SECRETS[provider], stored.key);
+  await writeSecret(secrets, HOSTED_KEY_ID_SECRETS[provider], stored.keyId);
+}
+
+async function changeKey(
+  db: Db,
+  secrets: KeySecrets,
+  provider: HostedProviderId,
+  next: StoredKey,
+  record: (client: DbClient) => Promise<void>,
+): Promise<void> {
+  const previous = await storedKey(secrets, provider);
+  try {
+    await withTransaction(db, async (client) => {
+      await record(client);
+      await storeKey(secrets, provider, next);
+    });
+  } catch (error) {
+    await storeKey(secrets, provider, previous).catch(() => {
+      console.error('Could not put back the earlier provider key for', provider);
+    });
+    throw error;
+  }
+}
+
 export async function setProviderKey(
   db: Db,
   workspaceId: string,
-  secrets: Pick<SecretStore, 'set' | 'delete'>,
+  secrets: KeySecrets,
   actor: RunActor,
   provider: HostedProviderId,
   key: string,
 ): Promise<void> {
   const keyId = newId();
-  await secrets.delete(HOSTED_KEY_ID_SECRETS[provider]);
-  await secrets.set(HOSTED_PROVIDER_SECRETS[provider], key);
-  await secrets.set(HOSTED_KEY_ID_SECRETS[provider], keyId);
-  await withTransaction(db, async (client) => {
+  await changeKey(db, secrets, provider, { key, keyId }, async (client) => {
     await client.query(
       `INSERT INTO hosted_provider_keys
          (workspace_id, provider, key_id, set_by, set_by_name, set_at)
@@ -152,13 +194,11 @@ export async function setProviderKey(
 export async function removeProviderKey(
   db: Db,
   workspaceId: string,
-  secrets: Pick<SecretStore, 'delete'>,
+  secrets: KeySecrets,
   actor: RunActor,
   provider: HostedProviderId,
 ): Promise<void> {
-  await secrets.delete(HOSTED_PROVIDER_SECRETS[provider]);
-  await secrets.delete(HOSTED_KEY_ID_SECRETS[provider]);
-  await withTransaction(db, async (client) => {
+  await changeKey(db, secrets, provider, { key: null, keyId: newId() }, async (client) => {
     await client.query(
       `DELETE FROM hosted_provider_keys WHERE workspace_id = $1 AND provider = $2`,
       [workspaceId, provider],
