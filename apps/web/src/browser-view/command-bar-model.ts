@@ -9,6 +9,7 @@ import {
   type BrowserPaneTab,
   type BrowserSearchEngine,
 } from '@spark-outpost/contracts';
+import { pageLabel } from '../browser/page-label.ts';
 import { tabLabel } from '../browser/tab-label.ts';
 
 export type BarMode = 'new' | 'here';
@@ -109,7 +110,7 @@ export function barRows(input: BarInput, now = Date.now()): BarRow[] {
     rows.push({
       key: `favorite:${favorite.url}`,
       group: 'favorites',
-      title: favorite.title || host(favorite.url),
+      title: pageLabel(favorite.title, favorite.url),
       detail: host(favorite.url),
       target: { kind: 'open', url: favorite.url },
     });
@@ -122,7 +123,7 @@ export function barRows(input: BarInput, now = Date.now()): BarRow[] {
     rows.push({
       key: `history:${entry.url}`,
       group: 'history',
-      title: entry.title || host(entry.url),
+      title: pageLabel(entry.title, entry.url),
       detail: `${host(entry.url)} · ${ago(entry.lastVisitedAt, now)}`,
       target: { kind: 'open', url: entry.url },
     });
@@ -134,7 +135,7 @@ export function barRows(input: BarInput, now = Date.now()): BarRow[] {
     rows.push({
       key: `archived:${entry.id}`,
       group: 'archived',
-      title: entry.title || host(entry.url),
+      title: pageLabel(entry.title, entry.url),
       detail: `${host(entry.url)} · archived ${ago(new Date(entry.archivedAt).toISOString(), now)}`,
       target: { kind: 'archived', id: entry.id },
     });

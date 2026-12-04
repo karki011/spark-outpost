@@ -78,7 +78,7 @@ test('the address bar and tab list drive the chosen profile’s tabs', async ({ 
   await expect(tab('Docs')).not.toHaveAttribute('aria-current');
   await expect(
     page.getByRole('main', { name: 'Example Domain' }).getByRole('combobox', { name: 'Address' }),
-  ).toHaveValue('https://example.com/');
+  ).toHaveValue('example.com');
 
   await tab('Example Domain').focus();
   await page.keyboard.press('ArrowDown');
@@ -188,4 +188,78 @@ test('a chat’s page tab opens in the Browser view’s Work profile', async ({ 
   await expect(
     page.getByRole('radiogroup', { name: 'Browser profile' }).getByRole('radio', { name: 'Work' }),
   ).toBeChecked();
+});
+
+const ICON =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+test('tabs and favorites show the site’s icon, per profile, and a letter without one', async ({
+  page,
+}) => {
+  await withDesktopBrowser(page);
+  const side = await openBrowserView(page);
+  const icon = (profile: string, origin: string, value: string | null) =>
+    page.evaluate(
+      ([p, o, v]) =>
+        (
+          window as unknown as {
+            browserViewIcon: (p: string, o: string, v: string | null) => void;
+          }
+        ).browserViewIcon(p!, o!, v),
+      [profile, origin, value] as const,
+    );
+  await icon('work', 'https://example.com', ICON);
+  await page.evaluate(() => {
+    (
+      window as unknown as { browserViewPush: (p: string, t: unknown[], f: unknown[]) => void }
+    ).browserViewPush(
+      'personal',
+      [
+        { title: 'Example Domain', url: 'https://example.com/', active: true },
+        { title: 'Docs', url: 'https://docs.example.org/guide' },
+      ],
+      [{ id: 'f1', title: 'Example', url: 'https://example.com/' }],
+    );
+  });
+  const row = side.getByRole('button', { name: 'Example Domain', exact: true });
+  await expect(row.locator('.site-icon.tile')).toHaveText('E');
+  await expect(side.locator('.site-icon img')).toHaveCount(0);
+
+  await icon('personal', 'https://example.com', ICON);
+  await expect(row.locator('.site-icon img')).toHaveAttribute('src', ICON);
+  await expect(
+    side.getByRole('button', { name: 'Example', exact: true }).locator('img'),
+  ).toHaveAttribute('src', ICON);
+  await expect(
+    side.getByRole('button', { name: 'Docs', exact: true }).locator('.site-icon.tile'),
+  ).toHaveText('D');
+
+  await icon('personal', 'https://example.com', null);
+  await expect(row.locator('.site-icon.tile')).toHaveText('E');
+});
+
+test('find in page and Copied URL work in the Browser view', async ({ page }) => {
+  await withDesktopBrowser(page);
+  await openBrowserView(page);
+  await pushView(page, [{ title: 'Example Domain', url: 'https://example.com/', active: true }]);
+  const main = page.getByRole('main', { name: 'Example Domain' });
+  const shortcut = (name: string) =>
+    page.evaluate((wanted) => {
+      (window as unknown as { browserViewShortcut: (event: unknown) => void }).browserViewShortcut({
+        profile: 'personal',
+        shortcut: wanted,
+      });
+    }, name);
+
+  await shortcut('find');
+  const find = main.getByRole('search', { name: 'Find in page' });
+  await find.getByRole('searchbox').fill('domain');
+  await expect
+    .poll(async () => (await viewCommands(page)).at(-1))
+    .toMatchObject({ profile: 'personal', command: { command: 'find', text: 'domain' } });
+  await find.getByRole('button', { name: 'Close find' }).click();
+  await expect(find).toHaveCount(0);
+
+  await shortcut('copy_url');
+  await expect(main.getByRole('status').filter({ hasText: 'Copied URL' })).toBeVisible();
 });

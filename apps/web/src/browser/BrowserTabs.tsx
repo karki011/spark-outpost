@@ -1,10 +1,11 @@
 import { useEffect, type KeyboardEvent } from 'react';
 import type { BrowserPaneTab } from '@spark-outpost/contracts';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
-import { PinIcon, PlusIcon, SpinnerIcon, UnpinIcon } from '../ui/icons.tsx';
+import { PinIcon, PlusIcon, UnpinIcon } from '../ui/icons.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { sendBrowserCommand } from './browser-store.ts';
 import { closePaneTab } from './pane-open.ts';
+import { SiteIcon } from './SiteIcon.tsx';
 import { PANE_KEYS } from './pane-shortcuts.ts';
 import { TabAudio } from './TabAudio.tsx';
 import { tabLabel } from './tab-label.ts';
@@ -62,11 +63,13 @@ function PageTab({
         {...order.handlers(tab.id)}
         onClick={() => sendBrowserCommand(chatId, { command: 'select', tabId: tab.id })}
       >
-        {tab.loading && (
-          <span className="bp-loading" aria-hidden="true">
-            <SpinnerIcon />
-          </span>
-        )}
+        <SiteIcon
+          profile="work"
+          url={tab.url}
+          label={label}
+          loading={tab.loading}
+          fallback={null}
+        />
         {tab.owner === 'agent' && (
           <span className={tab.driving ? 'bp-agent driving' : 'bp-agent'}>Agent</span>
         )}

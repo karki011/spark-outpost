@@ -2,7 +2,7 @@ import { BROWSER_FAVORITES_MAX, parseBrowserUrl, sameFavoritePage } from '@spark
 import type { BrowserFavorite, BrowserPaneTab, BrowserProfile } from '@spark-outpost/contracts';
 import { MinusIcon, PlusIcon } from '../ui/icons.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
-import { initialOf } from './ViewTabs.tsx';
+import { SiteIcon } from '../browser/SiteIcon.tsx';
 import { sendViewCommand } from './view-store.ts';
 
 interface ViewFavoritesProps {
@@ -38,9 +38,7 @@ function FavoriteTile({
           sendViewCommand(profile, { command: 'remove_favorite', id: favorite.id });
         }}
       >
-        <span className="bv-tile" aria-hidden="true">
-          {initialOf(name)}
-        </span>
+        <SiteIcon profile={profile} url={favorite.url} label={name} />
       </button>
       {tip.tooltip}
     </li>

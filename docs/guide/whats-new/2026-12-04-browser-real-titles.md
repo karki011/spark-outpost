@@ -1,0 +1,1 @@
+change: Browser history rows, the suggestions under the address bar and the command bar no longer show a page's address as its title: pages in single-page apps keep their title, and a page with no title shows its address without the scheme and query

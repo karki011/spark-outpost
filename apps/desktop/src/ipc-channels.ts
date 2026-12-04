@@ -114,6 +114,8 @@ export const IPC = {
   browserViewPageText: 'browser-view:page-text',
   browserViewPicked: 'browser-view:picked',
   browserViewClearZooms: 'browser-view:clear-zooms',
+  browserViewIcons: 'browser-view:icons',
+  browserViewIconsChanged: 'browser-view:icons-changed',
   browserDownloads: 'browser-downloads:list',
   browserDownloadsChanged: 'browser-downloads:changed',
   browserDownloadAct: 'browser-downloads:act',

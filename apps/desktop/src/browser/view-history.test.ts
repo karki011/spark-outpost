@@ -75,14 +75,16 @@ describe('chat pane history', () => {
     const docs = 'https://docs.example.com/a';
     const mine = { owner: 'user' as const, currentUrl: () => docs };
     const agents = { owner: 'agent' as const, currentUrl: () => docs };
-    history.visited(mine, docs);
+    history.visited(mine, docs, '');
     history.titled(mine, 'Docs');
-    history.visited(agents, docs);
+    history.visited(agents, docs, '');
     history.titled(agents, 'Docs');
-    history.visited(mine, 'file:///Users/me/notes.html');
+    history.visited(mine, 'file:///Users/me/notes.html', '');
+    history.visited(mine, `${docs}#part`, 'Docs');
     expect(events).toEqual([
       { kind: 'visit', profile: 'work', url: docs, title: '' },
       { kind: 'title', profile: 'work', url: docs, title: 'Docs' },
+      { kind: 'visit', profile: 'work', url: `${docs}#part`, title: 'Docs' },
     ]);
   });
 });

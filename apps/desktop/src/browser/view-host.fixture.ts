@@ -20,6 +20,7 @@ import {
   type SavedTab,
   type SavedViewStore,
 } from './view-saved.ts';
+import { siteIcons } from './site-icons.ts';
 
 export const sent: { channel: string; payload: unknown }[] = [];
 
@@ -103,12 +104,15 @@ export function startTestBrowser(
       chats.inputMarks(contents) ?? holder.view?.panes.inputMarks(contents) ?? null,
   };
   const chats = new BrowserPanes({ ...panesOptions, partition: () => BROWSER_PARTITION, guards });
+  const icons = siteIcons({ work: new Map(), personal: new Map() }, () => undefined);
   const view = startBrowserViewHost({
     window: () => null,
     blockedPorts: () => new Set([32682]),
     guards,
     saved,
     zooms: (profile) => savedPageZooms(saved, profile, () => undefined),
+    icons,
+    watchIcon: () => undefined,
     send: (channel, payload) => sent.push({ channel, payload }),
     guarded:
       (run) =>

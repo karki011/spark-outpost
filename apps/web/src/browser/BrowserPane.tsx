@@ -1,9 +1,9 @@
 import './browser-pane.css';
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { BrowserPaneTab } from '@spark-outpost/contracts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
-import { CheckIcon, ExternalLinkIcon } from '../ui/icons.tsx';
+import { ExternalLinkIcon } from '../ui/icons.tsx';
 import {
   DevtoolsIcon,
   GlobeIcon,
@@ -17,16 +17,19 @@ import {
 import {
   acceptBrowserState,
   activeTab,
+  paneFinder,
   sendBrowserCommand,
   setPaneNotice,
   useChatBrowser,
 } from './browser-store.ts';
 import { browserViewAvailable, openChatTabInView } from '../browser-view/view-store.ts';
 import { AddressBar } from './AddressBar.tsx';
+import { CopiedUrl, useCopiedUrl } from './CopiedUrl.tsx';
 import { ToolButton } from './ToolButton.tsx';
 import { BrowserTabs } from './BrowserTabs.tsx';
 import { FindBar } from './FindBar.tsx';
 import { HandoffBanner } from './HandoffBanner.tsx';
+import { LoadFailed } from './LoadFailed.tsx';
 import { defaultBrowserUrl, openInDefaultBrowser } from './chat-links.ts';
 import {
   PANE_KEYS,
@@ -41,7 +44,6 @@ import { PreviewBadge, PreviewStart } from './PreviewControls.tsx';
 import { hiddenPlacement, useViewPlacement, type BrowserHome } from './use-view-placement.ts';
 import { MAC, shortcutText } from '../ui/shortcuts.ts';
 
-const COPIED_MS = 1600;
 const REFOCUS_MS = 1500;
 
 interface BrowserPaneProps {
@@ -55,14 +57,13 @@ interface BrowserPaneProps {
 function StartPage({ chatId, tab }: { chatId: string; tab: BrowserPaneTab | null }) {
   if (tab?.error) {
     return (
-      <div className="bp-start">
-        <div role="status">
-          <b>This page didn’t load</b>
-          <p>{tab.error}</p>
-          <p>If it is your dev server, start it in the terminal, then reload.</p>
-        </div>
+      <LoadFailed
+        error={tab.error}
+        onRetry={() => sendBrowserCommand(chatId, { command: 'reload', tabId: tab.id })}
+      >
+        <p>If it is your dev server, start it in the terminal, then try again.</p>
         <PreviewStart chatId={chatId} tab={tab} />
-      </div>
+      </LoadFailed>
     );
   }
   return (
@@ -101,16 +102,11 @@ export function BrowserPane({
   const tab = activeTab(browser);
   const started = useRef(false);
   const [finding, setFinding] = useState<{ tabId: string; request: number } | null>(null);
-  const [copied, setCopied] = useState(0);
+  const [copied, flashCopied] = useCopiedUrl();
+  const finder = useMemo(() => paneFinder(chatId), [chatId]);
   const focused = usePaneFocused();
   const showing = shown && focused;
   useViewPlacement(view, home, showing, focused);
-
-  useEffect(() => {
-    if (copied === 0) return;
-    const timer = setTimeout(() => setCopied(0), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   const shortcutUi = {
     focusAddress: () => {
@@ -121,7 +117,7 @@ export function BrowserPane({
     openFind: () => {
       if (tab) setFinding((open) => ({ tabId: tab.id, request: (open?.request ?? 0) + 1 }));
     },
-    copiedUrl: () => setCopied((count) => count + 1),
+    copiedUrl: flashCopied,
   };
   const runShortcut = (shortcut: Parameters<typeof runPaneShortcut>[2]) =>
     runPaneShortcut(commands, browser.tabs, shortcut, shortcutUi);
@@ -224,12 +220,7 @@ export function BrowserPane({
         ) : (
           <AddressBar key={tabKey} commands={commands} tab={tab} history="work" />
         )}
-        {copied > 0 && (
-          <span className="bp-copied" role="status">
-            <CheckIcon />
-            <span>Copied URL</span>
-          </span>
-        )}
+        <CopiedUrl shown={copied} />
         <ZoomBadge tab={tab} commands={commands} />
         <ToolButton
           label={tab?.picking ? 'Stop selecting' : `Select an element for ${destination}`}
@@ -285,7 +276,7 @@ export function BrowserPane({
       </div>
       {finding && tab && finding.tabId === tab.id && !blank && (
         <FindBar
-          chatId={chatId}
+          finder={finder}
           tabId={tab.id}
           request={finding.request}
           onClose={() => {

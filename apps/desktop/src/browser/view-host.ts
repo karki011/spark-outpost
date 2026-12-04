@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   Menu,
   clipboard,
@@ -42,6 +43,7 @@ import { profilePartition, type SessionGuards } from './sessions.ts';
 import { chordOf } from './tab-keys.ts';
 import type { PaneTab } from './tab.ts';
 import { isArrangeCommand, startViewArrange } from './view-arrange.ts';
+import type { SiteIcons } from './site-icons.ts';
 import { viewMenuItems, type ViewMenuItem } from './view-menu.ts';
 import { readViewPageText } from './view-page-text.ts';
 import { viewHistory, type HistorySink } from './view-history.ts';
@@ -64,6 +66,8 @@ export interface ViewHostOptions {
   saved: SavedViewStore;
   zooms(profile: BrowserProfile): PageZooms;
   zoomsCleared?(): void;
+  icons: SiteIcons;
+  watchIcon(tab: PaneTab, profile: BrowserProfile): void;
   send(channel: string, payload: unknown): void;
   guarded<T>(
     run: (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<T> | T,
@@ -81,6 +85,8 @@ export interface BrowserViewHost {
   dispose(): void;
 }
 
+const iconOriginsSchema = z.array(z.string().max(300)).max(200);
+
 const CHANNELS = [
   IPC.browserViewState,
   IPC.browserViewPlace,
@@ -91,6 +97,7 @@ const CHANNELS = [
   IPC.browserViewSearchEngine,
   IPC.browserViewSetSearchEngine,
   IPC.browserViewClearZooms,
+  IPC.browserViewIcons,
   IPC.browserViewArchive,
   IPC.browserViewSetArchive,
   IPC.browserViewLinksIn,
@@ -248,6 +255,13 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
   const menuItem = (tab: PaneTab, item: ViewMenuItem): MenuItemConstructorOptions => {
     if (item.kind === 'separator') return { type: 'separator' };
     if (item.kind === 'copy') return { label: item.label, click: () => tab.contents()?.copy() };
+    if (item.kind === 'edit') {
+      return { label: item.label, click: () => tab.contents()?.[item.action]() };
+    }
+    if (item.kind === 'step') {
+      const step = () => void command(profileOf(tab), { command: item.action, tabId: tab.id });
+      return { label: item.label, enabled: item.enabled, click: step };
+    }
     if (item.kind === 'copy_link') {
       return { label: item.label, click: () => clipboard.writeText(item.url) };
     }
@@ -275,7 +289,7 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
     return { label: item.label, click: () => void command(profileOf(tab), open) };
   };
   const contextMenu = (tab: PaneTab, params: ContextMenuParams) => {
-    const items = viewMenuItems(params);
+    const items = viewMenuItems(params, tab.paneTab());
     const window = options.window();
     if (items.length === 0 || !window) return;
     Menu.buildFromTemplate(items.map((item) => menuItem(tab, item))).popup({ window });
@@ -312,7 +326,10 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
     tabsMax: BROWSER_VIEW_TABS_MAX,
     partition: (key) => profilePartition(browserProfileSchema.parse(key)),
     guards: options.guards,
-    visited: (tab, url) => history.visited(tab, url, ''),
+    visited: (tab, url, same) => {
+      options.watchIcon(tab, profileOf(tab));
+      history.visited(tab, url, same ? tab.currentTitle() : '');
+    },
     titled: (tab, title) => history.titled(tab, title),
     pageZooms: (key) => options.zooms(browserProfileSchema.parse(key)),
     shiftedLink: (opener, url) => arrange.shiftedLink(opener, url),
@@ -374,11 +391,20 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
   ipcMain.handle(
     IPC.browserViewClearZooms,
     options.guarded((_event, raw) => {
-      options.saved.clearZooms(browserProfileSchema.parse(raw));
+      const profile = browserProfileSchema.parse(raw);
+      options.saved.clearZooms(profile);
+      options.icons.clear(profile);
+      options.send(IPC.browserViewIconsChanged, profile);
       options.zoomsCleared?.();
       panes.syncZooms();
       return true;
     }),
+  );
+  ipcMain.handle(
+    IPC.browserViewIcons,
+    options.guarded((_event, profile, origins) =>
+      options.icons.get(browserProfileSchema.parse(profile), iconOriginsSchema.parse(origins)),
+    ),
   );
   ipcMain.handle(
     IPC.browserViewArchive,
@@ -432,7 +458,7 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
   async function openTab(profile: BrowserProfile, url: string): Promise<boolean> {
     restore(profile);
     if (panes.tabsOf(profile).length >= BROWSER_VIEW_TABS_MAX) return false;
-    await command(profile, { command: 'new_tab', url });
+    void command(profile, { command: 'new_tab', url }).catch(() => undefined);
     return true;
   }
 

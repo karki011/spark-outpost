@@ -309,3 +309,14 @@ describe('reload', () => {
     expect(loadsOf(DOCS)).toBe(2);
   });
 });
+
+describe('titles', () => {
+  it('keeps a title the page set and drops one made from the address', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    contentsOf(tab).emit('page-title-updated', {}, 'Guide', true);
+    expect(tab.paneTab().title).toBe('Guide');
+    contentsOf(tab).emit('page-title-updated', {}, 'docs.example.com/guide', false);
+    expect(tab.paneTab().title).toBe('');
+  });
+});

@@ -23,14 +23,34 @@ export interface PageHistoryFacts {
 export type PageEdit = 'cut' | 'copy' | 'paste' | 'selectAll';
 export type PageStep = 'back' | 'forward' | 'reload';
 
+export interface EditItem {
+  kind: 'edit';
+  label: string;
+  action: PageEdit;
+}
+
+export interface StepItem {
+  kind: 'step';
+  label: string;
+  action: PageStep;
+  enabled: boolean;
+}
+
+export const EDIT_ITEMS: readonly EditItem[] = [
+  { kind: 'edit', label: 'Cut', action: 'cut' },
+  { kind: 'edit', label: 'Copy', action: 'copy' },
+  { kind: 'edit', label: 'Paste', action: 'paste' },
+  { kind: 'edit', label: 'Select all', action: 'selectAll' },
+];
+
 export type SelectionMenuItem =
   | { kind: 'send'; label: string; intent: SelectionIntent }
   | { kind: 'separator' }
   | { kind: 'copy'; label: string }
   | { kind: 'open_link'; label: string; url: string }
   | { kind: 'copy_link'; label: string; url: string }
-  | { kind: 'edit'; label: string; action: PageEdit }
-  | { kind: 'step'; label: string; action: PageStep; enabled: boolean };
+  | EditItem
+  | StepItem;
 
 export interface ShortcutInput {
   type: string;
@@ -76,14 +96,7 @@ function linkItems(facts: SelectionMenuFacts): SelectionMenuItem[] {
 }
 
 function textItems(facts: SelectionMenuFacts, sendsTo: SendsTo): SelectionMenuItem[] {
-  if (facts.isEditable) {
-    return [
-      { kind: 'edit', label: 'Cut', action: 'cut' },
-      { kind: 'edit', label: 'Copy', action: 'copy' },
-      { kind: 'edit', label: 'Paste', action: 'paste' },
-      { kind: 'edit', label: 'Select all', action: 'selectAll' },
-    ];
-  }
+  if (facts.isEditable) return [...EDIT_ITEMS];
   if (selectedPageText(facts.selectionText) === null) return [];
   return [
     {
@@ -97,7 +110,7 @@ function textItems(facts: SelectionMenuFacts, sendsTo: SendsTo): SelectionMenuIt
   ];
 }
 
-function stepItems(history: PageHistoryFacts): SelectionMenuItem[] {
+export function stepItems(history: PageHistoryFacts): StepItem[] {
   return [
     { kind: 'step', label: 'Back', action: 'back', enabled: history.canGoBack },
     { kind: 'step', label: 'Forward', action: 'forward', enabled: history.canGoForward },

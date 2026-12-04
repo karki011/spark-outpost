@@ -292,9 +292,9 @@ export class PaneTab {
     });
     contents.on('did-start-loading', () => this.note({ loading: true, error: null }));
     contents.on('did-stop-loading', () => this.note({ loading: false }));
-    contents.on('page-title-updated', (_event, title) => {
-      this.note({ title });
-      this.hooks.titled(title);
+    contents.on('page-title-updated', (_event, title, explicit) => {
+      this.note({ title: explicit ? title : '' });
+      if (explicit) this.hooks.titled(title);
     });
     contents.on('did-start-navigation', (details) => {
       if (details.isMainFrame && !details.isSameDocument) this.live?.logs.reset();

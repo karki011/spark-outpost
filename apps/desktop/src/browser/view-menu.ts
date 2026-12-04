@@ -1,4 +1,12 @@
-import { selectedPageText, webLink } from './selection-menu.ts';
+import {
+  EDIT_ITEMS,
+  selectedPageText,
+  stepItems,
+  webLink,
+  type EditItem,
+  type PageHistoryFacts,
+  type StepItem,
+} from './selection-menu.ts';
 
 export interface ViewMenuFacts {
   selectionText: string;
@@ -14,9 +22,11 @@ export type ViewMenuItem =
   | { kind: 'selection_chat'; label: string; text: string }
   | { kind: 'copy_link'; label: string; url: string }
   | { kind: 'copy'; label: string }
+  | EditItem
+  | StepItem
   | { kind: 'separator' };
 
-export function viewMenuItems(facts: ViewMenuFacts): ViewMenuItem[] {
+export function viewMenuItems(facts: ViewMenuFacts, history: PageHistoryFacts): ViewMenuItem[] {
   const items: ViewMenuItem[] = [];
   const link = webLink(facts.linkURL);
   if (link) {
@@ -32,5 +42,9 @@ export function viewMenuItems(facts: ViewMenuFacts): ViewMenuItem[] {
     items.push({ kind: 'selection_chat', label: 'New chat with this', text: selected });
     items.push({ kind: 'copy', label: 'Copy' });
   }
-  return items;
+  if (facts.isEditable) {
+    if (items.length > 0) items.push({ kind: 'separator' });
+    items.push(...EDIT_ITEMS);
+  }
+  return items.length > 0 ? items : stepItems(history);
 }

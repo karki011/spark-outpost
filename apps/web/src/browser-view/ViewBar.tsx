@@ -1,5 +1,6 @@
 import type { BrowserPaneTab, BrowserProfile } from '@spark-outpost/contracts';
 import { AddressBar } from '../browser/AddressBar.tsx';
+import { CopiedUrl } from '../browser/CopiedUrl.tsx';
 import {
   DevtoolsIcon,
   NavBackIcon,
@@ -33,6 +34,7 @@ interface ViewBarProps {
   outside: string | null;
   sideHidden: boolean;
   chatOpen: boolean;
+  copied: boolean;
   onToggleSide(): void;
   onToggleChat(): void;
   onNewSplitPage(): void;
@@ -50,6 +52,7 @@ export function ViewBar({
   outside,
   sideHidden,
   chatOpen,
+  copied,
   onToggleSide,
   onToggleChat,
   onNewSplitPage,
@@ -110,8 +113,10 @@ export function ViewBar({
           commands={commands}
           tab={tab}
           placeholder="Type a web address"
+          history={profile}
         />
       )}
+      <CopiedUrl shown={copied} />
       <ZoomBadge tab={tab} commands={commands} />
       <button
         type="button"

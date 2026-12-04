@@ -1,0 +1,1 @@
+change: In the Browser view, ⌘F finds in the page, copying the address says **Copied URL**, a right-click on the page offers **Back**, **Forward** and **Reload** (or **Cut**, **Copy**, **Paste** in a field), and closing a tab shows the tab next to it

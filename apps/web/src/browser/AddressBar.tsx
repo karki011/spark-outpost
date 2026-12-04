@@ -1,11 +1,14 @@
+import './address-bar.css';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { addressToUrl, type BrowserPaneTab, type BrowserProfile } from '@spark-outpost/contracts';
+import { useSearchEngine } from '../browser-view/search-engine.ts';
 import { usePaneId } from '../chat/split/chat-pane.ts';
 import {
   AddressSuggestions,
   stepSuggestion,
   useAddressSuggestions,
 } from './AddressSuggestions.tsx';
+import { restAddress, searchRow } from './address-model.ts';
 import type { PaneCommands } from './pane-shortcuts.ts';
 
 interface AddressBarProps {
@@ -28,76 +31,83 @@ export function AddressBar({
   const [active, setActive] = useState(-1);
   const listId = usePaneId('bp-address-suggestions');
   const found = useAddressSuggestions(history, focused ? draft : null);
-  const chosen = found[active] ?? null;
+  const search = searchRow(useSearchEngine(), focused ? draft : null);
+  const rows = found.length + (search ? 1 : 0);
+  const picked = found[active]?.url ?? (active === found.length ? search?.url : undefined);
   const input = useRef<HTMLInputElement>(null);
   const url = tab?.url ?? '';
+
+  useEffect(() => {
+    if (focused) input.current?.select();
+  }, [focused]);
 
   useEffect(() => {
     const choosing = document.activeElement?.closest('[role="radiogroup"]') ?? null;
     if (tab && tab.url === '' && !tab.loading && !choosing) input.current?.focus();
   }, [tab?.id, tab?.url, tab?.loading, tab]);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const typed = chosen?.url ?? draft ?? url;
-    if (!addressToUrl(typed)) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
-    if (tab) commands.send({ command: 'navigate', tabId: tab.id, url: typed });
-    else commands.send({ command: 'new_tab', url: typed });
+  const open = (opened: string) => {
+    if (tab) commands.send({ command: 'navigate', tabId: tab.id, url: opened });
+    else commands.send({ command: 'new_tab', url: opened });
     input.current?.blur();
   };
-  const pick = (picked: string) => {
-    if (tab) commands.send({ command: 'navigate', tabId: tab.id, url: picked });
-    else commands.send({ command: 'new_tab', url: picked });
-    setDraft(picked);
-    input.current?.blur();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const typed = picked ?? draft ?? url;
+    const wanted = addressToUrl(typed) ? typed : (search?.url ?? null);
+    setInvalid(wanted === null);
+    if (wanted !== null) open(wanted);
+  };
+  const pick = (opened: string) => {
+    open(opened);
+    setDraft(opened);
   };
 
   return (
     <form className="bp-address" onSubmit={submit}>
-      <input
-        ref={input}
-        className="inp bp-url"
-        type="text"
-        inputMode="url"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        aria-label="Address"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={found.length > 0}
-        aria-controls={found.length > 0 ? listId : undefined}
-        aria-activedescendant={chosen ? `${listId}-${active}` : undefined}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
-        placeholder={placeholder}
-        value={draft ?? url}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          setActive(-1);
-          setInvalid(false);
-        }}
-        onFocus={(event) => {
-          setFocused(true);
-          event.target.select();
-        }}
-        onBlur={() => setFocused(false)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setDraft(null);
-          const next = stepSuggestion(active, found.length, event.key);
-          if (next === null) return;
-          event.preventDefault();
-          setActive(next);
-        }}
-      />
-      {found.length > 0 && (
+      <span className="bp-url-wrap">
+        <input
+          ref={input}
+          className="inp bp-url"
+          type="text"
+          inputMode="url"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          aria-label="Address"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={rows > 0}
+          aria-controls={rows > 0 ? listId : undefined}
+          aria-activedescendant={picked ? `${listId}-${active}` : undefined}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          placeholder={placeholder}
+          value={draft ?? (focused ? url : restAddress(url))}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setActive(-1);
+            setInvalid(false);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setDraft(null);
+            const next = stepSuggestion(active, rows, event.key);
+            if (next === null) return;
+            event.preventDefault();
+            setActive(next);
+          }}
+        />
+        {tab?.loading && (
+          <span className="bp-progress" role="progressbar" aria-label="Loading page" />
+        )}
+      </span>
+      {rows > 0 && (
         <AddressSuggestions
           id={listId}
           entries={found}
+          search={search}
           active={active}
           onActive={setActive}
           onPick={pick}

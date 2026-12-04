@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseOpenTab, type TabFacts } from './tab-rules.ts';
+import { chooseOpenTab, tabsAfterClose, type TabFacts } from './tab-rules.ts';
 
 function tab(id: string, url: string, change: Partial<TabFacts> = {}): TabFacts {
   return {
@@ -105,5 +105,34 @@ describe('which tab an agent open uses', () => {
       action: 'navigate',
       tabId: 'a',
     });
+  });
+});
+
+describe('the tab shown after a close', () => {
+  const open = (ids: string, active: string) =>
+    [...ids].map((id) => ({ id, active: id === active, peek: id === 'p' }));
+  const shownAfter = (ids: string, closing: string, active = closing) => {
+    const tabs = open(ids, active);
+    const left = tabsAfterClose(
+      tabs,
+      tabs.find((tab) => tab.id === closing)!,
+    );
+    return { ids: left.map((tab) => tab.id).join(''), active: left.find((tab) => tab.active)?.id };
+  };
+
+  it('is the tab that takes the closed one’s place, or the one before the last', () => {
+    expect(shownAfter('abc', 'a')).toEqual({ ids: 'bc', active: 'b' });
+    expect(shownAfter('abc', 'b')).toEqual({ ids: 'ac', active: 'c' });
+    expect(shownAfter('abc', 'c')).toEqual({ ids: 'ab', active: 'b' });
+    expect(shownAfter('a', 'a')).toEqual({ ids: '', active: undefined });
+  });
+
+  it('stays where it was when a tab in the background closes', () => {
+    expect(shownAfter('abc', 'a', 'c')).toEqual({ ids: 'bc', active: 'c' });
+  });
+
+  it('is never a Peek', () => {
+    expect(shownAfter('apb', 'a')).toEqual({ ids: 'pb', active: 'b' });
+    expect(shownAfter('abp', 'b')).toEqual({ ids: 'ap', active: 'a' });
   });
 });

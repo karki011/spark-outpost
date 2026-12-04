@@ -24,6 +24,9 @@ function toEntry(row: HistoryRow): BrowserHistoryEntry {
   };
 }
 
+const OFTEN_AND_LATELY = `visit_count
+  / power(extract(epoch FROM now() - last_visited_at) / 86400 + 1, 1.5)`;
+
 function likePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
 }
@@ -62,7 +65,7 @@ export async function searchHistory(
     `SELECT profile, url, title, visit_count, last_visited_at FROM browser_history
      WHERE workspace_id = $1 AND profile = $2
        AND ($3 = '' OR title ILIKE $4 OR url ILIKE $4)
-     ORDER BY last_visited_at DESC
+     ORDER BY CASE WHEN $3 = '' THEN 0 ELSE ${OFTEN_AND_LATELY} END DESC, last_visited_at DESC
      LIMIT $5`,
     [workspaceId, query.profile, text, likePattern(text), query.limit],
   );

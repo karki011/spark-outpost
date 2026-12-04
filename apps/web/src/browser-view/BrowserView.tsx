@@ -1,7 +1,7 @@
 import '../browser/browser-pane.css';
 import './browser-view.css';
 import './browser-spaces.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   browserViewShortcutEventSchema,
   splitHolds,
@@ -13,6 +13,8 @@ import { isNewChatShortcut } from '../conversations/SidebarHeader.tsx';
 import { useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { defaultBrowserUrl, openInDefaultBrowser } from '../browser/chat-links.ts';
+import { useCopiedUrl } from '../browser/CopiedUrl.tsx';
+import { FindBar } from '../browser/FindBar.tsx';
 import { chromeShortcut, runPaneShortcut, type PaneCommands } from '../browser/pane-shortcuts.ts';
 import { tabLabel } from '../browser/tab-label.ts';
 import {
@@ -44,6 +46,7 @@ import {
   useChosenProfile,
   useLinkProblem,
   useProfileTabs,
+  viewFinder,
 } from './view-store.ts';
 
 function viewCommands(profile: BrowserProfile): PaneCommands {
@@ -167,6 +170,10 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
     openDock({ tabId: intent.tabId, page, selection: intent.selection, link: intent.link }),
   );
   const [bar, setBar] = useState<BarMode | null>(null);
+  const [finding, setFinding] = useState<{ tabId: string; request: number } | null>(null);
+  const [copied, flashCopied] = useCopiedUrl();
+  const finder = useMemo(() => viewFinder(profile), [profile]);
+  const found = finding && [peek, tab].find((page) => page?.id === finding.tabId);
   const runShortcut = (shortcut: BrowserShortcut) => {
     if (shortcut === 'new_tab' || shortcut === 'focus_address') {
       setBar(shortcut === 'new_tab' ? 'new' : 'here');
@@ -175,8 +182,11 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
     const keyTabs = peek ? [{ ...peek, active: true }] : tabs;
     runPaneShortcut(commands, keyTabs, shortcut, {
       focusAddress,
-      openFind: () => undefined,
-      copiedUrl: () => undefined,
+      openFind: () => {
+        const page = peek ?? tab;
+        if (page) setFinding((open) => ({ tabId: page.id, request: (open?.request ?? 0) + 1 }));
+      },
+      copiedUrl: flashCopied,
       newChat: () => (dock ? setDock(null) : openDock()),
       askSpark: openAsk,
     });
@@ -197,9 +207,10 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
   const barAction = (action: BarAction) => {
     if (action === 'ask_spark') openAsk();
     else if (action === 'new_chat') openDock();
-    else if (action === 'copy_link' && tab)
+    else if (action === 'copy_link' && tab) {
       sendViewCommand(profile, { command: 'copy_url', tabId: tab.id });
-    else if (action === 'default_browser' && outside) openInDefaultBrowser(outside);
+      flashCopied();
+    } else if (action === 'default_browser' && outside) openInDefaultBrowser(outside);
   };
 
   return (
@@ -254,8 +265,20 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
           onNewSplitPage={() => {
             askingForPage.current = true;
           }}
+          copied={copied}
           onNotice={setProblem}
         />
+        {finding && found && found.url !== '' && found.error === null && (
+          <FindBar
+            finder={finder}
+            tabId={found.id}
+            request={finding.request}
+            onClose={() => {
+              setFinding(null);
+              sendViewCommand(profile, { command: 'focus', tabId: found.id });
+            }}
+          />
+        )}
         {problem && (
           <p className="bv-problem" role="alert">
             <span>{problem}</span>

@@ -4,6 +4,7 @@ import {
   type BrowserProfile,
   type BrowserViewLayout,
 } from '@spark-outpost/contracts';
+import { SiteIcon } from '../browser/SiteIcon.tsx';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { ArchiveIcon, ChevronIcon, RestoreIcon } from '../ui/icons.tsx';
 import { sendViewCommand } from './view-store.ts';
@@ -49,9 +50,12 @@ export function ViewArchived({
                       sendViewCommand(profile, { command: 'archived_open', id: tab.id })
                     }
                   >
-                    <span className="bv-tile" aria-hidden="true">
-                      <RestoreIcon />
-                    </span>
+                    <SiteIcon
+                      profile={profile}
+                      url={tab.url}
+                      label={name}
+                      fallback={<RestoreIcon />}
+                    />
                     <span className="bv-tab-title">{name}</span>
                   </button>
                   <button

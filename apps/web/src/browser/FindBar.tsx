@@ -1,56 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
-import { BROWSER_FIND_MAX, browserFoundSchema, type BrowserFound } from '@spark-outpost/contracts';
-import { desktopBrowser } from '../desktop/desktop-bridge.ts';
+import { BROWSER_FIND_MAX, type BrowserCommand } from '@spark-outpost/contracts';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { ArrowDownIcon, ArrowUpIcon } from '../ui/icons.tsx';
-import { sendBrowserCommand } from './browser-store.ts';
+
+export interface FoundCount {
+  active: number;
+  matches: number;
+}
+
+export interface PageFinder {
+  send(command: Extract<BrowserCommand, { command: 'find' | 'stop_find' }>): void;
+  onFound(tabId: string, listener: (found: FoundCount) => void): (() => void) | undefined;
+}
 
 interface FindBarProps {
-  chatId: string;
+  finder: PageFinder;
   tabId: string;
   request: number;
   onClose(): void;
 }
 
-function useFound(chatId: string, tabId: string): BrowserFound | null {
-  const [found, setFound] = useState<BrowserFound | null>(null);
-  useEffect(() => {
-    const browser = desktopBrowser();
-    if (!browser) return;
-    return browser.onFound((raw) => {
-      const result = browserFoundSchema.safeParse(raw);
-      if (result.success && result.data.chatId === chatId && result.data.tabId === tabId) {
-        setFound(result.data);
-      }
-    });
-  }, [chatId, tabId]);
+function useFound(finder: PageFinder, tabId: string): FoundCount | null {
+  const [found, setFound] = useState<FoundCount | null>(null);
+  useEffect(() => finder.onFound(tabId, setFound), [finder, tabId]);
   return found;
 }
 
-function countLabel(text: string, found: BrowserFound | null): string {
+function countLabel(text: string, found: FoundCount | null): string {
   if (text === '' || found === null) return '';
   if (found.matches === 0) return 'No matches';
   return `${found.active} of ${found.matches}`;
 }
 
-export function FindBar({ chatId, tabId, request, onClose }: FindBarProps) {
+export function FindBar({ finder, tabId, request, onClose }: FindBarProps) {
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const found = useFound(chatId, tabId);
+  const found = useFound(finder, tabId);
 
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
   }, [request]);
 
-  useEffect(
-    () => () => sendBrowserCommand(chatId, { command: 'stop_find', tabId }),
-    [chatId, tabId],
-  );
+  useEffect(() => () => finder.send({ command: 'stop_find', tabId }), [finder, tabId]);
 
   const find = (value: string, forward: boolean, next: boolean) => {
-    if (value === '') sendBrowserCommand(chatId, { command: 'stop_find', tabId });
-    else sendBrowserCommand(chatId, { command: 'find', tabId, text: value, forward, next });
+    if (value === '') finder.send({ command: 'stop_find', tabId });
+    else finder.send({ command: 'find', tabId, text: value, forward, next });
   };
 
   return (

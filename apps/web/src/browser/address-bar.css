@@ -1,0 +1,42 @@
+.bp-url-wrap {
+  position: relative;
+  display: block;
+}
+
+.bp-progress {
+  position: absolute;
+  bottom: 1px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.bp-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 60% 0 0;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: bp-progress-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes bp-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-progress::after {
+    inset: 0;
+    opacity: 0.6;
+    animation: none;
+  }
+}

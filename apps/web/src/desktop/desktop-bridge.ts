@@ -139,6 +139,8 @@ export interface DesktopBrowserView {
   fromChat(request: BrowserToView): Promise<unknown>;
   pageText(profile: BrowserProfile, tabId: string): Promise<unknown>;
   clearZooms(profile: BrowserProfile): Promise<unknown>;
+  icons?(profile: BrowserProfile, origins: string[]): Promise<unknown>;
+  onIconsChanged?(callback: (profile: unknown) => void): Unsubscribe;
   onPicked(callback: (pick: unknown) => void): Unsubscribe;
   downloads(): Promise<unknown>;
   downloadAct(request: BrowserDownloadAction): Promise<unknown>;
