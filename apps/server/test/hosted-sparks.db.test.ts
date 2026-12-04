@@ -80,7 +80,12 @@ describe('connecting a hosted Spark from the app', () => {
     const printed = [...logs.mock.calls, ...errors.mock.calls].flat().map(String).join('\n');
     expect(printed).not.toContain(token);
     const options = await client.get(`/api/hosted-sparks/${id}/options`).expect(200);
-    expect(options.body).toEqual({ canStart: false, reason: expect.any(String), repositories: [] });
+    expect(options.body).toEqual({
+      canStart: false,
+      reason: expect.any(String),
+      repositories: [],
+      agents: [],
+    });
   });
 
   it('signs out on both sides and keeps the connection; Remove forgets it', async () => {

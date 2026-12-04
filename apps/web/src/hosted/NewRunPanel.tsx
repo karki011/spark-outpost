@@ -66,8 +66,9 @@ export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
 
   const ready = options.data?.canStart === true;
   const agents = options.data?.agents ?? [];
-  const agentValue = agentChoice ?? defaultAgentKey(agents);
-  const picked = agentPick(agents, agentValue);
+  const chosenPick = agentChoice === null ? null : agentPick(agents, agentChoice);
+  const agentValue = chosenPick ? agentChoice! : defaultAgentKey(agents);
+  const picked = chosenPick ?? agentPick(agents, agentValue);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || task.trim() === '' || start.isPending) return;
