@@ -25,6 +25,8 @@ ENV SHELL=/bin/bash \
   SPARK_AGENT_HOME=/home/spark-agent \
   SPARK_WORK_DIR=/work \
   TMPDIR=/work/tmp
+COPY --from=docker:28-cli@sha256:625d9431a9f54c5a2bc90f24f0e1c3d55b1349fd857dd85035f98c2c9acbdd4d \
+  /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=deps /app /app
 COPY --from=web /app/apps/web/dist /app/apps/web/dist
 COPY infra/hosted/sudoers /etc/sudoers.d/spark-agent
