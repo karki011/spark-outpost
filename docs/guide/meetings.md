@@ -8,11 +8,11 @@ summary: Alpha. Record a meeting on your Mac, get a transcript labelled You and 
 
 About 3 minutes. **Alpha:** rough edges are listed last.
 
-Needs the Mac app with [Voice](voice.md) on, and [Calendar](calendar.md) connected.
+Needs the Mac app with [Voice](voice.md) on. [Calendar](calendar.md) is optional.
 
 ## Record
 
-1. In **Today**, select a meeting and choose **Take notes**. Or open **Transcripts** and choose **New meeting**.
+1. In **Today**, open **Transcripts** and choose **New meeting**. Or select a calendar meeting and **Take notes**.
 2. The first time, allow **Microphone** and **System Audio Recording** for Spark Outpost.
 3. **Transcript** shows the words live, labelled **You** (your microphone) or **Others** (what your Mac plays).
 4. Choose **Stop** in the recording bar or island. It stops by itself after 10 minutes with no transcript.

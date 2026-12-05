@@ -119,6 +119,50 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   expect(overflow).toBe(false);
 });
 
+test('with no calendar connected, Today opens on Transcripts and records a new meeting', async ({
+  page,
+}) => {
+  const response = await page.request.post('/api/calendar/disconnect', { data: {} });
+  expect(response.ok()).toBe(true);
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: /^Today/ })
+    .click();
+  const main = today(page);
+  await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(main.getByRole('button', { name: 'Connect calendar' })).toHaveCount(0);
+
+  await main.getByRole('tab', { name: 'Calendar' }).click();
+  await expect(main.getByRole('button', { name: 'Connect calendar' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Refresh now' })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'New meeting' })).toBeHidden();
+
+  await main.getByRole('tab', { name: 'Transcripts' }).click();
+  await main.getByRole('button', { name: 'New meeting' }).click();
+  await expect(main.getByText('Recording').first()).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: /^Home/ })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: /^Recording .* Open transcript$/ })
+    .click();
+  await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(main.getByRole('region', { name: 'Open meeting' })).toBeVisible();
+  const status = await page.request.get('/api/meetings/status');
+  const { recordingId } = (await status.json()) as { recordingId: string };
+  await page.request.post(`/api/meetings/${recordingId}/stop`);
+});
+
 test('a calendar meeting offers Take notes and shows it is recording', async ({ page }) => {
   await page.goto('/');
   await page

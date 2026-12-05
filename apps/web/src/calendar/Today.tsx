@@ -14,7 +14,7 @@ import { WeekView } from './WeekView.tsx';
 import { NewEventButton } from './NewEventButton.tsx';
 import { RefreshCalendar } from './RefreshCalendar.tsx';
 import { TodayStatePage } from './TodayStates.tsx';
-import { todayState } from './today-model.ts';
+import { todayState, type TodayState } from './today-model.ts';
 import { localDate, useCalendarStatus } from './use-calendar.ts';
 import { useTodayEventRequests, type TodayEventRequest } from './today-request.ts';
 import { MeetingsView } from './MeetingsView.tsx';
@@ -45,8 +45,10 @@ function savedPage(): CalendarPage {
   }
 }
 
-function useCalendarPage() {
-  const [page, setPage] = useState<CalendarPage>(savedPage);
+function useCalendarPage(calendarReady: boolean) {
+  const [page, setPage] = useState<CalendarPage>(() =>
+    calendarReady ? savedPage() : 'transcripts',
+  );
   const [opened, setOpened] = useState<readonly CalendarPage[]>(() => [page]);
   const choose = useCallback((next: CalendarPage) => {
     setPage(next);
@@ -84,11 +86,15 @@ function useCalendarView() {
   return [view, choose] as const;
 }
 
-function TodayViews(props: TodayProps) {
+interface TodayViewsProps extends TodayProps {
+  state: Exclude<TodayState, 'web'>;
+}
+
+function TodayViews({ state, ...props }: TodayViewsProps) {
   const now = useMinuteClock();
   const today = localDate(now);
   const [view, setView] = useCalendarView();
-  const [page, setPage, opened] = useCalendarPage();
+  const [page, setPage, opened] = useCalendarPage(state === 'ready');
   const [picked, setPicked] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [flash, setFlash] = useState(0);
@@ -169,7 +175,9 @@ function TodayViews(props: TodayProps) {
       )}
       {(!meetings || opened.includes('calendar')) && (
         <div className="td-pagebody" hidden={transcripts}>
-          {view === 'day' ? (
+          {state !== 'ready' ? (
+            <TodayStatePage state={state} />
+          ) : view === 'day' ? (
             <DayView
               {...props}
               date={date}
@@ -211,13 +219,19 @@ function TodayViews(props: TodayProps) {
 
 function TodayBody(props: TodayProps) {
   const status = useCalendarStatus();
+  const meetings = useMeetingStatus();
   if (status.isError) return <p className="home-error">{status.error.message}</p>;
   if (!status.data) return <Skeleton label="Loading your calendar" shape="cards" rows={3} />;
   const state = todayState(status.data);
-  if (state !== 'ready') return <TodayStatePage state={state} />;
+  if (state === 'web') return <TodayStatePage state={state} />;
+  if (state !== 'ready' && !meetings.data?.supported) {
+    if (meetings.isPending)
+      return <Skeleton label="Loading your calendar" shape="cards" rows={3} />;
+    return <TodayStatePage state={state} />;
+  }
   return (
     <CopyToasts>
-      <TodayViews {...props} />
+      <TodayViews {...props} state={state} />
     </CopyToasts>
   );
 }
