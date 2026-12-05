@@ -1,10 +1,13 @@
 import type {
   CapabilityOption,
+  ChatSettings,
+  ConfigValues,
   ModelSwitch,
   ProviderCapabilities,
   ProviderId,
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
+import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { cardFor } from '../model-cards/cards.ts';
 import type { Db } from '../persistence/db.ts';
 import type { RunTarget } from '../persistence/conversations.ts';
@@ -56,8 +59,15 @@ export async function resolveRunTarget(
     permission: settings.permission,
     agentMode: settings.agentMode,
     level: settings.level,
-    options: settings.options,
+    options: withFast(settings),
   };
+}
+
+function withFast(settings: ChatSettings): ConfigValues {
+  const fastOption = settings.provider ? fastOptionOf(settings.provider) : null;
+  return fastOption && settings.fast
+    ? { ...settings.options, [fastOption]: true }
+    : settings.options;
 }
 
 function droppedPin(

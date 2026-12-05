@@ -176,6 +176,29 @@
   color: var(--muted);
   text-align: left;
 }
+.mfast {
+  border-top: 1px solid var(--line);
+}
+.mfast > svg:first-child {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.mfast > .mfast-text {
+  flex: 1;
+  min-width: 0;
+}
+.mfast[aria-checked='true'] > svg:first-child {
+  color: var(--accent-text);
+}
+.mfast-on {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.mfast-on svg {
+  width: 12px;
+  height: 12px;
+}
 .mtag-icon {
   display: inline-flex;
   align-items: center;

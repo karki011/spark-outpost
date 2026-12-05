@@ -191,7 +191,7 @@ test('Spark autonomy lives in the Work panel, not the context bar', async ({ pag
   await expect(sheet).toBeHidden();
 });
 
-test('modes and options reported by a live run show up in the picker', async ({ page }) => {
+test('modes and fast mode reported by a live run show up in the picker', async ({ page }) => {
   test.setTimeout(90_000);
   await projectChat(page, repo, 'Auto-edit');
   await pickerButton(page).click();
@@ -205,15 +205,15 @@ test('modes and options reported by a live run show up in the picker', async ({ 
     .getByRole('radiogroup', { name: 'Agent mode' })
     .getByRole('radio', { name: 'Yolo', exact: true });
   await expect(yolo).toContainText('Custom mode from the fake agent', { timeout: 45_000 });
-  await panel.getByRole('tab', { name: /Options/ }).click();
-  const fast = panel.getByRole('switch', { name: 'Fast mode' });
-  await expect(fast).toContainText('Faster replies at a higher price');
+  await expect(panel.getByRole('tab', { name: /Options/ })).toHaveCount(0);
+  await panel.getByRole('tab', { name: /^Model/ }).click();
+  const fast = panel.getByRole('switch', { name: 'Fast mode', exact: true });
   await expect(fast).toHaveAttribute('aria-checked', 'false');
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/settings') && response.request().method() === 'PATCH',
   );
   await fast.click();
-  expect((await saved).request().postDataJSON()).toEqual({ options: { fast: true } });
+  expect((await saved).request().postDataJSON()).toEqual({ fast: true });
   await expect(fast).toHaveAttribute('aria-checked', 'true');
 });
 

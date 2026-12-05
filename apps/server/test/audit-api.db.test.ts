@@ -44,6 +44,7 @@ interface RunSpec {
   cached: number;
   thought: number | null;
   messages: number;
+  fast?: boolean;
 }
 
 async function finishedRun(conversationId: string, spec: RunSpec): Promise<string> {
@@ -82,7 +83,7 @@ async function finishedRun(conversationId: string, spec: RunSpec): Promise<strin
       thought: spec.thought,
     },
   });
-  await recordRunMetrics(t.db, lease.runId, { durationMs: 1500, toolCallCount: 2 });
+  await recordRunMetrics(t.db, lease.runId, { durationMs: 1500, toolCallCount: 2 }, 0, !spec.fast);
   return lease.runId;
 }
 
@@ -278,5 +279,28 @@ describe('audit API', () => {
     expect(run.approvalWaits).toHaveLength(1);
     const wait = run.approvalWaits[0]!;
     expect(Date.parse(wait.end!) - Date.parse(wait.start)).toBeCloseTo(4000, -3);
+  });
+});
+
+describe('the cost of a turn in fast mode', () => {
+  it('is left unestimated, since the prices are for the standard tier', async () => {
+    const conversation = await createConversation(t.db, t.workspaceId, randomUUID());
+    const fastRun = await finishedRun(conversation.id, { ...codex, fast: true });
+    const standardRun = await finishedRun(conversation.id, codex);
+    const response = await get(`/api/conversations/${conversation.id}/audit/summary`);
+    const summary = auditSummarySchema.parse(response.body);
+    const costs = summary.runs.map((run) => [run.runId, run.costUsd === null, run.costSource]);
+    expect(costs).toEqual([
+      [fastRun, true, null],
+      [standardRun, false, 'estimated'],
+    ]);
+  });
+
+  it('keeps a cost the agent reported', async () => {
+    const conversation = await createConversation(t.db, t.workspaceId, randomUUID());
+    const run = await finishedRun(conversation.id, { ...claude, fast: true });
+    const response = await get(`/api/conversations/${conversation.id}/audit/summary`);
+    const summary = auditSummarySchema.parse(response.body);
+    expect(summary.runs).toMatchObject([{ runId: run, costUsd: 0.02, costSource: 'reported' }]);
   });
 });

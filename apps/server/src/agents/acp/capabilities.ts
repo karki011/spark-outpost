@@ -2,6 +2,7 @@ import type { NewSessionResponse, SessionConfigOption } from '@agentclientprotoc
 import type { AgentModeOption, ConfigOptionInfo, ConfigValues } from '@spark-outpost/contracts';
 import type {
   CapabilityChoice,
+  FastOffer,
   ProviderCapabilityReport,
   ReportedModelAccess,
 } from '../../providers/provider.ts';
@@ -96,25 +97,48 @@ export function currentValues(options: readonly SessionConfigOption[]): ConfigVa
   );
 }
 
-function extraOptions(options: readonly SessionConfigOption[]): ConfigOptionInfo[] {
+function extraOptions(
+  options: readonly SessionConfigOption[],
+  fastOption: string | undefined,
+): ConfigOptionInfo[] {
   return options
-    .filter((option) => !isCoreOption(options, option))
+    .filter((option) => !isCoreOption(options, option) && option.id !== fastOption)
     .filter((option) => option.type === 'boolean' || option.type === 'select')
     .map(configInfo);
+}
+
+export function fastToggle(
+  options: readonly SessionConfigOption[],
+  fastOption: string | undefined,
+): Extract<SessionConfigOption, { type: 'boolean' }> | null {
+  const option = options.find((candidate) => candidate.id === fastOption);
+  return option?.type === 'boolean' ? option : null;
+}
+
+function fastOffer(
+  options: readonly SessionConfigOption[],
+  fastOption: string | undefined,
+): FastOffer | null {
+  const model = currentValue(options, 'model');
+  if (!fastOption || model === null) return null;
+  return { model, offered: fastToggle(options, fastOption) !== null };
 }
 
 export function capabilitiesFrom(
   options: readonly SessionConfigOption[],
   defaultsFrom: readonly SessionConfigOption[] = options,
+  fastOption?: string,
 ): ProviderCapabilityReport {
   const models = modelChoices(findOption(options, 'model'));
+  const fast = fastOffer(options, fastOption);
   return {
     models,
     efforts: toChoices(findOption(options, 'thought_level')),
     defaultModel: defaultModelAmong(models, currentValue(defaultsFrom, 'model')),
     modes: modesFrom(options),
     defaultMode: currentValue(defaultsFrom, 'mode'),
-    options: extraOptions(defaultsFrom),
+    options: extraOptions(defaultsFrom, fastOption),
+    ...(fast ? { fast: [fast] } : {}),
   };
 }
 
@@ -128,8 +152,12 @@ export function reportedAccess(
   };
 }
 
-export function sessionCapabilities(response: NewSessionResponse): ProviderCapabilityReport {
-  return capabilitiesFrom(sessionOptions(response));
+export function sessionCapabilities(
+  response: NewSessionResponse,
+  fastOption?: string,
+): ProviderCapabilityReport {
+  const options = sessionOptions(response);
+  return capabilitiesFrom(options, options, fastOption);
 }
 
 export function offeredCapabilities(

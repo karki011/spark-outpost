@@ -210,8 +210,14 @@ export interface ReportedModelAccess {
   account?: ProviderAccount | null;
 }
 
+export interface FastOffer {
+  model: string;
+  offered: boolean;
+}
+
 export interface ProviderCapabilityReport {
   access?: ReportedModelAccess;
+  fast?: FastOffer[];
   models: CapabilityChoice[];
   efforts: CapabilityChoice[];
   defaultModel: string | null;

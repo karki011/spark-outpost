@@ -203,7 +203,7 @@ describe('chat settings', () => {
     await send('patch', path, { agentMode: 'bypassPermissions' }).expect(200);
     await send('patch', path, { options: { fast: 'maybe' } }).expect(400);
     const fast = await send('patch', path, { options: { fast: true } }).expect(200);
-    expect(fast.body.options).toEqual({ fast: true });
+    expect(fast.body).toMatchObject({ fast: true, options: {} });
     const planned = await send('patch', path, { agentMode: 'plan' }).expect(200);
     expect(planned.body).toMatchObject({ agentMode: 'plan', permission: 'ask' });
   });

@@ -24,6 +24,7 @@ export const modelFactsSchema = z.object({
   defaultEffort: z.string().min(1).max(40).nullable().optional(),
   retiresOn: isoDaySchema.nullable().optional(),
   successor: z.string().min(1).max(200).nullable().optional(),
+  fast: z.boolean().optional(),
 });
 export type ModelFacts = z.infer<typeof modelFactsSchema>;
 
@@ -35,6 +36,8 @@ export const modelOptionSchema = capabilityOptionSchema.extend({
   retired: z.boolean().optional(),
   efforts: z.array(z.string()).optional(),
   defaultEffort: z.string().nullable().optional(),
+  fast: z.boolean().optional(),
+  cardIds: z.array(z.string()).optional(),
   availability: modelAvailabilitySchema.optional(),
   switchTo: modelRefSchema.nullable().optional(),
 });
@@ -77,6 +80,7 @@ export const providerCapabilitiesSchema = z.object({
   efforts: z.array(capabilityOptionSchema),
   defaultModel: z.string().nullable(),
   agentDefaultModel: z.string().nullable().optional(),
+  runsUnlistedModels: z.boolean().optional(),
   modes: z.array(agentModeOptionSchema).default([]),
   defaultMode: z.string().nullable().default(null),
   options: z.array(configOptionInfoSchema).default([]),
@@ -90,6 +94,7 @@ export const chatSettingsSchema = z.object({
   model: z.string().nullable(),
   effort: z.string().nullable(),
   savedEffort: z.string().nullable().optional(),
+  fast: z.boolean().optional(),
   permission: z.string().nullable(),
   agentMode: z.string().nullable().default(null),
   level: involvementLevelSchema.nullable(),
@@ -102,6 +107,7 @@ export const updateChatSettingsRequestSchema = z
     provider: providerIdSchema,
     model: z.string().min(1).max(200).nullable(),
     effort: z.string().min(1).max(40).nullable(),
+    fast: z.boolean(),
     agentMode: z.string().min(1).max(200).nullable(),
     level: involvementLevelSchema.nullable(),
     options: configValuesSchema,

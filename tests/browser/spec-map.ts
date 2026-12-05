@@ -200,6 +200,7 @@ export const SPEC_GROUPS = {
   'settings-providers': [
     'about-me',
     'agent-instructions',
+    'fast-mode',
     'keychain-notice',
     'mac-control-settings',
     'mcp-settings',

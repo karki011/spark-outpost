@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { capabilitiesFrom } from '../src/agents/acp/capabilities.ts';
 import { CODEX_CATALOG, CODEX_CATALOG_VERSION } from '../src/agents/acp/codex-catalog.fixture.ts';
 import { codexCatalogFacts } from '../src/agents/acp/codex-model-facts.ts';
+import { CLAUDE_FAST_OPTION, CODEX_FAST_OPTION } from '../src/agents/acp/fast-option.ts';
 import { CODEX_CLI_EXPECTED } from '../src/agents/acp/installed-cli.ts';
 import { modelLifecycle } from '../src/model-cards/model-facts.ts';
 import { modelCardsView } from '../src/model-cards/view.ts';
@@ -140,5 +141,48 @@ describe(`codex-acp ${ADAPTER_VERSION} and the Codex ${CODEX_CATALOG_VERSION} mo
     const suggested = view.delegation.slots.map((slot) => slot.suggested);
     expect(suggested).not.toContain('gpt-6-sol');
     expect(suggested).not.toContain('gpt-5.6-luna');
+  });
+});
+
+describe('fast mode in the pinned adapters', () => {
+  it(`is the boolean option ${CODEX_FAST_OPTION} in codex-acp ${ADAPTER_VERSION}, shown for a model with a fast tier`, () => {
+    const source = between('// src/FastModeConfig.ts', '// src/JBUtils.ts');
+    const adapter = runInNewContext(
+      `${source}; ({ FAST_MODE_CONFIG_ID, modelSupportsFast, createFastModeConfigOption })`,
+    ) as {
+      FAST_MODE_CONFIG_ID: string;
+      modelSupportsFast: (model: { additionalSpeedTiers?: string[] }) => boolean;
+      createFastModeConfigOption: (on: boolean, asBoolean: boolean) => SessionConfigOption;
+    };
+    expect(adapter.FAST_MODE_CONFIG_ID).toBe(CODEX_FAST_OPTION);
+    expect(adapter.modelSupportsFast({ additionalSpeedTiers: ['fast'] })).toBe(true);
+    expect(adapter.modelSupportsFast({ additionalSpeedTiers: [] })).toBe(false);
+    const option = adapter.createFastModeConfigOption(false, true);
+    expect(option).toMatchObject({ id: CODEX_FAST_OPTION, type: 'boolean', currentValue: false });
+  });
+
+  it('reads the same fast tier from the catalog that the adapter reads from Codex', () => {
+    const facts = codexCatalogFacts(JSON.stringify(CODEX_CATALOG)) ?? {};
+    for (const model of CODEX_CATALOG.models.filter((entry) => entry.visibility === 'list')) {
+      expect(facts[model.slug]?.fast).toBe(model.additional_speed_tiers.includes('fast'));
+    }
+  });
+
+  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.108.1`, async () => {
+    const claudeManifest = require.resolve('@agentclientprotocol/claude-agent-acp/package.json');
+    const claude = JSON.parse(readFileSync(claudeManifest, 'utf8')) as { version: string };
+    expect(claude.version).toBe('0.108.1');
+    const module = (await import(
+      join(dirname(claudeManifest), 'dist', 'session-fast-mode.js')
+    )) as {
+      FAST_MODE_CONFIG_ID: string;
+      createFastModeConfigOption: (on: boolean, asBoolean: boolean) => SessionConfigOption;
+    };
+    expect(module.FAST_MODE_CONFIG_ID).toBe(CLAUDE_FAST_OPTION);
+    expect(module.createFastModeConfigOption(true, true)).toMatchObject({
+      id: CLAUDE_FAST_OPTION,
+      type: 'boolean',
+      currentValue: true,
+    });
   });
 });

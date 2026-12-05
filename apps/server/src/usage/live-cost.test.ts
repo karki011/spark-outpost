@@ -100,3 +100,39 @@ describe('live cost', () => {
     expect(meter([context(10_000)], 'unknown')).toBe(0);
   });
 });
+
+describe('a turn in fast mode', () => {
+  const settingsWith = (options: Record<string, boolean>): ProviderOutput => ({
+    kind: 'session_settings',
+    model: 'test',
+    effort: null,
+    mode: null,
+    options,
+  });
+
+  it('is not estimated at standard prices', () => {
+    const live = createLiveCost('claude', 'test', known, 'fast');
+    live.observe(settingsWith({ fast: true }));
+    live.observe(context(10_000));
+    expect(live.standardTier()).toBe(false);
+    expect(live.unreported()).toBe(0);
+  });
+
+  it('stays out of the estimate for the whole turn once fast mode ran', () => {
+    const live = createLiveCost('claude', 'test', known, 'fast');
+    live.observe(settingsWith({ fast: true }));
+    live.observe(settingsWith({ fast: false }));
+    expect(live.standardTier()).toBe(false);
+  });
+
+  it('is estimated as before when fast mode is off or the agent has no such option', () => {
+    const off = createLiveCost('claude', 'test', known, 'fast');
+    off.observe(settingsWith({ fast: false }));
+    off.observe(context(10_000));
+    expect(off.standardTier()).toBe(true);
+    expect(off.unreported()).toBeGreaterThan(0);
+    const none = createLiveCost('claude', 'test', known);
+    none.observe(settingsWith({ fast: true }));
+    expect(none.standardTier()).toBe(true);
+  });
+});

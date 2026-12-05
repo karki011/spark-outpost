@@ -387,6 +387,10 @@ export function ChatPlusIcon() {
   return <StrokeIcon path="M4 5h16v11H8l-4 4zM12 8v5M9.5 10.5h5" />;
 }
 
+export function BoltIcon() {
+  return <StrokeIcon path="M13 3 5 14h6l-1 7 8-11h-6z" />;
+}
+
 export function WarnIcon() {
   return <StrokeIcon path="M12 3l9 16H3zM12 10v4M12 17h.01" />;
 }

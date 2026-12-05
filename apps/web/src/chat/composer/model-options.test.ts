@@ -11,6 +11,7 @@ import {
   shortLabel,
   visibleModels,
   effortFallback,
+  offersFast,
 } from './model-options.ts';
 
 const capabilities = {
@@ -184,5 +185,69 @@ describe('an effort the chosen model does not offer', () => {
     expect(effortFallback('ultra', capabilities, null)).toBeNull();
     expect(effortFallback('ultra', capabilities, 'gpt-9')).toBeNull();
     expect(effortFallback(null, capabilities, 'gpt-6-luna')).toBeNull();
+  });
+});
+
+describe('fast mode per model', () => {
+  const capabilities = {
+    defaultModel: 'sol',
+    models: [
+      { id: 'sol', label: 'Sol', description: null, fast: true },
+      { id: 'luna', label: 'Luna', description: null, fast: false },
+      { id: 'terra', label: 'Terra', description: null },
+    ],
+  };
+
+  it('is offered only for a model known to support it', () => {
+    expect(offersFast(capabilities, 'sol')).toBe(true);
+    expect(offersFast(capabilities, 'luna')).toBe(false);
+    expect(offersFast(capabilities, 'terra')).toBe(false);
+    expect(offersFast({ ...capabilities, runsUnlistedModels: true }, 'unlisted')).toBe(false);
+  });
+
+  it('follows the default model when the chat has none of its own', () => {
+    expect(offersFast(capabilities, null)).toBe(true);
+    expect(offersFast({ ...capabilities, defaultModel: 'luna' }, 'default')).toBe(false);
+    expect(offersFast(undefined, 'sol')).toBe(false);
+  });
+});
+
+describe('fast mode for a pinned model the agent no longer lists', () => {
+  const capabilities = {
+    defaultModel: 'opus',
+    models: [
+      { id: 'opus', label: 'Opus 5.5', description: null, fast: true },
+      { id: 'fable', label: 'Fable 5.2', description: null, cardIds: ['claude-fable-5-2'] },
+      {
+        id: 'sonnet',
+        label: 'Sonnet 5.5',
+        description: null,
+        fast: true,
+        cardIds: ['claude-sonnet-5-5'],
+      },
+    ],
+  };
+  const claude = { ...capabilities, runsUnlistedModels: true };
+
+  it('follows the listed model with the same card, since that is what runs', () => {
+    expect(offersFast(claude, 'claude-sonnet-5-5')).toBe(true);
+    expect(offersFast(claude, 'claude-sonnet-5-5[1m]')).toBe(true);
+    expect(offersFast(claude, 'claude-fable-5-2')).toBe(false);
+  });
+
+  it('is not offered for a pin that runs as typed, whatever the default model offers', () => {
+    expect(offersFast(claude, 'claude-opus-4-1')).toBe(false);
+  });
+
+  it('follows the default model for an agent that runs its default instead of the pin', () => {
+    expect(offersFast(capabilities, 'gone-model')).toBe(true);
+    expect(offersFast({ ...capabilities, defaultModel: 'fable' }, 'gone-model')).toBe(false);
+  });
+
+  it('keeps listed picks and the default as they were', () => {
+    expect(offersFast(claude, 'opus')).toBe(true);
+    expect(offersFast(claude, 'fable')).toBe(false);
+    expect(offersFast(claude, null)).toBe(true);
+    expect(offersFast(claude, 'default')).toBe(true);
   });
 });

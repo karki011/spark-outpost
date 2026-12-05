@@ -122,6 +122,38 @@ export function effortFallback(
   return `${labelOf(effort)} isn’t offered by ${shortLabel(model.label)}; using ${fallback}.`;
 }
 
+export const FAST_LABEL = 'Fast';
+export const FAST_SWITCH_LABEL = 'Fast mode';
+
+type RunModels = Pick<ProviderCapabilities, 'models' | 'defaultModel' | 'runsUnlistedModels'>;
+
+function sameCard(model: ModelOption, pin: string): boolean {
+  const ids = model.cardIds ?? [];
+  return ids.includes(pin) || ids.includes(pin.replace(/\[[^\]]*\]$/, ''));
+}
+
+export function runModelId(
+  capabilities: RunModels | undefined,
+  modelId: string | null | undefined,
+): string | null {
+  const fallback = capabilities?.defaultModel ?? null;
+  if (!modelId || modelId === AGENT_DEFAULT || !capabilities) return fallback;
+  const models = capabilities.models;
+  const listed =
+    models.find((model) => model.id === modelId) ??
+    models.find((model) => sameCard(model, modelId));
+  if (listed) return listed.id;
+  return capabilities.runsUnlistedModels ? modelId : fallback;
+}
+
+export function offersFast(
+  capabilities: RunModels | undefined,
+  modelId: string | null | undefined,
+): boolean {
+  const id = runModelId(capabilities, modelId);
+  return capabilities?.models.find((model) => model.id === id)?.fast === true;
+}
+
 export function currentModel(
   settings: Pick<ChatSettings, 'model'>,
   capabilities: ProviderCapabilities | undefined,
