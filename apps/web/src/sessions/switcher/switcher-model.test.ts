@@ -51,9 +51,10 @@ describe('switcherStep', () => {
   });
 
   it('reads the Mac menu commands', () => {
-    expect(menuStep('switch-chat-next')).toBe(1);
-    expect(menuStep('switch-chat-previous')).toBe(-1);
-    expect(menuStep('toggle-sidebar')).toBeNull();
+    expect(menuStep('switch-chat-next', true)).toBe(1);
+    expect(menuStep('switch-chat-previous', true)).toBe(-1);
+    expect(menuStep('toggle-sidebar', true)).toBeNull();
+    expect(menuStep('switch-chat-next', false)).toBeNull();
   });
 
   it('leaves the terminal toggle and other chords alone', () => {
