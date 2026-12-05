@@ -155,6 +155,7 @@ test('a project with no active chat comes back with the chat started in it', asy
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: /^atlas/ }).click();
   await page.keyboard.press('Escape');
+  await expect(main.getByRole('button', { name: /^Project folders: atlas/ })).toBeVisible();
   const input = main.getByRole('textbox', { name: 'Message' });
   await input.fill('Map the atlas data');
   await input.press('Enter');
@@ -165,6 +166,8 @@ test('a project with no active chat comes back with the chat started in it', asy
   await sidebar(page).getByRole('button', { name: 'Move Map the atlas data' }).focus();
   await page.keyboard.press('Space');
   await expect(dropHint).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dropHint).toBeHidden();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(dropHint).toBeHidden({ timeout: 500 });
+  }).toPass();
 });

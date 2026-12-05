@@ -287,6 +287,6 @@ describe('sharing an artifact', { timeout: 30_000 }, () => {
     await expect.poll(() => s.rows('artifact_page_shares')).toBe('[]');
     expect(s.fake.shares.size).toBe(0);
     expect(s.fake.deletes.map((entry) => entry.id)).toEqual([shareId]);
-    expect(await s.secrets.get(shareSecret(shareId))).toBeNull();
+    await expect.poll(() => s.secrets.get(shareSecret(shareId))).toBeNull();
   });
 });
