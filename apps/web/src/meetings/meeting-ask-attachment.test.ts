@@ -86,7 +86,7 @@ describe('the attachment for a question', () => {
     serve(wordy(1, 3000));
     await meetingAttachment(MEETING_ID);
     expect(uploads[0]?.text).toContain('Transcript (the earlier part is left out):');
-    expect(uploads[0]?.text).toContain('You: 3000 word');
+    expect(uploads[0]?.text).toContain('Others: 3000 word');
     expect(uploads[0]?.text).not.toContain('You: 1 word');
   });
 });
