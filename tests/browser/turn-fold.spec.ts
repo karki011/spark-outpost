@@ -119,3 +119,25 @@ test('turning Collapse finished turns off shows every step again', async ({ page
   await expect(fold(page)).toHaveCount(0);
   await expect(commentary(page)).toBeVisible();
 });
+
+test('a bullet list in a folded note stays a list, on a phone too', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true, collapseTurns: true });
+  await linkedChat(page, repo);
+  await send(page, 'Check the invoices #commentary-list');
+  await turnDone(page);
+  await fold(page).click();
+
+  const item = page.locator('.msg.ai').last().locator('.turn-fold .md li').first();
+  await expect(item).toContainText('First finding. It names src/a/file.ts in the text.');
+  const laidOut = () =>
+    item.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const list = getComputedStyle(element.parentElement!);
+      return { display: style.display, marker: list.listStyleType, border: list.borderLeftWidth };
+    });
+  expect(await laidOut()).toEqual({ display: 'list-item', marker: 'disc', border: '0px' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await laidOut()).toEqual({ display: 'list-item', marker: 'disc', border: '0px' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

@@ -308,14 +308,14 @@
   }
 }
 
-.steps ul {
+.steps ul:not(.md ul) {
   list-style: none;
   margin: 4px 0 0 6px;
   padding: 0 0 0 14px;
   border-left: 1px solid var(--line);
 }
 
-.steps li {
+.steps li:not(.md li) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -325,7 +325,7 @@
   animation: rise 0.2s var(--out) both;
 }
 
-.steps li code {
+.steps li:not(.md li) code {
   font-size: 12px;
 }
 
