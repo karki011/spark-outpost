@@ -1,4 +1,5 @@
 import type { RunChanges, RunEvent } from '@spark-outpost/contracts';
+import type { Captured } from '../about-me/activity.ts';
 import type { EndedTurn } from '../crew-flows/trigger-events.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { SparkPreferences } from '../persistence/setup.ts';
@@ -19,4 +20,5 @@ export interface RunTurnRecords {
   ): Promise<RunEvent | null>;
   noteEndedTurn(turn: EndedTurn, changed: boolean): Promise<void>;
   linkTicketForReply(turn: ChangedTurn): Promise<void>;
+  captureAboutMe(workspaceId: string, runId: string): Promise<Captured | null>;
 }

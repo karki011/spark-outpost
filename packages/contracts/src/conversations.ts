@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { aboutMeNoteSchema } from './about-me.ts';
 import { promptCacheSchema } from './prompt-cache.ts';
 import { quickAnswerSchema } from './quick-answer.ts';
 import { browserShotSchema } from './browser.ts';
@@ -220,6 +221,7 @@ export const conversationDetailSchema = z.object({
   promptCache: promptCacheSchema.optional(),
   asks: z.array(chatAskSchema).optional(),
   subChatStarts: z.array(subChatsStartSchema).optional(),
+  aboutMeNotes: z.array(aboutMeNoteSchema).optional(),
 });
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
 

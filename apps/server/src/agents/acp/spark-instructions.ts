@@ -5,6 +5,7 @@ import {
   type TeammateBrief,
   type TeammateBriefSkill,
 } from '@spark-outpost/contracts';
+import { aboutMeForSettings } from '../../about-me/lines.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import { NO_CLAUDE_REPO, type ClaudeRepoOptions, type CodexRepoOptions } from './repo-session.ts';
@@ -67,6 +68,7 @@ export function sparkInstructions(
   const standing = [
     chat ?? '',
     custom ? `# Custom instructions from the user\n${custom}` : '',
+    chat ? '' : aboutMeForSettings(custom, prefs.aboutMe).text,
     prefs.teammate ? teammateBriefText(prefs.teammate) : '',
   ]
     .filter(Boolean)

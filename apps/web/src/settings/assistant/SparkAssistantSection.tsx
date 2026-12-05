@@ -13,7 +13,6 @@ import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { SettingRow } from '../SettingRow.tsx';
-import { AssistantFacts, KEY_FACTS_LABEL } from './AssistantFacts.tsx';
 import { AssistantSessionRow, SESSION_LABEL } from './AssistantSessionRow.tsx';
 import { effortHint, modelHint } from './assistant-hints.ts';
 import './assistant.css';
@@ -23,7 +22,7 @@ const MODEL = 'Model';
 const EFFORT = 'Effort';
 const ACTS = 'When Ask Spark acts';
 
-export const ASSISTANT_ROWS = [PROVIDER, MODEL, EFFORT, ACTS, SESSION_LABEL, KEY_FACTS_LABEL];
+export const ASSISTANT_ROWS = [PROVIDER, MODEL, EFFORT, ACTS, SESSION_LABEL];
 
 const ACTS_CHOICES: PickerChoice[] = [
   { id: 'manual', label: 'Manual (recommended)' },
@@ -73,7 +72,7 @@ export function SparkAssistantSection({ setup, onOpenChat }: SparkAssistantSecti
     <>
       <p className="lede">
         Ask Spark answers questions about your chats from the island and, when you ask, acts on
-        them. It keeps one hidden conversation and a short list of key facts.
+        them. It keeps one hidden conversation.
       </p>
       <QueryWait query={view} what="the Spark assistant settings">
         <Skeleton label="Loading the Spark assistant settings" rows={3} />
@@ -194,7 +193,6 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
         />
       </SettingRow>
       <AssistantSessionRow view={view} onOpenChat={onOpenChat} />
-      <AssistantFacts facts={view.facts} />
     </>
   );
 }

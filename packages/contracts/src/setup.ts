@@ -40,6 +40,7 @@ export const connectionMethodSchema = z.enum(['cli', 'api_key']);
 export type ConnectionMethod = z.infer<typeof connectionMethodSchema>;
 
 export const DISPLAY_NAME_MAX_LENGTH = 40;
+export const AGENT_INSTRUCTIONS_MAX_LENGTH = 8000;
 
 export const choiceSchema = z.object({
   id: z.string(),
@@ -155,7 +156,7 @@ export const profileSchema = z.object({
   prFollowUpAsk: z.boolean().default(false),
   prFollowUpBots: prFollowUpBotsSchema.default([]),
   personality: personalitySchema.default(DEFAULT_PERSONALITY),
-  agentInstructions: z.string().max(8000).optional(),
+  agentInstructions: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH).optional(),
   agentInstructionsFile: z.string().max(4096).optional(),
   agentInstructionsFileSet: z.boolean().optional(),
   agentInstructionsFileError: z.string().nullable().optional(),
@@ -190,6 +191,7 @@ export type SparkSessionPrefs = Pick<
 > & {
   teammate?: TeammateBrief | null;
   chatPrompt?: string | null;
+  aboutMe?: readonly string[];
   compactIdleConversations?: boolean;
 };
 
@@ -214,7 +216,7 @@ export const updateProfileRequestSchema = z
     prFollowUpAsk: z.boolean(),
     prFollowUpBots: prFollowUpBotsSchema,
     personality: personalitySchema,
-    agentInstructions: z.string().max(8000),
+    agentInstructions: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH),
     agentInstructionsFile: z.string().max(4096),
     defaultLevel: involvementLevelSchema,
     defaultLevelNotice: z.literal(false),

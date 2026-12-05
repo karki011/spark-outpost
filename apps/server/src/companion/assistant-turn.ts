@@ -1,3 +1,4 @@
+import { aboutMeForAskSpark } from '../about-me/capture.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { ProtocolObserver, ProviderOutput, SessionTarget } from '../providers/provider.ts';
 import {
@@ -7,7 +8,6 @@ import {
   recordAssistantEvent,
   sessionEventKind,
 } from './assistant-events.ts';
-import { factsForTurn } from './assistant-facts.ts';
 
 export const LIVE_STATE_NOTE =
   'Look up the current state of chats, runs, approvals, spend, tickets and the calendar with the Spark tools for this question, even if an earlier answer in this conversation covered it.';
@@ -25,8 +25,8 @@ export async function startAssistantTurn(
   audit: ProtocolObserver,
   target: SessionTarget | null,
 ): Promise<AssistantTurn> {
-  const facts = await factsForTurn(db, workspaceId, runId);
-  const note = [LIVE_STATE_NOTE, facts].filter(Boolean).join('\n\n');
+  const aboutMe = await aboutMeForAskSpark(db, workspaceId, runId);
+  const note = [LIVE_STATE_NOTE, aboutMe].filter(Boolean).join('\n\n');
   for (const event of await claimAssistantEvents(db, workspaceId, runId)) {
     auditAssistantEvent(audit, event);
   }

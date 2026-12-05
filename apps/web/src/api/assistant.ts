@@ -26,11 +26,8 @@ export const assistantApi = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
-  clear: (facts: boolean): Promise<AssistantSettingsView> =>
-    request(assistantSettingsViewSchema, '/spark-assistant/clear', {
-      method: 'POST',
-      body: JSON.stringify({ facts }),
-    }),
+  clear: (): Promise<AssistantSettingsView> =>
+    request(assistantSettingsViewSchema, '/spark-assistant/clear', { method: 'POST', body: '{}' }),
   newTopic: (): Promise<AssistantSettingsView> =>
     request(assistantSettingsViewSchema, '/spark-assistant/topic', { method: 'POST', body: '{}' }),
   history: (before: string | null): Promise<AssistantHistory> =>
@@ -38,8 +35,6 @@ export const assistantApi = {
       assistantHistorySchema,
       `/spark-assistant/history${before ? `?before=${encodeURIComponent(before)}` : ''}`,
     ),
-  removeFact: (id: string): Promise<AssistantSettingsView> =>
-    request(assistantSettingsViewSchema, `/spark-assistant/facts/${id}`, { method: 'DELETE' }),
   events: (): Promise<AssistantEvent[]> =>
     request(assistantEventsSchema, '/spark-assistant/events').then((result) => result.events),
   usage: (): Promise<UsageSummary> => request(usageSummarySchema, '/usage/summary?scope=assistant'),

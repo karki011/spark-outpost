@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { assistantSettingsViewSchema, sparkAssistantSchema } from '@spark-outpost/contracts';
+import {
+  aboutMeViewSchema,
+  assistantSettingsViewSchema,
+  sparkAssistantSchema,
+} from '@spark-outpost/contracts';
 import { followAssistantChat } from '../src/companion/assistant.ts';
 import { resolveChatSettings, updateChatSettings } from '../src/persistence/chat-settings.ts';
 import { createTestApp, localClient } from './app-support.ts';
@@ -210,24 +214,19 @@ describe('the hidden Ask Spark chat', () => {
     expect(opened.body.conversation).toMatchObject({ id, assistant: true });
   });
 
-  it('clears its history and keeps the key facts unless asked', async () => {
+  it('clears its history and keeps the About me lines', async () => {
     await assistantId();
-    await t.db.query(
-      `INSERT INTO assistant_facts (id, workspace_id, text) VALUES (gen_random_uuid(), $1, 'x')`,
-      [t.workspaceId],
-    );
-    const kept = await api().send('post', '/api/spark-assistant/clear', { facts: false });
-    expect(assistantSettingsViewSchema.parse(kept.body).facts).toHaveLength(1);
+    const added = await api().send('post', '/api/about-me', { text: 'I prefer short answers' });
+    expect(added.status).toBe(201);
     const cleared = await api().send('post', '/api/spark-assistant/clear', { facts: true });
-    expect(assistantSettingsViewSchema.parse(cleared.body).facts).toEqual([]);
-    const { rows } = await t.db.query<{ kind: string; detail: string }>(
+    expect(cleared.status).toBe(200);
+    const aboutMe = aboutMeViewSchema.parse((await api().get('/api/about-me')).body);
+    expect(aboutMe.lines.map((line) => line.text)).toEqual(['I prefer short answers']);
+    const { rows } = await t.db.query<{ kind: string; detail: string | null }>(
       'SELECT kind, detail FROM assistant_events WHERE workspace_id = $1 ORDER BY at',
       [t.workspaceId],
     );
-    expect(rows).toEqual([
-      { kind: 'history_cleared', detail: 'key facts kept' },
-      { kind: 'history_cleared', detail: 'key facts cleared too' },
-    ]);
+    expect(rows).toEqual([{ kind: 'history_cleared', detail: null }]);
   });
 
   it('refuses Clear history while a question is queued or answered, then clears after', async () => {
@@ -268,15 +267,12 @@ describe('the hidden Ask Spark chat', () => {
     expect(cleared.body.busy).toBe(false);
   });
 
-  it('removes one key fact and records it', async () => {
+  it('records a removed About me line in the Ask Spark events', async () => {
     await assistantId();
-    const { rows } = await t.db.query<{ id: string }>(
-      `INSERT INTO assistant_facts (id, workspace_id, text)
-       VALUES (gen_random_uuid(), $1, 'the word pineapple') RETURNING id`,
-      [t.workspaceId],
-    );
-    const removed = await api().send('delete', `/api/spark-assistant/facts/${rows[0]!.id}`);
-    expect(assistantSettingsViewSchema.parse(removed.body).facts).toEqual([]);
+    const added = await api().send('post', '/api/about-me', { text: 'the word pineapple' });
+    const { lines } = aboutMeViewSchema.parse(added.body);
+    const removed = await api().send('delete', `/api/about-me/${lines[0]!.id}`);
+    expect(aboutMeViewSchema.parse(removed.body).lines).toEqual([]);
     const events = await api().get('/api/spark-assistant/events');
     expect(events.body.events).toMatchObject([
       { kind: 'fact_removed', line: 'Key fact removed: the word pineapple' },

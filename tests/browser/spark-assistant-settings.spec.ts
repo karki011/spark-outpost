@@ -60,20 +60,22 @@ test('Spark assistant starts on the fast model and keeps the provider, model and
     effort: 'high',
     acts: 'manual',
   });
-  await expect(again.getByText('None yet. Say “remember …” to add one.')).toBeVisible();
+  await expect(again.getByText(/key facts/i)).toHaveCount(0);
 });
 
-test('Clear history asks first and offers to clear the key facts too', async ({ page }) => {
+test('Clear history asks first and leaves About me alone', async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'], catalog: true });
   await page.request.post('/api/spark-assistant', { data: {} });
+  await page.request.post('/api/about-me', { data: { text: 'I prefer short answers' } });
   const section = await openSection(page);
   await expect(section.getByText('No session yet. The next question starts one.')).toBeVisible();
 
   await section.getByRole('button', { name: 'Clear history…' }).click();
-  const facts = section.getByRole('switch', { name: 'Also clear key facts' });
-  await expect(facts).not.toBeChecked();
+  const confirm = section.getByRole('button', { name: 'Clear history', exact: true });
+  await expect(confirm).toBeVisible();
+  await expect(section.getByRole('switch')).toHaveCount(0);
   await section.getByRole('button', { name: 'Cancel' }).click();
-  await expect(facts).toHaveCount(0);
+  await expect(confirm).toHaveCount(0);
 
   await section.getByRole('button', { name: 'Clear history…' }).click();
   const cleared = page.waitForResponse(
@@ -83,6 +85,8 @@ test('Clear history asks first and offers to clear the key facts too', async ({ 
   await cleared;
   const events = await (await page.request.get('/api/spark-assistant/events')).json();
   expect(events.events).toMatchObject([{ kind: 'history_cleared' }]);
+  const aboutMe = await (await page.request.get('/api/about-me')).json();
+  expect(aboutMe.lines).toMatchObject([{ text: 'I prefer short answers' }]);
 });
 
 test('View conversation opens the hidden Ask Spark chat read-only', async ({ page }) => {

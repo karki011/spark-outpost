@@ -47,7 +47,8 @@
 .md strong {
   font-weight: 560;
 }
-.md a {
+.md a,
+.md-inline a {
   color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -64,7 +65,8 @@
   border-top: 1px solid var(--line);
   margin: 16px 0;
 }
-.md :not(pre) > code {
+.md :not(pre) > code,
+.md-inline code {
   font-family: var(--font-mono);
   font-size: max(12px, 0.85em);
   background: var(--raise);

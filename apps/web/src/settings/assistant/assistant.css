@@ -10,22 +10,6 @@
   margin-top: 8px;
 }
 
-.assistant-facts {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.assistant-facts li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text);
-}
-
 .assistant-readonly {
   display: grid;
   gap: 6px;

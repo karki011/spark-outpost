@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SparkSessionPrefs } from '@spark-outpost/contracts';
+import { ABOUT_ME_HEADING } from '../../about-me/lines.ts';
 import { TEAMMATE_BRIEF_HEADER, sparkInstructions } from './spark-instructions.ts';
 
 const PREFS: SparkSessionPrefs = {
@@ -42,5 +43,19 @@ describe('sparkInstructions with a chat prompt', () => {
 
     expect(text).toBe(sparkInstructions(PREFS, true));
     expect(text).toContain('# Custom instructions from the user\nPrefer small commits.');
+  });
+
+  it('adds About me after the custom instructions when there is no chat prompt', () => {
+    const text = sparkInstructions({ ...PREFS, aboutMe: ['Always use pnpm'] }, true);
+
+    expect(text).toContain(
+      `# Custom instructions from the user\nPrefer small commits.\n\n${ABOUT_ME_HEADING}\n- Always use pnpm`,
+    );
+  });
+
+  it('leaves About me to the chat prompt, which already carries it', () => {
+    const prefs = { ...PREFS, chatPrompt: CHAT_PROMPT, aboutMe: ['Always use pnpm'] };
+
+    expect(sparkInstructions(prefs, true)).not.toContain(ABOUT_ME_HEADING);
   });
 });

@@ -1,3 +1,4 @@
+import { keepAboutMe } from '../about-me/keep.ts';
 import { gateBeforePublish } from '../crew-flows/before-publish.ts';
 import { userText } from '../sub-chats/user-asked.ts';
 import { chatPlanInput } from '../plans/chat-plan-turn.ts';
@@ -10,7 +11,7 @@ import { hostedPublishStep } from '../hosted/publish/publish-step.ts';
 
 export const chatTurnSteps: ChatTurnHooks = {
   planTurn: chatPlanInput,
-  async replied({ deps, input }) {
+  async replied({ deps, lease, input, append }) {
     const { workspaceId } = input;
     const turn = { workspaceId, conversationId: input.identity.threadId, request: userText(input) };
     await deps.runStore
@@ -18,6 +19,9 @@ export const chatTurnSteps: ChatTurnHooks = {
       .catch((error: unknown) =>
         console.error('Could not link the chat to the ticket its message names', error),
       );
+    await keepAboutMe(deps.runStore, { workspaceId, runId: lease.runId }, append).catch(
+      (error: unknown) => console.error('Could not keep an About me line from the message', error),
+    );
   },
   async changesKept({ deps, lease, input, append }, files) {
     const { workspaceId, level } = input;

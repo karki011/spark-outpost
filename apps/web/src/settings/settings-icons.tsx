@@ -1,3 +1,5 @@
+import { BOOK_PATH } from '../ui/icons.tsx';
+
 export const PROFILE_ICON = (
   <>
     <path d="M4 15.5C4 11 7.4 8.5 12 8.5s8 2.5 8 7-3.4 5.5-8 5.5-8-1-8-5.5Z" />
@@ -11,6 +13,8 @@ export const ASSISTANT_ICON = (
     <path d="M9 11h.01M12 11h.01M15 11h.01" />
   </>
 );
+
+export const MEMORY_ICON = <path d={BOOK_PATH} />;
 
 export const PROVIDERS_ICON = (
   <path d="M12 3 13.6 10.4 21 12l-7.4 1.6L12 21l-1.6-7.4L3 12l7.4-1.6Z" />

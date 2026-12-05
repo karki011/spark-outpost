@@ -2,9 +2,14 @@ import { constants } from 'node:fs';
 import { open, realpath, type FileHandle } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+import { AGENT_INSTRUCTIONS_MAX_LENGTH } from '@spark-outpost/contracts';
 import { isCredentialPath } from '../projects/path-policy.ts';
 
 const MAX_FILE_BYTES = 16_000;
+const TEXT_AND_FILE_GAP = '\n\n';
+
+export const CUSTOM_INSTRUCTIONS_MAX_CHARS =
+  AGENT_INSTRUCTIONS_MAX_LENGTH + TEXT_AND_FILE_GAP.length + MAX_FILE_BYTES;
 
 export class AgentInstructionsError extends Error {
   constructor(
@@ -77,7 +82,7 @@ export async function readAgentInstructions(text: string, file: string): Promise
     );
     try {
       const content = await fileText(handle);
-      return [text.trim(), content.trim()].filter(Boolean).join('\n\n');
+      return [text.trim(), content.trim()].filter(Boolean).join(TEXT_AND_FILE_GAP);
     } finally {
       await handle.close();
     }

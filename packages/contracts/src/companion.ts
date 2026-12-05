@@ -45,16 +45,6 @@ export const assistantSessionSchema = z.object({
 });
 export type AssistantSession = z.infer<typeof assistantSessionSchema>;
 
-export const ASSISTANT_FACTS_MAX = 20;
-export const ASSISTANT_FACT_MAX_LENGTH = 200;
-
-export const assistantFactSchema = z.object({
-  id: z.uuid(),
-  text: z.string(),
-  createdAt: z.string(),
-});
-export type AssistantFact = z.infer<typeof assistantFactSchema>;
-
 export const assistantEventKindSchema = z.enum([
   'session_started',
   'session_resumed',
@@ -85,11 +75,7 @@ export const assistantSettingsViewSchema = z.object({
   runsOn: assistantRunsOnSchema.nullable(),
   conversationId: z.uuid().nullable(),
   session: assistantSessionSchema.nullable(),
-  facts: z.array(assistantFactSchema),
   notice: z.string().nullable(),
   busy: z.boolean(),
 });
 export type AssistantSettingsView = z.infer<typeof assistantSettingsViewSchema>;
-
-export const clearAssistantRequestSchema = z.object({ facts: z.boolean() });
-export type ClearAssistantRequest = z.infer<typeof clearAssistantRequestSchema>;
