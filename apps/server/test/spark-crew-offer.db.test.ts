@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SPARK_ACTION_OPTION, type Teammate } from '@spark-outpost/contracts';
 import { CREW_EDIT_REFUSALS, CREW_READ_REFUSALS } from '../src/crew/tool-offer.ts';
 import { saveCardAnswering } from '../src/remote/card-answering.ts';
+import { saveRemoteSwitches } from '../src/remote/store.ts';
 import { crewSparksDir } from '../src/crew/folders.ts';
 import { sparkFolder } from '../src/crew/spark-skills.ts';
 import { decideApproval } from '../src/persistence/approvals.ts';
@@ -100,6 +101,31 @@ describe('who is offered the crew tools', () => {
     expect(available.rules_edit).toBe(false);
     expect(available.plugins_edit).toBe(true);
     expect(available.mac).toBe(false);
+  });
+
+  it('asks in Bypass permissions for a device turn while Change settings is off', async () => {
+    const device = randomUUID();
+    await t.db.query(
+      `INSERT INTO remote_devices (id, workspace_id, name, token_hash) VALUES ($1, $2, 'Phone', $3)`,
+      [device, t.workspaceId, 'e'.repeat(64)],
+    );
+    await t.db.query('UPDATE runs SET remote_device_id = $2 WHERE id = $1', [chat.runId, device]);
+    await crew.setRun('bypassPermissions');
+    await saveRemoteSwitches(t.db, t.workspaceId, { settings: false });
+    expect((await edit(NOTES_SKILL)).facts.outcome).toBe('waiting_for_user');
+    expect(macOnlyCard((await pendingCard(t)).payload)).toBe(true);
+    expect((await sparkFolder(crewSparksDir(), scout.id)).skills).toEqual([]);
+  });
+
+  it('follows the mode for a device turn while Change settings is on', async () => {
+    const device = randomUUID();
+    await t.db.query(
+      `INSERT INTO remote_devices (id, workspace_id, name, token_hash) VALUES ($1, $2, 'Phone', $3)`,
+      [device, t.workspaceId, 'f'.repeat(64)],
+    );
+    await t.db.query('UPDATE runs SET remote_device_id = $2 WHERE id = $1', [chat.runId, device]);
+    await crew.setRun('bypassPermissions');
+    expect((await edit(NOTES_SKILL)).facts.outcome).toBe('done');
   });
 
   it('offers neither to a child run or a workflow step', async () => {

@@ -196,7 +196,7 @@ export function FileEditor({
           </button>
         )}
       </header>
-      {mode === 'rename' && (
+      {!locked && mode === 'rename' && (
         <form className="spk-inline" onSubmit={submitRename} noValidate>
           <label className="field spk-inline-field">
             <span>New path</span>
@@ -222,7 +222,7 @@ export function FileEditor({
           </p>
         </form>
       )}
-      {mode === 'delete' && (
+      {!locked && mode === 'delete' && (
         <div className="spk-inline" role="alertdialog" aria-label={`Delete ${path}`}>
           <p className="spk-inline-text">
             Delete <b>{path}</b>? This can’t be undone.
@@ -246,7 +246,7 @@ export function FileEditor({
           <p className="spk-inline-text">
             <WarnIcon /> {failure.text}
           </p>
-          {failure.kind !== 'error' && (
+          {!locked && failure.kind !== 'error' && (
             <>
               <button type="button" className="btn line sm" onClick={reload}>
                 Reload

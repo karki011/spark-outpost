@@ -67,6 +67,7 @@ export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFil
 
   const { files, problems } = folder.data;
   const shownPath = pane.kind === 'file' ? pane.path : null;
+  const shown = shownPath ?? (locked ? lastPath : null);
   const listed =
     scope === 'skills'
       ? files.filter((file) => inSkillsScope(file.path) || file.path === shownPath)
@@ -105,7 +106,7 @@ export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFil
         )}
       </div>
       <div className="spk-files-main">
-        {pane.kind === 'new-skill' && (
+        {!locked && pane.kind === 'new-skill' && (
           <NewSkill
             sparkId={sparkId}
             files={files}
@@ -113,7 +114,7 @@ export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFil
             onCancel={() => open(lastPath)}
           />
         )}
-        {pane.kind === 'new-file' && (
+        {!locked && pane.kind === 'new-file' && (
           <NewFile
             sparkId={sparkId}
             files={files}
@@ -122,14 +123,14 @@ export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFil
             onCancel={() => open(lastPath)}
           />
         )}
-        {pane.kind === 'file' && (
+        {shown !== null && (
           <FileEditor
-            key={pane.path}
+            key={shown}
             sparkId={sparkId}
-            path={pane.path}
-            exists={files.some((file) => file.path === pane.path)}
+            path={shown}
+            exists={files.some((file) => file.path === shown)}
             files={files}
-            folderProblem={problemAt(pane.path)}
+            folderProblem={problemAt(shown)}
             locked={locked}
             onMoved={open}
             onDeleted={() => open(SPARK_INSTRUCTIONS_FILE)}
