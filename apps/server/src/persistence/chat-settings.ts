@@ -14,13 +14,17 @@ import {
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
 import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
-import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
+import {
+  modelLifecycle,
+  storedModelFacts,
+  type ModelLifecycle,
+} from '../model-cards/model-facts.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess, recordSnapshotAccess } from '../model-access/store.ts';
 import type { ReportedModelAccess } from '../providers/provider.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
-import { firstReportedEffort, reportedEfforts } from '../providers/efforts.ts';
+import { firstReportedEffort, reportedEfforts, resolveEffort } from '../providers/efforts.ts';
 import type { Queryable } from './db.ts';
 import { assertModeOffered, InvalidDefaultError } from './setup.ts';
 
@@ -49,6 +53,7 @@ interface ConnectionDefaults {
   agentMode: string | null;
   modes: AgentModeOption[];
   options: ConfigOptionInfo[];
+  lifecycleOf: (model: string | null) => ModelLifecycle | undefined;
 }
 
 const NO_CHAT_SETTINGS: ChatSettings = {
@@ -81,14 +86,19 @@ async function connectionDefaults(
   workspaceId: string,
 ): Promise<Map<ProviderId, ConnectionDefaults>> {
   const { rows } = await db.query<
-    Omit<ConnectionDefaults, 'modes' | 'options'> & {
+    Omit<ConnectionDefaults, 'modes' | 'options' | 'lifecycleOf'> & {
       reported: CapabilityOption[] | null;
       modes: AgentModeOption[] | null;
       options: ConfigOptionInfo[] | null;
+      listed: CapabilityOption[] | null;
+      facts: unknown;
+      agentDefault: string | null;
     }
   >(
     `SELECT pc.provider, pc.model, pc.effort, pc.agent_mode AS "agentMode",
-       cap.efforts AS reported, cap.modes, cap.config_options AS options
+       cap.efforts AS reported, cap.modes, cap.config_options AS options,
+       cap.models AS listed, to_jsonb(cap)->'model_facts' AS facts,
+       cap.default_model AS "agentDefault"
      FROM provider_connections pc
      LEFT JOIN provider_capabilities cap
        ON cap.workspace_id = pc.workspace_id AND cap.provider = pc.provider
@@ -96,7 +106,7 @@ async function connectionDefaults(
     [workspaceId],
   );
   return new Map(
-    rows.map(({ reported, modes, options, ...row }) => {
+    rows.map(({ reported, modes, options, listed, facts, agentDefault, ...row }) => {
       const offered = reportedEfforts(row.provider, reported).map((option) => option.id);
       return [
         row.provider,
@@ -106,10 +116,32 @@ async function connectionDefaults(
           effort: firstReportedEffort([row.effort], offered),
           modes: modes ?? [],
           options: options ?? [],
+          lifecycleOf: lifecycles(row.provider, listed ?? [], facts, agentDefault),
         },
       ];
     }),
   );
+}
+
+function lifecycles(
+  provider: ProviderId,
+  listed: readonly CapabilityOption[],
+  storedFacts: unknown,
+  agentDefault: string | null,
+): ConnectionDefaults['lifecycleOf'] {
+  const facts = storedModelFacts(storedFacts);
+  const of = (model: { id: string; label?: string }) =>
+    modelLifecycle(model, provider, facts[model.id]);
+  return (model) => {
+    const id =
+      model ??
+      effectiveDefaultModel(
+        provider,
+        listed.map((option) => ({ ...option, ...of(option) })),
+        agentDefault,
+      );
+    return id === null ? undefined : of(listed.find((option) => option.id === id) ?? { id });
+  };
 }
 
 function effectiveSettings(
@@ -123,10 +155,18 @@ function effectiveSettings(
   const connection = connections.get(provider)!;
   const chosen = row.overrides[provider] ?? {};
   const agentMode = chosen.agentMode ?? connection.agentMode ?? defaultModeFor(provider);
+  const model = chosen.model ?? connection.model;
+  const savedEffort = chosen.effort ?? connection.effort;
+  const effort = resolveEffort({
+    chosen: chosen.effort,
+    connection: connection.effort,
+    model: connection.lifecycleOf(model),
+  });
   return {
     provider,
-    model: chosen.model ?? connection.model,
-    effort: chosen.effort ?? connection.effort,
+    model,
+    effort,
+    ...(savedEffort === effort ? {} : { savedEffort }),
     permission: permissionFor(provider, agentMode, connection.modes),
     agentMode,
     level: chosen.level ?? row.default_level ?? DEFAULT_INVOLVEMENT_LEVEL,

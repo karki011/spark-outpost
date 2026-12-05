@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { FAKE_CLAUDE_MODES } from '../src/providers/fake.ts';
 import { createProject } from '../src/projects/projects.ts';
@@ -290,5 +291,73 @@ describe('provider capabilities', () => {
     expect(failed.body).toEqual({ error: probeFailure });
     probeFailure = null;
     await send('get', '/api/providers/claude/capabilities?refresh=1').expect(200);
+  });
+});
+
+describe('the effort a chat runs at', () => {
+  const option = (id: string, label: string) => ({ id, label, description: null });
+
+  async function codexChat(): Promise<string> {
+    await connectCliProvider(t, 'codex');
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'codex',
+      models: [option('gpt-6.1-sol', '6.1 Sol'), option('gpt-6-luna', '6 Luna')],
+      efforts: ['low', 'medium', 'high', 'ultra'].map((id) => option(id, id)),
+      defaultModel: 'gpt-6.1-sol',
+      facts: {
+        'gpt-6.1-sol': { efforts: ['low', 'medium', 'high', 'ultra'], defaultEffort: 'low' },
+        'gpt-6-luna': { efforts: ['low', 'medium', 'high'], defaultEffort: 'medium' },
+      },
+    });
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    return id;
+  }
+
+  const runOf = async (id: string) => {
+    const sent = await send('post', `/api/conversations/${id}/messages`, {
+      id: randomUUID(),
+      content: 'Hi',
+    }).expect(201);
+    return sent.body.run as { model: string; effort: string };
+  };
+
+  it('is the model’s own default while setup’s medium is the saved provider effort', async () => {
+    const id = await codexChat();
+    const path = `/api/conversations/${id}/settings`;
+    const sol = await send('patch', path, { provider: 'codex', model: 'gpt-6.1-sol' }).expect(200);
+    expect(sol.body).toMatchObject({ model: 'gpt-6.1-sol', effort: 'low', savedEffort: 'medium' });
+    expect(await runOf(id)).toMatchObject({ model: 'gpt-6.1-sol', effort: 'low' });
+
+    const luna = await send('patch', path, { model: 'gpt-6-luna' }).expect(200);
+    expect(luna.body.effort).toBe('medium');
+    expect(luna.body.savedEffort).toBeUndefined();
+  });
+
+  it('is the level the user saved for the provider, on every model that offers it', async () => {
+    const id = await codexChat();
+    const path = `/api/conversations/${id}/settings`;
+    await send('patch', '/api/providers/codex/defaults', { effort: 'ultra' }).expect(200);
+    const sol = await send('patch', path, { provider: 'codex', model: 'gpt-6.1-sol' }).expect(200);
+    expect(sol.body.effort).toBe('ultra');
+    const luna = await send('patch', path, { model: 'gpt-6-luna' }).expect(200);
+    expect(luna.body).toMatchObject({ effort: 'medium', savedEffort: 'ultra' });
+    expect(await runOf(id)).toMatchObject({ model: 'gpt-6-luna', effort: 'medium' });
+  });
+
+  it('is the chat’s own choice, and the new model’s default after a switch that drops it', async () => {
+    const id = await codexChat();
+    const path = `/api/conversations/${id}/settings`;
+    const chosen = await send('patch', path, {
+      provider: 'codex',
+      model: 'gpt-6.1-sol',
+      effort: 'ultra',
+    }).expect(200);
+    expect(chosen.body.effort).toBe('ultra');
+    const switched = await send('patch', path, { model: 'gpt-6-luna' }).expect(200);
+    expect(switched.body).toMatchObject({ effort: 'medium', savedEffort: 'ultra' });
+    expect(await runOf(id)).toMatchObject({ effort: 'medium' });
+    const back = await send('patch', path, { model: 'gpt-6.1-sol' }).expect(200);
+    expect(back.body.effort).toBe('ultra');
   });
 });

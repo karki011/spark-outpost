@@ -37,7 +37,8 @@ export function sparkRunSettings(place: InheritedPlace, spark: SparkChoices): Sp
   const provider = own ?? place.provider;
   const sameAgent = provider === place.provider;
   const model = own ? (spark.model ?? (sameAgent ? place.model : null)) : place.model;
-  const effort = own ? (spark.effort ?? (sameAgent ? place.effort : null)) : place.effort;
+  const inheritsModel = sameAgent && spark.model === null;
+  const effort = own ? (spark.effort ?? (inheritsModel ? place.effort : null)) : place.effort;
   const ownMode = own !== null && place.appliesOwnMode ? spark.agentMode : null;
   return {
     provider,

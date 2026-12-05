@@ -7,6 +7,7 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import {
   cardsNote,
+  cliLine,
   ALL_PROVIDERS,
   readSavedProvider,
   shownProvider,
@@ -29,6 +30,18 @@ interface ProviderModelsProps {
   view: ProviderCardsView;
   folded: boolean;
   picks: readonly RetiringPick[];
+  check: ReturnType<typeof useCheckModels>['check'];
+}
+
+function CliUpdate({ view, check }: Pick<ProviderModelsProps, 'view' | 'check'>) {
+  const line = view.connected ? cliLine(view.provider.label, view.cli, view.models) : null;
+  if (!line) return null;
+  return (
+    <p className="mc-cli" role="note">
+      <span>{line}</span>
+      <CheckModelsButton check={check} />
+    </p>
+  );
 }
 
 function RetiringPicks({ picks }: { picks: readonly RetiringPick[] }) {
@@ -48,7 +61,7 @@ function RetiringPicks({ picks }: { picks: readonly RetiringPick[] }) {
   ));
 }
 
-function ProviderModels({ view, folded, picks }: ProviderModelsProps) {
+function ProviderModels({ view, folded, picks, check }: ProviderModelsProps) {
   const headingId = useId();
   const bodyId = useId();
   const [open, setOpen] = useState(!folded);
@@ -75,6 +88,7 @@ function ProviderModels({ view, folded, picks }: ProviderModelsProps) {
         <div id={bodyId} className="mc-provider-body">
           <ProviderSummary card={view.provider} />
           {view.connected && <p className="mc-checked">{checkedLine(view.modelsCheckedAt)}</p>}
+          <CliUpdate view={view} check={check} />
           <RetiringPicks picks={picks} />
           <DelegationPanel view={view} />
           <ModelList view={view} />
@@ -136,6 +150,7 @@ export function ModelsSection() {
           key={`${selected}-${view.provider.provider}`}
           view={view}
           folded={selected === ALL_PROVIDERS && !view.connected}
+          check={check}
           picks={cards.data.retiringPicks.filter(
             (pick) => pick.provider === view.provider.provider,
           )}

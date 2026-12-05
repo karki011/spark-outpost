@@ -1,4 +1,5 @@
 import {
+  type AgentCliView,
   type CapabilityOption,
   type ModelCardsResponse,
   type ModelStat,
@@ -19,6 +20,7 @@ export interface ProviderSnapshot {
   tierChoices?: TierChoices;
   modelsCheckedAt?: string | null;
   addedModels?: AddedModels;
+  cli?: AgentCliView | null;
 }
 
 const AGENT_DEFAULT_MODEL = 'default';
@@ -40,6 +42,7 @@ function providerView(
     return {
       card,
       offered: model !== undefined,
+      legacy: model?.legacy ?? null,
       isDefault: model !== undefined && model.id === snapshot.defaultModel,
       staleness: staleness(card, now),
       jevText: cardText(card, statFor(recent, card, null), now),
@@ -63,6 +66,7 @@ function providerView(
     uncardedModels,
     addedModels,
     modelsCheckedAt: snapshot.modelsCheckedAt ?? null,
+    cli: snapshot.cli ?? null,
     delegation: providerDelegation(
       snapshot.provider,
       offered,

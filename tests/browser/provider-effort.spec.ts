@@ -52,7 +52,9 @@ async function chooseClaudeDefault(page: Page): Promise<void> {
   await effort.click();
   await menu.getByRole('menuitemradio', { name: /^low/ }).click();
   await expect(effort).toHaveText('low');
-  await expect(claude).toContainText('New chats start at this effort.');
+  await expect(claude).toContainText(
+    'New chats start at this effort on every model that offers it.',
+  );
   await page.keyboard.press('Escape');
   await expect(providers.locator('.ptile[data-prov="claude"]')).toBeFocused();
   await page.keyboard.press('Escape');

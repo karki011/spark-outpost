@@ -1,4 +1,4 @@
-import type { ModelCardsResponse } from '@spark-outpost/contracts';
+import type { AgentCliView, ModelCardsResponse, ProviderId } from '@spark-outpost/contracts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { addedModels } from '../persistence/added-models.ts';
@@ -17,7 +17,15 @@ async function connectedProviders(db: Queryable, workspaceId: string): Promise<S
   return new Set(rows.map((row) => row.provider));
 }
 
-async function snapshots(db: Queryable, workspaceId: string): Promise<ProviderSnapshot[]> {
+export type CliReader = (provider: ProviderId) => Promise<AgentCliView | null>;
+
+const noCli: CliReader = () => Promise.resolve(null);
+
+async function snapshots(
+  db: Queryable,
+  workspaceId: string,
+  readCli: CliReader,
+): Promise<ProviderSnapshot[]> {
   const [connected, choices, added] = await Promise.all([
     connectedProviders(db, workspaceId),
     tierChoices(db, workspaceId),
@@ -35,6 +43,7 @@ async function snapshots(db: Queryable, workspaceId: string): Promise<ProviderSn
         tierChoices: choices.get(entry.id) ?? {},
         modelsCheckedAt: capabilities?.capturedAt ?? null,
         addedModels: added.get(entry.id) ?? new Map(),
+        cli: connected.has(entry.id) ? await readCli(entry.id) : null,
       };
     }),
   );
@@ -44,9 +53,10 @@ export async function loadModelCards(
   db: Queryable,
   workspaceId: string,
   now: Date,
+  readCli: CliReader = noCli,
 ): Promise<ModelCardsResponse> {
   const [providers, stats, picks] = await Promise.all([
-    snapshots(db, workspaceId),
+    snapshots(db, workspaceId, readCli),
     listModelStats(db),
     retiringPicks(db, workspaceId, now),
   ]);

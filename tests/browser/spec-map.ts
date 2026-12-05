@@ -208,6 +208,7 @@ export const SPEC_GROUPS = {
     'model-lifecycle',
     'models',
     'models-added',
+    'models-legacy',
     'models-scale',
     'onboarding',
     'onboarding-providers',

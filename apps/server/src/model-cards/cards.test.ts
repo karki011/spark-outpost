@@ -163,6 +163,20 @@ describe('effective default model', () => {
     expect(usableDefault('claude', null, today)).toBeNull();
   });
 
+  it('never defaults to a model the agent calls legacy', () => {
+    const legacySol = codex.map((model) =>
+      model.id === 'gpt-6-sol' ? { ...model, legacy: 'Legacy' } : model,
+    );
+    expect(effectiveDefaultModel('codex', legacySol, 'gpt-6-sol')).not.toBe('gpt-6-sol');
+    expect(effectiveDefaultModel('codex', legacySol, 'gpt-6-astra')).not.toBe('gpt-6-sol');
+    const house = [
+      { id: 'house-old', label: 'House Old', legacy: 'Older' },
+      { id: 'house-new', label: 'House New' },
+    ];
+    expect(effectiveDefaultModel('zai', house, 'house-old')).toBe('house-new');
+    expect(effectiveDefaultModel('zai', house.slice(0, 1), 'house-old')).toBe('house-old');
+  });
+
   it('replaces a frontier adapter default with the top non-frontier model', () => {
     expect(effectiveDefaultModel('claude', claude, 'claude-fable-5-1[1m]')).toBe('opus[1m]');
   });

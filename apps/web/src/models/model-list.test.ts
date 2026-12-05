@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelCard, ModelCardView, ModelStat } from '@spark-outpost/contracts';
 import {
   cardsNote,
+  cliLine,
   ALL_PROVIDERS,
   benchmarkBadge,
   blurbLine,
@@ -77,6 +78,7 @@ const stat = (overrides: Partial<ModelStat>): ModelStat => ({
 const view = (cardOverrides: Partial<ModelCard>, stats: ModelStat[] = []): ModelCardView => ({
   card: card(cardOverrides),
   offered: true,
+  legacy: null,
   isDefault: false,
   staleness: {
     checkedDaysAgo: 1,
@@ -277,5 +279,41 @@ describe('models the user added', () => {
       entry.kind === 'card' ? entry.view.card.id : entry.model.id,
     );
     expect(ids).toEqual(['small', 'mine-small', 'top', 'mine-frontier', 'old']);
+  });
+});
+
+describe('legacy models and the installed CLI', () => {
+  const current = view({ id: 'new-top', tier: 'top' });
+  const legacy = { ...view({ id: 'old-small', tier: 'small' }), legacy: 'Legacy' };
+  const missing = { ...view({ id: 'unlisted' }), offered: false };
+
+  it('lists a legacy model after the current ones, whatever its size', () => {
+    expect(orderModels([legacy, current]).map((model) => model.card.id)).toEqual([
+      'new-top',
+      'old-small',
+    ]);
+  });
+
+  it('names the installed version when it is out of date', () => {
+    const cli = { command: 'codex', version: '0.150.0', outdated: true };
+    expect(cliLine('Codex', cli, [current])).toBe(
+      'Codex 0.150.0 is installed. Updating Codex (codex update) may add models.',
+    );
+  });
+
+  it('shows the line when a card that is not retired has no offered model', () => {
+    const cli = { command: 'codex', version: '0.174.0', outdated: false };
+    expect(cliLine('Codex', cli, [current])).toBeNull();
+    expect(cliLine('Codex', cli, [current, missing])).toContain('Codex 0.174.0 is installed.');
+    const retired = { ...missing, staleness: { ...missing.staleness, retired: true } };
+    expect(cliLine('Codex', cli, [current, retired])).toBeNull();
+  });
+
+  it('leaves the version out when it could not be read, and says nothing with no CLI facts', () => {
+    const unknown = { command: 'codex', version: null, outdated: false };
+    expect(cliLine('Codex', unknown, [missing])).toBe(
+      'Updating Codex (codex update) may add models.',
+    );
+    expect(cliLine('Claude', null, [missing])).toBeNull();
   });
 });

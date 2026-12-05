@@ -142,6 +142,7 @@ export type CardStaleness = z.infer<typeof cardStalenessSchema>;
 export const modelCardViewSchema = z.object({
   card: modelCardSchema,
   offered: z.boolean(),
+  legacy: z.string().nullable().default(null),
   isDefault: z.boolean(),
   staleness: cardStalenessSchema,
   jevText: z.string(),
@@ -166,6 +167,13 @@ export const addedModelUpdateSchema = z.object({
 });
 export type AddedModelUpdate = z.infer<typeof addedModelUpdateSchema>;
 
+export const agentCliViewSchema = z.object({
+  command: z.string(),
+  version: z.string().nullable(),
+  outdated: z.boolean(),
+});
+export type AgentCliView = z.infer<typeof agentCliViewSchema>;
+
 export const providerCardsViewSchema = z.object({
   provider: providerCardSchema,
   connected: z.boolean(),
@@ -175,6 +183,7 @@ export const providerCardsViewSchema = z.object({
   addedModels: z.array(addedModelSchema),
   delegation: providerDelegationSchema,
   modelsCheckedAt: z.string().nullable(),
+  cli: agentCliViewSchema.nullable().default(null),
 });
 export type ProviderCardsView = z.infer<typeof providerCardsViewSchema>;
 

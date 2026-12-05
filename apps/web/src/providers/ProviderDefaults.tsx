@@ -82,6 +82,13 @@ export function defaultIssue(
 const MODEL_NOTE = 'New chats start on this model. A chat can pick another in its model picker.';
 const PER_CHAT = 'per-chat';
 const PER_CHAT_NOTE = 'Each chat keeps its own effort.';
+const STARTING_EFFORT = 'medium';
+
+function effortDefaultNote(effort: string): string {
+  return effort === STARTING_EFFORT
+    ? 'New chats start at the model’s own default effort, or at this one when it has none.'
+    : 'New chats start at this effort on every model that offers it.';
+}
 
 export function effortOptions(
   provider: ProviderSetup,
@@ -232,7 +239,7 @@ export function ProviderDefaults({ provider, connection }: ProviderDefaultsProps
               value={effort?.id ?? PER_CHAT}
               onChange={(id) => mutation.mutate({ effort: id === PER_CHAT ? null : id })}
             />
-            {effort && <small className="note">New chats start at this effort.</small>}
+            {effort && <small className="note">{effortDefaultNote(effort.id)}</small>}
             {fallback && <small className="note">{fallback}</small>}
           </dd>
         </div>

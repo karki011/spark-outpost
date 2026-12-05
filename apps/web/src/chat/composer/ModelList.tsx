@@ -4,7 +4,7 @@ import {
   type ProviderCapabilities,
   type ProviderSetup,
 } from '@spark-outpost/contracts';
-import { TickIcon } from '../../ui/icons.tsx';
+import { ClockIcon, TickIcon } from '../../ui/icons.tsx';
 import {
   availabilityTag,
   cleanDescription,
@@ -56,6 +56,12 @@ export function ModelList({ provider, capabilities, loading, selected, onSelect 
               <span>
                 <b>
                   {optionLabel(option, capabilities)}
+                  {option.legacy && (
+                    <span className="mtag mtag-icon">
+                      <ClockIcon />
+                      {option.legacy}
+                    </span>
+                  )}
                   {retiring && <span className="mtag">{retiring}</span>}
                   {access && <span className="mtag">{access}</span>}
                 </b>

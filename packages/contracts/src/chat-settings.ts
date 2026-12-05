@@ -13,6 +13,7 @@ export const capabilityOptionSchema = z.object({
   id: z.string(),
   label: z.string(),
   description: z.string().nullable(),
+  legacy: z.string().min(1).max(40).optional(),
 });
 export type CapabilityOption = z.infer<typeof capabilityOptionSchema>;
 
@@ -88,6 +89,7 @@ export const chatSettingsSchema = z.object({
   provider: providerIdSchema.nullable(),
   model: z.string().nullable(),
   effort: z.string().nullable(),
+  savedEffort: z.string().nullable().optional(),
   permission: z.string().nullable(),
   agentMode: z.string().nullable().default(null),
   level: involvementLevelSchema.nullable(),
