@@ -264,7 +264,9 @@ test('Take notes when I join a meeting is off, and once on a Join also records',
   await today(page).getByRole('button', { name: 'Stop' }).first().click();
 });
 
-test('questions about a meeting go to its own chat through the chat composer', async ({ page }) => {
+test('questions about a meeting go to its own chat through the chat composer @packaged', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await openToday(page);
   const main = today(page);
@@ -290,13 +292,42 @@ test('questions about a meeting go to its own chat through the chat composer', a
   expect(body.attachmentIds).toHaveLength(1);
   const thread = ask.getByRole('list', { name: 'Questions about this meeting' });
   await expect(thread).toContainText('Catch me up on the last few minutes');
-  await expect(thread.locator('.mt-ask-answer')).toHaveCount(1, { timeout: 45_000 });
+  const partial = await page.waitForFunction(
+    () => {
+      const live = document.querySelector('.mt-ask-answer[data-streaming]');
+      const text = live?.textContent ?? '';
+      return text.includes('fake provider') ? text : null;
+    },
+    null,
+    { timeout: 45_000 },
+  );
+  expect(await partial.jsonValue()).not.toContain('three short lines');
+  const answers = thread.locator('.mt-ask-answer');
+  await expect(answers.first().getByRole('button', { name: 'Copy' })).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(answers).toHaveCount(1);
+  await expect(thread.locator('[data-streaming]')).toHaveCount(0);
+  await expect(answers.first()).toContainText('three short lines');
+  await expect(answers.first()).toContainText('Attachments: meeting.txt');
+  await expect(thread.getByText('Answering…')).toHaveCount(0);
 
   const box = ask.getByRole('textbox', { name: 'Message' });
-  await box.fill('What did we decide about pricing?');
+  await box.fill('What did we decide about pricing? #ctx10');
   await box.press('Enter');
-  await expect(thread.locator('.mt-ask-answer')).toHaveCount(2, { timeout: 45_000 });
-  await expect(thread.locator('.mt-ask-question')).toHaveCount(2);
+  await expect(answers.nth(1).getByRole('button', { name: 'Copy' })).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(answers.nth(1)).toContainText('Attachments: meeting.txt');
+  await box.fill('And who owns it?');
+  await box.press('Enter');
+  await expect(answers.nth(2).getByRole('button', { name: 'Copy' })).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(answers).toHaveCount(3);
+  await expect(answers.nth(2)).toContainText('And who owns it?');
+  await expect(answers.nth(2)).not.toContainText('meeting.txt');
+  await expect(thread.locator('.mt-ask-question')).toHaveCount(3);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
@@ -306,7 +337,7 @@ test('questions about a meeting go to its own chat through the chat composer', a
   await expect(ask.getByRole('button', { name: 'Action items' })).toBeVisible();
   await expect(ask.getByRole('button', { name: 'Suggest a reply' })).toHaveCount(0);
   await expect(main.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
-  await expect(thread.locator('.mt-ask-answer')).toHaveCount(2);
+  await expect(thread.locator('.mt-ask-answer')).toHaveCount(3);
 
   await ask.getByRole('button', { name: 'Open chat' }).click();
   await expect(page.getByRole('main', { name: 'Today' })).toHaveCount(0);

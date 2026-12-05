@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_SPARK_FAST_TIER, assistantPick, fastModelFor } from './assistant-model.ts';
+import { FAST_TIER, fastModelFor } from '../providers/fast-tier.ts';
+import { assistantPick } from './assistant-model.ts';
 import { cardById } from '../model-cards/cards.ts';
 
 const CLAUDE = [
@@ -20,7 +21,7 @@ const FAST = { modelChoice: 'fast', model: null, effort: null } as const;
 
 describe('Ask Spark fast tier', () => {
   it('names a model card Spark knows for every provider with fixed models', () => {
-    for (const card of Object.values(ASK_SPARK_FAST_TIER)) {
+    for (const card of Object.values(FAST_TIER)) {
       if (card) expect(cardById(card)).not.toBeNull();
     }
   });

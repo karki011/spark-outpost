@@ -128,8 +128,15 @@ export type MeetingModelRunsOn = z.infer<typeof meetingModelRunsOnSchema>;
 export const meetingModelViewSchema = z.object({
   settings: meetingModelSettingsSchema,
   runsOn: meetingModelRunsOnSchema.nullable(),
+  questionsOn: meetingModelRunsOnSchema.nullable(),
 });
 export type MeetingModelView = z.infer<typeof meetingModelViewSchema>;
+
+export const meetingChatSessionSchema = z.object({
+  session: z.string().nullable(),
+  lastRunId: z.string().nullable(),
+});
+export type MeetingChatSession = z.infer<typeof meetingChatSessionSchema>;
 
 export const startMeetingRequestSchema = z.object({
   title: z.string().trim().max(MEETING_TITLE_MAX).optional(),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  meetingChatSessionSchema,
   meetingDetailSchema,
   meetingJoinNotesSchema,
   meetingLinesPageSchema,
@@ -8,6 +9,7 @@ import {
   meetingNotesSchema,
   meetingStatusSchema,
   MEETING_LIST_PAGE,
+  type MeetingChatSession,
   type MeetingDetail,
   type MeetingJoinNotes,
   type MeetingLinesPage,
@@ -46,6 +48,8 @@ export const meetingsApi = {
   model: (): Promise<MeetingModelView> => request(meetingModelViewSchema, '/meetings/model'),
   saveModel: (settings: MeetingModelSettings): Promise<MeetingModelView> =>
     send(meetingModelViewSchema, 'PUT', '/meetings/model', settings),
+  chatSession: (chatId: string): Promise<MeetingChatSession> =>
+    request(meetingChatSessionSchema, `/meetings/chat-sessions/${encodeURIComponent(chatId)}`),
   list: (query: string, before?: string): Promise<MeetingList> =>
     request(meetingListSchema, listPath(query, before)),
   detail: (id: string): Promise<MeetingDetail> => request(meetingDetailSchema, path(id)),

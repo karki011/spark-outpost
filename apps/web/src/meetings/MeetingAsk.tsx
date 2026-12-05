@@ -1,5 +1,5 @@
 import './meeting-ask.css';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   EMPTY_CONVERSATION_USAGE,
@@ -14,10 +14,13 @@ import { useAttachments } from '../chat/attachments/use-attachments.ts';
 import { Composer } from '../chat/Composer.tsx';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { activeRuns } from '../chat/turns.ts';
+import { useRunStream } from '../chat/use-run-stream.ts';
 import { useStop } from '../chat/use-stop.ts';
 import { SparkleIcon } from '../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
-import { askPresets, meetingAttachment, meetingChatId } from './meeting-ask.ts';
+import { askPresets, meetingChatId } from './meeting-ask.ts';
+import { prepareMeetingAttachment, writeSent } from './meeting-ask-attachment.ts';
+import { askEntries, liveAnswer } from './meeting-ask-live.ts';
 import { useMeetingChatStart } from './use-meeting-chat-start.ts';
 
 interface MeetingAskProps {
@@ -30,7 +33,7 @@ interface Outgoing {
   files: Attachment[];
 }
 
-const WAIT_POLL_MS = 1_500;
+const PINNED_WITHIN_PX = 32;
 const NO_REPOS: never[] = [];
 
 function Answer({ text }: { text: string }) {
@@ -42,6 +45,36 @@ function Answer({ text }: { text: string }) {
         {copyButtonText(copy.state)}
       </button>
     </div>
+  );
+}
+
+function Waiting() {
+  return (
+    <li className="mt-hint" role="status">
+      Answering…
+    </li>
+  );
+}
+
+interface LiveAnswerProps {
+  runId: string;
+  chatId: string;
+  onGrow: () => void;
+}
+
+function LiveAnswer({ runId, chatId, onGrow }: LiveAnswerProps) {
+  const answer = liveAnswer(useRunStream(runId, chatId));
+  const shown = answer?.text.length ?? 0;
+  useEffect(() => {
+    onGrow();
+  }, [shown, onGrow]);
+  if (!answer) return <Waiting />;
+  return (
+    <li className="mt-ask-exchange">
+      <div className="mt-ask-answer" data-streaming={answer.streaming || undefined}>
+        <Markdown text={answer.text} streaming={answer.streaming} />
+      </div>
+    </li>
   );
 }
 
@@ -62,6 +95,7 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const queryClient = useQueryClient();
   const [chatId] = useState(() => meetingChatId(meeting.id));
   const thread = useRef<HTMLOListElement>(null);
+  const pinned = useRef(true);
   const detail = useQuery({
     queryKey: queryKeys.conversation(chatId),
     queryFn: () => api.getConversation(chatId),
@@ -76,17 +110,19 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const chatStart = useMeetingChatStart(meeting.id, chatId, detail.data);
   const stop = useStop(chatId, detail.data, refresh);
   const running = activeRuns(detail.data).length > 0;
-  const messages = detail.data?.messages ?? [];
+  const entries = useMemo(() => askEntries(detail.data), [detail.data]);
+  const compactions = detail.data?.compactions?.length ?? 0;
   const waitingCards = (detail.data?.approvals ?? []).filter((card) => card.status === 'pending');
 
   const send = useMutation({
     mutationFn: async ({ content, files }: Outgoing) => {
       await chatStart.ensure();
-      const note = await meetingAttachment(meeting.id);
-      await api.sendMessage(chatId, crypto.randomUUID(), content, [
-        note.id,
+      const note = await prepareMeetingAttachment(meeting.id, chatId, compactions);
+      const sent = await api.sendMessage(chatId, crypto.randomUUID(), content, [
+        ...(note.attachment ? [note.attachment.id] : []),
         ...files.map((file) => file.id),
       ]);
+      writeSent(meeting.id, { ...note.mark, runId: sent.run.id });
     },
     onSuccess: async () => {
       await Promise.all([
@@ -97,19 +133,28 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   });
 
   const live = running || send.isPending;
-  useEffect(() => {
-    if (!live) return;
-    const timer = setInterval(() => void invalidateChatDetail(queryClient, chatId), WAIT_POLL_MS);
-    return () => clearInterval(timer);
-  }, [live, chatId, queryClient]);
+  const waiting = send.isPending && !entries.some((entry) => entry.kind === 'live');
+  const started = entries.length > 0;
 
-  const shown = `${messages.length}:${messages.at(-1)?.content.length ?? 0}:${live}`;
-  useEffect(() => {
+  const follow = useCallback(() => {
     const list = thread.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [shown]);
-
-  const started = messages.length > 0;
+    if (list && pinned.current) list.scrollTop = list.scrollHeight;
+  }, []);
+  const notePinned = () => {
+    const list = thread.current;
+    if (!list) return;
+    pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight <= PINNED_WITHIN_PX;
+  };
+  const asked = entries.filter(
+    (entry) => entry.kind === 'message' && entry.message.role === 'user',
+  ).length;
+  useEffect(() => {
+    pinned.current = true;
+    follow();
+  }, [asked, waiting, follow]);
+  useEffect(() => {
+    follow();
+  }, [entries.length, follow]);
 
   return (
     <section className="mt-ask" aria-labelledby={`${ids}-title`}>
@@ -118,7 +163,7 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
           <SparkleIcon />
           Ask about this meeting
           <span className="mt-ask-note">
-            Sends the transcript, notes and goal with each question
+            Sends the transcript, notes and goal, then only what changed
           </span>
         </h3>
         {started && onOpenChat && (
@@ -128,15 +173,24 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
         )}
       </div>
       {(started || live) && (
-        <ol ref={thread} className="mt-ask-thread" aria-label="Questions about this meeting">
-          {messages.map((message) => (
-            <Entry key={message.id} message={message} />
-          ))}
-          {live && (
-            <li className="mt-hint" role="status">
-              Answering…
-            </li>
+        <ol
+          ref={thread}
+          className="mt-ask-thread"
+          aria-label="Questions about this meeting"
+          onScroll={notePinned}
+        >
+          {entries.map((entry) =>
+            entry.kind === 'message' ? (
+              <Entry key={entry.id} message={entry.message} />
+            ) : entry.kind === 'live' ? (
+              <LiveAnswer key={entry.id} runId={entry.run.id} chatId={chatId} onGrow={follow} />
+            ) : (
+              <li key={entry.id} className="mt-hint" role="status">
+                {entry.error}
+              </li>
+            ),
           )}
+          {waiting && <Waiting />}
         </ol>
       )}
       {waitingCards.length > 0 && (

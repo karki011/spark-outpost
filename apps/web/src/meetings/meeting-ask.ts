@@ -1,19 +1,15 @@
 import {
-  MEETING_LINES_PAGE,
   MEETING_SPEAKER_LABELS,
-  type Attachment,
   type MeetingDetail,
   type MeetingLine,
   type MeetingModelView,
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { uploadAttachment } from '../api/attachments.ts';
 import { newDraftId } from '../api/client.ts';
 import { formatOffset } from './meeting-format.ts';
-import { meetingsApi } from './meetings-api.ts';
 
 export const TRANSCRIPT_CHARS_MAX = 60_000;
-const NOTES_CHARS_MAX = 12_000;
+export const NOTES_CHARS_MAX = 12_000;
 
 export interface AskPreset {
   id: string;
@@ -59,7 +55,7 @@ export function askPresets(recording: boolean): AskPreset[] {
     : [SUMMARY, ACTIONS, DECISIONS, QUESTIONS];
 }
 
-function guard(text: string): string {
+export function guard(text: string): string {
   return text.replace(/<(\/?)meeting_evidence/gi, '<$1meeting-evidence');
 }
 
@@ -110,25 +106,6 @@ export function meetingAskNote(detail: MeetingDetail, lines: readonly MeetingLin
   return parts.join('\n');
 }
 
-export async function allLines(meetingId: string): Promise<MeetingLine[]> {
-  const lines: MeetingLine[] = [];
-  for (;;) {
-    const page = await meetingsApi.linesAfter(
-      meetingId,
-      lines.at(-1)?.seq ?? 0,
-      MEETING_LINES_PAGE,
-    );
-    lines.push(...page.lines);
-    if (!page.more || page.lines.length === 0) return lines;
-  }
-}
-
-export async function meetingAttachment(meetingId: string): Promise<Attachment> {
-  const [detail, lines] = await Promise.all([meetingsApi.detail(meetingId), allLines(meetingId)]);
-  const file = new File([meetingAskNote(detail, lines)], 'meeting.txt', { type: 'text/plain' });
-  return uploadAttachment(file, { mediaType: 'text/plain' });
-}
-
 const CHAT_KEY = 'spark-outpost.meetings.chat.';
 
 export function meetingChatId(meetingId: string): string {
@@ -166,15 +143,11 @@ export function markMeetingChatStarted(meetingId: string): void {
 }
 
 export function meetingChatStart(view: MeetingModelView): UpdateChatSettingsRequest | null {
-  const { settings, runsOn } = view;
-  if (!runsOn) return null;
-  const model = settings.model !== null && settings.model === runsOn.model ? runsOn.model : null;
-  const effort =
-    settings.effort !== null && settings.effort === runsOn.effort ? runsOn.effort : null;
+  const { settings, questionsOn } = view;
+  if (!questionsOn) return null;
+  const { provider, model, effort } = questionsOn;
   const picked = {
-    ...(settings.provider === runsOn.provider || model || effort
-      ? { provider: runsOn.provider }
-      : {}),
+    ...(settings.provider === provider || model || effort ? { provider } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
   };

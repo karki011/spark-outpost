@@ -84,32 +84,60 @@ describe('a new meeting chat and the meeting model setting', () => {
     expect(meetingChatStarted(MEETING_ID)).toBe(true);
   });
 
-  it('starts on nothing while the setting is untouched or no provider is connected', () => {
+  it('starts on nothing without a provider, or when neither a pick nor a fast model applies', () => {
     const untouched = { provider: null, model: null, effort: null };
-    const runsOn = {
-      provider: 'claude' as const,
-      model: 'fast',
-      modelLabel: 'Fast',
-      effort: 'low',
-    };
-    expect(meetingChatStart({ settings: untouched, runsOn })).toBeNull();
+    const runsOn = { provider: 'claude' as const, model: 'd', modelLabel: 'Digest', effort: 'low' };
+    const plain = { provider: 'claude' as const, model: null, modelLabel: null, effort: null };
+    expect(meetingChatStart({ settings: untouched, runsOn, questionsOn: plain })).toBeNull();
     expect(
-      meetingChatStart({ settings: { ...untouched, provider: 'codex' }, runsOn: null }),
+      meetingChatStart({
+        settings: { ...untouched, provider: 'codex' },
+        runsOn: null,
+        questionsOn: null,
+      }),
     ).toBeNull();
   });
 
-  it('starts on the picked parts only', () => {
-    const runsOn = { provider: 'codex' as const, model: 'fast', modelLabel: 'Fast', effort: 'low' };
+  it('starts on the fast model and effort when nothing was picked', () => {
+    const runsOn = { provider: 'claude' as const, model: 'd', modelLabel: 'Digest', effort: 'low' };
+    const questionsOn = {
+      provider: 'claude' as const,
+      model: 's',
+      modelLabel: 'S',
+      effort: 'medium',
+    };
     expect(
-      meetingChatStart({ settings: { provider: 'codex', model: null, effort: null }, runsOn }),
+      meetingChatStart({
+        settings: { provider: null, model: null, effort: null },
+        runsOn,
+        questionsOn,
+      }),
+    ).toEqual({ provider: 'claude', model: 's', effort: 'medium' });
+  });
+
+  it('starts on the picked parts only', () => {
+    const runsOn = { provider: 'codex' as const, model: 'd', modelLabel: 'Digest', effort: 'low' };
+    const plain = { provider: 'codex' as const, model: null, modelLabel: null, effort: null };
+    expect(
+      meetingChatStart({
+        settings: { provider: 'codex', model: null, effort: null },
+        runsOn,
+        questionsOn: plain,
+      }),
     ).toEqual({ provider: 'codex' });
     expect(
-      meetingChatStart({ settings: { provider: null, model: 'gone', effort: 'max' }, runsOn }),
+      meetingChatStart({
+        settings: { provider: null, model: 'gone', effort: 'max' },
+        runsOn,
+        questionsOn: plain,
+      }),
     ).toBeNull();
+    const big = { provider: 'claude' as const, model: 'big', modelLabel: 'Big', effort: 'high' };
     expect(
       meetingChatStart({
         settings: { provider: null, model: 'big', effort: 'high' },
-        runsOn: { provider: 'claude', model: 'big', modelLabel: 'Big', effort: 'high' },
+        runsOn: big,
+        questionsOn: big,
       }),
     ).toEqual({ provider: 'claude', model: 'big', effort: 'high' });
   });

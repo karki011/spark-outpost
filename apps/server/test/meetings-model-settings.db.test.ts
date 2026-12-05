@@ -50,6 +50,7 @@ describe('the meeting model setting', () => {
     expect(await meetingModelView(t.db, t.workspaceId)).toEqual({
       settings: { provider: null, model: null, effort: null },
       runsOn: null,
+      questionsOn: null,
     });
     await connect('claude');
     const view = await meetingModelView(t.db, t.workspaceId);
@@ -135,6 +136,48 @@ describe('the meeting model setting', () => {
       [t.workspaceId],
     );
     expect(await meetingRunsOn(t.db, t.workspaceId)).toEqual(fast);
+  });
+
+  it('starts questions on the fast model unless a model was picked or it is not offered', async () => {
+    await connect('claude');
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'claude',
+      models: [
+        { id: 'alpha', label: 'ALPHA', description: null },
+        { id: 'sonnet', label: 'Sonnet 5.5', description: null },
+      ],
+      efforts: [
+        { id: 'low', label: 'Low', description: null },
+        { id: 'high', label: 'High', description: null },
+      ],
+      defaultModel: 'alpha',
+    });
+    const unset = await meetingModelView(t.db, t.workspaceId);
+    expect(unset.questionsOn).toMatchObject({
+      provider: 'claude',
+      model: 'sonnet',
+      effort: 'low',
+    });
+    expect(unset.questionsOn?.modelLabel).toBeTruthy();
+    const picked = await saveMeetingModel(t.db, t.workspaceId, {
+      provider: null,
+      model: 'alpha',
+      effort: null,
+    });
+    expect(picked.questionsOn).toEqual({
+      provider: 'claude',
+      model: 'alpha',
+      modelLabel: 'ALPHA',
+      effort: null,
+    });
+    await saveMeetingModel(t.db, t.workspaceId, { provider: null, model: null, effort: 'high' });
+    await offer('claude', ['alpha']);
+    expect((await meetingModelView(t.db, t.workspaceId)).questionsOn).toEqual({
+      provider: 'claude',
+      model: null,
+      modelLabel: null,
+      effort: 'high',
+    });
   });
 
   it('starts the notes run on the picked model', async () => {

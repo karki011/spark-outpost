@@ -10,6 +10,7 @@ import { cardFor } from '../model-cards/cards.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
 import type { Db } from '../persistence/db.ts';
 import { reportedEfforts } from '../providers/efforts.ts';
+import { meetingQuestionsOn } from './questions-model.ts';
 
 interface SettingsRow {
   provider: ProviderId | null;
@@ -46,11 +47,16 @@ function defaultProvider(row: SettingsRow, connected: ProviderId[]): ProviderId 
     : (connected[0] ?? null);
 }
 
-async function runsOn(
+interface MeetingTargets {
+  runsOn: MeetingModelRunsOn;
+  questionsOn: MeetingModelRunsOn;
+}
+
+async function targets(
   db: Db,
   workspaceId: string,
   row: SettingsRow,
-): Promise<MeetingModelRunsOn | null> {
+): Promise<MeetingTargets | null> {
   const connected = await connectedProviders(db, workspaceId);
   const chosen = row.provider && connected.includes(row.provider) ? row.provider : null;
   const provider = chosen ?? defaultProvider(row, connected);
@@ -65,16 +71,24 @@ async function runsOn(
   const efforts = reportedEfforts(provider, capabilities?.efforts ?? null).map(
     (effort) => effort.id,
   );
-  const effort = mine && row.effort && efforts.includes(row.effort) ? row.effort : fast.effort;
+  const pickedEffort = mine && row.effort && efforts.includes(row.effort) ? row.effort : null;
+  const pick = usesPick
+    ? { id: picked, label: option ? (cardFor(option, provider)?.label ?? option.label) : picked }
+    : null;
   return {
-    provider,
-    model: usesPick ? picked : fast.model,
-    modelLabel: usesPick
-      ? option
-        ? (cardFor(option, provider)?.label ?? option.label)
-        : picked
-      : fast.label,
-    effort,
+    runsOn: {
+      provider,
+      model: pick?.id ?? fast.model,
+      modelLabel: pick ? pick.label : fast.label,
+      effort: pickedEffort ?? fast.effort,
+    },
+    questionsOn: meetingQuestionsOn({
+      provider,
+      pick,
+      effort: pickedEffort,
+      offered: reported.filter((model) => model.availability !== 'unusable'),
+      efforts,
+    }),
   };
 }
 
@@ -83,16 +97,18 @@ export async function meetingRunsOn(
   workspaceId: string,
 ): Promise<MeetingModelRunsOn | null> {
   const row = await settingsRow(db, workspaceId);
-  return row ? runsOn(db, workspaceId, row) : null;
+  return row ? ((await targets(db, workspaceId, row))?.runsOn ?? null) : null;
 }
 
 export async function meetingModelView(db: Db, workspaceId: string): Promise<MeetingModelView> {
   const row = await settingsRow(db, workspaceId);
-  if (!row) return { settings: { provider: null, model: null, effort: null }, runsOn: null };
-  return {
-    settings: { provider: row.provider, model: row.model, effort: row.effort },
-    runsOn: await runsOn(db, workspaceId, row),
+  const settings = {
+    provider: row?.provider ?? null,
+    model: row?.model ?? null,
+    effort: row?.effort ?? null,
   };
+  const found = row ? await targets(db, workspaceId, row) : null;
+  return { settings, runsOn: found?.runsOn ?? null, questionsOn: found?.questionsOn ?? null };
 }
 
 const NOT_OFFERED = 'This provider does not offer that model or effort. Pick again.';

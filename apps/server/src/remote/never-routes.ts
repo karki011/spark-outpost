@@ -45,6 +45,7 @@ POST /api/model-cards/:provider/switch-picks
 GET /api/meetings/status
 GET /api/meetings/model
 PUT /api/meetings/model
+GET /api/meetings/chat-sessions/:id
 GET /api/meetings
 POST /api/meetings
 POST /api/meetings/join-notes
