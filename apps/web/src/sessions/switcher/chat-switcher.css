@@ -1,0 +1,178 @@
+.chat-switcher {
+  align-items: center;
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+.chat-switcher .sp-panel {
+  max-width: 620px;
+}
+
+.sw-row {
+  grid-template-columns: auto 8px minmax(0, 1fr) minmax(0, auto);
+}
+
+.sw-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.sw-more::before,
+.sw-more::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.sw-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sw-find span:first-of-type {
+  flex: 1;
+}
+
+.sw-foot {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.sw-foot .keys:not(:first-child) {
+  margin-left: var(--space-4);
+}
+
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .sw-row {
+    grid-template-columns: auto 8px minmax(0, 1fr);
+  }
+
+  .sw-row .sp-side {
+    grid-column: 3;
+  }
+}
+
+.chat-switcher.cards .sp-panel {
+  width: auto;
+  max-width: min(100%, 1180px);
+}
+
+.sw-cards {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  overflow-x: auto;
+}
+
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  flex: 1 1 124px;
+  min-width: 124px;
+  max-width: 180px;
+  padding: 0 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.sw-card.act {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.sw-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--raise);
+  color: var(--muted);
+}
+
+.sw-strip svg,
+.sw-strip .spin {
+  flex: none;
+}
+
+.sw-strip .sp-state {
+  flex: 1;
+  color: inherit;
+  font-weight: 600;
+}
+
+.sw-card[data-tone='running'] .sw-strip {
+  background: color-mix(in srgb, var(--accent) 10%, var(--raise));
+  color: var(--accent-text);
+}
+
+.sw-card[data-tone='permission'] .sw-strip,
+.sw-card[data-tone='asking'] .sw-strip {
+  background: color-mix(in srgb, var(--warn) 12%, var(--raise));
+  color: var(--warn);
+}
+
+.sw-card[data-tone='error'] .sw-strip {
+  background: color-mix(in srgb, var(--danger) 10%, var(--raise));
+  color: var(--danger);
+}
+
+.sw-card[data-tone='done'] .sw-strip {
+  background: color-mix(in srgb, var(--success) 10%, var(--raise));
+  color: var(--success);
+}
+
+.sw-card .sp-title,
+.sw-card .sp-where {
+  padding: 0 var(--space-3);
+}
+
+.sw-card .sp-title {
+  display: -webkit-box;
+  min-height: 2.6em;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .sw-cards {
+    flex-direction: column;
+  }
+
+  .sw-card {
+    flex-basis: auto;
+    max-width: none;
+  }
+
+  .sw-strip .keys {
+    display: none;
+  }
+}

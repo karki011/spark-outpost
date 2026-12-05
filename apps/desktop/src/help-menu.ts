@@ -12,6 +12,7 @@ export interface HelpActions {
   locked: boolean;
   lockNow: () => void;
   toggleSidebar: () => void;
+  switchChat: (by: 1 | -1) => void;
   sendFeedback: () => void;
   exportDiagnostics: () => void;
   showLogs: () => void;
@@ -137,6 +138,18 @@ export function appMenuTemplate(actions: HelpActions): MenuItemConstructorOption
           registerAccelerator: false,
           enabled: !actions.locked,
           click: actions.toggleSidebar,
+        },
+        {
+          label: 'Switch Chat',
+          accelerator: 'Command+`',
+          enabled: !actions.locked,
+          click: () => actions.switchChat(1),
+        },
+        {
+          label: 'Switch Chat Backwards',
+          accelerator: 'Shift+Command+`',
+          enabled: !actions.locked,
+          click: () => actions.switchChat(-1),
         },
         { type: 'separator' },
         {

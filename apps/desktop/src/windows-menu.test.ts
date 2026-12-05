@@ -12,6 +12,7 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     locked: false,
     lockNow: () => undefined,
     toggleSidebar: () => undefined,
+    switchChat: () => undefined,
     sendFeedback: () => undefined,
     exportDiagnostics: () => undefined,
     showLogs: () => undefined,
@@ -64,6 +65,8 @@ const MAC_MENU = [
     'View',
     [
       'Hide Sidebar Control+Command+S',
+      'Switch Chat Command+`',
+      'Switch Chat Backwards Shift+Command+`',
       'separator',
       'Reload CommandOrControl+R',
       'Force Reload Shift+CommandOrControl+R',

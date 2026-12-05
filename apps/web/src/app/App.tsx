@@ -34,6 +34,7 @@ import { DocsSkeleton } from '../docs/DocsSkeleton.tsx';
 import { Home } from '../home/Home.tsx';
 import { ResetHost } from '../reset/ResetHost.tsx';
 import { SessionPaletteHost } from '../sessions/SessionPaletteHost.tsx';
+import { ChatSwitcherHost } from '../sessions/switcher/ChatSwitcherHost.tsx';
 import { useSettingsState } from '../settings/use-settings-state.ts';
 import { useAppMenu } from '../desktop/use-app-menu.ts';
 import { LEVEL_LABEL } from '../settings/setting-labels.ts';
@@ -248,7 +249,8 @@ function ChatShell({ entering }: { entering: boolean }) {
     settingsOpen: settings !== null,
     shownIds,
   });
-  useChatRetention(split.focus === 'secondary' ? besideId : activeId);
+  const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
+  useChatRetention(focusedChatId);
   useSeenChats(onScreenIds, chats, remote);
   const openBeside = useStableCallback((id: string) => {
     closeCloudChat();
@@ -417,6 +419,7 @@ function ChatShell({ entering }: { entering: boolean }) {
         <PasskeyOffer />
         <PairingPrompt onOpenDevices={() => showView('phone')} />
         <SessionPaletteHost onOpenChat={openChat} />
+        <ChatSwitcherHost currentId={focusedChatId} onOpenChat={openChat} />
         <JoinShortcut remote={remote} onOpenEvent={openTodayEvent} />
         <TeammateHost />
         <AnimatePresence>

@@ -145,6 +145,7 @@ export const SPEC_GROUPS = {
     'rail-badges-live',
     'search-jump',
     'session-palette',
+    'chat-switcher',
     'sidebar',
     'sidebar-attention',
     'sidebar-drag',
