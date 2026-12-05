@@ -28,3 +28,22 @@ export function firstReportedEffort(
     (reported.length === 0 || reported.includes(effort));
   return sources.find(known) ?? null;
 }
+
+export interface EffortModel {
+  efforts?: readonly string[] | undefined;
+  defaultEffort?: string | null | undefined;
+}
+
+export interface EffortSources {
+  chosen: string | null | undefined;
+  connection: string | null | undefined;
+  model: EffortModel | undefined;
+}
+
+export function resolveEffort({ chosen, connection, model }: EffortSources): string | null {
+  const levels = model?.efforts;
+  const offered = (effort: string | null | undefined): effort is string =>
+    typeof effort === 'string' && effort !== '' && (!levels || levels.includes(effort));
+  const userDefault = connection === INITIAL_PROVIDER_EFFORT ? null : connection;
+  return [chosen, userDefault, model?.defaultEffort, connection].find(offered) ?? null;
+}

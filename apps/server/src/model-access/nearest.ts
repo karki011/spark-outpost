@@ -4,6 +4,7 @@ import { tierInfo, type TierModel } from './tiers.ts';
 
 export interface RankedModel extends TierModel {
   availability?: ModelAvailability | undefined;
+  legacy?: string | undefined;
 }
 
 const UNKNOWN_DISTANCE = 99;
@@ -56,6 +57,7 @@ export function nearestUsable<T extends RankedModel>(
     (model) =>
       model.id !== target.id &&
       model.availability !== 'unusable' &&
+      !model.legacy &&
       retirementOf(model, provider, now) === null,
   );
   const affordable = eligible.filter(

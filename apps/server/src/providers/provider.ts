@@ -201,6 +201,7 @@ export interface CapabilityChoice {
   id: string;
   label: string;
   description: string | null;
+  legacy?: string;
 }
 
 export interface ReportedModelAccess {

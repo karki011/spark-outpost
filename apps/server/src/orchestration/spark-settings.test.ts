@@ -103,3 +103,15 @@ describe('which agent and mode a Spark runs with', () => {
     });
   });
 });
+
+describe('a Spark’s effort', () => {
+  it('leaves the effort to its own model when it names a model and no effort', () => {
+    const settings = sparkRunSettings(chat(), { ...explicit, effort: null });
+    expect(settings).toMatchObject({ model: 'claude-haiku-5-5', effort: null });
+  });
+
+  it('takes the chat’s effort when it runs on the chat’s model', () => {
+    const settings = sparkRunSettings(chat(), { ...explicit, model: null, effort: null });
+    expect(settings).toMatchObject({ model: 'chat-model', effort: 'low' });
+  });
+});

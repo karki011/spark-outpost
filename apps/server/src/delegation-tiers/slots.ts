@@ -13,6 +13,7 @@ import { cardFor, retirementOf } from '../model-cards/cards.ts';
 export interface OfferedModel {
   id: string;
   label: string;
+  legacy?: string | undefined;
 }
 
 export type TierChoices = Partial<Record<DelegationTier, string>>;
@@ -67,7 +68,8 @@ export function providerDelegation(
     return tier ? TIER_RANK[tier] : modelTier(model, provider);
   };
   const slots = DELEGATION_TIERS.map((tier) => {
-    const suggested = options.find((model) => rankOf(model) === CARD_RANK_OF[tier]) ?? null;
+    const suggested =
+      options.find((model) => !model.legacy && rankOf(model) === CARD_RANK_OF[tier]) ?? null;
     const chosen = options.find((model) => model.id === choices[tier]) ?? null;
     const model = chosen ?? suggested;
     return {

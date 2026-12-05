@@ -30,6 +30,13 @@ export async function cliEnvironment(
   return { [EXECUTABLE_ENV[definition.cli]]: path };
 }
 
+export function installedCliPath(
+  cli: AgentCli,
+  locate: CliLocator = defaultLocator,
+): Promise<string | null> {
+  return locate(cli);
+}
+
 export async function cliSignedIn(
   cli: AgentCli,
   locate: CliLocator = defaultLocator,

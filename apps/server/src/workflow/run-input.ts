@@ -15,6 +15,8 @@ import {
   type AttachmentFile,
 } from '../persistence/attachments.ts';
 import { usableDefault } from '../model-cards/cards.ts';
+import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
+import { resolveEffort } from '../providers/efforts.ts';
 import type { Db } from '../persistence/db.ts';
 import { latestSparkSeed } from '../persistence/compactions.ts';
 import type { AgentSettings, ConversationTurn, TurnAttachment } from '../providers/provider.ts';
@@ -100,6 +102,7 @@ interface RunRow {
   method: 'cli' | 'api_key' | null;
   model: string | null;
   effort: string | null;
+  model_facts: unknown;
   models: { id: string; label: string }[] | null;
   project_roots: string[];
   step_checkout: { path: string; root: string } | null;
@@ -244,6 +247,8 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
              WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
             ) AS assistant_history_from,
             pc.method, pc.model, pc.effort, pc.models,
+            (SELECT to_jsonb(cap)->'model_facts' FROM provider_capabilities cap
+             WHERE cap.workspace_id = c.workspace_id AND cap.provider = r.provider) AS model_facts,
             ARRAY(
               SELECT COALESCE(cw.path, p.root_path) FROM conversation_projects cp
               JOIN projects p ON p.id = cp.project_id
@@ -377,11 +382,20 @@ async function chatSeed(
 
 function settingsOf(row: RunRow): AgentSettings {
   const model = row.run_model ?? usableDefault(row.provider, row.model);
+  const modelLabel = row.models?.find((option) => option.id === model)?.label ?? null;
+  const facts = storedModelFacts(row.model_facts);
   return {
     method: row.method,
     model,
-    modelLabel: row.models?.find((option) => option.id === model)?.label ?? null,
-    effort: row.run_effort ?? row.effort,
+    modelLabel,
+    effort: resolveEffort({
+      chosen: row.run_effort,
+      connection: row.effort,
+      model:
+        model === null
+          ? undefined
+          : modelLifecycle({ id: model, label: modelLabel }, row.provider, facts[model]),
+    }),
     mode: row.agent_mode,
     options: row.config_values ?? {},
   };

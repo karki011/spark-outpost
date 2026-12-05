@@ -51,7 +51,17 @@ Facts are stored per provider in `provider_capabilities.model_facts` (`0295_mode
 - **Effort levels and default:** the agent's, then the card's, then none, so the pickers show every reported level. A default is kept only when the model offers it.
 - **Retirement:** the earlier of the agent's `retiresOn` and the card's `retiresNotBefore`, plus the card's `retired`, so a model counts as retiring when either source says so. `retirementOf` reads the merged option's own date, so delegated-work slots, the nearest-usable replacement and access suggestions follow agent-reported retirement too. `usableDefault` still reads the card alone.
 
-Codex's catalog includes models Spark hides from pickers because their description starts with "Legacy" (GPT-5.6 Sol, Terra); their facts are still kept, so a saved pick of one is found.
+Codex's catalog includes models it hides itself (`visibility: "hide"`: GPT-5.6 Sol, Terra); codex-acp never lists those. Their facts are skipped with them.
+
+## Legacy models, each model's default effort and the Codex version line (December 5, 2026)
+
+Checked against codex-acp 2.7.0 and the catalog of codex 0.174.0 (`apps/server/test/acp-codex-models-contract.test.ts`, which runs the adapter's own `createModelConfigOption` over `agents/acp/codex-catalog.fixture.ts`).
+
+- **Why a model Codex lists showed as not offered.** Spark dropped every model whose description starts with "Older", "Legacy" or "Deprecated" (`capabilities.ts`), so GPT-6 Sol and GPT-5.6 Luna never reached the saved list and their cards read "not offered". With the pinned adapter and that catalog, every other listed model reaches its card: the adapter names "GPT-6.1 Terra" and "GPT-6.1-Sol" alike as "6.1 Terra" and "6.1 Sol" (`formatModelDisplayName` drops `gpt-` and splits on hyphens), which the cards match. A model Codex itself does not list (an older Codex, or a catalog it has not refreshed) is not something Spark can offer.
+- **Legacy models are listed.** `capabilitiesFrom` keeps them, after the current ones, with `legacy` set to the agent's word ("Legacy", "Older", "Deprecated"). The Models tab and the model picker show the word with a clock icon. A legacy model is never the default (`defaultModelAmong`, `effectiveDefaultModel`), never a delegated-work suggestion (`providerDelegation`; the user can still choose it) and never the nearest-usable replacement (`nearestUsable`). Retirement is unchanged.
+- **Effort.** `resolveEffort` (`providers/efforts.ts`) picks, in order and only from the levels the model offers: the chat's, Spark's or step's own effort; the provider default when the user changed it; the model's default (`model_facts`, then the card); the provider default. Setup seeds every connection with `medium` and nothing stored says whether the user chose it, so a saved `medium` is treated as the seed and comes after the model's default, while any other saved level is the user's and comes before it. No migration. It runs where a chat's settings are read (`effectiveSettings`, so the composer shows the level that will be sent, with `savedEffort` when the saved one differs) and where a run's settings are built (`settingsOf` in `workflow/run-input.ts`, which covers Sparks, steps, Ask Spark and meetings). A Spark that names its own model and no effort no longer takes the chat's effort (`sparkRunSettings`).
+- **On a model switch** the resolved level is sent with `session/set_config_option` after the model whenever it differs from what the session holds, so "using its default effort" in the picker is what is sent. The run note "keeping the current effort" remains for a level the live session does not list.
+- **Codex version line.** `GET /api/model-cards` carries `cli` for a connected Codex (`agents/acp/installed-cli.ts`: the located `codex --version`, cached per binary, and `outdated` when it is below the `@openai/codex` version codex-acp is built against, 0.166.0). Nothing is stored. The Models tab shows one line with **Check for new models** when it is outdated or a card that is not retired has no offered model. It is not read under the fake agent runtime.
 
 ### Saved picks of a retiring model
 
@@ -61,7 +71,7 @@ Nothing rewrites those picks on its own; they keep running through the existing 
 
 ### Effort on a model switch
 
-When a saved effort isn't offered by the model a chat or the defaults now use, the picker and Settings → AI providers show one line, "Ultra isn't offered by GPT-6 Luna; using its default effort, Medium." At the turn, the agent keeps the effort its session has for the new model and the run note names it: "ultra isn't offered by GPT-6 Luna; keeping the current effort, Medium" (a kept session may be on a level other than the model's default). Nothing stored changes.
+When a saved effort isn't offered by the model a chat or the defaults now use, the picker and Settings → AI providers show one line, "Ultra isn't offered by GPT-6 Luna; using its default effort, Medium." Since December 5, 2026 the turn is sent that default (see below). Nothing stored changes.
 
 ### Added models that gain a card
 

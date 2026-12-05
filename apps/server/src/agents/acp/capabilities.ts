@@ -9,6 +9,13 @@ import type { AgentDefinition, AgentOffers } from './agents.ts';
 import { sessionOptions } from './legacy-options.ts';
 import { choices, currentValue, findOption } from './session-config.ts';
 
+const LEGACY = /^(older|legacy|deprecated)\b/i;
+
+export function legacyWord(description: string | null): string | null {
+  const word = LEGACY.exec(description?.trim() ?? '')?.[1];
+  return word ? `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}` : null;
+}
+
 function toChoices(option: SessionConfigOption | undefined): CapabilityChoice[] {
   if (!option) return [];
   return choices(option).map((choice) => ({
@@ -18,17 +25,24 @@ function toChoices(option: SessionConfigOption | undefined): CapabilityChoice[] 
   }));
 }
 
-const LEGACY = /^(older|legacy|deprecated)\b/i;
-
-function isLegacy(choice: CapabilityChoice): boolean {
-  return LEGACY.test(choice.description?.trim() ?? '');
+function modelChoices(option: SessionConfigOption | undefined): CapabilityChoice[] {
+  const marked = toChoices(option).map((choice) => {
+    const legacy = legacyWord(choice.description);
+    return legacy ? { ...choice, legacy } : choice;
+  });
+  return [
+    ...marked.filter((choice) => !choice.legacy),
+    ...marked.filter((choice) => choice.legacy),
+  ];
 }
 
 function defaultModelAmong(
   models: readonly CapabilityChoice[],
   preferred: string | null,
 ): string | null {
-  return models.some((choice) => choice.id === preferred) ? preferred : (models[0]?.id ?? null);
+  const current = models.filter((choice) => !choice.legacy);
+  const pool = current.length > 0 ? current : models;
+  return pool.some((choice) => choice.id === preferred) ? preferred : (pool[0]?.id ?? null);
 }
 
 function modesFrom(options: readonly SessionConfigOption[]): AgentModeOption[] {
@@ -93,7 +107,7 @@ export function capabilitiesFrom(
   options: readonly SessionConfigOption[],
   defaultsFrom: readonly SessionConfigOption[] = options,
 ): ProviderCapabilityReport {
-  const models = toChoices(findOption(options, 'model')).filter((choice) => !isLegacy(choice));
+  const models = modelChoices(findOption(options, 'model'));
   return {
     models,
     efforts: toChoices(findOption(options, 'thought_level')),

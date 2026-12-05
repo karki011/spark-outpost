@@ -87,6 +87,7 @@ export interface Retirement {
 interface LifecycleModel extends CardModel {
   retiresNotBefore?: string | null | undefined;
   retired?: boolean | undefined;
+  legacy?: string | undefined;
 }
 
 export function retirementOf(
@@ -133,8 +134,9 @@ export function effectiveDefaultModel(
   now: Date = new Date(),
 ): string | null {
   const everyday = providerCard(provider)?.everydayModel ?? null;
+  const current = models.filter((model) => !model.legacy);
   if (everyday) {
-    const offered = models.find((model) => {
+    const offered = current.find((model) => {
       const card = cardFor(model, provider);
       return card?.id === everyday && retirementOf(model, provider, now) === null;
     });
@@ -142,9 +144,11 @@ export function effectiveDefaultModel(
   }
   if (adapterDefault === null) return null;
   const fallback = models.find((model) => model.id === adapterDefault);
-  const retiring = retirementOf(fallback ?? { id: adapterDefault }, provider, now) !== null;
+  const retiring =
+    fallback?.legacy !== undefined ||
+    retirementOf(fallback ?? { id: adapterDefault }, provider, now) !== null;
   if (!retiring && (!fallback || !isFrontier(fallback, provider))) return adapterDefault;
-  const usable = models
+  const usable = current
     .map((model) => ({ model, card: cardFor(model, provider) }))
     .filter(
       ({ model, card }) =>
@@ -153,5 +157,6 @@ export function effectiveDefaultModel(
     .sort((a, b) => TIER_RANK[b.card!.tier] - TIER_RANK[a.card!.tier]);
   if (usable[0]) return usable[0].model.id;
   if (!retiring || models.length === 0) return adapterDefault;
-  return models.find((model) => retirementOf(model, provider, now) === null)?.id ?? null;
+  const kept = current.length > 0 ? current : models;
+  return kept.find((model) => retirementOf(model, provider, now) === null)?.id ?? null;
 }

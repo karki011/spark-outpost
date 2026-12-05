@@ -1,6 +1,7 @@
 import {
   retirementState,
   type AddedModelView,
+  type AgentCliView,
   type ModelCard,
   type ModelCardView,
   type ModelTier,
@@ -58,9 +59,12 @@ function leaving(view: ModelCardView): boolean {
   return view.staleness.retiring || view.staleness.retired;
 }
 
+function cardRank(view: ModelCardView): number {
+  return (leaving(view) ? 20 : 0) + (view.legacy ? 10 : 0) + TIER_ORDER[view.card.tier];
+}
+
 export function orderModels(models: readonly ModelCardView[]): ModelCardView[] {
-  const rank = (view: ModelCardView) => (leaving(view) ? 10 : 0) + TIER_ORDER[view.card.tier];
-  return models.toSorted((a, b) => rank(a) - rank(b));
+  return models.toSorted((a, b) => cardRank(a) - cardRank(b));
 }
 
 export interface ModelLists {
@@ -84,9 +88,7 @@ export function listEntries(
   added: readonly AddedModelView[],
 ): ListEntry[] {
   const rank = (entry: ListEntry) =>
-    entry.kind === 'card'
-      ? (leaving(entry.view) ? 10 : 0) + TIER_ORDER[entry.view.card.tier]
-      : TIER_ORDER[entry.model.tier];
+    entry.kind === 'card' ? cardRank(entry.view) : TIER_ORDER[entry.model.tier];
   const entries: ListEntry[] = [
     ...offered.map((view) => ({ kind: 'card' as const, view })),
     ...added.map((model) => ({ kind: 'added' as const, model })),
@@ -206,4 +208,18 @@ export function benchmarkBadge(view: ModelCardView): BenchmarkBadge | null {
     detail: `Best at ${best.label}, ${cost} mean`,
     anecdotal: best.anecdotal,
   };
+}
+
+export function missingCards(models: readonly ModelCardView[]): number {
+  return models.filter((view) => !view.offered && !view.staleness.retired).length;
+}
+
+export function cliLine(
+  name: string,
+  cli: AgentCliView | null,
+  models: readonly ModelCardView[],
+): string | null {
+  if (!cli || (!cli.outdated && missingCards(models) === 0)) return null;
+  const installed = cli.version ? `${name} ${cli.version} is installed. ` : '';
+  return `${installed}Updating ${name} (${cli.command} update) may add models.`;
 }

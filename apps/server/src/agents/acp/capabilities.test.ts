@@ -39,7 +39,7 @@ describe('capabilities from config options', () => {
     });
   });
 
-  it('leaves out older, deprecated, and legacy models, even the current one', () => {
+  it('lists older, deprecated and legacy models last, marked with the agent’s word', () => {
     const report = capabilitiesFrom([
       {
         id: 'model',
@@ -48,15 +48,36 @@ describe('capabilities from config options', () => {
         type: 'select',
         currentValue: 'gpt-5.5',
         options: [
-          { value: 'gpt-6-sol', name: '6 Sol', description: 'Workhorse model for coding.' },
           { value: 'gpt-5.6-sol', name: '5.6 Sol', description: 'Older coding model.' },
-          { value: 'gpt-5.4', name: '5.4', description: 'Deprecated model.' },
+          { value: 'gpt-6-sol', name: '6 Sol', description: 'Workhorse model for coding.' },
+          { value: 'gpt-5.4', name: '5.4', description: 'DEPRECATED model.' },
           { value: 'gpt-5.5', name: '5.5', description: 'Legacy coding model.' },
+          { value: 'gpt-6-luna', name: '6 Luna', description: 'Fast model, not a legacy one.' },
         ],
       },
     ]);
-    expect(report.models.map((model) => model.id)).toEqual(['gpt-6-sol']);
+    expect(report.models.map((model) => [model.id, model.legacy])).toEqual([
+      ['gpt-6-sol', undefined],
+      ['gpt-6-luna', undefined],
+      ['gpt-5.6-sol', 'Older'],
+      ['gpt-5.4', 'Deprecated'],
+      ['gpt-5.5', 'Legacy'],
+    ]);
     expect(report.defaultModel).toBe('gpt-6-sol');
+  });
+
+  it('defaults to a legacy model only when the agent offers nothing else', () => {
+    const report = capabilitiesFrom([
+      {
+        id: 'model',
+        name: 'Model',
+        category: 'model',
+        type: 'select',
+        currentValue: 'gpt-5.5',
+        options: [{ value: 'gpt-5.5', name: '5.5', description: 'Legacy coding model.' }],
+      },
+    ]);
+    expect(report.defaultModel).toBe('gpt-5.5');
   });
 
   it('returns empty lists when the agent offers no options', () => {

@@ -6,8 +6,10 @@ import {
   switchPicksRequestSchema,
 } from '@spark-outpost/contracts';
 import { providerDelegation } from '../delegation-tiers/slots.ts';
+import type { AgentRuntime } from '../agents/acp/spark-tools.ts';
 import { cardFor } from '../model-cards/cards.ts';
-import { loadModelCards } from '../model-cards/load.ts';
+import { installedCli } from '../agents/acp/installed-cli.ts';
+import { loadModelCards, type CliReader } from '../model-cards/load.ts';
 import { SwitchRefusedError, switchPicks } from '../model-cards/retiring-picks.ts';
 import { saveAddedModel } from '../persistence/added-models.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
@@ -21,13 +23,18 @@ import { BadRequestError, parseBody } from './validation.ts';
 export interface ModelCardRouteDeps {
   db: Db;
   workspaceId: string;
+  agentRuntime?: AgentRuntime | undefined;
+  readCli?: CliReader | undefined;
 }
 
-export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router {
+export function modelCardRoutes(deps: ModelCardRouteDeps): Router {
+  const { db, workspaceId } = deps;
+  const readCli = deps.readCli ?? (deps.agentRuntime === 'acp' ? installedCli : undefined);
+  const cards = () => loadModelCards(db, workspaceId, new Date(), readCli);
   const router = Router();
 
   router.get('/model-cards', async (_req, res) => {
-    res.json(await loadModelCards(db, workspaceId, new Date()));
+    res.json(await cards());
   });
 
   router.put('/delegation-tiers/:provider', async (req, res) => {
@@ -43,7 +50,7 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
       }
     }
     await setTierChoice(db, workspaceId, provider.data, tier, model);
-    res.json(await loadModelCards(db, workspaceId, new Date()));
+    res.json(await cards());
   });
 
   router.put('/model-cards/:provider/added', async (req, res) => {
@@ -60,7 +67,7 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
     }
     const added = tier === null ? null : { tier, note };
     await saveAddedModel(db, workspaceId, provider.data, model, added);
-    res.json(await loadModelCards(db, workspaceId, new Date()));
+    res.json(await cards());
   });
 
   router.post('/model-cards/:provider/switch-picks', async (req, res) => {
@@ -81,7 +88,7 @@ export function modelCardRoutes({ db, workspaceId }: ModelCardRouteDeps): Router
       if (error instanceof SwitchRefusedError) throw new BadRequestError(error.message);
       throw error;
     });
-    res.json(await loadModelCards(db, workspaceId, new Date()));
+    res.json(await cards());
   });
 
   return router;
