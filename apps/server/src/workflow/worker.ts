@@ -9,6 +9,7 @@ import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
 import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
 import { watchLiveSessions } from './live-sessions.ts';
 import { jobExecutor, type WorkerOptions } from './job-executor.ts';
+import { wakeableSleep } from './wakeable-sleep.ts';
 
 export type { WorkerOptions };
 
@@ -31,21 +32,8 @@ export function startWorker(given: WorkerOptions): Worker {
     assistantIdleCompaction(given.db, given.providers, given.assistantIdleLimits);
   const options = { ...given, assistantIdle };
   let stopped = false;
-  let wakeUp: (() => void) | null = null;
   let lastRecovery = 0;
-
-  const wake = () => {
-    wakeUp?.();
-  };
-
-  const sleep = (ms: number) =>
-    new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, ms);
-      wakeUp = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-    });
+  const { wake, sleep } = wakeableSleep();
 
   const sweeper = startWorktreeSweeper(options.db);
   const executor = jobExecutor(options, sweeper.exclusive, wake);
