@@ -122,7 +122,7 @@ export function FileEditor({
       },
     );
   const saveNow = () => {
-    if (locked || edited && !problem && !save.isPending) write(baseHash);
+    if (!locked && edited && !problem && !save.isPending) write(baseHash);
   };
   const reload = () => {
     clearFileDraft(sparkId, path);

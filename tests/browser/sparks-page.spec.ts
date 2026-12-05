@@ -438,6 +438,12 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions.');
   await expect(editor(page)).toHaveAttribute('readonly', '');
+  let writes = 0;
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/files')) writes += 1;
+  });
+  await editor(page).press('ControlOrMeta+s');
+  expect(writes).toBe(0);
   await expect(
     pageMain(page).getByRole('button', { name: /^(Save|New file|New skill)$/ }),
   ).toHaveCount(0);
