@@ -30,6 +30,7 @@ import { recordUiDiagnostics } from './ui-diagnostics.ts';
 const EXPORT_TIMEOUT_MS = 60_000;
 const HELP_ROUTE = '#/settings/help';
 const TOGGLE_SIDEBAR_COMMAND = 'toggle-sidebar';
+const SWITCH_CHAT_COMMANDS = { 1: 'switch-chat-next', [-1]: 'switch-chat-previous' } as const;
 
 export interface HelpOptions {
   version: string;
@@ -161,6 +162,7 @@ export function startHelp(options: HelpOptions): Help {
           locked: appLockGate.locked(),
           lockNow: appLockGate.lockNow,
           toggleSidebar: () => toMainWindow(IPC.menuCommand, TOGGLE_SIDEBAR_COMMAND),
+          switchChat: (by) => toMainWindow(IPC.menuCommand, SWITCH_CHAT_COMMANDS[by]),
           sendFeedback: () =>
             settingsWindow.open({ route: HELP_ROUTE, focus: FEEDBACK_SETTINGS_FOCUS }),
           exportDiagnostics: () => void exportFromMenu(options, settingsWindow.current),

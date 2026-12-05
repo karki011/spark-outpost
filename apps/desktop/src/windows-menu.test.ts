@@ -12,6 +12,7 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     locked: false,
     lockNow: () => undefined,
     toggleSidebar: () => undefined,
+    switchChat: () => undefined,
     sendFeedback: () => undefined,
     exportDiagnostics: () => undefined,
     showLogs: () => undefined,
@@ -64,6 +65,8 @@ const MAC_MENU = [
     'View',
     [
       'Hide Sidebar Control+Command+S',
+      'Switch Chat Command+`',
+      'Switch Chat Backwards Shift+Command+`',
       'separator',
       'Reload CommandOrControl+R',
       'Force Reload Shift+CommandOrControl+R',
@@ -81,6 +84,14 @@ const MAC_MENU = [
 describe('menuTemplateFor', () => {
   it('keeps the exact Mac menu on macOS', () => {
     expect(shape(menuTemplateFor('darwin', actions()))).toEqual(MAC_MENU);
+  });
+
+  it('leaves Switch Chat off the Linux menu', () => {
+    const labels = menuTemplateFor('linux', actions()).flatMap((menu) =>
+      Array.isArray(menu.submenu) ? menu.submenu.map((item) => item.label) : [],
+    );
+    expect(labels).toContain('Hide Sidebar');
+    expect(labels).not.toContain('Switch Chat');
   });
 
   it('gives Windows File, Edit, View, Format and Help with no app menu', () => {

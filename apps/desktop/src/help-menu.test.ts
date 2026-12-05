@@ -11,6 +11,7 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     locked: false,
     lockNow: () => undefined,
     toggleSidebar: () => undefined,
+    switchChat: () => undefined,
     sendFeedback: () => undefined,
     exportDiagnostics: () => undefined,
     showLogs: () => undefined,
@@ -106,6 +107,8 @@ describe('the menus while Spark Outpost is locked', () => {
       'Code',
       'Add Link…',
       'Hide Sidebar',
+      'Switch Chat',
+      'Switch Chat Backwards',
       'Send Feedback…',
       'Export Diagnostics…',
       'Show Logs in Finder',
@@ -206,6 +209,8 @@ describe('Close Window, Reload and Force Reload', () => {
       'Shift+CommandOrControl+L',
       'CommandOrControl+W',
       'CommandOrControl+P',
+      'Command+`',
+      'Shift+Command+`',
       'CommandOrControl+R',
       'Shift+CommandOrControl+R',
       'CommandOrControl+0',
@@ -256,12 +261,29 @@ describe('the View menu', () => {
     expect(sidebarItem({ sidebarShown: false }).label).toBe('Show Sidebar');
   });
 
+  it('claims ⌘` and ⇧⌘` for Switch Chat, off while locked', () => {
+    const steps: number[] = [];
+    const view = submenu(appMenuTemplate(actions({ switchChat: (by) => steps.push(by) })), 'View');
+    const next = view.find((item) => item.label === 'Switch Chat')!;
+    const back = view.find((item) => item.label === 'Switch Chat Backwards')!;
+    expect(next.accelerator).toBe('Command+`');
+    expect(back.accelerator).toBe('Shift+Command+`');
+    expect(next.registerAccelerator).toBeUndefined();
+    (next.click as () => void)();
+    (back.click as () => void)();
+    expect(steps).toEqual([1, -1]);
+    const locked = submenu(appMenuTemplate(actions({ locked: true })), 'View');
+    expect(locked.find((item) => item.label === 'Switch Chat')!.enabled).toBe(false);
+  });
+
   it('offers Toggle Developer Tools only in a dev build', () => {
     const view = (dev: boolean) => names(submenu(appMenuTemplate(actions({ dev })), 'View'));
     expect(view(true)).toContain('toggleDevTools');
     expect(view(false)).not.toContain('toggleDevTools');
     expect(view(false)).toEqual([
       'Hide Sidebar',
+      'Switch Chat',
+      'Switch Chat Backwards',
       'separator',
       'Reload',
       'Force Reload',

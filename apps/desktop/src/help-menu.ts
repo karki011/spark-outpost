@@ -12,6 +12,7 @@ export interface HelpActions {
   locked: boolean;
   lockNow: () => void;
   toggleSidebar: () => void;
+  switchChat: (by: 1 | -1) => void;
   sendFeedback: () => void;
   exportDiagnostics: () => void;
   showLogs: () => void;
@@ -106,7 +107,23 @@ export function zoomItems(actions: HelpActions): MenuItemConstructorOptions[] {
   ];
 }
 
-export function appMenuTemplate(actions: HelpActions): MenuItemConstructorOptions[] {
+export function appMenuTemplate(actions: HelpActions, mac = true): MenuItemConstructorOptions[] {
+  const switchChat: MenuItemConstructorOptions[] = mac
+    ? [
+        {
+          label: 'Switch Chat',
+          accelerator: 'Command+`',
+          enabled: !actions.locked,
+          click: () => actions.switchChat(1),
+        },
+        {
+          label: 'Switch Chat Backwards',
+          accelerator: 'Shift+Command+`',
+          enabled: !actions.locked,
+          click: () => actions.switchChat(-1),
+        },
+      ]
+    : [];
   return [
     appMenu(actions),
     {
@@ -138,6 +155,7 @@ export function appMenuTemplate(actions: HelpActions): MenuItemConstructorOption
           enabled: !actions.locked,
           click: actions.toggleSidebar,
         },
+        ...switchChat,
         { type: 'separator' },
         {
           label: 'Reload',

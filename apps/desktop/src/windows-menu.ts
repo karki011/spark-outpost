@@ -111,5 +111,7 @@ export function menuTemplateFor(
   platform: NodeJS.Platform,
   actions: HelpActions,
 ): MenuItemConstructorOptions[] {
-  return platform === 'win32' ? windowsMenuTemplate(actions) : appMenuTemplate(actions);
+  return platform === 'win32'
+    ? windowsMenuTemplate(actions)
+    : appMenuTemplate(actions, platform === 'darwin');
 }
