@@ -21,7 +21,7 @@
     width: calc(100% - var(--turn-indent));
     margin-left: var(--turn-indent);
   }
-  .col .ai-head + .steps ul {
+  .col .ai-head + .steps ul:not(.md ul) {
     margin-left: -15px;
   }
 }
