@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ABOUT_ME_MAX_CHARS } from '@spark-outpost/contracts';
+import { ABOUT_ME_HEADING } from '../about-me/lines.ts';
+import { CUSTOM_INSTRUCTIONS_MAX_CHARS } from '../setup/agent-instructions.ts';
 import { delegationPolicy } from '../agents/delegation-policy.ts';
 import { ASSIGNED_WORK_LINE, REDIRECT_WORK_LINE } from '../agents/delegation-policy.ts';
 import {
@@ -209,6 +212,33 @@ describe('chatPrompt', () => {
   it('adds no settings section for missing or blank custom instructions', () => {
     expect(build({ customInstructions: '  \n ' })).toBe(build({}));
     expect(build({})).not.toContain(text.SETTINGS_HEADING);
+  });
+
+  it('adds About me after the custom instructions, one row per line', () => {
+    const aboutMe = ['I prefer short answers', 'Always use pnpm'];
+    const block = `${ABOUT_ME_HEADING}\n- I prefer short answers\n- Always use pnpm`;
+    expect(build({ aboutMe })).toBe(`${build({})}\n\n${block}`);
+    const custom = 'Prefer pnpm.';
+    expect(build({ customInstructions: custom, aboutMe })).toBe(
+      `${build({ customInstructions: custom })}\n\n${block}`,
+    );
+    expect(build({ aboutMe: [] })).toBe(build({}));
+  });
+
+  it('never grows the settings part past full custom instructions alone', () => {
+    const aboutMe = Array.from({ length: 15 }, (_, at) => `${at}`.padEnd(100, 'a'));
+    expect(aboutMe.join('')).toHaveLength(ABOUT_ME_MAX_CHARS);
+    const settingsPart = (facts: Partial<ChatPromptFacts>) =>
+      build(facts).length - build({}).length;
+    const full = 'x'.repeat(CUSTOM_INSTRUCTIONS_MAX_CHARS);
+    const customAlone = settingsPart({ customInstructions: full });
+    expect(settingsPart({ customInstructions: full, aboutMe })).toBe(customAlone);
+    for (const used of [0, 1, 20_000, CUSTOM_INSTRUCTIONS_MAX_CHARS - 300]) {
+      const customInstructions = 'x'.repeat(used);
+      expect(settingsPart({ customInstructions, aboutMe })).toBeLessThanOrEqual(customAlone);
+    }
+    const overhead = '\n\n'.length + ABOUT_ME_HEADING.length + aboutMe.length * '\n- '.length;
+    expect(settingsPart({ aboutMe })).toBe(ABOUT_ME_MAX_CHARS + overhead);
   });
 
   it('keeps every Spark line ahead of custom instructions that imitate a section', () => {

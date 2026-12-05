@@ -4,6 +4,7 @@ import { desktopSpeech } from '../voice/speech-bridge.ts';
 export const SETTINGS_PAGE_IDS = [
   'spark',
   'assistant',
+  'memory',
   'voice',
   'notifications',
   'ai',

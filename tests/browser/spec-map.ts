@@ -197,6 +197,7 @@ export const SPEC_GROUPS = {
     'sparks-page',
   ],
   'settings-providers': [
+    'about-me',
     'agent-instructions',
     'keychain-notice',
     'mac-control-settings',

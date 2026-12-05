@@ -2,13 +2,11 @@ import { Router, type Response } from 'express';
 import {
   assistantHistoryQuerySchema,
   assistantSettingsSchema,
-  clearAssistantRequestSchema,
   type IslandRequests,
 } from '@spark-outpost/contracts';
 import { AssistantUnavailableError, ensureAssistantChat } from '../companion/assistant.ts';
 import { listAssistantEvents } from '../companion/assistant-events.ts';
 import { listAssistantHistory } from '../companion/assistant-history.ts';
-import { removeFact } from '../companion/assistant-facts.ts';
 import {
   AssistantSettingsError,
   assistantView,
@@ -86,12 +84,9 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
     );
   });
 
-  router.post('/spark-assistant/clear', async (req, res) => {
-    const options = parseBody(clearAssistantRequestSchema, req);
+  router.post('/spark-assistant/clear', async (_req, res) => {
     await answer(res, () =>
-      withTransaction(deps.db, (client) =>
-        clearAssistantHistory(client, deps.workspaceId, options),
-      ),
+      withTransaction(deps.db, (client) => clearAssistantHistory(client, deps.workspaceId)),
     );
   });
 
@@ -104,11 +99,6 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
   router.get('/spark-assistant/history', async (req, res) => {
     const query = parseQuery(assistantHistoryQuerySchema, req);
     res.json(await listAssistantHistory(deps.db, deps.workspaceId, query));
-  });
-
-  router.delete('/spark-assistant/facts/:id', async (req, res) => {
-    await removeFact(deps.db, deps.workspaceId, paramId(req));
-    await answer(res, () => assistantView(deps.db, deps.workspaceId));
   });
 
   router.get('/island/requests', async (_req, res) => {

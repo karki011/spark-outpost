@@ -23,6 +23,7 @@ import { chatShareRoutes, type ChatShareRouteDeps } from './chat-share-routes.ts
 import { chatTicketRoutes, ticketMentionWarmer } from './chat-ticket-routes.ts';
 import { chatSettingsRoutes, type ChatSettingsDeps } from './chat-settings-routes.ts';
 import { chatWorkspaceRoutes, type ChatWorkspaceDeps } from './chat-workspace-routes.ts';
+import { aboutMeRoutes } from './about-me-routes.ts';
 import { companionRoutes } from './companion-routes.ts';
 import { polishRoutes, type PolishRouteDeps } from '../composer-polish/polish-routes.ts';
 import { phraseRoutes } from '../composer-suggest/phrase-routes.ts';
@@ -278,6 +279,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', scheduleRoutes(options));
   app.use('/api', triggerRoutes(options));
   app.use('/api', companionRoutes(options));
+  app.use('/api', aboutMeRoutes(options));
   app.use('/api', polishRoutes(options));
   app.use('/api', phraseRoutes(options));
   app.use('/api', outcomeRoutes(options));

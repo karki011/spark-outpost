@@ -24,7 +24,6 @@ import { InvalidDefaultError } from '../persistence/setup.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { reportedEfforts } from '../providers/efforts.ts';
 import { recordAssistantEvent } from './assistant-events.ts';
-import { clearFacts, listFacts } from './assistant-facts.ts';
 import { assistantPick, type AssistantPick } from './assistant-model.ts';
 
 interface PrefsRow {
@@ -203,7 +202,6 @@ export async function assistantView(
     runsOn: runsOnOf(target),
     conversationId: prefs.conversation_id,
     session: await sessionOf(db, prefs.conversation_id, target?.provider ?? null),
-    facts: await listFacts(db, workspaceId),
     notice: prefs.notice,
     busy: await answering(db, prefs.conversation_id),
   };
@@ -290,17 +288,10 @@ async function preferences(db: Queryable, workspaceId: string): Promise<PrefsRow
 export async function clearAssistantHistory(
   db: Queryable,
   workspaceId: string,
-  options: { facts: boolean },
 ): Promise<AssistantSettingsView> {
   const prefs = await preferences(db, workspaceId);
   await resetAssistantContext(db, workspaceId, prefs.conversation_id);
-  if (options.facts) await clearFacts(db, workspaceId);
-  await recordAssistantEvent(
-    db,
-    workspaceId,
-    'history_cleared',
-    options.facts ? 'key facts cleared too' : 'key facts kept',
-  );
+  await recordAssistantEvent(db, workspaceId, 'history_cleared', null);
   return assistantView(db, workspaceId);
 }
 

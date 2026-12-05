@@ -15,6 +15,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **General**: profile        | **What should Spark call you?** and **Personality** (**Friendly**).                                                               | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
 | **Voice**                   | Mac app: push to talk, **Speech model**, **Shortcut**.                                                                            | [Voice](voice.md)                                       |
 | **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
+| **Memory**                  | **About me**.                                                                                                                     | [Preferences](about-me.md)                              |
 | **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                | [Privacy](privacy-screen.md)                            |
 
 ### Notifications
@@ -36,7 +37,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ### Spark assistant
 
-**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.5), **Effort**, **When Ask Spark acts** (**Manual** or **Act**) and **Key facts**. **View conversation** opens its hidden chat.
+**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.5), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
 
 ## Agents
 

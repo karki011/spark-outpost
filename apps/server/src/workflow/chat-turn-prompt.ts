@@ -59,6 +59,7 @@ export async function chatPromptFacts(
     asksWithTool: input.mode === 'do' && input.plansFirst !== true,
     ...(builderChat ? { builderChat } : {}),
     customInstructions: prefs.agentInstructions ?? null,
+    aboutMe: prefs.aboutMe ?? [],
     delegationModels,
   };
 }

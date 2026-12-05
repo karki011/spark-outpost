@@ -39,7 +39,8 @@ async function sessionBrief(db: Db, input: RunInput) {
 
 export async function sparkSession(db: Db, input: RunInput, known?: SparkPreferences) {
   const prefs = known ?? (await sparkPreferences(db, input.workspaceId));
-  return { ...prefs, teammate: await sessionBrief(db, input) };
+  const aboutMe = input.assistant ? [] : (prefs.aboutMe ?? []);
+  return { ...prefs, aboutMe, teammate: await sessionBrief(db, input) };
 }
 
 export function liveTurn(input: RunInput, session: TurnSession | null): { live?: LiveTurn } {

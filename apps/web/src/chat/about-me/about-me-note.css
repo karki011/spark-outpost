@@ -1,0 +1,21 @@
+.about-me-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.about-me-note > svg {
+  flex: none;
+}
+
+.about-me-note b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.about-me-note-error {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--danger);
+}

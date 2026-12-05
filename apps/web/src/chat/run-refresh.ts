@@ -1,4 +1,5 @@
 import {
+  ABOUT_ME_ACTIVITY,
   ARTIFACT_ACTIVITY,
   BROWSER_SCREENSHOT_ACTIVITY,
   EventType,
@@ -16,6 +17,7 @@ const CHAT_ACTIVITIES: ReadonlySet<string> = new Set([
   BROWSER_SCREENSHOT_ACTIVITY,
   SUB_CHATS_STARTED_ACTIVITY,
   ARTIFACT_ACTIVITY,
+  ABOUT_ME_ACTIVITY,
 ]);
 
 export function refreshesChat(event: RunEvent): boolean {

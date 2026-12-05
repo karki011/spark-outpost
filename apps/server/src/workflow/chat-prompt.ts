@@ -1,4 +1,5 @@
 import type { InvolvementLevel } from '@spark-outpost/contracts';
+import { aboutMeForSettings } from '../about-me/lines.ts';
 import { ASSIGNED_WORK_LINE, delegationPolicy } from '../agents/delegation-policy.ts';
 import type { SpawnModel } from '../delegation-tiers/slots.ts';
 import * as text from './chat-prompt-text.ts';
@@ -20,6 +21,7 @@ export interface ChatPromptFacts {
   asksWithTool?: boolean;
   builderChat?: { spark: { id: string; name: string } | null };
   customInstructions: string | null;
+  aboutMe?: readonly string[];
   delegationModels?: readonly SpawnModel[];
 }
 
@@ -77,10 +79,10 @@ export function chatPrompt(facts: ChatPromptFacts): string {
   ];
   const publishing = publishingLine(facts);
   if (publishing) sections.push(`${text.PUBLISHING_HEADING}\n- ${publishing}`);
-  const custom = facts.customInstructions;
-  if (custom !== null && custom.trim() !== '') {
-    sections.push(`${text.SETTINGS_HEADING}\n${custom}`);
-  }
+  const custom = facts.customInstructions?.trim() ? facts.customInstructions : '';
+  if (custom !== '') sections.push(`${text.SETTINGS_HEADING}\n${custom}`);
+  const aboutMe = aboutMeForSettings(custom, facts.aboutMe).text;
+  if (aboutMe !== '') sections.push(aboutMe);
   return sections.join('\n\n');
 }
 

@@ -195,6 +195,6 @@ What this means for the plan:
 - **The holdout.** With one user, a 20% holdout gives small, noisy samples, and those chats run without notes on purpose. Should it be on, and should those chats say so?
 - **Is matching good enough?** A word match misses requests that describe a file without naming it. If it misses too often, a local embedding index is the next step, still with no model call inside a turn.
 
-- Should notes be shared across projects for one user (for example "always uses pnpm")? Not in phase 1. Those belong in the user's own instruction files.
+- Should notes be shared across projects for one user (for example "always uses pnpm")? Not as project notes. Since December 4, 2026 the user's own stated preferences live in About me (Settings → Memory), which is not written by sleep.
 - Codex has its own memory features and Claude Code has auto-memory. Should Spark read them as extra episodes? Not in phase 1, since Spark reads no user memory files today.
 - Should a long chat be consolidated before it is compacted, to match the paper's "consolidate before the fast block is overwritten"? Likely in phase 2. Compaction already writes a summary that the gather step could use.

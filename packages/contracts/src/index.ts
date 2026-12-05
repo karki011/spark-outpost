@@ -1,3 +1,4 @@
+export * from './about-me.ts';
 export * from './advice.ts';
 export * from './agent-config.ts';
 export * from './user-plugins.ts';

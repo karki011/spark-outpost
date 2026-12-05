@@ -1,0 +1,116 @@
+.about-me {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.about-me .about-me-title {
+  margin: 0;
+}
+
+.about-me .about-me-hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+}
+
+.about-me-editor .mdf-field {
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+
+.about-me-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(8lh + var(--space-4) + 2px);
+  max-height: calc(20lh + var(--space-4) + 2px);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  resize: none;
+  overflow-y: auto;
+  field-sizing: content;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.about-me-input::placeholder {
+  color: var(--faint);
+}
+
+.about-me-input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.about-me-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.about-me-input[aria-invalid='true']:focus-visible {
+  box-shadow: var(--focus-ring-bad);
+}
+
+.about-me-editor .mdl-heading {
+  -webkit-text-stroke: 0.035em currentColor;
+}
+
+.about-me-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.about-me-meter {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-me-status,
+.about-me-saved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.about-me-saved {
+  color: var(--muted);
+}
+
+.about-me-status svg,
+.about-me-saved svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.about-me-status svg {
+  color: var(--warn);
+}
+
+.about-me-acts {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.about-me-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.about-me-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AssistantSettingsView } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
 import { AuditDialog } from '../../audit/AuditDialog.tsx';
-import { Switch } from '../../ui/Switch.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { sessionLine } from './assistant-hints.ts';
 
@@ -21,14 +20,12 @@ export function AssistantSessionRow({ view, onOpenChat }: AssistantSessionRowPro
   const confirmId = useId();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  const [alsoFacts, setAlsoFacts] = useState(false);
   const [audit, setAudit] = useState(false);
   const clear = useMutation({
-    mutationFn: () => assistantApi.clear(alsoFacts),
+    mutationFn: assistantApi.clear,
     onSuccess: (next) => {
       queryClient.setQueryData(assistantKeys.settings, next);
       setConfirming(false);
-      setAlsoFacts(false);
     },
   });
   const conversationId = view.conversationId;
@@ -70,15 +67,6 @@ export function AssistantSessionRow({ view, onOpenChat }: AssistantSessionRowPro
           <p id={confirmId} className="set-hint">
             Ask Spark starts a new session without this history. Its runs stay in Usage and Audit.
           </p>
-          <label className="check-row">
-            <Switch
-              size="sm"
-              label="Also clear key facts"
-              checked={alsoFacts}
-              onChange={setAlsoFacts}
-            />
-            <span>Also clear key facts</span>
-          </label>
           <div className="assistant-session">
             <button
               type="button"

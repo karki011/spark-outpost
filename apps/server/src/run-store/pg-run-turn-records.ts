@@ -1,3 +1,4 @@
+import { captureFromChatTurn } from '../about-me/capture.ts';
 import { linkedArtifactActivity } from '../artifacts/activity.ts';
 import { noteEndedTurn } from '../crew-flows/trigger-events.ts';
 import { recordKeptChanges } from '../outcomes/record.ts';
@@ -24,5 +25,6 @@ export function pgRunTurnRecords(db: Db): RunTurnRecords {
     artifactActivity: (conversationId, link) => linkedArtifactActivity(db, conversationId, link),
     noteEndedTurn: (turn, changed) => noteEndedTurn(db, turn, changed),
     linkTicketForReply: (turn) => linkTicketForReply(db, turn),
+    captureAboutMe: (workspaceId, runId) => captureFromChatTurn(db, workspaceId, runId),
   };
 }

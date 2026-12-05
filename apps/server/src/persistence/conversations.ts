@@ -43,6 +43,7 @@ import { taskForNewRun } from './tasks.ts';
 import { listQueue } from './chat-queue.ts';
 import { listChatAsks } from './chat-asks.ts';
 import { listSubChatStarts } from './sub-chats.ts';
+import { listAboutMeNotes } from '../about-me/notes.ts';
 import { listMemberMessages } from './member-messages.ts';
 import { taskOverviews } from './task-views.ts';
 import { conversationUsage } from './usage.ts';
@@ -202,6 +203,7 @@ export async function getConversationDetail(
     promptCache,
     asks,
     subChatStarts,
+    aboutMeNotes,
   ] = await bounded(DETAIL_QUERIES_AT_ONCE, [
     () =>
       db.query<MessageRow>(
@@ -253,6 +255,7 @@ export async function getConversationDetail(
     () => promptCacheFor(db, id),
     () => listChatAsks(db, id),
     () => listSubChatStarts(db, id),
+    () => listAboutMeNotes(db, id),
   ]);
   const attachments = await attachmentsForMessages(
     db,
@@ -288,6 +291,7 @@ export async function getConversationDetail(
     ...(promptCache.last ? { promptCache } : {}),
     ...(asks.length > 0 ? { asks } : {}),
     ...(subChatStarts.length > 0 ? { subChatStarts } : {}),
+    ...(aboutMeNotes.length > 0 ? { aboutMeNotes } : {}),
   };
 }
 

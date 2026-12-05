@@ -1,3 +1,4 @@
+import { AboutMeNote, storedAboutMeNote } from './about-me/AboutMeNote.tsx';
 import { memo } from 'react';
 import type { ConversationDetail, Message, Project, Run } from '@spark-outpost/contracts';
 import { isCrewTurn, isSparkLed } from '../crew/conversation-crew.ts';
@@ -116,6 +117,7 @@ function TurnBody({
       )}
       {soloHidden && <TurnSteers detail={detail} run={run} placedIn={steersPlacedIn} />}
       <StartedLines starts={detail.subChatStarts} runIds={runIds} />
+      <AboutMeNote note={storedAboutMeNote(detail.aboutMeNotes, runIds)} />
       <AskLines
         asks={detail.asks}
         chatId={detail.conversation.id}

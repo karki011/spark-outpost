@@ -235,4 +235,7 @@ GET /api/teammates/:id/folder
 GET /api/teammates/:id/files
 PUT /api/teammates/:id/files
 DELETE /api/teammates/:id/files
+GET /api/about-me
+PUT /api/about-me
+DELETE /api/about-me/:id
 `;

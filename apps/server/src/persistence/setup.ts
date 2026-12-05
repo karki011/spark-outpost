@@ -19,6 +19,7 @@ import {
   type UpdateProfileRequest,
   type WideWindowLayout,
 } from '@spark-outpost/contracts';
+import { sendableTexts } from '../about-me/store.ts';
 import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
 import { catalog, catalogEntry } from '../providers/catalog.ts';
 import { INITIAL_PROVIDER_EFFORT } from '../providers/efforts.ts';
@@ -359,6 +360,7 @@ export async function sparkPreferences(
     displayName: profile.display_name,
     personality: profile.personality,
     agentInstructions: instructions.text,
+    aboutMe: await sendableTexts(db, workspaceId),
     instructionsNote: instructions.fileError && instructionsFileNote(instructions.fileError),
     codeMode: profile.code_mode && process.env.SPARK_CODE_MODE !== '0',
     compactIdleConversations: profile.compact_idle_conversations,
