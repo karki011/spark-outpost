@@ -128,6 +128,7 @@ export type MeetingModelRunsOn = z.infer<typeof meetingModelRunsOnSchema>;
 export const meetingModelViewSchema = z.object({
   settings: meetingModelSettingsSchema,
   runsOn: meetingModelRunsOnSchema.nullable(),
+  questionsOn: meetingModelRunsOnSchema.nullable(),
 });
 export type MeetingModelView = z.infer<typeof meetingModelViewSchema>;
 

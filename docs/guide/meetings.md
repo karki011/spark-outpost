@@ -6,7 +6,7 @@ order: 960
 summary: Alpha. Record a meeting on your Mac, get a transcript labelled You and Others, and notes written when it ends.
 ---
 
-About 3 minutes. **Alpha:** rough edges are listed last.
+About 3 minutes. **Alpha:** rough edges listed last.
 
 Needs the Mac app with [Voice](voice.md) on. [Calendar](calendar.md) is optional.
 
@@ -15,7 +15,7 @@ Needs the Mac app with [Voice](voice.md) on. [Calendar](calendar.md) is optional
 1. In **Today**, open **Transcripts** and choose **New meeting**. Or select a calendar meeting and **Take notes**.
 2. The first time, allow **Microphone** and **System Audio Recording** for Spark Outpost.
 3. **Transcript** shows the words live, labelled **You** (your microphone) or **Others** (what your Mac plays).
-4. Choose **Stop** in the recording bar or island. It stops by itself after 10 minutes with no transcript.
+4. Choose **Stop** in the recording bar or island. It stops itself after 10 minutes with no transcript.
 
 With **Take notes when I join a meeting** on (Settings → Notifications), every join records, except Ask Spark's, or says why not.
 
@@ -27,11 +27,11 @@ Your AI provider writes **Notes** and names an **Untitled meeting**. **Edit** th
 
 ## Ask about it
 
-In the sidebar on a meeting's right, type a question or choose **Catch me up**, **Suggest a reply** or **Action items**. Pick the model as in any chat; **Open chat** shows it all.
+In the meeting's sidebar, ask or choose **Catch me up**, **Suggest a reply** or **Action items**. Answers stream in. Pick the model as in any chat; **Open chat** shows everything.
 
 ## Choose the model
 
-Settings → Notifications: **Meeting provider**, **Meeting model** and **Meeting effort** write the notes and start new questions.
+Settings → Notifications: **Meeting provider**, **Meeting model** and **Meeting effort** write the notes; questions start on them or Ask Spark's fast model.
 
 ## What stays on your Mac
 
