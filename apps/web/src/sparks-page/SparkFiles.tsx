@@ -106,23 +106,25 @@ export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFil
         )}
       </div>
       <div className="spk-files-main">
-        {!locked && pane.kind === 'new-skill' && (
-          <NewSkill
-            sparkId={sparkId}
-            files={files}
-            onCreated={open}
-            onCancel={() => open(lastPath)}
-          />
-        )}
-        {!locked && pane.kind === 'new-file' && (
-          <NewFile
-            sparkId={sparkId}
-            files={files}
-            startFolder={parentFolder(lastPath)}
-            onCreated={open}
-            onCancel={() => open(lastPath)}
-          />
-        )}
+        <div className="spk-files-new" hidden={locked}>
+          {pane.kind === 'new-skill' && (
+            <NewSkill
+              sparkId={sparkId}
+              files={files}
+              onCreated={open}
+              onCancel={() => open(lastPath)}
+            />
+          )}
+          {pane.kind === 'new-file' && (
+            <NewFile
+              sparkId={sparkId}
+              files={files}
+              startFolder={parentFolder(lastPath)}
+              onCreated={open}
+              onCancel={() => open(lastPath)}
+            />
+          )}
+        </div>
         {shown !== null && (
           <FileEditor
             key={shown}

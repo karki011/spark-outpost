@@ -54,11 +54,12 @@ export async function crewDecision(
   runId: string,
   observations: RunObservations | undefined,
   action: SparkActionName,
+  changes = true,
 ): Promise<CrewDecision> {
   const [facts, userWrote, locked] = await Promise.all([
     actionFacts(db, runId, action),
     userWroteTurn(db, runId),
-    deviceWithoutSettings(db, runId),
+    changes ? deviceWithoutSettings(db, runId) : false,
   ]);
   const labels = observations ? await observations.completeLabels() : null;
   const untrusted = labels === null ? null : untrustedReads(labels);
