@@ -6,7 +6,7 @@ import {
   type Run,
 } from '@spark-outpost/contracts';
 import { applyRunEvent, initialRunProjection } from '../chat/run-projection.ts';
-import { askEntries, liveAnswer } from './meeting-ask-live.ts';
+import { askEntries, liveAnswer, repins } from './meeting-ask-live.ts';
 
 const run = (id: string, status: Run['status'], error: string | null = null) =>
   ({ id, status, error, parentRunId: null, userMessageId: `q-${id}` }) as Run;
@@ -49,10 +49,34 @@ describe('what the meeting ask box lists', () => {
     expect(kinds(retried)).toEqual(['message:q1', 'message:q2', 'live:r2']);
   });
 
+  it('keeps a partial reply and still says the question failed', () => {
+    const partial = chat(
+      [message('q1', 'user', null), message('a1', 'assistant', 'r1')],
+      [run('r1', 'failed', 'The provider stopped answering')],
+    );
+    expect(kinds(partial)).toEqual(['message:q1', 'message:a1', 'failed:r1']);
+    expect(askEntries(partial).at(-1)).toMatchObject({ error: 'The provider stopped answering' });
+  });
+
   it('lists nothing extra for a stopped question', () => {
     expect(kinds(chat([message('q1', 'user', null)], [run('r1', 'cancelled')]))).toEqual([
       'message:q1',
     ]);
+  });
+});
+
+describe('when the thread returns to its newest entry', () => {
+  const resting = { asked: 2, waiting: false };
+
+  it('does when a question is submitted or added', () => {
+    expect(repins(resting, { asked: 2, waiting: true })).toBe(true);
+    expect(repins(resting, { asked: 3, waiting: false })).toBe(true);
+  });
+
+  it('does not when a send fails or finishes, or nothing changed', () => {
+    expect(repins({ asked: 2, waiting: true }, resting)).toBe(false);
+    expect(repins(resting, resting)).toBe(false);
+    expect(repins({ asked: 2, waiting: true }, { asked: 2, waiting: true })).toBe(false);
   });
 });
 

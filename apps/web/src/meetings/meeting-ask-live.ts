@@ -22,13 +22,22 @@ export function askEntries(detail: ConversationDetail | undefined): AskEntry[] {
     message,
   }));
   const last = topLevelRuns(detail).at(-1);
-  if (last?.status === 'failed' && !answered.has(last.id)) {
+  if (last?.status === 'failed') {
     entries.push({ kind: 'failed', id: last.id, error: last.error ?? FAILED });
   }
   for (const run of activeRuns(detail)) {
     if (!answered.has(run.id)) entries.push({ kind: 'live', id: run.id, run });
   }
   return entries;
+}
+
+export interface ThreadState {
+  asked: number;
+  waiting: boolean;
+}
+
+export function repins(before: ThreadState, now: ThreadState): boolean {
+  return now.asked !== before.asked || (now.waiting && !before.waiting);
 }
 
 export interface LiveAnswerView {

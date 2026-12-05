@@ -19,8 +19,8 @@ import { useStop } from '../chat/use-stop.ts';
 import { SparkleIcon } from '../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
 import { askPresets, meetingChatId } from './meeting-ask.ts';
-import { prepareMeetingAttachment, writeSent } from './meeting-ask-attachment.ts';
-import { askEntries, liveAnswer } from './meeting-ask-live.ts';
+import { meetingAttachment } from './meeting-ask-attachment.ts';
+import { askEntries, liveAnswer, repins } from './meeting-ask-live.ts';
 import { useMeetingChatStart } from './use-meeting-chat-start.ts';
 
 interface MeetingAskProps {
@@ -111,18 +111,16 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const stop = useStop(chatId, detail.data, refresh);
   const running = activeRuns(detail.data).length > 0;
   const entries = useMemo(() => askEntries(detail.data), [detail.data]);
-  const compactions = detail.data?.compactions?.length ?? 0;
   const waitingCards = (detail.data?.approvals ?? []).filter((card) => card.status === 'pending');
 
   const send = useMutation({
     mutationFn: async ({ content, files }: Outgoing) => {
       await chatStart.ensure();
-      const note = await prepareMeetingAttachment(meeting.id, chatId, compactions);
-      const sent = await api.sendMessage(chatId, crypto.randomUUID(), content, [
-        ...(note.attachment ? [note.attachment.id] : []),
+      const note = await meetingAttachment(meeting.id);
+      await api.sendMessage(chatId, crypto.randomUUID(), content, [
+        note.id,
         ...files.map((file) => file.id),
       ]);
-      writeSent(meeting.id, { ...note.mark, runId: sent.run.id });
     },
     onSuccess: async () => {
       await Promise.all([
@@ -148,13 +146,13 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const asked = entries.filter(
     (entry) => entry.kind === 'message' && entry.message.role === 'user',
   ).length;
+  const shown = entries.length;
+  const seen = useRef({ asked, waiting });
   useEffect(() => {
-    pinned.current = true;
+    if (repins(seen.current, { asked, waiting })) pinned.current = true;
+    seen.current = { asked, waiting };
     follow();
-  }, [asked, waiting, follow]);
-  useEffect(() => {
-    follow();
-  }, [entries.length, follow]);
+  }, [asked, waiting, shown, follow]);
 
   return (
     <section className="mt-ask" aria-labelledby={`${ids}-title`}>
@@ -163,7 +161,7 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
           <SparkleIcon />
           Ask about this meeting
           <span className="mt-ask-note">
-            Sends the transcript, notes and goal, then only what changed
+            Sends the transcript, notes and goal with each question
           </span>
         </h3>
         {started && onOpenChat && (

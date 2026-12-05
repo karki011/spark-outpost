@@ -29,14 +29,14 @@ const DOC = { page: 'meetings', heading: 'choose-the-model' } as const;
 
 export function modelHint(view: MeetingModelView): string {
   if (!view.runsOn) return 'Connect a provider first.';
-  const label = view.runsOn.modelLabel ?? 'the provider’s default model';
-  if (view.settings.model) {
-    return `Notes are written with ${label}, and a new meeting’s questions start on it.`;
+  const notes = `Notes are written with ${view.runsOn.modelLabel ?? 'the provider’s default model'}`;
+  const questions = view.questionsOn;
+  if (view.settings.model && questions?.model === view.runsOn.model) {
+    return `${notes}, and a new meeting’s questions start on it.`;
   }
-  const fast = view.questionsOn?.modelLabel;
-  return fast
-    ? `Notes are written with ${label}. A new meeting’s questions start on ${fast}, the fast model Ask Spark uses.`
-    : `Notes are written with ${label}. A new meeting’s questions start on the provider’s chat model.`;
+  return questions?.modelLabel
+    ? `${notes}. A new meeting’s questions start on ${questions.modelLabel}, the fast model Ask Spark uses.`
+    : `${notes}. A new meeting’s questions start on the provider’s chat model.`;
 }
 
 export function MeetingModelSetting() {

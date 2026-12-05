@@ -19,7 +19,6 @@ import {
 import { paramId, parseBody, parseQuery } from '../api/validation.ts';
 import { calendarConnection } from '../calendar/store.ts';
 import type { Db } from '../persistence/db.ts';
-import { meetingChatSession } from './chat-session.ts';
 import { meetingModelView, saveMeetingModel } from './model-settings.ts';
 import { MeetingError, type MeetingService } from './service.ts';
 import {
@@ -85,10 +84,6 @@ export function meetingRoutes({ db, workspaceId, meetings }: MeetingRouteDeps) {
   router.put('/meetings/model', async (req, res) => {
     const settings = parseBody(meetingModelSettingsSchema, req);
     res.json(await saveMeetingModel(db, workspaceId, settings));
-  });
-
-  router.get('/meetings/chat-sessions/:id', async (req, res) => {
-    res.json(await meetingChatSession(db, workspaceId, paramId(req)));
   });
 
   router.get('/meetings', async (req, res) => {

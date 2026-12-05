@@ -313,21 +313,14 @@ test('questions about a meeting go to its own chat through the chat composer @pa
   await expect(thread.getByText('Answering…')).toHaveCount(0);
 
   const box = ask.getByRole('textbox', { name: 'Message' });
-  await box.fill('What did we decide about pricing? #ctx10');
+  await box.fill('What did we decide about pricing?');
   await box.press('Enter');
   await expect(answers.nth(1).getByRole('button', { name: 'Copy' })).toBeVisible({
     timeout: 45_000,
   });
+  await expect(answers).toHaveCount(2);
   await expect(answers.nth(1)).toContainText('Attachments: meeting.txt');
-  await box.fill('And who owns it?');
-  await box.press('Enter');
-  await expect(answers.nth(2).getByRole('button', { name: 'Copy' })).toBeVisible({
-    timeout: 45_000,
-  });
-  await expect(answers).toHaveCount(3);
-  await expect(answers.nth(2)).toContainText('And who owns it?');
-  await expect(answers.nth(2)).not.toContainText('meeting.txt');
-  await expect(thread.locator('.mt-ask-question')).toHaveCount(3);
+  await expect(thread.locator('.mt-ask-question')).toHaveCount(2);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
@@ -337,7 +330,7 @@ test('questions about a meeting go to its own chat through the chat composer @pa
   await expect(ask.getByRole('button', { name: 'Action items' })).toBeVisible();
   await expect(ask.getByRole('button', { name: 'Suggest a reply' })).toHaveCount(0);
   await expect(main.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
-  await expect(thread.locator('.mt-ask-answer')).toHaveCount(3);
+  await expect(thread.locator('.mt-ask-answer')).toHaveCount(2);
 
   await ask.getByRole('button', { name: 'Open chat' }).click();
   await expect(page.getByRole('main', { name: 'Today' })).toHaveCount(0);

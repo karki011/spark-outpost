@@ -9,7 +9,7 @@ import { newDraftId } from '../api/client.ts';
 import { formatOffset } from './meeting-format.ts';
 
 export const TRANSCRIPT_CHARS_MAX = 60_000;
-export const NOTES_CHARS_MAX = 12_000;
+const NOTES_CHARS_MAX = 12_000;
 
 export interface AskPreset {
   id: string;
@@ -55,7 +55,7 @@ export function askPresets(recording: boolean): AskPreset[] {
     : [SUMMARY, ACTIONS, DECISIONS, QUESTIONS];
 }
 
-export function guard(text: string): string {
+function guard(text: string): string {
   return text.replace(/<(\/?)meeting_evidence/gi, '<$1meeting-evidence');
 }
 

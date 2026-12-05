@@ -46,8 +46,16 @@ describe('the meeting model setting', () => {
     expect(modelHint({ settings: none, runsOn, questionsOn: fast })).toBe(
       'Notes are written with Haiku. A new meeting’s questions start on Sonnet, the fast model Ask Spark uses.',
     );
-    expect(modelHint({ settings: { ...none, model: 'h' }, runsOn, questionsOn: runsOn })).toBe(
+    const picked = { ...none, model: 'h' };
+    expect(modelHint({ settings: picked, runsOn, questionsOn: runsOn })).toBe(
       'Notes are written with Haiku, and a new meeting’s questions start on it.',
+    );
+    const gone = { ...none, model: 'gone' };
+    expect(modelHint({ settings: gone, runsOn, questionsOn: fast })).toBe(
+      'Notes are written with Haiku. A new meeting’s questions start on Sonnet, the fast model Ask Spark uses.',
+    );
+    expect(modelHint({ settings: gone, runsOn, questionsOn: noFast })).toBe(
+      'Notes are written with Haiku. A new meeting’s questions start on the provider’s chat model.',
     );
   });
 });
