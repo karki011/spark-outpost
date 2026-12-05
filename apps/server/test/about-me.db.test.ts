@@ -81,7 +81,7 @@ describe('the About me list', () => {
       'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789',
     ]);
     expect((await sparkPreferences(t.db, t.workspaceId)).aboutMe).toEqual(['Call me Ada']);
-    const view = await api().send('get', '/api/about-me');
+    const view = await api().get('/api/about-me');
     expect(view.body).toMatchObject({ sentChars: 'Call me Ada'.length });
     expect(view.body.lines).toHaveLength(2);
   });
