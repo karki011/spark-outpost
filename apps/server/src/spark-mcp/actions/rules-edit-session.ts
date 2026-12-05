@@ -33,7 +33,7 @@ export async function remoteRunRefused(
 export async function rulesRunRefusal(
   db: Queryable,
   scope: RulesRunScope,
-  kind: Extract<RemoteCardKind, 'rules' | 'plugins' | 'crew'>,
+  kind: Extract<RemoteCardKind, 'rules' | 'plugins'>,
 ): Promise<RulesRefusedRun | null> {
   if (scope.assistant) return 'assistant';
   if (scope.readOnly) return 'read_only';

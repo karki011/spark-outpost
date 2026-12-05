@@ -3,7 +3,7 @@ import { workflowStore } from '../crew-flows/workflow-store.ts';
 import { calendarOffer, meetingsOffer } from './tools/calendar/offered.ts';
 import { macRunRefusal, type MacRefusedRun } from '../mac-control/offered.ts';
 import { rulesRunRefusal, type RulesRefusedRun } from './actions/rules-edit-session.ts';
-import { CREW_HOW_TO, crewReadRefusal } from '../crew/tool-offer.ts';
+import { CREW_HOW_TO, crewEditRefusal, crewReadRefusal } from '../crew/tool-offer.ts';
 import { postGrant } from '../github-inbox/review/post.ts';
 import { listProjects } from '../projects/projects.ts';
 import { chatMessagesNeed, subChatNeeds } from '../sub-chats/availability.ts';
@@ -136,7 +136,7 @@ export async function sparkAvailability(
     meetingsOffer(deps, scope),
     rulesRunRefusal(deps.db, scope, 'rules'),
     rulesRunRefusal(deps.db, scope, 'plugins'),
-    rulesRunRefusal(deps.db, scope, 'crew'),
+    crewEditRefusal(deps.db, scope),
     crewReadRefusal(deps.db, scope),
     hasWorkflowOrSpark(deps, scope),
     scope.assistant ? true : chatMessagesNeed(deps.db, scope),

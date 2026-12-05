@@ -32,7 +32,7 @@ const SAVE_WORDS: Record<Exclude<SaveState, 'idle'>, string> = {
 interface SparkDetailProps {
   spark: TeammateView;
   tab: DetailTab;
-  remote: boolean;
+  locked: boolean;
   chatOpen: boolean;
   onTab: (tab: DetailTab) => void;
   onChat: () => void;
@@ -54,7 +54,7 @@ function useTalkTo(spark: TeammateView) {
 export function SparkDetail({
   spark,
   tab,
-  remote,
+  locked,
   chatOpen,
   onTab,
   onChat,
@@ -62,8 +62,8 @@ export function SparkDetail({
   onBack,
 }: SparkDetailProps) {
   const titleId = useId();
-  const folder = useSparkFolder(spark.id, !remote);
-  useFollowSparkFolder(spark.id, chatOpen && !remote);
+  const folder = useSparkFolder(spark.id);
+  useFollowSparkFolder(spark.id, chatOpen);
   const saveState = useSparkSaveState(spark.id);
   const talk = useTalkTo(spark);
   const [trying, setTrying] = useState(false);
@@ -104,17 +104,15 @@ export function SparkDetail({
                 {saveState === 'saved' && <CheckIcon />} {SAVE_WORDS[saveState]}
               </span>
             )}
-            {!remote && (
-              <button
-                type="button"
-                className="btn ghost sm spk-new-spark"
-                aria-pressed={chatOpen}
-                onClick={onChat}
-              >
-                <SparkleIcon /> Ask an agent
-              </button>
-            )}
-            {!remote && (
+            <button
+              type="button"
+              className="btn ghost sm spk-new-spark"
+              aria-pressed={chatOpen}
+              onClick={onChat}
+            >
+              <SparkleIcon /> Ask an agent
+            </button>
+            {!locked && (
               <button
                 type="button"
                 className="btn line sm"
@@ -142,22 +140,20 @@ export function SparkDetail({
             Couldn’t open the chat. {talk.error.message}
           </p>
         )}
-        {!remote && (
-          <PageTabs
-            ariaLabel={`${spark.name}: setup, instructions, files and activity`}
-            options={[
-              { id: 'setup', label: TAB_LABELS.setup },
-              { id: 'skills', label: TAB_LABELS.skills, count: folder.data?.skills.length ?? null },
-              { id: 'files', label: TAB_LABELS.files, count: folder.data?.files.length ?? null },
-              { id: 'activity', label: TAB_LABELS.activity },
-            ]}
-            value={tab}
-            onChange={(id) => pickTab(id as DetailTab)}
-          />
-        )}
+        <PageTabs
+          ariaLabel={`${spark.name}: setup, instructions, files and activity`}
+          options={[
+            { id: 'setup', label: TAB_LABELS.setup },
+            { id: 'skills', label: TAB_LABELS.skills, count: folder.data?.skills.length ?? null },
+            { id: 'files', label: TAB_LABELS.files, count: folder.data?.files.length ?? null },
+            { id: 'activity', label: TAB_LABELS.activity },
+          ]}
+          value={tab}
+          onChange={(id) => pickTab(id as DetailTab)}
+        />
       </header>
-      {remote ? (
-        <div className="spk-body" role="region" aria-labelledby={titleId}>
+      {tab === 'setup' && locked ? (
+        <div className="spk-body" role="tabpanel" aria-label={TAB_LABELS.setup}>
           <SparkSummary spark={spark} />
         </div>
       ) : tab === 'setup' ? (

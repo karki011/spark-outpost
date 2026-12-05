@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   workflowTriggersSchema,
@@ -9,6 +10,7 @@ import { getTriggers, saveTriggers } from '../src/crew-flows/trigger-records.ts'
 import { controlWorkflow } from '../src/crew-flows/workflow-control.ts';
 import { workflowStore } from '../src/crew-flows/workflow-store.ts';
 import { newId } from '../src/persistence/ids.ts';
+import { saveRemoteSwitches } from '../src/remote/store.ts';
 import { recordObservation } from '../src/persistence/observations.ts';
 import { useCrewTools } from './spark-crew-harness.ts';
 import { confirmCard, pendingCard } from './spark-mcp-support.ts';
@@ -234,6 +236,27 @@ describe('spark_workflow', () => {
     });
     expect(result.facts.outcome).toBe('done');
     expect((await getTriggers(t.db, t.workspaceId, 'nightly'))?.triggers.commit).toBe(true);
+  });
+
+  it('runs at once but asks before saving triggers for a device turn with Change settings off', async () => {
+    const device = randomUUID();
+    await t.db.query(
+      `INSERT INTO remote_devices (id, workspace_id, name, token_hash) VALUES ($1, $2, 'Phone', $3)`,
+      [device, t.workspaceId, 'a'.repeat(64)],
+    );
+    await t.db.query('UPDATE runs SET remote_device_id = $2 WHERE id = $1', [chat.runId, device]);
+    await saveRemoteSwitches(t.db, t.workspaceId, { settings: false });
+    await crew.setRun('bypassPermissions');
+
+    const run = await call('spark_workflow', { action: 'run', workflow: 'Nightly' });
+    expect(run.facts.outcome).toBe('done');
+    const triggers = await call('spark_workflow', {
+      action: 'triggers',
+      workflow: 'nightly',
+      triggers: { commit: true },
+    });
+    expect(triggers.facts.outcome).toBe('waiting_for_user');
+    expect((await getTriggers(t.db, t.workspaceId, 'nightly'))?.triggers.commit).not.toBe(true);
   });
 
   it('refuses to run a workflow from a turn a workflow started', async () => {

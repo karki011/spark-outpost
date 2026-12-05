@@ -33,13 +33,12 @@ export function useFollowSparkFolder(sparkId: string, following: boolean) {
   }, [client, following, sparkId, updated]);
 }
 
-export function useSkillCounts(sparkIds: readonly string[], enabled: boolean) {
+export function useSkillCounts(sparkIds: readonly string[]) {
   const folders = useQueries({
     queries: sparkIds.map((sparkId) => ({
       queryKey: crewFileKeys.folder(sparkId),
       queryFn: () => crewFilesApi.folder(sparkId),
       staleTime: FOLDER_FRESH_MS,
-      enabled,
     })),
   });
   return new Map(sparkIds.map((sparkId, index) => [sparkId, folders[index]?.data?.skills.length]));

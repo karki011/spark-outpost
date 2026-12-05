@@ -3,6 +3,7 @@ import { WORKFLOW_NOTE_HEADER, WORKFLOW_STEP_HEADER } from '../src/crew-flows/st
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { loadOrchestration } from '../src/persistence/orchestrations.ts';
 import { getRun, requestCancel } from '../src/persistence/runs.ts';
+import { asDevice, runFromDevice } from '../src/remote/run-mark.ts';
 import { actionFacts } from '../src/spark-mcp/actions/action-policy.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import {
@@ -238,6 +239,24 @@ describe('a workflow started by @id in a chat', () => {
 });
 
 describe('what may start a workflow and what a step may claim', () => {
+  it('starts a workflow from @id in a message typed on a paired device', async () => {
+    const pip = await newSpark(t, 'Pip');
+    await saveFlow(t, 'check', [step('look', pip.id)]);
+    const device = randomUUID();
+    await t.db.query(
+      `INSERT INTO remote_devices (id, workspace_id, name, token_hash) VALUES ($1, $2, 'Phone', $3)`,
+      [device, t.workspaceId, 'd'.repeat(64)],
+    );
+    const conversationId = await openChat(t, { root, level: 'hands-off' });
+
+    const runId = await asDevice(device, () => sendMessage(t, conversationId, '@check everything'));
+    const record = await finished(runId);
+
+    expect(await runFromDevice(t.db, runId)).toBe(true);
+    expect(statesOf(record)).toEqual({ look: 'succeeded' });
+    expect(await childCount(runId)).toBe(1);
+  }, 90_000);
+
   it('leaves @id as plain text when the user did not type the message', async () => {
     const pip = await newSpark(t, 'Pip');
     await saveFlow(t, 'check', [step('look', pip.id)]);

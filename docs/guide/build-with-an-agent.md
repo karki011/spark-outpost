@@ -37,6 +37,6 @@ Ask the agent to change a draft: its old card closes as **Replaced by a newer pr
 1. Answer the drafts, then select **Done**.
 2. Spark removes the chat 24 hours later; a new message reopens it.
 
-The builder chat stays out of your chats, History, Updates and the island, and off paired devices.
+The builder chat stays out of your chats, History, Updates and the island. On a paired device its change cards say **Answer on your Mac** unless [cards go to devices](answer-remotely.md).
 
 **Next:** [Do a test run](test-run.md)

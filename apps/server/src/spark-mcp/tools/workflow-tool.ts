@@ -164,6 +164,8 @@ async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
   }
 }
 
+const RUN_OPS: ReadonlySet<string> = new Set(['run', 'stop', 'spark']);
+
 async function control(args: WorkflowArgs, context: SparkToolContext) {
   const run = actionRun(context.scope);
   const { db } = context.deps;
@@ -178,7 +180,8 @@ async function control(args: WorkflowArgs, context: SparkToolContext) {
     'the request',
   );
   return proposeAction(context, action, {
-    decide: () => crewDecision(db, run.runId, run.scope.observations, action.action),
+    decide: () =>
+      crewDecision(db, run.runId, run.scope.observations, action.action, !RUN_OPS.has(action.op)),
   });
 }
 

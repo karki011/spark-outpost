@@ -42,6 +42,6 @@ See also [Workflow steps](modes-and-levels.md#workflow-steps).
 - **Outcome unknown** means Spark stopped while the run was going. Read the chat before you run it again.
 - Each workflow's row shows its last run. **Edit** opens the workflow, where **Runs** lists every run, skipped time and held publish, newest first, with how it started.
 
-Cost shows only when the provider reported one or Spark could estimate it. Runs start on the Mac only.
+Cost shows only when the provider reported one or Spark could estimate it. A paired device starts, follows and stops runs too.
 
 **Next:** [Make a Spark](sparks.md)

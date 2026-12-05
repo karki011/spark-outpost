@@ -26,7 +26,7 @@ interface StatusCompanionProps {
   visible: boolean;
   onOpenChat: (chat: ConversationSummary) => void;
   onHome: () => void;
-  onBuild: (() => void) | null;
+  onBuild: () => void;
 }
 
 const badgeText = (count: number) => (count > 9 ? '9+' : String(count));
@@ -169,13 +169,10 @@ export function StatusCompanion(props: StatusCompanionProps) {
                 onHome();
               }}
               onHide={hide}
-              onBuild={
-                onBuild &&
-                (() => {
-                  setOpen(false);
-                  onBuild();
-                })
-              }
+              onBuild={() => {
+                setOpen(false);
+                onBuild();
+              }}
             />
           )}
         </div>

@@ -407,7 +407,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           }
           onOpenChat={openAtCard}
           onHome={() => setView('home')}
-          onBuild={remote ? null : openBuilderChat}
+          onBuild={openBuilderChat}
         />
         {live.paused && !connection.lost && <LivePausedHint />}
         <DefaultLevelNotice
