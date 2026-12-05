@@ -266,12 +266,10 @@ describe('workflow runs', () => {
       .expect(404);
   });
 
-  it('keeps every workflow route on the Mac', () => {
-    const routes = [
+  it('lets a paired device read and run workflows, and change them behind Change settings', () => {
+    const open = [
       'GET /api/workflows',
       'GET /api/workflows/:id',
-      'PUT /api/workflows/:id',
-      'DELETE /api/workflows/:id',
       'GET /api/workflows/:id/runs',
       'POST /api/workflows/:id/runs',
       'GET /api/workflow-runs/of-turn/:id',
@@ -281,6 +279,9 @@ describe('workflow runs', () => {
       'DELETE /api/workflow-runs/:id',
       'POST /api/teammates/:id/test-runs',
     ];
-    for (const route of routes) expect(ROUTE_RULES.get(route), route).toBe('never');
+    for (const route of open) expect(ROUTE_RULES.get(route), route).toBe('always');
+    for (const route of ['PUT /api/workflows/:id', 'DELETE /api/workflows/:id']) {
+      expect(ROUTE_RULES.get(route), route).toBe('settings');
+    }
   });
 });

@@ -75,18 +75,16 @@ describe('who is offered the crew tools', () => {
     expect((await edit(NOTES_SKILL)).text).toContain(CREW_EDIT_REFUSALS.voice);
   });
 
-  it('offers neither to a run from a paired device', async () => {
+  it('offers both to a run from a paired device, whose cards wait on the Mac', async () => {
     const device = randomUUID();
     await t.db.query(
       `INSERT INTO remote_devices (id, workspace_id, name, token_hash) VALUES ($1, $2, 'Phone', $3)`,
       [device, t.workspaceId, 'a'.repeat(64)],
     );
     await t.db.query('UPDATE runs SET remote_device_id = $2 WHERE id = $1', [chat.runId, device]);
-    const remote = await offered();
-    expect(remote).toMatchObject({ read: false, edit: false });
-    expect(remote.howTo).toContain('paired device');
-    expect((await read()).text).toContain(CREW_READ_REFUSALS.remote);
-    expect((await edit(NOTES_SKILL)).text).toContain(CREW_EDIT_REFUSALS.remote);
+    expect(await offered()).toMatchObject({ read: true, edit: true });
+    expect((await edit(NOTES_SKILL)).facts.outcome).toBe('waiting_for_user');
+    expect(macOnlyCard((await pendingCard(t)).payload)).toBe(true);
   });
 
   it('offers both to a run from a paired device once its cards can be answered there', async () => {

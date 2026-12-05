@@ -36,6 +36,6 @@ A finished run is an update, never something that needs you. Home shows one line
 
 > **Important:** A scheduled run is not your message. It can't ask for a push, a pull request or a Spark action.
 
-Schedules are set on the Mac only.
+Paired devices need [**Change settings**](use-your-phone.md).
 
 **Next:** [Pause automatic work](pause-spark.md)

@@ -1,0 +1,1 @@
+change: A paired device now has the whole Sparks page: read and run workflows (**Run**, `@workflow` in a message, **Test run**, **Try it**), follow runs in chat and use the builder chat; editing Sparks, files, workflows, schedules and triggers needs **Change settings** in Remote control

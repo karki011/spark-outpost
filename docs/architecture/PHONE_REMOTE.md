@@ -179,7 +179,7 @@ Who answered: `approvals.answered_device_id` and `answered_device_name` (a snaps
 
 A device reading a chat (`POST /api/attention/chats/:id/read`, `POST /api/conversations/:id/seen`) moves `seen_at` only to just before the oldest pending card it cannot answer, and `POST /api/attention/approval:<id>/read` from such a device is ignored, so the Mac keeps its badge, chime and notification for that card.
 
-Agent tools for a run started on a device: `spark_rules_edit`, `spark_plugins_edit`, `spark_crew`, `spark_crew_edit` and the calendar tools are offered only while their kind can be answered from devices (`remoteRunRefused`). A run from a device never gets the "Allow for this session" rules grant. Mac control is still never offered to such a run, and Ask Spark still never answers these cards.
+Agent tools for a run started on a device: `spark_rules_edit`, `spark_plugins_edit` and the calendar tools are offered only while their kind can be answered from devices (`remoteRunRefused`). Since 2026-12-05 `spark_crew`, `spark_crew_edit` and `spark_workflow` are always offered to such a run and their `crew` cards wait on the Mac while that kind stays there (see [CREW_WORKFLOWS_PLAN.md](CREW_WORKFLOWS_PLAN.md#paired-devices-decided-2026-12-05)). A run from a device never gets the "Allow for this session" rules grant. Mac control is still never offered to such a run, and Ask Spark still never answers these cards.
 
 ### Audit
 

@@ -302,9 +302,9 @@ describe('builder chat', () => {
     ]);
   });
 
-  it('stays on the Mac', () => {
-    const allOn = Object.fromEntries(
-      remoteSwitchSchema.options.map((name) => [name, true]),
+  it('is open to a paired device whatever the switches say', () => {
+    const allOff = Object.fromEntries(
+      remoteSwitchSchema.options.map((name) => [name, false]),
     ) as RemoteSwitches;
     for (const [method, path] of [
       ['GET', '/api/crew/builder'],
@@ -312,7 +312,7 @@ describe('builder chat', () => {
       ['POST', `/api/crew/builder/${randomUUID()}/done`],
       ['GET', '/api/crew/drafts'],
     ] as const) {
-      expect(remoteDecision(method, path, allOn).kind).toBe('refuse');
+      expect(remoteDecision(method, path, allOff).kind).toBe('allow');
     }
   });
 });

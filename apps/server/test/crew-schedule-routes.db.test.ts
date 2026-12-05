@@ -102,15 +102,17 @@ describe('schedule routes', () => {
     expect(view).toMatchObject({ conversationId: run!.conversationId, lastRunCostUsd: 0.42 });
   });
 
-  it('keeps every schedule route on the Mac', () => {
-    const routes = [
-      'GET /api/workflow-schedules',
-      'GET /api/workflows/:id/schedule',
-      'PUT /api/workflows/:id/schedule',
-      'DELETE /api/workflows/:id/schedule',
-      'GET /api/workflows/:id/schedule/slots',
-    ];
-    for (const route of routes) expect(ROUTE_RULES.get(route), route).toBe('never');
+  it('lets a paired device read schedules and set them behind Change settings', () => {
+    const rules = {
+      'GET /api/workflow-schedules': 'always',
+      'GET /api/workflows/:id/schedule': 'always',
+      'GET /api/workflows/:id/schedule/slots': 'always',
+      'PUT /api/workflows/:id/schedule': 'settings',
+      'DELETE /api/workflows/:id/schedule': 'settings',
+    };
+    for (const [route, rule] of Object.entries(rules)) {
+      expect(ROUTE_RULES.get(route), route).toBe(rule);
+    }
   });
 });
 

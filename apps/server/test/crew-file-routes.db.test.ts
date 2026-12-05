@@ -13,7 +13,7 @@ import { crewSparksDir, sparkFolderPath } from '../src/crew/folders.ts';
 import { crewFileHash } from '../src/crew/spark-folder.ts';
 import { ROUTE_RULES } from '../src/remote/route-rules.ts';
 import { createTestApp, localClient } from './app-support.ts';
-import { pairDevice, remoteClient, turnRemoteOn } from './remote-support.ts';
+import { pairDevice, remoteClient, setSwitches, turnRemoteOn } from './remote-support.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -226,17 +226,30 @@ describe('paired devices', () => {
     'DELETE /api/teammates/:id/files',
   ];
 
-  it('classifies every file route as Mac only', () => {
-    expect(ROUTES.map((route) => ROUTE_RULES.get(route))).toEqual(ROUTES.map(() => 'never'));
+  it('classifies reads as always and writes as behind Change settings', () => {
+    expect(ROUTES.map((route) => ROUTE_RULES.get(route))).toEqual([
+      'always',
+      'always',
+      'settings',
+      'settings',
+    ]);
   });
 
-  it('refuses a paired device on every file route and changes nothing', async () => {
-    await save('notes.md', 'one');
+  it('lets a paired device write a file while Change settings is on', async () => {
     await turnRemoteOn(app);
     const phone = remoteClient(app, (await pairDevice(app)).cookie);
-    expect((await phone.get('/api/teammates')).status).toBe(200);
-    expect((await phone.get(`/api/teammates/${spark.id}/folder`)).status).toBe(403);
-    expect((await phone.get(fileUrl('notes.md'))).status).toBe(403);
+    const put = await phone.send('put', filesUrl(), { path: 'new.md', text: 'x', baseHash: null });
+    expect(put.status).toBe(200);
+    expect((await phone.get(fileUrl('new.md'))).status).toBe(200);
+  });
+
+  it('lets a paired device read, and refuses its writes while Change settings is off', async () => {
+    await save('notes.md', 'one');
+    await turnRemoteOn(app);
+    await setSwitches(app, { settings: false });
+    const phone = remoteClient(app, (await pairDevice(app)).cookie);
+    expect((await phone.get(`/api/teammates/${spark.id}/folder`)).status).toBe(200);
+    expect((await phone.get(fileUrl('notes.md'))).status).toBe(200);
     const put = await phone.send('put', filesUrl(), { path: 'new.md', text: 'x', baseHash: null });
     expect(put.status).toBe(403);
     expect((await phone.send('delete', fileUrl('notes.md'))).status).toBe(403);

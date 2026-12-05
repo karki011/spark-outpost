@@ -7,14 +7,14 @@ import { BuilderButton } from './builder-button.tsx';
 import { CrewEmpty } from './CrewEmpty.tsx';
 import { SparkCard } from './SparkCard.tsx';
 import { useSkillCounts } from './use-crew-files.ts';
-import { hostWords } from '../desktop/host-words.ts';
+import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 interface CrewTabProps {
   loading: boolean;
   error: Error | null;
   sparks: readonly TeammateView[];
   starters: readonly TeammateStarterId[];
-  remote: boolean;
+  locked: boolean;
   onOpen: (sparkId: string) => void;
 }
 
@@ -35,20 +35,20 @@ const CREW_POINTS = [
 
 function NoSparks({
   starters,
-  remote,
+  locked,
 }: {
   starters: readonly TeammateStarterId[];
-  remote: boolean;
+  locked: boolean;
 }) {
   return (
     <CrewEmpty
       title="Build your crew"
       lede="A Spark is an agent with a name, a face, its own instructions and skills. Hand it a job from any chat, or chain several into a workflow."
       points={CREW_POINTS}
-      after={!remote && <StarterSuggestions starters={starters} />}
+      after={!locked && <StarterSuggestions starters={starters} />}
     >
-      {remote ? (
-        <p className="spk-hint">No Sparks yet. Make one on the {hostWords().computer}.</p>
+      {locked ? (
+        <p className="spk-hint">No Sparks yet. {phoneSwitchOff()}: Change settings.</p>
       ) : (
         <>
           <button
@@ -65,11 +65,8 @@ function NoSparks({
   );
 }
 
-export function CrewTab({ loading, error, sparks, starters, remote, onOpen }: CrewTabProps) {
-  const skills = useSkillCounts(
-    sparks.map((spark) => spark.id),
-    !remote,
-  );
+export function CrewTab({ loading, error, sparks, starters, locked, onOpen }: CrewTabProps) {
+  const skills = useSkillCounts(sparks.map((spark) => spark.id));
   if (loading) {
     return <Skeleton label="Loading your Sparks" shape="cards" rows={3} />;
   }
@@ -80,7 +77,7 @@ export function CrewTab({ loading, error, sparks, starters, remote, onOpen }: Cr
       </p>
     );
   }
-  if (sparks.length === 0) return <NoSparks starters={starters} remote={remote} />;
+  if (sparks.length === 0) return <NoSparks starters={starters} locked={locked} />;
   return (
     <div className="spk-list">
       <div className="spk-list-head" aria-hidden="true">

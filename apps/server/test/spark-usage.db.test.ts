@@ -193,11 +193,11 @@ describe('where a workflow ran', () => {
 });
 
 describe('usage routes on a paired device', () => {
-  it('stay on the Mac', () => {
+  it('are readable, and the Spark for new chats changes behind Change settings', () => {
     const rule = (line: string) => ROUTE_RULES.get(line);
-    expect(rule('GET /api/teammates/:id/usage')).toBe('never');
-    expect(rule('GET /api/workflows/:id/usage')).toBe('never');
-    expect(rule('PUT /api/teammate-default')).toBe('never');
+    expect(rule('GET /api/teammates/:id/usage')).toBe('always');
+    expect(rule('GET /api/workflows/:id/usage')).toBe('always');
+    expect(rule('PUT /api/teammate-default')).toBe('settings');
     expect(rule('POST /api/conversations/:id/default-teammate')).toBe('always');
   });
 });

@@ -364,9 +364,34 @@ test('Settings has no Sparks section; the left bar opens the page', async ({ pag
   await expect(pageMain(page).getByRole('button', { name: /^Open Pip\./ })).toBeVisible();
 });
 
-test('a phone reads the page; a paired device sees identity and that files stay on the Mac', async ({
-  page,
-}) => {
+async function asPairedDevice(page: Page, settings: boolean) {
+  await page.unroute('**/api/remote/session');
+  await page.route('**/api/remote/session', async (route) => {
+    const response = await route.fetch();
+    const session = (await response.json()) as { switches: Record<string, boolean> };
+    await route.fulfill({
+      response,
+      json: {
+        ...session,
+        remote: true,
+        switches: { ...session.switches, settings },
+        device: { id: '00000000-0000-4000-8000-000000000001', name: 'Maya’s iPhone' },
+        address: 'https://mac.tail.test',
+      },
+    });
+  });
+  await page.reload();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: 'More' })
+    .click();
+  await page
+    .getByRole('group', { name: 'More destinations' })
+    .getByRole('button', { name: 'Sparks' })
+    .click();
+}
+
+test('a phone reads the page; a paired device edits behind Change settings', async ({ page }) => {
   const id = await addSpark(page, { name: 'Security', role: 'Finds vulnerabilities' });
   files.put(id, 'SPARK.md', 'Instructions.');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -389,35 +414,28 @@ test('a phone reads the page; a paired device sees identity and that files stay 
   expect(await overflow()).toBeLessThanOrEqual(0);
   await shots(page, 'phone-files');
 
-  await page.route('**/api/remote/session', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      json: {
-        ...((await response.json()) as object),
-        remote: true,
-        device: { id: '00000000-0000-4000-8000-000000000001', name: 'Maya’s iPhone' },
-        address: 'https://mac.tail.test',
-      },
-    });
-  });
-  await page.reload();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'More' })
-    .click();
-  await page
-    .getByRole('group', { name: 'More destinations' })
-    .getByRole('button', { name: 'Sparks' })
-    .click();
+  await asPairedDevice(page, true);
+  await expect(pageMain(page).getByRole('button', { name: 'New Spark' })).toBeVisible();
+  await expect(pageMain(page).getByRole('tab', { name: /^Workflows/ })).toBeVisible();
+  await openSpark(page, 'Security');
+  await expect(pageMain(page).getByRole('button', { name: 'Try it' })).toBeVisible();
+  await expect(pageMain(page).getByRole('button', { name: 'Ask an agent' })).toBeVisible();
+  await openFiles(page);
+  await expect(editor(page)).toHaveValue('Instructions.');
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await passesAxe(page);
+  await shots(page, 'phone-paired');
+
+  await asPairedDevice(page, false);
   await expect(pageMain(page).getByRole('button', { name: 'New Spark' })).toHaveCount(0);
   await openSpark(page, 'Security');
   await expect(pageMain(page)).toContainText('Finds vulnerabilities');
   await expect(pageMain(page)).toContainText(
-    'Edit this Spark, its instructions, skills and files on the Mac.',
+    'Turned off for remote control on your Mac: Change settings.',
   );
-  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(pageMain(page).getByRole('button', { name: 'Try it' })).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(4);
   expect(await overflow()).toBeLessThanOrEqual(0);
   await passesAxe(page);
-  await shots(page, 'phone-paired');
+  await shots(page, 'phone-paired-locked');
 });

@@ -89,4 +89,4 @@ In the chat a card waits as one line with **Details**, **Deny** and **Allow**; *
 
 The card is titled **Change the** _name_ **Spark?** or **workflow?**. Only you answer it, with **Allow** or **Deny**, on the Mac or a [device you allow](answer-remotely.md). If a file changed after the card appeared, nothing is written.
 
-Agents get these tools in a chat turn you typed on the Mac; Ask Spark only reads. See [protected paths](protected-paths.md).
+Agents get these tools in a chat turn you typed, on the Mac or a paired device; Ask Spark only reads. See [protected paths](protected-paths.md).
