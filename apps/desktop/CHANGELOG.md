@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.2
+
+- **A faster, clearer browser.** A link that opens in the Browser view switches there at once and the page loads in place. The address bar shows a line while a page loads, and a page that did not load says why in plain words with **Try again**. **Reload** works on a failed page.
+- **Site icons.** Tabs, favorites, archived tabs, address suggestions and the command bar show each site's own icon, fetched by the page itself and kept on this computer per profile. A site without one keeps its letter.
+- **A smarter address bar.** Type a few words and press Return to search the web; the last row says where your text goes. The address is shorter until you click it, the Browser view's bar suggests pages too, and suggestions rank by how often and how lately you visited. History rows show real page titles, not addresses.
+- **Browser view basics.** ⌘F finds in the page, copying the address says **Copied URL**, a right-click on the page offers **Back**, **Forward** and **Reload**, and closing a tab shows the tab next to it.
+- **A quieter Browser pane.** The "The agent opened …" and "Stays open until you close it" lines are gone; the tab's **Agent** badge and its pin say the same.
+- **Fewer GitHub requests.** A pull request that has not changed costs nothing against GitHub's hourly limit. Spark slows its checks when the limit is nearly used up, and after a limit it tries again at the time GitHub gives.
+- **Reviews read the code.** A review from the **GitHub** page reads the whole repository at the reviewed commit, not only the diff, from a temporary read-only copy.
+- **Tickets link themselves.** A chat links to a ticket as soon as your message works on exactly one, in any mode; **Unlink** on the ticket chip undoes it.
+
 ## 0.1.4-beta.1
 
 - **Cloud chats.** Connect your team's hosted Spark in **Settings → Hosted Spark**, then pick **Runs on → Cloud** in a new chat to run it there. It keeps going when this Mac sleeps, and you follow up, answer cards and stop it from the chat list's **Cloud** section.
