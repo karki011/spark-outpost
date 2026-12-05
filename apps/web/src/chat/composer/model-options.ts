@@ -123,8 +123,7 @@ export function effortFallback(
 }
 
 export const FAST_LABEL = 'Fast';
-export const FAST_HINT =
-  'Faster replies on the provider’s fast service tier. It may cost more or use more of your plan.';
+export const FAST_SWITCH_LABEL = 'Fast mode';
 
 export function offersFast(
   capabilities: Pick<ProviderCapabilities, 'models' | 'defaultModel'> | undefined,

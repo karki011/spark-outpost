@@ -4,7 +4,7 @@ nav: Model, effort and mode
 section: Chats
 type: how-to
 order: 230
-summary: Pick a model, set how hard the agent thinks, turn on Fast, and choose what it may do without asking in one chat.
+summary: Pick a model, set how hard the agent thinks, turn on Fast mode, and choose what it may do without asking in one chat.
 ---
 
 Choose the model, effort and permissions for one chat. About 1 minute.
@@ -30,9 +30,9 @@ The agent picks a model for each sub-agent from your [Light, Medium and Heavy ch
 
 The tab lists only the levels the chosen model has, so a model with none, such as Haiku 4.5, shows no levels.
 
-## Turn on Fast
+## Turn on Fast mode
 
-Under the **Model** or **Effort** list, turn on **Fast**. It shows only for a model that offers the provider's faster service tier, and may cost more or use more of your plan.
+Under the **Model** or **Effort** list, turn on **Fast mode**. It shows only for a model that offers the provider's faster service tier, and may cost more or use more of your plan.
 
 Spark estimates no cost for a Fast turn; a cost the agent reports still shows. **Settings → AI providers → Models** tags these models **Fast**.
 

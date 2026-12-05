@@ -38,16 +38,16 @@ async function openPicker(page: Page) {
 
 test.beforeEach(seedFastModels);
 
-test('Fast is one switch beside model and effort, kept per chat and hidden for a model without it', async ({
+test('Fast mode is one switch beside model and effort, kept per chat and hidden for a model without it', async ({
   page,
 }) => {
   await page.goto('/');
   const panel = await openPicker(page);
-  const fast = panel.getByRole('switch', { name: 'Fast' });
+  const fast = panel.getByRole('switch', { name: 'Fast mode' });
   await expect(fast).toHaveAttribute('aria-checked', 'false');
-  await expect(fast).toHaveAccessibleDescription(/fast service tier.*may cost more/i);
   await expect(panel.getByRole('tab', { name: /Options/ })).toHaveCount(0);
-  await expect(panel.getByText('Fast mode')).toHaveCount(0);
+  await expect(panel.getByText('Fast mode')).toHaveCount(1);
+  await expect(panel.getByText('1.5x speed')).toHaveCount(0);
 
   await fast.focus();
   await page.keyboard.press('Space');
@@ -58,14 +58,17 @@ test('Fast is one switch beside model and effort, kept per chat and hidden for a
   expect(scan.violations.map((violation) => violation.id)).toEqual([]);
 
   await panel.getByRole('tab', { name: /Effort/ }).click();
-  await expect(panel.getByRole('switch', { name: 'Fast' })).toHaveAttribute('aria-checked', 'true');
+  await expect(panel.getByRole('switch', { name: 'Fast mode' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 
   await page.reload();
   await expect(page.getByRole('button', { name: /^Model and effort/ })).toContainText('Fast');
 
   const reopened = await openPicker(page);
   await reopened.getByRole('radio', { name: /6 Luna/ }).click();
-  await expect(reopened.getByRole('switch', { name: 'Fast' })).toHaveCount(0);
+  await expect(reopened.getByRole('switch', { name: 'Fast mode' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Model and effort/ })).not.toContainText('Fast');
 });
 

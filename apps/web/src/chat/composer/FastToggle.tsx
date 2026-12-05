@@ -1,7 +1,6 @@
-import { useId } from 'react';
 import { BoltIcon } from '../../ui/icons.tsx';
 import { SwitchFace } from '../../ui/Switch.tsx';
-import { FAST_HINT, FAST_LABEL } from './model-options.ts';
+import { FAST_SWITCH_LABEL } from './model-options.ts';
 
 interface FastToggleProps {
   checked: boolean;
@@ -9,22 +8,16 @@ interface FastToggleProps {
 }
 
 export function FastToggle({ checked, onChange }: FastToggleProps) {
-  const hintId = useId();
   return (
     <button
       type="button"
       className="mopt copt mfast"
       role="switch"
       aria-checked={checked}
-      aria-label={FAST_LABEL}
-      aria-describedby={hintId}
       onClick={() => onChange(!checked)}
     >
       <BoltIcon />
-      <span className="mfast-text">
-        <b>{FAST_LABEL}</b>
-        <small id={hintId}>{FAST_HINT}</small>
-      </span>
+      <b className="mfast-text">{FAST_SWITCH_LABEL}</b>
       <SwitchFace checked={checked} />
     </button>
   );

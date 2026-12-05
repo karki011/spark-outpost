@@ -187,9 +187,6 @@
   flex: 1;
   min-width: 0;
 }
-.mfast small {
-  white-space: normal;
-}
 .mfast[aria-checked='true'] > svg:first-child {
   color: var(--accent-text);
 }
