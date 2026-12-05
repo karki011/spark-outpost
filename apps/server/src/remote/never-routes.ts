@@ -236,7 +236,6 @@ GET /api/teammates/:id/files
 PUT /api/teammates/:id/files
 DELETE /api/teammates/:id/files
 GET /api/about-me
-POST /api/about-me
-PATCH /api/about-me/:id
+PUT /api/about-me
 DELETE /api/about-me/:id
 `;

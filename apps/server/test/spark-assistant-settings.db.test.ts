@@ -216,8 +216,8 @@ describe('the hidden Ask Spark chat', () => {
 
   it('clears its history and keeps the About me lines', async () => {
     await assistantId();
-    const added = await api().send('post', '/api/about-me', { text: 'I prefer short answers' });
-    expect(added.status).toBe(201);
+    const added = await api().send('put', '/api/about-me', { text: 'I prefer short answers' });
+    expect(added.status).toBe(200);
     const cleared = await api().send('post', '/api/spark-assistant/clear', { facts: true });
     expect(cleared.status).toBe(200);
     const aboutMe = aboutMeViewSchema.parse((await api().get('/api/about-me')).body);
@@ -269,7 +269,7 @@ describe('the hidden Ask Spark chat', () => {
 
   it('records a removed About me line in the Ask Spark events', async () => {
     await assistantId();
-    const added = await api().send('post', '/api/about-me', { text: 'the word pineapple' });
+    const added = await api().send('put', '/api/about-me', { text: 'the word pineapple' });
     const { lines } = aboutMeViewSchema.parse(added.body);
     const removed = await api().send('delete', `/api/about-me/${lines[0]!.id}`);
     expect(aboutMeViewSchema.parse(removed.body).lines).toEqual([]);

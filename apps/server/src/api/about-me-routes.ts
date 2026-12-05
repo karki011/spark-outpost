@@ -1,11 +1,13 @@
 import { Router, type Response } from 'express';
 import {
+  ABOUT_ME_LINE_MAX_LENGTH,
   ABOUT_ME_MAX_CHARS,
-  addAboutMeLineRequestSchema,
-  editAboutMeLineRequestSchema,
+  aboutMeRows,
   removeAboutMeLineQuerySchema,
+  saveAboutMeRequestSchema,
 } from '@spark-outpost/contracts';
-import { addLine, editLine, removeLine } from '../about-me/store.ts';
+import type { DocumentRefusal } from '../about-me/lines.ts';
+import { removeLine, replaceLines } from '../about-me/store.ts';
 import { aboutMeView } from '../about-me/view.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { paramId, parseBody, parseQuery } from './validation.ts';
@@ -15,49 +17,48 @@ export interface AboutMeRouteDeps {
   workspaceId: string;
 }
 
-const REFUSALS = {
-  duplicate: 'About me already has this line.',
-  full: `About me is full. It holds ${ABOUT_ME_MAX_CHARS.toLocaleString('en-US')} characters; remove a line to add another.`,
-  secret: 'This looks like a password, key or token. About me does not keep secrets.',
-  forgotten: 'You removed this line before.',
-} as const;
+function named(rows: readonly number[]): { rows: string; one: boolean } {
+  const last = rows.at(-1);
+  if (rows.length < 2) return { rows: `Row ${last}`, one: true };
+  return { rows: `Rows ${rows.slice(0, -1).join(', ')} and ${last}`, one: false };
+}
 
-const NOT_FOUND = 'This About me line no longer exists.';
+function refusalSentence({ reason, rows }: DocumentRefusal): string {
+  const { rows: which, one } = named(rows);
+  if (reason === 'too_long') {
+    return `${which} ${one ? 'is' : 'are'} longer than ${ABOUT_ME_LINE_MAX_LENGTH} characters.`;
+  }
+  if (reason === 'secret') {
+    return `${which} ${one ? 'looks' : 'look'} like a password, key or token. About me does not keep secrets.`;
+  }
+  if (reason === 'duplicate') return `${which} say the same thing.`;
+  return `About me holds ${ABOUT_ME_MAX_CHARS.toLocaleString('en-US')} characters. Shorten or remove rows.`;
+}
 
 export function aboutMeRoutes(deps: AboutMeRouteDeps): Router {
   const router = Router();
   const { db, workspaceId } = deps;
 
-  const sendView = async (res: Response, status = 200) => {
-    res.status(status).json(await aboutMeView(db, workspaceId));
+  const sendView = async (res: Response) => {
+    res.json(await aboutMeView(db, workspaceId));
   };
 
   router.get('/about-me', async (_req, res) => {
     await sendView(res);
   });
 
-  router.post('/about-me', async (req, res) => {
-    const { text } = parseBody(addAboutMeLineRequestSchema, req);
+  router.put('/about-me', async (req, res) => {
+    const { text, base } = parseBody(saveAboutMeRequestSchema, req);
     const outcome = await withTransaction(db, (client) =>
-      addLine(client, workspaceId, { text, source: 'you', conversationId: null, messageId: null }),
+      replaceLines(
+        client,
+        workspaceId,
+        aboutMeRows(text),
+        base === undefined ? undefined : aboutMeRows(base),
+      ),
     );
-    if (outcome !== 'added') {
-      res.status(409).json({ error: REFUSALS[outcome], reason: outcome });
-      return;
-    }
-    await sendView(res, 201);
-  });
-
-  router.patch('/about-me/:id', async (req, res) => {
-    const id = paramId(req);
-    const { text } = parseBody(editAboutMeLineRequestSchema, req);
-    const outcome = await withTransaction(db, (client) => editLine(client, workspaceId, id, text));
-    if (outcome === 'missing') {
-      res.status(404).json({ error: NOT_FOUND });
-      return;
-    }
     if (outcome !== 'saved') {
-      res.status(409).json({ error: REFUSALS[outcome], reason: outcome });
+      res.status(409).json({ error: refusalSentence(outcome), ...outcome });
       return;
     }
     await sendView(res);

@@ -121,7 +121,7 @@ test('search finds About me under General · Memory, and key facts are gone', as
   await option.click();
   const dialog = page.getByRole('dialog', { name: 'Memory' });
   await expect(dialog.locator('.about-me[data-found]')).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Add a line to About me' })).toBeFocused();
+  await expect(dialog.getByRole('textbox', { name: 'About me' })).toBeFocused();
 });
 
 test('a row whose control is off still takes focus, and Help rows are found', async ({ page }) => {

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ABOUT_ME_MAX_CHARS, aboutMeViewSchema, type AboutMeView } from '@spark-outpost/contracts';
+import { ABOUT_ME_MAX_CHARS, aboutMeRows } from '@spark-outpost/contracts';
 import { captureFromChatTurn } from '../src/about-me/capture.ts';
-import { addLine, editLine, listLines, removeLine } from '../src/about-me/store.ts';
+import { addLine, listLines, removeLine, replaceLines } from '../src/about-me/store.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { sparkPreferences } from '../src/persistence/setup.ts';
 import { createTestApp, localClient } from './app-support.ts';
@@ -30,9 +30,11 @@ function api() {
 }
 
 const fromChat = (text: string) =>
-  addLine(t.db, t.workspaceId, { text, source: 'chat', conversationId: null, messageId: null });
-const fromYou = (text: string) =>
-  addLine(t.db, t.workspaceId, { text, source: 'you', conversationId: null, messageId: null });
+  withTransaction(t.db, (client) =>
+    addLine(client, t.workspaceId, { text, conversationId: null, messageId: null }),
+  );
+const save = (text: string) =>
+  withTransaction(t.db, (client) => replaceLines(client, t.workspaceId, aboutMeRows(text)));
 
 async function texts(): Promise<string[]> {
   return (await listLines(t.db, t.workspaceId)).map((line) => line.text);
@@ -43,43 +45,48 @@ async function idOf(text: string): Promise<string> {
   return line!.id;
 }
 
+const hundred = (at: number) => `${at}`.padEnd(100, 'a');
+const FULL = Array.from({ length: ABOUT_ME_MAX_CHARS / 100 }, (_, at) => hundred(at));
+
 async function fill(): Promise<void> {
-  for (let at = 0; at < ABOUT_ME_MAX_CHARS / 100; at += 1) {
-    expect(await fromYou(`${at}`.padEnd(100, 'a'))).toBe('added');
-  }
+  expect(await save(FULL.join('\n'))).toBe('saved');
 }
 
-describe('the About me list', () => {
+describe('About me lines learned from a chat', () => {
   it('keeps a line once, whatever its case, spacing or closing punctuation', async () => {
     expect(await fromChat('I prefer short answers')).toBe('added');
     expect(await fromChat('I prefer short answers')).toBe('duplicate');
-    expect(await fromYou('i prefer  short answers.')).toBe('duplicate');
+    expect(await fromChat('i prefer  short answers.')).toBe('duplicate');
     expect(await texts()).toEqual(['I prefer short answers']);
   });
 
-  it('keeps the limit when two lines are saved at the same moment', async () => {
-    for (let at = 0; at < 14; at += 1) await fromYou(`${at}`.padEnd(100, 'a'));
-    const save = (text: string) =>
-      withTransaction(t.db, (client) =>
-        addLine(client, t.workspaceId, {
-          text,
-          source: 'you',
-          conversationId: null,
-          messageId: null,
-        }),
-      );
-    const outcomes = await Promise.all([save('x'.repeat(100)), save('y'.repeat(100))]);
+  it('appends after the rows the user ordered', async () => {
+    await save('## Git\nAlways use pnpm\n## Style\nBritish spelling');
+    expect(await fromChat('Call me Ada')).toBe('added');
+    expect(await fromChat('I prefer tabs')).toBe('added');
+    expect(await texts()).toEqual([
+      '## Git',
+      'Always use pnpm',
+      '## Style',
+      'British spelling',
+      'Call me Ada',
+      'I prefer tabs',
+    ]);
+  });
+
+  it('keeps the limit when two chat lines arrive at the same moment', async () => {
+    await save(FULL.slice(0, 14).join('\n'));
+    const outcomes = await Promise.all([fromChat('x'.repeat(100)), fromChat('y'.repeat(100))]);
     expect([...outcomes].sort()).toEqual(['added', 'full']);
     expect((await texts()).join('').length).toBe(ABOUT_ME_MAX_CHARS);
   });
 
-  it('never sends a kept line that looks like a secret', async () => {
-    await fromYou('Call me Ada');
-    await t.db.query(`INSERT INTO about_me_lines (id, workspace_id, text) VALUES ($1, $2, $3)`, [
-      randomUUID(),
-      t.workspaceId,
-      'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789',
-    ]);
+  it('never sends a kept row that looks like a secret', async () => {
+    await save('Call me Ada');
+    await t.db.query(
+      `INSERT INTO about_me_lines (id, workspace_id, text, position) VALUES ($1, $2, $3, 1)`,
+      [randomUUID(), t.workspaceId, 'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789'],
+    );
     expect((await sparkPreferences(t.db, t.workspaceId)).aboutMe).toEqual(['Call me Ada']);
     const view = await api().get('/api/about-me');
     expect(view.body).toMatchObject({ sentChars: 'Call me Ada'.length });
@@ -88,29 +95,22 @@ describe('the About me list', () => {
 
   it('refuses a line past the limit instead of dropping an older one', async () => {
     await fill();
-    const before = await texts();
     expect(await fromChat('I prefer pnpm')).toBe('full');
-    expect(await fromYou('I prefer pnpm')).toBe('full');
-    expect(await texts()).toEqual(before);
+    expect(await texts()).toEqual(FULL);
   });
 
-  it('takes a line that fills the list exactly', async () => {
-    await fill();
-    await removeLine(t.db, t.workspaceId, await idOf('0'.padEnd(100, 'a')), { forget: false });
-    expect(await fromYou('b'.repeat(101))).toBe('full');
-    expect(await fromYou('b'.repeat(100))).toBe('added');
+  it('takes a line that fills the list exactly, counting headings', async () => {
+    await save(['## Kept'.padEnd(100, 'a'), ...FULL.slice(2)].join('\n'));
+    expect(await fromChat('b'.repeat(101))).toBe('full');
+    expect(await fromChat('b'.repeat(100))).toBe('added');
   });
 
   it('keeps no line that holds a secret value', async () => {
-    const secret = 'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789';
-    expect(await fromChat(secret)).toBe('secret');
-    expect(await fromYou(secret)).toBe('secret');
-    await fromYou('Call me Ada');
-    expect(await editLine(t.db, t.workspaceId, await idOf('Call me Ada'), secret)).toBe('secret');
-    expect(await texts()).toEqual(['Call me Ada']);
+    expect(await fromChat('my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789')).toBe('secret');
+    expect(await texts()).toEqual([]);
   });
 
-  it('does not learn a forgotten line again from a chat', async () => {
+  it('does not learn a forgotten line again', async () => {
     await fromChat('I prefer pnpm');
     await removeLine(t.db, t.workspaceId, await idOf('I prefer pnpm'), { forget: true });
     expect(await fromChat('i prefer pnpm!')).toBe('forgotten');
@@ -123,40 +123,11 @@ describe('the About me list', () => {
     expect(await fromChat('I prefer pnpm')).toBe('added');
   });
 
-  it('lets the user add a forgotten line back, which a chat may then repeat', async () => {
+  it('gives every chat the rows in their saved order', async () => {
+    await save('## Names\nCall me Ada');
     await fromChat('I prefer pnpm');
-    await removeLine(t.db, t.workspaceId, await idOf('I prefer pnpm'), { forget: true });
-    expect(await fromYou('I prefer pnpm')).toBe('added');
-    await removeLine(t.db, t.workspaceId, await idOf('I prefer pnpm'), { forget: false });
-    expect(await fromChat('I prefer pnpm')).toBe('added');
-  });
-
-  it('marks an edited line as the user’s own and keeps its place', async () => {
-    await fromChat('I prefer short answers');
-    await fromChat('Call me Ada');
-    const id = await idOf('I prefer short answers');
-    expect(await editLine(t.db, t.workspaceId, id, 'I prefer long answers')).toBe('saved');
-    const lines = await listLines(t.db, t.workspaceId);
-    expect(lines.map((line) => [line.text, line.source])).toEqual([
-      ['I prefer long answers', 'you'],
-      ['Call me Ada', 'chat'],
-    ]);
-    expect(await editLine(t.db, t.workspaceId, id, 'call me ada')).toBe('duplicate');
-    expect(await editLine(t.db, t.workspaceId, id, 'I prefer long answers.')).toBe('saved');
-    expect(await editLine(t.db, t.workspaceId, randomUUID(), 'Anything')).toBe('missing');
-  });
-
-  it('refuses an edit that would overfill the list', async () => {
-    await fill();
-    const id = await idOf('0'.padEnd(100, 'a'));
-    expect(await editLine(t.db, t.workspaceId, id, 'b'.repeat(101))).toBe('full');
-    expect(await editLine(t.db, t.workspaceId, id, 'b'.repeat(100))).toBe('saved');
-  });
-
-  it('gives every chat the lines in the order they were kept', async () => {
-    await fromChat('Call me Ada');
-    await fromYou('I prefer pnpm');
     expect((await sparkPreferences(t.db, t.workspaceId)).aboutMe).toEqual([
+      '## Names',
       'Call me Ada',
       'I prefer pnpm',
     ]);
@@ -225,100 +196,5 @@ describe('About me lines from a chat turn', () => {
     ]);
     expect(await captureFromChatTurn(t.db, t.workspaceId, assistant.runId)).toBeNull();
     expect(await texts()).toEqual([]);
-  });
-});
-
-describe('the About me routes', () => {
-  async function view(): Promise<AboutMeView> {
-    const response = await api().get('/api/about-me');
-    expect(response.status).toBe(200);
-    return aboutMeViewSchema.parse(response.body);
-  }
-
-  it('adds, edits and removes the user’s own lines', async () => {
-    expect(await view()).toEqual({
-      lines: [],
-      usedChars: 0,
-      maxChars: ABOUT_ME_MAX_CHARS,
-      sentChars: 0,
-    });
-    const added = await api().send('post', '/api/about-me', { text: '  Call me Ada  ' });
-    expect(added.status).toBe(201);
-    const [line] = aboutMeViewSchema.parse(added.body).lines;
-    expect(line).toMatchObject({ text: 'Call me Ada', source: 'you', conversationId: null });
-
-    const edited = await api().send('patch', `/api/about-me/${line!.id}`, {
-      text: 'Call me Grace',
-    });
-    expect(aboutMeViewSchema.parse(edited.body)).toMatchObject({
-      lines: [{ id: line!.id, text: 'Call me Grace' }],
-      usedChars: 'Call me Grace'.length,
-      sentChars: 'Call me Grace'.length,
-    });
-
-    const removed = await api().send('delete', `/api/about-me/${line!.id}`);
-    expect(aboutMeViewSchema.parse(removed.body).lines).toEqual([]);
-  });
-
-  it('names the chat a line came from', async () => {
-    const chat = await openChat(t);
-    await t.db.query(`UPDATE conversations SET title = 'Release notes' WHERE id = $1`, [chat]);
-    const runId = await sendMessage(t, chat, 'I prefer short answers');
-    await captureFromChatTurn(t.db, t.workspaceId, runId);
-    expect((await view()).lines).toMatchObject([
-      { source: 'chat', conversationId: chat, conversationTitle: 'Release notes' },
-    ]);
-  });
-
-  it('refuses with the reason when a line cannot be kept', async () => {
-    await api().send('post', '/api/about-me', { text: 'Call me Ada' });
-    const duplicate = await api().send('post', '/api/about-me', { text: 'call me ada.' });
-    expect(duplicate.status).toBe(409);
-    expect(duplicate.body).toEqual({
-      error: 'About me already has this line.',
-      reason: 'duplicate',
-    });
-    const secret = await api().send('post', '/api/about-me', {
-      text: 'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789',
-    });
-    expect(secret.status).toBe(409);
-    expect(secret.body.reason).toBe('secret');
-    await t.db.query('DELETE FROM about_me_lines');
-    await fill();
-    const full = await api().send('post', '/api/about-me', { text: 'One more' });
-    expect(full.status).toBe(409);
-    expect(full.body.reason).toBe('full');
-    expect(full.body.error).toContain('About me is full');
-  });
-
-  it('refuses empty, long and multi-line text', async () => {
-    for (const text of ['   ', 'a'.repeat(201), 'one\ntwo']) {
-      expect((await api().send('post', '/api/about-me', { text })).status).toBe(400);
-    }
-    const missing = await api().send('patch', `/api/about-me/${randomUUID()}`, { text: 'x' });
-    expect(missing.status).toBe(404);
-  });
-
-  it('forgets a removed line unless the removal is an undo', async () => {
-    await fromChat('I prefer pnpm');
-    await api().send('delete', `/api/about-me/${await idOf('I prefer pnpm')}?forget=false`);
-    expect(await fromChat('I prefer pnpm')).toBe('added');
-    await api().send('delete', `/api/about-me/${await idOf('I prefer pnpm')}`);
-    expect(await fromChat('I prefer pnpm')).toBe('forgotten');
-    const bad = await api().send('delete', `/api/about-me/${randomUUID()}?forget=maybe`);
-    expect(bad.status).toBe(400);
-  });
-
-  it('reports how much of the list reaches chats beside long custom instructions', async () => {
-    await fromYou('Call me Ada');
-    await fromYou('I prefer pnpm');
-    await t.db.query('UPDATE profiles SET agent_instructions = $2 WHERE workspace_id = $1', [
-      t.workspaceId,
-      'x'.repeat(8000),
-    ]);
-    expect(await view()).toMatchObject({
-      usedChars: 'Call me AdaI prefer pnpm'.length,
-      sentChars: 'Call me AdaI prefer pnpm'.length,
-    });
   });
 });

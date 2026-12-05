@@ -1,31 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AboutMeLine, AboutMeView, RemoteSession } from '@spark-outpost/contracts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  aboutMeRows,
+  aboutMeUsedChars,
+  type AboutMeView,
+  type RemoteSession,
+} from '@spark-outpost/contracts';
+import { aboutMeKey } from '../../api/about-me.ts';
 import { phoneApi } from '../../phone/phone-api.ts';
 import { MemorySection } from './MemorySection.tsx';
-
-const CHAT_ID = '0b0e5f0c-4a55-4a43-9a0b-3f4f6f1f2a01';
-const IDS = [
-  '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a10',
-  '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a11',
-  '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a12',
-  '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a13',
-];
-
-function line(index: number, text: string, from: Partial<AboutMeLine> = {}): AboutMeLine {
-  return {
-    id: IDS[index]!,
-    text,
-    source: 'you',
-    conversationId: null,
-    conversationTitle: null,
-    createdAt: '2026-12-01T10:00:00.000Z',
-    updatedAt: '2026-12-01T10:00:00.000Z',
-    ...from,
-  };
-}
 
 interface Call {
   method: string;
@@ -34,52 +19,87 @@ interface Call {
 }
 
 interface Refusal {
-  status: number;
   error: string;
+  reason: string;
+  rows: number[];
 }
 
-function fakeServer(start: AboutMeLine[], facts: Partial<AboutMeView> = {}) {
-  let lines = start;
+function viewOf(text: string, facts: Partial<AboutMeView> = {}): AboutMeView {
+  const rows = aboutMeRows(text);
+  const usedChars = aboutMeUsedChars(rows);
+  return {
+    text: rows.join('\n'),
+    lines: rows.map((row, index) => ({
+      id: `7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a${10 + index}`,
+      text: row,
+      kind: row.startsWith('#') ? 'heading' : 'line',
+      source: 'you',
+      conversationId: null,
+      conversationTitle: null,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    })),
+    usedChars,
+    maxChars: 1500,
+    sentChars: usedChars,
+    ...facts,
+  };
+}
+
+function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
+  let saved = start;
   const calls: Call[] = [];
   const refusals: Refusal[] = [];
-  const view = (): AboutMeView => {
-    const usedChars = lines.reduce((sum, entry) => sum + entry.text.length, 0);
-    return { lines, usedChars, maxChars: 1500, sentChars: usedChars, ...facts };
-  };
   const answer = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
-    const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
-    if (method !== 'GET') calls.push({ method, path: url, body });
-    const refusal = method === 'GET' ? undefined : refusals.shift();
-    if (refusal) return answer(refusal.status, { error: refusal.error, reason: 'duplicate' });
-    const id = /\/api\/about-me\/([^?]+)/.exec(url)?.[1];
-    const text = (body as { text?: string } | null)?.text ?? '';
-    if (method === 'POST') lines = [...lines, line(lines.length + 1, text)];
-    if (method === 'PATCH') {
-      lines = lines.map((entry) => (entry.id === id ? { ...entry, text, source: 'you' } : entry));
-    }
-    if (method === 'DELETE') lines = lines.filter((entry) => entry.id !== id);
-    return answer(method === 'POST' ? 201 : 200, view());
+    if (method === 'GET') return answer(200, viewOf(saved, facts));
+    const body = JSON.parse(String(init.body)) as { text: string };
+    calls.push({ method, path: url, body });
+    const refusal = refusals.shift();
+    if (refusal) return answer(409, refusal);
+    saved = body.text;
+    return answer(200, viewOf(saved, facts));
   });
-  return { calls, refuseNext: (refusal: Refusal) => refusals.push(refusal) };
+  return {
+    calls,
+    refuseNext: (refusal: Refusal) => refusals.push(refusal),
+    learn: (line: string) => {
+      saved = `${saved}\n${line}`;
+      return viewOf(saved, facts);
+    },
+  };
 }
 
 function show(remote = false) {
   vi.spyOn(phoneApi, 'session').mockResolvedValue({ remote } as RemoteSession);
-  const onOpenChat = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemorySection onOpenChat={onOpenChat} />
+      <MemorySection />
     </QueryClientProvider>,
   );
-  return { onOpenChat };
+  return { client };
 }
 
-const list = () => screen.findByRole('list', { name: 'About me' });
-const addField = () => screen.findByRole('textbox', { name: 'Add a line to About me' });
+const editor = async () =>
+  (await screen.findByRole('textbox', { name: 'About me' })) as HTMLTextAreaElement;
+const saveButton = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+const type = (field: HTMLTextAreaElement, value: string) =>
+  fireEvent.change(field, { target: { value } });
+const statuses = () => screen.queryAllByRole('status').map((status) => status.textContent);
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 afterEach(() => {
   cleanup();
@@ -88,141 +108,174 @@ afterEach(() => {
 });
 
 describe('Settings → Memory', () => {
-  it('shows the empty state, the meter and adds a line on Enter', async () => {
-    const server = fakeServer([]);
+  it('starts with an empty editor, the hint and nothing to save', async () => {
+    fakeServer('');
     show();
-    expect(await screen.findByText(/^Nothing yet\. Say “remember …” or “I prefer …”/)).toBeTruthy();
-    expect(screen.getByText('0 of 1,500 characters')).toBeTruthy();
-    const field = (await addField()) as HTMLInputElement;
-    const add = screen.getByRole('button', { name: 'Add' }) as HTMLButtonElement;
-    expect(field.maxLength).toBe(200);
+    const field = await editor();
+    expect(field.value).toBe('');
     expect(field.placeholder).toBe('I prefer short answers');
-    expect(add.disabled).toBe(true);
-
-    fireEvent.change(field, { target: { value: 'Run `pnpm check` first' } });
-    expect(screen.getByText('22 of 200')).toBeTruthy();
-    fireEvent.submit(field.closest('form')!);
-
-    const row = within(await list()).getByRole('listitem');
-    expect(row.querySelector('code')?.textContent).toBe('pnpm check');
-    expect(within(row).getByText('You wrote this')).toBeTruthy();
-    expect(server.calls).toEqual([
-      { method: 'POST', path: '/api/about-me', body: { text: 'Run `pnpm check` first' } },
-    ]);
-    await waitFor(() => expect(field.value).toBe(''));
-    expect(screen.getByText('22 of 1,500 characters')).toBeTruthy();
+    expect(field.rows).toBe(8);
+    expect(field.maxLength).toBe(4000);
+    expect(
+      screen.getByText('Say “remember …” or “I prefer …” in a chat, or type a line here.'),
+    ).toBeTruthy();
+    expect(screen.getByText('0 of 1,500 characters')).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Revert' })).toBeNull();
+    expect(statuses()).toEqual([]);
   });
 
-  it('shows the server’s refusal as an alert and keeps the text', async () => {
-    const server = fakeServer([line(0, 'I prefer short answers')]);
+  it('saves the typed document and shows it as the server keeps it', async () => {
+    const server = fakeServer('I prefer short answers');
     show();
-    const field = (await addField()) as HTMLInputElement;
-    server.refuseNext({ status: 409, error: 'About me already has this line.' });
-    fireEvent.change(field, { target: { value: 'I prefer short answers' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('About me already has this line.');
+    const field = await editor();
     expect(field.value).toBe('I prefer short answers');
-    expect(field.getAttribute('aria-invalid')).toBe('true');
-    fireEvent.change(field, { target: { value: 'I prefer short answers.' } });
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
+    const typed = '## Style\n- I prefer short answers\n\n- Run `pnpm check` first\n';
+    type(field, typed);
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
 
-  it('says where a line came from and opens its chat', async () => {
-    fakeServer([
-      line(0, 'Always use pnpm', {
-        source: 'chat',
-        conversationId: CHAT_ID,
-        conversationTitle: 'Set up the repo',
-      }),
-      line(1, 'British spelling', { source: 'chat' }),
-    ]);
-    const { onOpenChat } = show();
-    const rows = within(await list()).getAllByRole('listitem');
-    fireEvent.click(
-      within(rows[0]!).getByRole('button', { name: 'From the chat “Set up the repo”' }),
+    await waitFor(() =>
+      expect(field.value).toBe('## Style\nI prefer short answers\nRun `pnpm check` first'),
     );
-    expect(onOpenChat).toHaveBeenCalledWith(CHAT_ID);
-    expect(within(rows[1]!).getByText('From a chat')).toBeTruthy();
-    expect(within(rows[1]!).queryByRole('button', { name: /^From/ })).toBeNull();
+    expect(server.calls).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/about-me',
+        body: { text: typed, base: 'I prefer short answers' },
+      },
+    ]);
+    expect(statuses()).toEqual(['Saved']);
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Revert' })).toBeNull();
+
+    type(field, `${field.value}\nCall me Ada`);
+    expect(statuses()).toEqual([]);
   });
 
-  it('edits a line: Enter saves, Esc cancels, and focus returns to Edit', async () => {
-    const server = fakeServer([line(0, 'Always use pnpm')]);
+  it.each([
+    ['⌘S', { key: 's', metaKey: true }],
+    ['Ctrl+S', { key: 's', ctrlKey: true }],
+  ])('saves with %s in the editor and keeps the browser from handling it', async (_name, keys) => {
+    const server = fakeServer('');
     show();
-    const edit = () => screen.getByRole('button', { name: 'Edit “Always use pnpm”' });
-    await list();
-
-    fireEvent.click(edit());
-    const field = screen.getByRole('textbox', { name: 'Edit “Always use pnpm”' });
-    expect((field as HTMLInputElement).value).toBe('Always use pnpm');
-    expect(document.activeElement).toBe(field);
-    fireEvent.change(field, { target: { value: 'Never use pnpm' } });
-    const escape = fireEvent.keyDown(field, { key: 'Escape' });
-    expect(escape).toBe(false);
-    expect(screen.queryByRole('textbox', { name: /^Edit/ })).toBeNull();
-    expect(document.activeElement).toBe(edit());
+    const field = await editor();
+    expect(fireEvent.keyDown(field, keys)).toBe(false);
     expect(server.calls).toEqual([]);
 
-    fireEvent.click(edit());
-    const again = screen.getByRole('textbox', { name: 'Edit “Always use pnpm”' });
-    fireEvent.change(again, { target: { value: 'Always use **pnpm**' } });
-    fireEvent.submit(again.closest('form')!);
-    const saved = await screen.findByRole('button', { name: 'Edit “Always use **pnpm**”' });
+    type(field, 'Call me Ada');
+    expect(fireEvent.keyDown(field, { key: 's' })).toBe(true);
+    expect(fireEvent.keyDown(field, keys)).toBe(false);
+    await waitFor(() => expect(statuses()).toEqual(['Saved']));
     expect(server.calls).toEqual([
-      { method: 'PATCH', path: `/api/about-me/${IDS[0]}`, body: { text: 'Always use **pnpm**' } },
+      { method: 'PUT', path: '/api/about-me', body: { text: 'Call me Ada', base: '' } },
     ]);
-    await waitFor(() => expect(document.activeElement).toBe(saved));
-    expect((await list()).querySelector('strong')?.textContent).toBe('pnpm');
   });
 
-  it('removes at once with forget, then Undo adds the same text back', async () => {
-    const server = fakeServer([line(0, 'Always use pnpm'), line(1, 'British spelling')]);
+  it('reverts to the saved text and returns focus to the editor', async () => {
+    const server = fakeServer('Call me Ada');
     show();
-    await list();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove “Always use pnpm”' }));
-
-    const undo = await screen.findByRole('button', { name: 'Undo' });
-    const rows = within(await list()).getAllByRole('listitem');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toContain('Removed. Spark won’t learn this again from a chat.');
-    expect(document.activeElement).toBe(undo);
-    expect(server.calls).toEqual([
-      { method: 'DELETE', path: `/api/about-me/${IDS[0]}?forget=true`, body: null },
-    ]);
-
-    fireEvent.click(undo);
-    const back = await screen.findByRole('button', { name: 'Edit “Always use pnpm”' });
-    expect(server.calls[1]).toEqual({
-      method: 'POST',
-      path: '/api/about-me',
-      body: { text: 'Always use pnpm' },
-    });
-    expect(screen.queryByText(/^Removed\./)).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(back));
+    const field = await editor();
+    type(field, 'Call me Grace');
+    fireEvent.click(screen.getByRole('button', { name: 'Revert' }));
+    expect(field.value).toBe('Call me Ada');
+    expect(document.activeElement).toBe(field);
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Revert' })).toBeNull();
+    expect(server.calls).toEqual([]);
   });
 
-  it('drops the removed notice on the next action', async () => {
-    fakeServer([line(0, 'Always use pnpm'), line(1, 'British spelling')]);
+  it('counts the draft live the way the server does and warns in words when over', async () => {
+    fakeServer('Call me Ada');
     show();
-    await list();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove “Always use pnpm”' }));
-    await screen.findByRole('button', { name: 'Undo' });
-    fireEvent.click(screen.getByRole('button', { name: 'Edit “British spelling”' }));
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-  });
+    const field = await editor();
+    expect(screen.getByText('11 of 1,500 characters')).toBeTruthy();
+    type(field, '## Git\n\n-  Always use pnpm  \n1. Call me Ada\n');
+    expect(screen.getByText('32 of 1,500 characters')).toBeTruthy();
+    expect(statuses()).toEqual([]);
 
-  it('warns with words when About me is full or not all of it is sent', async () => {
-    fakeServer([line(0, 'Always use pnpm')], { usedChars: 1500, sentChars: 900 });
-    show();
-    await list();
+    type(field, Array.from({ length: 15 }, (_, at) => `${at}`.padEnd(100, 'a')).join('\n'));
     expect(screen.getByText('1,500 of 1,500 characters')).toBeTruthy();
-    const warnings = screen.getAllByRole('status').map((status) => status.textContent);
-    expect(warnings).toEqual([
-      'About me is full. Remove or merge lines to add more.',
+    expect(statuses()).toEqual(['About me is full. Remove or merge lines to add more.']);
+
+    type(field, `${field.value}\nb`);
+    expect(statuses()).toEqual(['1,501 of 1,500 characters. Shorten or remove rows.']);
+    expect(screen.getByRole('status').querySelector('svg')).toBeTruthy();
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('shows the server’s refusal with its row and keeps the draft', async () => {
+    const server = fakeServer('Call me Ada');
+    show();
+    const field = await editor();
+    server.refuseNext({
+      error: 'Row 3 is longer than 200 characters.',
+      reason: 'too_long',
+      rows: [3],
+    });
+    const typed = `Call me Ada\nshort\n${'a'.repeat(201)}`;
+    type(field, typed);
+    fireEvent.click(saveButton());
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Row 3 is longer than 200 characters.');
+    expect(field.value).toBe(typed);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toContain(alert.id);
+    expect(statuses()).toEqual([]);
+
+    type(field, 'Call me Ada\nshort');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(field.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('follows a line a chat adds while the draft is untouched', async () => {
+    const server = fakeServer('Call me Ada');
+    const { client } = show();
+    const field = await editor();
+    client.setQueryData(aboutMeKey, server.learn('I prefer pnpm'));
+    await waitFor(() => expect(field.value).toBe('Call me Ada\nI prefer pnpm'));
+    expect(statuses()).toEqual([]);
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('keeps a dirty draft when the saved list changes, and says how to resolve it', async () => {
+    const server = fakeServer('Call me Ada');
+    const { client } = show();
+    const field = await editor();
+    type(field, 'Call me Grace');
+    client.setQueryData(aboutMeKey, server.learn('I prefer pnpm'));
+    await waitFor(() =>
+      expect(statuses()).toEqual([
+        'Spark learned a line while you were editing. Save keeps it and your changes; Revert shows it now.',
+      ]),
+    );
+    expect(field.value).toBe('Call me Grace');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revert' }));
+    expect(field.value).toBe('Call me Ada\nI prefer pnpm');
+    expect(statuses()).toEqual([]);
+
+    type(field, 'Call me Grace');
+    client.setQueryData(aboutMeKey, server.learn('British spelling'));
+    await waitFor(() => expect(statuses()).toHaveLength(1));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(statuses()).toEqual(['Saved']));
+    expect(field.value).toBe('Call me Grace');
+    expect(server.calls.at(-1)?.body).toEqual({
+      text: 'Call me Grace',
+      base: 'Call me Ada\nI prefer pnpm',
+    });
+  });
+
+  it('warns when not every saved line reaches chats', async () => {
+    fakeServer('Always use pnpm', { sentChars: 0 });
+    show();
+    await editor();
+    expect(statuses()).toEqual([
       'Some lines are not sent to chats: they don’t fit beside your custom instructions, or look like a secret.',
     ]);
-    expect(screen.getAllByRole('status')[0]!.querySelector('svg')).toBeTruthy();
+    expect(screen.getByRole('status').querySelector('svg')).toBeTruthy();
   });
 
   it('shows no controls on a paired device', async () => {

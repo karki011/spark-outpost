@@ -11,15 +11,17 @@ import { AboutMeNote } from './AboutMeNote.tsx';
 const LINE_ID = '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a10';
 const SAVED: AboutMeActivity = { lineId: LINE_ID, text: 'Run `pnpm check` first' };
 
-const EMPTY: AboutMeView = { lines: [], usedChars: 0, maxChars: 1500, sentChars: 0 };
+const EMPTY: AboutMeView = { text: '', lines: [], usedChars: 0, maxChars: 1500, sentChars: 0 };
 const WITH_LINE: AboutMeView = {
   ...EMPTY,
+  text: SAVED.text,
   usedChars: SAVED.text.length,
   sentChars: SAVED.text.length,
   lines: [
     {
       id: LINE_ID,
       text: SAVED.text,
+      kind: 'line',
       source: 'chat',
       conversationId: null,
       conversationTitle: null,

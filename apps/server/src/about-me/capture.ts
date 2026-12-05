@@ -52,7 +52,6 @@ export async function captureFromChatTurn(
     addLine(client, workspaceId, {
       id: lineId,
       text,
-      source: 'chat',
       conversationId: said.conversation_id,
       messageId: said.message_id,
     }),
@@ -78,7 +77,6 @@ export async function aboutMeForAskSpark(
     const outcome = await withTransaction(db, (client) =>
       addLine(client, workspaceId, {
         text,
-        source: 'chat',
         conversationId: message.conversation_id,
         messageId: message.id,
       }),

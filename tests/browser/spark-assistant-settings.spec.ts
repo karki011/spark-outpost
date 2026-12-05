@@ -66,7 +66,7 @@ test('Spark assistant starts on the fast model and keeps the provider, model and
 test('Clear history asks first and leaves About me alone', async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'], catalog: true });
   await page.request.post('/api/spark-assistant', { data: {} });
-  await page.request.post('/api/about-me', { data: { text: 'I prefer short answers' } });
+  await page.request.put('/api/about-me', { data: { text: 'I prefer short answers' } });
   const section = await openSection(page);
   await expect(section.getByText('No session yet. The next question starts one.')).toBeVisible();
 

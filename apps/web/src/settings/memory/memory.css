@@ -11,6 +11,59 @@
   margin: calc(var(--space-2) * -1) 0 0;
 }
 
+.about-me-editor .mdf-field {
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+
+.about-me-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(8lh + var(--space-4) + 2px);
+  max-height: calc(20lh + var(--space-4) + 2px);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  resize: none;
+  overflow-y: auto;
+  field-sizing: content;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.about-me-input::placeholder {
+  color: var(--faint);
+}
+
+.about-me-input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.about-me-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.about-me-input[aria-invalid='true']:focus-visible {
+  box-shadow: var(--focus-ring-bad);
+}
+
+.about-me-editor .mdl-heading {
+  -webkit-text-stroke: 0.035em currentColor;
+}
+
+.about-me-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
 .about-me-meter {
   margin: 0;
   font-size: 13px;
@@ -18,7 +71,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.about-me-status {
+.about-me-status,
+.about-me-saved {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -27,35 +81,29 @@
   color: var(--text);
 }
 
-.about-me-status svg {
+.about-me-saved {
+  color: var(--muted);
+}
+
+.about-me-status svg,
+.about-me-saved svg {
   flex: none;
   width: 16px;
   height: 16px;
   margin-top: 2px;
+}
+
+.about-me-status svg {
   color: var(--warn);
-}
-
-.about-me-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.about-me-count {
-  font-size: 12px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .about-me-acts {
   display: flex;
   gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .about-me-error {
-  grid-column: 1 / -1;
   margin: 0;
   font-size: 13px;
   color: var(--danger);
@@ -65,63 +113,4 @@
   margin: 0;
   font-size: 13px;
   color: var(--muted);
-}
-
-.about-me-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.about-me-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
-
-.about-me-line > .about-me-field {
-  grid-column: 1 / -1;
-}
-
-.about-me-text {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: 14px;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.about-me-removed .about-me-text {
-  color: var(--muted);
-}
-
-.about-me-source {
-  max-width: 100%;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.btn.about-me-source {
-  margin-inline-start: calc(var(--space-3) * -1);
-}
-
-.btn.about-me-source span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .about-me-field {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .about-me-field .about-me-acts {
-    grid-column: 1 / -1;
-  }
 }

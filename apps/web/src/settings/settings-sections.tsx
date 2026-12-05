@@ -171,7 +171,7 @@ export const SETTINGS_SECTIONS = [
     label: 'Memory',
     icon: icons.MEMORY_ICON,
     rows: ({ remote }) => (remote ? [] : [ABOUT_ME_LABEL]),
-    render: ({ onOpenChat }) => <MemorySection onOpenChat={onOpenChat} />,
+    render: () => <MemorySection />,
   },
   {
     id: 'voice',

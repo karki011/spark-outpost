@@ -24,25 +24,29 @@ Not saved: a question, several lines, a task ("remember to …") or anything tha
 ## See and change what Spark remembers
 
 1. Open **Settings…** → **Memory**.
-2. Type a line under **About me** and select **Add**.
-3. Select **Edit** on a line to change it, or **Remove** to delete it.
+2. Type in the **About me** box, one line per row. Change or delete rows as you like.
+3. Select **Save**, or press **⌘S**. **Revert** drops your changes.
 
-A line Spark learned shows the chat it came from. Once you edit a line, it counts as yours.
+Deleting a row also stops Spark from learning it again from a chat. Type it back to undo that.
 
-Removing a line also stops Spark from learning it again from a chat. Add it yourself to bring it back.
+If Spark learns a line while you are editing, **Save** keeps it.
 
-## Format a line
+## Format the list
 
-Lines take inline Markdown: `` `code` ``, `**bold**`, `*italic*` and links.
+| You type                                     | You get                    |
+| -------------------------------------------- | -------------------------- |
+| `## Git`                                     | A heading that groups rows |
+| `` `code` ``, `**bold**`, `*italic*`, a link | Styled as you type         |
+| `- ` or `1. ` at the start of a row          | Removed when you save      |
 
 ## Keep it short
 
 | Limit     | Size             |
 | --------- | ---------------- |
-| One line  | 200 characters   |
+| One row   | 200 characters   |
 | All of it | 1,500 characters |
 
-When **About me** is full, Spark saves nothing more and says so. Remove or merge lines to make room.
+A save that breaks a limit, repeats a row or holds something that looks like a password names the row and saves nothing.
 
 Longer guidance belongs in **Custom instructions** ([Settings](settings.md#work)).
 
