@@ -21,13 +21,12 @@ function rememberClosed(conversationId: string): void {
   }
 }
 
-export function useOngoingBuilder(remote: boolean, onOngoing: () => void): () => void {
+export function useOngoingBuilder(onOngoing: () => void): () => void {
   const client = useQueryClient();
   const key = builderKeys.current(null, null);
   const current = useQuery({
     queryKey: key,
     queryFn: () => builderApi.current(null, null),
-    enabled: !remote,
   });
   const chat = current.data ?? null;
   const ongoing = chat !== null && !chat.doneAt && chat.conversationId !== closedChat();

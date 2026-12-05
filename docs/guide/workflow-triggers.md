@@ -43,6 +43,6 @@ With **Triggered and scheduled runs may change files**, Claude steps may leave u
 
 > **Important:** A triggered run is not your message. It can't ask for a push, pull request or Spark action.
 
-Set triggers on the Mac.
+Paired devices need [**Change settings**](use-your-phone.md).
 
 **Next:** [Run a workflow on a schedule](workflow-schedules.md)

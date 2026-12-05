@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 import { SPARK_INSTRUCTIONS_FILE, type CrewFileEntry } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
@@ -27,6 +28,7 @@ interface FileEditorProps {
   files: readonly CrewFileEntry[];
   folderProblem: string | null;
   onMoved: (path: string) => void;
+  locked: boolean;
   onDeleted: () => void;
 }
 
@@ -79,6 +81,7 @@ export function FileEditor({
   files,
   folderProblem,
   onMoved,
+  locked,
   onDeleted,
 }: FileEditorProps) {
   const id = useId();
@@ -119,7 +122,7 @@ export function FileEditor({
       },
     );
   const saveNow = () => {
-    if (edited && !problem && !save.isPending) write(baseHash);
+    if (!locked && edited && !problem && !save.isPending) write(baseHash);
   };
   const reload = () => {
     clearFileDraft(sparkId, path);
@@ -163,7 +166,7 @@ export function FileEditor({
         </h3>
         <SaveState saving={save.isPending} edited={edited} exists={exists} />
         <span className="spk-grow" />
-        {!fixedName(path) && exists && (
+        {!locked && !fixedName(path) && exists && (
           <button
             type="button"
             className="btn ghost sm"
@@ -177,21 +180,23 @@ export function FileEditor({
             Rename
           </button>
         )}
-        {path !== SPARK_INSTRUCTIONS_FILE && exists && (
+        {!locked && path !== SPARK_INSTRUCTIONS_FILE && exists && (
           <button type="button" className="btn ghost sm" onClick={() => setMode('delete')}>
             Delete
           </button>
         )}
-        <button
-          type="button"
-          className="btn primary sm"
-          disabled={!edited || problem !== null || save.isPending}
-          onClick={saveNow}
-        >
-          Save
-        </button>
+        {!locked && (
+          <button
+            type="button"
+            className="btn primary sm"
+            disabled={!edited || problem !== null || save.isPending}
+            onClick={saveNow}
+          >
+            Save
+          </button>
+        )}
       </header>
-      {mode === 'rename' && (
+      {!locked && mode === 'rename' && (
         <form className="spk-inline" onSubmit={submitRename} noValidate>
           <label className="field spk-inline-field">
             <span>New path</span>
@@ -217,7 +222,7 @@ export function FileEditor({
           </p>
         </form>
       )}
-      {mode === 'delete' && (
+      {!locked && mode === 'delete' && (
         <div className="spk-inline" role="alertdialog" aria-label={`Delete ${path}`}>
           <p className="spk-inline-text">
             Delete <b>{path}</b>? This can’t be undone.
@@ -241,7 +246,7 @@ export function FileEditor({
           <p className="spk-inline-text">
             <WarnIcon /> {failure.text}
           </p>
-          {failure.kind !== 'error' && (
+          {!locked && failure.kind !== 'error' && (
             <>
               <button type="button" className="btn line sm" onClick={reload}>
                 Reload
@@ -271,8 +276,9 @@ export function FileEditor({
           aria-describedby={`${id}-hint`}
           aria-invalid={problem !== null}
           spellCheck={false}
+          readOnly={locked}
           value={text}
-          placeholder="Write here."
+          placeholder={locked ? undefined : 'Write here.'}
           onChange={(event) => change(event.target.value)}
         />
       )}
@@ -283,7 +289,7 @@ export function FileEditor({
           </p>
         )}
         <p id={`${id}-hint`} className="spk-hint">
-          {hintFor(path)}
+          {locked ? `${phoneSwitchOff()}: Change settings.` : hintFor(path)}
         </p>
       </footer>
     </section>

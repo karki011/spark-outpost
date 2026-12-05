@@ -53,7 +53,7 @@ function WithBuilder({ open, chatId, spark = null, onChat, onClose, children }: 
 
 export function SparksPage() {
   const { loading, error, teammates, starters } = useTeammates();
-  const { remote } = useRemoteClient();
+  const locked = !useRemoteClient().allows('settings');
   const workflows = useWorkflowCount();
   const [tab, setTab] = useState<SparksPageTab>('crew');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -61,10 +61,7 @@ export function SparksPage() {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [builderChatId, setBuilderChatId] = useState<string | null>(null);
   const [sparkChat, setSparkChat] = useState(false);
-  const markClosed = useOngoingBuilder(
-    remote,
-    useCallback(() => setBuilderOpen(true), []),
-  );
+  const markClosed = useOngoingBuilder(useCallback(() => setBuilderOpen(true), []));
   const closeBuilder = useCallback(() => {
     markClosed();
     setBuilderOpen(false);
@@ -103,13 +100,13 @@ export function SparksPage() {
   useTeammateCreated(useCallback((created: Teammate) => open(created.id), [open]));
   const spark = teammates.find((entry) => entry.id === openId) ?? null;
 
-  const builder = builderOpen && !remote;
+  const builder = builderOpen;
   const builderButton = useMemo(
-    () => (remote ? null : { open: builder, start: startBuilder }),
-    [remote, builder, startBuilder],
+    () => ({ open: builder, start: startBuilder }),
+    [builder, startBuilder],
   );
   if (spark) {
-    const chatAbout = sparkChat && !remote;
+    const chatAbout = sparkChat;
     return (
       <WithBuilder
         open={builder || chatAbout}
@@ -122,7 +119,7 @@ export function SparksPage() {
           <SparkDetail
             spark={spark}
             tab={detailTab}
-            remote={remote}
+            locked={locked}
             chatOpen={chatAbout}
             onTab={setDetailTab}
             onChat={() => {
@@ -154,22 +151,20 @@ export function SparksPage() {
                   <DocLink topic="Sparks" doc={{ page: 'sparks' }} />
                 </p>
               </div>
-              {!remote && (
-                <div className="spk-head-actions">
-                  <BuilderButton />
-                  {tab === 'crew' && teammates.length > 0 && (
-                    <button
-                      type="button"
-                      className="btn primary sm spk-new-spark"
-                      onClick={() => openTeammateSheet({ kind: 'create' })}
-                    >
-                      <PlusIcon /> New Spark
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="spk-head-actions">
+                <BuilderButton />
+                {!locked && tab === 'crew' && teammates.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn primary sm spk-new-spark"
+                    onClick={() => openTeammateSheet({ kind: 'create' })}
+                  >
+                    <PlusIcon /> New Spark
+                  </button>
+                )}
+              </div>
             </div>
-            {!remote && <BuilderDrafts builderOpen={builder} onReview={review} />}
+            <BuilderDrafts builderOpen={builder} onReview={review} />
             <PageTabs
               ariaLabel="Crew and workflows"
               options={[
@@ -187,7 +182,7 @@ export function SparksPage() {
                 error={error}
                 sparks={teammates}
                 starters={starters}
-                remote={remote}
+                locked={locked}
                 onOpen={open}
               />
             </div>

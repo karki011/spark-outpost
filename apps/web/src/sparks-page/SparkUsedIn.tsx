@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { sparkUsedInLine, type SparkUsage } from '@spark-outpost/contracts';
 import { openWorkflow } from '../crew-flows/workflow-route.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { ChevronIcon, WarnIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { usedAnywhere } from './spark-usage-model.ts';
@@ -86,8 +85,7 @@ export function SparkUsedIn({ sparkId, onOpenSpark }: SparkUsedInProps) {
 }
 
 export function DeleteUsedIn({ sparkId, name }: { sparkId: string; name: string }) {
-  const { remote } = useRemoteClient();
-  const usage = useSparkUsage(sparkId, !remote);
+  const usage = useSparkUsage(sparkId);
   if (!usage.data || !usedAnywhere(usage.data)) return null;
   return (
     <div className="spk-delete-used">

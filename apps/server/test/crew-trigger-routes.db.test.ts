@@ -85,15 +85,16 @@ describe('trigger routes', () => {
     expect(rowCount).toBe(0);
   });
 
-  it('keeps every trigger route on the Mac', () => {
-    for (const route of [
-      'GET /api/workflow-triggers',
-      'GET /api/workflows/:id/triggers',
-      'PUT /api/workflows/:id/triggers',
-      'DELETE /api/workflows/:id/triggers',
-      'POST /api/workflow-holds/:id/release',
-    ]) {
-      expect(ROUTE_RULES.get(route), route).toBe('never');
+  it('lets a paired device read triggers and set them behind Change settings', () => {
+    const rules = {
+      'GET /api/workflow-triggers': 'always',
+      'GET /api/workflows/:id/triggers': 'always',
+      'PUT /api/workflows/:id/triggers': 'settings',
+      'DELETE /api/workflows/:id/triggers': 'settings',
+      'POST /api/workflow-holds/:id/release': 'settings',
+    };
+    for (const [route, rule] of Object.entries(rules)) {
+      expect(ROUTE_RULES.get(route), route).toBe(rule);
     }
   });
 });

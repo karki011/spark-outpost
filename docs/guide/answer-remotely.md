@@ -24,7 +24,9 @@ A device then shows the same card as the Mac, with what changes before and after
 
 A card you can't answer says **Answer on your Mac.** and why. Reading the chat on the device leaves it unread on the Mac, so the Mac keeps telling you.
 
-Agents in a turn you started on a device get the Spark rules, plugin, Sparks and workflows and calendar tools only while that kind is on. Mac control stays on the Mac. Ask Spark never answers these cards.
+Agents in a turn you started on a device get the Spark rules, plugin and calendar tools only while that kind is on.
+
+They always get the Sparks and workflows tools; those cards wait on the Mac while that kind is off. Mac control stays on the Mac. Ask Spark never answers these cards.
 
 Each answer is in the chat's audit export with the device that answered, or the Mac.
 

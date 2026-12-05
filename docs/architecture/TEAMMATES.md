@@ -39,7 +39,7 @@ A Spark's instructions, skills and scripts are files in `<data>/<channel>/sparks
 
 ## The Spark for new chats (migration 0273)
 
-**Use for new chats** on a Spark's page stores that Spark in `profiles.default_teammate_id` (`PUT /api/teammate-default`, Mac only). At most one Spark holds it; turning it on for another replaces it, turning it off stores null, and deleting the Spark clears it.
+**Use for new chats** on a Spark's page stores that Spark in `profiles.default_teammate_id` (`PUT /api/teammate-default`; a paired device: **Change settings**). At most one Spark holds it; turning it on for another replaces it, turning it off stores null, and deleting the Spark clears it.
 
 - The composer's context bar (`useDefaultSpark` in `apps/web/src/teammates/use-default-spark.ts`, called from `ContextBar`) asks once per chat it shows with no message and no Spark: `POST /api/conversations/:id/default-teammate`. That is the same place **Talk to…** is shown, so the default is only ever applied where the user can see and change it.
 - `startWithDefaultTeammate` inserts the conversation row and links it with `attach`, exactly as `linkChat` does, only when the row did not exist. A chat that already has a row is returned as it is, so the user's own **No Spark** or other Spark, a chat started in a project, a sub-chat, a workflow chat and a chat a ticket or Slack started are never changed.
@@ -58,7 +58,7 @@ A Spark's instructions, skills and scripts are files in `<data>/<channel>/sparks
 
 ## Where a Spark is used
 
-`GET /api/teammates/:id/usage` (`persistence/spark-usage.ts`, Mac only) is derived from existing data and writes nothing:
+`GET /api/teammates/:id/usage` (`persistence/spark-usage.ts`) is derived from existing data and writes nothing:
 
 - `workflows`: workflow files whose steps name the Spark, with the step numbers and the step count.
 - `sparks`: other Sparks whose instructions contain the Spark's whole name (`namesSpark`).
@@ -66,7 +66,7 @@ A Spark's instructions, skills and scripts are files in `<data>/<channel>/sparks
 - `jobs` and `steps`: child runs with `route.spark.id`, split by whether `route.spark.step` is set; test runs (`route.spark.test`) are left out.
 - `recent`: the 30 latest of the three kinds. A run in a hidden `crew` chat carries no chat id.
 
-`GET /api/workflows/:id/usage` (`crew-flows/workflow-usage.ts`, Mac only) gives a workflow's runs of kind `run` and `review` grouped by `workflow_runs.source`, each with count, last start, tokens and cost, the total, and the 50 latest chats they ran in. The web has no caller for it yet; it is there for the workflow editor's Runs tab.
+`GET /api/workflows/:id/usage` (`crew-flows/workflow-usage.ts`) gives a workflow's runs of kind `run` and `review` grouped by `workflow_runs.source`, each with count, last start, tokens and cost, the total, and the 50 latest chats they ran in. The web has no caller for it yet; it is there for the workflow editor's Runs tab.
 
 A deleted Spark keeps its counts on the runs (`route.spark.id` is not a foreign key) but its usage route answers 404, and its chats are unlinked, so they no longer count as its chats.
 
@@ -97,23 +97,23 @@ Not built yet: a `spark_ask_spark` tool for the main agent to delegate, parallel
 
 ## API
 
-| Method and path                                | Body / result                                                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET /api/teammates`                           | `TeammateList`: teammates with state, chat count, last activity, starters still offered, `defaultTeammateId` |
-| `POST /api/teammates`                          | `CreateTeammateRequest` → `Teammate` (400 on bad input or an unconnected provider, 409 on a duplicate name)  |
-| `PATCH /api/teammates/:id`                     | `UpdateTeammateRequest` → `Teammate`                                                                         |
-| `DELETE /api/teammates/:id`                    | 204; chats keep existing, unlinked; the Spark's folder is deleted                                            |
-| `GET /api/teammates/:id/folder`                | `SparkFolder`: files, skills and skill problems (Mac only)                                                   |
-| `GET /api/teammates/:id/files?path=`           | `CrewFile`: path, text, hash (Mac only)                                                                      |
-| `PUT /api/teammates/:id/files`                 | `SaveCrewFile` → `CrewFile`; 409 when it exists (`baseHash` null) or changed since `baseHash` (Mac only)     |
-| `DELETE /api/teammates/:id/files?path=`        | 204 (Mac only)                                                                                               |
-| `POST /api/teammates/:id/home`                 | `TeammateChat` (`conversationId`, `teammate`)                                                                |
-| `PUT /api/conversations/:id/teammate`          | `{ teammateId: uuid \| null }` → `TeammateChat`                                                              |
-| `POST /api/teammate-starters/:starter/dismiss` | 204                                                                                                          |
-| `PUT /api/teammate-default`                    | `{ teammateId: uuid \| null }` → the same; 404 for an unknown Spark (Mac only)                               |
-| `POST /api/conversations/:id/default-teammate` | `TeammateChat`: links a chat that has no row yet to the default Spark; otherwise the chat as it is           |
-| `GET /api/teammates/:id/usage`                 | `SparkUsage` (Mac only)                                                                                      |
-| `GET /api/workflows/:id/usage`                 | `WorkflowUsage` (Mac only)                                                                                   |
+| Method and path                                | Body / result                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/teammates`                           | `TeammateList`: teammates with state, chat count, last activity, starters still offered, `defaultTeammateId`                         |
+| `POST /api/teammates`                          | `CreateTeammateRequest` → `Teammate` (400 on bad input or an unconnected provider, 409 on a duplicate name)                          |
+| `PATCH /api/teammates/:id`                     | `UpdateTeammateRequest` → `Teammate`                                                                                                 |
+| `DELETE /api/teammates/:id`                    | 204; chats keep existing, unlinked; the Spark's folder is deleted                                                                    |
+| `GET /api/teammates/:id/folder`                | `SparkFolder`: files, skills and skill problems                                                                                      |
+| `GET /api/teammates/:id/files?path=`           | `CrewFile`: path, text, hash                                                                                                         |
+| `PUT /api/teammates/:id/files`                 | `SaveCrewFile` → `CrewFile`; 409 when it exists (`baseHash` null) or changed since `baseHash` (a paired device: **Change settings**) |
+| `DELETE /api/teammates/:id/files?path=`        | 204 (a paired device: **Change settings**)                                                                                           |
+| `POST /api/teammates/:id/home`                 | `TeammateChat` (`conversationId`, `teammate`)                                                                                        |
+| `PUT /api/conversations/:id/teammate`          | `{ teammateId: uuid \| null }` → `TeammateChat`                                                                                      |
+| `POST /api/teammate-starters/:starter/dismiss` | 204                                                                                                                                  |
+| `PUT /api/teammate-default`                    | `{ teammateId: uuid \| null }` → the same; 404 for an unknown Spark (a paired device: **Change settings**)                           |
+| `POST /api/conversations/:id/default-teammate` | `TeammateChat`: links a chat that has no row yet to the default Spark; otherwise the chat as it is                                   |
+| `GET /api/teammates/:id/usage`                 | `SparkUsage`                                                                                                                         |
+| `GET /api/workflows/:id/usage`                 | `WorkflowUsage`                                                                                                                      |
 
 Contracts live in `packages/contracts/src/teammates.ts` and, for the folder, `crew-files.ts`.
 

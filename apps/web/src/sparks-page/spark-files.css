@@ -42,6 +42,14 @@
   min-height: 0;
 }
 
+.spk-files-new {
+  display: contents;
+}
+
+.spk-files-new[hidden] {
+  display: none;
+}
+
 .spk-tree {
   margin: 0;
   padding: 0;

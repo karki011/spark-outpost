@@ -165,7 +165,7 @@ interface CompanionPanelProps {
   onCorner: (corner: Corner) => void;
   onHome: () => void;
   onHide: () => void;
-  onBuild: (() => void) | null;
+  onBuild: () => void;
 }
 
 export function CompanionPanel(props: CompanionPanelProps) {
@@ -199,12 +199,10 @@ export function CompanionPanel(props: CompanionPanelProps) {
           onMore={onHome}
         />
       ))}
-      {onBuild && (
-        <button type="button" className="cmp-build" onClick={onBuild}>
-          <SparkleIcon />
-          Build a Spark or workflow
-        </button>
-      )}
+      <button type="button" className="cmp-build" onClick={onBuild}>
+        <SparkleIcon />
+        Build a Spark or workflow
+      </button>
       <div className="cmp-foot">
         <button type="button" className="cmp-home" onClick={onHome}>
           Open Home

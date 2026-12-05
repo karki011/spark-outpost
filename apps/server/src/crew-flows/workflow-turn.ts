@@ -47,7 +47,6 @@ import { getTriggers } from './trigger-records.ts';
 import { workspaceSparkIds } from './step-sparks.ts';
 import { workflowStore } from './workflow-store.ts';
 
-export const WORKFLOW_MAC_ONLY = 'Workflows start on the Mac, so this one did not start.';
 export const WORKFLOW_STOPPED = 'The workflow stopped because a step failed.';
 
 async function startByMention(h: Handoff): Promise<TurnWorkflowRun | null> {
@@ -58,12 +57,7 @@ async function startByMention(h: Handoff): Promise<TurnWorkflowRun | null> {
   const names = (await store.ids()).map((name) => ({ name }));
   const [mention] = findSparkMentions(text, names);
   if (!mention) return null;
-  const typed = await typedOnTheMac(deps.db, lease.runId);
-  if (typed === 'no') return null;
-  if (typed === 'device') {
-    await planNote(h.append, WORKFLOW_MAC_ONLY);
-    return null;
-  }
+  if ((await typedOnTheMac(deps.db, lease.runId)) === 'no') return null;
   const file = await store.read(mention.spark.name);
   if (!file) return null;
   const sparkIds = await workspaceSparkIds(deps.db, input.workspaceId);
