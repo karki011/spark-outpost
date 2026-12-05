@@ -6,7 +6,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
 ## 0.1.4-beta.3
 
-- **Switch chats with ⌘`.** A quick press goes back to the chat shown before. Hold **⌘** and keep pressing **`** to pick from recent chats with their status, most recently used first: a row of cards for up to eight chats, a list beyond that.
+- **Switch chats with ⌘\`.** A quick press goes back to the chat shown before. Hold **⌘** and keep pressing **\`** to pick from recent chats with their status, most recently used first: a row of cards for up to eight chats, a list beyond that.
 - **About me.** One short list of your preferences that every chat, Spark and Ask Spark follows. Say "remember …" or "I prefer …" in any chat, or edit the list in **Settings → Memory**. It replaces Ask Spark's **Key facts**, which move into it.
 - **Fast mode.** A **Fast mode** switch in the model picker runs one chat on the provider's faster service tier, for models that offer it. The **Models** tab tags those models **Fast**.
 - **Models and effort.** Models an agent calls legacy are listed and can be picked, tagged **Legacy**. A chat with no effort of its own starts at its model's default effort. The Codex **Models** tab shows the installed Codex version and says when `codex update` may add models.
