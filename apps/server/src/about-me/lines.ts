@@ -7,7 +7,7 @@ export const ABOUT_ME_HEADING =
 const SECTION_GAP = '\n\n';
 
 const LINE_PATTERNS: readonly RegExp[] = [
-  /^(?:please\s+)?remember(?:\s+that)?\s+(?!(?:to|when|how|why|where)\b)(.+)$/i,
+  /^(?:please\s+)?remember(?:\s+that)?\s+(?!(?:to|this|it|when|how|why|where)\b)(.+)$/i,
   /^(?:please\s+)?keep in mind(?:\s+that)?\s+(.+)$/i,
   /^(i\s+prefer\s+.+)$/i,
   /^(call me\s+.+)$/i,

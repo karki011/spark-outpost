@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ABOUT_ME_MAX_CHARS, aboutMeViewSchema, type AboutMeView } from '@spark-outpost/contracts';
 import { captureFromChatTurn } from '../src/about-me/capture.ts';
 import { addLine, editLine, listLines, removeLine } from '../src/about-me/store.ts';
+import { withTransaction } from '../src/persistence/db.ts';
 import { sparkPreferences } from '../src/persistence/setup.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
@@ -54,6 +55,35 @@ describe('the About me list', () => {
     expect(await fromChat('I prefer short answers')).toBe('duplicate');
     expect(await fromYou('i prefer  short answers.')).toBe('duplicate');
     expect(await texts()).toEqual(['I prefer short answers']);
+  });
+
+  it('keeps the limit when two lines are saved at the same moment', async () => {
+    for (let at = 0; at < 14; at += 1) await fromYou(`${at}`.padEnd(100, 'a'));
+    const save = (text: string) =>
+      withTransaction(t.db, (client) =>
+        addLine(client, t.workspaceId, {
+          text,
+          source: 'you',
+          conversationId: null,
+          messageId: null,
+        }),
+      );
+    const outcomes = await Promise.all([save('x'.repeat(100)), save('y'.repeat(100))]);
+    expect([...outcomes].sort()).toEqual(['added', 'full']);
+    expect((await texts()).join('').length).toBe(ABOUT_ME_MAX_CHARS);
+  });
+
+  it('never sends a kept line that looks like a secret', async () => {
+    await fromYou('Call me Ada');
+    await t.db.query(`INSERT INTO about_me_lines (id, workspace_id, text) VALUES ($1, $2, $3)`, [
+      randomUUID(),
+      t.workspaceId,
+      'my token is ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+    ]);
+    expect((await sparkPreferences(t.db, t.workspaceId)).aboutMe).toEqual(['Call me Ada']);
+    const view = await api().send('get', '/api/about-me');
+    expect(view.body).toMatchObject({ sentChars: 'Call me Ada'.length });
+    expect(view.body.lines).toHaveLength(2);
   });
 
   it('refuses a line past the limit instead of dropping an older one', async () => {

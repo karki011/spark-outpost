@@ -17,7 +17,8 @@ export const ABOUT_ME_LABEL = 'About me';
 const HINT =
   'Short lines about how you work, in your own words. Every chat, Spark and Ask Spark follows them.';
 const FULL = 'About me is full. Remove or merge lines to add more.';
-const NOT_ALL_SENT = 'Some lines are not sent to chats: your custom instructions use the room.';
+const NOT_ALL_SENT =
+  'Some lines are not sent to chats: they don’t fit beside your custom instructions, or look like a secret.';
 const EMPTY = 'Nothing yet. Say “remember …” or “I prefer …” in a chat, or add a line here.';
 const REMOVED = 'Removed. Spark won’t learn this again from a chat.';
 

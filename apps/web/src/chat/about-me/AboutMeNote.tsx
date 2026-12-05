@@ -1,7 +1,8 @@
 import './about-me-note.css';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { AboutMeActivity, AboutMeNote as StoredNote } from '@spark-outpost/contracts';
-import { aboutMeApi } from '../../api/about-me.ts';
+import { aboutMeApi, aboutMeKey } from '../../api/about-me.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { useAboutMe, useAboutMeChange } from '../../settings/memory/use-about-me.ts';
 import { requestSettings } from '../../settings/settings-request.ts';
@@ -34,7 +35,12 @@ function RememberedNote({ lineId, text, canAct }: RememberedNoteProps) {
   const note = useRef<HTMLParagraphElement>(null);
   const view = useAboutMe(canAct);
   const undo = useAboutMeChange((id: string) => aboutMeApi.remove(id, false));
-  const kept = !view.data || view.data.lines.some((line) => line.id === lineId);
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (canAct) void queryClient.invalidateQueries({ queryKey: aboutMeKey });
+  }, [canAct, lineId, queryClient]);
+  const listed = view.data?.lines.some((line) => line.id === lineId) ?? false;
+  const kept = !view.data || listed || view.isFetching;
   if (!kept) {
     return (
       <p ref={note} className="ai-note about-me-note" role="status" tabIndex={-1}>

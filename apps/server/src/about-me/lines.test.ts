@@ -26,6 +26,8 @@ describe('About me lines from what the user wrote', () => {
 
   it('leaves task sentences to the chat', () => {
     expect(lineFrom('Remember to update the changelog')).toBeNull();
+    expect(lineFrom('Remember this: run the migrations before tests')).toBeNull();
+    expect(lineFrom('remember it and open a pull request')).toBeNull();
     expect(lineFrom('Note that the tests fail on main')).toBeNull();
     expect(lineFrom('Always validate the input in this handler')).toBeNull();
     expect(lineFrom('Never throw from the reducer')).toBeNull();

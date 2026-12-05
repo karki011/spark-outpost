@@ -1,10 +1,10 @@
 import { recordAssistantEvent } from '../companion/assistant-events.ts';
-import type { Queryable } from '../persistence/db.ts';
+import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { userWroteTurn } from '../spark-mcp/actions/action-policy.ts';
 import type { Captured } from './activity.ts';
 import { askSparkNote, lineFrom } from './lines.ts';
-import { addLine, lineTexts } from './store.ts';
+import { addLine, sendableTexts } from './store.ts';
 
 const SAID_BY_THE_USER: ReadonlySet<string | null> = new Set([
   null,
@@ -22,7 +22,7 @@ interface SaidRow {
   source: string | null;
 }
 
-async function saidInChat(db: Queryable, workspaceId: string, runId: string) {
+async function saidInChat(db: Db, workspaceId: string, runId: string) {
   const { rows } = await db.query<SaidRow>(
     `SELECT m.id AS message_id, m.content, c.id AS conversation_id, r.source
      FROM runs r
@@ -40,7 +40,7 @@ async function saidInChat(db: Queryable, workspaceId: string, runId: string) {
 }
 
 export async function captureFromChatTurn(
-  db: Queryable,
+  db: Db,
   workspaceId: string,
   runId: string,
 ): Promise<Captured | null> {
@@ -48,19 +48,21 @@ export async function captureFromChatTurn(
   const text = said ? lineFrom(said.content) : null;
   if (!said || !text || !(await userWroteTurn(db, runId))) return null;
   const lineId = newId();
-  const outcome = await addLine(db, workspaceId, {
-    id: lineId,
-    text,
-    source: 'chat',
-    conversationId: said.conversation_id,
-    messageId: said.message_id,
-  });
+  const outcome = await withTransaction(db, (client) =>
+    addLine(client, workspaceId, {
+      id: lineId,
+      text,
+      source: 'chat',
+      conversationId: said.conversation_id,
+      messageId: said.message_id,
+    }),
+  );
   if (outcome === 'added') return { outcome, lineId, text };
   return outcome === 'full' ? { outcome } : null;
 }
 
 export async function aboutMeForAskSpark(
-  db: Queryable,
+  db: Db,
   workspaceId: string,
   runId: string,
 ): Promise<string | null> {
@@ -73,13 +75,15 @@ export async function aboutMeForAskSpark(
   const message = rows[0];
   const text = message ? lineFrom(message.content) : null;
   if (message && text) {
-    const outcome = await addLine(db, workspaceId, {
-      text,
-      source: 'chat',
-      conversationId: message.conversation_id,
-      messageId: message.id,
-    });
+    const outcome = await withTransaction(db, (client) =>
+      addLine(client, workspaceId, {
+        text,
+        source: 'chat',
+        conversationId: message.conversation_id,
+        messageId: message.id,
+      }),
+    );
     if (outcome === 'added') await recordAssistantEvent(db, workspaceId, 'fact_added', text, runId);
   }
-  return askSparkNote(await lineTexts(db, workspaceId));
+  return askSparkNote(await sendableTexts(db, workspaceId));
 }

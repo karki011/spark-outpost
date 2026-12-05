@@ -220,7 +220,7 @@ describe('Settings → Memory', () => {
     const warnings = screen.getAllByRole('status').map((status) => status.textContent);
     expect(warnings).toEqual([
       'About me is full. Remove or merge lines to add more.',
-      'Some lines are not sent to chats: your custom instructions use the room.',
+      'Some lines are not sent to chats: they don’t fit beside your custom instructions, or look like a secret.',
     ]);
     expect(screen.getAllByRole('status')[0]!.querySelector('svg')).toBeTruthy();
   });

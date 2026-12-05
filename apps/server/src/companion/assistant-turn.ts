@@ -1,5 +1,5 @@
 import { aboutMeForAskSpark } from '../about-me/capture.ts';
-import type { Queryable } from '../persistence/db.ts';
+import type { Db } from '../persistence/db.ts';
 import type { ProtocolObserver, ProviderOutput, SessionTarget } from '../providers/provider.ts';
 import {
   auditAssistantEvent,
@@ -19,7 +19,7 @@ export interface AssistantTurn {
 }
 
 export async function startAssistantTurn(
-  db: Queryable,
+  db: Db,
   workspaceId: string,
   runId: string,
   audit: ProtocolObserver,

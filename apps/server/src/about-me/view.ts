@@ -14,6 +14,6 @@ export async function aboutMeView(db: Queryable, workspaceId: string): Promise<A
     lines,
     usedChars: usedChars(texts),
     maxChars: ABOUT_ME_MAX_CHARS,
-    sentChars: aboutMeForSettings(prefs.agentInstructions, texts).sentChars,
+    sentChars: aboutMeForSettings(prefs.agentInstructions, prefs.aboutMe).sentChars,
   };
 }

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AboutMeActivity, AboutMeView, RemoteSession } from '@spark-outpost/contracts';
+import { aboutMeKey } from '../../api/about-me.ts';
 import { phoneApi } from '../../phone/phone-api.ts';
 import { useSettingsRequests } from '../../settings/settings-request.ts';
 import { AboutMeNote } from './AboutMeNote.tsx';
@@ -45,10 +46,13 @@ function Opened({ onOpen }: { onOpen: (section: string) => void }) {
   return null;
 }
 
-function show(note: AboutMeActivity, remote = false) {
+function show(note: AboutMeActivity, remote = false, cached?: AboutMeView) {
   vi.spyOn(phoneApi, 'session').mockResolvedValue({ remote } as RemoteSession);
   const onOpen = vi.fn();
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+  });
+  if (cached) client.setQueryData(aboutMeKey, cached);
   render(
     <QueryClientProvider client={client}>
       <Opened onOpen={onOpen} />
@@ -81,6 +85,15 @@ describe('the About me note in a chat', () => {
     expect(server.deletes).toEqual([`/api/about-me/${LINE_ID}?forget=false`]);
     expect(screen.queryByRole('button')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('status'));
+  });
+
+  it('asks again before trusting a cached list that predates the line', async () => {
+    serve(WITH_LINE);
+    show(SAVED, false, EMPTY);
+    expect(
+      await screen.findByRole('button', { name: 'Undo remembering “Run `pnpm check` first”' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Remembered');
   });
 
   it('reads Not remembered when the line is no longer in About me', async () => {

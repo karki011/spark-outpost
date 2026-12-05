@@ -45,7 +45,16 @@ export async function listLines(db: Queryable, workspaceId: string): Promise<Abo
   }));
 }
 
-export async function lineTexts(db: Queryable, workspaceId: string): Promise<string[]> {
+async function serialized(db: Queryable, workspaceId: string): Promise<void> {
+  await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`about-me:${workspaceId}`]);
+}
+
+export async function sendableTexts(db: Queryable, workspaceId: string): Promise<string[]> {
+  const texts = await lineTexts(db, workspaceId);
+  return texts.filter((text) => redactText(text) === text);
+}
+
+async function lineTexts(db: Queryable, workspaceId: string): Promise<string[]> {
   const { rows } = await db.query<{ text: string }>(
     'SELECT text FROM about_me_lines WHERE workspace_id = $1 ORDER BY created_at, id',
     [workspaceId],
@@ -80,6 +89,7 @@ export async function addLine(
   workspaceId: string,
   line: NewLine,
 ): Promise<AddOutcome> {
+  await serialized(db, workspaceId);
   const key = textKey(line.text);
   if (line.source === 'chat' && (await forgotten(db, workspaceId, key))) return 'forgotten';
   const refused = refusal(await lineTexts(db, workspaceId), line.text);
@@ -100,6 +110,7 @@ export async function editLine(
   id: string,
   text: string,
 ): Promise<EditOutcome> {
+  await serialized(db, workspaceId);
   const { rows } = await db.query<{ id: string; text: string }>(
     'SELECT id, text FROM about_me_lines WHERE workspace_id = $1 ORDER BY created_at, id',
     [workspaceId],
