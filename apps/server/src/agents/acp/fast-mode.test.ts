@@ -118,10 +118,10 @@ describe('what a session reports about fast mode', () => {
       undefined,
       'fast-mode',
     );
-    expect(offered.fast).toEqual({ model: 'gpt-6.2-sol', offered: true });
+    expect(offered.fast).toEqual([{ model: 'gpt-6.2-sol', offered: true }]);
     expect(offered.options?.map((option) => option.id)).toEqual(['personality']);
     const missing = capabilitiesFrom([model('slow-one'), personality], undefined, 'fast-mode');
-    expect(missing.fast).toEqual({ model: 'slow-one', offered: false });
+    expect(missing.fast).toEqual([{ model: 'slow-one', offered: false }]);
   });
 
   it('reports nothing for an agent with no fast option, and lists the option as before', () => {
@@ -145,7 +145,7 @@ describe('applying fast mode to a session', () => {
       { configId: 'fast-mode', value: true },
     ]);
     expect(applied.values).toMatchObject({ 'fast-mode': true });
-    expect(applied.capabilities.fast).toEqual({ model: 'gpt-6.2-sol', offered: true });
+    expect(applied.capabilities.fast).toEqual([{ model: 'gpt-6.2-sol', offered: true }]);
     expect(applied.notes).toEqual([]);
   });
 
@@ -159,7 +159,7 @@ describe('applying fast mode to a session', () => {
     );
     expect(calls).toEqual([]);
     expect(applied.notes).toEqual(["Slow One doesn't offer fast mode; running at standard speed"]);
-    expect(applied.capabilities.fast).toEqual({ model: 'slow-one', offered: false });
+    expect(applied.capabilities.fast).toEqual([{ model: 'slow-one', offered: false }]);
   });
 
   it('turns it off in a kept session when the chat no longer wants it', async () => {

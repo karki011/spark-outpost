@@ -138,7 +138,7 @@ export function capabilitiesFrom(
     modes: modesFrom(options),
     defaultMode: currentValue(defaultsFrom, 'mode'),
     options: extraOptions(defaultsFrom, fastOption),
-    ...(fast ? { fast } : {}),
+    ...(fast ? { fast: [fast] } : {}),
   };
 }
 

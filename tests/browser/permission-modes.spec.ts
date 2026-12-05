@@ -207,8 +207,7 @@ test('modes and fast mode reported by a live run show up in the picker', async (
   await expect(yolo).toContainText('Custom mode from the fake agent', { timeout: 45_000 });
   await expect(panel.getByRole('tab', { name: /Options/ })).toHaveCount(0);
   await panel.getByRole('tab', { name: /^Model/ }).click();
-  const fast = panel.getByRole('switch', { name: 'Fast', exact: true });
-  await expect(fast).toContainText('fast service tier');
+  const fast = panel.getByRole('switch', { name: 'Fast mode', exact: true });
   await expect(fast).toHaveAttribute('aria-checked', 'false');
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/settings') && response.request().method() === 'PATCH',

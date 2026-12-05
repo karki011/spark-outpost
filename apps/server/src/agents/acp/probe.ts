@@ -54,6 +54,7 @@ async function readReport(
   const modelOption = findOption(initial, 'model');
   if (!modelOption) return withAccess(report, initial);
   const efforts = new Map(report.efforts.map((effort) => [effort.id, effort]));
+  const fast = [...(report.fast ?? [])];
   for (const model of report.models) {
     if (model.id === report.defaultModel) continue;
     const response = await ctx.request(acp.methods.agent.session.setConfigOption, {
@@ -61,11 +62,14 @@ async function readReport(
       configId: modelOption.id,
       value: model.id,
     });
-    for (const effort of capabilitiesFrom(response.configOptions).efforts) {
+    const visited = capabilitiesFrom(response.configOptions, undefined, fastOption);
+    for (const effort of visited.efforts) {
       if (!efforts.has(effort.id)) efforts.set(effort.id, effort);
     }
+    fast.push(...(visited.fast ?? []));
   }
-  return withAccess({ ...report, efforts: [...efforts.values()] }, initial);
+  const seen = fast.length > 0 ? { fast } : {};
+  return withAccess({ ...report, efforts: [...efforts.values()], ...seen }, initial);
 }
 
 export async function probeCapabilities(

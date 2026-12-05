@@ -217,7 +217,7 @@ export interface FastOffer {
 
 export interface ProviderCapabilityReport {
   access?: ReportedModelAccess;
-  fast?: FastOffer;
+  fast?: FastOffer[];
   models: CapabilityChoice[];
   efforts: CapabilityChoice[];
   defaultModel: string | null;

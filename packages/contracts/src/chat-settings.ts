@@ -37,6 +37,7 @@ export const modelOptionSchema = capabilityOptionSchema.extend({
   efforts: z.array(z.string()).optional(),
   defaultEffort: z.string().nullable().optional(),
   fast: z.boolean().optional(),
+  cardIds: z.array(z.string()).optional(),
   availability: modelAvailabilitySchema.optional(),
   switchTo: modelRefSchema.nullable().optional(),
 });
@@ -79,6 +80,7 @@ export const providerCapabilitiesSchema = z.object({
   efforts: z.array(capabilityOptionSchema),
   defaultModel: z.string().nullable(),
   agentDefaultModel: z.string().nullable().optional(),
+  runsUnlistedModels: z.boolean().optional(),
   modes: z.array(agentModeOptionSchema).default([]),
   defaultMode: z.string().nullable().default(null),
   options: z.array(configOptionInfoSchema).default([]),

@@ -13,12 +13,18 @@ import {
   type ProviderId,
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
+import {
+  cardFor,
+  effectiveDefaultModel,
+  retirementOf,
+  usableDefault,
+} from '../model-cards/cards.ts';
 import {
   modelLifecycle,
   storedModelFacts,
   type ModelLifecycle,
 } from '../model-cards/model-facts.ts';
+import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
@@ -221,6 +227,16 @@ export async function copyChatAgent(db: Queryable, fromId: string, toId: string)
   ]);
 }
 
+function withoutSavedFast(provider: ProviderId, choices: ProviderChoices): ProviderChoices {
+  const fastOption = fastOptionOf(provider);
+  const kept: ProviderChoices = { ...choices };
+  delete kept.fast;
+  const options = Object.entries(choices.options ?? {}).filter(([id]) => id !== fastOption);
+  if (options.length > 0) kept.options = Object.fromEntries(options);
+  else delete kept.options;
+  return kept;
+}
+
 export async function clearChatAgent(db: Queryable, conversationId: string): Promise<void> {
   const row = await settingsRow(db, conversationId);
   const overrides: Overrides = {};
@@ -228,10 +244,9 @@ export async function clearChatAgent(db: Queryable, conversationId: string): Pro
     ProviderId,
     ProviderChoices,
   ][]) {
-    const kept: ProviderChoices = { ...choices };
+    const kept = withoutSavedFast(provider, choices);
     delete kept.model;
     delete kept.effort;
-    delete kept.fast;
     delete kept.agentMode;
     if (Object.keys(kept).length > 0) overrides[provider] = kept;
   }
@@ -256,14 +271,17 @@ export async function updateChatSettings(
   const connection = connections.get(provider)!;
   if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
   if (update.options) assertOptionsOffered(provider, update.options, connection.options);
-  const choices: ProviderChoices = { ...row.overrides[provider] };
+  const saved = row.overrides[provider] ?? {};
+  const choices: ProviderChoices =
+    update.fast === undefined
+      ? { ...saved }
+      : { ...withoutSavedFast(provider, saved), fast: update.fast };
   for (const key of ['model', 'effort', 'agentMode'] as const) {
     const value = update[key];
     if (value === undefined) continue;
     if (value === null) delete choices[key];
     else choices[key] = value;
   }
-  if (update.fast !== undefined) choices.fast = update.fast;
   if (update.level === null) delete choices.level;
   else if (update.level !== undefined) choices.level = update.level;
   if (update.options) choices.options = { ...choices.options, ...update.options };
@@ -311,7 +329,7 @@ export interface CapabilitySnapshot {
   defaultMode?: string | null;
   options?: ConfigOptionInfo[];
   facts?: ModelFactsMap | undefined;
-  fast?: FastOffer | undefined;
+  fast?: readonly FastOffer[] | undefined;
 }
 
 export async function saveCapabilities(
@@ -342,13 +360,13 @@ export async function saveCapabilities(
       snapshot.facts ? JSON.stringify(snapshot.facts) : null,
     ],
   );
-  if (snapshot.fast) {
+  for (const seen of snapshot.fast ?? []) {
     await db.query(
       `UPDATE provider_capabilities
        SET model_facts = jsonb_set(model_facts, ARRAY[$3::text],
          COALESCE(model_facts->$3, '{}'::jsonb) || jsonb_build_object('fast', $4::boolean))
        WHERE workspace_id = $1 AND provider = $2`,
-      [workspaceId, snapshot.provider, snapshot.fast.model, snapshot.fast.offered],
+      [workspaceId, snapshot.provider, seen.model, seen.offered],
     );
   }
   if (snapshot.access) {
@@ -410,8 +428,10 @@ export async function getCapabilities(
     provider,
     models: models.map((model) => {
       const availability = availabilityOf(access, model.id);
+      const cardIds = cardFor({ id: model.id }, provider)?.match.ids;
       return {
         ...model,
+        ...(cardIds ? { cardIds } : {}),
         availability,
         ...(availability === 'unusable'
           ? { switchTo: replacementFor(provider, access, models, model) }
@@ -428,6 +448,7 @@ export async function getCapabilities(
       defaultModel: savedDefault(provider, models, row.connection_model) ?? defaultModel,
     }),
     agentDefaultModel: row.default_model,
+    runsUnlistedModels: agentDefinitions[provider].resolvesModelNames === true,
     modes: row.modes,
     defaultMode: defaultModeFor(provider) ?? row.default_mode,
     options: row.config_options.filter((option) => option.id !== fastOptionOf(provider)),

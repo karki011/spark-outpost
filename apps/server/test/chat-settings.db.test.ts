@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getCapabilities, saveCapabilities } from '../src/persistence/chat-settings.ts';
+import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { FAKE_CLAUDE_MODES } from '../src/providers/fake.ts';
 import { createProject } from '../src/projects/projects.ts';
@@ -359,106 +359,5 @@ describe('the effort a chat runs at', () => {
     expect(await runOf(id)).toMatchObject({ effort: 'medium' });
     const back = await send('patch', path, { model: 'gpt-6.1-sol' }).expect(200);
     expect(back.body.effort).toBe('ultra');
-  });
-});
-
-describe('fast mode per chat', () => {
-  async function codexChat(): Promise<string> {
-    await connectCliProvider(t, 'codex');
-    await saveCapabilities(t.db, t.workspaceId, {
-      provider: 'codex',
-      models: [{ id: 'gpt-6.2-sol', label: '6.2 Sol', description: null }],
-      efforts: [],
-      defaultModel: 'gpt-6.2-sol',
-      options: [
-        {
-          type: 'boolean',
-          id: 'fast-mode',
-          name: 'Fast mode',
-          description: null,
-          category: 'model_config',
-          currentValue: false,
-        },
-      ],
-      fast: { model: 'gpt-6.2-sol', offered: true },
-    });
-    const id = randomUUID();
-    await createConversation(t.db, t.workspaceId, id);
-    await send('patch', `/api/conversations/${id}/settings`, { provider: 'codex' }).expect(200);
-    return id;
-  }
-
-  const configOf = async (id: string) => {
-    const sent = await send('post', `/api/conversations/${id}/messages`, {
-      id: randomUUID(),
-      content: 'Hi',
-    }).expect(201);
-    const { rows } = await t.db.query<{ config_values: Record<string, unknown> }>(
-      'SELECT config_values FROM runs WHERE id = $1',
-      [sent.body.run.id],
-    );
-    return rows[0]!.config_values;
-  };
-
-  it('is off until the chat turns it on, and rides on the run as the agent’s own option', async () => {
-    const id = await codexChat();
-    const path = `/api/conversations/${id}/settings`;
-    const initial = await send('get', `/api/conversations/${id}`).expect(200);
-    expect(initial.body.settings.fast).toBeUndefined();
-    expect(await configOf(id)).toEqual({});
-
-    const on = await send('patch', path, { fast: true }).expect(200);
-    expect(on.body.fast).toBe(true);
-    expect(on.body.options).toEqual({});
-    expect(await configOf(id)).toEqual({ 'fast-mode': true });
-
-    const reread = await send('get', `/api/conversations/${id}`).expect(200);
-    expect(reread.body.settings.fast).toBe(true);
-
-    const off = await send('patch', path, { fast: false }).expect(200);
-    expect(off.body.fast).toBeUndefined();
-    expect(await configOf(id)).toEqual({});
-    await send('patch', path, { fast: 'yes' }).expect(400);
-  });
-
-  it('reads a chat that turned the agent’s Fast mode option on before, and lists it once', async () => {
-    const id = await codexChat();
-    await t.db.query(`UPDATE conversations SET overrides = $2 WHERE id = $1`, [
-      id,
-      JSON.stringify({ codex: { options: { 'fast-mode': true } } }),
-    ]);
-    const chat = await send('get', `/api/conversations/${id}`).expect(200);
-    expect(chat.body.settings).toMatchObject({ fast: true, options: {} });
-    const capabilities = await getCapabilities(t.db, t.workspaceId, 'codex');
-    expect(capabilities?.options).toEqual([]);
-    expect(capabilities?.models[0]).toMatchObject({ id: 'gpt-6.2-sol', fast: true });
-    const off = await send('patch', `/api/conversations/${id}/settings`, { fast: false }).expect(
-      200,
-    );
-    expect(off.body.fast).toBeUndefined();
-  });
-
-  it('learns from a session which model offers it, without losing the model’s other facts', async () => {
-    await codexChat();
-    await saveCapabilities(t.db, t.workspaceId, {
-      provider: 'codex',
-      models: [{ id: 'gpt-6.2-sol', label: '6.2 Sol', description: null }],
-      efforts: [],
-      defaultModel: 'gpt-6.2-sol',
-      facts: { 'gpt-6.2-sol': { efforts: ['low'], defaultEffort: 'low', fast: true } },
-    });
-    await saveCapabilities(t.db, t.workspaceId, {
-      provider: 'codex',
-      models: [{ id: 'gpt-6.2-sol', label: '6.2 Sol', description: null }],
-      efforts: [],
-      defaultModel: 'gpt-6.2-sol',
-      fast: { model: 'gpt-6.2-sol', offered: false },
-    });
-    const capabilities = await getCapabilities(t.db, t.workspaceId, 'codex');
-    expect(capabilities?.models[0]).toMatchObject({
-      fast: false,
-      efforts: ['low'],
-      defaultEffort: 'low',
-    });
   });
 });

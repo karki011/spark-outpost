@@ -54,4 +54,15 @@ describe('capability probe against a fake agent', { timeout: 20_000 }, () => {
     expect(error).toBeInstanceOf(ProviderError);
     expect((error as Error).message).toBe('Fake speaks ACP version 2, but Spark Outpost needs 1.');
   });
+
+  it('reports whether the model it starts on offers the agent’s fast option', async () => {
+    const claudeLike: AgentDefinition = { ...definition, id: 'claude' };
+    const env = { ...childEnvironment(process.env), FAKE_ACP_FAST: '1' };
+    const report = await probeCapabilities(claudeLike, { launch, env });
+    expect(report.fast).toEqual([{ model: report.defaultModel, offered: true }]);
+    expect(report.options?.map((option) => option.id)).not.toContain('fast');
+    expect((await probe({ FAKE_ACP_FAST: '1' })).fast).toEqual([
+      { model: report.defaultModel, offered: false },
+    ]);
+  });
 });

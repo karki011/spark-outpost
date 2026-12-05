@@ -132,7 +132,7 @@ export function ModelPicker({
   const modelName = unusable ? `${pinnedLabel} (unavailable)` : pinnedLabel;
 
   const effort = efforts.find((option) => option.id === settings.effort);
-  const fastOffered = offersFast(capabilities, model?.id ?? settings.model);
+  const fastOffered = offersFast(capabilities, settings.model);
   const fastOn = fastOffered && settings.fast === true;
   const usedWith = [effort ? `${effort.label} effort` : null, fastOn ? FAST_LABEL : null].filter(
     (part) => part !== null,
