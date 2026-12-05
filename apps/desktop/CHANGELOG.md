@@ -4,6 +4,17 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.3
+
+- **Switch chats with ⌘`.** A quick press goes back to the chat shown before. Hold **⌘** and keep pressing **`** to pick from recent chats with their status, most recently used first: a row of cards for up to eight chats, a list beyond that.
+- **About me.** One short list of your preferences that every chat, Spark and Ask Spark follows. Say "remember …" or "I prefer …" in any chat, or edit the list in **Settings → Memory**. It replaces Ask Spark's **Key facts**, which move into it.
+- **Fast mode.** A **Fast mode** switch in the model picker runs one chat on the provider's faster service tier, for models that offer it. The **Models** tab tags those models **Fast**.
+- **Models and effort.** Models an agent calls legacy are listed and can be picked, tagged **Legacy**. A chat with no effort of its own starts at its model's default effort. The Codex **Models** tab shows the installed Codex version and says when `codex update` may add models.
+- **Faster answers under a meeting.** An answer appears as it is written, and questions start on the fast model Ask Spark uses unless you picked a meeting model. A message queued in any chat no longer waits up to five seconds to start.
+- **Transcripts without a calendar.** **Transcripts** and **New meeting** work with no calendar connected; the **Calendar** tab offers **Connect calendar**.
+- **Sparks on a paired device.** A paired device has the whole Sparks page: read and run workflows, follow runs in chat and use the builder chat. Editing Sparks, files, workflows, schedules and triggers needs **Change settings** in Remote control.
+- **Lists in folded notes.** A list in an agent's notes inside the folded **Worked for…** part of a turn shows as a list again.
+
 ## 0.1.4-beta.2
 
 - **A faster, clearer browser.** A link that opens in the Browser view switches there at once and the page loads in place. The address bar shows a line while a page loads, and a page that did not load says why in plain words with **Try again**. **Reload** works on a failed page.
