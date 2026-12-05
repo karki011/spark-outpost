@@ -435,6 +435,12 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   );
   await expect(pageMain(page).getByRole('button', { name: 'Try it' })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(4);
+  await openFiles(page);
+  await expect(editor(page)).toHaveValue('Instructions.');
+  await expect(editor(page)).toHaveAttribute('readonly', '');
+  await expect(
+    pageMain(page).getByRole('button', { name: /^(Save|New file|New skill)$/ }),
+  ).toHaveCount(0);
   expect(await overflow()).toBeLessThanOrEqual(0);
   await passesAxe(page);
   await shots(page, 'phone-paired-locked');
