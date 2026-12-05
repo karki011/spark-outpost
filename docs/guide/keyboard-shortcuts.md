@@ -15,7 +15,7 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 | **⌘⇧O**                     | New chat                                                                 |
 | **⌘K**                      | Search chats                                                             |
 | **⌘⇧K**                     | Find a session in **Sessions**                                           |
-| **⌘`** / **⌘⇧`**            | Chat shown before; hold **⌘** to pick from recent chats                  |
+| **⌘\`** / **⌘⇧\`**          | Chat shown before; hold **⌘** to pick from recent chats                  |
 | **⌃⌘S**                     | Show or hide the chat list                                               |
 | **⌘,**                      | **Settings** (Mac app)                                                   |
 | **⇧⌘L**                     | **Lock Spark Outpost** (Mac app, [privacy screen](privacy-screen.md) on) |
