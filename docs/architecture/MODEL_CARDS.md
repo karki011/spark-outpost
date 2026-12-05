@@ -63,6 +63,27 @@ Checked against codex-acp 2.7.0 and the catalog of codex 0.174.0 (`apps/server/t
 - **On a model switch** the resolved level is sent with `session/set_config_option` after the model whenever it differs from what the session holds, so "using its default effort" in the picker is what is sent. The run note "keeping the current effort" remains for a level the live session does not list.
 - **Codex version line.** `GET /api/model-cards` carries `cli` for a connected Codex (`agents/acp/installed-cli.ts`: the located `codex --version`, cached per binary, and `outdated` when it is below the `@openai/codex` version codex-acp is built against, 0.166.0). Nothing is stored. The Models tab shows one line with **Check for new models** when it is outdated or a card that is not retired has no offered model. It is not read under the fake agent runtime.
 
+## Fast mode per chat (December 5, 2026)
+
+Checked in the installed packages and pinned by `apps/server/test/acp-codex-models-contract.test.ts`:
+
+|                     | Codex (codex-acp 2.7.0)                                                                             | Claude (claude-agent-acp 0.108.1)                              |
+| ------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Option              | `fast-mode` (`FastModeConfig.ts`), a boolean because Spark declares `session.configOptions.boolean` | `fast` (`session-fast-mode.js`), a boolean for the same reason |
+| Shown when          | the current model's `additionalSpeedTiers` has `fast`                                               | the SDK reports fast mode supported for the current model      |
+| What it does        | sends the turn with service tier `fast`                                                             | sets Claude Code's `fastMode` flag                             |
+| The adapter's words | "1.5x speed, increased usage"                                                                       | "Faster responses on supported models"                         |
+
+Neither adapter states a price, so Spark's hint says only that it may cost more or use more of the plan.
+
+- **Stored** per chat and provider in `conversations.overrides[provider].fast`, off by default, with no migration. A chat that had turned the same option on under **Options** reads as fast. `agents/acp/fast-option.ts` is the one place that names each agent's option.
+- **On a run** it rides in `runs.config_values` under the agent's own option id (`withFast` in `api/run-target.ts`), so a restarted run and a Spark step on the same agent carry it as they carry any option.
+- **Applied** after model and effort (`applyFast` in `apply-settings.ts`), only when the session lists a boolean option with that id. A model that does not offer it gets nothing sent and one note, "… doesn't offer fast mode; running at standard speed". An agent that refuses the change gets a note too and the turn goes on. A kept session whose toggle differs from the chat is set to match, so turning it off takes effect on the next turn without a new session; fast mode is not part of the session key.
+- **Per-model availability** is `model_facts[model].fast`: for Codex from the catalog's `additional_speed_tiers`, and for every agent from what a session lists for its current model (`ProviderCapabilityReport.fast`, merged per model in `saveCapabilities`). Claude reports it only for the current model, so a Claude model shows the toggle after the probe or a turn has run on it.
+- **Shown once.** `capabilitiesFrom` and `getCapabilities` leave the agent's own option out of the generic options, so **Fast** is the only control.
+- **Cost.** The cards hold standard-tier prices. A turn that ran in fast mode gets no token estimate (`createLiveCost.standardTier`, `recordRunMetrics`); a cost the agent reports is recorded as before. No price data changed.
+- **Not built:** a Fast setting of a Spark's own.
+
 ### Saved picks of a retiring model
 
 `GET /api/model-cards` returns `retiringPicks`: each retiring or retired model that a saved pick names, with the count and a successor. Saved picks are the provider default (`provider_connections.model`), delegated-work choices (`delegation_tiers`), Spark models (`teammates.model`), the meeting model and Ask Spark's model when its choice is **Pick**. Chats' own choices are not counted. The successor is the model the agent names in `upgrade.model` when it is offered and not retiring, otherwise the existing nearest-usable replacement (`nearestUsable`); when a delegated-work choice names the model, both are taken only from models a sub-agent can run; with neither, there is no button.

@@ -34,7 +34,12 @@ export interface RunReports {
   recordSessionSettings(runId: string, settings: SessionSettingsOutput): Promise<Approval[]>;
   recordModelSwitch(runId: string, change: ModelSwitch): Promise<void>;
   recordErrorDetails(runId: string, details: string): Promise<void>;
-  recordMetrics(runId: string, metrics: RunMetrics, liveEstimateUsd: number): Promise<void>;
+  recordMetrics(
+    runId: string,
+    metrics: RunMetrics,
+    liveEstimateUsd: number,
+    standardTier?: boolean,
+  ): Promise<void>;
   recordSuggestedTitle(runId: string, title: string): Promise<void>;
   limitedPlanWindow(workspaceId: string, provider: string): Promise<PlanWindow | null>;
 }

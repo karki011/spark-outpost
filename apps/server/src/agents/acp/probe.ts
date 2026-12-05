@@ -18,6 +18,7 @@ import {
   reportedAccess,
   sessionCapabilities,
 } from './capabilities.ts';
+import { fastOptionOf } from './fast-option.ts';
 import { findOption } from './session-config.ts';
 import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
@@ -45,8 +46,9 @@ async function readReport(
   ctx: acp.ClientContext,
   session: acp.NewSessionResponse,
   withAccess: WithAccess,
+  fastOption: string | undefined,
 ): Promise<ProviderCapabilityReport> {
-  const report = sessionCapabilities(session);
+  const report = sessionCapabilities(session, fastOption);
   const initial = session.configOptions ?? [];
   if (report.efforts.length > 0) return withAccess(report, initial);
   const modelOption = findOption(initial, 'model');
@@ -116,7 +118,10 @@ export async function probeCapabilities(
         _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
       });
       try {
-        const [report, facts] = await Promise.all([readReport(ctx, session, withAccess), catalog]);
+        const [report, facts] = await Promise.all([
+          readReport(ctx, session, withAccess, fastOptionOf(definition.id) ?? undefined),
+          catalog,
+        ]);
         return facts ? { ...report, facts } : report;
       } finally {
         await deleteQuietly(ctx, init, session.sessionId);

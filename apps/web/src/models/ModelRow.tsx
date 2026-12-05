@@ -5,7 +5,7 @@ import {
   type ModelCardView,
   type ProviderId,
 } from '@spark-outpost/contracts';
-import { ChevronIcon, ClockIcon, TickIcon, WarnIcon } from '../ui/icons.tsx';
+import { BoltIcon, ChevronIcon, ClockIcon, TickIcon, WarnIcon } from '../ui/icons.tsx';
 import { AddModelDialog } from './AddModelDialog.tsx';
 import { ModelBlob } from './ModelBlob.tsx';
 import { ModelDetails } from './ModelDetails.tsx';
@@ -59,6 +59,12 @@ export function ModelRow({ view, slots }: ModelRowProps) {
                 </span>
               ))}
               {!view.offered && <span className="mc-tag">not offered</span>}
+              {view.fast && (
+                <span className="mc-tag">
+                  <BoltIcon />
+                  Fast
+                </span>
+              )}
               {view.legacy && (
                 <span className="mc-tag">
                   <ClockIcon />

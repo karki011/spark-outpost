@@ -122,6 +122,18 @@ export function effortFallback(
   return `${labelOf(effort)} isn’t offered by ${shortLabel(model.label)}; using ${fallback}.`;
 }
 
+export const FAST_LABEL = 'Fast';
+export const FAST_HINT =
+  'Faster replies on the provider’s fast service tier. It may cost more or use more of your plan.';
+
+export function offersFast(
+  capabilities: Pick<ProviderCapabilities, 'models' | 'defaultModel'> | undefined,
+  modelId: string | null | undefined,
+): boolean {
+  const id = !modelId || modelId === AGENT_DEFAULT ? capabilities?.defaultModel : modelId;
+  return capabilities?.models.find((model) => model.id === id)?.fast === true;
+}
+
 export function currentModel(
   settings: Pick<ChatSettings, 'model'>,
   capabilities: ProviderCapabilities | undefined,

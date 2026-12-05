@@ -8,7 +8,14 @@ import {
 } from '../../providers/provider.ts';
 import { PLAN_MODE_ID } from '../../plans/plan-mode.ts';
 import type { AgentDefinition } from './agents.ts';
-import { capabilitiesFrom, currentValues, isCoreOption, reportedAccess } from './capabilities.ts';
+import {
+  capabilitiesFrom,
+  currentValues,
+  fastToggle,
+  isCoreOption,
+  reportedAccess,
+} from './capabilities.ts';
+import { fastOptionOf } from './fast-option.ts';
 import {
   LEGACY_MODE_OPTION,
   LEGACY_MODEL_OPTION,
@@ -223,7 +230,11 @@ export async function applySessionSettings(
     }
     for (const change of plan.changes) await applyChange(live, wish, change, notes, defaultNote);
   }
+  const fastOption = fastOptionOf(definition.id) ?? undefined;
+  const fastNote = await applyFast(live, definition.name, fastOption, settings.options ?? {});
+  if (fastNote) notes.push(fastNote);
   for (const [configId, value] of Object.entries(settings.options ?? {})) {
+    if (configId === fastOption) continue;
     const option = live.options().find((candidate) => candidate.id === configId);
     if (!option || isCoreOption(live.options(), option) || !valueFits(option, value)) {
       notes.push(
@@ -238,7 +249,7 @@ export async function applySessionSettings(
     notes,
     options,
     capabilities: {
-      ...capabilitiesFrom(options, initial),
+      ...capabilitiesFrom(options, initial, fastOption),
       access: reportedAccess(definition, initial),
     },
     mode: currentValue(options, 'mode'),
@@ -250,6 +261,29 @@ export async function applySessionSettings(
     using: usingLabel(options, definition.name),
     live,
   };
+}
+
+async function applyFast(
+  live: SettingsSession,
+  agentName: string,
+  id: string | undefined,
+  chosen: ConfigValues,
+): Promise<string | null> {
+  if (!id) return null;
+  const wanted = chosen[id] === true;
+  const toggle = fastToggle(live.options(), id);
+  if (!toggle) {
+    const model = currentName(live.options(), 'model') ?? agentName;
+    return wanted ? `${model} doesn't offer fast mode; running at standard speed` : null;
+  }
+  if (toggle.currentValue === wanted) return null;
+  const refused = `${agentName} couldn't turn fast mode ${wanted ? 'on' : 'off'}`;
+  try {
+    await live.setValue(id, wanted);
+  } catch {
+    return refused;
+  }
+  return fastToggle(live.options(), id)?.currentValue === wanted ? null : refused;
 }
 
 async function resolvedByAgent(

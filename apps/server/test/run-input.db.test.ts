@@ -95,3 +95,28 @@ describe('choosing the provider for a new message', () => {
     expect(sent.body.run.provider).toBe('claude');
   });
 });
+
+describe('fast mode on a run', () => {
+  it('is read back from the stored run, so a restarted worker sends the same settings', async () => {
+    await connectClaude();
+    const conversationId = randomUUID();
+    await createConversation(t.db, t.workspaceId, conversationId);
+    const fast = await sendUserMessage(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: 'Quickly.' },
+      { provider: 'claude', options: { fast: true } },
+    );
+    const plain = await sendUserMessage(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: 'No rush.' },
+      { provider: 'claude' },
+    );
+    const first = await loadRunInput(t.db, fast.run.id);
+    const again = await loadRunInput(t.db, fast.run.id);
+    expect(first.settings.options).toEqual({ fast: true });
+    expect(again.settings).toEqual(first.settings);
+    expect((await loadRunInput(t.db, plain.run.id)).settings.options).toEqual({});
+  });
+});

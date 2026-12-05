@@ -47,6 +47,7 @@ import { createTurnEvents } from './turn-events.ts';
 import { backgroundTaskBridge } from './background-task-bridge.ts';
 import { failureMessage, keptAfterCancel, withPlanReset } from './turn-failure.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
+import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { turnSessionFor, type TurnSession } from './turn-session.ts';
 import type { SweepLimits } from '../persistence/provider-sessions.ts';
 import { commandAllowlistFromRules } from '../agent-config/allow-rules.ts';
@@ -132,7 +133,12 @@ export async function runAgentTurn(
     append,
   });
   const startedAt = Date.now();
-  const live = createLiveCost(input.provider, input.settings.model);
+  const live = createLiveCost(
+    input.provider,
+    input.settings.model,
+    undefined,
+    fastOptionOf(input.provider),
+  );
   const reads = startTurnReads(deps.db, input, options.prefs);
   const secretValues = await turnSecretValues(input.projectRoots);
   const audit = createAuditRecorder({
@@ -177,6 +183,7 @@ export async function runAgentTurn(
         lease.runId,
         { durationMs: Date.now() - startedAt, toolCallCount: audit.toolCallCount() },
         estimate,
+        live.standardTier(),
       )
       .catch((error: unknown) => console.error('Could not record run metrics', error));
   };

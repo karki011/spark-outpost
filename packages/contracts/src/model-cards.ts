@@ -143,6 +143,7 @@ export const modelCardViewSchema = z.object({
   card: modelCardSchema,
   offered: z.boolean(),
   legacy: z.string().nullable().default(null),
+  fast: z.boolean().default(false),
   isDefault: z.boolean(),
   staleness: cardStalenessSchema,
   jevText: z.string(),

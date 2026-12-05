@@ -55,3 +55,19 @@ describe('the Codex model catalog', () => {
     expect(await readCodexModelFacts('/bin/codex', missing)).toBeNull();
   });
 });
+
+describe('fast mode in the Codex catalog', () => {
+  it('reads it from each model’s extra speed tiers', () => {
+    const facts = codexCatalogFacts(
+      JSON.stringify({
+        models: [
+          { slug: 'quick', visibility: 'list', additional_speed_tiers: ['fast'] },
+          { slug: 'steady', visibility: 'list', additional_speed_tiers: [] },
+          { slug: 'unsaid', visibility: 'list' },
+          { slug: 'odd', visibility: 'list', additional_speed_tiers: 'fast' },
+        ],
+      }),
+    );
+    expect(facts).toEqual({ quick: { fast: true }, steady: { fast: false }, unsaid: {} });
+  });
+});

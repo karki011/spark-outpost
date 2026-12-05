@@ -14,6 +14,7 @@ const catalogModelSchema = z.object({
     .array(z.object({ effort: z.string().min(1).max(40) }))
     .max(20)
     .optional(),
+  additional_speed_tiers: z.array(z.string().max(40)).max(20).optional(),
   upgrade: z
     .object({
       model: z.string().min(1).max(200).nullable().optional(),
@@ -24,6 +25,8 @@ const catalogModelSchema = z.object({
 });
 
 const catalogSchema = z.object({ models: z.array(z.unknown()) });
+
+const FAST_TIER = 'fast';
 
 export type RunCatalog = (codexPath: string) => Promise<CommandResult>;
 
@@ -45,6 +48,9 @@ function factsOf(model: z.infer<typeof catalogModelSchema>): ModelFacts {
     ...(model.default_reasoning_level ? { defaultEffort: model.default_reasoning_level } : {}),
     ...(retiresOn ? { retiresOn } : {}),
     ...(successor ? { successor } : {}),
+    ...(model.additional_speed_tiers
+      ? { fast: model.additional_speed_tiers.includes(FAST_TIER) }
+      : {}),
   };
 }
 

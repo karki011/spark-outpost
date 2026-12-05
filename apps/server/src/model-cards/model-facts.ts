@@ -25,6 +25,7 @@ export interface ModelLifecycle {
   retired?: true;
   efforts?: string[];
   defaultEffort?: string;
+  fast?: boolean;
 }
 
 export function modelLifecycle(
@@ -41,6 +42,7 @@ export function modelLifecycle(
     ...(card?.retired ? { retired: true } : {}),
     ...(efforts ? { efforts } : {}),
     ...(offersDefault ? { defaultEffort } : {}),
+    ...(facts?.fast === undefined ? {} : { fast: facts.fast }),
   };
 }
 

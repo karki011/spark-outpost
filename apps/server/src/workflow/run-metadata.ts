@@ -188,6 +188,7 @@ export async function recordRunMetrics(
   runId: string,
   metrics: RunMetrics,
   liveEstimateUsd = 0,
+  standardTier = true,
 ): Promise<void> {
   const { rows } = await db.query<CostInputs>(
     `UPDATE runs SET duration_ms = $2, tool_call_count = $3 WHERE id = $1
@@ -196,7 +197,7 @@ export async function recordRunMetrics(
     [runId, Math.round(metrics.durationMs), metrics.toolCallCount],
   );
   const run = rows[0];
-  if (!run || run.cost_usd !== null) return;
+  if (!run || run.cost_usd !== null || !standardTier) return;
   const estimate = tokenEstimate(run) ?? (liveEstimateUsd > 0 ? liveEstimateUsd : null);
   if (estimate === null) return;
   await db.query(

@@ -11,6 +11,7 @@ import {
   shortLabel,
   visibleModels,
   effortFallback,
+  offersFast,
 } from './model-options.ts';
 
 const capabilities = {
@@ -184,5 +185,29 @@ describe('an effort the chosen model does not offer', () => {
     expect(effortFallback('ultra', capabilities, null)).toBeNull();
     expect(effortFallback('ultra', capabilities, 'gpt-9')).toBeNull();
     expect(effortFallback(null, capabilities, 'gpt-6-luna')).toBeNull();
+  });
+});
+
+describe('fast mode per model', () => {
+  const capabilities = {
+    defaultModel: 'sol',
+    models: [
+      { id: 'sol', label: 'Sol', description: null, fast: true },
+      { id: 'luna', label: 'Luna', description: null, fast: false },
+      { id: 'terra', label: 'Terra', description: null },
+    ],
+  };
+
+  it('is offered only for a model known to support it', () => {
+    expect(offersFast(capabilities, 'sol')).toBe(true);
+    expect(offersFast(capabilities, 'luna')).toBe(false);
+    expect(offersFast(capabilities, 'terra')).toBe(false);
+    expect(offersFast(capabilities, 'unlisted')).toBe(false);
+  });
+
+  it('follows the default model when the chat has none of its own', () => {
+    expect(offersFast(capabilities, null)).toBe(true);
+    expect(offersFast({ ...capabilities, defaultModel: 'luna' }, 'default')).toBe(false);
+    expect(offersFast(undefined, 'sol')).toBe(false);
   });
 });

@@ -15,11 +15,12 @@ import {
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
 import { ProviderMark } from '../../brand/ProviderMark.tsx';
 import { countLabel } from '../../ui/count-label.ts';
-import { ChevronIcon } from '../../ui/icons.tsx';
+import { BoltIcon, ChevronIcon } from '../../ui/icons.tsx';
 import { reveal } from '../../ui/transitions.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
 import { EffortMeter } from './EffortMeter.tsx';
 import { EffortOptions } from './EffortOptions.tsx';
+import { FastToggle } from './FastToggle.tsx';
 import { ModelList } from './ModelList.tsx';
 import { ConfigOptions } from './ConfigOptions.tsx';
 import { ModeOptions } from './ModeOptions.tsx';
@@ -29,6 +30,8 @@ import { ExitingInert } from './ExitingInert.tsx';
 import {
   currentModel,
   effortFallback,
+  FAST_LABEL,
+  offersFast,
   selectableEfforts,
   unusableChoice,
 } from './model-options.ts';
@@ -129,6 +132,14 @@ export function ModelPicker({
   const modelName = unusable ? `${pinnedLabel} (unavailable)` : pinnedLabel;
 
   const effort = efforts.find((option) => option.id === settings.effort);
+  const fastOffered = offersFast(capabilities, model?.id ?? settings.model);
+  const fastOn = fastOffered && settings.fast === true;
+  const usedWith = [effort ? `${effort.label} effort` : null, fastOn ? FAST_LABEL : null].filter(
+    (part) => part !== null,
+  );
+  const fastToggle = fastOffered && (
+    <FastToggle checked={fastOn} onChange={(fast) => update.mutate({ fast })} />
+  );
 
   if (openRequest && openRequest.id !== handledRequest) {
     setHandledRequest(openRequest.id);
@@ -201,7 +212,7 @@ export function ModelPicker({
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={`Model and effort: ${modelName}`}
-          aria-description={effort ? `${effort.label} effort` : undefined}
+          aria-description={usedWith.length > 0 ? usedWith.join(', ') : undefined}
           onClick={() => {
             returnFocusRef.current = modelButtonRef.current;
             setSection('model');
@@ -211,6 +222,12 @@ export function ModelPicker({
           <ProviderMark providerId={provider} size={18} />
           <span className="mname">{modelName}</span>
           {effort && <span className="meffort">· {effort.label}</span>}
+          {fastOn && (
+            <span className="meffort mfast-on">
+              <BoltIcon />
+              {FAST_LABEL}
+            </span>
+          )}
           <ChevronIcon />
         </button>
       </div>
@@ -277,25 +294,31 @@ export function ModelPicker({
                   >
                     <ExitingInert>
                       {activeSection === 'model' && setup && (
-                        <ModelList
-                          provider={setup}
-                          capabilities={capabilities}
-                          loading={queryFor(provider)?.isFetching ?? false}
-                          selected={model?.id ?? null}
-                          onSelect={(next) => update.mutate({ model: next })}
-                        />
+                        <>
+                          <ModelList
+                            provider={setup}
+                            capabilities={capabilities}
+                            loading={queryFor(provider)?.isFetching ?? false}
+                            selected={model?.id ?? null}
+                            onSelect={(next) => update.mutate({ model: next })}
+                          />
+                          {fastToggle}
+                        </>
                       )}
                       {activeSection === 'effort' && (
-                        <EffortOptions
-                          efforts={efforts}
-                          selected={settings.effort}
-                          fallback={effortFallback(
-                            settings.savedEffort ?? settings.effort,
-                            capabilities,
-                            settings.model,
-                          )}
-                          onSelect={(next) => update.mutate({ effort: next })}
-                        />
+                        <>
+                          <EffortOptions
+                            efforts={efforts}
+                            selected={settings.effort}
+                            fallback={effortFallback(
+                              settings.savedEffort ?? settings.effort,
+                              capabilities,
+                              settings.model,
+                            )}
+                            onSelect={(next) => update.mutate({ effort: next })}
+                          />
+                          {fastToggle}
+                        </>
                       )}
                       {activeSection === 'permission' && setup && (
                         <ModeOptions

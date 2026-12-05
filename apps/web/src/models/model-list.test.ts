@@ -79,6 +79,7 @@ const view = (cardOverrides: Partial<ModelCard>, stats: ModelStat[] = []): Model
   card: card(cardOverrides),
   offered: true,
   legacy: null,
+  fast: false,
   isDefault: false,
   staleness: {
     checkedDaysAgo: 1,

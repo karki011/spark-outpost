@@ -1,6 +1,6 @@
 import {
   type AgentCliView,
-  type CapabilityOption,
+  type ModelOption,
   type ModelCardsResponse,
   type ModelStat,
   type ProviderCardsView,
@@ -15,7 +15,7 @@ export interface ProviderSnapshot {
   provider: ProviderId;
   connected: boolean;
   doAvailable: boolean;
-  models: readonly CapabilityOption[];
+  models: readonly ModelOption[];
   defaultModel: string | null;
   tierChoices?: TierChoices;
   modelsCheckedAt?: string | null;
@@ -43,6 +43,7 @@ function providerView(
       card,
       offered: model !== undefined,
       legacy: model?.legacy ?? null,
+      fast: model?.fast === true,
       isDefault: model !== undefined && model.id === snapshot.defaultModel,
       staleness: staleness(card, now),
       jevText: cardText(card, statFor(recent, card, null), now),

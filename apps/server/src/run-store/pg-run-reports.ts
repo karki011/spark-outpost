@@ -42,7 +42,8 @@ export function pgRunReports(db: Db): RunReports & RunAudit {
     recordSessionSettings: (runId, settings) => recordSessionSettings(db, runId, settings),
     recordModelSwitch: (runId, change) => saveModelSwitch(db, runId, change),
     recordErrorDetails: (runId, details) => saveErrorDetails(db, runId, details),
-    recordMetrics: (runId, metrics, estimate) => recordRunMetrics(db, runId, metrics, estimate),
+    recordMetrics: (runId, metrics, estimate, standardTier) =>
+      recordRunMetrics(db, runId, metrics, estimate, standardTier),
     recordSuggestedTitle: (runId, title) => recordSuggestedTitle(db, runId, title),
     limitedPlanWindow: (workspaceId, provider) =>
       limitedPlanWindow(db, workspaceId, provider, new Date()),
