@@ -9,6 +9,7 @@ import { requestSessionPalette } from '../palette-request.ts';
 import { isTerminalSession } from '../session-line.ts';
 import { noteChatShown, recentChats } from './recent-chats.ts';
 import {
+  firstChoice,
   menuStep,
   nextNeeding,
   releasesSwitcher,
@@ -43,6 +44,7 @@ export function ChatSwitcherHost({ currentId, onOpenChat }: ChatSwitcherHostProp
   const all = conversations.data ?? NO_CHATS;
   const [shown, setShown] = useState<Cycle | null>(null);
   const latest = useRef<Cycle | null>(null);
+  const commandHeld = useRef(false);
   const setCycle = (next: Cycle | null) => {
     latest.current = next;
     setShown(next);
@@ -73,7 +75,8 @@ export function ChatSwitcherHost({ currentId, onOpenChat }: ChatSwitcherHostProp
   });
   const begin = useStableCallback((by: 1 | -1) => {
     const ids = switcherChats(all, recentChats(), currentId).map((chat) => chat.id);
-    if (ids.length > 1) setCycle({ ids, index: stepped(0, by, ids.length) });
+    const index = firstChoice(ids, currentId, by);
+    if (index !== null) setCycle({ ids, index });
   });
   const press = useStableCallback((cycle: Cycle, event: KeyboardEvent) => {
     const key = switcherKey(event);
@@ -94,15 +97,23 @@ export function ChatSwitcherHost({ currentId, onOpenChat }: ChatSwitcherHostProp
     else
       setCycle({ ids: cycle.ids, index: stepped(cycleChats(cycle).index, by, cycle.ids.length) });
   });
+  const release = useStableCallback((cycle: Cycle) => openAt(cycleChats(cycle).index));
   useMenuCommand((command) => {
     const by = menuStep(command);
-    if (by && !document.querySelector('[aria-modal="true"]:not([aria-label="Switch chat"])'))
-      step(by);
+    if (!by || document.querySelector('[aria-modal="true"]:not([aria-label="Switch chat"])'))
+      return;
+    step(by);
+    const cycle = latest.current;
+    if (cycle && !commandHeld.current) release(cycle);
   });
-  const release = useStableCallback((cycle: Cycle) => openAt(cycleChats(cycle).index));
+  const lost = useStableCallback(() => {
+    commandHeld.current = false;
+    close();
+  });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      commandHeld.current = event.metaKey;
       const cycle = latest.current;
       if (cycle) {
         event.preventDefault();
@@ -117,18 +128,19 @@ export function ChatSwitcherHost({ currentId, onOpenChat }: ChatSwitcherHostProp
       if (!event.repeat) begin(by);
     };
     const onKeyUp = (event: KeyboardEvent) => {
+      commandHeld.current = event.metaKey;
       const cycle = latest.current;
       if (cycle && releasesSwitcher(event)) release(cycle);
     };
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', close);
+    window.addEventListener('blur', lost);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', close);
+      window.removeEventListener('blur', lost);
     };
-  }, [press, begin, release, close]);
+  }, [press, begin, release, lost]);
 
   if (!shown) return null;
   const { chats, index } = cycleChats(shown);

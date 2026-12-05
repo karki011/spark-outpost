@@ -86,6 +86,14 @@ describe('menuTemplateFor', () => {
     expect(shape(menuTemplateFor('darwin', actions()))).toEqual(MAC_MENU);
   });
 
+  it('leaves Switch Chat off the Linux menu', () => {
+    const labels = menuTemplateFor('linux', actions()).flatMap((menu) =>
+      Array.isArray(menu.submenu) ? menu.submenu.map((item) => item.label) : [],
+    );
+    expect(labels).toContain('Hide Sidebar');
+    expect(labels).not.toContain('Switch Chat');
+  });
+
   it('gives Windows File, Edit, View, Format and Help with no app menu', () => {
     const template = menuTemplateFor('win32', actions());
     expect(template.map((item) => item.label)).toEqual([

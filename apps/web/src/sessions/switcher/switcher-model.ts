@@ -20,7 +20,8 @@ export function switcherStep(event: Chord, mac: boolean = MAC): 1 | -1 | null {
   return event.shiftKey ? -1 : 1;
 }
 
-export function menuStep(command: string): 1 | -1 | null {
+export function menuStep(command: string, mac: boolean = MAC): 1 | -1 | null {
+  if (!mac) return null;
   if (command === 'switch-chat-next') return 1;
   return command === 'switch-chat-previous' ? -1 : null;
 }
@@ -84,6 +85,16 @@ export function switcherChats(
 export function stepped(index: number, by: 1 | -1, count: number): number {
   if (count === 0) return 0;
   return (index + by + count) % count;
+}
+
+export function firstChoice(
+  ids: readonly string[],
+  currentId: string | null,
+  by: 1 | -1,
+): number | null {
+  if (ids[0] === currentId) return ids.length > 1 ? stepped(0, by, ids.length) : null;
+  if (ids.length === 0) return null;
+  return by === 1 ? 0 : ids.length - 1;
 }
 
 export function nextNeeding(chats: readonly ConversationSummary[], index: number): number {

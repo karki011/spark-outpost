@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import {
+  firstChoice,
   menuStep,
   nextNeeding,
   notedRecent,
@@ -138,6 +139,21 @@ describe('moving the choice', () => {
 
   it('keeps the newest noted chat first without repeats', () => {
     expect(notedRecent(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('firstChoice', () => {
+  it('steps off the current chat, and needs a second chat to go to', () => {
+    expect(firstChoice(['a', 'b', 'c'], 'a', 1)).toBe(1);
+    expect(firstChoice(['a', 'b', 'c'], 'a', -1)).toBe(2);
+    expect(firstChoice(['a'], 'a', 1)).toBeNull();
+  });
+
+  it('starts on the chat shown last when the current one is an unsent draft', () => {
+    expect(firstChoice(['a', 'b'], 'draft', 1)).toBe(0);
+    expect(firstChoice(['a', 'b'], 'draft', -1)).toBe(1);
+    expect(firstChoice(['a'], 'draft', 1)).toBe(0);
+    expect(firstChoice([], 'draft', 1)).toBeNull();
   });
 });
 

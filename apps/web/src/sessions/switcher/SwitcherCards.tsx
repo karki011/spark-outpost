@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import type { RowTone } from '../../conversations/row-state.ts';
 import { CheckIcon, ClockIcon, SpinnerIcon, TerminalIcon, WarnIcon } from '../../ui/icons.tsx';
@@ -26,8 +27,13 @@ function SwitcherCard({ entry, at, active, onPick }: CardProps) {
   const { chat, state } = entry;
   const activity = lineText(useSessionLine(chat), ACTIVITY_PARTS);
   const where = [entry.place, entry.agent].filter(Boolean).join(' · ');
+  const card = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (active) card.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
   return (
     <li
+      ref={card}
       role="option"
       aria-selected={active}
       className={active ? 'sp-row sw-card act' : 'sp-row sw-card'}
