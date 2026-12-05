@@ -119,7 +119,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   expect(overflow).toBe(false);
 });
 
-test('with no calendar connected, Today opens on Transcripts and records a new meeting', async ({
+test('with no calendar connected, Today offers Connect calendar and Transcripts records a new meeting', async ({
   page,
 }) => {
   const response = await page.request.post('/api/calendar/disconnect', { data: {} });
@@ -130,13 +130,10 @@ test('with no calendar connected, Today opens on Transcripts and records a new m
     .getByRole('button', { name: /^Today/ })
     .click();
   const main = today(page);
-  await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
+  await expect(main.getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await expect(main.getByRole('button', { name: 'Connect calendar' })).toHaveCount(0);
-
-  await main.getByRole('tab', { name: 'Calendar' }).click();
   await expect(main.getByRole('button', { name: 'Connect calendar' })).toBeVisible();
   await expect(main.getByRole('button', { name: 'Refresh now' })).toHaveCount(0);
   await expect(main.getByRole('button', { name: 'New meeting' })).toBeHidden();

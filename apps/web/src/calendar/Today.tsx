@@ -45,10 +45,8 @@ function savedPage(): CalendarPage {
   }
 }
 
-function useCalendarPage(calendarReady: boolean) {
-  const [page, setPage] = useState<CalendarPage>(() =>
-    calendarReady ? savedPage() : 'transcripts',
-  );
+function useCalendarPage() {
+  const [page, setPage] = useState<CalendarPage>(savedPage);
   const [opened, setOpened] = useState<readonly CalendarPage[]>(() => [page]);
   const choose = useCallback((next: CalendarPage) => {
     setPage(next);
@@ -94,7 +92,7 @@ function TodayViews({ state, ...props }: TodayViewsProps) {
   const now = useMinuteClock();
   const today = localDate(now);
   const [view, setView] = useCalendarView();
-  const [page, setPage, opened] = useCalendarPage(state === 'ready');
+  const [page, setPage, opened] = useCalendarPage();
   const [picked, setPicked] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [flash, setFlash] = useState(0);

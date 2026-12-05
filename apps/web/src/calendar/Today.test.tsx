@@ -16,8 +16,6 @@ import { openTodayMeeting } from './today-request.ts';
 
 vi.mock('../meetings/MeetingAsk.tsx', () => ({ MeetingAsk: () => null }));
 
-const PAGE_KEY = 'spark.today.page';
-
 beforeEach(() => {
   sessionStorage.clear();
   vi.stubGlobal(
@@ -53,18 +51,18 @@ function show(calendar: CalendarStatus, supported: boolean) {
 const disconnected = status({ connected: false });
 
 describe('Today with no calendar connected', () => {
-  it('opens on Transcripts with New meeting and keeps the saved page', async () => {
+  it('opens on the connect splash and keeps Transcripts with New meeting', async () => {
     show(disconnected, true);
-    const transcripts = await screen.findByRole('tab', { name: 'Transcripts' });
-    expect(transcripts.getAttribute('aria-selected')).toBe('true');
+    const calendar = await screen.findByRole('tab', { name: 'Calendar' });
+    expect(calendar.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Connect calendar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Transcripts' }));
     expect(await screen.findByRole('button', { name: 'New meeting' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Connect calendar' })).toBeNull();
-    expect(sessionStorage.getItem(PAGE_KEY)).toBeNull();
   });
 
   it('shows the connect splash on the Calendar tab, with no calendar toolbar', async () => {
     show(disconnected, true);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Calendar' }));
+    await screen.findByRole('tab', { name: 'Calendar' });
     expect(screen.getByRole('button', { name: 'Connect calendar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Refresh now' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'New event' })).toBeNull();
