@@ -74,7 +74,7 @@ Checked in the installed packages and pinned by `apps/server/test/acp-codex-mode
 | What it does        | sends the turn with service tier `fast`                                                             | sets Claude Code's `fastMode` flag                             |
 | The adapter's words | "1.5x speed, increased usage"                                                                       | "Faster responses on supported models"                         |
 
-Neither adapter states a price, so Spark's hint says only that it may cost more or use more of the plan.
+Neither adapter states a price, so the guide says only that it may cost more or use more of the plan; the switch itself shows its name alone.
 
 - **Stored** per chat and provider in `conversations.overrides[provider].fast`, off by default, with no migration. A chat that had turned the same option on under **Options** reads as fast. `agents/acp/fast-option.ts` is the one place that names each agent's option.
 - **On a run** it rides in `runs.config_values` under the agent's own option id (`withFast` in `api/run-target.ts`), so a restarted run and a Spark step on the same agent carry it as they carry any option.
