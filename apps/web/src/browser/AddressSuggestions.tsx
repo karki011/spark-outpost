@@ -1,6 +1,7 @@
 import './address-suggestions.css';
 import { useEffect } from 'react';
 import { Keys } from '../ui/Keys.tsx';
+import { GlobeIcon, SearchIcon } from '../ui/icons.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { BrowserHistoryEntry, BrowserProfile } from '@spark-outpost/contracts';
@@ -104,7 +105,14 @@ export function AddressSuggestions(props: AddressSuggestionsProps) {
             onPointerMove={() => onActive(index)}
             onClick={() => onPick(entry.url)}
           >
-            <SiteIcon profile={entry.profile} url={entry.url} label={entry.title} fallback={null} />
+            <span className="bp-suggest-icon" aria-hidden="true">
+              <SiteIcon
+                profile={entry.profile}
+                url={entry.url}
+                label={entry.title}
+                fallback={<GlobeIcon />}
+              />
+            </span>
             <span className="bp-suggest-title">{pageLabel(entry.title, entry.url)}</span>
             {pageAddress(entry.title, entry.url) && (
               <span className="bp-suggest-url">{entry.url}</span>
@@ -121,6 +129,9 @@ export function AddressSuggestions(props: AddressSuggestionsProps) {
             onPointerMove={() => onActive(last)}
             onClick={() => onPick(search.url)}
           >
+            <span className="bp-suggest-icon" aria-hidden="true">
+              <SearchIcon />
+            </span>
             <span className="bp-suggest-title">{search.title}</span>
             <span className="bp-suggest-url">{search.detail}</span>
           </li>

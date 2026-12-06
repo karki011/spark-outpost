@@ -1,13 +1,15 @@
-.bp-address {
+.bp-bar,
+.bv-bar {
   position: relative;
+  container: address-bar / inline-size;
 }
 
 .bp-suggest {
   position: absolute;
   z-index: 5;
   top: calc(100% + var(--space-1));
-  left: 0;
-  right: 0;
+  left: var(--space-2);
+  right: var(--space-2);
   display: flex;
   flex-direction: column;
   max-height: min(400px, 50vh);
@@ -17,6 +19,17 @@
   box-shadow:
     inset 0 0 0 1px var(--line),
     0 10px 32px rgba(0, 0, 0, 0.2);
+}
+
+@container address-bar (min-width: 640px) {
+  .bp-address {
+    position: relative;
+  }
+
+  .bp-suggest {
+    left: 0;
+    right: 0;
+  }
 }
 
 .bp-suggest-list {
@@ -76,6 +89,18 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+.bp-suggest-icon {
+  display: inline-flex;
+  flex: 0 0 16px;
+  color: var(--muted);
+}
+
+.bp-suggest-icon svg,
+.bp-suggest-icon .site-icon svg {
+  width: 16px;
+  height: 16px;
 }
 
 .bp-suggest-title,
