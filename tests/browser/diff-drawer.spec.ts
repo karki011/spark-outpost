@@ -399,8 +399,8 @@ test('lines picked in a diff become a comment in the message', async ({ page }) 
   const notes = drawer.getByRole('region', { name: 'Notes' });
   await expect(notes.getByText('Keep the old wording here.')).toBeVisible();
   await notes.getByRole('button', { name: 'Add 1 note to message' }).click();
-  await expect(notes.getByText('Added 1 note to your message.')).toBeVisible();
-  await expect(notes.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(notes.getByText('Added 1 note to your message. Not sent yet.')).toBeVisible();
+  await expect(notes.getByText('In message', { exact: true })).toBeVisible();
   await expect(notes.getByRole('button', { name: /^Resolve note on / })).toBeVisible();
 
   const quotes = page.getByRole('group', { name: 'Quotes' });

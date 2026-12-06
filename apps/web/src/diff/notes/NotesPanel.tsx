@@ -38,7 +38,7 @@ function NoteRow({ note, editing, editRef, onStart, onCancel, onSave, onRemove }
         {note.sent && (
           <span className="dn-sent">
             <CheckIcon />
-            Sent
+            In message
           </span>
         )}
       </p>
@@ -104,7 +104,7 @@ export function NotesPanel({ id, notes, onEdit, onRemove, onSend }: NotesPanelPr
             className="btn primary sm"
             onClick={() => {
               section.current?.focus();
-              setStatus(`Added ${notesLabel(unsent.length)} to your message.`);
+              setStatus(`Added ${notesLabel(unsent.length)} to your message. Not sent yet.`);
               onSend(unsent);
             }}
           >

@@ -46,11 +46,11 @@ describe('NotesPanel', () => {
     expect(rows[1]?.textContent).toContain('Keep the old wording.');
   });
 
-  it('marks a sent note with a word and offers Resolve for it, Delete for an unsent one', () => {
+  it('marks a note in the message with words and offers Resolve for it, Delete for an unsent one', () => {
     const { onRemove } = panel();
     const [first, second] = screen.getAllByRole('listitem');
-    expect(within(first!).queryByText('Sent')).toBeNull();
-    expect(within(second!).getByText('Sent')).toBeTruthy();
+    expect(within(first!).queryByText('In message')).toBeNull();
+    expect(within(second!).getByText('In message')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete note on src/app.ts, lines 43–45' }));
     expect(onRemove).toHaveBeenLastCalledWith('n1');
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Notes' }));
@@ -66,7 +66,9 @@ describe('NotesPanel', () => {
     const { onSend } = panel();
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 note to message' }));
     expect(onSend).toHaveBeenCalledWith([unsent]);
-    expect(screen.getByRole('status').textContent).toBe('Added 1 note to your message.');
+    expect(screen.getByRole('status').textContent).toBe(
+      'Added 1 note to your message. Not sent yet.',
+    );
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Notes' }));
   });
 

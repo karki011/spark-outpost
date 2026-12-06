@@ -31,9 +31,9 @@ Big, generated and binary files stay folded until you select **Load full file** 
 3. Repeat in any file. **Notes** lists them, with **Edit** and **Delete**.
 4. Select **Add 2 notes to message**, then send.
 
-The agent gets each file, its lines, code and your note, only when you send.
+The agent gets each file, its lines, code and your note, when you send.
 
-Added notes stay, marked **Sent**, to check the fix against. **Resolve** removes one; editing makes it unsent.
+Added notes stay, marked **In message**, to check the fix against. **Resolve** removes one; editing queues it again.
 
 ## Keep or revert
 
