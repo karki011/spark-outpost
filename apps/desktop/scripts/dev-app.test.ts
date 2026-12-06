@@ -188,6 +188,34 @@ describe.skipIf(process.platform === 'win32')('on macOS only: it builds the Mac 
       ]);
     });
 
+    it('opens behind the front app and tells the app to stay hidden for a background launch', () => {
+      const flagged = openArgs({
+        app: '/a.app',
+        appDir: '/r/apps/desktop',
+        port: null,
+        background: true,
+      });
+      const fromEnv = openArgs({
+        app: '/a.app',
+        appDir: '/r/apps/desktop',
+        port: null,
+        passEnv: { SPARK_BACKGROUND_LAUNCH: '1' },
+      });
+      const expected = [
+        '-W',
+        '-n',
+        '-g',
+        '-a',
+        '/a.app',
+        '--env',
+        'SPARK_BACKGROUND_LAUNCH=1',
+        '--args',
+        '/r/apps/desktop',
+      ];
+      expect(flagged).toEqual(expected);
+      expect(fromEnv).toEqual(expected);
+    });
+
     it('opens no debug port unless one is asked for', () => {
       const args = openArgs({ app: '/a.app', appDir: '/r/apps/desktop', port: null });
       expect(args).toEqual(['-W', '-n', '-a', '/a.app', '--args', '/r/apps/desktop']);

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLaunchRouting } from './launch-routing.ts';
+import { EventEmitter } from 'node:events';
+import { createLaunchRouting, listenForLaunches, type LaunchEvents } from './launch-routing.ts';
 
 const CHAT = '3f0c9a52-6f0e-4d53-9a35-0d1f5a4b7c11';
 const EXE = 'C:\\Spark Outpost.exe';
@@ -91,5 +92,39 @@ describe('launch routing', () => {
     routing.openLink('spark-outpost://slack/callback?code=x');
     expect(slackCallback).toHaveBeenCalledWith('spark-outpost://slack/callback?code=x');
     expect(showSpark).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('launch events', () => {
+  function listening() {
+    const app = new EventEmitter();
+    const showSpark = vi.fn();
+    const routing = {
+      openLink: vi.fn(),
+      secondInstance: vi.fn(),
+      ready: vi.fn(),
+      stopped: vi.fn(),
+    };
+    listenForLaunches(app as unknown as LaunchEvents, routing, showSpark);
+    return { app, routing, showSpark };
+  }
+
+  it('routes a second launch and a clicked link, and shows Spark on activate', () => {
+    const { app, routing, showSpark } = listening();
+    app.emit('second-instance', {}, ['spark', '--flag'], '/', undefined);
+    expect(routing.secondInstance).toHaveBeenCalledWith(['spark', '--flag']);
+    const event = { preventDefault: vi.fn() };
+    app.emit('open-url', event, 'spark://chat/1');
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(routing.openLink).toHaveBeenCalledWith('spark://chat/1');
+    app.emit('activate');
+    expect(showSpark).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a second launch that was started in the background', () => {
+    const { app, routing, showSpark } = listening();
+    app.emit('second-instance', {}, ['spark'], '/', { background: true });
+    expect(routing.secondInstance).not.toHaveBeenCalled();
+    expect(showSpark).not.toHaveBeenCalled();
   });
 });

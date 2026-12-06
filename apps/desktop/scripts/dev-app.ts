@@ -118,10 +118,12 @@ export interface OpenOptions {
   appDir: string;
   port: number | null;
   dataDir?: string | undefined;
+  background?: boolean;
   passEnv?: Record<string, string | undefined>;
 }
 
 export const PASSED_ENV = [
+  'SPARK_BACKGROUND_LAUNCH',
   'SPARK_CALENDAR_SEED',
   'SPARK_CALENDAR_SEED_STATE',
   'SPARK_CALENDAR_SEED_ONE',
@@ -134,16 +136,22 @@ export const PASSED_ENV = [
 function envArgs(options: OpenOptions): string[] {
   const data = options.dataDir ? [`SPARK_APP_DATA=${options.dataDir}`] : [];
   const passed = PASSED_ENV.flatMap((name) => {
-    const value = options.passEnv?.[name];
+    const value =
+      name === 'SPARK_BACKGROUND_LAUNCH' && options.background ? '1' : options.passEnv?.[name];
     return value ? [`${name}=${value}`] : [];
   });
   return [...data, ...passed].flatMap((entry) => ['--env', entry]);
 }
 
+export function launchesInBackground(options: OpenOptions): boolean {
+  return options.background === true || options.passEnv?.SPARK_BACKGROUND_LAUNCH === '1';
+}
+
 export function openArgs(options: OpenOptions): string[] {
   const env = envArgs(options);
   const debug = options.port === null ? [] : [`--remote-debugging-port=${options.port}`];
-  return ['-W', '-n', '-a', options.app, ...env, '--args', options.appDir, ...debug];
+  const quiet = launchesInBackground(options) ? ['-g'] : [];
+  return ['-W', '-n', ...quiet, '-a', options.app, ...env, '--args', options.appDir, ...debug];
 }
 
 export const DEBUG_PORT_WARNING =
