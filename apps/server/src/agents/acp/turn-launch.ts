@@ -17,7 +17,7 @@ import { shareWithAgent } from '../../hosted/agent-user.ts';
 import { checkoutIdAt } from '../../hosted/checkout/layout.ts';
 import { agentEnvironment, processEnvironment } from './agent-env.ts';
 import { cliEnvironment } from './agent-cli.ts';
-import { claudeReadsMcpOverStdin } from './cli-version.ts';
+import { claudeCliDelivery } from './cli-version.ts';
 import { supportsDo, type AgentDefinition } from './agents.ts';
 import { CODEX_PLAIN_SANDBOX_NOTE, prepareCodexLaunch } from './codex-launch.ts';
 import { codexGitWrites } from './codex-permissions.ts';
@@ -286,7 +286,7 @@ export async function spawnConnection(
       env,
       readsFiles: workspace.policy !== null,
       tracksBackground: definition.cli === 'claude',
-      mcpOverStdin: await claudeReadsMcpOverStdin(located),
+      cliDelivery: await claudeCliDelivery(located),
       key: plan.key,
       cleanup,
     });

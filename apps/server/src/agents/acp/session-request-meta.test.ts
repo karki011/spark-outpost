@@ -79,24 +79,23 @@ describe('the system prompt on session requests', () => {
   });
 });
 
-describe('MCP servers over stdin', () => {
-  it('asks the Claude adapter to send MCP servers in the initialize request', () => {
+describe('MCP servers and settings delivery', () => {
+  it('asks the Claude adapter for the delivery of MCP servers and settings the CLI can read', () => {
+    const delivery = { mcpServersDelivery: 'initialize', settingsDelivery: 'argv' } as const;
     const sent = newSessionRequest({
       agentName: 'Claude',
       cwd: '/repo',
       extraRoots: [],
       meta: claudeMeta(null),
       init: init(),
-      mcpOverStdin: true,
+      cliDelivery: delivery,
     }).request;
-    expect(sent._meta).toMatchObject({
-      claudeCode: { options: { mcpServersDelivery: 'initialize' } },
-    });
+    expect(sent._meta).toMatchObject({ claudeCode: { options: delivery } });
   });
 
-  it('leaves the delivery to the adapter for an older Claude Code or another agent', () => {
-    const older = request(claudeMeta(null), init());
-    expect(older._meta).not.toMatchObject({
+  it('leaves the delivery to the adapter for its bundled Claude Code or another agent', () => {
+    const bundled = request(claudeMeta(null), init());
+    expect(bundled._meta).not.toMatchObject({
       claudeCode: { options: { mcpServersDelivery: expect.anything() } },
     });
     const codex = newSessionRequest({
@@ -105,7 +104,7 @@ describe('MCP servers over stdin', () => {
       extraRoots: [],
       meta: null,
       init: init(),
-      mcpOverStdin: true,
+      cliDelivery: { mcpServersDelivery: 'initialize', settingsDelivery: 'initialize' },
     }).request;
     expect(codex._meta).toBeNull();
   });

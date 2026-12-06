@@ -101,7 +101,7 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
     init,
     mcpServers: workspace.mcpServers,
     spark,
-    mcpOverStdin: connection.mcpOverStdin,
+    cliDelivery: connection.cliDelivery,
   });
   const opened = await openSession(
     ctx,

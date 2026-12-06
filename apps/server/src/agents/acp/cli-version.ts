@@ -2,6 +2,14 @@ import { stat } from 'node:fs/promises';
 import { runCommand, type RunCommand } from '../../setup/command.ts';
 
 export const CLAUDE_MCP_STDIN_FROM = '2.1.326';
+export const CLAUDE_SETTINGS_STDIN_FROM = '2.1.328';
+
+type Delivery = 'initialize' | 'argv';
+
+export interface ClaudeCliDelivery {
+  mcpServersDelivery: Delivery;
+  settingsDelivery: Delivery;
+}
 
 const VERSION_TIMEOUT_MS = 10_000;
 const versions = new Map<string, Promise<string | null>>();
@@ -42,12 +50,17 @@ export async function cliVersion(
   return found;
 }
 
-export async function claudeReadsMcpOverStdin(
+export async function claudeCliDelivery(
   cli: Record<string, string>,
   run: RunCommand = runCommand,
-): Promise<boolean> {
+): Promise<ClaudeCliDelivery | null> {
   const path = cli.CLAUDE_CODE_EXECUTABLE;
-  if (!path) return false;
+  if (!path) return null;
   const version = await cliVersion(path, run);
-  return version !== null && atLeast(version, CLAUDE_MCP_STDIN_FROM);
+  const from = (minimum: string): Delivery =>
+    version !== null && atLeast(version, minimum) ? 'initialize' : 'argv';
+  return {
+    mcpServersDelivery: from(CLAUDE_MCP_STDIN_FROM),
+    settingsDelivery: from(CLAUDE_SETTINGS_STDIN_FROM),
+  };
 }
