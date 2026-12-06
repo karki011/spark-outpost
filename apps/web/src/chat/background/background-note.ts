@@ -4,7 +4,7 @@ function listedIn(name: string, task: BackgroundTask): boolean {
   const bare = name.replace(/…$/, '').trim();
   if (bare === '') return false;
   const command = task.command ?? '';
-  return task.title.startsWith(bare) || command.startsWith(bare) || bare.startsWith(task.title);
+  return task.title.startsWith(bare) || command.startsWith(bare);
 }
 
 export function backgroundNote(

@@ -1,3 +1,4 @@
+import { useLiveHead } from '../status/status-context.ts';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { BackgroundTask, BackgroundTaskState } from '@spark-outpost/contracts';
@@ -49,14 +50,18 @@ export function BackgroundStrip({
   runId,
   tasks,
   working,
+  liveHead = false,
 }: {
   runId: string;
   tasks: readonly BackgroundTask[];
   working: boolean;
+  liveHead?: boolean;
 }) {
   const said = useAnnouncement(tasks);
   if (tasks.length === 0) return null;
-  return <StripBody runId={runId} tasks={tasks} working={working} said={said} />;
+  return (
+    <StripBody runId={runId} tasks={tasks} working={working} said={said} liveHead={liveHead} />
+  );
 }
 
 function StripBody({
@@ -64,17 +69,20 @@ function StripBody({
   tasks,
   working,
   said,
+  liveHead,
 }: {
   runId: string;
   tasks: readonly BackgroundTask[];
   working: boolean;
   said: string;
+  liveHead: boolean;
 }) {
+  const headRef = useLiveHead(liveHead ? runId : null);
   const { remote } = useRemoteClient();
   const [open, setOpen] = useState(false);
   const rowsId = usePaneId(`bgt-rows-${runId}`);
   return (
-    <section className="bgt" aria-label="Background tasks">
+    <section className="bgt" aria-label="Background tasks" ref={headRef}>
       <div className="bgt-head">
         <button
           type="button"

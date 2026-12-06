@@ -40,6 +40,13 @@ describe('backgroundNote', () => {
     expect(backgroundNote(wait(['pnpm test'], { wakesAt: 9 }), tasks)).not.toBeNull();
   });
 
+  it('keeps a name that only starts with a listed title', () => {
+    const tasks = [task('a', 'pnpm test')];
+    expect(backgroundNote(wait(['pnpm test:e2e'], { tasks: 2 }), tasks)?.names).toEqual([
+      'pnpm test:e2e',
+    ]);
+  });
+
   it('keeps the note when no background list is shown', () => {
     expect(backgroundNote(wait(['pnpm test']), [])).toEqual(wait(['pnpm test']));
   });

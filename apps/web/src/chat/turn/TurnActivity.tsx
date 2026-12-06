@@ -37,7 +37,12 @@ export function TurnActivity({
     running && tasks.length > 0 && (busy || tasks.some((task) => task.state === 'running'));
   return (
     <>
-      <BackgroundStrip runId={run.id} tasks={tasks} working={stripStops} />
+      <BackgroundStrip
+        runId={run.id}
+        tasks={tasks}
+        working={stripStops}
+        liveHead={running && background !== null && note === null}
+      />
       {running &&
         (background ? (
           note && <BackgroundWork runId={run.id} background={note} stoppable={!stripStops} />

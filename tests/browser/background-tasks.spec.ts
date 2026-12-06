@@ -56,6 +56,7 @@ test('a background shell task shows what it runs, its live output and how it end
   await expect(toggle(tasks)).toHaveCount(0);
   await expect(tasks.getByRole('button', { name: 'Stop all' })).toBeVisible();
   await expect(page.locator('.msg.ai').last().locator('.background-work')).toHaveCount(0);
+  await expect(page.locator('.cs-line.run')).toHaveCount(0);
   await head(tasks).focus();
   await page.keyboard.press('Enter');
   await expect(head(tasks)).toHaveAttribute('aria-expanded', 'true');
