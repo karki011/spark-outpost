@@ -4,6 +4,14 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.4
+
+- **Notes on changed lines.** A comment on lines in **Changes** is now a note that stays in the drawer. Collect several, press **Add N notes to message** to put them all in the message box, then check the fix against the ones marked **In message**. **Resolve** removes a note; editing one queues it again.
+- **Pick pull request feedback.** In a chat's pull request panel, tick failing checks and review comments and press **Add N items to message**. Spark writes one message with short instructions and the picked items as quoted text, and you send it yourself.
+- **Clearer briefs for sub-agents.** The chat's agent writes each sub-agent a brief that stands alone, treats a check or review that found problems as finished work, and reruns a sub-agent's check only when its report has a gap.
+- **GPT-5.6 is retiring.** GPT-5.6 Sol and GPT-5.6 Terra show as retiring on December 23. **Settings → Health** offers **Switch to …** to move saved picks to a model your agent still offers.
+- **Newer agents.** Chats run on the latest Claude and Codex agent adapters.
+
 ## 0.1.4-beta.3
 
 - **Switch chats with ⌘\`.** A quick press goes back to the chat shown before. Hold **⌘** and keep pressing **\`** to pick from recent chats with their status, most recently used first: a row of cards for up to eight chats, a list beyond that.
