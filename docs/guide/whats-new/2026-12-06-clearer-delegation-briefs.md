@@ -1,0 +1,1 @@
+change: The chat's agent now writes each sub-agent a brief that stands alone, treats a check or review that found problems as finished work, and reruns a sub-agent's check only when its report has a gap
