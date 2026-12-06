@@ -30,10 +30,6 @@ export function withCliDelivery(
   const meta = objectFields(request._meta);
   if (delivery === null || meta.claudeCode === undefined) return request;
   const claudeCode = objectFields(meta.claudeCode);
-  const options = {
-    ...objectFields(claudeCode.options),
-    mcpServersDelivery: delivery,
-    settingsDelivery: delivery,
-  };
+  const options = { ...objectFields(claudeCode.options), ...delivery };
   return { ...request, _meta: { ...meta, claudeCode: { ...claudeCode, options } } };
 }

@@ -80,22 +80,18 @@ describe('the system prompt on session requests', () => {
 });
 
 describe('MCP servers and settings delivery', () => {
-  it.each(['initialize', 'argv'] as const)(
-    'asks the Claude adapter for %s delivery of MCP servers and settings',
-    (delivery) => {
-      const sent = newSessionRequest({
-        agentName: 'Claude',
-        cwd: '/repo',
-        extraRoots: [],
-        meta: claudeMeta(null),
-        init: init(),
-        cliDelivery: delivery,
-      }).request;
-      expect(sent._meta).toMatchObject({
-        claudeCode: { options: { mcpServersDelivery: delivery, settingsDelivery: delivery } },
-      });
-    },
-  );
+  it('asks the Claude adapter for the delivery of MCP servers and settings the CLI can read', () => {
+    const delivery = { mcpServersDelivery: 'initialize', settingsDelivery: 'argv' } as const;
+    const sent = newSessionRequest({
+      agentName: 'Claude',
+      cwd: '/repo',
+      extraRoots: [],
+      meta: claudeMeta(null),
+      init: init(),
+      cliDelivery: delivery,
+    }).request;
+    expect(sent._meta).toMatchObject({ claudeCode: { options: delivery } });
+  });
 
   it('leaves the delivery to the adapter for its bundled Claude Code or another agent', () => {
     const bundled = request(claudeMeta(null), init());
@@ -108,7 +104,7 @@ describe('MCP servers and settings delivery', () => {
       extraRoots: [],
       meta: null,
       init: init(),
-      cliDelivery: 'initialize',
+      cliDelivery: { mcpServersDelivery: 'initialize', settingsDelivery: 'initialize' },
     }).request;
     expect(codex._meta).toBeNull();
   });
