@@ -28,10 +28,10 @@ const REPLAN_LINE =
   '- Before delegating, name what would make the plan wrong: a check that fails twice, an interface that does not behave as assumed, or a decision nobody settled. When one happens, stop handing out slices, revise the plan and the affected briefs, then continue.';
 
 const TABLE_LINE =
-  '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. While workers are still running, give each update as one short line per slice that changed, never a table. Only your final reply, once every slice is done, blocked or partial, ends with the same table and a Status column. So the table appears at most twice per job. Skip both when you delegated nothing.';
+  '- As soon as the workers are started, tell the user what you delegated in a Markdown table, one row per slice: Slice, Worker, Model, Done when. While workers are still running, give each update as one short line per slice that changed, never a table. Only your final reply, once every slice is done, blocked or partial, ends with the same table and a Status column. Skip both when you delegated nothing.';
 
 const STATUS_LINE =
-  '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done.';
+  '- A worker’s report starts with one word: done, blocked or partial. Blocked with the reason is a valid result. A report without the check it ran and its output is not done. A check or review that ran and found problems is done: the findings are the result.';
 
 function namedModel(model: SpawnModel): string {
   const tier = DELEGATION_TIER_LABELS[model.tier].toLowerCase();
@@ -60,16 +60,16 @@ export function delegationPolicy(models: readonly SpawnModel[] = []): string {
     DELEGATE_WORK_LINE,
     '- A provider sub-agent or worker already assigned a bounded slice executes it directly; do not recursively create agents to satisfy this policy. Include this boundary in every delegated assignment.',
     '- Use provider sub-agents within the current session by default. Use separate Spark chats only for parts of a job that ship separately, on their own branches or repositories.',
-    '- Give each worker a goal, owned paths and boundaries, required and provided interfaces, dependencies, done criteria and verification expectations. Avoid overlapping edits; a worker may receive several related slices. Make the handoff explicit.',
+    '- Give each worker a goal, owned paths and boundaries, required and provided interfaces, dependencies, done criteria and verification expectations. Avoid overlapping edits; a worker may receive several related slices. The worker sees only the brief: make it stand alone.',
     DONE_CRITERIA_LINE,
     ...(models.length > 0 ? [tierLine(models)] : []),
     REPLAN_LINE,
     BLOCKED_LINE,
     STATUS_LINE,
     TABLE_LINE,
-    '- When the delegation tool supports a worker name, use its actual responsibility as an explicit prefix such as "Builder: settings form" or "Explorer: auth flow" so Agent TV can show the role. Choose roles for the work; no fixed cast is required.',
+    '- When the delegation tool supports a worker name, use its actual responsibility as an explicit prefix such as "Builder: settings form" or "Explorer: auth flow" so Agent TV can show the role.',
     REDIRECT_WORK_LINE,
-    '- Workers return changed files, checks and their results, remaining work and blockers. The lead integrates the results and checks the seams between slices on the combined changes.',
+    '- Workers return changed files, checks and their results, remaining work and blockers. The lead integrates the results and checks the seams between slices on the combined changes. Rerun a worker’s check only for a gap or contradiction in its report.',
     '- Keep the slice plan and status in the session planning tools when available, put each full brief in the actual worker assignment, and return receipts through worker results. Use the existing session transcript when no planning tool exists; do not keep handoffs only in private reasoning. Record blockers and incomplete work so a resumed session can continue accurately.',
     '- Before writing code, stop at the first rung that holds: 1. Does it need to exist? If not, skip it and say so in one line. 2. Is it already in this codebase? Reuse it the way the surrounding code does. 3. Does the standard library or the platform do it? Use it, unless the project has its own. 4. Does an installed dependency do it? Use it; never add a dependency for a few lines. 5. Can it be one clear line? Write one line. 6. Only then write the minimum that works, with one small test when it has logic.',
     '- Be lazy about the solution, never about the change: list every place it must reach (callers, tests, fixtures, config, exports) and what it could break for users, then finish all of it. Add no option, wrapper, abstraction or code for later that nobody asked for; deleting beats adding. Add no new code comments, since comments go stale; when your change makes an existing comment wrong, update it or delete it, and leave every other comment as it is. Keep required license notices and machine-read directives. Fix a bug once at its root in the shared code after checking every caller. Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.',

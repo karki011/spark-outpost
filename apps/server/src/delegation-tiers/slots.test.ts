@@ -141,6 +141,17 @@ describe('the delegation wording', () => {
     );
   });
 
+  it('asks for a brief that stands alone, counts findings as done and reruns checks only for a gap', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).toContain('The worker sees only the brief: make it stand alone.');
+    expect(policy).toContain(
+      'A check or review that ran and found problems is done: the findings are the result.',
+    );
+    expect(policy).toContain(
+      'Rerun a worker’s check only for a gap or contradiction in its report.',
+    );
+  });
+
   it('stays within its size cap', () => {
     expect(delegationPolicy([]).length).toBeLessThanOrEqual(7800);
   });
