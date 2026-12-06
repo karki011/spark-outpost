@@ -206,6 +206,17 @@ test('an open pull request is one quiet row above the message box that expands u
   await expect(threads).toHaveCount(6);
   await expect(panel.getByRole('button', { name: 'Show fewer' })).toBeFocused();
   await expect(panel).not.toContainText('Already settled');
+  const pick = await box(threads.first().getByRole('checkbox'));
+  const head = await box(threads.first().locator('.prd-head'));
+  const pickMiddle = pick.y + pick.height / 2;
+  expect(pick.x + pick.width).toBeLessThanOrEqual(head.x);
+  expect(pickMiddle).toBeGreaterThan(head.y);
+  expect(pickMiddle).toBeLessThan(head.y + head.height);
+  const add = panel.getByRole('button', { name: 'Add items to message' });
+  await expect(add).toBeInViewport();
+  const scrolled = await box(panel);
+  const addBar = await box(add);
+  expect(addBar.y + addBar.height).toBeLessThanOrEqual(scrolled.y + scrolled.height);
   await shoot(page, 'desktop-expanded', ['light', 'dark']);
 
   const axe = await new AxeBuilder({ page }).include('.prc').analyze();

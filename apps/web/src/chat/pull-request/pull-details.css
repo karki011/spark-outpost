@@ -102,21 +102,18 @@
 }
 
 .prd-row.pick {
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: var(--space-2);
-}
-
-.prd-row.pick > :not(.prd-pick) {
-  grid-column: 2;
+  position: relative;
+  padding-left: 24px;
 }
 
 .prd-pick {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
-  grid-row: 1 / span 2;
-  align-self: start;
   place-items: center;
-  min-width: 20px;
-  min-height: 20px;
+  width: 16px;
+  height: 1lh;
   cursor: pointer;
 }
 
@@ -131,7 +128,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  position: sticky;
+  bottom: 0;
   padding: var(--space-2) 0;
+  background: var(--panel);
+  box-shadow: 0 10px 0 var(--panel);
 }
 
 .prd-all {
@@ -248,9 +249,19 @@
     align-items: center;
   }
 
-  .prd-pick {
-    min-width: 44px;
+  .prd-row.pick {
     min-height: 44px;
+    padding-left: 44px;
+  }
+
+  .prd-pick {
+    place-items: start center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .prd-pick input {
+    margin-top: calc((1lh - 13px) / 2);
   }
 }
 
