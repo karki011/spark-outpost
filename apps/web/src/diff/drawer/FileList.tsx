@@ -25,6 +25,7 @@ import { pagesInRange, revealScrollTop, visibleRange } from '../virtual-window.t
 import { FileRowView, FolderRowView, RepoRowView, SkeletonRow } from './FileRows.tsx';
 import { RepoPicker } from './RepoPicker.tsx';
 import { entryKey } from './entry-key.ts';
+import { fileNoteKey } from '../notes/notes-model.ts';
 import { useFilePages, useFirstPage } from './use-file-pages.ts';
 
 const ROW_HEIGHT = 30;
@@ -48,6 +49,7 @@ interface FileListProps {
   onSelect(entry: ChangeEntry): void;
   onFresh(entry: ChangeEntry): void;
   treeRef: Ref<HTMLDivElement>;
+  noteCounts?: ReadonlyMap<string, number>;
 }
 
 function useViewport(scroller: RefObject<HTMLDivElement | null>) {
@@ -91,6 +93,7 @@ export function FileList({
   onSelect,
   onFresh,
   treeRef,
+  noteCounts,
 }: FileListProps) {
   const [filter, setFilter] = useState('');
   const q = useDebouncedValue(filter.trim(), 150);
@@ -260,6 +263,7 @@ export function FileList({
           run={labels.get(entry.runId) ?? null}
           repo={manyRepos && entry.repo ? (repoById.get(entry.repo)?.name ?? null) : null}
           inFolder={row.folder !== null}
+          notes={noteCounts?.get(fileNoteKey(entry)) ?? 0}
         />
       ) : (
         <SkeletonRow key={`s:${row.index}`} id={id} row={row} top={top} />

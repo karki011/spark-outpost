@@ -195,7 +195,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     panel.setView('work');
     setAutonomyRequest((request) => request + 1);
   };
-  const diff = useDiffDrawer();
+  const diff = useDiffDrawer(conversationId);
   const openDiff = diff.open;
   const taskId = task?.id ?? null;
   const railTask = task && hasTodo(task) ? task : null;

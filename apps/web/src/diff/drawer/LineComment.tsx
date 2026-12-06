@@ -3,16 +3,15 @@ import '../../chat/checkpoints/checkpoint-card.css';
 import { useId, type KeyboardEvent } from 'react';
 import { NoteForm } from '../../chat/checkpoints/card-parts.tsx';
 import { CommentIcon } from '../../ui/icons.tsx';
-import { linesLabel, whereLabel, type LineComment, type LineSelection } from './line-selection.ts';
+import { linesLabel, type LineSelection } from './line-selection.ts';
 
 interface LineCommentBarProps {
-  path: string;
   selection: LineSelection | null;
   commenting: boolean;
   added: boolean;
   onStart(): void;
   onCancel(): void;
-  onAdd(comment: LineComment): void;
+  onAdd(note: string): void;
 }
 
 function capitalized(text: string): string {
@@ -20,7 +19,6 @@ function capitalized(text: string): string {
 }
 
 export function LineCommentBar({
-  path,
   selection,
   commenting,
   added,
@@ -32,7 +30,7 @@ export function LineCommentBar({
   if (!selection) {
     return (
       <p className={added ? 'dd-sel shown' : 'dd-sel'} role="status">
-        {added ? 'Added to your message.' : ''}
+        {added ? 'Note added.' : ''}
       </p>
     );
   }
@@ -73,12 +71,10 @@ export function LineCommentBar({
         <NoteForm
           label="What should change here?"
           initial=""
-          submit="Add to message"
+          submit="Add note"
           busy={false}
           onCancel={onCancel}
-          onSubmit={(note) =>
-            onAdd({ where: whereLabel(path, selection), text: selection.text, note })
-          }
+          onSubmit={onAdd}
         />
       </section>
     </div>
