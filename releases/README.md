@@ -8,6 +8,7 @@ Release notes for each version are in the [changelog](../apps/desktop/CHANGELOG.
 
 | Version | Released | Apple silicon | Intel |
 | --- | --- | --- | --- |
+| [0.1.4-beta.4](0.1.4-beta.4.md) | 2026-12-06 | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.4-arm64.dmg) | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.4-x64.dmg) |
 | [0.1.4-beta.3](0.1.4-beta.3.md) | 2026-12-05 | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.3-arm64.dmg) | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.3-x64.dmg) |
 | [0.1.4-beta.2](0.1.4-beta.2.md) | 2026-12-04 | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.2-arm64.dmg) | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.2-x64.dmg) |
 | [0.1.4-beta.1](0.1.4-beta.1.md) | 2026-12-03 | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.1-arm64.dmg) | [Download](https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-0.1.4-beta.1-x64.dmg) |
