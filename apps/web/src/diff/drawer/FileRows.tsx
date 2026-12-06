@@ -3,7 +3,8 @@ import { memo, type CSSProperties } from 'react';
 import type { ChangeEntry, ChangeRepo } from '@spark-outpost/contracts';
 import { changeTag, splitPath } from '../../chat/changes/FileChangeList.tsx';
 import { filesLabel, formatCount } from '../../chat/changes/change-rules.ts';
-import { BranchIcon, ChevronIcon } from '../../ui/icons.tsx';
+import { BranchIcon, ChevronIcon, CommentIcon } from '../../ui/icons.tsx';
+import { notesLabel } from '../notes/notes-model.ts';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import type { FileRow } from '../file-rows.ts';
 
@@ -29,7 +30,12 @@ function status(entry: ChangeEntry) {
   return STATUS[entry.oldPath ? 'renamed' : entry.change];
 }
 
-function rowLabel(entry: ChangeEntry, run: string | null, repo: string | null): string {
+function rowLabel(
+  entry: ChangeEntry,
+  run: string | null,
+  repo: string | null,
+  notes: number,
+): string {
   const parts = [entry.path, entry.untracked ? UNTRACKED_NOTE : (changeTag(entry) ?? 'modified')];
   if (entry.added === null || entry.removed === null) parts.push('binary');
   else {
@@ -38,6 +44,7 @@ function rowLabel(entry: ChangeEntry, run: string | null, repo: string | null): 
   }
   if (run) parts.push(run);
   if (repo) parts.push(`in ${repo}`);
+  if (notes > 0) parts.push(notesLabel(notes));
   return parts.join(', ');
 }
 
@@ -141,6 +148,7 @@ interface FileRowViewProps extends Placed {
   run: string | null;
   repo: string | null;
   inFolder: boolean;
+  notes: number;
 }
 
 const NESTING = { 1: '', 2: 'nested', 3: 'nested deep' } as const;
@@ -159,7 +167,7 @@ export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
       aria-posinset={position}
       aria-setsize={setSize}
       aria-selected={selected}
-      aria-label={rowLabel(entry, run, props.repo)}
+      aria-label={rowLabel(entry, run, props.repo, props.notes)}
       title={entry.oldPath ? `${entry.oldPath} → ${entry.path}` : entry.path}
       style={place(top)}
       onClick={() => onActivate(index)}
@@ -174,6 +182,12 @@ export const FileRowView = memo(function FileRowView(props: FileRowViewProps) {
       {entry.untracked && (
         <span className="dd-untracked" aria-hidden="true" title={UNTRACKED_NOTE}>
           untracked
+        </span>
+      )}
+      {props.notes > 0 && (
+        <span className="dd-file-notes" aria-hidden="true" title={notesLabel(props.notes)}>
+          <CommentIcon />
+          {props.notes}
         </span>
       )}
       {run && <span className="dd-run">{run}</span>}

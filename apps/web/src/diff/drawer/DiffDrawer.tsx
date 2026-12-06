@@ -1,11 +1,20 @@
 import './diff-drawer.css';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ChangeEntry } from '@spark-outpost/contracts';
 import { Counts, DiffStat } from '../../chat/changes/FileChangeList.tsx';
 import { filesLabel } from '../../chat/changes/change-rules.ts';
 import { EmptyScene } from '../../brand/EmptyScene.tsx';
 import { CloseIcon } from '../../tasks/TaskIcons.tsx';
+import { CommentIcon } from '../../ui/icons.tsx';
 import { diffApi, diffKeys } from '../diff-api.ts';
 import type { DiffMode } from './code-view.ts';
 import { DiffPane } from './DiffPane.tsx';
@@ -15,20 +24,25 @@ import { DrawerResizer } from './DrawerResizer.tsx';
 import { entryKey } from './entry-key.ts';
 import { FileList } from './FileList.tsx';
 import type { LineComment } from './line-selection.ts';
+import { noteComment, noteCounts, type DiffNote } from '../notes/notes-model.ts';
+import { NotesPanel } from '../notes/NotesPanel.tsx';
+import { useDiffNotes } from '../notes/use-diff-notes.ts';
 
 const MODES: readonly DiffMode[] = ['unified', 'split'];
 const WRAPS = ['off', 'on'] as const;
 
 interface DiffDrawerProps {
+  chatId: string;
   taskId: string | null;
   target: ChangeEntry | null;
   repo?: string | null;
   requestId?: number;
   onClose(): void;
-  onComment?: ((comment: LineComment) => void) | undefined;
+  onComment(comment: LineComment): void;
 }
 
 export function DiffDrawer({
+  chatId,
   taskId,
   target,
   repo = null,
@@ -57,6 +71,19 @@ export function DiffDrawer({
   const panel = useRef<HTMLElement>(null);
   const tree = useRef<HTMLDivElement>(null);
   const [reverted, setReverted] = useState<string | null>(null);
+  const notes = useDiffNotes(chatId);
+  const notesId = useId();
+  const [notesOpen, setNotesOpen] = useState(true);
+  const counts = useMemo(() => noteCounts(notes.notes), [notes.notes]);
+  const noteCount = notes.notes.length;
+  const sendNotes = (unsent: readonly DiffNote[]) => {
+    for (const note of unsent) onComment(noteComment(note));
+    notes.markSent(unsent.map((note) => note.id));
+  };
+  const removeNote = (id: string) => {
+    notes.remove(id);
+    if (noteCount === 1) (tree.current ?? panel.current)?.focus();
+  };
   const select = useCallback((entry: ChangeEntry) => {
     setReverted(null);
     setSelected(entry);
@@ -127,6 +154,18 @@ export function DiffDrawer({
             <DiffStat added={data.added} removed={data.removed} />
           </span>
         )}
+        {noteCount > 0 && (
+          <button
+            type="button"
+            className="btn xs line dd-notes-toggle"
+            aria-expanded={notesOpen}
+            aria-controls={notesId}
+            onClick={() => setNotesOpen(!notesOpen)}
+          >
+            <CommentIcon />
+            Notes <b>{noteCount}</b>
+          </button>
+        )}
         <button
           type="button"
           className="icon-btn dd-close"
@@ -136,6 +175,15 @@ export function DiffDrawer({
           <CloseIcon />
         </button>
       </header>
+      {noteCount > 0 && notesOpen && (
+        <NotesPanel
+          id={notesId}
+          notes={notes.notes}
+          onEdit={notes.edit}
+          onRemove={removeNote}
+          onSend={sendNotes}
+        />
+      )}
       {taskId === null || empty ? (
         <div className="dd-none" role="status">
           <EmptyScene fill>
@@ -164,6 +212,7 @@ export function DiffDrawer({
             onSelect={select}
             onFresh={refresh}
             treeRef={tree}
+            noteCounts={counts}
           />
           <DiffPane
             taskId={taskId}
@@ -180,7 +229,10 @@ export function DiffDrawer({
             onWrap={(next) => setWrap(next ? 'on' : 'off')}
             reverted={reverted}
             onReverted={onReverted}
-            onComment={onComment}
+            onAddNote={(file, selection, note) => {
+              notes.add(file, selection, note);
+              setNotesOpen(true);
+            }}
           />
         </div>
       )}

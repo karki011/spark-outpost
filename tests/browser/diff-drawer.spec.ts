@@ -385,10 +385,23 @@ test('lines picked in a diff become a comment in the message', async ({ page }) 
   await drawer.getByRole('button', { name: 'Comment' }).click();
   await note.fill('Keep the old wording here.');
   await page.screenshot({ path: path.join(SHOTS, 'comment-card.png'), animations: 'disabled' });
-  await card.getByRole('button', { name: 'Add to message' }).click();
+  await card.getByRole('button', { name: 'Add note' }).click();
   await expect(card).toHaveCount(0);
-  await expect(drawer.getByText('Added to your message.')).toBeVisible();
+  await expect(drawer.getByText('Note added.')).toBeVisible();
   await expect(drawer.locator('.dd-code .dd-picked')).toHaveCount(0);
+
+  await expect(drawer.getByRole('button', { name: 'Notes 1' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await page.reload();
+  await page.getByRole('button', { name: /removed in 2 files$/ }).click();
+  const notes = drawer.getByRole('region', { name: 'Notes' });
+  await expect(notes.getByText('Keep the old wording here.')).toBeVisible();
+  await notes.getByRole('button', { name: 'Add 1 note to message' }).click();
+  await expect(notes.getByText('Added 1 note to your message.')).toBeVisible();
+  await expect(notes.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(notes.getByRole('button', { name: /^Resolve note on / })).toBeVisible();
 
   const quotes = page.getByRole('group', { name: 'Quotes' });
   await expect(quotes.getByText(`edit.ts, ${lines}`)).toBeVisible();

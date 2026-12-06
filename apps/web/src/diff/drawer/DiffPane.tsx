@@ -17,7 +17,8 @@ import { CodeDiff, type CodeDiffHandle } from './CodeDiff.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
 import type { DiffMode, SelectLines } from './code-view.ts';
 import { LineCommentBar } from './LineComment.tsx';
-import { sameSelection, type LineComment, type LineSelection } from './line-selection.ts';
+import { sameSelection, type LineSelection } from './line-selection.ts';
+import type { NoteFile } from '../notes/notes-model.ts';
 import { RevertFileButton, RevertFileConfirm } from './RevertFile.tsx';
 import { entryKey } from './entry-key.ts';
 
@@ -35,16 +36,18 @@ function hiddenNote(entry: ChangeEntry, view: FileView): string | null {
   return null;
 }
 
+type AddNote = (file: NoteFile, selection: LineSelection, note: string) => void;
+
 interface DiffBodyProps {
   taskId: string;
   version: string | undefined;
   entry: ChangeEntry;
   mode: DiffMode;
   wrap: boolean;
-  onComment: ((comment: LineComment) => void) | undefined;
+  onAddNote: AddNote | undefined;
 }
 
-function DiffBody({ taskId, version, entry, mode, wrap, onComment }: DiffBodyProps) {
+function DiffBody({ taskId, version, entry, mode, wrap, onAddNote }: DiffBodyProps) {
   const code = useRef<CodeDiffHandle>(null);
   const [selection, setSelection] = useState<LineSelection | null>(null);
   const [draftFor, setDraftFor] = useState<LineSelection | null>(null);
@@ -124,19 +127,19 @@ function DiffBody({ taskId, version, entry, mode, wrap, onComment }: DiffBodyPro
           mode={mode}
           wrap={wrap}
           picked={draftFor ?? selection}
-          {...(onComment ? { onSelect } : {})}
+          {...(onAddNote ? { onSelect } : {})}
         />
       </div>
-      {onComment && (
+      {onAddNote && (
         <LineCommentBar
-          path={entry.path}
           selection={draftFor ?? selection}
           commenting={draftFor !== null}
           added={added}
           onStart={() => setDraftFor(selection)}
           onCancel={() => setDraftFor(null)}
-          onAdd={(comment) => {
-            onComment(comment);
+          onAdd={(text) => {
+            const picked = draftFor ?? selection;
+            if (picked) onAddNote({ repo: entry.repo ?? null, path: entry.path }, picked, text);
             setDraftFor(null);
             setSelection(null);
             setAdded(true);
@@ -159,7 +162,7 @@ interface DiffPaneProps {
   onWrap(wrap: boolean): void;
   reverted: string | null;
   onReverted(path: string): void;
-  onComment?: ((comment: LineComment) => void) | undefined;
+  onAddNote?: AddNote | undefined;
 }
 
 export function DiffPane({
@@ -173,7 +176,7 @@ export function DiffPane({
   onWrap,
   reverted,
   onReverted,
-  onComment,
+  onAddNote,
 }: DiffPaneProps) {
   const phone = usePhone();
   const confirmId = useId();
@@ -264,7 +267,7 @@ export function DiffPane({
         entry={entry}
         mode={phone ? 'unified' : mode}
         wrap={wrap}
-        onComment={onComment}
+        onAddNote={onAddNote}
       />
     </section>
   );

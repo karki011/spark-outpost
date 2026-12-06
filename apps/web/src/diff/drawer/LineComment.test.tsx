@@ -12,7 +12,6 @@ function bar(props: Partial<Parameters<typeof LineCommentBar>[0]> = {}) {
   const handlers = { onStart: vi.fn(), onCancel: vi.fn(), onAdd: vi.fn() };
   render(
     <LineCommentBar
-      path="src/app.ts"
       selection={selection}
       commenting={false}
       added={false}
@@ -42,21 +41,17 @@ describe('LineCommentBar', () => {
     expect(screen.getByRole('status').textContent).toBe('Line 7 before the change selected');
   });
 
-  it('adds the note with the file, lines and code', () => {
+  it('adds the note that was written', () => {
     const { onAdd } = bar({ commenting: true });
     const card = screen.getByRole('region', { name: 'Comment on lines 43–45' });
     const note = screen.getByRole('textbox', { name: 'What should change here?' });
     expect(card.contains(note)).toBe(true);
     expect(document.activeElement).toBe(note);
-    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add to message' });
+    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add note' });
     expect(add.disabled).toBe(true);
     fireEvent.change(note, { target: { value: '  Group only when two share it.  ' } });
     fireEvent.click(add);
-    expect(onAdd).toHaveBeenCalledWith({
-      where: 'src/app.ts, lines 43–45',
-      text: 'a\nb\nc',
-      note: 'Group only when two share it.',
-    });
+    expect(onAdd).toHaveBeenCalledWith('Group only when two share it.');
   });
 
   it('cancels with the button or Escape without closing what is around it', () => {
@@ -68,8 +63,8 @@ describe('LineCommentBar', () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
 
-  it('confirms a comment that was added', () => {
+  it('confirms a note that was added', () => {
     bar({ selection: null, added: true });
-    expect(screen.getByRole('status').textContent).toBe('Added to your message.');
+    expect(screen.getByRole('status').textContent).toBe('Note added.');
   });
 });

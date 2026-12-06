@@ -83,7 +83,11 @@ function scope(overrides: Partial<RepoScope> = {}): RepoScope {
   };
 }
 
-function show(repoScope: RepoScope, selected: string | null = null) {
+function show(
+  repoScope: RepoScope,
+  selected: string | null = null,
+  noteCounts?: ReadonlyMap<string, number>,
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onSelect = vi.fn();
   const view = render(
@@ -97,6 +101,7 @@ function show(repoScope: RepoScope, selected: string | null = null) {
         onSelect={onSelect}
         onFresh={() => undefined}
         treeRef={{ current: null }}
+        {...(noteCounts ? { noteCounts } : {})}
       />
     </QueryClientProvider>,
   );
@@ -124,6 +129,16 @@ describe('Changes drawer file list with several repos', () => {
     const folders = Array.from(document.querySelectorAll('.dd-folder'));
     expect(folders.map((row) => row.getAttribute('aria-level'))).toEqual(['2', '2']);
     expect(folders.map((row) => row.textContent)).toEqual(['src2', 'src1']);
+  });
+
+  it('marks a file that has notes with their count', async () => {
+    show(scope(), null, new Map([['r2:src/app.ts', 2]]));
+    const noted = await screen.findByRole('treeitem', {
+      name: /src\/app\.ts.*in web-apps, 2 notes$/,
+    });
+    expect(noted.querySelector('.dd-file-notes')?.textContent).toBe('2');
+    const plain = screen.getByRole('treeitem', { name: /src\/app\.ts.*in data-plane$/ });
+    expect(plain.querySelector('.dd-file-notes')).toBeNull();
   });
 
   it('marks an untracked file with U and an untracked tag', async () => {

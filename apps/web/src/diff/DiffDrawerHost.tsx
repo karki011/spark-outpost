@@ -17,13 +17,14 @@ export interface DiffRequest {
 }
 
 export interface DiffDrawerState {
+  chatId: string;
   request: DiffRequest | null;
   open(taskId: string | null, target?: ChangeEntry, repo?: string): void;
   close(): void;
   toggle(taskId: string | null, repo?: string): void;
 }
 
-export function useDiffDrawer(): DiffDrawerState {
+export function useDiffDrawer(chatId: string): DiffDrawerState {
   const [request, setRequest] = useState<DiffRequest | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const asked = useRef(0);
@@ -46,7 +47,7 @@ export function useDiffDrawer(): DiffDrawerState {
     },
     [request, open, close],
   );
-  return { request, open, close, toggle };
+  return { chatId, request, open, close, toggle };
 }
 
 function DrawerShell() {
@@ -63,7 +64,7 @@ function DrawerShell() {
 interface DiffDrawerHostProps {
   state: DiffDrawerState;
   taskId: string | null;
-  onComment?: (comment: LineComment) => void;
+  onComment(comment: LineComment): void;
 }
 
 export function DiffDrawerHost({ state, taskId, onComment }: DiffDrawerHostProps) {
@@ -72,6 +73,7 @@ export function DiffDrawerHost({ state, taskId, onComment }: DiffDrawerHostProps
   return createPortal(
     <Suspense fallback={<DrawerShell />}>
       <DiffDrawer
+        chatId={state.chatId}
         taskId={request.taskId ?? taskId}
         target={request.target}
         repo={request.repo}
