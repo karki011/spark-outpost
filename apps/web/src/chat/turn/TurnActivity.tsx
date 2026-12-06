@@ -2,6 +2,7 @@ import type { BackgroundTask, BackgroundWait, Run, SubagentRow } from '@spark-ou
 import { modelOf } from '../../crew/chat-agent.ts';
 import { BackgroundWork } from '../BackgroundWork.tsx';
 import { BackgroundStrip } from '../background/BackgroundStrip.tsx';
+import { backgroundNote } from '../background/background-note.ts';
 import { SubagentsLine } from '../subagents/SubagentsLine.tsx';
 import { WorkingLine } from './TurnParts.tsx';
 import type { LeadStep } from './live-label.ts';
@@ -15,14 +16,6 @@ interface TurnActivityProps {
   background: BackgroundWait | null;
   lead: LeadStep;
   onViewSparks?: (() => void) | undefined;
-}
-
-function withoutTaskNames(
-  background: BackgroundWait,
-  tasks: readonly BackgroundTask[],
-): BackgroundWait {
-  const shown = new Set(tasks.map((task) => task.title));
-  return { ...background, names: background.names.filter((name) => !shown.has(name)) };
 }
 
 const NO_TASKS: readonly BackgroundTask[] = [];
@@ -39,6 +32,7 @@ export function TurnActivity({
 }: TurnActivityProps) {
   const running = working && !waiting;
   const busy = background !== null && background.agents + background.tasks > 0;
+  const note = background ? backgroundNote(background, tasks) : null;
   const stripStops =
     running && tasks.length > 0 && (busy || tasks.some((task) => task.state === 'running'));
   return (
@@ -46,11 +40,7 @@ export function TurnActivity({
       <BackgroundStrip runId={run.id} tasks={tasks} working={stripStops} />
       {running &&
         (background ? (
-          <BackgroundWork
-            runId={run.id}
-            background={withoutTaskNames(background, tasks)}
-            stoppable={!stripStops}
-          />
+          note && <BackgroundWork runId={run.id} background={note} stoppable={!stripStops} />
         ) : (
           <WorkingLine
             run={run}
