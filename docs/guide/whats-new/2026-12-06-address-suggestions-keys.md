@@ -1,0 +1,1 @@
+change: Address bar suggestions work from the keyboard: arrows (or Control-N and Control-P on a Mac) show the highlighted address in the field, Page Up and Page Down jump to the ends, Esc closes the list, then puts the page address back, then leaves the field, and a line under the list names the keys

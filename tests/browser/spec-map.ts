@@ -87,6 +87,7 @@ export const SPEC_GROUPS = {
   ],
   diff: ['diff-drawer', 'diff-shortcut', 'files-changed', 'revert-file'],
   'terminal-preview-browser': [
+    'browser-address-keys',
     'browser-agent',
     'browser-pane',
     'browser-pane-input',

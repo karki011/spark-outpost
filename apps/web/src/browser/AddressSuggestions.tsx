@@ -1,5 +1,7 @@
 import './address-suggestions.css';
 import { useEffect } from 'react';
+import { Keys } from '../ui/Keys.tsx';
+import { MAC } from '../ui/shortcuts.ts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { BrowserHistoryEntry, BrowserProfile } from '@spark-outpost/contracts';
 import { browserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
@@ -34,11 +36,36 @@ export function useAddressSuggestions(
   return asking && text !== '' ? shownSuggestions(found.data ?? []) : [];
 }
 
-export function stepSuggestion(active: number, count: number, key: string): number | null {
+interface PressedKey {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+}
+
+const MAC_LINE_KEYS: Record<string, string> = { n: 'ArrowDown', p: 'ArrowUp' };
+
+export function suggestionKey(event: PressedKey, mac = MAC): string | null {
+  if (event.metaKey || event.altKey || event.shiftKey) return null;
+  if (event.ctrlKey) return mac ? (MAC_LINE_KEYS[event.key] ?? null) : null;
+  return event.key;
+}
+
+export function stepSuggestion(active: number, count: number, key: string | null): number | null {
   if (count === 0) return null;
   if (key === 'ArrowDown') return active + 1 >= count ? -1 : active + 1;
   if (key === 'ArrowUp') return active < 0 ? count - 1 : active - 1;
+  if (key === 'PageDown') return count - 1;
+  if (key === 'PageUp') return 0;
   return null;
+}
+
+export type EscapeStep = 'close' | 'revert' | 'leave';
+
+export function escapeStep(listOpen: boolean, edited: boolean): EscapeStep {
+  if (listOpen) return 'close';
+  return edited ? 'revert' : 'leave';
 }
 
 interface AddressSuggestionsProps {
@@ -58,41 +85,58 @@ export function AddressSuggestions(props: AddressSuggestionsProps) {
     recheckNativePlacement();
     return recheckNativePlacement;
   }, [entries.length, searching]);
+  useEffect(() => {
+    if (active >= 0)
+      document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [id, active]);
 
   return (
-    <ul className="bp-suggest" id={id} role="listbox" aria-label="Suggestions">
-      {entries.map((entry, index) => (
-        <li
-          key={entry.url}
-          id={`${id}-${index}`}
-          role="option"
-          aria-selected={index === active}
-          className={index === active ? 'bp-suggest-row act' : 'bp-suggest-row'}
-          onPointerDown={(event) => event.preventDefault()}
-          onPointerMove={() => onActive(index)}
-          onClick={() => onPick(entry.url)}
-        >
-          <SiteIcon profile={entry.profile} url={entry.url} label={entry.title} fallback={null} />
-          <span className="bp-suggest-title">{pageLabel(entry.title, entry.url)}</span>
-          {pageAddress(entry.title, entry.url) && (
-            <span className="bp-suggest-url">{entry.url}</span>
-          )}
-        </li>
-      ))}
-      {search && (
-        <li
-          id={`${id}-${last}`}
-          role="option"
-          aria-selected={active === last}
-          className={active === last ? 'bp-suggest-row act' : 'bp-suggest-row'}
-          onPointerDown={(event) => event.preventDefault()}
-          onPointerMove={() => onActive(last)}
-          onClick={() => onPick(search.url)}
-        >
-          <span className="bp-suggest-title">{search.title}</span>
-          <span className="bp-suggest-url">{search.detail}</span>
-        </li>
-      )}
-    </ul>
+    <div className="bp-suggest">
+      <ul className="bp-suggest-list" id={id} role="listbox" aria-label="Suggestions">
+        {entries.map((entry, index) => (
+          <li
+            key={entry.url}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === active}
+            className={index === active ? 'bp-suggest-row act' : 'bp-suggest-row'}
+            onPointerDown={(event) => event.preventDefault()}
+            onPointerMove={() => onActive(index)}
+            onClick={() => onPick(entry.url)}
+          >
+            <SiteIcon profile={entry.profile} url={entry.url} label={entry.title} fallback={null} />
+            <span className="bp-suggest-title">{pageLabel(entry.title, entry.url)}</span>
+            {pageAddress(entry.title, entry.url) && (
+              <span className="bp-suggest-url">{entry.url}</span>
+            )}
+          </li>
+        ))}
+        {search && (
+          <li
+            id={`${id}-${last}`}
+            role="option"
+            aria-selected={active === last}
+            className={active === last ? 'bp-suggest-row act' : 'bp-suggest-row'}
+            onPointerDown={(event) => event.preventDefault()}
+            onPointerMove={() => onActive(last)}
+            onClick={() => onPick(search.url)}
+          >
+            <span className="bp-suggest-title">{search.title}</span>
+            <span className="bp-suggest-url">{search.detail}</span>
+          </li>
+        )}
+      </ul>
+      <p className="bp-suggest-keys" aria-hidden="true">
+        <span>
+          <Keys keys={['↑', '↓']} /> choose
+        </span>
+        <span>
+          <Keys keys={['↵']} /> open
+        </span>
+        <span>
+          <Keys keys={['esc']} /> close
+        </span>
+      </p>
+    </div>
   );
 }

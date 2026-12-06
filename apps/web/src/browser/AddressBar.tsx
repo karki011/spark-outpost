@@ -5,7 +5,9 @@ import { useSearchEngine } from '../browser-view/search-engine.ts';
 import { usePaneId } from '../chat/split/chat-pane.ts';
 import {
   AddressSuggestions,
+  escapeStep,
   stepSuggestion,
+  suggestionKey,
   useAddressSuggestions,
 } from './AddressSuggestions.tsx';
 import { restAddress, searchRow } from './address-model.ts';
@@ -29,10 +31,13 @@ export function AddressBar({
   const [invalid, setInvalid] = useState(false);
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(-1);
+  const [keyed, setKeyed] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const listId = usePaneId('bp-address-suggestions');
   const found = useAddressSuggestions(history, focused ? draft : null);
   const search = searchRow(useSearchEngine(), focused ? draft : null);
-  const rows = found.length + (search ? 1 : 0);
+  const rows = dismissed ? 0 : found.length + (search ? 1 : 0);
+  const preview = keyed ? found[active]?.url : undefined;
   const picked = found[active]?.url ?? (active === found.length ? search?.url : undefined);
   const input = useRef<HTMLInputElement>(null);
   const url = tab?.url ?? '';
@@ -46,6 +51,16 @@ export function AddressBar({
     if (tab && tab.url === '' && !tab.loading && !choosing) input.current?.focus();
   }, [tab?.id, tab?.url, tab?.loading, tab]);
 
+  const escape = () => {
+    const step = escapeStep(rows > 0, draft !== null && draft !== url);
+    setActive(-1);
+    if (step === 'close') setDismissed(true);
+    if (step === 'revert') {
+      setDraft(null);
+      requestAnimationFrame(() => input.current?.select());
+    }
+    if (step === 'leave') input.current?.blur();
+  };
   const open = (opened: string) => {
     if (tab) commands.send({ command: 'navigate', tabId: tab.id, url: opened });
     else commands.send({ command: 'new_tab', url: opened });
@@ -83,19 +98,31 @@ export function AddressBar({
           aria-invalid={invalid}
           aria-describedby={invalid ? errorId : undefined}
           placeholder={placeholder}
-          value={draft ?? (focused ? url : restAddress(url))}
+          value={preview ?? draft ?? (focused ? url : restAddress(url))}
           onChange={(event) => {
             setDraft(event.target.value);
             setActive(-1);
+            setKeyed(false);
+            setDismissed(false);
             setInvalid(false);
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            setActive(-1);
+            setKeyed(false);
+            setDismissed(false);
+          }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setDraft(null);
-            const next = stepSuggestion(active, rows, event.key);
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              escape();
+              return;
+            }
+            const next = stepSuggestion(active, rows, suggestionKey(event));
             if (next === null) return;
             event.preventDefault();
+            setKeyed(true);
             setActive(next);
           }}
         />
@@ -109,7 +136,10 @@ export function AddressBar({
           entries={found}
           search={search}
           active={active}
-          onActive={setActive}
+          onActive={(index) => {
+            setKeyed(false);
+            setActive(index);
+          }}
           onPick={pick}
         />
       )}
