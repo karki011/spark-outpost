@@ -1,4 +1,6 @@
+import type { App } from 'electron';
 import { parseSparkChatLink } from '@spark-outpost/contracts';
+import { fromBackgroundLaunch } from './background-launch.ts';
 import { jumpTaskIn, launchChat, linkIn, type JumpTask } from './deep-link.ts';
 
 export interface LaunchTargets {
@@ -63,4 +65,21 @@ export function createLaunchRouting(options: LaunchRoutingOptions): LaunchRoutin
       targets = null;
     },
   };
+}
+
+export type LaunchEvents = Pick<App, 'on'>;
+
+export function listenForLaunches(
+  app: LaunchEvents,
+  routing: LaunchRouting,
+  showSpark: () => void,
+): void {
+  app.on('second-instance', (_event, argv, _directory, additionalData) => {
+    if (!fromBackgroundLaunch(additionalData)) routing.secondInstance(argv);
+  });
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    routing.openLink(url);
+  });
+  app.on('activate', showSpark);
 }

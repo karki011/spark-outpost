@@ -10,7 +10,8 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron';
 import { BROWSER_HOST_ENV } from '@spark-outpost/contracts';
-import { createLaunchRouting } from './launch-routing.ts';
+import { createLaunchRouting, listenForLaunches } from './launch-routing.ts';
+import { applyBackgroundLaunch, isBackgroundLaunch } from './background-launch.ts';
 import { createLaunchToken } from '../../server/src/api/launch-token.ts';
 import { stableApiPort } from './api-port.ts';
 import { waitForApi } from './api-ready.ts';
@@ -84,6 +85,9 @@ const bootstrap = path.join(import.meta.dirname, 'server-entry.js');
 const preload = path.join(import.meta.dirname, 'preload.cjs');
 const bootPreload = path.join(import.meta.dirname, 'boot-preload.cjs');
 const icons = channelIcons(path.join(app.getAppPath(), 'assets'), config);
+
+const background = isBackgroundLaunch(process.env);
+if (background) applyBackgroundLaunch(app, process.platform);
 
 setAppIdentity(config, icons.app);
 app.setPath('userData', paths.userData);
@@ -466,18 +470,13 @@ function showSpark(): void {
     return;
   }
   spark.focus();
-  app.focus({ steal: true });
+  if (!background) app.focus({ steal: true });
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!app.requestSingleInstanceLock({ background })) {
   app.quit();
 } else {
-  app.on('second-instance', (_event, argv) => launchRouting.secondInstance(argv));
-  app.on('open-url', (event, url) => {
-    event.preventDefault();
-    launchRouting.openLink(url);
-  });
-  app.on('activate', showSpark);
+  listenForLaunches(app, launchRouting, showSpark);
   app.on('window-all-closed', () => undefined);
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => app.quit());
   nativeUpdater.on('before-quit-for-update', () => {

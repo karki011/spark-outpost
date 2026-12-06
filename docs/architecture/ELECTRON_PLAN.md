@@ -129,6 +129,21 @@ The rule for every new feature: anything that stores data, opens a port, names a
 
 Verified on 2026-09-28 (Intel Mac, Electron 44.4.5 / Node 24.21): window loads onboarding; in-page `fetch('/api/health')` 200, `/api/setup` 200, `/api/events` stream opens; `window.require`/`process` undefined; direct `curl` without or with a wrong token gets 401; killing the worker with SIGKILL restarts it after 500 ms; quitting leaves no Electron, utility or Postgres processes. The terminal WebSocket through the injected header was not exercised live.
 
+### Background launch: never take the screen
+
+An app started by an agent or a script must not show up on the user's desktop or take keyboard focus. `SPARK_BACKGROUND_LAUNCH=1` turns that on for any channel (`apps/desktop/src/background-launch.ts`, read once at start in `main.ts`):
+
+- On macOS the app hides its Dock icon and takes the `accessory` activation policy before any window exists, so starting it does not make it the front app.
+- Every `BrowserWindow` created afterwards has `show`, `showInactive`, `focus` and `moveTop` replaced with calls that do nothing, at `browser-window-created`. This covers the main window, Settings, the island, meeting cards and the Mac control indicator, and any window added later, without a check at each call site. The other-computer window is a `BaseWindow` and is not covered; it opens only from a user's own click.
+- `showSpark` skips `app.focus({ steal: true })`.
+- The single-instance lock carries `{ background: true }`. The first instance ignores a second instance that carries it, so a background start against a data folder that is already in use does not bring the running app forward (and its link or jump task is dropped).
+
+`pnpm desktop:dev-app --background` sets the variable and adds `-g` to `open`, so macOS opens the app behind the front app; a `SPARK_BACKGROUND_LAUNCH=1` already in the environment does the same.
+
+Look at a background app through the debug port: connect over CDP and take a screenshot. The page still paints while its window is hidden.
+
+Verified on 2026-12-06 (Apple silicon, Electron 44.9.1, `pnpm exec electron .` in `apps/desktop` with its own `SPARK_APP_DATA` and `--remote-debugging-port`): `lsappinfo` listed the app as `UIElement`, `CGWindowListCopyWindowInfo` showed its one window off screen, the app reached onboarding and a CDP screenshot showed it. The Mac's screen was locked during the run, so the front app was `loginwindow` before and after; the front-app check with a person at the desktop has not been run.
+
 ### Dev app with macOS permissions: grant once
 
 Electron's own `Electron.app` in `node_modules` is ad hoc signed, so macOS ties Accessibility, Microphone, Input Monitoring and Calendar grants to that exact binary: a new Electron version, another copy or another worktree asks again. `pnpm desktop:dev-app [--data <dir>] [--port <n> | --debug] [--app-dir <checkout or its apps/desktop>]` runs the dev channel in one signed shell instead (`apps/desktop/scripts/dev-app.ts`):

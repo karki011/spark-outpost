@@ -30,6 +30,7 @@ const { values } = parseArgs({
     data: { type: 'string' },
     port: { type: 'string' },
     debug: { type: 'boolean', default: false },
+    background: { type: 'boolean', default: false },
     'app-dir': { type: 'string' },
   },
 });
@@ -150,6 +151,7 @@ const child = spawn(
     appDir: plan.launchDir,
     port,
     dataDir,
+    background: values.background,
     passEnv: process.env,
   }),
   {
