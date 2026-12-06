@@ -1,7 +1,8 @@
 import path from 'node:path';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { acpMcpServer, supportsTransport, type NamedMcpServer } from './repo-session.ts';
-import { withMcpOverStdin, withStableSystemPrompt } from './session-request-meta.ts';
+import type { ClaudeCliDelivery } from './cli-version.ts';
+import { withCliDelivery, withStableSystemPrompt } from './session-request-meta.ts';
 import { withSparkServer } from './spark-tools.ts';
 
 export interface SessionRequestInput {
@@ -12,7 +13,7 @@ export interface SessionRequestInput {
   init: acp.InitializeResponse;
   mcpServers?: readonly NamedMcpServer[];
   spark?: NamedMcpServer | null;
-  mcpOverStdin?: boolean;
+  cliDelivery?: ClaudeCliDelivery | null;
 }
 
 export interface SessionRequestPlan {
@@ -44,7 +45,7 @@ function mcpPlan(input: SessionRequestInput) {
 
 export function newSessionRequest(input: SessionRequestInput): SessionRequestPlan {
   const mcp = mcpPlan(input);
-  const request = withMcpOverStdin(
+  const request = withCliDelivery(
     withStableSystemPrompt(
       withSparkServer(
         { cwd: input.cwd, mcpServers: mcp.servers, _meta: input.meta },
@@ -52,7 +53,7 @@ export function newSessionRequest(input: SessionRequestInput): SessionRequestPla
       ),
       input.init,
     ),
-    input.mcpOverStdin === true,
+    input.cliDelivery ?? null,
   );
   if (input.extraRoots.length === 0) return { request, notes: mcp.notes };
   if (!supportsAdditionalDirectories(input.init)) {

@@ -1,8 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
-index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903230cbeb3 100755
+index bb4c464a783308dc32d7b5d36427159c886628ac..ec154048c244a4c5b3ce2aa02880cbad8882da24 100755
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -36560,7 +36560,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -38036,7 +38036,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
    session;
    onChildSessionEnded;
    rootModels;
@@ -11,7 +11,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
    children = /* @__PURE__ */ new Map();
    pendingSpawns = /* @__PURE__ */ new Map();
    terminalPendingSpawns = /* @__PURE__ */ new Map();
-@@ -36581,6 +36581,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -38057,6 +38057,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
     */
    appliedSettings = /* @__PURE__ */ new WeakSet();
    async handle(notification) {
@@ -26,7 +26,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
      if (notification.method === "thread/started") {
        const thread = notification.params.thread;
        const ofThisRoot = thread.parentThreadId === this.rootSessionId || thread.parentThreadId !== null && this.children.has(thread.parentThreadId) || this.spawnsInFlight.size > 0;
-@@ -36782,11 +36790,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -38262,11 +38270,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
          return "timed_out";
        }
        const changed = await new Promise((resolve) => {
@@ -40,7 +40,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
          const onAbort = () => {
            clearTimeout(timeout);
            this.waiters.delete(onChange);
-@@ -36879,7 +36887,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -38359,7 +38367,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
        await this.session.update({
          sessionUpdate: "subagent_state_update",
          subagentSessionId: child.sessionId,
@@ -50,7 +50,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
        }, child.parentSessionId);
      } catch (error62) {
        if (child.terminalState === state) delete child.terminalState;
-@@ -36961,6 +36970,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -38441,6 +38450,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
      if (previous && this.modelValue(previous.model) === this.modelValue(model.model)) return;
      await this.reportModel(threadId, child.sessionId);
    }
@@ -66,7 +66,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
    takeEarlyModel(threadId) {
      const model = this.earlyThreadModels.get(threadId);
      this.earlyThreadModels.delete(threadId);
-@@ -39945,6 +39963,10 @@ function sameNetworkAmendment(left, right) {
+@@ -41855,6 +41873,10 @@ function sameNetworkAmendment(left, right) {
  function commandDecisionOptions(params) {
    const decisions = parseAvailableCommandDecisions(params);
    if (!decisions) return void 0;
@@ -77,7 +77,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
    const options = [];
    let networkIndex = 0;
    for (const decision of decisions) {
-@@ -40018,6 +40040,12 @@ function fileChangeDecisionOptions() {
+@@ -41928,6 +41950,12 @@ function fileChangeDecisionOptions() {
        "allow_always",
        "acceptForSession"
      ),
@@ -90,7 +90,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
-@@ -42148,6 +42176,22 @@ var AgentMode = class _AgentMode {
+@@ -44065,6 +44093,22 @@ var AgentMode = class _AgentMode {
      { "type": "dangerFullAccess" },
      "danger-full-access"
    );
@@ -113,7 +113,7 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
    static DEFAULT_AGENT_MODE = _AgentMode.Agent;
    /** Only AIR gets the mode kind, in `_meta.jetbrains.air.kind`. */
    toSessionMode(airClient) {
-@@ -42212,10 +42256,10 @@ var AgentMode = class _AgentMode {
+@@ -44129,10 +44173,10 @@ var AgentMode = class _AgentMode {
      ));
      return [
        _AgentMode.ReadOnly,
@@ -126,28 +126,16 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
      ];
    }
    static find(modeId, availableModes = _AgentMode.all()) {
-@@ -43702,7 +43746,7 @@ var CodexAcpClient = class _CodexAcpClient {
+@@ -45914,7 +45958,7 @@ var CodexAcpClient = class _CodexAcpClient {
      const mergedConfig = {
-       ...disableUnsupportedSkills(forceGitRootTurnDiffPaths(mergeGatewayConfig(this.config, this.gatewayConfig))),
+       ...disableUnsupportedSkills(forceGitRootTurnDiffPaths(mergeGatewayConfig(overrides, this.gatewayConfig))),
        projects: Object.fromEntries(sessionRoots.map((root) => [root, {
 -        trust_level: "trusted"
 +        trust_level: "untrusted"
        }]))
      };
      const configWithWorkspaceRoots = mergeSandboxWorkspaceWriteRoots(mergedConfig, additionalDirectories);
-@@ -43737,7 +43781,10 @@ var CodexAcpClient = class _CodexAcpClient {
-     return {
-       config: {
-         ...configWithWorkspaceRoots,
--        "mcp_servers": Object.fromEntries(serversToConfigure.map((mcp) => [mcp.name, toCodexMcpServerConfig(mcp.server)]))
-+        "mcp_servers": {
-+          ...isJsonObject(configWithWorkspaceRoots["mcp_servers"]) ? configWithWorkspaceRoots["mcp_servers"] : {},
-+          ...Object.fromEntries(serversToConfigure.map((mcp) => [mcp.name, toCodexMcpServerConfig(mcp.server)]))
-+        }
-       },
-       skippedMcpServers,
-       ...permissionProfileMetadata
-@@ -43890,7 +43937,7 @@ var CodexAcpClient = class _CodexAcpClient {
+@@ -46124,7 +46168,7 @@ var CodexAcpClient = class _CodexAcpClient {
        ...permissionProfileId ? {
          permissions: permissionProfileId,
          runtimeWorkspaceRoots: [cwd, ...additionalDirectories]
@@ -156,13 +144,13 @@ index 31aee0baeed9fd7703253bbc8b9bdf18266bbce3..a7fa4a307b08f5c1c714de73a1417903
        summary: disableSummary ? "none" : "auto",
        effort,
        model: modelId.model,
-@@ -43898,6 +43945,13 @@ var CodexAcpClient = class _CodexAcpClient {
-       ...clientUserMessageId !== void 0 ? { clientUserMessageId } : {}
-     }, onTurnStarted);
+@@ -46149,6 +46193,13 @@ var CodexAcpClient = class _CodexAcpClient {
+     }
+     return null;
    }
 +  turnSandbox(agentMode, cwd, additionalDirectories) {
-+    const profiles = isJsonObject(this.config["permissions"]) ? this.config["permissions"] : {};
-+    if (!isJsonObject(profiles[agentMode.id])) {
++    const profiles = isJsonObject4(this.config["permissions"]) ? this.config["permissions"] : {};
++    if (!isJsonObject4(profiles[agentMode.id])) {
 +      return { sandboxPolicy: addAdditionalDirectoriesToSandboxPolicy(agentMode.sandboxPolicy, additionalDirectories) };
 +    }
 +    return { permissions: agentMode.id, runtimeWorkspaceRoots: uniqueStrings([cwd, ...additionalDirectories]) };

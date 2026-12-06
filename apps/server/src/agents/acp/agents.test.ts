@@ -313,7 +313,7 @@ describe('Codex launch', () => {
         source.indexOf('  turnSandbox(agentMode, cwd, additionalDirectories) {'),
         source.indexOf('  async setCollaborationMode('),
       );
-      const helpers = ['function uniqueStrings(', 'function isJsonObject('].map((marker) =>
+      const helpers = ['function uniqueStrings(', 'function isJsonObject4('].map((marker) =>
         source.slice(source.indexOf(marker), source.indexOf('\n}\n', source.indexOf(marker)) + 3),
       );
       const Client = new Function(
@@ -349,9 +349,7 @@ describe('Codex launch', () => {
         source.indexOf('async createSessionConfig('),
         source.indexOf('async getConfigMcpServerNames('),
       );
-      expect(config).toContain(
-        '...isJsonObject(configWithWorkspaceRoots["mcp_servers"]) ? configWithWorkspaceRoots["mcp_servers"] : {},',
-      );
+      expect(config).toContain('...isJsonObject4(localServers) ? localServers : {},');
     });
 
     it('reports the whole turn’s tokens, not only the last model request', () => {

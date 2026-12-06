@@ -3,6 +3,7 @@ import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { AgentLaunch } from './agents.ts';
 import { startAgentProcess, type AgentProcess } from './agent-process.ts';
 import type { SettingsSession } from './apply-settings.ts';
+import type { ClaudeCliDelivery } from './cli-version.ts';
 import {
   AUTH_STATUS_METHOD,
   parseAuthStatus,
@@ -39,7 +40,7 @@ export interface ConnectionSpec {
   env: Record<string, string>;
   readsFiles: boolean;
   tracksBackground: boolean;
-  mcpOverStdin?: boolean;
+  cliDelivery?: ClaudeCliDelivery | null;
   key: ConnectionKey | null;
   cleanup: () => Promise<void>;
 }
@@ -59,7 +60,7 @@ export interface LiveConnection {
   readonly backgroundPulls: BackgroundPullWatch;
   readonly updates: MessageQueue<SessionMessage>;
   readonly home: string;
-  readonly mcpOverStdin: boolean;
+  readonly cliDelivery: ClaudeCliDelivery | null;
   tools: LiveTools | null;
   opened(): OpenedSession | null;
   whenBound(): Promise<void>;
@@ -204,7 +205,7 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
     backgroundPulls: createBackgroundPullWatch(),
     updates,
     home: spec.home,
-    mcpOverStdin: spec.mcpOverStdin === true,
+    cliDelivery: spec.cliDelivery ?? null,
     tools: null,
     opened: () => opened,
     whenBound: () => slot.handlers().then(() => undefined),

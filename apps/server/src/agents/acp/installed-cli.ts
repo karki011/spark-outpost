@@ -3,7 +3,7 @@ import { installedCliPath, type AgentCli, type CliLocator } from './agent-cli.ts
 import { agentDefinitions } from './agents.ts';
 import { atLeast, cliVersion } from './cli-version.ts';
 
-export const CODEX_CLI_EXPECTED = '0.166.0';
+export const CODEX_CLI_EXPECTED = '0.172.0';
 
 const EXPECTED: Readonly<Partial<Record<AgentCli, string>>> = { codex: CODEX_CLI_EXPECTED };
 
