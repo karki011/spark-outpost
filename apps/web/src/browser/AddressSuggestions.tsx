@@ -10,6 +10,13 @@ import { pageAddress, pageLabel } from './page-label.ts';
 import { recheckNativePlacement } from './use-view-placement.ts';
 
 const HISTORY_DELAY_MS = 120;
+const SHOWN_SUGGESTIONS = 6;
+
+export function shownSuggestions(
+  entries: readonly BrowserHistoryEntry[],
+): readonly BrowserHistoryEntry[] {
+  return entries.slice(0, SHOWN_SUGGESTIONS);
+}
 
 export function useAddressSuggestions(
   profile: BrowserProfile | null,
@@ -24,7 +31,7 @@ export function useAddressSuggestions(
     enabled: asking,
     placeholderData: keepPreviousData,
   });
-  return asking && text !== '' ? (found.data ?? []) : [];
+  return asking && text !== '' ? shownSuggestions(found.data ?? []) : [];
 }
 
 export function stepSuggestion(active: number, count: number, key: string): number | null {

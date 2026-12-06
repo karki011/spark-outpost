@@ -1,29 +1,34 @@
-.bp-bar,
-.bv-bar {
+.bp-address {
   position: relative;
 }
 
 .bp-suggest {
   position: absolute;
   z-index: 5;
-  top: 100%;
-  left: 8px;
-  right: 8px;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-height: min(360px, 50vh);
   margin: 0;
-  padding: 4px;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   border-radius: var(--r-sm);
   background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 10px 32px rgba(0, 0, 0, 0.2);
 }
 
 .bp-suggest-row {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
   min-height: 28px;
   padding: 5px 8px;
   border-radius: var(--r-sm);
@@ -45,6 +50,7 @@
 
 .bp-suggest-title {
   flex: 0 1 auto;
+  font-weight: 500;
 }
 
 .bp-suggest-url {
