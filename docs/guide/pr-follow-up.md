@@ -17,24 +17,24 @@ Let Spark handle checks and reviews on a chat's PRs. About 2 minutes.
 3. When checks fail, feedback arrives or the PR lags, Spark messages the idle chat as a **PR #7 · round 1** card; rounds in a row fold into one. Your message opens **Agent steps**.
 4. A separate agent fixes, pushes back, merges, pushes; Spark replies. Your messages start normal turns; ask to stop.
 
-To approve pushes, turn on **Ask before pushing and replying** (**Settings → GitHub**).
+To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
 
 ![The Address PR feedback? card with the push and a reply checked](images/pr-follow-up-card-light.png)
 
 ## What Spark acts on
 
-| Feedback                             | Spark                          |
-| ------------------------------------ | ------------------------------ |
-| Failing checks from the PR's own CI  | Fixes them                     |
-| Comments from writers or listed bots | Fixes, answers, or hands over  |
-| Anyone else's comments, other bots   | Shows them as **Not acted on** |
-| A disagreement                       | Always goes to you             |
+| Feedback                             | Spark                         |
+| ------------------------------------ | ----------------------------- |
+| Failing checks from the PR's own CI  | Fixes them                    |
+| Comments from writers or listed bots | Fixes, answers, or hands over |
+| Anyone else's comments, other bots   | **Not acted on**              |
+| A disagreement                       | Goes to you                   |
 
-An item closes when its thread resolves, its check passes or it's reviewed again.
+Items close when resolved, passing or reviewed again.
 
 ## Review bots
 
-On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**; their comments count as reviews.
+On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Limits
 
@@ -50,5 +50,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**; 
 In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **Fix failing checks**, **Handle review comments** or **Reply on GitHub threads**.
 
 While it's off or asks first, a new PR offers **Turn on**.
+
+Or tick checks and comments in the panel, press **Add N items to message**; you send it.
 
 **Next:** [Connect GitHub and ticket trackers](tickets-and-github.md)

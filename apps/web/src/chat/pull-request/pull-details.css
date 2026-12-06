@@ -101,6 +101,58 @@
   min-width: 0;
 }
 
+.prd-row.pick {
+  position: relative;
+  padding-left: 24px;
+}
+
+.prd-pick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 1lh;
+  cursor: pointer;
+}
+
+.prd-pick input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.prd-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) 0;
+  background: var(--panel);
+  box-shadow: 0 10px 0 var(--panel);
+}
+
+.prd-all {
+  padding: 0;
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.prd-all:hover {
+  text-decoration: underline;
+}
+
+.prd-added {
+  color: var(--muted);
+}
+
+.prd-added:empty {
+  display: none;
+}
+
 .prd-head {
   display: flex;
   align-items: baseline;
@@ -181,7 +233,9 @@
 
 .prd-fold > summary:focus-visible,
 .prd-name:focus-visible,
-.prd-more:focus-visible {
+.prd-more:focus-visible,
+.prd-all:focus-visible,
+.prd-pick input:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
   border-radius: 4px;
@@ -189,9 +243,25 @@
 
 @media (pointer: coarse) {
   .prd-fold > summary,
-  .prd-more {
+  .prd-more,
+  .prd-all {
     min-height: 44px;
     align-items: center;
+  }
+
+  .prd-row.pick {
+    min-height: 44px;
+    padding-left: 44px;
+  }
+
+  .prd-pick {
+    place-items: start center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .prd-pick input {
+    margin-top: calc((1lh - 13px) / 2);
   }
 }
 

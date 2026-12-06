@@ -2,6 +2,16 @@ import './pull-details.css';
 import { useState, type ReactNode } from 'react';
 import type { PrCheckRun, PrReviewer, PrThread, PrWatch } from '@spark-outpost/contracts';
 import { relativeTime } from '../../ui/relative-time.ts';
+import { queueDraftAfterTyped } from '../composer/pending-draft.ts';
+import {
+  addLabel,
+  addedLine,
+  checkKey,
+  feedbackMessage,
+  selectableKeys,
+  selectedFeedback,
+  threadKey,
+} from './feedback-message.ts';
 import {
   checkRuns,
   otherChecksLine,
@@ -66,9 +76,34 @@ function Fold({ label, line, startOpen = false, children }: FoldProps) {
   );
 }
 
-function CheckRow({ run }: { run: PrCheckRun }) {
+interface Picker {
+  selected: ReadonlySet<string>;
+  toggle: (key: string) => void;
+}
+
+function PickBox({ picker, id, label }: { picker: Picker; id: string; label: string }) {
   return (
-    <li className="prd-row">
+    <label className="prd-pick">
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={picker.selected.has(id)}
+        onChange={() => picker.toggle(id)}
+      />
+    </label>
+  );
+}
+
+function CheckRow({ run, picker }: { run: PrCheckRun; picker: Picker | null }) {
+  return (
+    <li className={picker ? 'prd-row pick' : 'prd-row'}>
+      {picker && (
+        <PickBox
+          picker={picker}
+          id={checkKey(run.name)}
+          label={`Select failing check ${run.name}`}
+        />
+      )}
       <span className="prd-head">
         <Outside href={run.url}>{run.name}</Outside>
         <span className={`prd-state ${run.state}`}>{CHECK_LABELS[run.state]}</span>
@@ -78,7 +113,7 @@ function CheckRow({ run }: { run: PrCheckRun }) {
   );
 }
 
-function Checks({ watch }: { watch: PrWatch }) {
+function Checks({ watch, picker }: { watch: PrWatch; picker: Picker | null }) {
   const runs = checkRuns(watch);
   if (runs.length === 0 || watch.unknownReason) return null;
   const failing = runs.filter((run) => run.state === 'failing');
@@ -90,7 +125,7 @@ function Checks({ watch }: { watch: PrWatch }) {
           <p className="prd-title">Failing checks</p>
           <ul aria-label={`Failing checks on #${watch.number}`}>
             {failing.map((run) => (
-              <CheckRow key={run.name} run={run} />
+              <CheckRow key={run.name} run={run} picker={picker} />
             ))}
           </ul>
         </>
@@ -99,7 +134,7 @@ function Checks({ watch }: { watch: PrWatch }) {
         <Fold label={failing.length > 0 ? 'Other checks' : 'Checks'} line={otherChecksLine(others)}>
           <ul aria-label={`Other checks on #${watch.number}`}>
             {others.map((run) => (
-              <CheckRow key={run.name} run={run} />
+              <CheckRow key={run.name} run={run} picker={null} />
             ))}
           </ul>
         </Fold>
@@ -128,9 +163,16 @@ function Reviews({ watch }: { watch: PrWatch }) {
   );
 }
 
-function ThreadRow({ thread }: { thread: PrThread }) {
+function ThreadRow({ thread, picker }: { thread: PrThread; picker: Picker | null }) {
   return (
-    <li className="prd-row">
+    <li className={picker ? 'prd-row pick' : 'prd-row'}>
+      {picker && (
+        <PickBox
+          picker={picker}
+          id={threadKey(thread.key)}
+          label={`Select comment from ${threadWhere(thread)}`}
+        />
+      )}
       <span className="prd-head">
         <Outside href={thread.url}>{threadWhere(thread)}</Outside>
         {thread.status && (
@@ -143,7 +185,7 @@ function ThreadRow({ thread }: { thread: PrThread }) {
   );
 }
 
-function Comments({ watch }: { watch: PrWatch }) {
+function Comments({ watch, picker }: { watch: PrWatch; picker: Picker | null }) {
   const { threads, threadCount } = watch.details;
   const [all, setAll] = useState(false);
   if (threads.length === 0) return null;
@@ -154,7 +196,7 @@ function Comments({ watch }: { watch: PrWatch }) {
     <Fold label="Comments" line={line} startOpen={waiting > 0}>
       <ul aria-label={`Open comments on #${watch.number}`}>
         {shown.map((thread) => (
-          <ThreadRow key={thread.key} thread={thread} />
+          <ThreadRow key={thread.key} thread={thread} picker={picker} />
         ))}
       </ul>
       {threads.length > THREAD_CAP && (
@@ -169,12 +211,73 @@ function Comments({ watch }: { watch: PrWatch }) {
   );
 }
 
+interface AddBarProps {
+  watch: PrWatch;
+  selected: ReadonlySet<string>;
+  added: number;
+  onSelect: (keys: readonly string[]) => void;
+  onAdded: (count: number) => void;
+}
+
+function AddBar({ watch, selected, added, onSelect, onAdded }: AddBarProps) {
+  const picked = selectedFeedback(watch, selected);
+  const count = picked.threads.length + picked.checks.length;
+  const keys = selectableKeys(watch);
+  const add = () => {
+    const text = feedbackMessage(watch, picked);
+    if (text === null) return;
+    queueDraftAfterTyped(watch.conversationId, text);
+    onAdded(count);
+  };
+  return (
+    <div className="prd-add">
+      <button type="button" className="btn xs soft" disabled={count === 0} onClick={add}>
+        {addLabel(count)}
+      </button>
+      {keys.length > 1 && (
+        <button
+          type="button"
+          className="prd-all"
+          onClick={() => onSelect(count === keys.length ? [] : keys)}
+        >
+          {count === keys.length ? 'Clear selection' : `Select all ${keys.length}`}
+        </button>
+      )}
+      <span className="prd-added" role="status">
+        {added > 0 ? addedLine(added) : ''}
+      </span>
+    </div>
+  );
+}
+
 export function PullDetails({ watch }: { watch: PrWatch }) {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [added, setAdded] = useState(0);
+  const canPick = watch.prState === 'open' && selectableKeys(watch).length > 0;
+  const select = (keys: readonly string[]) => {
+    setAdded(0);
+    setSelected(new Set(keys));
+  };
+  const toggle = (key: string) =>
+    select(selected.has(key) ? [...selected].filter((each) => each !== key) : [...selected, key]);
+  const picker: Picker | null = canPick ? { selected, toggle } : null;
   return (
     <div className="prd">
-      <Checks watch={watch} />
+      <Checks watch={watch} picker={picker} />
       <Reviews watch={watch} />
-      <Comments watch={watch} />
+      <Comments watch={watch} picker={picker} />
+      {canPick && (
+        <AddBar
+          watch={watch}
+          selected={selected}
+          added={added}
+          onSelect={select}
+          onAdded={(count) => {
+            setSelected(new Set());
+            setAdded(count);
+          }}
+        />
+      )}
     </div>
   );
 }
