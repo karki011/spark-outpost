@@ -13,7 +13,9 @@ import { prepareCodexLaunch } from '../agents/acp/codex-launch.ts';
 import { findOption } from '../agents/acp/session-config.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from '../agents/acp/client-info.ts';
 import { assertProtocolVersion, toProviderError } from '../agents/acp/errors.ts';
+import { claudeCliDelivery } from '../agents/acp/cli-version.ts';
 import { deleteQuietly } from '../agents/acp/session-open.ts';
+import { withCliDelivery } from '../agents/acp/session-request-meta.ts';
 import { shareWithAgent } from '../hosted/agent-user.ts';
 
 export const POLISH_TIMEOUT_MS = 120_000;
@@ -89,6 +91,7 @@ export async function runPolish(
       ...(await agentEnvironment({ ...options, definition, codexProfiles: profiles }, workdir)),
       ...cli,
     };
+    const delivery = await claudeCliDelivery(located);
     if (options.signal.aborted) throw new ProviderError('Polish stopped.');
     agent = startAgentProcess(
       null,
@@ -115,11 +118,12 @@ export async function runPolish(
       );
       assertProtocolVersion(definition.name, init);
       const session = await ctx
-        .buildSession({
-          cwd: workdir,
-          mcpServers: [],
-          _meta: definition.polishSessionMeta ?? null,
-        })
+        .buildSession(
+          withCliDelivery(
+            { cwd: workdir, mcpServers: [], _meta: definition.polishSessionMeta ?? null },
+            delivery,
+          ),
+        )
         .start();
       try {
         await chooseReadOnlyMode(ctx, session, definition);

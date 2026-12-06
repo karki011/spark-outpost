@@ -1,4 +1,5 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
+import type { ClaudeCliDelivery } from './cli-version.ts';
 import { objectFields } from './object-fields.ts';
 
 export function advertisesSystemPrompt(init: acp.InitializeResponse): boolean {
@@ -22,13 +23,13 @@ export function withStableSystemPrompt(
   };
 }
 
-export function withMcpOverStdin(
+export function withCliDelivery(
   request: acp.NewSessionRequest,
-  overStdin: boolean,
+  delivery: ClaudeCliDelivery | null,
 ): acp.NewSessionRequest {
   const meta = objectFields(request._meta);
-  if (!overStdin || meta.claudeCode === undefined) return request;
+  if (delivery === null || meta.claudeCode === undefined) return request;
   const claudeCode = objectFields(meta.claudeCode);
-  const options = { ...objectFields(claudeCode.options), mcpServersDelivery: 'initialize' };
+  const options = { ...objectFields(claudeCode.options), ...delivery };
   return { ...request, _meta: { ...meta, claudeCode: { ...claudeCode, options } } };
 }

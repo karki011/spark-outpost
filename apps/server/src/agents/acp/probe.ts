@@ -23,7 +23,9 @@ import { findOption } from './session-config.ts';
 import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
+import { claudeCliDelivery } from './cli-version.ts';
 import { deleteQuietly } from './session-open.ts';
+import { withCliDelivery } from './session-request-meta.ts';
 import { shareWithAgent } from '../../hosted/agent-user.ts';
 
 export interface ProbeOptions {
@@ -92,6 +94,7 @@ export async function probeCapabilities(
     const catalog = located.CODEX_PATH
       ? readCodexModelFacts(located.CODEX_PATH)
       : Promise.resolve(null);
+    const delivery = await claudeCliDelivery(located);
     agent = startAgentProcess(null, options.launch ?? definition.launch(), workdir, env);
     const running = agent;
     let account: ProviderAccount | null = null;
@@ -116,11 +119,17 @@ export async function probeCapabilities(
         },
       );
       assertProtocolVersion(definition.name, init);
-      const session = await ctx.request(acp.methods.agent.session.new, {
-        cwd: workdir,
-        mcpServers: [],
-        _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
-      });
+      const session = await ctx.request(
+        acp.methods.agent.session.new,
+        withCliDelivery(
+          {
+            cwd: workdir,
+            mcpServers: [],
+            _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
+          },
+          delivery,
+        ),
+      );
       try {
         const [report, facts] = await Promise.all([
           readReport(ctx, session, withAccess, fastOptionOf(definition.id) ?? undefined),

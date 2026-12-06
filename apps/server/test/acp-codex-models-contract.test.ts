@@ -12,7 +12,7 @@ import { CODEX_CLI_EXPECTED } from '../src/agents/acp/installed-cli.ts';
 import { modelLifecycle } from '../src/model-cards/model-facts.ts';
 import { modelCardsView } from '../src/model-cards/view.ts';
 
-const ADAPTER_VERSION = '2.7.0';
+const ADAPTER_VERSION = '2.13.0';
 const NOW = new Date('2026-12-05T12:00:00Z');
 
 const require = createRequire(import.meta.url);
@@ -168,10 +168,10 @@ describe('fast mode in the pinned adapters', () => {
     }
   });
 
-  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.108.1`, async () => {
+  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.115.0`, async () => {
     const claudeManifest = require.resolve('@agentclientprotocol/claude-agent-acp/package.json');
     const claude = JSON.parse(readFileSync(claudeManifest, 'utf8')) as { version: string };
-    expect(claude.version).toBe('0.108.1');
+    expect(claude.version).toBe('0.115.0');
     const module = (await import(
       join(dirname(claudeManifest), 'dist', 'session-fast-mode.js')
     )) as {

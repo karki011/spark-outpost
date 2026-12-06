@@ -7,7 +7,8 @@ import type { RunCommand } from '../../setup/command.ts';
 import {
   atLeast,
   CLAUDE_MCP_STDIN_FROM,
-  claudeReadsMcpOverStdin,
+  CLAUDE_SETTINGS_STDIN_FROM,
+  claudeCliDelivery,
   cliVersion,
 } from './cli-version.ts';
 
@@ -66,18 +67,27 @@ describe('cliVersion', () => {
   });
 });
 
-describe('MCP servers over stdin for Claude', () => {
-  it('needs the Claude Code bundled with the pinned Agent SDK, or newer', () => {
-    expect(CLAUDE_MCP_STDIN_FROM).toBe(bundledClaudeCodeVersion());
+describe('MCP servers and settings over stdin for Claude', () => {
+  it('asks no more of a located CLI than the Claude Code bundled with the pinned Agent SDK', () => {
+    expect(atLeast(bundledClaudeCodeVersion(), CLAUDE_MCP_STDIN_FROM)).toBe(true);
+    expect(atLeast(bundledClaudeCodeVersion(), CLAUDE_SETTINGS_STDIN_FROM)).toBe(true);
   });
 
-  it('is used only with a located Claude Code at least that version', async () => {
+  it('uses stdin for each field a located Claude Code can read there, and the command line otherwise', async () => {
     const at = (version: string) => ({ CLAUDE_CODE_EXECUTABLE: `/bin/claude-${version}` });
     const run = (version: string) => reporting(`${version} (Claude Code)\n`);
-    expect(await claudeReadsMcpOverStdin(at('2.1.326'), run('2.1.326'))).toBe(true);
-    expect(await claudeReadsMcpOverStdin(at('2.2.0'), run('2.2.0'))).toBe(true);
-    expect(await claudeReadsMcpOverStdin(at('2.1.301'), run('2.1.301'))).toBe(false);
-    expect(await claudeReadsMcpOverStdin(at('unknown'), reporting('', 1))).toBe(false);
-    expect(await claudeReadsMcpOverStdin({}, run('2.2.0'))).toBe(false);
+    const both = (delivery: string) => ({
+      mcpServersDelivery: delivery,
+      settingsDelivery: delivery,
+    });
+    expect(await claudeCliDelivery(at('2.1.330'), run('2.1.330'))).toEqual(both('initialize'));
+    expect(await claudeCliDelivery(at('2.2.0'), run('2.2.0'))).toEqual(both('initialize'));
+    expect(await claudeCliDelivery(at('2.1.326'), run('2.1.326'))).toEqual({
+      mcpServersDelivery: 'initialize',
+      settingsDelivery: 'argv',
+    });
+    expect(await claudeCliDelivery(at('2.1.301'), run('2.1.301'))).toEqual(both('argv'));
+    expect(await claudeCliDelivery(at('unknown'), reporting('', 1))).toEqual(both('argv'));
+    expect(await claudeCliDelivery({}, run('2.2.0'))).toBeNull();
   });
 });
