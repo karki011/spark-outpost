@@ -87,14 +87,24 @@ describe('groups and section lines', () => {
 });
 
 describe('listSections', () => {
-  it('sorts review requests unseen first, then oldest, drafts last', () => {
+  it('sorts review requests oldest first, drafts last, whether seen or not', () => {
     const sections = listSections('review_requested', [
       item({ id: 'draft', draft: true, unseen: true, updatedAt: '2026-11-01T00:00:00Z' }),
       item({ id: 'seen-old', updatedAt: '2026-11-02T00:00:00Z' }),
       item({ id: 'new-late', unseen: true, updatedAt: '2026-11-10T00:00:00Z' }),
       item({ id: 'new-early', unseen: true, updatedAt: '2026-11-05T00:00:00Z' }),
     ]);
-    expect(ids(sections)).toEqual(['acme/api:new-early,new-late,seen-old,draft']);
+    expect(ids(sections)).toEqual(['acme/api:seen-old,new-early,new-late,draft']);
+  });
+
+  it('keeps a pull request in place once it has been seen', () => {
+    const items = [
+      item({ id: 'a', unseen: true, updatedAt: '2026-11-02T00:00:00Z' }),
+      item({ id: 'b', unseen: true, updatedAt: '2026-11-05T00:00:00Z' }),
+    ];
+    const before = ids(listSections('review_requested', items));
+    const seen = markSeen(inbox(items), 'a', items[0]!.headSha)!.items;
+    expect(ids(listSections('review_requested', seen))).toEqual(before);
   });
 
   it('nests pull requests under their repository, in the order the first one sorts', () => {
