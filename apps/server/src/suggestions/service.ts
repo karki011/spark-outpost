@@ -12,7 +12,7 @@ import {
 import {
   habitsSince,
   claimSuggestWeek,
-  hasDefaultProvider,
+  hasConnectedProvider,
   latestSuggestionRun,
   openSuggestions,
   releaseSuggestWeek,
@@ -46,7 +46,7 @@ export async function suggestionsState(
 ): Promise<ChatSuggestionsState> {
   const window = reviewWindow(now, true);
   const [available, enabled, latest, counts, waiting, suggestions] = await Promise.all([
-    hasDefaultProvider(db, workspaceId),
+    hasConnectedProvider(db, workspaceId),
     suggestionsEnabled(db, workspaceId),
     latestSuggestionRun(db, workspaceId, now),
     reviewCounts(db, workspaceId, window.since),

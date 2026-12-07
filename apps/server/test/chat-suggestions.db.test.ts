@@ -211,6 +211,12 @@ describe('chat suggestions', () => {
     expect((await state()).waiting).toBe(0);
   });
 
+  it('is available exactly when a provider is connected', async () => {
+    expect((await state()).available).toBe(true);
+    await t.db.query('UPDATE provider_connections SET disconnected_at = now()');
+    expect((await state()).available).toBe(false);
+  });
+
   it('never reads the chat that belongs to Ask Spark', async () => {
     const assistant = await chatWithTurn(3);
     await t.db.query('UPDATE profiles SET assistant_conversation_id = $2 WHERE workspace_id = $1', [
