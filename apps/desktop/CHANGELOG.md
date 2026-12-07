@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.5
+
+- **A tree in the Chats panel.** A line joins each project to its chats, as sub-chats hang off their parent. Chats in a project drop the chat icon, and hovering a row colours its title instead of filling it.
+- **Steadier GitHub page.** A pull request stays in its place after you open it, and each author shows their GitHub picture, with initials when there is none.
+- **Tidier address suggestions.** Suggestions open as a list the width of the address field, with at most six history rows and the search row. Arrows, Control-N and Control-P, Page Up and Page Down move through them, and Esc closes the list, then restores the address.
+- **Background tasks show once.** While background tasks run, the chat lists them only under **Working in the background**.
+
 ## 0.1.4-beta.4
 
 - **Notes on changed lines.** A comment on lines in **Changes** is now a note that stays in the drawer. Collect several, press **Add N notes to message** to put them all in the message box, then check the fix against the ones marked **In message**. **Resolve** removes a note; editing one queues it again.
