@@ -152,8 +152,7 @@ function byUpdated(direction: 1 | -1) {
 }
 
 function rank(item: GithubInboxItem): number {
-  if (item.draft) return 2;
-  return isFresh(item) ? 0 : 1;
+  return item.draft ? 1 : 0;
 }
 
 export function sortItems(
