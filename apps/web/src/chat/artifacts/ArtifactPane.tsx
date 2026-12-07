@@ -6,6 +6,7 @@ import {
   ARTIFACT_FRAME_SANDBOX,
   artifactPath,
   artifactViewSchema,
+  REMOTE_SWITCH_LABELS,
   type ArtifactPage,
   type ArtifactView,
 } from '@spark-outpost/contracts';
@@ -115,7 +116,10 @@ export function ArtifactPane({ page, choice, lead, trail }: ArtifactPaneProps) {
       )}
       <div className="art-body">
         {switchedOff ? (
-          <p className="art-note">{phoneSwitchOff()}</p>
+          <p className="art-note">
+            {phoneSwitchOff()}: {REMOTE_SWITCH_LABELS.artifacts}. Turn it on in Remote control
+            there.
+          </p>
         ) : view.data ? (
           <ArtifactBody view={view.data} />
         ) : (

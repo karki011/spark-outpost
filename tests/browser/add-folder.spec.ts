@@ -50,6 +50,7 @@ const SWITCHES = {
   notifyUpdates: false,
   notifyAwayOnly: true,
   artifacts: false,
+  artifactShare: false,
   otherComputers: false,
 };
 

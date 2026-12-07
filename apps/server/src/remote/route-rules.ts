@@ -320,6 +320,11 @@ PUT /api/remote/push/subscription
 GET /api/artifacts/:id/versions/:version/view
 GET /api/artifacts/:id/versions/:version/page
 `,
+  artifactShare: `
+GET /api/artifacts/:id/versions/:version/share
+POST /api/artifacts/:id/versions/:version/share
+DELETE /api/artifacts/:id/versions/:version/share
+`,
   otherComputers: `
 GET /api/remote-sparks/links
 `,

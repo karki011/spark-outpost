@@ -24,6 +24,7 @@ beforeEach(async () => {
     terminal: true,
     terminalApprove: true,
     artifacts: true,
+    artifactShare: true,
     otherComputers: true,
   });
 });

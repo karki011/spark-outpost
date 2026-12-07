@@ -14,12 +14,13 @@ import {
   groupCount,
   labelsByState,
   hostOnlyLine,
-  NEEDS_NOTIFICATIONS,
+  ARTIFACT_SHARE_NOTE,
   notifyAwayOnlyNote,
   NOTIFY_UPDATES_NOTE,
   OTHER_COMPUTERS_NOTE,
   SHOWN_SWITCHES,
   shownGroups,
+  switchWaitsOn,
 } from './switch-groups.ts';
 import { hostWords } from '../desktop/host-words.ts';
 
@@ -96,6 +97,7 @@ function switchNotes(): Partial<Record<RemoteSwitch, string>> {
     notifyUpdates: NOTIFY_UPDATES_NOTE,
     notifyAwayOnly: notifyAwayOnlyNote(),
     otherComputers: OTHER_COMPUTERS_NOTE,
+    artifactShare: ARTIFACT_SHARE_NOTE,
   };
 }
 
@@ -125,9 +127,7 @@ function SwitchGroup({
                 <SwitchRow
                   id={id}
                   checked={switches[id]}
-                  disabled={
-                    NEEDS_NOTIFICATIONS.includes(id) && !switches.notifications && !switches[id]
-                  }
+                  disabled={switchWaitsOn(id, switches)}
                   note={note}
                 />
               ) : (

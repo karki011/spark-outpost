@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { RemoteSession } from '../../packages/contracts/src/remote.ts';
 import { BUSY_TITLE } from '../../apps/server/test/fake-share-service.ts';
 import { openChats } from './navigation.ts';
 import { permissionChip, pickMode } from './permissions-kit.ts';
@@ -332,4 +333,49 @@ test('a sheet taller than a short window scrolls so its buttons stay reachable',
   expect(await confirm.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toHaveCount(0);
+});
+
+async function asPairedDevice(page: Page, switches: Partial<RemoteSession['switches']>) {
+  await page.route('**/api/remote/session', async (route) => {
+    const response = await route.fetch();
+    const session = (await response.json()) as RemoteSession;
+    await route.fulfill({
+      response,
+      json: {
+        ...session,
+        remote: true,
+        device: {
+          id: '00000000-0000-4000-8000-000000000001',
+          name: 'Maya’s iPhone',
+          kind: 'browser',
+        },
+        address: 'https://mac.tail.test',
+        switches: { ...session.switches, ...switches },
+      } satisfies RemoteSession,
+    });
+  });
+  await page.reload();
+}
+
+test('a paired device shares only with Open artifacts and Share artifacts on, and is never sent to connect Cloudflare', async ({
+  page,
+}) => {
+  await publish(page, 'Deploy failures');
+  await asPairedDevice(page, { artifacts: true, artifactShare: false });
+  await openPane(page, 'Deploy failures');
+  await expect(pane(page, 'Deploy failures').getByRole('button', { name: 'Copy' })).toBeEnabled();
+  await expect(pane(page, 'Deploy failures').getByRole('button', { name: 'Share…' })).toHaveCount(
+    0,
+  );
+
+  await page.unroute('**/api/remote/session');
+  await asPairedDevice(page, { artifacts: true, artifactShare: true });
+  await openPane(page, 'Deploy failures');
+  await pane(page, 'Deploy failures').getByRole('button', { name: 'Share…' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Share “Deploy failures”?' });
+  await expect(confirm).toContainText('Spark’s shared service');
+  await expect(confirm.getByRole('button', { name: 'Connect Cloudflare' })).toHaveCount(0);
+  await confirm.getByRole('button', { name: 'Create link' }).click();
+  const shared = page.getByRole('dialog', { name: 'Shared · version 1' });
+  await expect(shared.getByRole('button', { name: 'Stop sharing' })).toBeVisible();
 });

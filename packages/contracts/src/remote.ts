@@ -23,6 +23,7 @@ export const remoteSwitchSchema = z.enum([
   'notifyUpdates',
   'notifyAwayOnly',
   'artifacts',
+  'artifactShare',
   'otherComputers',
 ]);
 export type RemoteSwitch = z.infer<typeof remoteSwitchSchema>;
@@ -43,6 +44,7 @@ export const remoteSwitchesSchema = z.object({
   notifyUpdates: z.boolean(),
   notifyAwayOnly: z.boolean(),
   artifacts: z.boolean(),
+  artifactShare: z.boolean(),
   otherComputers: z.boolean(),
 });
 export type RemoteSwitches = z.infer<typeof remoteSwitchesSchema>;
@@ -63,6 +65,7 @@ export const REMOTE_SWITCH_DEFAULTS: RemoteSwitches = {
   notifyUpdates: false,
   notifyAwayOnly: true,
   artifacts: false,
+  artifactShare: false,
   otherComputers: false,
 };
 
@@ -85,6 +88,7 @@ export const REMOTE_SWITCH_LABELS: Record<RemoteSwitch, string> = {
   notifyUpdates: 'Notify when a turn finishes or fails',
   notifyAwayOnly: "Only notify my devices when I'm away from the Mac",
   artifacts: 'Open artifacts',
+  artifactShare: 'Share artifacts',
   otherComputers: 'See your other computers',
 };
 
@@ -142,6 +146,7 @@ export const REMOTE_SWITCH_GROUPS: readonly RemoteSwitchGroup[] = [
       'terminal',
       'passkeys',
       'artifacts',
+      'artifactShare',
       'otherComputers',
     ],
   },

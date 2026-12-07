@@ -17,7 +17,7 @@ Use Spark elsewhere; work stays on that computer. About 5 minutes. Needs Tailsca
 
 A device's **Actions**: **Rename**, **Send a test notification**, **Remove passkeys** and **Revoke**; **Remove old entry** clears a duplicate.
 
-**Permissions** groups switches by risk. A phone's **More** holds Remote control and Settings.
+**Permissions** groups switches by risk. A phone's **More** has Remote control, Settings.
 
 **Set up** has the address and QR; **Devices**, **Hold to disconnect all**.
 
@@ -25,7 +25,7 @@ Devices read [**Sub-chats**](sub-chats.md#find-a-sub-chat) and run [Sparks](spar
 
 **Link a new folder or clone a repo** allows **New folder** and agents' clones.
 
-Devices answer [cards](answer-remotely.md). Off: **Open artifacts**, **See your other computers** ([links](control-another-spark.md)).
+Devices answer [cards](answer-remotely.md). Off: **Open artifacts**, [**Share artifacts**](share-an-artifact.md), [**See your other computers**](control-another-spark.md).
 
 **Terminal sessions.** **Follow, type in and stop Terminal sessions** shows messages, steps, a message box and **Stop**. **Send now** stops the turn first. Messages aren't stored.
 
