@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openSparksPage } from './crew-files-kit.ts';
 import { resetWithAgents } from './project-chat-kit.ts';
 import { animationsSettled } from './settle.ts';
+import { openFromMore } from './navigation.ts';
 
 const SHOTS = 'test-results/crew-builder';
 
@@ -84,10 +85,7 @@ test('the builder chat reopens by itself while one is going, and resizes by drag
   await buildButton(page).click();
   await expect(dock(page).getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ })
-    .click();
+  await openFromMore(page, 'Sparks');
   await expect(dock(page)).toBeVisible();
   const handle = page.getByRole('separator', { name: 'Resize: Builder chat' });
   const before = (await dock(page).boundingBox())!.width;
@@ -107,10 +105,7 @@ test('the builder chat reopens by itself while one is going, and resizes by drag
   await expect(dock(page)).toHaveCount(0);
   await expect(buildButton(page)).toBeEnabled();
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ })
-    .click();
+  await openFromMore(page, 'Sparks');
   await expect(buildButton(page)).toBeEnabled();
   await expect(dock(page)).toHaveCount(0);
 });

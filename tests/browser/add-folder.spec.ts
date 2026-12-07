@@ -12,7 +12,7 @@ import {
 } from './add-folder-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { CLONE_TEST_ROOT } from './stub-config.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openFromMore } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { clickSettings } from './rail-menu.ts';
 
@@ -289,10 +289,7 @@ test('the empty Map keeps the git choice open after its first project appears', 
   const folder = path.join(base, 'first-map');
   mkdirSync(folder);
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Map/ })
-    .click();
+  await openFromMore(page, 'Map');
   await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toBeVisible();
   await page.getByRole('button', { name: 'Add a project' }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });

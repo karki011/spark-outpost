@@ -11,6 +11,7 @@ import {
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 import { clickSettings } from './rail-menu.ts';
+import { openFromMore } from './navigation.ts';
 
 const SHOTS = 'test-results/sparks-page';
 
@@ -268,10 +269,7 @@ test('unsaved edits survive opening another file and leaving the page', async ({
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ })
-    .click();
+  await openFromMore(page, 'Sparks');
   await openSpark(page, 'Security');
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions, edited.');
@@ -284,10 +282,16 @@ test('the page works with the keyboard alone', async ({ page }) => {
   files.put(id, 'skills/dependency-audit/SKILL.md', SKILL_TEXT);
   files.put(id, 'skills/dependency-audit/scripts/audit.sh', 'npm audit\n');
   await page.goto('/');
-  const rail = page
+  await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ });
-  await rail.focus();
+    .getByRole('button', { name: /^More/ })
+    .focus();
+  await page.keyboard.press('Enter');
+  const sparksItem = page
+    .getByRole('menu', { name: 'More' })
+    .getByRole('menuitem', { name: /^Sparks/ });
+  await page.keyboard.press('ArrowDown');
+  await expect(sparksItem).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
 
@@ -359,7 +363,7 @@ test('Settings has no Sparks section; the left bar opens the page', async ({ pag
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('button', { name: /^Home/ }).click();
   await expect(page.locator('#home-greet')).toBeVisible();
-  await main.getByRole('button', { name: /^Sparks/ }).click();
+  await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   await expect(pageMain(page).getByRole('button', { name: /^Open Pip\./ })).toBeVisible();
 });

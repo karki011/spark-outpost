@@ -4,6 +4,7 @@ import {
   saveCrewFileSchema,
   skillOfPath,
 } from '../../packages/contracts/src/crew-files.ts';
+import { openFromMore } from './navigation.ts';
 
 interface StoredFile {
   text: string;
@@ -92,10 +93,7 @@ export async function addSpark(page: Page, data: Record<string, unknown>): Promi
 
 export async function openSparksPage(page: Page): Promise<void> {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ })
-    .click();
+  await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
 }
 

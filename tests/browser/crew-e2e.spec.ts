@@ -5,6 +5,7 @@ import { workflowFileSchema } from '../../packages/contracts/src/crew-workflow.t
 import { openFold } from './crew-editor-kit.ts';
 import { addSpark, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
+import { openFromMore } from './navigation.ts';
 
 const WORKFLOW_NAME = `Review ${Date.now().toString(36)}`;
 const WORKFLOW_ID = WORKFLOW_NAME.toLowerCase().replace(' ', '-');
@@ -130,7 +131,7 @@ test('a Spark with a skill and a two-step workflow are built on the page and run
   const nav = page.getByRole('navigation', { name: 'Main' });
   await nav.getByRole('button', { name: /^Home/ }).click();
   await expect(open).toHaveCount(0);
-  await nav.getByRole('button', { name: /^Sparks/ }).click();
+  await openFromMore(page, 'Sparks');
   await expect(open.getByRole('tab', { name: /^When it runs/ })).toHaveAttribute(
     'aria-selected',
     'true',

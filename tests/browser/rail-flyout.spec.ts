@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openFromMore } from './navigation.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -13,7 +13,15 @@ const menu = (page: Page) => page.getByRole('menu', { name: 'More' });
 test('More holds pause, places and settings, each on one line', async ({ page }) => {
   await openChats(page);
   const rail = page.getByRole('navigation', { name: 'Main' });
-  for (const name of ['Analytics', 'Docs', 'Remote control', 'Settings', 'Pause Spark']) {
+  for (const name of [
+    'Sparks',
+    'Map',
+    'Analytics',
+    'Docs',
+    'Remote control',
+    'Settings',
+    'Pause Spark',
+  ]) {
     await expect(rail.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
   await more(page).click();
@@ -21,6 +29,8 @@ test('More holds pause, places and settings, each on one line', async ({ page })
   const items = menu(page).getByRole('menuitem');
   await expect(items).toHaveText([
     'Pause Spark',
+    /^Sparks/,
+    /^Map/,
     /^Analytics/,
     /^Docs/,
     /^Remote control/,
@@ -58,6 +68,19 @@ test('places open from More and the rail marks More while one shows', async ({ p
     .getByRole('menuitem', { name: /^Settings…/ })
     .click();
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
+});
+
+test('Sparks and Map open from More and keep their rail shortcuts', async ({ page }) => {
+  await openChats(page);
+  await openFromMore(page, 'Sparks');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
+  await expect(more(page)).toHaveAccessibleName('More, showing Sparks');
+  await more(page).click();
+  const keys = await menu(page).getByRole('menuitem', { name: /^Map/ }).locator('kbd').innerText();
+  const digit = /(\d)$/.exec(keys)![1];
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${digit}`);
+  await expect(more(page)).toHaveAccessibleName('More, showing Map');
 });
 
 test('pausing from More shows a dot on More until Spark resumes', async ({ page }) => {
