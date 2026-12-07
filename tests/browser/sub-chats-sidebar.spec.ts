@@ -176,6 +176,21 @@ test('a project joins its chats with a tree line, and hover colours the title wi
     });
   expect(await line(plain)).toEqual({ left: '16px', edge: '1px', bottom: '0px' });
   expect(await line(last)).toEqual({ left: '16px', edge: '1px', bottom: '1px' });
+  const parentRow = project(page).locator('.rows > li.row-tree > .row.has-subs');
+  expect(await parentRow.evaluate((element) => getComputedStyle(element, '::after').width)).toBe(
+    '11px',
+  );
+  const rail = (await parentRow.boundingBox())!.x + 16;
+  const chevron = (await fold(page).locator('.chev').boundingBox())!;
+  expect(chevron.x).toBeGreaterThan(rail + 11);
+  const subRail = await subRows(page)
+    .first()
+    .locator('.row-open')
+    .evaluate(
+      (element) =>
+        element.getBoundingClientRect().x + parseFloat(getComputedStyle(element, '::before').left),
+    );
+  expect(Math.abs(subRail - (chevron.x + chevron.width / 2))).toBeLessThan(1.5);
   for (const glyph of await project(page).locator('.rows > li .row-open > .st').all()) {
     await expect(glyph).toBeHidden();
   }

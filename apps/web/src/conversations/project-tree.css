@@ -38,7 +38,8 @@
   pointer-events: none;
 }
 
-.pbody > div > .rows > .row::after {
+.pbody > div > .rows > .row::after,
+.pbody > div > .rows > .row-tree > .row::after {
   width: 11px;
   background: linear-gradient(var(--line-strong), var(--line-strong)) 0 calc(50% + 1px) / 100% 1px
     no-repeat;
@@ -48,20 +49,30 @@
   position: relative;
 }
 
-.pbody > div > .rows > .row-tree > .row > .sub-fold .chev {
-  border-radius: 3px;
-  background: var(--row-bg);
+.pbody > div > .rows > .row-tree > .row > .sub-fold {
+  left: 22px;
+  width: 28px;
 }
 
-.pbody > div > .rows:last-child > .row:last-child::after {
+.pbody > div > .rows > .row-tree > .row.has-subs .row-open {
+  padding-left: 54px;
+}
+
+.pbody > div > .rows > .row-tree .sub-rows .row .row-open {
+  padding-left: 64px;
+}
+
+.pbody > div > .rows > .row-tree .sub-rows .row-open::before,
+.pbody > div > .rows > .row-tree .sub-rows .row-open::after {
+  left: 36px;
+}
+
+.pbody > div > .rows:last-child > .row:last-child::after,
+.pbody > div > .rows:last-child > .row-tree:last-child > .row::after {
   bottom: 50%;
   border-bottom: 1px solid var(--line-strong);
   border-bottom-left-radius: 5px;
   background: none;
-}
-
-.pbody > div > .rows:last-child > .row-tree:last-child > .row::after {
-  bottom: 50%;
 }
 
 .pbody > div > .rows:last-child > .row-tree:last-child > .sub-body::before {
