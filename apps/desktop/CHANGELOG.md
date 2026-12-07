@@ -4,6 +4,11 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4-beta.6
+
+- **Sub-chats line up under their parent.** In a project, a chat with sub-chats hangs off the project's line like other chats, with its fold arrow after the branch, and its sub-chats indented under its title.
+- **Calmer sub-chat status.** **Ready for review** is grey and in regular weight, like **Held**, so **Needs you** and **Working** stand out.
+
 ## 0.1.4-beta.5
 
 - **A tree in the Chats panel.** A line joins each project to its chats, as sub-chats hang off their parent. Chats in a project drop the chat icon, and hovering a row colours its title instead of filling it.
