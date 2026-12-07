@@ -159,11 +159,6 @@
   transition: background 0.15s;
 }
 
-.proj:hover {
-  --proj-bg: var(--raise);
-  background: var(--raise);
-}
-
 .proj-head {
   flex: 1;
   min-width: 0;

@@ -15,7 +15,6 @@
     opacity 0.2s;
 }
 
-.row:hover,
 .row.active {
   background: var(--raise);
   color: var(--text);
@@ -259,7 +258,6 @@
   --row-bg: var(--bg);
 }
 
-.row:hover,
 .row.active {
   --row-bg: var(--raise);
 }

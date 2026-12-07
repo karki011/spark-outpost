@@ -1,0 +1,75 @@
+.proj-head,
+.row-open,
+.sub-fold {
+  cursor: pointer;
+}
+
+.proj-head .nm,
+.proj-head svg,
+.tt,
+.sub-fold .chev {
+  transition: color 0.15s;
+}
+
+@media (hover: hover) {
+  .proj-head:hover .nm,
+  .proj-head:hover svg,
+  .row:hover > .row-open .tt,
+  .row:hover > .sub-fold .chev {
+    color: var(--accent-text);
+  }
+}
+
+.proj-head:focus-visible .nm,
+.proj-head:focus-visible svg,
+.row:has(> .row-open:focus-visible) > .row-open .tt,
+.sub-fold:focus-visible .chev {
+  color: var(--accent-text);
+}
+
+.pbody > div > .rows > .row::after,
+.pbody > div > .rows > .row-tree > .row::after,
+.pbody > div > .rows > .row-tree > .sub-body::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: 0;
+  left: 16px;
+  border-left: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+
+.pbody > div > .rows > .row::after {
+  width: 11px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 calc(50% + 1px) / 100% 1px
+    no-repeat;
+}
+
+.pbody > div > .rows > .row-tree > .sub-body {
+  position: relative;
+}
+
+.pbody > div > .rows > .row-tree > .row > .sub-fold .chev {
+  border-radius: 3px;
+  background: var(--row-bg);
+}
+
+.pbody > div > .rows:last-child > .row:last-child::after {
+  bottom: 50%;
+  border-bottom: 1px solid var(--line-strong);
+  border-bottom-left-radius: 5px;
+  background: none;
+}
+
+.pbody > div > .rows:last-child > .row-tree:last-child > .row::after {
+  bottom: 50%;
+}
+
+.pbody > div > .rows:last-child > .row-tree:last-child > .sub-body::before {
+  content: none;
+}
+
+.pbody > div > .rows > .row > .row-open > .st:has(> .chat-glyph),
+.pbody > div > .rows > .row-tree > .row > .row-open > .st:has(> .chat-glyph) {
+  display: none;
+}

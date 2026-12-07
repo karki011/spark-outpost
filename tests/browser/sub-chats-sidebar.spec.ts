@@ -164,6 +164,40 @@ test('sub-chats are nested under their parent in plan order, each with its statu
   }
 });
 
+test('a project joins its chats with a tree line, and hover colours the title without a fill', async ({
+  page,
+}) => {
+  const plain = project(page).locator('.rows > li.row', { hasText: 'Fix flaky login spec' });
+  const last = project(page).locator('.rows > li.row', { hasText: 'Search index rebuild' });
+  const line = (row: typeof plain) =>
+    row.evaluate((element) => {
+      const style = getComputedStyle(element, '::after');
+      return { left: style.left, edge: style.borderLeftWidth, bottom: style.borderBottomWidth };
+    });
+  expect(await line(plain)).toEqual({ left: '16px', edge: '1px', bottom: '0px' });
+  expect(await line(last)).toEqual({ left: '16px', edge: '1px', bottom: '1px' });
+  for (const glyph of await project(page).locator('.rows > li .row-open > .st').all()) {
+    await expect(glyph).toBeHidden();
+  }
+  const title = plain.locator('.tt');
+  const before = await title.evaluate((element) => getComputedStyle(element).color);
+  await rowButton(page, 'Fix flaky login spec').hover();
+  await expect
+    .poll(() => title.evaluate((element) => getComputedStyle(element).color))
+    .not.toBe(before);
+  expect(await plain.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    'rgba(0, 0, 0, 0)',
+  );
+  for (const target of [rowButton(page, 'Fix flaky login spec'), fold(page)]) {
+    expect(await target.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
+  }
+  expect(
+    await project(page)
+      .locator('.proj-head')
+      .evaluate((element) => getComputedStyle(element).cursor),
+  ).toBe('pointer');
+});
+
 test('a parent folds and unfolds, by pointer and by keyboard, and remembers it', async ({
   page,
 }) => {
