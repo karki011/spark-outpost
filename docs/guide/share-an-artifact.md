@@ -8,11 +8,11 @@ summary: Send a page an agent made as a link anyone can open in a browser, with 
 
 Give someone a page an agent made. About 1 minute.
 
-1. Open the artifact from its card in the chat. It opens in the Work panel.
+1. Open the artifact from its chat card, in the Work panel.
 2. Pick the version in the version menu, then select **Share…**.
 3. Turn on **Require a passcode** if the page is private. Spark makes the code.
 4. With [your own Cloudflare account](connect-cloudflare.md), pick **Link ends after**, up to 7 days. Spark's shared service gives 1 day.
-5. Select **Create link**. Spark copies the link; select **Copy code** if there is one, and send the code separately from the link.
+5. Select **Create link**. Spark copies the link; select **Copy code** if there is one, and send the code separately.
 6. Select **Done**. The button now reads **Shared**.
 
 The passcode shows only in that window. Spark doesn't keep it. Five wrong codes lock the link for that visitor for 15 minutes.
@@ -37,6 +37,6 @@ A page that holds a secret value isn't shared. An SVG is sent inside a page that
 
 Each version gets one link. To change its passcode or end date, stop, then share again. Only your click shares, never agents or Ask Spark. [Paired devices](use-your-phone.md) need **Share artifacts** and **Open artifacts**.
 
-**Shared from** names where the page goes. With no service, only the Mac's **Share…** offers **Connect Cloudflare**.
+**Shared from** names where the page goes. With no service, **Share…** offers **Connect Cloudflare** on the Mac and is hidden on devices.
 
 **Next:** [Review, keep or revert changes](review-changes.md)
