@@ -23,11 +23,15 @@ export function sparkMembers(orchestration: Orchestration | null | undefined): C
   return orchestration?.crew.filter((member) => member.role === 'spark') ?? [];
 }
 
-export function workingSparks(orchestration: Orchestration | null | undefined): string[] {
+export function workingSparkMembers(orchestration: Orchestration | null | undefined): CrewMember[] {
   if (!orchestration) return [];
-  return sparkMembers(orchestration)
-    .filter((member) => isBusy(runAgent(member, orchestration).state))
-    .map((member) => member.name);
+  return sparkMembers(orchestration).filter((member) =>
+    isBusy(runAgent(member, orchestration).state),
+  );
+}
+
+export function workingSparks(orchestration: Orchestration | null | undefined): string[] {
+  return workingSparkMembers(orchestration).map((member) => member.name);
 }
 
 export function isSparkLed(orchestration: Orchestration | null | undefined): boolean {

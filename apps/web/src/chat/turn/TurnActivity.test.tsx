@@ -187,3 +187,49 @@ it('offers View on the line only while the turn waits on Sparks that have a card
   );
   expect(screen.queryByRole('button', { name: 'View what the Sparks are doing' })).toBeNull();
 });
+
+it('stops only the Sparks or the whole turn from the line', () => {
+  const stopSparks = vi.fn();
+  const stopTurn = vi.fn();
+  const waitingOnSpark = { label: 'Waiting on Triage', since: null, onSparks: true } as const;
+  const props = { run, subagents: [], working: true, waiting: false, background: null };
+  const turn = { label: 'Stop the turn', stopping: false, stop: stopTurn };
+  const sparks = { label: 'Stop Triage', stopping: false, stop: stopSparks };
+  const { rerender } = render(
+    <TurnActivity {...props} lead={waitingOnSpark} stops={{ turn, sparks }} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Stop Triage' }));
+  expect(stopSparks).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Esc stops the turn' }));
+  expect(stopTurn).toHaveBeenCalledOnce();
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={waitingOnSpark}
+      stops={{ turn, sparks: { ...sparks, stopping: true } }}
+    />,
+  );
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stopping…' }).disabled).toBe(true);
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={{ label: 'Thinking', since: null }}
+      stops={{ turn: { ...turn, stopping: true }, sparks }}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Stop Triage' })).toBeNull();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stopping…' }).disabled).toBe(true);
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={waitingOnSpark}
+      stops={{ turn, sparks: { ...sparks, error: "Couldn't stop: offline" } }}
+    />,
+  );
+  expect(screen.getByRole('alert').textContent).toBe("Couldn't stop: offline");
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stop Triage' }).disabled).toBe(
+    false,
+  );
+  rerender(<TurnActivity {...props} lead={{ label: 'Thinking', since: null }} />);
+  expect(document.querySelector('.turn-working-stop')?.textContent).toBe('Esc to stop');
+});

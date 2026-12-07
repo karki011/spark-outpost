@@ -165,6 +165,30 @@ describe('a workflow that runs before publish', { timeout: 120_000 }, () => {
     }
   });
 
+  it('stopping only the reviewing Spark ends the turn normally and publishes nothing', async () => {
+    await gate('Review slowly. #slow');
+    const chat = await chatOnItsBranch(t, base, `gate-${chats}`, 'full-auto');
+    const runId = await sendMessage(t, chat.conversationId, BUILD, {
+      permission: 'do',
+      level: 'full-auto',
+    });
+
+    const stepRunId = await eventually(async () => {
+      const [found] = await gateRuns();
+      const reviewStep = found?.steps[0];
+      return reviewStep?.state === 'running' ? reviewStep.runId : null;
+    }, 60_000);
+    await requestCancel(t.db, stepRunId);
+    const { run } = await driveToEnd(t, chat.conversationId, runId);
+
+    expect(run.status).toBe('succeeded');
+    expect(stub.github.pulls).toEqual([]);
+    expect(onRemote(chat)).toBe(false);
+    const [closed] = await gateRuns();
+    expect(closed).toMatchObject({ status: 'cancelled' });
+    expect((await repliesOf(t, runId)).at(-1)).toContain(GATE_STOPPED_LINE);
+  });
+
   it('a review left running by a dead worker is closed once its turn has ended', async () => {
     await gate('Review the change.', { holdOnFindings: true });
     const chat = await chatOnItsBranch(t, base, `gate-${chats}`, 'full-auto');

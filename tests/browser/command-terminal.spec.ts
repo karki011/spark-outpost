@@ -181,7 +181,7 @@ test('marks a command that was running when the turn stopped as interrupted', as
   const box = terminal(page, 'pnpm dev');
   await unfold(box);
   await expect(rows(box)).toContainText('ready on http://localhost:5173', { timeout: 15_000 });
-  await page.getByRole('button', { name: 'Stop' }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(state(box)).toHaveText('interrupted', { timeout: 15_000 });
   await expect(toggle(box)).toHaveAttribute('aria-expanded', 'true');
   await expect(box.locator('.run-cmd-note')).toHaveText(

@@ -52,6 +52,11 @@
 .turn-working-stop {
   margin-left: auto;
   font-size: 12px;
+  color: var(--muted);
+}
+
+.turn-working-error {
+  color: var(--danger);
 }
 
 .turn-working kbd,

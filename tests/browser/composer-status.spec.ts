@@ -242,7 +242,7 @@ test('the line stays away while the Working line is in view, and shows when it s
     await working.scrollIntoViewIfNeeded();
     await expect(working).toBeInViewport();
     await expect(shown(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Stop' }).click();
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(page.locator('.thread .msg.ai .mood').last()).toHaveText('stopped', {
       timeout: 30_000,
     });

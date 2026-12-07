@@ -105,7 +105,7 @@ test('asks before a command and runs it after Allow, from the keyboard', async (
   await approval.getByRole('button', { name: 'Details' }).click();
   await expect(approval).toContainText("It isn't on the project's allowlist yet");
   await expect(turnMood(page)).toHaveText('waiting for you');
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await shot(page, 'approval-command');
 
   await page.reload();
@@ -218,7 +218,7 @@ test('Stop while waiting cancels the approval and the run', async ({ page }) => 
   await doChat(page);
   await send(page, 'Run the tests #approve');
   await expect(card(page, /^Run .+\?$/)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Stop' }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(turnMood(page)).toHaveText('stopped', { timeout: 15_000 });
   await expect(card(page, /^Run .+\?$/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();

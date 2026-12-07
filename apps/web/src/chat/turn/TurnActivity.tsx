@@ -6,6 +6,7 @@ import { backgroundNote } from '../background/background-note.ts';
 import { SubagentsLine } from '../subagents/SubagentsLine.tsx';
 import { WorkingLine } from './TurnParts.tsx';
 import type { LeadStep } from './live-label.ts';
+import type { LineStops } from './use-line-stops.ts';
 
 interface TurnActivityProps {
   run: Run;
@@ -16,6 +17,7 @@ interface TurnActivityProps {
   background: BackgroundWait | null;
   lead: LeadStep;
   onViewSparks?: (() => void) | undefined;
+  stops?: LineStops | undefined;
 }
 
 const NO_TASKS: readonly BackgroundTask[] = [];
@@ -29,6 +31,7 @@ export function TurnActivity({
   background,
   lead,
   onViewSparks,
+  stops,
 }: TurnActivityProps) {
   const running = working && !waiting;
   const busy = background !== null && background.agents + background.tasks > 0;
@@ -51,6 +54,7 @@ export function TurnActivity({
             run={run}
             step={lead.repeatsRow ? { label: 'Working', since: null } : lead}
             onViewSparks={onViewSparks}
+            stops={stops}
           />
         ))}
       <SubagentsLine runId={run.id} rows={subagents} live={working} leadModel={modelOf(run)} />

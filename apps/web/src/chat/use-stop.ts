@@ -5,7 +5,7 @@ import { api, queryKeys } from '../api/client.ts';
 import { activeRuns } from './turns.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 
-const STOP_TIMEOUT_MS = 10_000;
+export const STOP_TIMEOUT_MS = 10_000;
 const STOP_POLL_MS = 1_000;
 const STOP_UNCONFIRMED = "Spark didn't confirm the stop. Try Stop again.";
 
@@ -24,7 +24,7 @@ function markStopping(detail: ConversationDetail, runIds: readonly string[], on:
   };
 }
 
-function stopErrorText(error: Error): string {
+export function stopErrorText(error: Error): string {
   return error.name === 'TimeoutError' || error.name === 'AbortError'
     ? STOP_UNCONFIRMED
     : `Couldn't stop: ${error.message}`;
