@@ -14,6 +14,7 @@ function found(fields: Partial<FoundPull> = {}): FoundPull {
     url: 'https://github.com/acme/widgets/pull/7',
     author: ME,
     authorIsBot: false,
+    authorAvatar: null,
     draft: false,
     updatedAt: '2026-11-15T10:00:00Z',
     createdAt: '2026-11-14T10:00:00Z',

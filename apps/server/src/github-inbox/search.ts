@@ -3,6 +3,7 @@ import type { PullRequestChecks } from '@spark-outpost/contracts';
 
 const TEXT_LIMIT = 300;
 const LOGIN_LIMIT = 100;
+const URL_LIMIT = 500;
 const PREVIEW_LIMIT = 2_000;
 const LABEL_LIMIT = 10;
 export const MAX_RESULTS = 50;
@@ -24,6 +25,7 @@ export interface FoundPull {
   url: string;
   author: string;
   authorIsBot: boolean;
+  authorAvatar: string | null;
   draft: boolean;
   updatedAt: string;
   createdAt: string;
@@ -58,7 +60,7 @@ interface SearchPage {
   error: string | null;
 }
 
-const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner } author { __typename login } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } } latestReviews(first: 20) { nodes { state author { login } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } } latestReviews(first: 20) { nodes { state author { login } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -196,7 +198,11 @@ const pullNodeSchema = z.object({
   mergeStateStatus: z.string().nullable().catch(null),
   repository: z.object({ nameWithOwner: z.string().regex(/^[^/\s]+\/[^/\s]+$/) }),
   author: z
-    .object({ __typename: z.string().optional(), login: z.string().min(1).max(LOGIN_LIMIT) })
+    .object({
+      __typename: z.string().optional(),
+      login: z.string().min(1).max(LOGIN_LIMIT),
+      avatarUrl: z.string().url().max(URL_LIMIT).optional().catch(undefined),
+    })
     .nullable()
     .catch(null),
   reviewRequests: nodesOf(z.object({ requestedReviewer: loginOf })),
@@ -237,6 +243,7 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
     url: node.url,
     author: node.author?.login ?? 'ghost',
     authorIsBot: isBot(node.author),
+    authorAvatar: node.author?.avatarUrl ?? null,
     draft: node.isDraft,
     updatedAt: node.updatedAt,
     createdAt: node.createdAt || node.updatedAt,

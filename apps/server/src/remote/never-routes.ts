@@ -29,6 +29,7 @@ DELETE /api/spark-run/providers/:provider/key
 GET /api/conversations/:id/tags
 PUT /api/conversations/:id/tags
 GET /api/github/inbox
+GET /api/github/inbox/avatar
 GET /api/github/inbox/details
 POST /api/github/inbox/seen
 PUT /api/github/inbox/window

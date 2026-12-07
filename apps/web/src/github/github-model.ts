@@ -264,3 +264,14 @@ export function fullDate(iso: string): string {
 export function labelColor(color: string | null): string | undefined {
   return color ? `#${color}` : undefined;
 }
+
+export function authorAvatarSrc(item: Pick<GithubInboxItem, 'url' | 'author'>): string | undefined {
+  let host: string;
+  try {
+    host = new URL(item.url).hostname;
+  } catch {
+    return undefined;
+  }
+  const query = new URLSearchParams({ host, login: item.author });
+  return `/api/github/inbox/avatar?${query.toString()}`;
+}

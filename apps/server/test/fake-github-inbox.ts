@@ -73,7 +73,11 @@ function node(pull: FakePull, login: string) {
     reviewDecision: pull.reviewDecision ?? null,
     ...mergeFacts(pull),
     repository: { nameWithOwner: `${pull.owner}/${pull.repo}` },
-    author: { __typename: 'User', login: pull.openedBy },
+    author: {
+      __typename: 'User',
+      login: pull.openedBy,
+      ...(pull.openedByAvatar ? { avatarUrl: pull.openedByAvatar } : {}),
+    },
     reviewRequests: {
       nodes: (pull.requestedReviewers ?? []).map((login) => ({ requestedReviewer: { login } })),
     },
