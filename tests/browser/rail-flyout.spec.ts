@@ -75,6 +75,7 @@ test('Sparks and Map open from More and keep their rail shortcuts', async ({ pag
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   await expect(more(page)).toHaveAccessibleName('More, showing Sparks');
+  await expect(more(page)).toBeFocused();
   await more(page).click();
   const keys = await menu(page).getByRole('menuitem', { name: /^Map/ }).locator('kbd').innerText();
   const digit = /(\d)$/.exec(keys)![1];

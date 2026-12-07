@@ -120,6 +120,7 @@ export function RailFlyout({ groups, dot, onIntent }: RailFlyoutProps) {
                   disabled={item.disabled}
                   onClick={() => {
                     setOpen(false);
+                    anchorRef.current?.focus();
                     item.onSelect();
                   }}
                 >
