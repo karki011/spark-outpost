@@ -219,6 +219,17 @@ it('stops only the Sparks or the whole turn from the line', () => {
   );
   expect(screen.queryByRole('button', { name: 'Stop Triage' })).toBeNull();
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stopping…' }).disabled).toBe(true);
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={waitingOnSpark}
+      stops={{ turn, sparks: { ...sparks, error: "Couldn't stop: offline" } }}
+    />,
+  );
+  expect(screen.getByRole('alert').textContent).toBe("Couldn't stop: offline");
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stop Triage' }).disabled).toBe(
+    false,
+  );
   rerender(<TurnActivity {...props} lead={{ label: 'Thinking', since: null }} />);
   expect(document.querySelector('.turn-working-stop')?.textContent).toBe('Esc to stop');
 });

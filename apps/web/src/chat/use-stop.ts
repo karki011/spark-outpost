@@ -24,7 +24,7 @@ function markStopping(detail: ConversationDetail, runIds: readonly string[], on:
   };
 }
 
-function stopErrorText(error: Error): string {
+export function stopErrorText(error: Error): string {
   return error.name === 'TimeoutError' || error.name === 'AbortError'
     ? STOP_UNCONFIRMED
     : `Couldn't stop: ${error.message}`;

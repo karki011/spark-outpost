@@ -96,6 +96,7 @@ export function WorkingLine({
   const tokens = run.usage?.tokens?.total ?? null;
   const thought = step.thought;
   const sparkStop = step.onSparks ? (stops?.sparks ?? null) : null;
+  const stopError = sparkStop?.error ?? stops?.turn.error ?? null;
   const hint = sparkStop ? 'stops the turn' : 'to stop';
   return (
     <>
@@ -140,6 +141,11 @@ export function WorkingLine({
           >
             {sparkStop.stopping ? 'Stopping…' : sparkStop.label}
           </button>
+        )}
+        {stopError && (
+          <span className="turn-working-error" role="alert">
+            {stopError}
+          </span>
         )}
         {stops ? (
           <button
