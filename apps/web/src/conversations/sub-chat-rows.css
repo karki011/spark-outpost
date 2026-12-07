@@ -126,11 +126,6 @@
   color: var(--accent-text);
 }
 
-.sub-status[data-status='ready_for_review'] {
-  color: var(--text);
-  font-weight: 500;
-}
-
 .sub-status[data-status='done'] {
   color: var(--success);
 }

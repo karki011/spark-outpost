@@ -147,6 +147,18 @@ test('sub-chats are nested under their parent in plan order, each with its statu
     'Held',
   ]);
   await expect(subRows(page).locator('.sub-status svg')).toHaveCount(4);
+  const look = (title: string) =>
+    subRows(page)
+      .filter({ hasText: title })
+      .locator('.sub-status')
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.color, weight: style.fontWeight };
+      });
+  const ready = await look('Payments API v2');
+  expect(ready).toEqual(await look('E2E checkout tests'));
+  expect(ready.weight).toBe('400');
+  expect((await look('Cart totals service')).weight).toBe('600');
   await expect(project(page).locator('.tt', { hasText: 'Payments API v2' })).toHaveCount(1);
   await expect(project(page).locator('.row-tree > .row .tt')).toHaveText([PARENT]);
   await expect(rowButton(page, PARENT)).toHaveAccessibleName(/1 sub-chat needs you/);
