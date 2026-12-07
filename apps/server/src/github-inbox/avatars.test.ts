@@ -61,6 +61,22 @@ describe('avatarImage', () => {
     expect(await avatarImage({ fetch: missing }, URL_OK, 'github.com')).toBeNull();
   });
 
+  it('stops reading an image sent without a length once it passes the limit', async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 64 * 1024;
+        controller.enqueue(new Uint8Array(64 * 1024));
+        if (pulled >= 8 * 1024 * 1024) controller.close();
+      },
+    });
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(stream, { headers: { 'content-type': 'image/png' } }),
+    );
+    expect(await avatarImage({ fetch }, URL_OK, 'github.com')).toBeNull();
+    expect(pulled).toBeLessThan(1024 * 1024);
+  });
+
   it('tries again ten minutes after a failure', async () => {
     let now = 0;
     const fetch = vi.fn<typeof globalThis.fetch>(async () => {

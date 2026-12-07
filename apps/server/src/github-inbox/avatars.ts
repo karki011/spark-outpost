@@ -48,9 +48,25 @@ async function download(deps: AvatarDeps, url: URL): Promise<Avatar | null> {
   const type = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (!IMAGE_TYPES.has(type)) return null;
   const declared = Number(response.headers.get('content-length') ?? '0');
-  if (declared > MAX_BYTES) return null;
-  const body = Buffer.from(await response.arrayBuffer());
-  return body.length > 0 && body.length <= MAX_BYTES ? { type, body } : null;
+  if (declared > MAX_BYTES || !response.body) return null;
+  const body = await readUpTo(response.body, MAX_BYTES);
+  return body && body.length > 0 ? { type, body } : null;
+}
+
+async function readUpTo(stream: ReadableStream<Uint8Array>, limit: number): Promise<Buffer | null> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return Buffer.concat(chunks);
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
 }
 
 function remember(key: string, entry: Cached): void {
