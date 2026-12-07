@@ -21,6 +21,8 @@ The goal is an Analytics page that shows where time, money and quality go, and a
 | 3. Overview, Spend and Harness tabs       | **Done** | The first Analytics screens on the phase 2 rollups                                                                                                  |
 | 4. Sessions                               | Planned  | Flight recorder and friction metrics                                                                                                                |
 | 5. Anomalies and Ask                      | Planned  | Deterministic anomaly detection, "Ask about this view"                                                                                              |
+| 6a. Insights from recorded history        | **Done** | The Insights tab with five deterministic rows (`GET /api/analytics/insights`); no setting is changed                                                |
+| 6b. Suggestions from chats                | **Done** | Opt-in model pass: one label per quiet chat, weekly suggestions (a skill draft or an About me line) the user accepts or dismisses                   |
 | 6. Profile, recommendations and optimizer | Planned  | Versioned harness profile per project, recommendations, the "Optimize workflow" button                                                              |
 
 ## Phase 1: outcome signals (done)
@@ -75,7 +77,7 @@ Each signal is stored once with its time, its source and a small detail object. 
 
 ## Phase 3: Overview, Spend and Harness (done)
 
-- **Where.** An Analytics item in the rail, between Chats and Tickets, with Overview, Spend and Harness tabs and a 7, 30, 90 days or custom range. Sessions, Insights and Ask are not shown as tabs yet; a line under the tabs says they come next.
+- **Where.** An Analytics item in the rail, between Chats and Tickets, with Overview, Spend and Harness tabs and a 7, 30, 90 days or custom range. Insights is a fourth tab (phase 6a). Sessions and Ask are not shown as tabs yet; a line under the tabs says they come next.
 - **Overview.** Harness health (gauge, the five parts with their details and weights, and "How the score is computed"), a calendar of turns per day (square size encodes the count), the spend trend with a 7-day average, and keep and first-time pass rates with the good, mixed, unclear and bad split.
 - **Spend.** A treemap by project → provider → model (provider colour on the tile edge, name and cost on a light tint), cost per finished turn by outcome (mean bar, median tick, cost per good outcome), reported against estimated per day (estimated hatched), and resumed sessions with the estimated cache saving. Routing savings went with Jev's routing in round 10.
 - **Harness.** The routing flow (Sankey over request category → depth → crew → model → outcome, `FLOW_STAGES`; focusing or hovering a bar lights its turns, more than 7 values per stage fold into Other), Jev's confidence against outcome score with the tier act line (0.9, observed only; `GATE_LINES`) and a mean-score curve, rule vs Jev agreement and the disagreement table with who did better, checks, loops and approval waits, and the observation card (below). The `/harness` response also carries Lean and Critic tallies, which the tab doesn't show.
@@ -110,6 +112,36 @@ Each signal is stored once with its time, its source and a small detail object. 
 
 - Deterministic detectors over the phase 2 rollups: a spend spike (daily cost above a 14-day median plus 3 MAD), a revert or correction rate jump per model or category, a new check failure streak, Jev's confidence drifting from its measured accuracy near a gate, a provider's failure or timeout rate rising, and routing that stops saving money.
 - Each anomaly carries its evidence (the series, the baseline, the threshold). The AI is asked only to explain an anomaly in plain words from that evidence, and can be skipped.
+
+## Phase 6b: suggestions from chats (done)
+
+Off until the user turns it on (`profiles.chat_suggestions`, Mac only). Code is in `apps/server/src/suggestions/`; it runs as hidden runs like the morning brief and week recap, on the default provider's cheap model (`digestModelFor`), so it works with any provider and never touches a chat's own session.
+
+- **Label step.** Every 10 minutes, and chained after each batch, Spark picks up to 6 chats from the last 14 days that have been quiet for 2 hours, have a message the user typed and are not labelled through their last activity. The prompt holds up to 30 shortened, redacted messages a chat, each marked person, agent or other, with ids only on typed messages, and the task after the data. The answer is one outcome from a fixed list and up to 3 habits (repeated instruction, preference, correction), each citing a typed message.
+- **Checks in code.** An outcome outside the list is stored as unclear. A habit is dropped when its message id was not sent as typed for that chat, its kind is unknown, it is over 160 characters, it looks like a secret or it loosens safety (`loosens.ts`). A chat the answer leaves out is stored as failed and retried once. `chat_reviews` holds the label and how far the chat was read, never chat text; `chat_review_habits` holds the one-sentence habit and its message id.
+- **Suggest step.** Once a week (claimed per week on `profiles.chat_suggestions_tried_on`), or from **Look again now**, when habits no suggestion has used exist. The model sees habit sentences with short refs, never chat or message ids. A skill needs habits from two chats; an About me line needs a preference or two chats. Counts shown to the user come from the join, not the model. A habit belongs to one suggestion, so a dismissed suggestion is not offered again.
+- **Using one.** A skill opens a new chat with the draft as an unsent message. An About me line is saved through the user's own About me save on the Mac. Neither happens without the user's click, and no suggestion kind can change a mode, rule or allow list.
+- **Routes.** `GET /api/analytics/suggestions` is `always`; the setting, refresh, done and dismiss routes are `never`.
+
+Not built: suggestions that open a setting, a suggestion from the five rows above, re-reading chats when the prompt version changes, pruning of old labels, and a contract test of the reply shape for each provider (the parser accepts fenced or bare JSON and fails closed).
+
+Design rules, taken from reading how Mastra scores and remembers conversations: the model answers from fixed lists and code re-checks, refusal and failure are stored states, the task goes after the transcript, labels copy no chat text, and a failed pass never touches a chat.
+
+## Phase 6a: insights from recorded history (done)
+
+The first recommendations do not use `run_advice`, which new turns no longer write. They are five pure detectors over top-level turns and answered approval cards in the window (`apps/server/src/analytics/insights*.ts`, facts from `persistence/analytics-insights.ts`, contract `analytics-insights.ts`, tab in `apps/web/src/analytics/InsightsTab.tsx`). Every row has a state (`found`, `clear`, `not_enough_data` below its minimum sample), an amount with a basis (`measured` or `estimated`), its share of the window's spend, its evidence and up to three chats. Rows change no setting and call no model.
+
+| Row              | Rule                                                                                                                                                                                                          | Amount                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `cache_rebuilds` | `isCacheRebuild` (the chat's rule, `usage/prompt-cache.ts`) between consecutive turns of a chat with a `run_prompt_cache` row; cause is an idle gap over the TTL, a model change, or other                    | Estimated: the rebuilt tokens at the card's cache-write price  |
+| `context_weight` | Turns that ended with `context_used / context_size` at 0.6 or more; found when they are a tenth of measured turns                                                                                             | Measured: what those turns cost, not a saving                  |
+| `effort`         | Per provider and model, the two highest effort levels (card order) with 20 turns each; found when the lower one costs less a turn and its trouble rate (bad verdict, revert or correction) is within 5 points | Estimated: the mean-cost gap times the higher level's turns    |
+| `failure_loops`  | Three or more consecutive turns in a chat that were corrected, re-asked, reverted or failed; a failure `classifyFailure` names (rate limit, quota, sign-in, overloaded, context, model) does not count        | Measured: the cost of the third and later turns of each streak |
+| `approval_waits` | Cards with `decided_by = 'user'`: count, allowed, median and total wait; found when 90% or more were allowed. It reports friction and never proposes a looser mode, rule or allowlist (see Ground rules)      | None                                                           |
+
+Only the Claude adapter sends per-request cache usage, so a turn without a `run_prompt_cache` row (Codex, a custom endpoint) is compared by turn totals: it counts when it started after a pause longer than an assumed cache lifetime (1,800 s for Codex, 3,600 s otherwise) and its uncached input was at least the previous turn's `context_used`; the amount is that context at the gap between the input and cached-input price. The effort row needs a model card for the effort order, so a custom endpoint never gets it.
+
+The thresholds (20 turns or cards, 0.6, 10%, 5 points, 90%, three in a row) are Spark's own choices, not measured optima. The effort row is observational: task difficulty is not controlled. Not built: PR outcome signals (`pr_*` kinds are still never written), a stored stop reason or failure category (failures are classified from the stored error text when read), a per-turn task label, and the versioned profile below.
 
 ## Recommendations
 

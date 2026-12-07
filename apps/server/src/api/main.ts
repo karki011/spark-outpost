@@ -14,7 +14,6 @@ import { shareWiring } from '../artifacts/share-sweep.ts';
 import { scheduleWorkflows } from '../crew-flows/scheduler.ts';
 import { reviewRunnerDeps, startReviewRunner } from '../github-inbox/review/runner.ts';
 import { startMorningBrief } from '../digest/morning.ts';
-import { startWeekRecap } from '../recap/schedule.ts';
 import { ensureLocalWorkspace } from '../persistence/conversations.ts';
 import { crewSparksDir } from '../crew/folders.ts';
 import { createDb, POOL_MAX } from '../persistence/db.ts';
@@ -92,6 +91,7 @@ import { askDelivery } from '../sub-chats/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
 import { localHostedSparks } from '../hosted-sparks/local.ts';
 import { diagnosticsPlacesOf } from './diagnostics-routes.ts';
+import { startWeeklyWriters } from './weekly-writers.ts';
 import { startHostedRuns } from '../hosted/run-settings.ts';
 import { startHostedSessionSweep } from '../hosted/session-roles.ts';
 
@@ -406,7 +406,7 @@ const morningBrief = config.MORNING_BRIEF
       }),
     )
   : null;
-const weekRecap = config.WEEK_RECAP ? startWeekRecap(db, workspaceId) : null;
+const weeklyWriters = startWeeklyWriters(db, workspaceId, config);
 const workflowScheduler = config.WORKFLOW_SCHEDULES ? scheduleWorkflows(db, workspaceId) : null;
 const reviewRunner = config.WORKFLOW_SCHEDULES
   ? startReviewRunner(
@@ -471,7 +471,7 @@ const shutdown = async (keepTerminals = false) => {
     ['model list sweep', () => modelListSweep?.stop()],
     ['prune schedule', () => pruneSchedule?.stop()],
     ['morning brief', () => morningBrief?.stop()],
-    ['week recap', () => weekRecap?.stop()],
+    ['weekly writers', () => weeklyWriters.stop()],
     ['workflow schedules', () => workflowScheduler?.stop()],
     ['pull request reviews', () => reviewRunner?.stop()],
     ['Slack socket', () => slackSocket.stop()],

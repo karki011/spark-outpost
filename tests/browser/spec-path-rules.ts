@@ -91,6 +91,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/server/src/crew/', groups: ['sparks', 'approvals'] },
   { prefix: 'apps/server/src/github-inbox/', groups: ['github'] },
   { prefix: 'apps/server/src/analytics/', groups: ['analytics-audit'] },
+  { prefix: 'apps/server/src/suggestions/', groups: ['analytics-audit'] },
   {
     prefix: 'apps/server/src/approvals/',
     groups: ['approvals', 'chat', 'ship-pr', 'sparks'],

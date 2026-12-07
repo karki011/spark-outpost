@@ -209,7 +209,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     [],
   );
   useChatRequests(openChat);
-  const startCalendarChat = useStableCallback((text: string) => queueDraft(startDraft(), text));
+  const startDraftChat = useStableCallback((text: string) => queueDraft(startDraft(), text));
   const showView = useCallback(
     (next: AppView) => {
       setSettings(null);
@@ -338,12 +338,12 @@ function ChatShell({ entering }: { entering: boolean }) {
         )}
         {view === 'today' && (
           <Suspense fallback={<PageWait label="Today" />}>
-            <Today chats={chats} onStartChat={startCalendarChat} onOpenChat={openChat} />
+            <Today chats={chats} onStartChat={startDraftChat} onOpenChat={openChat} />
           </Suspense>
         )}
         {view === 'analytics' && (
           <Suspense fallback={<AnalyticsSkeleton />}>
-            <Analytics />
+            <Analytics onStartChat={startDraftChat} />
           </Suspense>
         )}
         {view === 'tickets' && (

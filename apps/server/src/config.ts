@@ -176,6 +176,10 @@ const configSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  CHAT_SUGGESTIONS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   ARCHIVE_SWEEP: z
     .enum(['true', 'false'])
     .default('true')

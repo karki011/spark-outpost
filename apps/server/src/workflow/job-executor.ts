@@ -4,6 +4,7 @@ import { executeDigest } from '../digest/execute.ts';
 import { executeMeetingNotesRun } from '../meetings/notes-model.ts';
 import { executeRecap } from '../recap/execute.ts';
 import type { Lease } from '../persistence/jobs.ts';
+import { executeSuggestionRun } from '../suggestions/execute.ts';
 import type { Exclusive } from '../projects/chat-worktree-sweep.ts';
 import { runChatTurn } from './chat-turn.ts';
 import type { ChatTurnDeps } from './chat-turn-hooks.ts';
@@ -32,6 +33,7 @@ async function runLease(options: WorkerOptions, lease: Lease): Promise<void> {
   if (run.kind === 'plugin_review') return executePluginReview(options, lease);
   if (run.kind === 'recap') return executeRecap(options, lease, run.recap);
   if (run.kind === 'meeting_notes') return executeMeetingNotesRun(options, lease);
+  if (run.kind === 'chat_suggestions') return executeSuggestionRun(options, lease);
   if (run.kind === 'digest') return executeDigest(options, lease);
   await runChatTurn(options, lease);
   await store.sendNextQueued(lease.runId);
