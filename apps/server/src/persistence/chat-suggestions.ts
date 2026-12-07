@@ -17,6 +17,14 @@ export async function suggestionsEnabled(db: Queryable, workspaceId: string): Pr
   return rows[0]?.enabled ?? false;
 }
 
+export async function hasDefaultProvider(db: Queryable, workspaceId: string): Promise<boolean> {
+  const { rows } = await db.query(
+    'SELECT 1 FROM profiles WHERE workspace_id = $1 AND default_provider IS NOT NULL',
+    [workspaceId],
+  );
+  return rows.length > 0;
+}
+
 export async function setSuggestionsEnabled(
   db: Queryable,
   workspaceId: string,

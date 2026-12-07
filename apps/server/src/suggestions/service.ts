@@ -12,6 +12,7 @@ import {
 import {
   habitsSince,
   claimSuggestWeek,
+  hasDefaultProvider,
   latestSuggestionRun,
   openSuggestions,
   releaseSuggestWeek,
@@ -44,8 +45,8 @@ export async function suggestionsState(
   now = new Date(),
 ): Promise<ChatSuggestionsState> {
   const window = reviewWindow(now, true);
-  const [setup, enabled, latest, counts, waiting, suggestions] = await Promise.all([
-    getSetupState(db, workspaceId),
+  const [available, enabled, latest, counts, waiting, suggestions] = await Promise.all([
+    hasDefaultProvider(db, workspaceId),
     suggestionsEnabled(db, workspaceId),
     latestSuggestionRun(db, workspaceId, now),
     reviewCounts(db, workspaceId, window.since),
@@ -54,7 +55,7 @@ export async function suggestionsState(
   ]);
   const nextAt = latest ? new Date(latest.createdAt.getTime() + SUGGESTIONS_MIN_GAP_MS) : null;
   return {
-    available: setup.profile.defaultProvider !== null,
+    available,
     enabled,
     running: latest?.running ?? false,
     error: latest?.error ?? null,
