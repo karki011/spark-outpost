@@ -172,7 +172,9 @@
 
 .proj-head .chev {
   color: var(--faint);
-  transition: transform 0.2s var(--out);
+  transition:
+    transform 0.2s var(--out),
+    color 0.15s;
 }
 
 .pblock.open .proj-head .chev {

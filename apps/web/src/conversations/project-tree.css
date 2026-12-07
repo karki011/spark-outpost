@@ -6,8 +6,7 @@
 
 .proj-head .nm,
 .proj-head svg,
-.tt,
-.sub-fold .chev {
+.tt {
   transition: color 0.15s;
 }
 
