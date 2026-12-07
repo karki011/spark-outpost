@@ -29,7 +29,9 @@
 }
 
 .sub-fold .chev {
-  transition: transform 0.2s var(--out);
+  transition:
+    transform 0.2s var(--out),
+    color 0.15s;
 }
 
 .sub-fold[aria-expanded='true'] .chev {
@@ -38,7 +40,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sub-fold .chev {
-    transition: none;
+    transition: color 0.15s;
   }
 }
 

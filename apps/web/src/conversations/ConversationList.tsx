@@ -2,6 +2,7 @@ import '../ui/panel-motion.css';
 import './sidebar.css';
 import './sidebar-chrome.css';
 import './chat-row.css';
+import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';

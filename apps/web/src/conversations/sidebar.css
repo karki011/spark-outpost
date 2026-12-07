@@ -159,11 +159,6 @@
   transition: background 0.15s;
 }
 
-.proj:hover {
-  --proj-bg: var(--raise);
-  background: var(--raise);
-}
-
 .proj-head {
   flex: 1;
   min-width: 0;
@@ -177,7 +172,9 @@
 
 .proj-head .chev {
   color: var(--faint);
-  transition: transform 0.2s var(--out);
+  transition:
+    transform 0.2s var(--out),
+    color 0.15s;
 }
 
 .pblock.open .proj-head .chev {
