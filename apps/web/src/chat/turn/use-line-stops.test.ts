@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { sparkStopLabel } from './use-stop-sparks.ts';
+import { sparkStopLabel } from './use-line-stops.ts';
 
 it('names one Spark and counts several', () => {
   expect(sparkStopLabel(['Triage'])).toBe('Stop Triage');

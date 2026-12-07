@@ -57,7 +57,7 @@ test('Shift+Enter adds a line and Stop cancels the run', async ({ page }) => {
   await expect(input).toHaveValue('First line\nsecond line');
 
   await input.press('Enter');
-  const stop = page.getByRole('button', { name: 'Stop' });
+  const stop = page.getByRole('button', { name: 'Stop', exact: true });
   await expect(stop).toBeVisible();
   await stop.click();
 

@@ -314,7 +314,7 @@ test('Esc closes the details window without answering, and focus goes back to De
   await expect(page.getByRole('dialog', { name: 'Scout' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: /Change the Scout Spark\?/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Details for Scout' })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   expect(await filePaths(page, sparkId)).toEqual(['SPARK.md']);
 });
 

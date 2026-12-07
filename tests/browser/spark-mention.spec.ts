@@ -180,7 +180,7 @@ test('Stop on the working line stops only the Spark and the turn carries on', as
   await expect(line.locator('b')).toHaveText('Waiting on Pip', { timeout: 30_000 });
   const stop = line.getByRole('button', { name: 'Stop Pip' });
   await expect(stop).toBeVisible();
-  await expect(line.locator('.turn-working-stop')).toHaveText('Esc stops the turn');
+  await expect(line.getByRole('button', { name: 'Esc stops the turn' })).toBeEnabled();
   expect((await scan(page, '.turn-working')).violations).toEqual([]);
   await page.screenshot({ path: shot('stop-spark') });
 

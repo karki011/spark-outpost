@@ -1,2 +1,2 @@
-change: While a turn waits on a Spark, the working line has **Stop <Spark>**, which stops only that Spark and keeps the turn; **Esc** still stops the whole turn, and a stopped review before publish publishes nothing
-do: Press **Stop <Spark>** next to **View** while the line says **Waiting on <Spark>**
+change: The working line's **Esc** hint is now a button with a stop icon that stops the turn, and while a turn waits on a Spark, **Stop <Spark>** beside it stops only that Spark and keeps the turn; a stopped review before publish publishes nothing
+do: Click **Esc to stop** on the working line, or **Stop <Spark>** next to **View** while it says **Waiting on <Spark>**

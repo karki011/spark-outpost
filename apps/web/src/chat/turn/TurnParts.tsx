@@ -13,7 +13,7 @@ import { thoughtText } from '../thought-text.ts';
 import { useNow } from '../status/use-status-line.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import type { LeadStep } from './live-label.ts';
-import type { SparkStop } from './use-stop-sparks.ts';
+import type { LineStops } from './use-line-stops.ts';
 
 export function agentChanged(run: Run, previous: Run | null): boolean {
   if (!previous) return false;
@@ -79,12 +79,12 @@ export function WorkingLine({
   run,
   step,
   onViewSparks,
-  stopSparks,
+  stops,
 }: {
   run: Run;
   step: LeadStep;
   onViewSparks?: (() => void) | undefined;
-  stopSparks?: SparkStop | null | undefined;
+  stops?: LineStops | undefined;
 }) {
   const headRef = useLiveHead(run.id);
   const now = useNow(true);
@@ -95,7 +95,8 @@ export function WorkingLine({
   const turnClock = sinceText(now, Date.parse(run.startedAt ?? run.createdAt));
   const tokens = run.usage?.tokens?.total ?? null;
   const thought = step.thought;
-  const sparkStop = step.onSparks ? (stopSparks ?? null) : null;
+  const sparkStop = step.onSparks ? (stops?.sparks ?? null) : null;
+  const hint = sparkStop ? 'stops the turn' : 'to stop';
   return (
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
@@ -140,9 +141,30 @@ export function WorkingLine({
             {sparkStop.stopping ? 'Stopping…' : sparkStop.label}
           </button>
         )}
-        <span className="turn-working-stop">
-          <kbd>Esc</kbd> {sparkStop ? 'stops the turn' : 'to stop'}
-        </span>
+        {stops ? (
+          <button
+            type="button"
+            className="btn ghost xs turn-working-stop"
+            title={stops.turn.label}
+            disabled={stops.turn.stopping}
+            onClick={stops.turn.stop}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <rect x="0.5" y="0.5" width="9" height="9" rx="2" fill="currentColor" />
+            </svg>
+            {stops.turn.stopping ? (
+              'Stopping…'
+            ) : (
+              <span>
+                <kbd>Esc</kbd> {hint}
+              </span>
+            )}
+          </button>
+        ) : (
+          <span className="turn-working-stop">
+            <kbd>Esc</kbd> {hint}
+          </span>
+        )}
       </div>
       {thought && showThought && (
         <div
