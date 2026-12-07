@@ -3,6 +3,7 @@ import type { ConversationDetail, Run } from '@spark-outpost/contracts';
 import { api } from '../../api/client.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
 import { workingSparkMembers } from '../../crew/conversation-crew.ts';
+import { STOP_TIMEOUT_MS } from '../use-stop.ts';
 
 export interface LineStop {
   label: string;
@@ -25,7 +26,10 @@ export function useLineStops(detail: ConversationDetail, run: Run): LineStops {
   const queryClient = useQueryClient();
   const conversationId = detail.conversation.id;
   const cancel = useMutation({
-    mutationFn: (runIds: string[]) => Promise.all(runIds.map((runId) => api.cancelRun(runId))),
+    mutationFn: (runIds: string[]) =>
+      Promise.all(
+        runIds.map((runId) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS))),
+      ),
     onSettled: () => invalidateChatDetail(queryClient, conversationId),
   });
   const asked = new Set(detail.runs.filter((each) => each.cancelRequested).map((each) => each.id));
