@@ -1,14 +1,18 @@
 import { Router, type Request } from 'express';
 import {
   analyticsQuerySchema,
+  chatSuggestionsSettingSchema,
   rollupQuerySchema,
   type AnalyticsWindow,
 } from '@spark-outpost/contracts';
+import { insightsReport } from '../analytics/insights.ts';
 import { overviewReport, rollupReport, spendReport } from '../analytics/report.ts';
 import { resolveWindow } from '../analytics/window.ts';
+import { decideSuggestion, setSuggestionsEnabled } from '../persistence/chat-suggestions.ts';
 import type { Db } from '../persistence/db.ts';
+import { refreshSuggestions, suggestionsState } from '../suggestions/service.ts';
 import { timeZoneParam } from './time-zone-param.ts';
-import { BadRequestError } from './validation.ts';
+import { BadRequestError, paramId, parseBody } from './validation.ts';
 
 export interface AnalyticsRouteDeps {
   db: Db;
@@ -37,6 +41,34 @@ export function analyticsRoutes({ db, workspaceId }: AnalyticsRouteDeps): Router
   router.get('/analytics/spend', async (req, res) => {
     res.json(await spendReport(db, workspaceId, requestWindow(req)));
   });
+
+  router.get('/analytics/insights', async (req, res) => {
+    res.json(await insightsReport(db, workspaceId, requestWindow(req)));
+  });
+
+  router.get('/analytics/suggestions', async (_req, res) => {
+    res.json(await suggestionsState(db, workspaceId));
+  });
+
+  router.put('/analytics/suggestions/setting', async (req, res) => {
+    const { enabled } = parseBody(chatSuggestionsSettingSchema, req);
+    await setSuggestionsEnabled(db, workspaceId, enabled);
+    res.json(await suggestionsState(db, workspaceId));
+  });
+
+  router.post('/analytics/suggestions/refresh', async (_req, res) => {
+    res.json(await refreshSuggestions(db, workspaceId));
+  });
+
+  for (const [path, status] of [
+    ['done', 'done'],
+    ['dismiss', 'dismissed'],
+  ] as const) {
+    router.post(`/analytics/suggestions/:id/${path}`, async (req, res) => {
+      await decideSuggestion(db, workspaceId, paramId(req), status);
+      res.json(await suggestionsState(db, workspaceId));
+    });
+  }
 
   router.get('/analytics/rollups', async (req, res) => {
     const window = requestWindow(req);

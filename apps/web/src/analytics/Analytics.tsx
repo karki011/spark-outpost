@@ -1,5 +1,6 @@
 import './analytics-charts.css';
 import './analytics.css';
+import './insights.css';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { RANGE_DAYS } from '@spark-outpost/contracts';
@@ -9,6 +10,8 @@ import {
   type AnalyticsTab,
   type RangeChoice,
 } from './analytics-api.ts';
+import { InsightsSkeleton } from './InsightsSkeleton.tsx';
+import { InsightsTab } from './InsightsTab.tsx';
 import { OverviewSkeleton } from './OverviewSkeleton.tsx';
 import { OverviewTab } from './OverviewTab.tsx';
 import { addIsoDays, localToday } from './calendar/date-math.ts';
@@ -19,6 +22,7 @@ import { SpendTab } from './SpendTab.tsx';
 const TABS: { id: AnalyticsTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'spend', label: 'Spend' },
+  { id: 'insights', label: 'Insights' },
 ];
 
 function usable(choice: RangeChoice): boolean {
@@ -44,7 +48,7 @@ function Panel<T>({
   return render(query.data);
 }
 
-export function Analytics() {
+export function Analytics({ onStartChat }: { onStartChat: (text: string) => void }) {
   const [tab, setTab] = useState<AnalyticsTab>('overview');
   const [choice, setChoice] = useState<RangeChoice>(() => {
     const to = localToday();
@@ -64,6 +68,12 @@ export function Analytics() {
     enabled: enabled('spend'),
     ...options,
   });
+  const insights = useQuery({
+    queryKey: analyticsKeys.tab('insights', choice),
+    queryFn: () => analyticsApi.insights(choice),
+    enabled: enabled('insights'),
+    ...options,
+  });
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = TABS.findIndex((entry) => entry.id === tab);
@@ -80,7 +90,7 @@ export function Analytics() {
     document.getElementById(`an-tab-${TABS[next]!.id}`)?.focus();
   };
 
-  const activeQuery = { overview, spend }[tab];
+  const activeQuery = { overview, spend, insights }[tab];
   const coldLoading = activeQuery.isFetching && !activeQuery.data;
   const updating = activeQuery.isFetching && Boolean(activeQuery.data);
 
@@ -142,8 +152,15 @@ export function Analytics() {
                 render={(data) => <SpendTab data={data} />}
               />
             )}
+            {tab === 'insights' && (
+              <Panel
+                query={insights}
+                skeleton={<InsightsSkeleton />}
+                render={(data) => <InsightsTab data={data} onStartChat={onStartChat} />}
+              />
+            )}
           </div>
-          <p className="an-next">Sessions, Insights and Ask about this view come next.</p>
+          <p className="an-next">Sessions and Ask about this view come next.</p>
         </div>
       </div>
     </main>

@@ -16,6 +16,8 @@ GET /api/spark-pause
 PUT /api/spark-pause
 GET /api/agent-config/trust
 GET /api/analytics/overview
+GET /api/analytics/insights
+GET /api/analytics/suggestions
 GET /api/analytics/rollups
 GET /api/analytics/spend
 GET /api/analytics/outcomes

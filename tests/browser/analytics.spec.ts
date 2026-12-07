@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seedAnalytics } from './analytics-seed.ts';
+import { seedAnalytics, seedChatSuggestions } from './analytics-seed.ts';
 import { resetTestDatabase } from './database.ts';
 import { openRailMenu } from './rail-menu.ts';
 
@@ -97,6 +97,64 @@ test.describe('with three months of history', () => {
     await expect(activity.locator('.an-sum')).toContainText('turn');
   });
 
+  test('lists the five insight rows with a state and how each is worked out', async ({ page }) => {
+    await openAnalytics(page);
+    await page.getByRole('tab', { name: 'Overview' }).press('End');
+    await expect(page.getByRole('tab', { name: 'Insights' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const main = page.getByRole('main', { name: 'Analytics' });
+    for (const title of [
+      'Prompt cache rebuilds',
+      'Heavy context',
+      'Effort level',
+      'Stuck loops',
+      'Approval cards',
+    ]) {
+      const row = main.getByRole('region', { name: title });
+      await expect(row).toContainText(/Worth a look|Looks fine|Not enough data yet/);
+      await row.getByText('How this is worked out').click();
+      await expect(row.locator('.an-how p')).toBeVisible();
+    }
+    await expect(main.getByRole('region', { name: 'Effort level' })).toContainText(
+      'Needs 20 turns at each of two effort levels of one model.',
+    );
+    await expect(main).toContainText('nothing here changes a setting');
+  });
+
+  test('keeps chat suggestions off until turned on, then adds or dismisses them', async ({
+    page,
+  }) => {
+    await seedChatSuggestions();
+    await openAnalytics(page);
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    const section = page.getByRole('region', { name: 'Suggestions from your chats' });
+    await expect(section).toContainText('Off');
+    await expect(section).toContainText('It is off.');
+    await expect(section.getByRole('listitem')).toHaveCount(0);
+
+    await section.getByRole('button', { name: 'Turn on' }).click();
+    await expect(section.getByRole('button', { name: 'Turn off' })).toBeVisible();
+    const skill = section.getByRole('listitem', { name: 'Lint before commit' });
+    const line = section.getByRole('listitem', { name: 'Small pull requests' });
+    await skill.getByText('What the skill would say').click();
+    await expect(skill).toContainText('1. Run the linter.');
+    await expect(skill).toContainText('From 2 messages you typed in 2 chats.');
+    await expect(skill.getByRole('button', { name: 'Draft this skill in a chat' })).toBeVisible();
+
+    await skill.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(skill).toHaveCount(0);
+    await line.getByRole('button', { name: 'Add to About me' }).click();
+    await expect(line).toHaveCount(0);
+    await expect(section).toContainText('Nothing to suggest right now.');
+    const aboutMe = await page.request.get('/api/about-me');
+    expect(await aboutMe.text()).toContain('I prefer small pull requests with one change each.');
+
+    await section.getByRole('button', { name: 'Turn off' }).click();
+    await expect(section.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  });
+
   for (const theme of ['apricot', 'aurora'] as const) {
     test(`has no serious axe issues in ${theme}`, async ({ page }) => {
       test.setTimeout(60_000);
@@ -104,7 +162,7 @@ test.describe('with three months of history', () => {
       await openAnalytics(page);
       await page.evaluate((skin) => (document.documentElement.dataset.skin = skin), theme);
       const found = [];
-      for (const tab of ['Overview', 'Spend']) {
+      for (const tab of ['Overview', 'Spend', 'Insights']) {
         await page.getByRole('tab', { name: tab }).click();
         await expect(page.locator('.an-card').first()).toBeVisible();
         const toggles = page.getByRole('button', { name: 'Show data table' });
@@ -184,7 +242,7 @@ test.describe('with three months of history', () => {
   test('fits a phone without horizontal page scroll', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openAnalytics(page);
-    for (const tab of ['Overview', 'Spend']) {
+    for (const tab of ['Overview', 'Spend', 'Insights']) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(page.locator('.an-card').first()).toBeVisible();
       const overflow = await page.evaluate(() => {
