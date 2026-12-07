@@ -5,6 +5,7 @@ export type RunKind =
   | { kind: 'recap'; recap: RecapRunKind }
   | { kind: 'meeting_notes' }
   | { kind: 'digest' }
+  | { kind: 'chat_suggestions' }
   | { kind: 'chat' };
 
 export interface RunDispatch {

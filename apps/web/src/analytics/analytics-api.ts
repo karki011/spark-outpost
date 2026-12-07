@@ -1,9 +1,13 @@
 import {
+  analyticsInsightsSchema,
   analyticsOverviewSchema,
   analyticsSpendSchema,
+  chatSuggestionsStateSchema,
+  type AnalyticsInsights,
   type AnalyticsOverview,
   type AnalyticsRange,
   type AnalyticsSpend,
+  type ChatSuggestionsState,
 } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 import { viewerTimeZone } from '../home/home-api.ts';
@@ -14,7 +18,7 @@ export interface RangeChoice {
   to: string;
 }
 
-export type AnalyticsTab = 'overview' | 'spend';
+export type AnalyticsTab = 'overview' | 'spend' | 'insights';
 
 export const analyticsKeys = {
   all: ['analytics'] as const,
@@ -41,4 +45,23 @@ export const analyticsApi = {
     request(analyticsOverviewSchema, `/analytics/overview?${query(choice)}`),
   spend: (choice: RangeChoice): Promise<AnalyticsSpend> =>
     request(analyticsSpendSchema, `/analytics/spend?${query(choice)}`),
+  insights: (choice: RangeChoice): Promise<AnalyticsInsights> =>
+    request(analyticsInsightsSchema, `/analytics/insights?${query(choice)}`),
+};
+
+export const suggestionsKey = ['analytics', 'suggestions'] as const;
+
+const post = (path: string, body: unknown = {}, method = 'POST'): Promise<ChatSuggestionsState> =>
+  request(chatSuggestionsStateSchema, `/analytics/suggestions${path}`, {
+    method,
+    body: JSON.stringify(body),
+  });
+
+export const suggestionsApi = {
+  state: (): Promise<ChatSuggestionsState> =>
+    request(chatSuggestionsStateSchema, '/analytics/suggestions'),
+  setEnabled: (enabled: boolean) => post('/setting', { enabled }, 'PUT'),
+  refresh: () => post('/refresh'),
+  done: (id: string) => post(`/${encodeURIComponent(id)}/done`),
+  dismiss: (id: string) => post(`/${encodeURIComponent(id)}/dismiss`),
 };

@@ -1,7 +1,7 @@
 import type { QueryKey } from '@tanstack/react-query';
 import type { AppEvent } from '@spark-outpost/contracts';
 import { approvalKeys } from '../../api/approvals.ts';
-import { analyticsKeys } from '../../analytics/analytics-api.ts';
+import { analyticsKeys, suggestionsKey } from '../../analytics/analytics-api.ts';
 import { agentTerminalKeys } from '../../api/agent-terminals.ts';
 import { agentConnectorsKey } from '../../api/agent-connectors.ts';
 import { chatPortsKey } from '../../api/chat-ports.ts';
@@ -81,6 +81,7 @@ const today: Invalidation = { queryKey: homeKeys.today, exact: true };
 const usage: Invalidation = { queryKey: queryKeys.usageSummary, exact: true };
 const planUsage: Invalidation = { queryKey: queryKeys.planUsage, exact: true };
 const analytics: Invalidation = { queryKey: analyticsKeys.all };
+const suggestions: Invalidation = { queryKey: suggestionsKey, exact: true };
 const teammates: Invalidation = { queryKey: teammateKeys.all };
 const ticketInbox: Invalidation = { queryKey: ticketKeys.inbox, exact: true };
 const ticketConnections: Invalidation = { queryKey: ticketKeys.connections, exact: true };
@@ -179,7 +180,7 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
     case 'task':
       return [list, ...conversationScoped(event, false), tasks, today];
     case 'digest':
-      return [digest, recap, spend];
+      return [digest, recap, spend, suggestions];
     case 'outcome':
       return [...outcome(event), analytics];
     case 'map':

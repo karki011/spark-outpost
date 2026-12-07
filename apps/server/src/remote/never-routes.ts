@@ -203,6 +203,10 @@ POST /api/conversations/:id/workspace/open
 GET /api/diagnostics/export
 GET /api/instructions-file
 POST /api/setup/git/install
+PUT /api/analytics/suggestions/setting
+POST /api/analytics/suggestions/refresh
+POST /api/analytics/suggestions/:id/done
+POST /api/analytics/suggestions/:id/dismiss
 GET /api/about-me
 PUT /api/about-me
 DELETE /api/about-me/:id

@@ -1,6 +1,7 @@
 import { isPluginReviewRun } from '../agent-config/user-plugins/review-store.ts';
 import { isMeetingNotesRun } from '../meetings/notes-model.ts';
 import type { Db } from '../persistence/db.ts';
+import { isSuggestionRun } from '../persistence/chat-suggestions.ts';
 import { isDigestRun } from '../persistence/digests.ts';
 import { insertChildRun, loadOrchestration } from '../persistence/orchestrations.ts';
 import { recapRunKind } from '../persistence/week-recaps.ts';
@@ -13,6 +14,7 @@ async function runKind(db: Db, runId: string): Promise<RunKind> {
   const recap = await recapRunKind(db, runId);
   if (recap) return { kind: 'recap', recap };
   if (await isMeetingNotesRun(db, runId)) return { kind: 'meeting_notes' };
+  if (await isSuggestionRun(db, runId)) return { kind: 'chat_suggestions' };
   if (await isDigestRun(db, runId)) return { kind: 'digest' };
   return { kind: 'chat' };
 }

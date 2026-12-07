@@ -53,6 +53,9 @@ interface ResetOptions {
 
 const RESET_TABLES = [
   'about_me_lines',
+  'chat_reviews',
+  'chat_suggestions',
+  'chat_suggestion_runs',
   'about_me_forgotten',
   'added_models',
   'delegation_tiers',
