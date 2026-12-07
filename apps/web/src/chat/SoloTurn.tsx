@@ -56,6 +56,7 @@ import { useWorkflowCardFocus } from './workflow-card/card-focus.ts';
 import { isWorkflowTurn } from './workflow-card/workflow-card-model.ts';
 import { leadStep } from './turn/live-label.ts';
 import { workingSparks } from '../crew/conversation-crew.ts';
+import { useStopSparks } from './turn/use-stop-sparks.ts';
 import { useReportLeadStep } from '../crew/lead-steps.ts';
 import { TurnCardView } from './turn/TurnCardView.tsx';
 import { turnCards, type TurnCard } from './turn/turn-cards.ts';
@@ -216,6 +217,7 @@ export function SoloTurn({
     sparks: workingSparks(detail.orchestrations?.[run.id]),
     outputAt,
   });
+  const stopSparks = useStopSparks(detail, run.id);
   const cardFocus = useWorkflowCardFocus();
   const viewSparks =
     cardFocus && !cardFocus.dismissed.has(run.id) && isWorkflowTurn(detail, run)
@@ -460,6 +462,7 @@ export function SoloTurn({
         background={stream.subagents.background}
         lead={lead}
         onViewSparks={viewSparks}
+        stopSparks={stopSparks}
       />
       {finished && (
         <TurnMeta>

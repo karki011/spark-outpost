@@ -26,7 +26,7 @@ About 2 minutes.
 
 ## Stop a turn
 
-**Stop** or **Esc** stops sub-agents and background work; unfinished steps show **Stopped**.
+**Stop** or **Esc** stops sub-agents and background work, **Stop <Spark>** one Spark; unfinished steps show **Stopped**.
 
 ## Background work
 
@@ -39,7 +39,7 @@ Agent waits stop at 30 minutes (**Continued on its own**).
 Queues survive restarts; drafts stay in this browser.
 
 1. **Enter** mid-turn queues a message.
-2. **⌘Enter** sends it into the turn: **Sent**, then **Claude took this in**.
+2. **⌘Enter** sends into the turn: **Sent**, then **Claude took this in**.
 3. While the agent waits, **Enter** sends now; the queue follows.
 4. Queued: **Edit**, **Move up**, **Move down**, **Remove**, **Send now**; **Retry** ones are read-only.
 
@@ -52,7 +52,7 @@ Queues survive restarts; drafts stay in this browser.
 
 ## Delete a running chat
 
-Select **… → Delete → Confirm delete**; **Undo** restores that chat.
+Select **… → Delete → Confirm delete**; **Undo** restores it.
 
 ## After a turn
 

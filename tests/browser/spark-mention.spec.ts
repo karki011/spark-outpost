@@ -171,6 +171,32 @@ test('the main agent continues with a hand-off note when the message hands the w
   await page.screenshot({ path: shot('turn-then-main') });
 });
 
+test('Stop on the working line stops only the Spark and the turn carries on', async ({ page }) => {
+  const input = await newChat(page);
+  await input.fill('@Pip review the login change slowly #slow, then summarise it');
+  await input.press('Enter');
+
+  const line = page.locator('.turn-working');
+  await expect(line.locator('b')).toHaveText('Waiting on Pip', { timeout: 30_000 });
+  const stop = line.getByRole('button', { name: 'Stop Pip' });
+  await expect(stop).toBeVisible();
+  await expect(line.locator('.turn-working-stop')).toHaveText('Esc stops the turn');
+  expect((await scan(page, '.turn-working')).violations).toEqual([]);
+  await page.screenshot({ path: shot('stop-spark') });
+
+  await stop.click();
+  await expect(page.getByRole('button', { name: /^Stop Pip$|^Stopping…$/ })).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  const main = page.locator('section[data-turn]').first().locator('.msg.ai').last();
+  await expect(main.locator('.md')).toContainText(
+    'Pip · Code reviewer was stopped before it replied',
+    {
+      timeout: 30_000,
+    },
+  );
+});
+
 test('@ lists workflows too, inserts the id and starts the run when sent', async ({ page }) => {
   const sparks = (await (await page.request.get('/api/teammates')).json()) as {
     teammates: { id: string; name: string }[];

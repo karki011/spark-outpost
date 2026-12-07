@@ -13,6 +13,7 @@ import { thoughtText } from '../thought-text.ts';
 import { useNow } from '../status/use-status-line.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import type { LeadStep } from './live-label.ts';
+import type { SparkStop } from './use-stop-sparks.ts';
 
 export function agentChanged(run: Run, previous: Run | null): boolean {
   if (!previous) return false;
@@ -78,10 +79,12 @@ export function WorkingLine({
   run,
   step,
   onViewSparks,
+  stopSparks,
 }: {
   run: Run;
   step: LeadStep;
   onViewSparks?: (() => void) | undefined;
+  stopSparks?: SparkStop | null | undefined;
 }) {
   const headRef = useLiveHead(run.id);
   const now = useNow(true);
@@ -92,6 +95,7 @@ export function WorkingLine({
   const turnClock = sinceText(now, Date.parse(run.startedAt ?? run.createdAt));
   const tokens = run.usage?.tokens?.total ?? null;
   const thought = step.thought;
+  const sparkStop = step.onSparks ? (stopSparks ?? null) : null;
   return (
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
@@ -126,8 +130,18 @@ export function WorkingLine({
             View
           </button>
         )}
+        {sparkStop && (
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={sparkStop.stopping}
+            onClick={sparkStop.stop}
+          >
+            {sparkStop.stopping ? 'Stopping…' : sparkStop.label}
+          </button>
+        )}
         <span className="turn-working-stop">
-          <kbd>Esc</kbd> to stop
+          <kbd>Esc</kbd> {sparkStop ? 'stops the turn' : 'to stop'}
         </span>
       </div>
       {thought && showThought && (

@@ -187,3 +187,36 @@ it('offers View on the line only while the turn waits on Sparks that have a card
   );
   expect(screen.queryByRole('button', { name: 'View what the Sparks are doing' })).toBeNull();
 });
+
+it('stops only the Sparks from the line and says Esc stops the turn', () => {
+  const stop = vi.fn();
+  const waitingOnSpark = { label: 'Waiting on Triage', since: null, onSparks: true } as const;
+  const props = { run, subagents: [], working: true, waiting: false, background: null };
+  const { container, rerender } = render(
+    <TurnActivity
+      {...props}
+      lead={waitingOnSpark}
+      stopSparks={{ label: 'Stop Triage', stopping: false, stop }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Stop Triage' }));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(container.querySelector('.turn-working-stop')?.textContent).toBe('Esc stops the turn');
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={waitingOnSpark}
+      stopSparks={{ label: 'Stop Triage', stopping: true, stop }}
+    />,
+  );
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stopping…' }).disabled).toBe(true);
+  rerender(
+    <TurnActivity
+      {...props}
+      lead={{ label: 'Thinking', since: null }}
+      stopSparks={{ label: 'Stop Triage', stopping: false, stop }}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Stop Triage' })).toBeNull();
+  expect(container.querySelector('.turn-working-stop')?.textContent).toBe('Esc to stop');
+});

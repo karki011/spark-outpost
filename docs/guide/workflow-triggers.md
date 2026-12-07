@@ -35,7 +35,7 @@ With **Hold the publish while Critical or High findings are open**, steps mark f
 
 - Fix it; the next turn reviews again.
 - **Release hold** on the **Runs** tab; the next Full auto turn publishes.
-- Ask for the publish, or **Stop** the review.
+- Ask for the publish, or **Stop <Spark>** to end the review.
 
 ## Let runs change files
 
