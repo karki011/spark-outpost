@@ -50,21 +50,21 @@
 }
 
 .pbody > div > .rows > .row-tree > .row > .sub-fold {
-  left: 22px;
+  left: 26px;
   width: 28px;
 }
 
 .pbody > div > .rows > .row-tree > .row.has-subs .row-open {
-  padding-left: 54px;
+  padding-left: 52px;
 }
 
 .pbody > div > .rows > .row-tree .sub-rows .row .row-open {
-  padding-left: 64px;
+  padding-left: 80px;
 }
 
 .pbody > div > .rows > .row-tree .sub-rows .row-open::before,
 .pbody > div > .rows > .row-tree .sub-rows .row-open::after {
-  left: 36px;
+  left: 56px;
 }
 
 .pbody > div > .rows:last-child > .row:last-child::after,

@@ -190,7 +190,9 @@ test('a project joins its chats with a tree line, and hover colours the title wi
       (element) =>
         element.getBoundingClientRect().x + parseFloat(getComputedStyle(element, '::before').left),
     );
-  expect(Math.abs(subRail - (chevron.x + chevron.width / 2))).toBeLessThan(1.5);
+  const parentTitle = (await parentRow.locator('.tt').boundingBox())!.x;
+  expect(subRail).toBeGreaterThan(parentTitle);
+  expect(subRail - parentTitle).toBeLessThan(8);
   for (const glyph of await project(page).locator('.rows > li .row-open > .st').all()) {
     await expect(glyph).toBeHidden();
   }
