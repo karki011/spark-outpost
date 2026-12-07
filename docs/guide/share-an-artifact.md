@@ -35,7 +35,7 @@ Deleting the chat or artifact takes its pages down too. Spark retries hourly unt
 
 A page that holds a secret value isn't shared. An SVG is sent inside a page that shows it as an image, so its scripts don't run. Markdown artifacts can't be shared.
 
-Each version gets one link. To change its passcode or end date, stop, then share again. Only your click shares, never agents or Ask Spark. [Paired devices](use-your-phone.md) need **Share artifacts** and **Open artifacts**.
+Each version gets one link. To change its passcode or end date, stop, then share again. Only your click shares, never agents or Ask Spark. [Paired devices](use-your-phone.md) can, with **Share artifacts** on.
 
 **Shared from** names where the page goes. With no service, **Share…** offers **Connect Cloudflare** on the Mac and is hidden on devices.
 

@@ -22,7 +22,7 @@ afterEach(async () => {
 
 describe('sharing an artifact from a paired device', { timeout: 30_000 }, () => {
   it('uploads nothing while Share artifacts is off', async () => {
-    await setSwitches(app, { artifacts: true });
+    await setSwitches(app, { artifacts: true, artifactShare: false });
     await phone.send('post', path, { expiresInDays: 1, passcode: false }).expect(403);
     expect(h.fake.shares.size).toBe(0);
     expect(await h.states()).toEqual([]);

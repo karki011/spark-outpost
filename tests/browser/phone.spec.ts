@@ -264,20 +264,21 @@ test('keeps what the phone can do across reloads', async ({ page }) => {
     'Approve in Terminal sessions',
     'Notify when a chat needs you',
     'Notify when a turn finishes or fails',
-    'Open artifacts',
-    'Share artifacts',
     'See your other computers',
   ])
     await expect(switches.getByRole('switch', { name })).toHaveAttribute('aria-checked', 'false');
+  const openArtifacts = switches.getByRole('switch', { name: 'Open artifacts' });
   const shareArtifacts = switches.getByRole('switch', { name: 'Share artifacts' });
-  await expect(shareArtifacts).toBeDisabled();
+  await expect(openArtifacts).toHaveAttribute('aria-checked', 'true');
+  await expect(shareArtifacts).toHaveAttribute('aria-checked', 'true');
   await expect(shareArtifacts).toHaveAccessibleDescription(
     /Works only while "Open artifacts" is on/,
   );
-  await switches.getByRole('switch', { name: 'Open artifacts' }).click();
-  await expect(shareArtifacts).toBeEnabled();
   await shareArtifacts.click();
-  await expect(shareArtifacts).toHaveAttribute('aria-checked', 'true');
+  await openArtifacts.click();
+  await expect(shareArtifacts).toBeDisabled();
+  await openArtifacts.click();
+  await expect(shareArtifacts).toBeEnabled();
   const reset = switches.getByRole('switch', { name: 'Reset or delete data' });
   await expect(reset).toHaveAttribute('aria-checked', 'true');
   await reset.click();

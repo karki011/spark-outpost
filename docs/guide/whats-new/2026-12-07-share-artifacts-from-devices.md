@@ -1,2 +1,2 @@
-change: Paired devices can **Share…** an artifact, behind a new **Share artifacts** switch that is off until you turn it on
-do: Turn on **Open artifacts** and **Share artifacts** in [Remote control](use-your-phone.md)
+change: Paired devices can **Share…** an artifact, and **Open artifacts** and the new **Share artifacts** switch are now on
+do: Turn either off in [Remote control](use-your-phone.md) if you don't want it

@@ -64,8 +64,8 @@ export const REMOTE_SWITCH_DEFAULTS: RemoteSwitches = {
   notifications: false,
   notifyUpdates: false,
   notifyAwayOnly: true,
-  artifacts: false,
-  artifactShare: false,
+  artifacts: true,
+  artifactShare: true,
   otherComputers: false,
 };
 

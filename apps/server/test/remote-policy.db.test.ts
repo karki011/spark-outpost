@@ -169,8 +169,8 @@ describe('switches', () => {
       notifications: false,
       notifyUpdates: false,
       notifyAwayOnly: true,
-      artifacts: false,
-      artifactShare: false,
+      artifacts: true,
+      artifactShare: true,
       otherComputers: false,
     });
   });

@@ -25,7 +25,7 @@ Devices read [**Sub-chats**](sub-chats.md#find-a-sub-chat) and run [Sparks](spar
 
 **Link a new folder or clone a repo** allows **New folder** and agents' clones.
 
-Devices answer [cards](answer-remotely.md). Off: **Open artifacts**, [**Share artifacts**](share-an-artifact.md), [**See your other computers**](control-another-spark.md).
+Devices answer [cards](answer-remotely.md). On: [**Open**, **Share artifacts**](share-an-artifact.md). Off: [**See your other computers**](control-another-spark.md).
 
 **Terminal sessions.** **Follow, type in and stop Terminal sessions** shows messages, steps, a message box and **Stop**. **Send now** stops the turn first. Messages aren't stored.
 
