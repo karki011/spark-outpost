@@ -1,7 +1,14 @@
 import type { GithubInboxItem, GithubInboxLabel } from '@spark-outpost/contracts';
 import { UserAvatar } from '../brand/UserAvatar.tsx';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
-import { ageLabel, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
+import {
+  ageLabel,
+  authorAvatarSrc,
+  checksLine,
+  fullDate,
+  isFresh,
+  labelColor,
+} from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
 import { CHECKS_WORD, checksTone, rowStatus, type ChecksTone } from './row-status.ts';
@@ -157,7 +164,7 @@ export function GithubRow({
         <ChecksCell item={item} />
         <StatusCell item={item} />
         <span className="gh-who" title={item.author}>
-          <UserAvatar displayName={item.author} size={20} />
+          <UserAvatar displayName={item.author} size={20} src={authorAvatarSrc(item)} />
           <span className="gh-author">
             <Highlight text={item.mine ? 'You' : item.author} terms={terms} />
           </span>

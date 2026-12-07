@@ -54,6 +54,7 @@ interface Snapshot {
   login: string | null;
   fetchedAt: string;
   pulls: HostedPull[];
+  avatars: Map<string, string>;
   problems: GithubInboxProblem[];
 }
 
@@ -115,6 +116,7 @@ interface Fetched {
   pulls: HostedPull[];
   failed: Set<string>;
   reviewFailed: Set<string>;
+  avatars: Map<string, string>;
   problems: GithubInboxProblem[];
 }
 
@@ -152,6 +154,9 @@ function takePage(page: InboxPage, host: string, scope: string | null, into: Fet
   if (page.error && !known) into.problems.push({ repo: scope, message: page.error });
   if (page.truncated) into.problems.push({ repo: scope, message: TRUNCATED });
   into.login ??= page.viewer;
+  for (const found of page.pulls) {
+    if (found.authorAvatar) into.avatars.set(avatarKey(host, found.author), found.authorAvatar);
+  }
   const pulls = inboxPulls(page.pulls, page.viewer);
   into.pulls.push(...pulls.map((pull) => ({ ...pull, host })));
   return page.error === null || page.pulls.length > 0;
@@ -250,6 +255,7 @@ async function fetchSnapshot(
     pulls: [],
     failed: new Set(),
     reviewFailed: new Set(),
+    avatars: new Map(),
     problems: [],
   };
   const groups = await groupByConnection(deps, repos, into.problems);
@@ -272,6 +278,7 @@ async function fetchSnapshot(
     login: into.login ?? previous?.login ?? null,
     fetchedAt: stale ? previous.fetchedAt : new Date(now).toISOString(),
     pulls: [...fresh, ...kept.filter((pull) => !freshIds.has(pull.id))],
+    avatars: new Map([...(previous?.avatars ?? []), ...into.avatars]),
     problems: into.problems,
   };
 }
@@ -320,6 +327,16 @@ async function inboxScope(deps: GitHubDeps) {
     ...repos.map((entry) => `${repoKey(entry.repo.host, slugOf(entry))}=${entry.projectId}`),
   ].join(',');
   return { repos, key };
+}
+
+const avatarKey = (host: string, login: string) => `${host.toLowerCase()} ${login.toLowerCase()}`;
+
+export function inboxAvatarUrl(db: Db, host: string, login: string): string | null {
+  for (const snapshot of cacheFor(db).values()) {
+    const found = snapshot.avatars.get(avatarKey(host, login));
+    if (found) return found;
+  }
+  return null;
 }
 
 export async function currentInboxPull(

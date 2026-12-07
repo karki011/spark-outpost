@@ -25,7 +25,11 @@ function node(fields: Record<string, unknown> = {}) {
     mergeable: 'MERGEABLE',
     mergeStateStatus: 'BLOCKED',
     repository: { nameWithOwner: 'acme/widgets' },
-    author: { __typename: 'User', login: 'alice' },
+    author: {
+      __typename: 'User',
+      login: 'alice',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/9?v=4',
+    },
     reviewRequests: {
       nodes: [{ requestedReviewer: { login: 'hazel' } }, { requestedReviewer: {} }],
     },
@@ -74,6 +78,7 @@ describe('parsing the inbox search', () => {
         number: 12,
         author: 'alice',
         authorIsBot: false,
+        authorAvatar: 'https://avatars.githubusercontent.com/u/9?v=4',
         headRef: 'WEB-7-gadget',
         baseRef: 'main',
         createdAt: '2026-11-12T08:00:00Z',
@@ -152,6 +157,14 @@ describe('parsing the inbox search', () => {
       additions: null,
       reviewRequested: false,
     });
+  });
+
+  it('drops an avatar address that is not a URL', () => {
+    const parsed = parseInboxPage(
+      page([node({ author: { login: 'alice', avatarUrl: 'not a url' } })], []),
+      'review',
+    );
+    expect(parsed.pulls[0]).toMatchObject({ author: 'alice', authorAvatar: null });
   });
 
   it('marks a bot author', () => {

@@ -4,13 +4,17 @@ import {
   githubInboxWindowRequestSchema,
   githubPullIdSchema,
 } from '@spark-outpost/contracts';
+import { avatarImage } from '../github-inbox/avatars.ts';
 import { loadPullDetails } from '../github-inbox/details.ts';
-import { loadGithubInbox } from '../github-inbox/load.ts';
+import { inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
 import { markInboxSeen, saveInboxWindowDays } from '../persistence/github-inbox.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { BadRequestError, parseBody } from './validation.ts';
 
 const HEAD_SHA = /^[0-9a-f]{40,64}$/;
+const HOST = /^[a-z0-9.-]{1,253}$/i;
+const LOGIN = /^[A-Za-z0-9_.-]{1,100}(\[bot\])?$/;
+const NO_AVATAR = 'No avatar for that person.';
 
 export function githubInboxRoutes(deps: GitHubDeps): Router {
   const router = Router();
@@ -23,6 +27,33 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
     const id = githubPullIdSchema.safeParse(req.query.id);
     if (!id.success) throw new BadRequestError('Invalid request: id.');
     res.json(await loadPullDetails(deps, id.data));
+  });
+
+  router.get('/github/inbox/avatar', async (req, res) => {
+    const { host, login } = req.query;
+    if (
+      typeof host !== 'string' ||
+      !HOST.test(host) ||
+      typeof login !== 'string' ||
+      !LOGIN.test(login)
+    ) {
+      throw new BadRequestError('Invalid request: host, login.');
+    }
+    const url = inboxAvatarUrl(deps.db, host, login);
+    const avatar = url ? await avatarImage(deps, url, host) : null;
+    if (!avatar) {
+      res.status(404).json({ error: NO_AVATAR });
+      return;
+    }
+    res
+      .status(200)
+      .set({
+        'Content-Type': avatar.type,
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'",
+        'Cache-Control': 'private, max-age=86400',
+      })
+      .end(avatar.body);
   });
 
   router.post('/github/inbox/seen', async (req, res) => {

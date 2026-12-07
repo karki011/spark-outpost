@@ -38,6 +38,7 @@ export interface FakePull {
   checkRuns?: { name?: string; status: string; conclusion: string | null }[];
   html_url: string;
   openedBy: string;
+  openedByAvatar?: string;
   via: 'gh_cli' | 'token' | 'app';
   sha?: string;
   updated_at?: string;
