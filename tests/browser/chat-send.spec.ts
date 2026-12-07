@@ -229,7 +229,9 @@ test('Stop shows Stopping… at once and the chat settles as stopped @packaged',
   await input.press('Enter');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
-  await expect(page.getByRole('button', { name: 'Stopping…' })).toBeVisible({ timeout: 1_000 });
+  await expect(page.locator('.composer').getByRole('button', { name: 'Stopping…' })).toBeVisible({
+    timeout: 1_000,
+  });
   await expect(page.getByRole('status').filter({ hasText: 'Stopping…' })).toBeVisible();
 
   release();
