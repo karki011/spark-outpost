@@ -8,6 +8,17 @@ export async function openChats(page: Page, path = '/'): Promise<void> {
     .click();
 }
 
+export async function openFromMore(page: Page, place: 'Sparks' | 'Map'): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: /^More/ })
+    .click();
+  await page
+    .getByRole('menu', { name: 'More' })
+    .getByRole('menuitem', { name: new RegExp(`^${place}`) })
+    .click();
+}
+
 export async function chooseSessionType(page: Page, type: 'Chat' | 'Terminal'): Promise<void> {
   await page
     .locator('.comp-foot')

@@ -24,6 +24,16 @@ import { UpdateBlob } from './UpdateBlob.tsx';
 import { PlanRing } from './PlanRing.tsx';
 import { SparkSwitcher } from '../remote-sparks/SparkSwitcher.tsx';
 import { ComputerLinksGroup, ComputerLinksMenu } from '../remote-sparks/ComputerLinks.tsx';
+import {
+  FEEDBACK_ICON,
+  ICON,
+  NEWS_ICON,
+  PAUSE_ICON,
+  REMOTE_ICON,
+  RESUME_ICON,
+  SETTINGS_ICON,
+  SPARKS_ICON,
+} from './rail-icons.tsx';
 import './rail.css';
 
 export type AppView =
@@ -53,26 +63,6 @@ interface RailProps {
   onSettings: () => void;
   onProfile: () => void;
 }
-
-const ICON = {
-  width: 20,
-  height: 20,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-} as const;
-
-const SPARKS_ICON = (
-  <svg {...ICON}>
-    <circle cx="9" cy="10" r="3.2" />
-    <path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" />
-    <path d="M16 6.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" />
-  </svg>
-);
 
 const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
   {
@@ -189,52 +179,17 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
 const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github', 'spark-run']);
 const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks']);
 const PHONE_VIEWS = VIEWS.filter((item) => !PHONE_MORE.has(item.id) && !MAC_ONLY.has(item.id));
-const IN_FLYOUT: ReadonlySet<AppView> = new Set(['analytics', 'docs', 'spark-run']);
+const IN_FLYOUT: ReadonlySet<AppView> = new Set([
+  'sparks',
+  'map',
+  'analytics',
+  'docs',
+  'spark-run',
+]);
 const RAIL_VIEWS = VIEWS.filter((item) => !IN_FLYOUT.has(item.id));
 const REMOTE_VIEWS = RAIL_VIEWS.filter((item) => !MAC_ONLY.has(item.id));
 const NO_BROWSER_VIEWS = RAIL_VIEWS.filter((item) => item.id !== 'browser');
 const viewIcon = (id: AppView) => VIEWS.find((item) => item.id === id)!.icon;
-
-const NEWS_ICON = (
-  <svg {...ICON}>
-    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
-  </svg>
-);
-
-const FEEDBACK_ICON = (
-  <svg {...ICON}>
-    <path d="M4 5h16v11H9l-5 4z" />
-    <path d="M8 9h8M8 12h5" />
-  </svg>
-);
-
-const REMOTE_ICON = (
-  <svg {...ICON}>
-    <path d="M8 16H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2V9" />
-    <rect x="11" y="12" width="10" height="7.5" rx="1.8" />
-  </svg>
-);
-
-const SETTINGS_ICON = (
-  <svg {...ICON}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-  </svg>
-);
-
-const PAUSE_ICON = (
-  <svg {...ICON}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M10 9v6M14 9v6" />
-  </svg>
-);
-
-const RESUME_ICON = (
-  <svg {...ICON}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m10 8.5 5 3.5-5 3.5z" />
-  </svg>
-);
 
 function useIndicator(view: AppView) {
   const railRef = useRef<HTMLElement>(null);
@@ -286,7 +241,7 @@ export const Rail = memo(function Rail({
         ? RAIL_VIEWS
         : NO_BROWSER_VIEWS;
   const shownViews: AppView[] = primary.map((item) => item.id);
-  if (!phone) shownViews.push('analytics', 'docs', 'phone');
+  if (!phone) shownViews.push('sparks', 'map', 'analytics', 'docs', 'phone');
   if (!phone && !remote) shownViews.push('spark-run');
   const keysFor = (id: AppView) => railHint(shownViews.indexOf(id) + 1);
   useRailShortcuts(shownViews, onView);
@@ -425,6 +380,22 @@ export const Rail = memo(function Rail({
                 },
               ],
               [
+                {
+                  id: 'sparks',
+                  label: 'Sparks',
+                  icon: SPARKS_ICON,
+                  current: view === 'sparks',
+                  shortcut: keysFor('sparks'),
+                  onSelect: () => onView('sparks'),
+                },
+                {
+                  id: 'map',
+                  label: 'Map',
+                  icon: viewIcon('map'),
+                  current: view === 'map',
+                  shortcut: keysFor('map'),
+                  onSelect: () => onView('map'),
+                },
                 {
                   id: 'analytics',
                   label: 'Analytics',

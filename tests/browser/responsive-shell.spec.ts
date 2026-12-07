@@ -29,8 +29,9 @@ test.describe.configure({ timeout: 120_000 });
 
 const PRIMARY = ['Home', 'Chats', 'Analytics', 'Tickets', 'Docs'];
 const UNDER_MORE = ['Sparks', 'Remote control'];
-const RAIL = ['Home', 'Chats', 'Tickets', 'Sparks', 'Map'];
-const RAIL_MENU = ['Analytics', 'Docs', 'Remote control'];
+const RAIL = ['Home', 'Chats', 'Tickets'];
+const RAIL_MENU = ['Sparks', 'Map', 'Analytics', 'Docs', 'Remote control'];
+const PAGE_NAME: Record<string, string> = { Map: 'Project map' };
 const SECTIONS = [
   'General',
   'Spark assistant',
@@ -106,7 +107,7 @@ for (const size of TOUCH_SIZES) {
       const item = phone ? navButton(page, name) : more.getByRole('menuitem', { name });
       await expectInsideViewport(page, item);
       await item.click();
-      await expect(page.getByRole('main', { name })).toBeVisible();
+      await expect(page.getByRole('main', { name: PAGE_NAME[name] ?? name })).toBeVisible();
       await expect(navButton(page, 'More')).toHaveAccessibleName(`More, showing ${name}`);
     }
     await expectNoSidewaysScroll(page);
@@ -333,8 +334,6 @@ test('the desktop rail keeps the places you work in, then More', async ({ page }
     /^Today/,
     /^Tickets/,
     /^GitHub/,
-    /^Sparks/,
-    /^Map/,
     /^More/,
   ]);
   await shot(page, 'rail');

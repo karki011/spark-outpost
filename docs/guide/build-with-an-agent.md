@@ -10,7 +10,7 @@ Describe a Spark or a workflow and let an agent draft it. About 3 minutes.
 
 ## Open the builder chat
 
-1. Select **Sparks** in the left bar, then **Let Spark build one for you**, or **Build a Spark or workflow** in the status companion.
+1. In the left bar, open **More**, then **Sparks**, then **Let Spark build one for you**, or **Build a Spark or workflow** in the status companion.
 2. The chat opens beside the page; drag its left edge to resize it.
 3. Say what you want, such as "a Spark that reviews release notes".
 

@@ -10,7 +10,7 @@ Choose what a Spark runs on and where it is used. About 2 minutes.
 
 ## Choose what it runs on
 
-1. Select **Sparks** in the left bar, then the Spark's card. It opens on **Setup**.
+1. In the left bar, open **More**, then **Sparks**, then the Spark's card. It opens on **Setup**.
 2. Under **Runs on**, pick the **Provider**, **Model**, **Effort**, **Mode** and **Spark autonomy**. Each choice saves at once.
 3. Read **What this means**. It says whether the Spark only reads, changes files with or without asking, and opens a pull request.
 

@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openSparksPage } from './crew-files-kit.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openFromMore } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
 
 const SHOTS = 'test-results/sparks';
@@ -279,10 +279,7 @@ test('a Spark that cannot be deleted comes back with the reason', async ({ page 
       ? route.fulfill({ status: 500, json: { error: 'The database is busy.' } })
       : route.continue(),
   );
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Sparks/ })
-    .click();
+  await openFromMore(page, 'Sparks');
   const list = page.locator('main.sparks').getByRole('list', { name: 'Your Sparks' });
   await list.getByRole('button', { name: /^Open Pip\./ }).click();
   await page.clock.install();

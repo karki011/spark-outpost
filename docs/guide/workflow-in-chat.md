@@ -37,7 +37,7 @@ Add a pull request's link to your message to run on it; otherwise it takes the c
 
 ## Run in several chats
 
-1. Select **Sparks** in the left bar, then **Workflows**.
+1. In the left bar, open **More**, then **Sparks**, then **Workflows**.
 2. Select **Run in chats…** on a workflow.
 3. Tick the chats, add a message if you like, select **Run in N chats**.
 
