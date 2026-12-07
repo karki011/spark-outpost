@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import type { ChatSuggestion, ChatSuggestionsState } from '@spark-outpost/contracts';
-import { costLine, evidence, outcomeLine, readLine, skillChatDraft } from './suggestions-text.ts';
+import {
+  costLine,
+  evidence,
+  nextCheckMs,
+  outcomeLine,
+  readLine,
+  skillChatDraft,
+} from './suggestions-text.ts';
 
 const state: ChatSuggestionsState = {
   available: true,
@@ -57,4 +64,12 @@ it('names the model and the cost of the last 7 days', () => {
 it('drafts a chat message that carries the skill text', () => {
   expect(skillChatDraft(suggestion)).toContain('"Lint before commit"');
   expect(skillChatDraft(suggestion)).toContain('1. Run the linter.');
+});
+
+it('checks again while reading and once the wait before Look again now ends', () => {
+  const now = Date.parse('2026-12-07T10:00:00.000Z');
+  expect(nextCheckMs({ ...state, running: true }, now)).toBe(5_000);
+  expect(nextCheckMs({ ...state, refreshableAt: '2026-12-07T10:02:00.000Z' }, now)).toBe(121_000);
+  expect(nextCheckMs(state, now)).toBe(false);
+  expect(nextCheckMs({ ...state, enabled: false, running: true }, now)).toBe(false);
 });

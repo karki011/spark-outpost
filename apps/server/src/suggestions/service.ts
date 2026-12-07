@@ -14,6 +14,7 @@ import {
   claimSuggestWeek,
   latestSuggestionRun,
   openSuggestions,
+  releaseSuggestWeek,
   startSuggestionRun,
   suggestionsEnabled,
 } from '../persistence/chat-suggestions.ts';
@@ -91,7 +92,11 @@ async function chatsToLabel(db: Db, workspaceId: string, window: ReviewWindow) {
   const ids = await waitingChatIds(db, workspaceId, window, REVIEW_BATCH);
   const chats = await loadReviewChats(db, ids, REVIEW_MESSAGES_PER_CHAT);
   const typed = (chat: ReviewChat) => chat.messages.some((message) => message.typed);
-  await skipUntyped(db, workspaceId, chats.filter((chat) => !typed(chat)));
+  await skipUntyped(
+    db,
+    workspaceId,
+    chats.filter((chat) => !typed(chat)),
+  );
   return chats.filter(typed);
 }
 
@@ -121,13 +126,17 @@ export async function advanceSuggestions(
   }
   const fresh = await habitsSince(db, workspaceId, latest?.lastSuggestAt ?? null);
   if (fresh === 0) return;
-  if (!refresh && !(await claimSuggestWeek(db, workspaceId, localDay(weekStart(now))))) return;
-  const { prompt, sent } = buildSuggestPrompt(await unusedHabits(db, workspaceId, SUGGEST_HABITS_MAX));
-  await startSuggestionRun(db, workspaceId, {
+  const week = localDay(weekStart(now));
+  if (!refresh && !(await claimSuggestWeek(db, workspaceId, week))) return;
+  const { prompt, sent } = buildSuggestPrompt(
+    await unusedHabits(db, workspaceId, SUGGEST_HABITS_MAX),
+  );
+  const started = await startSuggestionRun(db, workspaceId, {
     ...run,
     prompt,
     input: { step: 'suggest', refresh, sent },
   });
+  if (started === null && !refresh) await releaseSuggestWeek(db, workspaceId, week);
 }
 
 export async function refreshSuggestions(

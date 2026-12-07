@@ -42,6 +42,18 @@ export async function claimSuggestWeek(
   return rowCount === 1;
 }
 
+export async function releaseSuggestWeek(
+  db: Queryable,
+  workspaceId: string,
+  weekStartDay: string,
+): Promise<void> {
+  await db.query(
+    `UPDATE profiles SET chat_suggestions_tried_on = NULL
+     WHERE workspace_id = $1 AND chat_suggestions_tried_on = $2::date`,
+    [workspaceId, weekStartDay],
+  );
+}
+
 export type SuggestionStep =
   | { step: 'label'; refresh: boolean; sent: SentChat[] }
   | { step: 'suggest'; refresh: boolean; sent: SentHabit[] };

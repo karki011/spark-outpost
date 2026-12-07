@@ -12,6 +12,7 @@ import {
   KIND_LABELS,
   outcomeLine,
   readLine,
+  nextCheckMs,
   skillChatDraft,
 } from './suggestions-text.ts';
 
@@ -236,7 +237,7 @@ export function SuggestionsSection({ onStartChat }: { onStartChat: (text: string
   const query = useQuery({
     queryKey: suggestionsKey,
     queryFn: suggestionsApi.state,
-    refetchInterval: (latest) => (latest.state.data?.running ? 5_000 : false),
+    refetchInterval: (latest) => nextCheckMs(latest.state.data),
   });
   if (!query.data) return null;
   const state = query.data;

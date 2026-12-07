@@ -38,7 +38,10 @@ function enoughEvidence(kind: SuggestionKind, habits: readonly SentHabit[]): boo
   return habits.some((habit) => habit.kind === 'preference') || chats >= CHAT_REVIEW_MIN_CHATS;
 }
 
-export function parseSuggestReply(text: string, sent: readonly SentHabit[]): NewSuggestion[] | null {
+export function parseSuggestReply(
+  text: string,
+  sent: readonly SentHabit[],
+): NewSuggestion[] | null {
   const reply = suggestionsReplySchema.safeParse(jsonReply(text));
   if (!reply.success) return null;
   const byRef = new Map(sent.map((habit) => [habit.ref, habit] as const));

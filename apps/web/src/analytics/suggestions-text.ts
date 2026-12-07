@@ -49,3 +49,15 @@ export function skillChatDraft(suggestion: ChatSuggestion): string {
     suggestion.text,
   ].join('\n');
 }
+
+const RUNNING_CHECK_MS = 5_000;
+
+export function nextCheckMs(
+  state: ChatSuggestionsState | undefined,
+  now = Date.now(),
+): number | false {
+  if (!state?.enabled) return false;
+  if (state.running) return RUNNING_CHECK_MS;
+  if (!state.refreshableAt) return false;
+  return Math.max(new Date(state.refreshableAt).getTime() - now, 0) + 1_000;
+}
