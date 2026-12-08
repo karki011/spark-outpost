@@ -7,10 +7,12 @@ import {
 
 type PlanningFacts = Pick<ConversationDetail, 'conversation' | 'plans'>;
 
-export function planningShown(detail: PlanningFacts, runId: string): boolean {
-  if (detail.plans?.planned?.includes(runId)) return true;
+type PlanningLineState = 'live' | 'past';
+
+export function planningLine(detail: PlanningFacts, runId: string): PlanningLineState | null {
   const { planPhase, latestRun } = detail.conversation;
-  return Boolean(planPhase) && latestRun?.id === runId;
+  if (planPhase && latestRun?.id === runId) return 'live';
+  return detail.plans?.planned?.includes(runId) ? 'past' : null;
 }
 
 export interface CardPlanFacts {

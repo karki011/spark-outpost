@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PlanDocument } from '@spark-outpost/contracts';
 import { PlanPane } from './PlanPane.tsx';
+import { showCurrentPlan } from './plan-shown.ts';
 
 afterEach(cleanup);
 
@@ -64,6 +65,16 @@ describe('the plan in the Work panel', () => {
     expect(screen.getByRole('region', { name: 'Agreed plan' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('returns to the plan that waits when its card opens the tab', () => {
+    const documents = [plan(1, approved), plan(2, {})];
+    render(<PlanPane plans={{ documents, staleFiles: [] }} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    act(() => showCurrentPlan());
+    expect(screen.getByRole('region', { name: 'Version 2' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
   });
 
   it('never renders HTML written in a plan', () => {

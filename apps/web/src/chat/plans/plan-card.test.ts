@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_CARD_MAX_LINES, type ConversationDetail } from '@spark-outpost/contracts';
-import { cardPointsToPlan, planningShown, planPointerText } from './plan-card.ts';
+import { cardPointsToPlan, planningLine, planPointerText } from './plan-card.ts';
 
 const RUN = '00000000-0000-4000-8000-000000000001';
 const EARLIER = '00000000-0000-4000-8000-000000000002';
@@ -49,15 +49,16 @@ describe('the plan on its approval card', () => {
 });
 
 describe('the Planning started line', () => {
-  it('shows on the running turn while the chat plans or its plan waits', () => {
-    expect(planningShown(facts('planning'), RUN)).toBe(true);
-    expect(planningShown(facts('ready'), RUN)).toBe(true);
-    expect(planningShown(facts('planning'), EARLIER)).toBe(false);
+  it('is live on the running turn while the chat plans or its plan waits', () => {
+    expect(planningLine(facts('planning'), RUN)).toBe('live');
+    expect(planningLine(facts('ready', [RUN]), RUN)).toBe('live');
+    expect(planningLine(facts('planning'), EARLIER)).toBeNull();
   });
 
-  it('stays on a turn that produced a plan and is absent otherwise', () => {
-    expect(planningShown(facts(null, [EARLIER]), EARLIER)).toBe(true);
-    expect(planningShown(facts(null, [EARLIER]), RUN)).toBe(false);
-    expect(planningShown(facts(null), RUN)).toBe(false);
+  it('turns to the past once the plan is answered and is absent otherwise', () => {
+    expect(planningLine(facts(null, [RUN]), RUN)).toBe('past');
+    expect(planningLine(facts('planning', [EARLIER]), EARLIER)).toBe('past');
+    expect(planningLine(facts(null, [EARLIER]), RUN)).toBeNull();
+    expect(planningLine(facts(null), RUN)).toBeNull();
   });
 });
