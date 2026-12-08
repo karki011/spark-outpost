@@ -292,6 +292,7 @@ test('GitHub page keeps the pull request list beside a long repository list afte
   const nav = main.getByRole('navigation', { name: 'Pull request views' });
   const list = main.getByRole('region', { name: 'Pull requests' });
   await expect(list.locator('.gh-main[data-id]').first()).toBeVisible();
+  await nav.getByRole('button', { name: 'Show 27 more' }).click();
   const navBox = await nav.boundingBox();
   const listBox = await list.boundingBox();
   if (!navBox || !listBox) throw new Error('GitHub page layout did not render');

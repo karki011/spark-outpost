@@ -150,7 +150,8 @@ test('a clean pull request says so once, and again only after a new head', async
   await addPull(request, { checks: [passing(91)] });
   await openFollowed(page);
   const clean = page.getByRole('region', { name: 'PR status' }).locator('.prc-clean');
-  await expect(clean).toHaveText(CLEAN, POLLED);
+  await expect(clean).toContainText(CLEAN, POLLED);
+  await expect(clean.getByRole('button', { name: 'See all ready' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'PR status' }).getByRole('status')).toContainText(
     CLEAN,
   );
@@ -168,5 +169,7 @@ test('a clean pull request says so once, and again only after a new head', async
   await expect(clean).toHaveCount(0);
 
   await changePull(request, { sha: NEXT_HEAD, checks: [passing(92)] });
-  await expect(clean).toHaveText(CLEAN, POLLED);
+  await expect(clean).toContainText(CLEAN, POLLED);
+  await clean.getByRole('button', { name: 'See all ready' }).click();
+  await expect(page.getByRole('main', { name: 'GitHub' })).toBeVisible();
 });

@@ -38,7 +38,7 @@ Chat and terminal pull requests appear above the composer and under **Links**, w
 
 **Links** offers **Track here** for a pull request the agent only mentioned in the chat's repositories: tracked, not followed up. Another chat's shows **Opened in** that chat.
 
-**PR is clean · ready to merge** under the PR row means checks pass and no review thread or follow-up item is open. You merge.
+**PR is clean · ready to merge** under the PR row means checks pass and no review thread or follow-up item is open. You merge; **See all ready** opens [the list](ready-to-merge.md).
 
 ## Ready for review or draft
 
