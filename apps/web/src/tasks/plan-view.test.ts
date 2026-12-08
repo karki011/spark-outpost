@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { AgreedPlans, PlanDocument } from '@spark-outpost/contracts';
-import { DRAFT_ID, currentPlanView, planBar, planVersionOptions, planViewOf } from './plan-view.ts';
+import type { AgreedPlans, Approval, PlanDocument } from '@spark-outpost/contracts';
+import { approval } from '../chat/approvals/test-approval.ts';
+import {
+  DRAFT_ID,
+  askedPlanId,
+  currentPlanView,
+  planAnswer,
+  planBar,
+  planVersionOptions,
+  planViewOf,
+} from './plan-view.ts';
 
 const RUN = '00000000-0000-4000-8000-0000000000bb';
 
@@ -95,5 +104,44 @@ describe('the version switch', () => {
     expect(planBar(first!, when).note).toBe('replaced by a later plan · Claude plan mode');
     expect(planViewOf(all, 'gone')).toMatchObject({ kind: 'agreed', body: '# Plan 2' });
     expect(planViewOf(all, null)).toMatchObject({ kind: 'agreed', body: '# Plan 2' });
+  });
+});
+
+describe('answering the plan from the Plan tab', () => {
+  const waiting: Approval = {
+    ...approval,
+    kind: 'other',
+    payload: { ...approval.payload, command: null, plan: '# Plan 2' },
+  };
+  const two = plan(2);
+  const cards = [{ approvalId: waiting.id, documentId: two.id }];
+  const facts = { shownId: two.id, cards, approvals: [waiting], remote: false };
+
+  it('offers the answers of the approval that waits on the plan shown', () => {
+    expect(planAnswer(facts)).toBe(waiting);
+  });
+
+  it('offers them on the card’s own text, before its version is known', () => {
+    expect(planAnswer({ ...facts, shownId: waiting.id, cards: [] })).toBe(waiting);
+  });
+
+  it('opens the card’s saved version once known, and lets go of a card that was answered', () => {
+    expect(askedPlanId(null, cards, [waiting])).toBeNull();
+    expect(askedPlanId(waiting.id, [], [])).toBe(waiting.id);
+    expect(askedPlanId(waiting.id, cards, [waiting])).toBe(two.id);
+    expect(askedPlanId(two.id, cards, [waiting])).toBe(two.id);
+    expect(askedPlanId(waiting.id, [], [{ ...waiting, status: 'denied' }])).toBeNull();
+  });
+
+  it('offers none on another version or the draft', () => {
+    expect(planAnswer({ ...facts, shownId: plan(1).id })).toBeNull();
+    expect(planAnswer({ ...facts, shownId: DRAFT_ID })).toBeNull();
+  });
+
+  it('offers none once answered, for a card that is not a plan, or on a paired device', () => {
+    expect(planAnswer({ ...facts, approvals: [{ ...waiting, status: 'allowed' }] })).toBeNull();
+    expect(planAnswer({ ...facts, approvals: [{ ...approval, id: waiting.id }] })).toBeNull();
+    expect(planAnswer({ ...facts, approvals: [] })).toBeNull();
+    expect(planAnswer({ ...facts, remote: true })).toBeNull();
   });
 });

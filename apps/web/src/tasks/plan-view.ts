@@ -1,4 +1,11 @@
-import { PLAN_SOURCE_LABELS, type AgreedPlans, type PlanDocument } from '@spark-outpost/contracts';
+import {
+  PLAN_SOURCE_LABELS,
+  type AgreedPlans,
+  type Approval,
+  type PlanDocument,
+  type PlanOnCard,
+} from '@spark-outpost/contracts';
+import { reviewTarget } from '../chat/plans/plan-card.ts';
 
 export const DRAFT_ID = 'draft';
 
@@ -84,4 +91,40 @@ export function planBar(view: PlanView, when: (iso: string) => string): PlanBar 
     name: `Version ${document.version}`,
     note: `${EARLIER_NOTES[document.status]} · ${source}`,
   };
+}
+
+export function askedPlanId(
+  askedId: string | null,
+  cards: readonly PlanOnCard[],
+  approvals: readonly Approval[],
+): string | null {
+  if (askedId === null) return null;
+  const answered = approvals.some(
+    (approval) => approval.id === askedId && approval.status !== 'pending',
+  );
+  return answered ? null : reviewTarget(askedId, cards);
+}
+
+export interface PlanAnswerFacts {
+  shownId: string;
+  cards: readonly PlanOnCard[];
+  approvals: readonly Approval[];
+  remote: boolean;
+}
+
+export function planAnswer({
+  shownId,
+  cards,
+  approvals,
+  remote,
+}: PlanAnswerFacts): Approval | null {
+  if (remote) return null;
+  const waiting = approvals.filter(
+    (approval) => approval.status === 'pending' && Boolean(approval.payload.plan),
+  );
+  const onCard = cards.find((card) => card.documentId === shownId);
+  return (
+    waiting.find((approval) => approval.id === shownId || approval.id === onCard?.approvalId) ??
+    null
+  );
 }

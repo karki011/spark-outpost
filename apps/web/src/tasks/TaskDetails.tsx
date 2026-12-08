@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import { useContext, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import {
   isTerminalRunStatus,
   type AgreedPlans,
@@ -24,6 +24,8 @@ import { WaitingItems } from './TaskList.tsx';
 import { hasTodo, todoPercent } from '../todo/task-todo.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton, type SkeletonShape } from '../ui/loading/Skeleton.tsx';
+import { planTabShows } from '../chat/plans/plan-card.ts';
+import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { useChatPane } from '../chat/split/chat-pane.ts';
 
 export type WorkTab =
@@ -134,7 +136,8 @@ export function TaskDetails({
   const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
-  const hasPlan = task.hasPlan === true;
+  const { phase } = useContext(PlanReviewContext);
+  const hasPlan = planTabShows(task, phase);
   const storedCrew = orchestration !== null && agents.length > 0;
   const tabs: WorkTab[] = [
     ...(showsTodo ? (['todo'] as const) : []),
@@ -147,7 +150,7 @@ export function TaskDetails({
     'cost',
   ];
   const current = tabs.includes(tab) ? tab : tabs[0]!;
-  const planShown = current === 'plan' && cardPlan;
+  const planShown = current === 'plan' && (cardPlan || phase === 'planning');
   const waits = !detail.data && !(planShown && !detail.isError);
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 

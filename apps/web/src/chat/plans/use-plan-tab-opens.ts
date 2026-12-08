@@ -25,7 +25,7 @@ export function usePlanTabOpens(detail: ConversationDetail): void {
   const docks = usePanelDocks();
   const seen = useRef<PlanSeen | null>(null);
   const chat = detail.conversation.id;
-  const hasPlan = detail.tasks.some((task) => task.hasPlan === true);
+  const hasPlan = openPlan !== null;
   useEffect(() => {
     const before = seen.current;
     const now = { chat, hasPlan };

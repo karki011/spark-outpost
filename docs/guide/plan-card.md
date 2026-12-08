@@ -9,10 +9,12 @@ summary: Have the agent plan first with /plan or Plan mode, approve its plan, an
 The agent plans before changing anything. About 1 minute.
 
 1. Type `/plan` and what you want, or set the chat's mode to **Plan** and ask for the change.
-2. Read the plan on its **Approve the plan?** card. Over 12 lines, select **Open plan** to read it in **Work**'s **Plan** tab.
-3. Approve it to build, or keep planning.
+2. Read the plan in **Work**'s **Plan** tab, which opens once per chat at the agent's first step.
+3. Answer in the tab's bar: approve to build, or **No, keep planning**.
 
-The chat reads **Planning**, then **Plan ready** when the plan waits for you. The **Plan** tab opens once and shows the draft, the waiting version, then the **Agreed plan**. On a phone the plan stays on the card.
+The chat reads **Planning**, then **Plan ready** with **Review**, which opens the tab. The tab shows the draft, the waiting version, then the **Agreed plan**.
+
+Phones and paired devices keep the **Approve the plan?** card.
 
 A mode that never asks, such as **Full access**, approves it at once.
 
