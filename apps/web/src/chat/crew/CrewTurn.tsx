@@ -19,7 +19,8 @@ import { BrowserShots } from '../../browser/BrowserShots.tsx';
 import { turnShots } from '../../browser/browser-check.ts';
 import { ShotReply } from '../../browser/ShotReply.tsx';
 import { runCommands } from '../commands/command-model.ts';
-import { FlagLine } from '../approvals/RailFlags.tsx';
+import { FlagGroupLine } from '../approvals/RailFlags.tsx';
+import { groupSendFlags } from '../approvals/send-flags.ts';
 import { RevertRun } from '../approvals/RevertRun.tsx';
 import { askedBeforeTimeout, isLatestTurn, timedOut } from '../approvals/timed-out.ts';
 import { TimedOutNote } from '../approvals/TimedOutNote.tsx';
@@ -107,11 +108,11 @@ export function CrewTurn({ run, detail, orchestration, repo }: CrewTurnProps) {
   );
   const flags = steerSlots(
     items.map(itemStartedAt),
-    (detail.railFlags ?? []).filter((flag) => flag.turnRunId === run.id),
+    groupSendFlags((detail.railFlags ?? []).filter((flag) => flag.turnRunId === run.id)),
   );
   const flagsAfter = (index: number) =>
-    (flags.get(index) ?? []).map((flag) => (
-      <FlagLine key={flag.id} flag={flag} conversationId={detail.conversation.id} />
+    (flags.get(index) ?? []).map((group) => (
+      <FlagGroupLine key={group.id} flags={group.flags} conversationId={detail.conversation.id} />
     ));
   const steeredAfter = (index: number) =>
     (steers.get(index) ?? []).flatMap((message) => [
