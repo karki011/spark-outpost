@@ -224,16 +224,15 @@ export function TaskDetails({
         )}
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
-        {planShown && <PlanPane plans={NO_PLANS} conversationId={conversationId} />}
+        {current === 'plan' && (detail.data?.agreedPlans || planShown) && (
+          <PlanPane plans={detail.data?.agreedPlans ?? NO_PLANS} conversationId={conversationId} />
+        )}
         {open && !NO_DETAIL.has(current) && waits && (
           <div className="wsec">
             <QueryWait query={detail} what={`the ${tabNames[current].toLowerCase()}`}>
               <Skeleton label={`Opening ${tabNames[current]}`} shape={PANE_SHAPES[current]} />
             </QueryWait>
           </div>
-        )}
-        {current === 'plan' && detail.data?.agreedPlans && (
-          <PlanPane plans={detail.data.agreedPlans} conversationId={conversationId} />
         )}
         {current === 'links' && detail.data && (
           <LinksPane taskId={task.id} conversationId={conversationId} links={detail.data.links} />
