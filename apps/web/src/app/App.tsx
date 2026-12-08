@@ -47,6 +47,7 @@ import { unseenNotices } from '../tickets/ticket-model.ts';
 import { attentionCount } from '../tickets/ticket-optimistic.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
+import { useReadyListRequests } from '../github/ready-request.ts';
 import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
@@ -152,6 +153,8 @@ function ChatShell({ entering }: { entering: boolean }) {
     [setView, queryClient],
   );
   useTicketRequests(openTicket);
+  const openReadyList = useCallback(() => setView('github'), [setView]);
+  useReadyListRequests(openReadyList);
   const chats = conversations.data ?? [];
   const alerting = useAlertingChats();
   const waiting = attention(chats, [], alerting).count;
