@@ -106,6 +106,15 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(ready.conversation.planPhase).toBe('ready');
     expect(ready.conversation.attention?.kind).toBe('plan');
     expect(ready.plans?.planned).toEqual([runId]);
+    expect(ready.plans?.onCards).toEqual([plan.id]);
+    await t.db.query(`UPDATE plan_documents SET body = body || ' x' WHERE conversation_id = $1`, [
+      conversationId,
+    ]);
+    expect((await detailOf()).plans?.onCards).toEqual([]);
+    await t.db.query(
+      `UPDATE plan_documents SET body = left(body, length(body) - 2) WHERE conversation_id = $1`,
+      [conversationId],
+    );
     const waiting = await agreedPlans(t.db, conversationId);
     expect(waiting.draft).toBeNull();
     expect(waiting.documents).toEqual([

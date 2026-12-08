@@ -2,6 +2,7 @@ import { useCallback, type ReactNode } from 'react';
 import type { WorkTab } from '../tasks/TaskDetails.tsx';
 import { showCurrentPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
+import { PlanCardsContext } from './plans/CardPlan.tsx';
 import { OpenPlanContext } from './plans/PlanSavedLine.tsx';
 import { StatusContext } from './status/status-context.ts';
 import type { StatusStore } from './status/status-store.ts';
@@ -10,10 +11,13 @@ import { OpenAgentsContext } from './subagents/SubagentsLine.tsx';
 import { OpenSubChatsContext } from './sub-chats/StartedLine.tsx';
 import { useWorkflowCardState, WorkflowCardFocusContext } from './workflow-card/card-focus.ts';
 
+const NO_PLAN_CARDS: readonly string[] = [];
+
 interface ChatContextsProps {
   viewChanges: ViewChanges | null;
   openTab: (tab: WorkTab) => void;
   hasPlan: boolean;
+  planCards: readonly string[] | undefined;
   status: StatusStore;
   board: AgentBoard;
   openAgents: ((runId: string, workerId?: string) => void) | null;
@@ -25,6 +29,7 @@ export function ChatContexts({
   viewChanges,
   openTab,
   hasPlan,
+  planCards,
   status,
   board,
   openAgents,
@@ -44,7 +49,9 @@ export function ChatContexts({
           <StatusContext value={status}>
             <AgentBoardContext value={board}>
               <OpenAgentsContext value={openAgents}>
-                <WorkflowCardFocusContext value={workflowCard}>{children}</WorkflowCardFocusContext>
+                <WorkflowCardFocusContext value={workflowCard}>
+                  <PlanCardsContext value={planCards ?? NO_PLAN_CARDS}>{children}</PlanCardsContext>
+                </WorkflowCardFocusContext>
               </OpenAgentsContext>
             </AgentBoardContext>
           </StatusContext>

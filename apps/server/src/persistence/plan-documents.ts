@@ -267,7 +267,7 @@ export async function conversationPlans(
   db: Queryable,
   conversationId: string,
 ): Promise<ConversationPlans> {
-  const [saved, lines, planned, inPlanMode] = await Promise.all([
+  const [saved, lines, planned, inPlanMode, onCards] = await Promise.all([
     db.query<{ message_id: string; version: number }>(
       `SELECT DISTINCT ON (source_message_id) source_message_id AS message_id, version
        FROM plan_documents
@@ -302,11 +302,22 @@ export async function conversationPlans(
          )`,
       [conversationId, PLAN_MODE_ID],
     ),
+    db.query<{ id: string }>(
+      `SELECT a.id FROM approvals a
+       JOIN runs r ON r.id = a.run_id
+       WHERE r.conversation_id = $1 AND a.status = 'pending'
+         AND a.payload->>'plan' = (
+           SELECT p.body FROM plan_documents p
+           WHERE p.conversation_id = $1 ORDER BY p.version DESC LIMIT 1
+         )`,
+      [conversationId],
+    ),
   ]);
   return {
     saved: saved.rows.map((row) => ({ messageId: row.message_id, version: row.version })),
     lines: planLines(lines.rows),
     planned: planned.rows.map((row) => row.run_id),
+    onCards: onCards.rows.map((row) => row.id),
     inPlanMode: inPlanMode.rows
       .filter((row) => agentHoldsThePlan(row.provider))
       .map((row) => row.run_id),

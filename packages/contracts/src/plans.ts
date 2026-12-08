@@ -64,6 +64,7 @@ export const conversationPlansSchema = z.object({
   lines: z.array(planLineSchema).default([]),
   planned: z.array(z.uuid()).optional(),
   inPlanMode: z.array(z.uuid()).optional(),
+  onCards: z.array(z.uuid()).optional(),
 });
 export type ConversationPlans = z.infer<typeof conversationPlansSchema>;
 

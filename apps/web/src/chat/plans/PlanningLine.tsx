@@ -16,8 +16,7 @@ export function PlanningLine({ detail, runId }: PlanningLineProps) {
       <FileIcon />
       {state === 'live' ? (
         <span>
-          <b>Planning started.</b> The agent reads code and writes a plan. No files change until you
-          approve it.
+          <b>Planning started.</b> No files change until you approve the plan.
         </span>
       ) : (
         <span>

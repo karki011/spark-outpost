@@ -211,7 +211,7 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
         {request && <p className="appr-sub">{request}</p>}
         {command && <CommandPreview command={command} />}
         {subjectLine && <CommandPreview command={subjectLine} />}
-        {plan && <CardPlan plan={plan} />}
+        {plan && <CardPlan plan={plan} approvalId={approval.id} />}
         {singleDiff && (
           <DiffFigure
             diff={singleDiff}

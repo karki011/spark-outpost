@@ -31,7 +31,7 @@ const planCard = (page: Page) => card(page, /Approve the plan\?/);
 async function expectPlanning(page: Page): Promise<void> {
   await expect(headStatus(page)).toHaveText('Planning', { timeout: 30_000 });
   await expect(planningLine(page)).toHaveText(
-    'Planning started. The agent reads code and writes a plan. No files change until you approve it.',
+    'Planning started. No files change until you approve the plan.',
   );
 }
 
