@@ -35,7 +35,8 @@ export function cleanBlockers(pull: TrackedPull, openItems: number): CleanBlocke
     checks: pull.checks,
     changesRequested: pull.review === 'changes_requested',
     unresolvedThreads:
-      threadCount > threads.length || threads.some((thread) => thread.key.startsWith(REVIEW_THREAD)),
+      threadCount > threads.length ||
+      threads.some((thread) => thread.key.startsWith(REVIEW_THREAD)),
   });
   const followingUp = pull.phase === 'fixing' || pull.phase === 'confirming' || openItems > 0;
   return followingUp ? [...blockers, 'follow_up'] : blockers;

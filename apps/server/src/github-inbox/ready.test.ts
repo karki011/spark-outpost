@@ -133,7 +133,9 @@ describe('stackedOn', () => {
 
   it('is null for a base that is no open pull request, another repository or itself', () => {
     expect(stackedOn({ ...pull, baseRef: 'main' }, branches)).toBeNull();
-    expect(stackedOn({ ...pull, repo: 'acme/docs', baseRef: 'spark/tax-line' }, branches)).toBeNull();
+    expect(
+      stackedOn({ ...pull, repo: 'acme/docs', baseRef: 'spark/tax-line' }, branches),
+    ).toBeNull();
     expect(stackedOn({ ...pull, baseRef: 'spark/tax-mobile' }, branches)).toBeNull();
   });
 });

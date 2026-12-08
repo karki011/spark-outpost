@@ -1,16 +1,20 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import type { GithubInboxGroup } from '@spark-outpost/contracts';
+import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
 import { nextViewIndex } from '../tickets/ticket-views.ts';
 import { GROUP_LABEL, GROUPS } from './github-model.ts';
-import { repoName, type GithubView, type RepoCount } from './github-views.ts';
+import { GithubRepos } from './GithubRepos.tsx';
+import type { GithubView } from './github-views.ts';
+import type { RepoPins } from './use-repo-pins.ts';
 
 interface GithubViewsProps {
   counts: Record<GithubView, number>;
   fresh: number;
   searching: boolean;
   view: GithubView;
-  repos: readonly RepoCount[];
+  everything: readonly GithubInboxItem[];
+  linked: readonly string[];
+  repoPins: RepoPins;
   repo: string | null;
   onView: (view: GithubView) => void;
   onRepo: (repo: string | null) => void;
@@ -97,20 +101,13 @@ export function GithubViews(props: GithubViewsProps) {
           onClick={() => props.onView(group)}
         />
       ))}
-      {props.repos.length > 0 && <p className="gh-nav-sec">Repositories</p>}
-      {props.repos.map((entry) => (
-        <NavItem
-          key={entry.repo}
-          glyph="repo"
-          label={repoName(entry.repo, props.repos)}
-          title={entry.repo}
-          count={entry.count}
-          pressed={repo === entry.repo}
-          focusable={false}
-          searching={false}
-          onClick={() => props.onRepo(repo === entry.repo ? null : entry.repo)}
-        />
-      ))}
+      <GithubRepos
+        items={props.everything}
+        linked={props.linked}
+        repoPins={props.repoPins}
+        repo={repo}
+        onRepo={props.onRepo}
+      />
     </nav>
   );
 }

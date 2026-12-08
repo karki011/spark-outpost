@@ -80,7 +80,7 @@ describe('groups and section lines', () => {
     const grouped = groupItems(items);
     expect(tileLine('needs_fixes', grouped.needs_fixes, NOW)).toBe('1 failing · 1 conflict');
     expect(tileLine('waiting', grouped.waiting, NOW)).toBe('Oldest 3 days');
-    expect(tileLine('ready_to_merge', [item()], NOW)).toBe('Approved, checks pass');
+    expect(tileLine('ready_to_merge', [item()], NOW)).toBe('Checks pass, nothing unresolved');
     expect(tileLine('review_requested', [item({ unseen: true }), item()], NOW)).toBe('1 new');
     expect(tileLine('review_requested', [item()], NOW)).toBe('All seen');
     expect(tileLine('ready_to_merge', [], NOW)).toBe('Nothing here');

@@ -67,7 +67,7 @@ export function ChecksMark({ item }: { item: GithubInboxItem }) {
   );
 }
 
-function ChecksCell({ item }: { item: GithubInboxItem }) {
+export function ChecksCell({ item }: { item: GithubInboxItem }) {
   const tone = checksTone(item);
   if (!tone) {
     return (

@@ -1,0 +1,127 @@
+.gh-repos {
+  display: flex;
+  flex-direction: column;
+}
+
+.gh-nav-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gh-nav-count .n {
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-find.gh-repo-filter {
+  flex: none;
+  min-width: 0;
+  max-width: none;
+  margin: var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
+}
+
+.gh-repo-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--r-sm);
+}
+
+.gh-repo-row:hover,
+.gh-repo-row:focus-within {
+  background: var(--raise);
+}
+
+.gh-repo-row .gh-nav-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.gh .gh-repo-row .gh-pin {
+  display: none;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.gh .gh-repo-row:hover .gh-pin,
+.gh .gh-repo-row:focus-within .gh-pin,
+.gh .gh-repo-row[data-pinned][data-filtering] .gh-pin {
+  display: grid;
+  place-items: center;
+}
+
+.gh .gh-repo-row .gh-pin[aria-pressed='true'] {
+  color: var(--warn);
+}
+
+.gh-nav-ready {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-nav-item .gh-nav-ready > svg {
+  color: inherit;
+}
+
+.gh-nav-more .chev {
+  flex: none;
+  transform: rotate(90deg);
+}
+
+.gh-nav-more[aria-expanded='true'] .chev {
+  transform: rotate(-90deg);
+}
+
+.gh-pin-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.gh-pin-note > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.gh-repo-none {
+  margin: 0;
+  padding: var(--space-2) 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@container gh (max-width: 900px) {
+  .gh-repos {
+    display: contents;
+  }
+
+  .gh-repo-filter,
+  .gh-repo-none,
+  .gh-pin-note,
+  .gh .gh-repo-row .gh-pin,
+  .gh .gh-repo-row:hover .gh-pin,
+  .gh .gh-repo-row:focus-within .gh-pin {
+    display: none;
+  }
+
+  .gh-repo-row:hover,
+  .gh-repo-row:focus-within {
+    background: none;
+  }
+}

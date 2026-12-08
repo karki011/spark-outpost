@@ -6,7 +6,6 @@ import {
   filterByRepo,
   foldsOf,
   inView,
-  repoCounts,
   repoName,
   viewCounts,
 } from './github-views.ts';
@@ -19,17 +18,8 @@ describe('repositories', () => {
     item({ id: 'd', repo: 'beta/api' }),
   ];
 
-  it('counts pull requests per repository, most first, then by name', () => {
-    expect(repoCounts(items)).toEqual([
-      { repo: 'acme/web', count: 2 },
-      { repo: 'acme/api', count: 1 },
-      { repo: 'beta/api', count: 1 },
-    ]);
-    expect(repoCounts([])).toEqual([]);
-  });
-
   it('names a repository without its owner unless another owner has the same name', () => {
-    const repos = repoCounts(items);
+    const repos = items;
     expect(repoName('acme/web', repos)).toBe('web');
     expect(repoName('acme/api', repos)).toBe('acme/api');
     expect(repoName('beta/api', repos)).toBe('beta/api');

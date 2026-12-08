@@ -136,7 +136,7 @@ export function tileLine(
     ]);
     return line || countPart(items.filter((item) => item.behind).length, 'behind') || '';
   }
-  if (group === 'ready_to_merge') return 'Approved, checks pass';
+  if (group === 'ready_to_merge') return 'Checks pass, nothing unresolved';
   if (group === 'reviewed') return 'Not approved by you';
   if (group === 'approved') return 'Not merged yet';
   const oldest = items.reduce(
