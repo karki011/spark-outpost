@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import {
   isTerminalRunStatus,
+  type AgreedPlans,
   type Orchestration,
   type Run,
   type TaskOverview,
@@ -13,6 +14,7 @@ import { CostPane } from './CostPane.tsx';
 import { CrewPane } from './CrewPane.tsx';
 import { LinksPane } from './LinksPane.tsx';
 import { PlanPane } from './PlanPane.tsx';
+import { cardPlanAsked, usePlanAsked } from './plan-shown.ts';
 import { SubChatsPane } from './SubChatsPane.tsx';
 import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
@@ -82,6 +84,8 @@ function orchestrationPill(
   return { className: 'spill prog', label: 'Working' };
 }
 
+const NO_PLANS: AgreedPlans = { documents: [], staleFiles: [] };
+
 interface TaskDetailsProps {
   conversationId: string;
   task: TaskOverview;
@@ -127,6 +131,7 @@ export function TaskDetails({
     queryFn: () => taskApi.get(task.id),
     enabled: open,
   });
+  const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
   const hasPlan = task.hasPlan === true;
@@ -217,6 +222,9 @@ export function TaskDetails({
         )}
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
+        {current === 'plan' && cardPlan && (
+          <PlanPane plans={NO_PLANS} conversationId={conversationId} />
+        )}
         {open && !NO_DETAIL.has(current) && !detail.data && (
           <div className="wsec">
             <QueryWait query={detail} what={`the ${tabNames[current].toLowerCase()}`}>

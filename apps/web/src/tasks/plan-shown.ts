@@ -28,3 +28,7 @@ export function showPlan(
 export function usePlanAsked(conversationId: string): PlanAsked {
   return useSyncExternalStore(subscribe, () => asked.get(conversationId) ?? NONE);
 }
+
+export function cardPlanAsked(asked: PlanAsked, loaded: boolean): boolean {
+  return !loaded && asked.documentId !== null && asked.body !== null;
+}
