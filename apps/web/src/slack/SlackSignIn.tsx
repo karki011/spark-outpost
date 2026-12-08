@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SlackSignInFlow } from '@spark-outpost/contracts';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import { slackApi, slackKeys } from './slack-api.ts';
-import { openOutside } from '../browser/outside-link.ts';
+import { openOutside, outsideTarget } from '../browser/outside-link.ts';
 
 const POLL_MS = 2000;
 
@@ -48,7 +48,12 @@ function Waiting({
       </p>
       <div className="gh-actions">
         {flow.authorizeUrl && (
-          <a className="btn line sm" href={flow.authorizeUrl} target="_blank" rel="noreferrer">
+          <a
+            className="btn line sm"
+            href={flow.authorizeUrl}
+            target={outsideTarget()}
+            rel="noreferrer"
+          >
             Open Slack again
             <ExternalLinkIcon />
           </a>
