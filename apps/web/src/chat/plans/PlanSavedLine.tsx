@@ -3,7 +3,9 @@ import { createContext, useContext } from 'react';
 import { planSavedText, type ConversationDetail } from '@spark-outpost/contracts';
 import { CheckIcon } from '../../ui/icons.tsx';
 
-export const OpenPlanContext = createContext<((documentId?: string) => void) | null>(null);
+export const OpenPlanContext = createContext<((documentId?: string, body?: string) => void) | null>(
+  null,
+);
 
 interface PlanSavedLineProps {
   detail: ConversationDetail;

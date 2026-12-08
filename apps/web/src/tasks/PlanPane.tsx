@@ -5,7 +5,13 @@ import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { FileIcon } from '../ui/icons.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { usePlanAsked } from './plan-shown.ts';
-import { currentPlanView, planBar, planVersionOptions, planViewOf } from './plan-view.ts';
+import {
+  currentPlanView,
+  planBar,
+  planVersionOptions,
+  planViewOf,
+  type PlanView,
+} from './plan-view.ts';
 
 const STALE_FILES_SHOWN = 4;
 
@@ -25,6 +31,10 @@ function staleText(files: readonly string[]): string {
   return `May be out of date: ${shown}${more} changed since it was approved.`;
 }
 
+function holds(plans: AgreedPlans, id: string): boolean {
+  return plans.documents.some((document) => document.id === id);
+}
+
 interface Choice {
   id: string;
   asked: number;
@@ -40,19 +50,14 @@ export function PlanPane({ plans, conversationId }: PlanPaneProps) {
   const headingId = useId();
   const asked = usePlanAsked(conversationId);
   const current = currentPlanView(plans);
-  if (!current) return <p className="wsec wnote">No plan yet.</p>;
   const picked = choice?.asked === asked.count;
   const chosen = picked ? choice.id : asked.documentId;
-  const loading =
-    !picked && chosen !== null && !plans.documents.some((document) => document.id === chosen);
-  if (loading) {
-    return (
-      <p className="wsec wnote" role="status">
-        Opening the plan…
-      </p>
-    );
-  }
-  const view = planViewOf(plans, chosen) ?? current;
+  const onCard: PlanView | null =
+    !picked && chosen !== null && asked.body !== null && !holds(plans, chosen)
+      ? { kind: 'card', id: chosen, body: asked.body }
+      : null;
+  const view = onCard ?? planViewOf(plans, chosen) ?? current;
+  if (!view) return <p className="wsec wnote">No plan yet.</p>;
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);
   const agreed = plans.documents.findLast((document) => document.status === 'approved');

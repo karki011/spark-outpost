@@ -39,8 +39,8 @@ export function ChatContexts({
 }: ChatContextsProps) {
   const workflowCard = useWorkflowCardState(conversationId);
   const openPlan = useCallback(
-    (documentId?: string) => {
-      showPlan(conversationId, documentId ?? null);
+    (documentId?: string, body?: string) => {
+      showPlan(conversationId, documentId ?? null, body ?? null);
       openTab('plan');
     },
     [openTab, conversationId],

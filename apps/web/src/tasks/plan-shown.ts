@@ -3,9 +3,10 @@ import { useSyncExternalStore } from 'react';
 export interface PlanAsked {
   count: number;
   documentId: string | null;
+  body: string | null;
 }
 
-const NONE: PlanAsked = { count: 0, documentId: null };
+const NONE: PlanAsked = { count: 0, documentId: null, body: null };
 const asked = new Map<string, PlanAsked>();
 const listeners = new Set<() => void>();
 
@@ -14,9 +15,13 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function showPlan(conversationId: string, documentId: string | null = null): void {
+export function showPlan(
+  conversationId: string,
+  documentId: string | null = null,
+  body: string | null = null,
+): void {
   const count = (asked.get(conversationId)?.count ?? 0) + 1;
-  asked.set(conversationId, { count, documentId });
+  asked.set(conversationId, { count, documentId, body });
   for (const listener of listeners) listener();
 }
 

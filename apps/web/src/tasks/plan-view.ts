@@ -4,6 +4,7 @@ export const DRAFT_ID = 'draft';
 
 export type PlanView =
   | { kind: 'draft'; id: typeof DRAFT_ID; body: string; writing: boolean }
+  | { kind: 'card'; id: string; body: string }
   | { kind: 'review' | 'agreed' | 'earlier'; id: string; body: string; document: PlanDocument };
 
 export interface PlanBar {
@@ -69,6 +70,7 @@ export function planBar(view: PlanView, when: (iso: string) => string): PlanBar 
       : 'the turn ended before the plan was proposed';
     return { name: 'Draft', note };
   }
+  if (view.kind === 'card') return { name: 'Plan', note: 'waiting for your review' };
   const { document } = view;
   const source = PLAN_SOURCE_LABELS[document.source];
   if (view.kind === 'review') {

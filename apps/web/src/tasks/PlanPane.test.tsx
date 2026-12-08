@@ -113,17 +113,27 @@ describe('the plan in the Work panel', () => {
     expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
   });
 
-  it('waits for the version a card names instead of showing another one', () => {
+  it('shows the text of the card that opened it until that version has loaded', () => {
     const one = [plan(1, approved)];
     const two = [...one, plan(2, {})];
     const { rerender } = render(
       <PlanPane conversationId={CHAT} plans={{ documents: one, staleFiles: [] }} />,
     );
-    act(() => showPlan(CHAT, two[1]!.id));
-    expect(screen.getByRole('status').textContent).toBe('Opening the plan…');
+    act(() => showPlan(CHAT, two[1]!.id, '# Plan on the card'));
+    expect(screen.getByRole('region', { name: 'Plan' }).textContent).toContain(
+      'waiting for your review',
+    );
+    expect(screen.getByRole('heading', { name: 'Plan on the card' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Plan 1' })).toBeNull();
     rerender(<PlanPane conversationId={CHAT} plans={{ documents: two, staleFiles: [] }} />);
-    expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Version 2' })).toBeTruthy();
+  });
+
+  it('shows the card text even when no plan has loaded at all', () => {
+    render(<PlanPane conversationId="empty-chat" plans={{ documents: [], staleFiles: [] }} />);
+    expect(screen.getByText('No plan yet.')).toBeTruthy();
+    act(() => showPlan('empty-chat', '00000000-0000-4000-8000-000000000009', '# Plan on the card'));
+    expect(screen.getByRole('heading', { name: 'Plan on the card' })).toBeTruthy();
   });
 
   it('says a draft was left behind when its turn ended', () => {
@@ -150,7 +160,7 @@ describe('the plan in the Work panel', () => {
   });
 
   it('says so when the chat has no plan', () => {
-    render(<PlanPane conversationId={CHAT} plans={{ documents: [], staleFiles: [] }} />);
+    render(<PlanPane conversationId="quiet-chat" plans={{ documents: [], staleFiles: [] }} />);
     expect(screen.getByText('No plan yet.')).toBeTruthy();
   });
 });

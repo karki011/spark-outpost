@@ -37,7 +37,7 @@ export function CardPlan({ plan, approvalId }: CardPlanProps) {
       <p>
         <b>{text.title}</b> · {text.rest}
       </p>
-      <Button tone="line" small onClick={() => openPlan(shown.documentId)}>
+      <Button tone="line" small onClick={() => openPlan(shown.documentId, plan)}>
         <FileIcon />
         Open plan
       </Button>
