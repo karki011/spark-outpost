@@ -19,6 +19,7 @@ describe('the title a plan card shows', () => {
   it('is the first heading without its marks, or the first line', () => {
     expect(planCardTitle('\n## Add CSV export ##\n\nSteps')).toBe('Add CSV export');
     expect(planCardTitle('Add CSV export\n1. Step')).toBe('Add CSV export');
+    expect(planCardTitle('# Support C#\n')).toBe('Support C#');
     expect(planCardTitle(' \n')).toBeNull();
   });
 });

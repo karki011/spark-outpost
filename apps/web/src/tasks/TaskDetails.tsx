@@ -225,7 +225,7 @@ export function TaskDetails({
           </div>
         )}
         {current === 'plan' && detail.data?.agreedPlans && (
-          <PlanPane plans={detail.data.agreedPlans} />
+          <PlanPane plans={detail.data.agreedPlans} conversationId={conversationId} />
         )}
         {current === 'links' && detail.data && (
           <LinksPane taskId={task.id} conversationId={conversationId} links={detail.data.links} />

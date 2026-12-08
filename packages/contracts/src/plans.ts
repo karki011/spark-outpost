@@ -63,6 +63,7 @@ export const conversationPlansSchema = z.object({
   saved: z.array(z.object({ messageId: z.uuid(), version: z.number().int().positive() })),
   lines: z.array(planLineSchema).default([]),
   planned: z.array(z.uuid()).optional(),
+  inPlanMode: z.array(z.uuid()).optional(),
 });
 export type ConversationPlans = z.infer<typeof conversationPlansSchema>;
 
@@ -93,7 +94,7 @@ export function isLongPlan(plan: string): boolean {
   return planLineCount(plan) > PLAN_CARD_MAX_LINES;
 }
 
-const PLAN_HEADING = /^#{1,6}\s+(.+?)\s*#*$/;
+const PLAN_HEADING = /^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/;
 
 export function planCardTitle(plan: string): string | null {
   const first = plan.split('\n').find((line) => line.trim() !== '');

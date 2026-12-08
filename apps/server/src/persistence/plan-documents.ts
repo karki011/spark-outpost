@@ -13,7 +13,8 @@ import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts
 import { newId } from './ids.ts';
 import { retitleFromPlan } from './plan-title.ts';
 import { outlinePlan } from '../plans/agreed-block.ts';
-import { isExitPlanAllow } from '../plans/plan-mode.ts';
+import { isExitPlanAllow, PLAN_MODE_ID } from '../plans/plan-mode.ts';
+import { agentHoldsThePlan } from '../plans/simple-plan-turn.ts';
 
 interface PlanDocumentRow {
   id: string;
@@ -209,19 +210,22 @@ export async function planDocuments(
 
 export async function planDraft(db: Queryable, conversationId: string): Promise<PlanDraft | null> {
   const { rows } = await db.query<{ run_id: string; body: string | null }>(
-    `SELECT e.run_id, e.payload->'content'->>'body' AS body
-     FROM run_events e
-     JOIN runs r ON r.id = e.run_id
-     WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL
-       AND r.status IN ('queued', 'running', 'awaiting_approval')
-       AND e.type = 'ACTIVITY_SNAPSHOT' AND e.payload->>'activityType' = $2
-       AND NOT EXISTS (
-         SELECT 1 FROM plan_documents p
-         WHERE p.conversation_id = $1
-           AND (p.created_at >= e.created_at
-             OR (p.source_run_id = e.run_id AND p.body = e.payload->'content'->>'body'))
-       )
-     ORDER BY e.created_at DESC, e.seq DESC LIMIT 1`,
+    `WITH latest AS (
+       SELECT e.run_id, e.created_at, e.payload->'content'->>'body' AS body
+       FROM run_events e
+       JOIN runs r ON r.id = e.run_id
+       WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL
+         AND r.status IN ('queued', 'running', 'awaiting_approval')
+         AND e.type = 'ACTIVITY_SNAPSHOT' AND e.payload->>'activityType' = $2
+       ORDER BY e.created_at DESC, e.seq DESC LIMIT 1
+     )
+     SELECT latest.run_id, latest.body FROM latest
+     WHERE NOT EXISTS (
+       SELECT 1 FROM plan_documents p
+       WHERE p.conversation_id = $1
+         AND (p.created_at >= latest.created_at
+           OR (p.source_run_id = latest.run_id AND p.body = latest.body))
+     )`,
     [conversationId, PLAN_DRAFT_ACTIVITY],
   );
   const row = rows[0];
@@ -263,7 +267,7 @@ export async function conversationPlans(
   db: Queryable,
   conversationId: string,
 ): Promise<ConversationPlans> {
-  const [saved, lines, planned] = await Promise.all([
+  const [saved, lines, planned, inPlanMode] = await Promise.all([
     db.query<{ message_id: string; version: number }>(
       `SELECT DISTINCT ON (source_message_id) source_message_id AS message_id, version
        FROM plan_documents
@@ -286,10 +290,25 @@ export async function conversationPlans(
        WHERE p.conversation_id = $1 AND p.source IN ('claude_plan_mode', 'codex')`,
       [conversationId],
     ),
+    db.query<{ run_id: string; provider: string }>(
+      `SELECT r.id AS run_id, r.provider FROM runs r
+       JOIN conversations c ON c.id = r.conversation_id
+       WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL AND r.mode = 'do'
+         AND COALESCE(r.used_mode, r.agent_mode) = $2
+         AND c.kind = 'chat' AND c.session_type = 'chat'
+         AND EXISTS (SELECT 1 FROM conversation_projects cp WHERE cp.conversation_id = c.id)
+         AND NOT EXISTS (
+           SELECT 1 FROM profiles apf WHERE apf.assistant_conversation_id = c.id
+         )`,
+      [conversationId, PLAN_MODE_ID],
+    ),
   ]);
   return {
     saved: saved.rows.map((row) => ({ messageId: row.message_id, version: row.version })),
     lines: planLines(lines.rows),
     planned: planned.rows.map((row) => row.run_id),
+    inPlanMode: inPlanMode.rows
+      .filter((row) => agentHoldsThePlan(row.provider))
+      .map((row) => row.run_id),
   };
 }

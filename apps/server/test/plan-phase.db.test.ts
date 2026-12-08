@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  APPROVAL_REQUESTED,
   PLAN_DRAFT_ACTIVITY,
   type Approval,
   type ConversationDetail,
@@ -45,6 +46,17 @@ async function waitingCard(title: string): Promise<Approval> {
   }, 60_000);
 }
 
+async function cardEventStored(runId: string, card: Approval): Promise<void> {
+  await eventually(async () => {
+    const { rows } = await t.db.query(
+      `SELECT 1 FROM run_events WHERE run_id = $1
+       AND payload->>'name' = $2 AND payload->'value'->>'id' = $3`,
+      [runId, APPROVAL_REQUESTED, card.id],
+    );
+    return rows.length > 0 ? true : undefined;
+  }, 60_000);
+}
+
 async function lateDraft(runId: string, body: string): Promise<void> {
   await t.db.query(
     `INSERT INTO run_events (run_id, seq, type, payload)
@@ -77,6 +89,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(planning.conversation.needsInput).toBe(true);
     expect(planning.tasks.map((task) => task.hasPlan)).toEqual([true]);
     expect(planning.plans?.planned).toEqual([]);
+    expect(planning.plans?.inPlanMode).toEqual([runId]);
     expect(await agreedPlans(t.db, conversationId)).toEqual({
       documents: [],
       staleFiles: [],
@@ -99,6 +112,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
       expect.objectContaining({ version: 1, status: 'proposed', body: FAKE_LONG_PLAN }),
     ]);
 
+    await cardEventStored(runId, plan);
     await lateDraft(runId, FAKE_LONG_PLAN);
     expect((await agreedPlans(t.db, conversationId)).draft).toBeNull();
     await lateDraft(runId, '# A rewritten plan');
@@ -106,6 +120,8 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
       runId,
       body: '# A rewritten plan',
     });
+    await lateDraft(runId, FAKE_LONG_PLAN);
+    expect((await agreedPlans(t.db, conversationId)).draft).toBeNull();
     await t.db.query(
       `DELETE FROM run_events WHERE run_id = $1 AND payload->'content'->>'body' = $2`,
       [runId, '# A rewritten plan'],
@@ -117,6 +133,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     const done = await detailOf();
     expect(done.conversation.planPhase).toBeNull();
     expect(done.plans?.planned).toEqual([runId]);
+    expect(done.plans?.inPlanMode).toEqual([]);
     expect(done.tasks.map((task) => task.hasPlan)).toEqual([true]);
     const agreed = await agreedPlans(t.db, conversationId);
     expect(agreed.draft).toBeNull();
@@ -156,6 +173,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(run.status).toBe('succeeded');
     const done = await detailOf();
     expect(done.plans?.planned).toEqual([]);
+    expect(done.plans?.inPlanMode).toEqual([]);
     expect(done.tasks.some((task) => task.hasPlan === true)).toBe(false);
 
     await t.db.query(`UPDATE runs SET status = 'running' WHERE id = $1`, [runId]);

@@ -7,6 +7,8 @@ import { showCurrentPlan } from './plan-shown.ts';
 
 afterEach(cleanup);
 
+const CHAT = '00000000-0000-4000-8000-0000000000aa';
+
 function plan(version: number, overrides: Partial<PlanDocument>): PlanDocument {
   return {
     id: `00000000-0000-4000-8000-00000000000${version}`,
@@ -36,7 +38,7 @@ const approved = {
 
 describe('the plan in the Work panel', () => {
   it('names a plan nobody approved as waiting for review, never as agreed', () => {
-    render(<PlanPane plans={{ documents: [plan(1, {})], staleFiles: [] }} />);
+    render(<PlanPane conversationId={CHAT} plans={{ documents: [plan(1, {})], staleFiles: [] }} />);
     const region = screen.getByRole('region', { name: 'Version 1' });
     expect(region.textContent).toContain('waiting for your review');
     expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
@@ -45,7 +47,12 @@ describe('the plan in the Work panel', () => {
   });
 
   it('names an approved plan as agreed and says which files changed since', () => {
-    render(<PlanPane plans={{ documents: [plan(1, approved)], staleFiles: ['src/a.ts'] }} />);
+    render(
+      <PlanPane
+        conversationId={CHAT}
+        plans={{ documents: [plan(1, approved)], staleFiles: ['src/a.ts'] }}
+      />,
+    );
     const agreed = screen.getByRole('region', { name: 'Agreed plan' });
     expect(agreed.textContent).toContain('Claude plan mode');
     expect(agreed.textContent).toContain('May be out of date: src/a.ts');
@@ -53,7 +60,12 @@ describe('the plan in the Work panel', () => {
 
   it('shows the draft, and an earlier version read-only from the version switch', () => {
     const draft = { runId: '00000000-0000-4000-8000-0000000000bb', body: '# Draft so far' };
-    render(<PlanPane plans={{ documents: [plan(1, approved)], staleFiles: [], draft }} />);
+    render(
+      <PlanPane
+        conversationId={CHAT}
+        plans={{ documents: [plan(1, approved)], staleFiles: [], draft }}
+      />,
+    );
     expect(screen.getByRole('region', { name: 'Draft' }).textContent).toContain(
       'the agent is writing',
     );
@@ -67,12 +79,22 @@ describe('the plan in the Work panel', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('keeps the out-of-date note on the agreed plan while a later version waits', () => {
+    const documents = [plan(1, approved), plan(2, {})];
+    render(<PlanPane conversationId={CHAT} plans={{ documents, staleFiles: ['src/a.ts'] }} />);
+    expect(screen.queryByText(/May be out of date/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
+    expect(screen.getByText(/May be out of date: src\/a.ts/)).toBeTruthy();
+  });
+
   it('returns to the plan that waits when its card opens the tab', () => {
     const documents = [plan(1, approved), plan(2, {})];
-    render(<PlanPane plans={{ documents, staleFiles: [] }} />);
+    render(<PlanPane conversationId={CHAT} plans={{ documents, staleFiles: [] }} />);
     fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
     expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
-    act(() => showCurrentPlan());
+    act(() => showCurrentPlan('another-chat'));
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    act(() => showCurrentPlan(CHAT));
     expect(screen.getByRole('region', { name: 'Version 2' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
   });
@@ -80,14 +102,14 @@ describe('the plan in the Work panel', () => {
   it('never renders HTML written in a plan', () => {
     const body = '# Plan\n\n<img src="x" alt="smuggled">\n\n<button>Run</button>';
     const { container } = render(
-      <PlanPane plans={{ documents: [plan(1, { body })], staleFiles: [] }} />,
+      <PlanPane conversationId={CHAT} plans={{ documents: [plan(1, { body })], staleFiles: [] }} />,
     );
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
 
   it('says so when the chat has no plan', () => {
-    render(<PlanPane plans={{ documents: [], staleFiles: [] }} />);
+    render(<PlanPane conversationId={CHAT} plans={{ documents: [], staleFiles: [] }} />);
     expect(screen.getByText('No plan yet.')).toBeTruthy();
   });
 });

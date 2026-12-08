@@ -61,4 +61,9 @@ describe('the Planning started line', () => {
     expect(planningLine(facts(null, [EARLIER]), RUN)).toBeNull();
     expect(planningLine(facts(null), RUN)).toBeNull();
   });
+
+  it('stays as it was on a turn that ended in Plan mode, so nothing moves when it ends', () => {
+    const ended = { ...facts(null, [RUN]), plans: { saved: [], lines: [], inPlanMode: [RUN] } };
+    expect(planningLine(ended as never, RUN)).toBe('live');
+  });
 });

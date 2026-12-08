@@ -2,7 +2,6 @@ import './plan-phase.css';
 import { useContext } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
-import { showCurrentPlan } from '../../tasks/plan-shown.ts';
 import { FileIcon } from '../../ui/icons.tsx';
 import { Markdown } from '../markdown/Markdown.tsx';
 import { cardPointsToPlan, planPointerText } from './plan-card.ts';
@@ -20,16 +19,12 @@ export function CardPlan({ plan }: { plan: string }) {
     );
   }
   const text = planPointerText(plan);
-  const openCurrent = () => {
-    showCurrentPlan();
-    openPlan();
-  };
   return (
     <div className="appr-plan-pointer">
       <p>
         <b>{text.title}</b> · {text.rest}
       </p>
-      <Button tone="line" small onClick={openCurrent}>
+      <Button tone="line" small onClick={openPlan}>
         <FileIcon />
         Open plan
       </Button>

@@ -12,6 +12,7 @@ type PlanningLineState = 'live' | 'past';
 export function planningLine(detail: PlanningFacts, runId: string): PlanningLineState | null {
   const { planPhase, latestRun } = detail.conversation;
   if (planPhase && latestRun?.id === runId) return 'live';
+  if (detail.plans?.inPlanMode?.includes(runId)) return 'live';
   return detail.plans?.planned?.includes(runId) ? 'past' : null;
 }
 

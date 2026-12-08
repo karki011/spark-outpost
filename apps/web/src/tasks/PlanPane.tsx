@@ -31,17 +31,23 @@ interface Choice {
   asked: number;
 }
 
-export function PlanPane({ plans }: { plans: AgreedPlans }) {
+interface PlanPaneProps {
+  plans: AgreedPlans;
+  conversationId: string;
+}
+
+export function PlanPane({ plans, conversationId }: PlanPaneProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const headingId = useId();
-  const asked = useCurrentPlanAsked();
+  const asked = useCurrentPlanAsked(conversationId);
   const current = currentPlanView(plans);
   if (!current) return <p className="wsec wnote">No plan yet.</p>;
   const chosen = choice?.current === current.id && choice.asked === asked ? choice.id : null;
   const view = planViewOf(plans, chosen) ?? current;
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);
-  const stale = view.kind === 'agreed' && view.id === current.id && plans.staleFiles.length > 0;
+  const agreed = plans.documents.findLast((document) => document.status === 'approved');
+  const stale = view.id === agreed?.id && plans.staleFiles.length > 0;
 
   return (
     <section className="wsec plan-pane" aria-labelledby={headingId} data-plan={view.kind}>

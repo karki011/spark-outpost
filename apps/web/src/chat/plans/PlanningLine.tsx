@@ -12,7 +12,7 @@ export function PlanningLine({ detail, runId }: PlanningLineProps) {
   const state = planningLine(detail, runId);
   if (!state) return null;
   return (
-    <p className="planning-line">
+    <div className="planning-line">
       <FileIcon />
       {state === 'live' ? (
         <span>
@@ -24,6 +24,6 @@ export function PlanningLine({ detail, runId }: PlanningLineProps) {
           <b>Planned first.</b> The agent wrote a plan in this turn.
         </span>
       )}
-    </p>
+    </div>
   );
 }
