@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { seedChats } from './sidebar-seed.ts';
+import { minutesAgoToday, seedChats } from './sidebar-seed.ts';
 import { openChats } from './navigation.ts';
 
 let base = '';
@@ -56,7 +56,7 @@ test('loose chats group by last activity below a divider, project chats stay fla
 }) => {
   const project = await createProject(page);
   await seedChats([
-    { title: 'Fresh idea', minutesAgo: 1 },
+    { title: 'Fresh idea', minutesAgo: minutesAgoToday(1) },
     { title: 'Yesterday chat', minutesAgo: minutesSinceNoon(1) },
     { title: 'Last week chat', minutesAgo: minutesSinceNoon(4) },
     { title: 'Last month chat', minutesAgo: minutesSinceNoon(15) },
@@ -88,7 +88,7 @@ test('loose chats group by last activity below a divider, project chats stay fla
 
 test('date buckets collapse, remember it, and open while searching', async ({ page }) => {
   await seedChats([
-    { title: 'Fresh idea', minutesAgo: 1 },
+    { title: 'Fresh idea', minutesAgo: minutesAgoToday(1) },
     { title: 'Yesterday chat', minutesAgo: minutesSinceNoon(1) },
   ]);
   await openChats(page);
@@ -123,8 +123,8 @@ const LONG_TITLE =
 test('long titles scroll on hover and keyboard focus, short ones stay still', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedChats([
-    { title: 'Short one', minutesAgo: 1 },
-    { title: LONG_TITLE, minutesAgo: 2 },
+    { title: 'Short one', minutesAgo: minutesAgoToday(1, 2) },
+    { title: LONG_TITLE, minutesAgo: minutesAgoToday(2) },
   ]);
   await openChats(page);
   const long = row(page, LONG_TITLE).locator('.tt');
