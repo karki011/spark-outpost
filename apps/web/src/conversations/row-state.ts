@@ -1,9 +1,12 @@
 import {
+  PLANNING_NO_CHANGES,
+  PLAN_PHASE_WORDS,
   attentionLine,
   needsInput,
   terminalLabel,
   terminalWaitsAlone,
   type ConversationSummary,
+  type PlanPhase,
 } from '@spark-outpost/contracts';
 import { terminalMood } from '../terminal/native-state.ts';
 import type { ChatFaceState } from '../brand/chat-face.ts';
@@ -16,11 +19,18 @@ export interface RowState {
   tone: RowTone;
   label: string;
   sub: string;
+  plan?: PlanPhase;
 }
 
 export { attentionLine, needsInput };
 
 const IDLE: RowState = { tone: 'idle', label: '', sub: '' };
+const PLANNING: RowState = {
+  tone: 'running',
+  label: PLAN_PHASE_WORDS.planning,
+  sub: `${PLAN_PHASE_WORDS.planning} · ${PLANNING_NO_CHANGES}`,
+  plan: 'planning',
+};
 
 function reason(error: string | null): string {
   const text = error?.trim().replace(/\.+$/, '') ?? '';
@@ -42,6 +52,9 @@ export function asksPermission(chat: ConversationSummary): boolean {
 function waitingState(chat: ConversationSummary): RowState {
   const sub = attentionLine(chat.attention);
   if (chat.attention?.prFeedback) return { tone: 'permission', label: 'PR feedback', sub };
+  if (chat.planPhase === 'ready') {
+    return { tone: 'asking', label: PLAN_PHASE_WORDS.ready, sub, plan: 'ready' };
+  }
   if (asksPermission(chat)) return { tone: 'permission', label: 'Asking permission', sub };
   if (chat.attention?.kind === 'stuck') return { tone: 'asking', label: 'Repeating itself', sub };
   return { tone: 'asking', label: 'Needs your input', sub };
@@ -77,6 +90,7 @@ export function rowState(chat: ConversationSummary, open: boolean): RowState {
     case 'queued':
       return { tone: 'running', label: 'Running', sub: 'Starting' };
     case 'running':
+      if (chat.planPhase === 'planning') return PLANNING;
       return { tone: 'running', label: 'Running', sub: runStep(run) ?? 'Working' };
     case 'failed':
       return { tone: 'error', label: 'Stopped with an error', sub: reason(run.error) };

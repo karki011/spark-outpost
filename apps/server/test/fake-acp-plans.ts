@@ -11,6 +11,10 @@ export const PLAN_BUILDS_TRIGGER = '#planbuilds';
 export const PLAN_CALL_ONLY_TRIGGER = '#plancallonly';
 export const PLAN_FILE_TRIGGER = '#planinfile';
 export const PLAN_COMMAND_TRIGGER = '#plancommand';
+export const PLAN_DRAFT_TRIGGER = '#plandraft';
+export const LONG_PLAN_TRIGGER = '#longplan';
+export const PLAN_PAUSE_TRIGGER = '#planpause';
+const PLAN_PAUSE_MS = 5_000;
 export const FAKE_PLAN_COMMAND = 'for f in *.txt; do sed -n 1,20p "$f"; done';
 
 export const FAKE_PLAN = [
@@ -26,6 +30,32 @@ export const FAKE_PLAN = [
   '## Decisions',
   '- Use the built-in writer, no new dependency',
 ].join('\n');
+
+export const FAKE_LONG_PLAN = [
+  '# Add CSV export to every report',
+  '',
+  'Goal: let people download any report as CSV.',
+  '',
+  '## What changes',
+  ...Array.from({ length: 9 }, (_, at) => `${at + 1}. Add CSV export to report ${at + 1}`),
+  '',
+  '## How it is checked',
+  '1. Unit test: a comma in a cell is quoted',
+  '2. Browser test: download a report and open it',
+].join('\n');
+
+export const FAKE_PLAN_DRAFT = '# Add CSV export\n\nGoal: still reading the report code.';
+
+async function writePlanDraft(turn: FakeTurn): Promise<void> {
+  await turn.update({
+    sessionUpdate: 'tool_call',
+    toolCallId: 'plan-draft',
+    title: 'Write plan',
+    kind: 'edit',
+    status: 'completed',
+    rawInput: { file_path: '/Users/someone/.claude/plans/csv-export.md', content: FAKE_PLAN_DRAFT },
+  });
+}
 
 const FAKE_PLAN_OPTIONS: acp.PermissionOption[] = [
   {
@@ -68,14 +98,19 @@ async function commandWhilePlanning(turn: FakeTurn): Promise<void> {
 
 export async function planModeTurn(turn: FakeTurn, lockedMode: string): Promise<acp.StopReason> {
   await turn.update({ sessionUpdate: 'current_mode_update', currentModeId: 'plan' });
+  if (turn.text.includes(PLAN_DRAFT_TRIGGER)) await writePlanDraft(turn);
+  if (turn.text.includes(PLAN_PAUSE_TRIGGER)) {
+    await new Promise((resolve) => setTimeout(resolve, PLAN_PAUSE_MS));
+  }
   if (turn.text.includes(PLAN_COMMAND_TRIGGER)) await commandWhilePlanning(turn);
+  const plan = turn.text.includes(LONG_PLAN_TRIGGER) ? FAKE_LONG_PLAN : FAKE_PLAN;
   const toolCall = {
     toolCallId: 'plan1',
     title: 'Approve Plan',
     kind: 'switch_mode' as const,
     status: 'pending' as const,
-    rawInput: { plan: FAKE_PLAN },
-    content: [{ type: 'content' as const, content: { type: 'text' as const, text: FAKE_PLAN } }],
+    rawInput: { plan },
+    content: [{ type: 'content' as const, content: { type: 'text' as const, text: plan } }],
   };
   await turn.update({ sessionUpdate: 'tool_call', ...toolCall });
   const request: acp.RequestPermissionRequest = {

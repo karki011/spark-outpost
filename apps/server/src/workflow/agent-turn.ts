@@ -404,6 +404,9 @@ export async function runAgentTurn(
       if (output.kind === 'plan_proposed') {
         await plans.propose(output.plan, output.source, output.toolCallId);
       }
+      if (output.kind === 'plan_draft') {
+        await plans.draft(withoutSecretValues(output.plan, secretValues));
+      }
       if (output.kind === 'session_settings') {
         for (const settled of await store.recordSessionSettings(lease.runId, output)) {
           await append(runEvents.approvalDecided(settled)).catch(() => undefined);

@@ -254,7 +254,8 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     <ChatContexts
       viewChanges={viewChanges}
       openTab={openPanelTab}
-      hasTask={task !== null}
+      hasPlan={task?.hasPlan === true}
+      planCards={detail.data?.plans?.onCards}
       status={status}
       board={agents.board}
       openAgents={panel.available ? openAgents : null}

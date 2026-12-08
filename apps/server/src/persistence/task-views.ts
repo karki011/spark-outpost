@@ -19,7 +19,7 @@ import {
   todoItems,
 } from '@spark-outpost/contracts';
 import { latestPlans, planVersions } from './artifacts.ts';
-import { latestApprovedPlan } from './plan-documents.ts';
+import { hasPlan, latestApprovedPlan } from './plan-documents.ts';
 import type { Queryable } from './db.ts';
 import { taskLinks } from './tasks.ts';
 
@@ -191,6 +191,7 @@ interface TaskFacts {
   runs: Map<string, TaskRunView[]>;
   plans: Awaited<ReturnType<typeof latestPlans>>;
   agreedPlanVersion: number | null;
+  hasPlan: boolean;
   approvals: Map<string, TaskListEvent[]>;
 }
 
@@ -199,13 +200,20 @@ async function loadTaskFacts(
   conversationId: string,
   taskIds: readonly string[],
 ): Promise<TaskFacts> {
-  const [runs, plans, agreed, approvals] = await Promise.all([
+  const [runs, plans, agreed, planned, approvals] = await Promise.all([
     loadRuns(db, taskIds),
     latestPlans(db, taskIds),
     latestApprovedPlan(db, conversationId),
+    hasPlan(db, conversationId),
     approvalEvents(db, taskIds),
   ]);
-  return { runs, plans, agreedPlanVersion: agreed?.version ?? null, approvals };
+  return {
+    runs,
+    plans,
+    agreedPlanVersion: agreed?.version ?? null,
+    hasPlan: planned,
+    approvals,
+  };
 }
 
 function overview(row: TaskRow, facts: TaskFacts): TaskOverview {
@@ -223,6 +231,7 @@ function overview(row: TaskRow, facts: TaskFacts): TaskOverview {
     runIds: runs.map((run) => run.id),
     planVersion: plan?.version ?? null,
     agreedPlanVersion: facts.agreedPlanVersion,
+    hasPlan: facts.hasPlan,
     todo,
     recorded,
     summary: taskSummary(todo, recorded, runs),

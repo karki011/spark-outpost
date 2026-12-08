@@ -64,6 +64,7 @@ export const TASK_ACTIVITY_TYPES: readonly string[] = [
   'link',
   'advice',
   'plan_document',
+  'plan_draft',
 ];
 
 export function isTaskActivity(event: RunEvent): boolean {

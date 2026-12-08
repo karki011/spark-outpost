@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import {
   isTerminalRunStatus,
+  type AgreedPlans,
   type Orchestration,
   type Run,
-  type TaskDetail,
   type TaskOverview,
 } from '@spark-outpost/contracts';
 import type { CrewAgent } from '../crew/crew-model.ts';
@@ -13,7 +13,8 @@ import { ChangesPane } from './ChangesPane.tsx';
 import { CostPane } from './CostPane.tsx';
 import { CrewPane } from './CrewPane.tsx';
 import { LinksPane } from './LinksPane.tsx';
-import { AgreedPlan } from './AgreedPlan.tsx';
+import { PlanPane } from './PlanPane.tsx';
+import { cardPlanAsked, usePlanAsked } from './plan-shown.ts';
 import { SubChatsPane } from './SubChatsPane.tsx';
 import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
@@ -83,10 +84,7 @@ function orchestrationPill(
   return { className: 'spill prog', label: 'Working' };
 }
 
-function AgreedPlanPane({ plans }: { plans: TaskDetail['agreedPlans'] }) {
-  if (plans && plans.documents.length > 0) return <AgreedPlan plans={plans} />;
-  return <p className="wsec wnote">No agreed plan yet.</p>;
-}
+const NO_PLANS: AgreedPlans = { documents: [], staleFiles: [] };
 
 interface TaskDetailsProps {
   conversationId: string;
@@ -133,9 +131,10 @@ export function TaskDetails({
     queryFn: () => taskApi.get(task.id),
     enabled: open,
   });
+  const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
-  const hasPlan = Boolean(task.agreedPlanVersion);
+  const hasPlan = task.hasPlan === true;
   const storedCrew = orchestration !== null && agents.length > 0;
   const tabs: WorkTab[] = [
     ...(showsTodo ? (['todo'] as const) : []),
@@ -148,6 +147,8 @@ export function TaskDetails({
     'cost',
   ];
   const current = tabs.includes(tab) ? tab : tabs[0]!;
+  const planShown = current === 'plan' && cardPlan;
+  const waits = !detail.data && !(planShown && !detail.isError);
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -223,14 +224,16 @@ export function TaskDetails({
         )}
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
-        {open && !NO_DETAIL.has(current) && !detail.data && (
+        {current === 'plan' && (detail.data?.agreedPlans || planShown) && (
+          <PlanPane plans={detail.data?.agreedPlans ?? NO_PLANS} conversationId={conversationId} />
+        )}
+        {open && !NO_DETAIL.has(current) && waits && (
           <div className="wsec">
             <QueryWait query={detail} what={`the ${tabNames[current].toLowerCase()}`}>
               <Skeleton label={`Opening ${tabNames[current]}`} shape={PANE_SHAPES[current]} />
             </QueryWait>
           </div>
         )}
-        {current === 'plan' && detail.data && <AgreedPlanPane plans={detail.data.agreedPlans} />}
         {current === 'links' && detail.data && (
           <LinksPane taskId={task.id} conversationId={conversationId} links={detail.data.links} />
         )}

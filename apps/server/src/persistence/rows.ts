@@ -31,6 +31,7 @@ import {
   type TeammateTag,
   type TokenUsage,
 } from '@spark-outpost/contracts';
+import { planPhase } from '../plans/plan-phase.ts';
 import { WORKFLOW_LANE } from './chat-turns.ts';
 import { toAttention, type PendingApprovalRow } from './attention.ts';
 import { subChatFields, type SubChatSummaryRow } from './sub-chat-facts.ts';
@@ -114,6 +115,9 @@ export interface ConversationSummaryRow extends PendingApprovalRow, SubChatSumma
   latest_run_agents?: unknown;
   latest_run_provider: string | null;
   latest_run_agent_mode?: string | null;
+  latest_run_mode?: RunMode | null;
+  latest_run_request?: string | null;
+  ordinary_chat?: boolean | null;
   latest_run_interruption_choice?: InterruptionChoice | null;
   latest_run_asking_reply?: string | null;
   latest_run_progress: {
@@ -303,6 +307,16 @@ export function toConversationSummary(row: ConversationSummaryRow): Conversation
     waitingSince: row.needs_input ? iso(row.waiting_since ?? null) : null,
     needsInput: row.needs_input,
     attention: row.needs_input || row.flag_title ? toAttention(row) : null,
+    planPhase: planPhase({
+      ordinaryChat: row.ordinary_chat === true && !row.assistant,
+      hasProject: row.project_ids.length > 0,
+      status: row.latest_run_status,
+      provider: row.latest_run_provider,
+      runMode: row.latest_run_mode ?? null,
+      agentMode: row.latest_run_agent_mode ?? null,
+      request: row.latest_run_request ?? null,
+      pendingPlan: row.pending_plan === true,
+    }),
     ...(row.shell_alert ? { shellAlert: row.shell_alert } : {}),
     titleSource: titleSourceSchema.safeParse(row.title_source).data ?? 'message',
     category: categorySchema.safeParse(row.category).data ?? null,

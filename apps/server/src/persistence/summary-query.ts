@@ -17,6 +17,8 @@ export const summaryQuery = `
     ) AS category,
     r.id AS latest_run_id, r.status AS latest_run_status, r.error AS latest_run_error,
     r.provider AS latest_run_provider, r.agent_mode AS latest_run_agent_mode,
+    r.mode AS latest_run_mode, r.request AS latest_run_request,
+    c.kind = 'chat' AND c.session_type = 'chat' AS ordinary_chat,
     r.interruption_choice AS latest_run_interruption_choice,
     CASE WHEN r.status IN ('queued', 'running') THEN (
       SELECT jsonb_build_object(
@@ -85,7 +87,10 @@ export const summaryQuery = `
   ${SUB_CHAT_JOINS}
   LEFT JOIN LATERAL (
     SELECT id, status, error, finished_at, provider, task_id, interruption_choice,
-      COALESCE(used_mode, agent_mode) AS agent_mode FROM runs
+      COALESCE(used_mode, agent_mode) AS agent_mode, mode,
+      (SELECT left(btrim(um.content, E' \\n\\t\\r'), 8) FROM messages um
+       WHERE um.id = runs.user_message_id) AS request
+    FROM runs
     WHERE conversation_id = c.id AND parent_run_id IS NULL ORDER BY created_at DESC LIMIT 1
   ) r ON true
   LEFT JOIN LATERAL (

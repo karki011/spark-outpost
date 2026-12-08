@@ -75,6 +75,7 @@ export const taskOverviewSchema = z.object({
   runIds: z.array(z.uuid()),
   planVersion: z.number().int().nullable(),
   agreedPlanVersion: z.number().int().nullable().optional(),
+  hasPlan: z.boolean().optional(),
   todo: z.array(taskListItemSchema),
   recorded: z.array(taskListItemSchema),
   summary: taskSummarySchema,

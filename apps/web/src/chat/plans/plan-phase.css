@@ -1,0 +1,78 @@
+.plan-phase {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.plan-phase svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.plan-phase[data-phase='ready'] {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.chat-head .plan-phase {
+  font-size: 12.5px;
+}
+
+.row-line .plan-phase {
+  display: flex;
+  font-size: inherit;
+}
+
+.row-line .plan-phase > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.planning-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.planning-line svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.planning-line b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.appr .appr-plan-pointer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.appr-plan-pointer p {
+  flex: 1 1 24ch;
+  min-width: 0;
+  margin: 0;
+}
+
+.appr-plan-pointer b {
+  font-weight: 600;
+}

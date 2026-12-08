@@ -117,4 +117,20 @@ describe('row line text', () => {
     );
     expect(finishedAt(at('14:32:00') - 3 * 86_400_000, at('15:00:00'))).toBe('Finished 3d ago');
   });
+
+  it('names the plan phase on the row, over the step or the wait', () => {
+    expect(
+      lineOf(chat({ latestRun: run('running', { step: 'Read' }), planPhase: 'planning' })),
+    ).toEqual({ kind: 'plan', phase: 'planning' });
+    expect(
+      lineOf(
+        chat({
+          needsInput: true,
+          waitingSince: '2026-11-18T10:00:00.000Z',
+          latestRun: run('awaiting_approval'),
+          planPhase: 'ready',
+        }),
+      ),
+    ).toEqual({ kind: 'plan', phase: 'ready' });
+  });
 });

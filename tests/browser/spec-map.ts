@@ -66,6 +66,7 @@ export const SPEC_GROUPS = {
     'approvals',
     'permission-modes',
     'plan-line',
+    'plan-tab',
     'question-card-layout',
     'question-cards',
     'rail-flags',

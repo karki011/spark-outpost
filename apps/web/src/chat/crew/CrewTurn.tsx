@@ -33,6 +33,7 @@ import { TurnFeedback } from '../outcomes/TurnFeedback.tsx';
 import { useFeedbackTurn } from '../outcomes/use-feedback-turn.ts';
 import { ResultBlock } from '../outcomes/ResultBlock.tsx';
 import { AgreedReplyLine } from '../plans/AgreedReplyLine.tsx';
+import { PlanningLine } from '../plans/PlanningLine.tsx';
 import { PlanSavedLine } from '../plans/PlanSavedLine.tsx';
 import type { RunStep } from '../run-projection.ts';
 import { AgentBlock, AgentHead } from './AgentBlock.tsx';
@@ -254,6 +255,7 @@ export function CrewTurn({ run, detail, orchestration, repo }: CrewTurnProps) {
           )
         : orchestration.error && <p className="error-line">{orchestration.error}</p>}
       {!summary && <BrowserShots shots={otherShots} />}
+      <PlanningLine detail={detail} runId={run.id} />
       <PlanSavedLine detail={detail} runId={run.id} />
       <AgreedReplyLine
         detail={detail}

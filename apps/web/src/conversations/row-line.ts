@@ -1,10 +1,11 @@
-import type { ConversationSummary } from '@spark-outpost/contracts';
+import type { ConversationSummary, PlanPhase } from '@spark-outpost/contracts';
 import { clock } from '../calendar/calendar-format.ts';
 import { terminalMood } from '../terminal/native-state.ts';
 import { activeLabel, recencyLabel } from './recency.ts';
 import type { RowState } from './row-state.ts';
 
 export type RowLine =
+  | { kind: 'plan'; phase: PlanPhase }
   | { kind: 'doing'; text: string }
   | { kind: 'waiting'; since: number }
   | { kind: 'finished'; at: number };
@@ -34,6 +35,7 @@ function finishedUnread(chat: ConversationSummary): boolean {
 }
 
 export function rowLine(chat: ConversationSummary, state: RowState): RowLine | null {
+  if (state.plan) return { kind: 'plan', phase: state.plan };
   switch (state.tone) {
     case 'running': {
       if (chat.sessionType === 'terminal') return null;

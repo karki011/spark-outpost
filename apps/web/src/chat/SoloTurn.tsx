@@ -38,6 +38,7 @@ import { MessageActions } from './message-actions/MessageActions.tsx';
 import { Markdown } from './markdown/Markdown.tsx';
 import { keepCardHost } from './outcomes/feedback-host.ts';
 import { AgreedReplyLine } from './plans/AgreedReplyLine.tsx';
+import { PlanningLine } from './plans/PlanningLine.tsx';
 import { PlanSavedLine } from './plans/PlanSavedLine.tsx';
 import { TurnFeedback } from './outcomes/TurnFeedback.tsx';
 import { useFeedbackTurn } from './outcomes/use-feedback-turn.ts';
@@ -356,6 +357,7 @@ export function SoloTurn({
         {providerName(provider)} <span className="mood">{mood}</span>
       </p>
       {agentChanged(run, previous) && <AgentMark provider={provider} model={modelOf(run)} />}
+      <PlanningLine detail={detail} runId={run.id} />
       <PlanSavedLine detail={detail} runId={run.id} />
       <TurnRows
         parts={parts}

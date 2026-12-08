@@ -10,6 +10,7 @@ import { getCapabilities, saveCapabilities } from '../persistence/chat-settings.
 import type { Db } from '../persistence/db.ts';
 import type { ProviderCapabilityReport, ProviderOutput } from '../providers/provider.ts';
 import { cardFor } from '../model-cards/cards.ts';
+import { PLAN_MODE_ID } from '../plans/plan-mode.ts';
 import { estimateCostUsd } from '../usage/prices.ts';
 import { contextWindows, type KnownWindow } from '../usage/context-window.ts';
 import type { RunInput } from './run-input.ts';
@@ -122,19 +123,35 @@ function labelForRanModel(run: LabelledRun, ranModel: string | null): string | n
   return parts.map((part) => (part === shown ? card.label : part)).join(LABEL_SEPARATOR);
 }
 
+interface ModeChange {
+  conversation_id: string;
+  mode_before: string | null;
+}
+
+function planModeChanged(before: string | null, now: string | null): boolean {
+  return (before === PLAN_MODE_ID) !== (now === PLAN_MODE_ID);
+}
+
 export async function recordSessionSettings(
   db: Db,
   runId: string,
   settings: Extract<ProviderOutput, { kind: 'session_settings' }>,
   append: (event: RunEvent) => Promise<unknown> = async () => undefined,
 ): Promise<Approval[]> {
-  const { rows } = await db.query<LabelledRun>(
-    `UPDATE runs SET used_model = $2, used_effort = $3, used_mode = $4 WHERE id = $1
-     RETURNING provider, model, agent_label, route->>'modelLabel' AS model_label`,
+  const { rows } = await db.query<LabelledRun & ModeChange>(
+    `UPDATE runs r SET used_model = $2, used_effort = $3, used_mode = $4
+     FROM runs before WHERE r.id = $1 AND before.id = r.id
+     RETURNING r.provider, r.model, r.agent_label, r.route->>'modelLabel' AS model_label,
+       r.conversation_id, before.used_mode AS mode_before`,
     [runId, settings.model, settings.effort, settings.mode],
   );
   const label = rows[0] ? labelForRanModel(rows[0], settings.model) : null;
   if (label) await db.query('UPDATE runs SET agent_label = $2 WHERE id = $1', [runId, label]);
+  if (rows[0] && planModeChanged(rows[0].mode_before, settings.mode)) {
+    await db.query(`SELECT pg_notify('changes', $1)`, [
+      JSON.stringify({ kind: 'task', conversationId: rows[0].conversation_id, runId }),
+    ]);
+  }
   return settings.mode ? clearReadCardsTheModeRuns(db, runId, append) : [];
 }
 

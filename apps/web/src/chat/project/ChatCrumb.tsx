@@ -1,6 +1,12 @@
 import './chat-crumb.css';
-import { shownChatTitle, type ConversationSummary, type Project } from '@spark-outpost/contracts';
+import {
+  PLAN_PHASE_WORDS,
+  shownChatTitle,
+  type ConversationSummary,
+  type Project,
+} from '@spark-outpost/contracts';
 import { SubChatStatusWord } from '../../conversations/SubChatStatusWord.tsx';
+import { PlanPhaseWord } from '../plans/PlanPhaseWord.tsx';
 import { repoSummary } from './repo-list.ts';
 
 interface ChatCrumbProps {
@@ -38,6 +44,18 @@ export function ChatCrumb({ chat, repos, onOpenChat }: ChatCrumbProps) {
 }
 
 export function ChatHeadStatus({ chat }: { chat: ConversationSummary | undefined }) {
-  if (!chat?.subChat) return null;
-  return <SubChatStatusWord status={chat.subChat.status} />;
+  if (chat?.subChat) return <SubChatStatusWord status={chat.subChat.status} />;
+  const phase = chat?.planPhase ?? null;
+  return (
+    <>
+      <span className="sr-only" role="status">
+        {phase ? PLAN_PHASE_WORDS[phase] : ''}
+      </span>
+      {phase && (
+        <span aria-hidden="true">
+          <PlanPhaseWord phase={phase} />
+        </span>
+      )}
+    </>
+  );
 }

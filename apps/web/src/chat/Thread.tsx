@@ -36,6 +36,7 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { usePendingArrival } from './status/status-context.ts';
 import { useRestoredAgentTabs } from '../terminal/dock/use-agent-tabs.ts';
 import { useTurnWindow } from './turn-window/use-turn-window.ts';
+import { usePlanTabOpens } from './plans/use-plan-tab-opens.ts';
 
 interface ThreadProps {
   detail: ConversationDetail;
@@ -55,6 +56,7 @@ export const Thread = memo(function Thread({
   quotes,
 }: ThreadProps) {
   const voice = useVoice();
+  usePlanTabOpens(detail);
   const { remote } = useRemoteClient();
   useRestoredAgentTabs(remote ? null : detail.conversation.id);
   const { scrollerRef, scroller, away, follow, release, jumpToLatest } = useStickToBottom();

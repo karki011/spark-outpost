@@ -38,7 +38,7 @@ function buildingMode(input: RunInput): string | null {
   return isReadOnlyPosture(modePosture(input.provider, mode)) ? null : mode;
 }
 
-function agentHoldsThePlan(provider: string): boolean {
+export function agentHoldsThePlan(provider: string): boolean {
   return modeForLegacy(provider, PERMISSION_ASK, null) === PLAN_MODE_ID;
 }
 
