@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Approval, ConversationDetail } from '@spark-outpost/contracts';
+import {
+  PLAN_DRAFT_ACTIVITY,
+  type Approval,
+  type ConversationDetail,
+} from '@spark-outpost/contracts';
 import { decideApproval } from '../src/persistence/approvals.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { agreedPlans } from '../src/plans/agreed-plans.ts';
@@ -41,6 +45,14 @@ async function waitingCard(title: string): Promise<Approval> {
   }, 60_000);
 }
 
+async function lateDraft(runId: string, body: string): Promise<void> {
+  await t.db.query(
+    `INSERT INTO run_events (run_id, seq, type, payload)
+     SELECT $1, max(seq) + 1, 'ACTIVITY_SNAPSHOT', $2::jsonb FROM run_events WHERE run_id = $1`,
+    [runId, JSON.stringify({ activityType: PLAN_DRAFT_ACTIVITY, content: { body } })],
+  );
+}
+
 async function answer(card: Approval, optionId: string): Promise<void> {
   await decideApproval(t.db, t.workspaceId, card.id, { scope: 'once', optionId });
 }
@@ -55,7 +67,12 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     );
 
     const command = await waitingCard(FAKE_PLAN_COMMAND);
-    const planning = await detailOf();
+    const planning = await eventually(async () => {
+      const detail = await detailOf();
+      return detail.tasks.length > 0 && (await agreedPlans(t.db, conversationId)).draft
+        ? detail
+        : null;
+    });
     expect(planning.conversation.planPhase).toBe('planning');
     expect(planning.conversation.needsInput).toBe(true);
     expect(planning.tasks.map((task) => task.hasPlan)).toEqual([true]);
@@ -81,6 +98,18 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(waiting.documents).toEqual([
       expect.objectContaining({ version: 1, status: 'proposed', body: FAKE_LONG_PLAN }),
     ]);
+
+    await lateDraft(runId, FAKE_LONG_PLAN);
+    expect((await agreedPlans(t.db, conversationId)).draft).toBeNull();
+    await lateDraft(runId, '# A rewritten plan');
+    expect((await agreedPlans(t.db, conversationId)).draft).toEqual({
+      runId,
+      body: '# A rewritten plan',
+    });
+    await t.db.query(
+      `DELETE FROM run_events WHERE run_id = $1 AND payload->'content'->>'body' = $2`,
+      [runId, '# A rewritten plan'],
+    );
 
     await answer(plan, 'exit-plan-default');
     const { run } = await driveToEnd(t, conversationId, runId);

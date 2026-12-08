@@ -217,7 +217,9 @@ export async function planDraft(db: Queryable, conversationId: string): Promise<
        AND e.type = 'ACTIVITY_SNAPSHOT' AND e.payload->>'activityType' = $2
        AND NOT EXISTS (
          SELECT 1 FROM plan_documents p
-         WHERE p.conversation_id = $1 AND p.created_at >= e.created_at
+         WHERE p.conversation_id = $1
+           AND (p.created_at >= e.created_at
+             OR (p.source_run_id = e.run_id AND p.body = e.payload->'content'->>'body'))
        )
      ORDER BY e.created_at DESC, e.seq DESC LIMIT 1`,
     [conversationId, PLAN_DRAFT_ACTIVITY],
