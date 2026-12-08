@@ -36,7 +36,9 @@ In **Bypass permissions**, **Workspace access**, **Auto review** or **Full acces
 
 ## Sending data out after reading secrets
 
-After a run reads secrets (by a script too), a web page or tickets, Spark notes sends elsewhere on the mode's card or as a non-blocking flag. `localhost` and the chat's own repository and PR don't count.
+After a run reads secrets (by a script too), a web page or tickets, Spark notes sends elsewhere on the mode's card or as a flag. `localhost` and the chat's own repository and PR don't count.
+
+A turn's flags share one line with **Details**.
 
 Sending a secret file's value [always asks](protected-paths.md#what-always-asks).
 

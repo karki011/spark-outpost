@@ -1,14 +1,12 @@
 import './rail-flags.css';
 import { useId, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, RailFlag, RailOriginal } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
-import { taskKeys } from '../../tasks/task-api.ts';
 import { ShieldIcon } from '../../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../../ui/use-copy-feedback.ts';
 import { RowIcon } from '../rows/RowIcon.tsx';
 import { flagNote } from './rail-flag-text.ts';
-import { invalidateChatDetail } from '../../api/chat-detail.ts';
+import { SendFlagGroup } from './SendFlagGroup.tsx';
+import { useDecideFlags } from './use-decide-flags.ts';
 
 function Original({ original }: { original: RailOriginal }) {
   const { state, copy } = useCopyFeedback();
@@ -28,14 +26,8 @@ function settledLine(flag: RailFlag): string {
 }
 
 export function RailFlagCard({ flag, conversationId }: { flag: RailFlag; conversationId: string }) {
-  const queryClient = useQueryClient();
-  const decide = useMutation({
-    mutationFn: (action: 'dismiss' | 'revert') => approvalsApi.decideFlag(flag.id, { action }),
-    onSettled: () => {
-      void invalidateChatDetail(queryClient, conversationId);
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all });
-    },
-  });
+  const decide = useDecideFlags(conversationId);
+  const answer = (action: 'dismiss' | 'revert') => decide.mutate({ ids: [flag.id], action });
   const open = flag.status === 'open';
   return (
     <section className={open ? 'rail-flag' : 'rail-flag settled'} aria-label="Flagged by Spark">
@@ -60,7 +52,7 @@ export function RailFlagCard({ flag, conversationId }: { flag: RailFlag; convers
                 type="button"
                 className="btn line sm"
                 disabled={decide.isPending}
-                onClick={() => decide.mutate('revert')}
+                onClick={() => answer('revert')}
               >
                 Revert
               </button>
@@ -69,7 +61,7 @@ export function RailFlagCard({ flag, conversationId }: { flag: RailFlag; convers
               type="button"
               className="btn ghost sm"
               disabled={decide.isPending}
-              onClick={() => decide.mutate('dismiss')}
+              onClick={() => answer('dismiss')}
             >
               Got it
             </button>
@@ -84,7 +76,7 @@ export function RailFlagCard({ flag, conversationId }: { flag: RailFlag; convers
   );
 }
 
-export function FlagLine({ flag, conversationId }: { flag: RailFlag; conversationId: string }) {
+function FlagLine({ flag, conversationId }: { flag: RailFlag; conversationId: string }) {
   const [open, setOpen] = useState(false);
   const cardId = useId();
   const settled = flag.status !== 'open';
@@ -110,6 +102,21 @@ export function FlagLine({ flag, conversationId }: { flag: RailFlag; conversatio
         {open && <RailFlagCard flag={flag} conversationId={conversationId} />}
       </div>
     </>
+  );
+}
+
+export function FlagGroupLine({
+  flags,
+  conversationId,
+}: {
+  flags: readonly RailFlag[];
+  conversationId: string;
+}) {
+  const only = flags.length === 1 ? flags[0] : undefined;
+  return only ? (
+    <FlagLine flag={only} conversationId={conversationId} />
+  ) : (
+    <SendFlagGroup flags={flags} conversationId={conversationId} />
   );
 }
 

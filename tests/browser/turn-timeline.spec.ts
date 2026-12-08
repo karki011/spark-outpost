@@ -44,6 +44,29 @@ async function flagAfterEditCard(): Promise<string> {
   return conversationId;
 }
 
+const SITES = 21;
+
+async function sendFlagsAfterEditCard(): Promise<void> {
+  const { rows } = await sql(
+    `SELECT a.run_id, r.conversation_id FROM approvals a JOIN runs r ON r.id = a.run_id
+     WHERE a.kind = 'edit' ORDER BY a.created_at DESC LIMIT 1`,
+  );
+  const { run_id: runId, conversation_id: conversationId } = rows[0] as {
+    run_id: string;
+    conversation_id: string;
+  };
+  await sql(
+    `INSERT INTO rail_flags (id, run_id, conversation_id, rail, title, paths, inside, originals, created_at)
+     SELECT gen_random_uuid(), $1::uuid, $2::uuid, 'sent_out',
+       'Fake provider sent data to docs' || n || '.example.com after reading web page https://research.example.com, web page https://news.example.com, web page https://wiki.example.com and 5 more',
+       jsonb_build_array('to docs' || n || '.example.com'), false, '[]'::jsonb,
+       a.created_at + n * interval '1 millisecond'
+     FROM approvals a, generate_series(1, $3::int) n WHERE a.run_id = $1::uuid AND a.kind = 'edit'`,
+    [runId, conversationId, SITES],
+  );
+  await notifyChanged('conversation', conversationId);
+}
+
 async function steerAfterFlag(conversationId: string): Promise<void> {
   await sql(
     `INSERT INTO member_messages
@@ -228,4 +251,60 @@ test('a steered message and a new turn leave answered cards and flags where they
       .first()
       .evaluate((turn) => Boolean(turn.querySelector('.steer-item'))),
   ).toBe(true);
+});
+
+test('a turn’s send flags are one line that unfolds from the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await resetTestDatabase({ onboarded: true });
+  await linkedChat(page, repo);
+  await page.getByRole('button', { name: /^Model and effort/ }).click();
+  await pickPermission(page, 'Ask before edits');
+  await page.keyboard.press('Escape');
+  await send(page, 'Add a line to the notes #edit #commentary');
+  await allowEdit(page);
+  await turnDone(page);
+  await sendFlagsAfterEditCard();
+
+  const turn = page.locator('.msg.ai').last();
+  const line = turn.locator('.flag-line');
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText(
+    `Flag: Fake provider sent data to ${SITES} sites after reading web pages`,
+  );
+  expect(await timeline(page)).toEqual(['steps', 'edit card', 'flag', 'reply']);
+  const details = line.getByRole('button', { name: 'Details' });
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await shot(page, 'send-flags-folded');
+
+  await details.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(details).toBeFocused();
+  expect(
+    await details.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
+    }),
+  ).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(details).toHaveAttribute('aria-expanded', 'true');
+  const group = turn.getByRole('region', { name: 'Flagged by Spark' });
+  await expect(group.getByRole('listitem')).toHaveCount(SITES);
+  await expect(group.getByRole('listitem').first()).toContainText('to docs1.example.com');
+  await expect(group).toContainText(
+    'Each was sent after reading web page https://research.example.com',
+  );
+  await shot(page, 'send-flags-open');
+
+  await page.keyboard.press('Tab');
+  await expect(group.getByRole('button', { name: 'Got it: to docs1.example.com' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(line).toContainText('1 dismissed.');
+  await group.getByRole('button', { name: `Got it for all ${SITES - 1}` }).click();
+  await expect(line).toContainText('Dismissed.');
+  await expect(line).toHaveClass(/settled/);
+
+  await details.press('Space');
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(group).toHaveCount(0);
 });

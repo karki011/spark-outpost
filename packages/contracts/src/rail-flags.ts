@@ -76,3 +76,24 @@ export function sentOutTitle(agent: string, target: string, read: readonly strin
   const sent = `${agent} sent data ${target}`;
   return read.length > 0 ? `${sent} after reading ${readList(read)}` : sent;
 }
+
+export interface SentOutParts {
+  agent: string;
+  target: string;
+  read: string | null;
+}
+
+const SENT = ' sent data ';
+const AFTER_READING = ' after reading ';
+
+export function sentOutParts(title: string): SentOutParts | null {
+  const sentAt = title.indexOf(SENT);
+  if (sentAt < 0) return null;
+  const rest = title.slice(sentAt + SENT.length);
+  const readAt = rest.indexOf(AFTER_READING);
+  return {
+    agent: title.slice(0, sentAt),
+    target: readAt < 0 ? rest : rest.slice(0, readAt),
+    read: readAt < 0 ? null : rest.slice(readAt + AFTER_READING.length),
+  };
+}
