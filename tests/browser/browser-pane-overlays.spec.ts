@@ -8,12 +8,15 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
 });
 
+const PLACEMENT_SETTLE_MS = 500;
+
 async function openPane(page: Page) {
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   await expect(page.getByRole('region', { name: 'Browser' })).toBeVisible();
   await expect.poll(() => covered(page)).toBe(false);
+  await page.waitForTimeout(PLACEMENT_SETTLE_MS);
 }
 
 async function covered(page: Page): Promise<boolean | undefined> {
@@ -35,6 +38,7 @@ test('a popover that opens with no click or key release covers the page', async 
 
   await page.evaluate(() => document.getElementById('test-popover')!.remove());
   await expect.poll(() => covered(page)).toBe(false);
+  await page.waitForTimeout(PLACEMENT_SETTLE_MS);
 });
 
 test('a menu that stops being hidden covers the page', async ({ page }) => {
