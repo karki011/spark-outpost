@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ready to merge</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-ink:#fff;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--danger:#bb3430;--warn:#8a4a00;--success:#007460;--info:#2a5fb8;--r:16px}
+html.dark{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-ink:#05231c;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--danger:#ff7b72;--warn:#f0bf6c;--success:#5fd3a6;--info:#8ab4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1480px}
+svg{flex:none}
+.cap{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.cap h1{font-size:15px;margin:0}
+.cap p{margin:0;color:var(--muted);font-size:13px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:32px}
+.mono{font:600 12px "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.btn{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--text);background:var(--panel);white-space:nowrap}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.g{border-color:transparent;color:var(--muted);background:none}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:17px}
+.search{width:280px;height:28px;border-radius:8px;background:var(--raise);display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--faint);font-size:12px}
+.r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.body{display:grid;grid-template-columns:248px minmax(0,1fr) 400px}
+.nav{border-right:1px solid var(--line);padding:12px 10px;display:grid;align-content:start;gap:2px;background:var(--rail)}
+.nav .it{height:30px;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.nav .it svg{color:var(--faint)}
+.nav .it.on{background:var(--panel);color:var(--text);font-weight:600}
+.nav .it.on svg{color:var(--success)}
+.nav .it .n{margin-left:auto;font-size:12px;color:var(--faint)}
+.nav .lbl{font-size:12px;color:var(--faint);font-weight:600;padding:12px 8px 4px}
+.main{border-right:1px solid var(--line);min-width:0}
+.banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.banner b{font-size:14px}
+.banner .sub{color:var(--muted);font-size:12px}
+.thead,.lrow{display:grid;grid-template-columns:minmax(0,1fr) 96px 150px 170px 84px;gap:10px;align-items:center;padding:0 16px}
+.thead{height:32px;font-size:12px;color:var(--faint);font-weight:600;border-bottom:1px solid var(--line)}
+.repoh{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-size:13px;font-weight:700}
+.repoh svg{color:var(--faint)}
+.repoh .n{font-weight:500;color:var(--faint);font-size:12px}
+.lrow{height:40px;border-top:1px solid var(--line)}
+.lrow.sel{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.nm{display:flex;align-items:center;gap:8px;min-width:0}
+.nm .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st.ok{color:var(--success)}.st.wait{color:var(--muted)}.st.warn{color:var(--warn)}.st.info{color:var(--info)}
+.from{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.from span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.since{font-size:12px;color:var(--faint);text-align:right}
+.foldh{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--raise);font-size:12px;font-weight:600;color:var(--muted)}
+.foldh .n{font-weight:500;color:var(--faint)}
+.lrow.dim .t,.lrow.dim .mono{color:var(--muted)}
+.why{grid-column:2 / 6;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.det{padding:16px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.det h3{margin:0;font-size:17px;line-height:1.3}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.sec{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.sec h5{margin:0;font-size:12px;color:var(--faint);font-weight:600}
+.chk{display:grid;grid-template-columns:16px 1fr auto;gap:8px;align-items:center;font-size:13px}
+.chk svg{color:var(--success)}
+.chk .v{font-size:12px;color:var(--faint)}
+.callout{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--raise);font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.callout svg{margin-top:2px;color:var(--faint)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.note h4{margin:0 0 4px;font-size:13px}
+.note p{margin:0;color:var(--muted);font-size:12px}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+.strip .frame{margin:0}
+.mini{padding:14px 16px;display:grid;gap:8px}
+.homeline{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px}
+.homeline svg{color:var(--success)}
+.homeline .go{margin-left:auto;color:var(--muted);font-size:12px;display:inline-flex;gap:4px;align-items:center}
+.prrow{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.prrow .ok{color:var(--success);font-weight:600;display:inline-flex;gap:5px;align-items:center}
+.lbl2{font-size:12px;color:var(--faint);font-weight:600}
+</style>
+<script>if(location.search.includes('dark'))document.documentElement.classList.add('dark')</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="g-pr" viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="4" cy="12.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 5v6M12 11V6.5A2 2 0 0 0 10 4.5H7.5" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+  <symbol id="g-chat" viewBox="0 0 16 16"><path d="M14 8a5.5 5.5 0 0 1-8 4.9L2.5 13.5l.8-3A5.5 5.5 0 1 1 14 8z" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+  <symbol id="g-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-chevr" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="g-warn" viewBox="0 0 16 16"><path d="M8 2.5 1.8 13.5h12.4zM8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-list" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="g-open" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="c-pass" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.2l2 2 3.6-4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke="currentColor" stroke-width="1.4" fill="none"/><circle cx="8" cy="8" r="2" fill="currentColor"/></symbol>
+  <symbol id="g-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-repo" viewBox="0 0 16 16"><path d="M3.5 2.5h8.5v9H5a1.5 1.5 0 0 0 0 3h7M3.5 13V2.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-stack" viewBox="0 0 16 16"><path d="M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3M2.5 11.5 8 14.5l5.5-3" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="g-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="cap"><h1>GitHub · Ready to merge</h1><p>One list of every pull request from your chats that is finished. You merge on GitHub; Spark never does.</p></div>
+<div class="frame">
+  <div class="top">
+    <h2>GitHub</h2>
+    <div class="search"><svg width="14" height="14"><use href="#g-search"/></svg>Search pull requests<span style="margin-left:auto" class="mono faint">/</span></div>
+    <div class="r"><span class="btn g">Last 14 days <svg width="12" height="12"><use href="#g-chev"/></svg></span><span class="btn"><svg width="13" height="13"><use href="#g-refresh"/></svg>Refresh</span></div>
+  </div>
+  <div class="body">
+    <nav class="nav">
+      <div class="it"><svg width="14" height="14"><use href="#g-list"/></svg>All pull requests<span class="n">23</span></div>
+      <div class="lbl">Views</div>
+      <div class="it"><svg width="14" height="14"><use href="#g-eye"/></svg>Review requested<span class="n">9</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-warn"/></svg>Needs fixes<span class="n">2</span></div>
+      <div class="it on"><svg width="14" height="14"><use href="#g-ok"/></svg>Ready to merge<span class="n">4</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-wait"/></svg>Waiting on others<span class="n">3</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-eye"/></svg>Reviewed by you<span class="n">4</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#c-pass"/></svg>Approved by you<span class="n">1</span></div>
+      <div class="lbl">Repositories</div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg>acme/storefront<span class="n">11</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg>acme/billing-api<span class="n">8</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg>acme/docs<span class="n">4</span></div>
+    </nav>
+
+    <div class="main">
+      <div class="banner"><span class="st ok"><svg width="16" height="16"><use href="#c-pass"/></svg></span><b>4 ready to merge</b><span class="sub">Checks pass, nothing unresolved, no follow-up running. Oldest first.</span></div>
+      <div class="thead"><span>Name</span><span>Checks</span><span>Review</span><span>From chat</span><span style="text-align:right">Ready for</span></div>
+
+      <div class="repoh"><svg width="14" height="14"><use href="#g-repo"/></svg>acme/storefront <span class="n">2</span></div>
+      <div class="lrow sel"><div class="nm"><span class="mono faint">#412</span><span class="t">Cart: keep the coupon when the address changes</span></div><span class="st ok"><svg width="14" height="14"><use href="#c-pass"/></svg>12 passed</span><span class="st ok"><svg width="14" height="14"><use href="#g-ok"/></svg>Approved by Dana</span><span class="from"><svg width="13" height="13"><use href="#g-chat"/></svg><span>Coupon lost on address change</span></span><span class="since">3 h</span></div>
+      <div class="lrow"><div class="nm"><span class="mono faint">#418</span><span class="t">Checkout: show the tax line before the total</span></div><span class="st ok"><svg width="14" height="14"><use href="#c-pass"/></svg>12 passed</span><span class="st wait"><svg width="14" height="14"><use href="#g-wait"/></svg>No review needed</span><span class="from"><svg width="13" height="13"><use href="#g-chat"/></svg><span>Tax line order</span></span><span class="since">40 min</span></div>
+
+      <div class="repoh"><svg width="14" height="14"><use href="#g-repo"/></svg>acme/billing-api <span class="n">2</span></div>
+      <div class="lrow"><div class="nm"><span class="mono faint">#96</span><span class="t">Invoices: retry the PDF render once on timeout</span></div><span class="st ok"><svg width="14" height="14"><use href="#c-pass"/></svg>8 passed</span><span class="st ok"><svg width="14" height="14"><use href="#g-ok"/></svg>Approved by Imani</span><span class="from"><svg width="13" height="13"><use href="#g-chat"/></svg><span>Invoice PDF timeouts</span></span><span class="since">1 day</span></div>
+      <div class="lrow"><div class="nm"><span class="mono faint">#101</span><span class="t">Webhooks: log the delivery id on every attempt</span></div><span class="st ok"><svg width="14" height="14"><use href="#c-pass"/></svg>8 passed</span><span class="st ok"><svg width="14" height="14"><use href="#g-ok"/></svg>Approved by Dana</span><span class="from"><svg width="13" height="13"><use href="#g-chat"/></svg><span>Webhook delivery ids</span></span><span class="since">12 min</span></div>
+
+      <div class="foldh"><svg width="14" height="14"><use href="#g-chev"/></svg>Almost ready <span class="n">2 · each says what it waits on</span></div>
+      <div class="lrow dim"><div class="nm"><span class="mono">#419</span><span class="t">Checkout: tax line on the receipt email</span></div><span class="why"><span class="st info"><svg width="14" height="14"><use href="#g-stack"/></svg>Stacked</span>Merge #418 first; this one builds on it.</span></div>
+      <div class="lrow dim"><div class="nm"><span class="mono">#97</span><span class="t">Invoices: PDF footer shows the VAT number</span></div><span class="why"><span class="st warn"><svg width="14" height="14"><use href="#g-wait"/></svg>Follow-up running</span>The chat's agent is answering 2 review comments.</span></div>
+    </div>
+
+    <aside class="det">
+      <div class="crumb"><svg width="13" height="13"><use href="#g-repo"/></svg>acme/storefront<svg width="12" height="12"><use href="#g-chevr"/></svg><span class="mono">#412</span></div>
+      <h3>Cart: keep the coupon when the address changes</h3>
+      <div class="acts"><span class="btn p"><svg width="13" height="13"><use href="#g-open"/></svg>Open on GitHub</span><span class="btn"><svg width="13" height="13"><use href="#g-chat"/></svg>Open chat</span></div>
+      <div class="sec">
+        <h5>Why it is ready</h5>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>All checks pass</span><span class="v">12 of 12</span></div>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>No unresolved review threads</span><span class="v">3 resolved</span></div>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>No change request</span><span class="v">Approved by Dana</span></div>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>No follow-up item open</span><span class="v">last round 3 h ago</span></div>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>Up to date with <span class="mono">main</span>, no conflicts</span><span class="v">GitHub: mergeable</span></div>
+        <div class="chk"><svg width="16" height="16"><use href="#c-pass"/></svg><span>Not a draft, not stacked on an open pull request</span><span class="v"></span></div>
+      </div>
+      <div class="sec">
+        <h5>Checked</h5>
+        <div class="chk" style="grid-template-columns:1fr auto"><span class="muted">Commit <span class="mono">a1b2c3d</span> on <span class="mono">spark/coupon-address</span></span><span class="v">2 min ago</span></div>
+      </div>
+      <div class="callout"><svg width="14" height="14"><use href="#g-info"/></svg><span>This row leaves the list the moment a new commit, a failing check or a new comment arrives. Merging is yours to do on GitHub.</span></div>
+    </aside>
+  </div>
+</div>
+
+<div class="strip">
+  <div>
+    <div class="cap"><h1>Home</h1><p>One quiet line when anything is ready. It never counts as "needs you".</p></div>
+    <div class="frame"><div class="mini">
+      <div class="homeline"><svg width="16" height="16"><use href="#c-pass"/></svg><b>4 pull requests ready to merge</b><span class="muted">in 2 repositories</span><span class="go">Open list<svg width="12" height="12"><use href="#g-chevr"/></svg></span></div>
+    </div></div>
+  </div>
+  <div>
+    <div class="cap"><h1>In the chat</h1><p>Unchanged: the line under the chat's PR row. It now links to the list.</p></div>
+    <div class="frame"><div class="mini">
+      <div class="prrow"><svg width="14" height="14"><use href="#g-pr"/></svg><span class="mono">#412</span><span>Cart: keep the coupon when the address changes</span><span class="ok" style="margin-left:auto"><svg width="14" height="14"><use href="#c-pass"/></svg>PR is clean · ready to merge</span><span class="muted">· 3 more ready</span></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note"><h4>What "ready" means</h4><p>Checks pass, no unresolved thread, no change request, no open follow-up item, not a draft, no conflicts, and not stacked on another open pull request. The same rule as today's "PR is clean" line, plus the stack rule.</p></div>
+  <div class="note"><h4>What is new</h4><p>The list stays until you merge. Today the update shows once per chat and is gone when read. "Almost ready" names the one thing each pull request waits on.</p></div>
+  <div class="note"><h4>What does not change</h4><p>No merge button. No count in Needs you, no chime, no push. Pull requests Spark did not open keep GitHub's own ready rule.</p></div>
+</div>
+</body>
+</html>

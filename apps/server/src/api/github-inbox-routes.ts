@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import {
+  githubRepoSlugSchema,
   githubInboxSeenRequestSchema,
   githubInboxWindowRequestSchema,
   githubPullIdSchema,
@@ -8,6 +10,7 @@ import { avatarImage } from '../github-inbox/avatars.ts';
 import { loadPullDetails } from '../github-inbox/details.ts';
 import { inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
 import { markInboxSeen, saveInboxWindowDays } from '../persistence/github-inbox.ts';
+import { repoPins, RepoPinsError, saveRepoPins } from '../persistence/github-repo-pins.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { BadRequestError, parseBody } from './validation.ts';
 
@@ -15,6 +18,16 @@ const HEAD_SHA = /^[0-9a-f]{40,64}$/;
 const HOST = /^[a-z0-9.-]{1,253}$/i;
 const LOGIN = /^[A-Za-z0-9_.-]{1,100}(\[bot\])?$/;
 const NO_AVATAR = 'No avatar for that person.';
+const pinsRequestSchema = z.object({ repos: z.array(githubRepoSlugSchema).max(50) });
+
+async function savePins(deps: GitHubDeps, repos: readonly string[]): Promise<string[]> {
+  try {
+    return await saveRepoPins(deps.db, deps.workspaceId, repos);
+  } catch (error) {
+    if (error instanceof RepoPinsError) throw new BadRequestError(error.message);
+    throw error;
+  }
+}
 
 export function githubInboxRoutes(deps: GitHubDeps): Router {
   const router = Router();
@@ -69,6 +82,15 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
     const { windowDays } = parseBody(githubInboxWindowRequestSchema, req);
     await saveInboxWindowDays(deps.db, deps.workspaceId, windowDays);
     res.json(await loadGithubInbox(deps));
+  });
+
+  router.get('/github/repo-pins', async (_req, res) => {
+    res.json({ repos: await repoPins(deps.db, deps.workspaceId) });
+  });
+
+  router.put('/github/repo-pins', async (req, res) => {
+    const { repos } = parseBody(pinsRequestSchema, req);
+    res.json({ repos: await savePins(deps, repos) });
   });
 
   return router;

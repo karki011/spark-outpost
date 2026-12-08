@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>GitHub repositories: search and pins</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--warn:#8a4a00;--success:#007460;--star:#8a6d00}
+html.dark{color-scheme:dark;--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--warn:#f0bf6c;--success:#5fd3a6;--star:#f0bf6c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1240px}
+svg{flex:none}
+.cap{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.cap h1{font-size:15px;margin:0}
+.cap p{margin:0;color:var(--muted);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(4,264px);gap:28px;margin-bottom:28px;align-items:start}
+.col h2{font-size:13px;margin:0 0 2px}
+.col .d{font-size:12px;color:var(--muted);margin:0 0 10px;min-height:36px}
+.nav{border:1px solid var(--line);border-radius:14px;padding:12px 10px;display:grid;align-content:start;gap:2px;background:var(--rail)}
+.it{height:30px;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px;color:var(--muted);white-space:nowrap;min-width:0}
+.it > span.t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.it svg{color:var(--faint)}
+.it.on{background:var(--panel);color:var(--text);font-weight:600}
+.it.hov{background:var(--raise);color:var(--text)}
+.it .n{margin-left:auto;font-size:12px;color:var(--faint);padding-left:6px}
+.it .ready{font-size:12px;color:var(--success);font-weight:600;display:inline-flex;align-items:center;gap:3px;margin-left:auto}
+.it .ready + .n{margin-left:6px}
+.lbl{font-size:12px;color:var(--faint);font-weight:600;padding:12px 8px 4px;display:flex;align-items:center}
+.lbl .c{margin-left:auto;font-weight:500}
+.find{height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--faint);font-size:12px;margin:2px 0 4px}
+.find.focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);color:var(--text)}
+.find .k{margin-left:auto;font:600 12px ui-monospace,Menlo,monospace}
+.find .x{margin-left:auto;color:var(--faint)}
+.star{width:28px;height:28px;margin:0 -6px 0 2px;border-radius:7px;display:inline-grid;place-items:center;color:var(--faint)}
+.star.on svg{color:var(--star)}
+.star.box{background:var(--panel);border:1px solid var(--line)}
+.it .star + .n,.it .n + .star{margin-left:2px}
+.more{height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:var(--muted);font-weight:600}
+mark{background:var(--accent-soft);color:var(--accent-text);border-radius:3px;padding:0 1px}
+.tip{margin:6px 4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.tip svg{margin-top:2px;color:var(--warn)}
+.empty{padding:10px 8px;font-size:12px;color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.note h4{margin:0 0 4px;font-size:13px}
+.note p{margin:0;color:var(--muted);font-size:12px}
+</style>
+<script>if(location.search.includes('dark'))document.documentElement.classList.add('dark')</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="g-repo" viewBox="0 0 16 16"><path d="M3.5 2.5h8.5v9H5a1.5 1.5 0 0 0 0 3h7M3.5 13V2.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="g-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="g-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-warn" viewBox="0 0 16 16"><path d="M8 2.5 1.8 13.5h12.4zM8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="star-o" viewBox="0 0 16 16"><path d="M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4L2.2 6.5l4-.6z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="star-f" viewBox="0 0 16 16"><path d="M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4L2.2 6.5l4-.6z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="cap"><h1>GitHub · Repositories in the side bar</h1><p>With 20 repositories the list is hard to scan. Add a filter box and up to 5 pinned repositories that stay on top.</p></div>
+
+<div class="cols">
+  <div class="col">
+    <h2>1 · Resting</h2><p class="d">Pinned on top, then the busiest six. The rest fold away.</p>
+    <div class="nav">
+      <div class="lbl">Repositories <span class="c">20</span></div>
+      <div class="find"><svg width="13" height="13"><use href="#g-search"/></svg>Filter repositories</div>
+      <div class="lbl" style="padding-top:6px">Pinned <span class="c">3 of 5</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/storefront</span><span class="ready"><svg width="12" height="12"><use href="#g-ok"/></svg>2</span><span class="n">11</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/billing-api</span><span class="ready"><svg width="12" height="12"><use href="#g-ok"/></svg>2</span><span class="n">8</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/design-system</span><span class="n">0</span></div>
+      <div class="lbl">Others</div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/docs</span><span class="n">4</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/mobile-app</span><span class="n">3</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/infra</span><span class="n">3</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/search-service</span><span class="n">2</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/auth</span><span class="n">1</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/emails</span><span class="n">1</span></div>
+      <div class="more"><svg width="12" height="12"><use href="#g-chev"/></svg>Show 11 more</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h2>2 · Hover or focus a row</h2><p class="d">A star appears. Click it, or press P, to pin or unpin.</p>
+    <div class="nav">
+      <div class="lbl">Repositories <span class="c">20</span></div>
+      <div class="find"><svg width="13" height="13"><use href="#g-search"/></svg>Filter repositories</div>
+      <div class="lbl" style="padding-top:6px">Pinned <span class="c">3 of 5</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/storefront</span><span class="ready"><svg width="12" height="12"><use href="#g-ok"/></svg>2</span><span class="n">11</span></div>
+      <div class="it hov"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/billing-api</span><span class="n">8</span><span class="star box on" title="Unpin"><svg width="14" height="14"><use href="#star-f"/></svg></span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/design-system</span><span class="n">0</span></div>
+      <div class="lbl">Others</div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/docs</span><span class="n">4</span></div>
+      <div class="it hov"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/mobile-app</span><span class="n">3</span><span class="star box" title="Pin"><svg width="14" height="14"><use href="#star-o"/></svg></span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/infra</span><span class="n">3</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/search-service</span><span class="n">2</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/auth</span><span class="n">1</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/emails</span><span class="n">1</span></div>
+      <div class="more"><svg width="12" height="12"><use href="#g-chev"/></svg>Show 11 more</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h2>3 · Filtering</h2><p class="d">Typing searches all 20, folded ones included. Esc clears.</p>
+    <div class="nav">
+      <div class="lbl">Repositories <span class="c">3 of 20</span></div>
+      <div class="find focus"><svg width="13" height="13"><use href="#g-search"/></svg>se<span class="x"><svg width="12" height="12"><use href="#g-x"/></svg></span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/<mark>se</mark>arch-service</span><span class="n">2</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/u<mark>se</mark>r-profiles</span><span class="n">0</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/relea<mark>se</mark>-tools</span><span class="n">0</span><span class="star on"><svg width="13" height="13"><use href="#star-f"/></svg></span></div>
+      <div class="empty">No match shows "No repository matches".</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h2>4 · Five already pinned</h2><p class="d">A sixth is not pinned. The line says why and what to do.</p>
+    <div class="nav">
+      <div class="lbl">Repositories <span class="c">20</span></div>
+      <div class="find"><svg width="13" height="13"><use href="#g-search"/></svg>Filter repositories</div>
+      <div class="lbl" style="padding-top:6px">Pinned <span class="c">5 of 5</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/storefront</span><span class="n">11</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/billing-api</span><span class="n">8</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/design-system</span><span class="n">0</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/docs</span><span class="n">4</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/release-tools</span><span class="n">0</span></div>
+      <div class="lbl">Others</div>
+      <div class="it hov"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/mobile-app</span><span class="n">3</span><span class="star box"><svg width="14" height="14"><use href="#star-o"/></svg></span></div>
+      <div class="tip"><svg width="14" height="14"><use href="#g-warn"/></svg><span>5 repositories are pinned. Unpin one to pin this.</span></div>
+      <div class="it"><svg width="14" height="14"><use href="#g-repo"/></svg><span class="t">acme/infra</span><span class="n">3</span></div>
+      <div class="more"><svg width="12" height="12"><use href="#g-chev"/></svg>Show 13 more</div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note"><h4>Pinning</h4><p>Up to 5. Pinned repositories stay on top in the order you pinned them, even with no open pull requests. Also in the row's right-click menu: Pin, Unpin, Move up, Move down.</p></div>
+  <div class="note"><h4>Filter</h4><p>Filters names as you type, across every repository. It only narrows this side list; the search box at the top still searches pull requests.</p></div>
+  <div class="note"><h4>Counts</h4><p>The number is open pull requests. The green tick and number is how many are ready to merge, shown only when there are some.</p></div>
+</div>
+</body>
+</html>

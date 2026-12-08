@@ -12,34 +12,37 @@ interface ReviewFacts {
   unresolvedThreads: boolean;
 }
 
+export type CleanBlocker = 'draft' | 'checks' | 'changes_requested' | 'threads' | 'follow_up';
+
+function reviewBlockers(facts: ReviewFacts): CleanBlocker[] {
+  const blockers: CleanBlocker[] = [];
+  if (facts.draft) blockers.push('draft');
+  if (facts.headSha === null || facts.checks !== 'passing') blockers.push('checks');
+  if (facts.changesRequested) blockers.push('changes_requested');
+  if (facts.unresolvedThreads) blockers.push('threads');
+  return blockers;
+}
+
 export function cleanReview(facts: ReviewFacts): boolean {
-  return (
-    !facts.draft &&
-    facts.headSha !== null &&
-    facts.checks === 'passing' &&
-    !facts.changesRequested &&
-    !facts.unresolvedThreads
-  );
+  return reviewBlockers(facts).length === 0;
+}
+
+export function cleanBlockers(pull: TrackedPull, openItems: number): CleanBlocker[] {
+  const { threads, threadCount } = pull.details;
+  const blockers = reviewBlockers({
+    draft: pull.draft,
+    headSha: pull.headSha,
+    checks: pull.checks,
+    changesRequested: pull.review === 'changes_requested',
+    unresolvedThreads:
+      threadCount > threads.length || threads.some((thread) => thread.key.startsWith(REVIEW_THREAD)),
+  });
+  const followingUp = pull.phase === 'fixing' || pull.phase === 'confirming' || openItems > 0;
+  return followingUp ? [...blockers, 'follow_up'] : blockers;
 }
 
 export function isClean(pull: TrackedPull, openItems: number): boolean {
-  const { threads, threadCount } = pull.details;
-  return (
-    pull.prState === 'open' &&
-    pull.followUp &&
-    cleanReview({
-      draft: pull.draft,
-      headSha: pull.headSha,
-      checks: pull.checks,
-      changesRequested: pull.review === 'changes_requested',
-      unresolvedThreads:
-        threadCount > threads.length ||
-        threads.some((thread) => thread.key.startsWith(REVIEW_THREAD)),
-    }) &&
-    pull.phase !== 'fixing' &&
-    pull.phase !== 'confirming' &&
-    openItems === 0
-  );
+  return pull.prState === 'open' && pull.followUp && cleanBlockers(pull, openItems).length === 0;
 }
 
 export function withCleanState(pull: TrackedPull, clean: boolean, now: Date): TrackedPull {

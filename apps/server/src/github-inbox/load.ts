@@ -13,6 +13,7 @@ import {
   inboxSeenMarks,
   inboxWindowDays,
   knownTicketsNamed,
+  openChatPulls,
   watchKey,
 } from '../persistence/github-inbox.ts';
 import { listProjects } from '../projects/projects.ts';
@@ -29,6 +30,7 @@ import { projectRepos, repoKey, type ProjectRepo } from '../tickets/github-pulls
 import { keysIn } from '../tickets/pull-ticket-keys.ts';
 import { firstAnswer } from './fallback.ts';
 import { inboxPulls, seenFlags, strongest, type InboxPull } from './group.ts';
+import { groupWhenJudged, judgedBySpark, openBranches, readiness, stackedOn } from './ready.ts';
 import {
   globalQuery,
   inboxQuery,
@@ -298,22 +300,46 @@ async function decorate(
   );
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
   const ids = snapshot.pulls.map((pull) => pull.id);
-  const [marks, chats, tickets, reviews] = await Promise.all([
+  const [marks, chats, tickets, reviews, owned] = await Promise.all([
     inboxSeenMarks(deps.db, deps.workspaceId, ids),
     chatsWatchingPulls(deps.db, deps.workspaceId, snapshot.pulls.map(pullAddress)),
     knownTicketsNamed(deps.db, deps.workspaceId, [...keysOf.values()].flat()),
     latestReviews(deps.db, deps.workspaceId, ids),
+    openChatPulls(deps.db, deps.workspaceId),
+  ]);
+  const ownedBy = new Map(owned.map((entry) => [watchKey(entry.pull), entry]));
+  const branches = openBranches([
+    ...owned.map(({ pull }) => ({
+      host: pull.host,
+      repo: `${pull.owner}/${pull.repo}`,
+      number: pull.number,
+      headRef: pull.branch,
+    })),
+    ...snapshot.pulls,
   ]);
   return snapshot.pulls
     .map(({ host, ...pull }) => {
       const ticketKey = keysOf.get(pull.id)?.find((key) => tickets.has(key.toUpperCase()));
+      const key = watchKey(pullAddress({ ...pull, host }));
+      const chatPull = ownedBy.get(key);
+      const ready = judgedBySpark(chatPull, pull.mine)
+        ? readiness(chatPull, {
+            headSha: pull.headSha,
+            conflict: pull.conflict,
+            behind: pull.behind,
+            stackedOn: stackedOn({ ...pull, host }, branches),
+          })
+        : null;
+      const group = ready ? groupWhenJudged(ready, pull.group) : pull.group;
       return {
         ...pull,
+        group,
         projectId: projectOf.get(repoKey(host, pull.repo)) ?? null,
-        conversationId: chats.get(watchKey(pullAddress({ ...pull, host }))) ?? null,
+        conversationId: chats.get(key) ?? null,
         ticket: ticketKey ? (tickets.get(ticketKey.toUpperCase()) ?? null) : null,
-        ...seenFlags(pull.group, pull.headSha, marks.get(pull.id)),
+        ...seenFlags(group, pull.headSha, marks.get(pull.id)),
         review: reviewSummary(reviews.get(pullKeyOf(pull.id)), pull.headSha),
+        ready,
       };
     })
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -376,6 +402,7 @@ export async function loadGithubInbox(
     windowDays,
     fetchedAt: snapshot.fetchedAt,
     items: await decorate(deps, snapshot, repos),
+    repos: [...new Set(repos.map(slugOf))],
     problems: snapshot.problems,
   };
 }

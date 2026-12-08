@@ -33,6 +33,31 @@ export const githubInboxLabelSchema = z.object({
 });
 export type GithubInboxLabel = z.infer<typeof githubInboxLabelSchema>;
 
+export const githubReadyBlockerSchema = z.enum([
+  'draft',
+  'checks',
+  'changes_requested',
+  'threads',
+  'follow_up',
+  'stacked',
+  'conflict',
+  'behind',
+  'head',
+]);
+export type GithubReadyBlocker = z.infer<typeof githubReadyBlockerSchema>;
+
+export const githubInboxReadySchema = z.object({
+  state: z.enum(['ready', 'almost', 'waiting']),
+  blockers: z.array(githubReadyBlockerSchema),
+  since: z.string().nullable(),
+  checkedHeadSha: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+  chatTitle: z.string().nullable(),
+  stackedOn: z.number().int().positive().nullable(),
+  followUpItems: z.number().int().nonnegative(),
+});
+export type GithubInboxReady = z.infer<typeof githubInboxReadySchema>;
+
 export const githubInboxItemSchema = z.object({
   id: z.string(),
   url: z.string(),
@@ -70,6 +95,7 @@ export const githubInboxItemSchema = z.object({
   unseen: z.boolean(),
   updatedSinceSeen: z.boolean(),
   review: githubInboxReviewSummarySchema.nullable().optional(),
+  ready: githubInboxReadySchema.nullable().optional(),
 });
 export type GithubInboxItem = z.infer<typeof githubInboxItemSchema>;
 
@@ -85,6 +111,7 @@ export const githubInboxSchema = z.object({
   windowDays: githubInboxWindowDaysSchema,
   fetchedAt: z.string().nullable(),
   items: z.array(githubInboxItemSchema),
+  repos: z.array(z.string()).optional(),
   problems: z.array(githubInboxProblemSchema),
 });
 export type GithubInbox = z.infer<typeof githubInboxSchema>;
@@ -116,3 +143,18 @@ export const githubPullDetailsSchema = z.object({
   filesTotal: z.number().int().nonnegative(),
 });
 export type GithubPullDetails = z.infer<typeof githubPullDetailsSchema>;
+
+export const GITHUB_REPO_PIN_LIMIT = 5;
+
+export const githubRepoSlugSchema = z
+  .string()
+  .max(200)
+  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
+
+const distinctRepos = (repos: readonly string[]) =>
+  new Set(repos.map((repo) => repo.toLowerCase())).size === repos.length;
+
+export const githubRepoPinsSchema = z.object({
+  repos: z.array(githubRepoSlugSchema).max(GITHUB_REPO_PIN_LIMIT).refine(distinctRepos),
+});
+export type GithubRepoPins = z.infer<typeof githubRepoPinsSchema>;

@@ -33,6 +33,8 @@ GET /api/github/inbox/avatar
 GET /api/github/inbox/details
 POST /api/github/inbox/seen
 PUT /api/github/inbox/window
+GET /api/github/repo-pins
+PUT /api/github/repo-pins
 GET /api/github/review-settings
 PUT /api/github/review-settings
 GET /api/github/reviews
