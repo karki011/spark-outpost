@@ -179,3 +179,46 @@ test('a short plan keeps the whole card, and earlier versions stay readable', as
   await expect(earlier).toContainText('not approved');
   await expect(earlier.getByRole('textbox')).toHaveCount(0);
 });
+
+test('Open plan shows the card’s plan while the Work panel loads, and with a retry when it fails', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  let failing = false;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/api\/tasks\/[^/]+$/, async (route) => {
+    await held;
+    if (failing) return route.fulfill({ status: 500, body: '{}' });
+    return route.continue();
+  });
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Add CSV export #planmode #longplan #build');
+
+  const approval = planCard(page);
+  const openPlan = approval.getByRole('button', { name: 'Open plan' });
+  await expect(openPlan).toBeVisible({ timeout: 30_000 });
+  await openPlan.click();
+  const fromCard = workPanel(page).getByRole('region', { name: 'Plan', exact: true });
+  await expect(fromCard).toContainText('waiting for your review');
+  await expect(
+    fromCard.getByRole('heading', { name: 'Add CSV export to every report' }),
+  ).toBeVisible();
+  await expect(workPanel(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+
+  failing = true;
+  release();
+  await expect(workPanel(page).getByRole('alert')).toContainText('Couldn’t load the plan.', {
+    timeout: 30_000,
+  });
+  await expect(
+    fromCard.getByRole('heading', { name: 'Add CSV export to every report' }),
+  ).toBeVisible();
+
+  failing = false;
+  await workPanel(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(workPanel(page).getByRole('region', { name: 'Version 1' })).toContainText(
+    'waiting for your review',
+  );
+  await expect(workPanel(page).getByRole('alert')).toHaveCount(0);
+});
