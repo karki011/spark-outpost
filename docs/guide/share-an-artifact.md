@@ -39,7 +39,7 @@ Each version gets one link; to change it, stop, then share again. Ask Spark neve
 
 ## Ask an agent to share
 
-Ask in your own message. The agent replies with the link and any passcode, which your model provider sees. Unasked, it waits on a card.
+Ask in your own message. The agent replies with the link and any passcode. Both stay in the chat and reach your provider. Unasked, it waits on a card.
 
 **Shared from** names where the page goes. With no service, **Share…** offers **Connect Cloudflare** on the Mac only.
 

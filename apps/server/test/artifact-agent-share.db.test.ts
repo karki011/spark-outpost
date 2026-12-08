@@ -42,6 +42,18 @@ function auditedShares(): string {
   return JSON.stringify(entries);
 }
 
+async function storedShareAudit(): Promise<string> {
+  for (let tries = 0; tries < 80; tries++) {
+    const { rows } = await t.db.query<{ payload: unknown }>(
+      `SELECT payload FROM run_protocol_log WHERE method = 'spark/share_artifact'`,
+    );
+    const text = JSON.stringify(rows.map((row) => row.payload));
+    if (text.includes('"outcome":"done"')) return text;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return '';
+}
+
 describe('spark_artifact share', { timeout: 30_000 }, () => {
   it('shares at once in Manual when the user asked, and returns the link and passcode', async () => {
     await h.start('default', ASKED, { shareOrigin: worker.origin });
@@ -58,6 +70,11 @@ describe('spark_artifact share', { timeout: 30_000 }, () => {
     expect(code.replace('-', '')).toMatch(PASSCODE);
     expect(auditedShares()).not.toContain(sent!.id);
     expect(auditedShares()).not.toContain(code);
+    const stored = await storedShareAudit();
+    expect(stored).toContain('"outcome":"done"');
+    expect(stored).not.toContain(sent!.id);
+    expect(stored).not.toContain(code);
+    expect(stored).not.toContain(code.replace('-', ''));
   });
 
   it('asks with a card in Bypass permissions when the user did not ask to share', async () => {
@@ -89,14 +106,22 @@ describe('spark_artifact share', { timeout: 30_000 }, () => {
     expect(worker.fake.posts).toEqual([]);
   });
 
-  it('returns the existing link when the version is already shared', async () => {
+  it('returns the existing link, and refuses when a passcode was asked for an open link', async () => {
     await h.start('default', ASKED, { shareOrigin: worker.origin });
     const id = await shownPage();
     const first = await h.call({ action: 'share', id });
 
-    const again = await h.call({ action: 'share', id, passcode: true });
+    const again = await h.call({ action: 'share', id });
+    const withCode = await h.call({ action: 'share', id, passcode: true });
 
-    expect(again.facts).toMatchObject({ outcome: 'done', link: first.facts.link, passcode: null });
+    expect(again.facts).toMatchObject({
+      outcome: 'done',
+      link: first.facts.link,
+      passcode: null,
+      hasPasscode: false,
+    });
+    expect(withCode.result.isError).toBe(true);
+    expect(withCode.text).toContain('no passcode protects it');
     expect(worker.fake.posts).toHaveLength(1);
   });
 

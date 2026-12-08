@@ -152,16 +152,18 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
 const PAGE_NOUN = 'artifacts?|pages?|dashboards?|charts?|reports?|diagrams?';
 const LINK_VERB = 'share|generate|create|make|get|give|send';
 const NAMES_PAGE = new RegExp(`\\b(${PAGE_NOUN})\\b`, 'i');
-const SHARE_PAGE = asked('share', `${PAGE_NOUN}|links?`);
+const SHARE_PAGE = asked('share', PAGE_NOUN);
 const SHARE_IT = asked('share', 'it|this|that');
 const SHARE_LINK = new RegExp(
   `\\b(${LINK_VERB})\\b${CLAUSE}\\b(share(?:able)?|public) links?\\b`,
   'i',
 );
+const LINK_TARGET = '(?:links?|urls?) (?:to|for|of) (?:(?:the|this|that|my) )?';
 const LINK_TO_PAGE = new RegExp(
-  `\\b(${LINK_VERB})\\b${CLAUSE}\\b(links?|urls?) (?:to|for|of) (?:(?:the|this|that|my) )?(${PAGE_NOUN}|it)\\b`,
+  `\\b(${LINK_VERB})\\b${CLAUSE}\\b${LINK_TARGET}(${PAGE_NOUN})\\b`,
   'i',
 );
+const LINK_TO_IT = new RegExp(`\\b(${LINK_VERB})\\b${CLAUSE}\\b${LINK_TARGET}it\\b`, 'i');
 const BARE_LINK = new RegExp(
   `\\b(${LINK_VERB})\\b${CLAUSE}\\b(links?|urls?)\\b(?! (?:to|for|of)\\b)`,
   'i',
@@ -172,11 +174,15 @@ const AGAINST =
 function clauseAsksToShare(clause: string): boolean {
   if (AGAINST.test(clause)) return false;
   if (SHARE_PAGE.test(clause) || SHARE_LINK.test(clause) || LINK_TO_PAGE.test(clause)) return true;
-  return NAMES_PAGE.test(clause) && (SHARE_IT.test(clause) || BARE_LINK.test(clause));
+  if (!NAMES_PAGE.test(clause)) return false;
+  return SHARE_IT.test(clause) || LINK_TO_IT.test(clause) || BARE_LINK.test(clause);
 }
 
 function askedToShare(request: string): boolean {
-  return request.split(/[.?!\n]+/).some(clauseAsksToShare);
+  return request
+    .replace(/[\u2018\u2019]/g, "'")
+    .split(/[.?!\n]+/)
+    .some(clauseAsksToShare);
 }
 
 export function explicitlyAsked(action: SparkActionName, request: string): boolean {

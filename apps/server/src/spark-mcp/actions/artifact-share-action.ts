@@ -1,4 +1,8 @@
-import { displayPasscode, type ShareArtifactAction } from '@spark-outpost/contracts';
+import {
+  displayPasscode,
+  type ArtifactShare,
+  type ShareArtifactAction,
+} from '@spark-outpost/contracts';
 import { ShareDocumentError } from '../../artifacts/share-document.ts';
 import {
   SHARE_TIMEOUT_MS,
@@ -75,6 +79,28 @@ function endDay(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' });
 }
 
+function alreadyShared(action: ShareArtifactAction, share: ArtifactShare): Performed {
+  if (action.passcode && !share.hasPasscode) {
+    throw new SparkToolError(
+      'This version is already shared with a link that has no passcode, so nothing changed and no passcode protects it. The user stops sharing it in the artifact pane; then share again for a passcode.',
+    );
+  }
+  const protection = share.hasPasscode
+    ? 'It needs a passcode Spark does not keep: the user has it, or stops sharing in the artifact pane to make a new link.'
+    : 'Anyone with the link can open it; it has no passcode.';
+  return {
+    message: `${action.title} (version ${action.version}) was already shared until ${endDay(share.expiresAt)}. ${protection}`,
+    url: share.url,
+    output: {
+      link: share.url,
+      passcode: null,
+      hasPasscode: share.hasPasscode,
+      expiresAt: share.expiresAt,
+      note: protection,
+    },
+  };
+}
+
 export async function performShareArtifact(
   context: SparkToolContext,
   action: ShareArtifactAction,
@@ -93,20 +119,7 @@ export async function performShareArtifact(
       output: { link: share.url, passcode: code, expiresAt: share.expiresAt },
     };
   } catch (error) {
-    if (error instanceof AlreadySharedError) {
-      return {
-        message: `${action.title} (version ${action.version}) was already shared until ${endDay(error.share.expiresAt)}.`,
-        url: error.share.url,
-        output: {
-          link: error.share.url,
-          passcode: null,
-          expiresAt: error.share.expiresAt,
-          note: error.share.hasPasscode
-            ? 'This version was already shared with a passcode Spark does not keep. The user has it, or stops sharing in the artifact pane to make a new link.'
-            : 'This version was already shared; this is its link.',
-        },
-      };
-    }
+    if (error instanceof AlreadySharedError) return alreadyShared(action, error.share);
     if (
       error instanceof ShareRefusedError ||
       error instanceof ShareServiceError ||

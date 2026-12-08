@@ -156,6 +156,7 @@ describe('asking to share an artifact', () => {
     'Make a chart of spend and send me the link when it is done',
     'give me a public link',
     'send me the link to the dashboard',
+    'Make a dashboard and send me the link to it',
   ])('reads "%s" as a request to share', (request) => {
     expect(explicitlyAsked('share_artifact', request)).toBe(true);
   });
@@ -165,6 +166,9 @@ describe('asking to share an artifact', () => {
     'Update the chart with last week',
     'What does the shared config do?',
     'Unshare the report',
+    'Don\u2019t share the report',
+    'Share the link to the staging site',
+    'Make a dashboard. Send me the link to it.',
     'Do not share the report',
     "Make a dashboard but don't share it",
     'Make a dashboard, and text me the URL of the staging site',
