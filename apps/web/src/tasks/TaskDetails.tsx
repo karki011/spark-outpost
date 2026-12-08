@@ -147,6 +147,8 @@ export function TaskDetails({
     'cost',
   ];
   const current = tabs.includes(tab) ? tab : tabs[0]!;
+  const planShown = current === 'plan' && cardPlan;
+  const waits = !detail.data && !(planShown && !detail.isError);
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -222,10 +224,8 @@ export function TaskDetails({
         )}
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
-        {current === 'plan' && cardPlan && (
-          <PlanPane plans={NO_PLANS} conversationId={conversationId} />
-        )}
-        {open && !NO_DETAIL.has(current) && !detail.data && (
+        {planShown && <PlanPane plans={NO_PLANS} conversationId={conversationId} />}
+        {open && !NO_DETAIL.has(current) && waits && (
           <div className="wsec">
             <QueryWait query={detail} what={`the ${tabNames[current].toLowerCase()}`}>
               <Skeleton label={`Opening ${tabNames[current]}`} shape={PANE_SHAPES[current]} />
