@@ -121,8 +121,11 @@
 .md table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
+}
+.col .md table {
+  font-size: 10px;
 }
 .md table code {
   font-size: 1em;

@@ -56,7 +56,7 @@ export const DECORATIVE_FONTS: DecorativeFont[] = [
   },
   {
     file: 'apps/web/src/chat/markdown/markdown.css',
-    selector: '.md table',
+    selector: '.col .md table',
     why: "tables in a chat reply are 10px by the owner's choice, the one readable exception",
   },
 ];
