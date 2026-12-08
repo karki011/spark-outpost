@@ -129,12 +129,14 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
       runId,
       body: '# A rewritten plan',
     });
+    expect((await detailOf()).plans?.onCards).toEqual([]);
     await lateDraft(runId, FAKE_LONG_PLAN);
     expect((await agreedPlans(t.db, conversationId)).draft).toBeNull();
     await t.db.query(
       `DELETE FROM run_events WHERE run_id = $1 AND payload->'content'->>'body' = $2`,
       [runId, '# A rewritten plan'],
     );
+    expect((await detailOf()).plans?.onCards).toEqual([plan.id]);
 
     await answer(plan, 'exit-plan-default');
     const { run } = await driveToEnd(t, conversationId, runId);
