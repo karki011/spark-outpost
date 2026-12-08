@@ -4,7 +4,6 @@ import {
   isTerminalRunStatus,
   type Orchestration,
   type Run,
-  type TaskDetail,
   type TaskOverview,
 } from '@spark-outpost/contracts';
 import type { CrewAgent } from '../crew/crew-model.ts';
@@ -13,7 +12,7 @@ import { ChangesPane } from './ChangesPane.tsx';
 import { CostPane } from './CostPane.tsx';
 import { CrewPane } from './CrewPane.tsx';
 import { LinksPane } from './LinksPane.tsx';
-import { AgreedPlan } from './AgreedPlan.tsx';
+import { PlanPane } from './PlanPane.tsx';
 import { SubChatsPane } from './SubChatsPane.tsx';
 import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
@@ -83,11 +82,6 @@ function orchestrationPill(
   return { className: 'spill prog', label: 'Working' };
 }
 
-function AgreedPlanPane({ plans }: { plans: TaskDetail['agreedPlans'] }) {
-  if (plans && plans.documents.length > 0) return <AgreedPlan plans={plans} />;
-  return <p className="wsec wnote">No agreed plan yet.</p>;
-}
-
 interface TaskDetailsProps {
   conversationId: string;
   task: TaskOverview;
@@ -135,7 +129,7 @@ export function TaskDetails({
   });
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
-  const hasPlan = Boolean(task.agreedPlanVersion);
+  const hasPlan = task.hasPlan === true;
   const storedCrew = orchestration !== null && agents.length > 0;
   const tabs: WorkTab[] = [
     ...(showsTodo ? (['todo'] as const) : []),
@@ -230,7 +224,9 @@ export function TaskDetails({
             </QueryWait>
           </div>
         )}
-        {current === 'plan' && detail.data && <AgreedPlanPane plans={detail.data.agreedPlans} />}
+        {current === 'plan' && detail.data?.agreedPlans && (
+          <PlanPane plans={detail.data.agreedPlans} />
+        )}
         {current === 'links' && detail.data && (
           <LinksPane taskId={task.id} conversationId={conversationId} links={detail.data.links} />
         )}

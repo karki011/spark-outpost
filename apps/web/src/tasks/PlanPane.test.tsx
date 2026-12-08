@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PlanDocument } from '@spark-outpost/contracts';
+import { PlanPane } from './PlanPane.tsx';
+
+afterEach(cleanup);
+
+function plan(version: number, overrides: Partial<PlanDocument>): PlanDocument {
+  return {
+    id: `00000000-0000-4000-8000-00000000000${version}`,
+    conversationId: '00000000-0000-4000-8000-0000000000aa',
+    taskId: null,
+    version,
+    status: 'proposed',
+    source: 'codex',
+    body: `# Plan ${version}`,
+    sourceRunId: null,
+    sourceMessageId: null,
+    approvedAt: null,
+    approvedBy: null,
+    approvedOption: null,
+    approvedCommit: null,
+    createdAt: '2026-10-11T03:56:00.000Z',
+    ...overrides,
+  };
+}
+
+const approved = {
+  status: 'approved',
+  source: 'claude_plan_mode',
+  approvedAt: '2026-10-11T03:57:00.000Z',
+  approvedBy: 'user',
+} as const;
+
+describe('the plan in the Work panel', () => {
+  it('names a plan nobody approved as waiting for review, never as agreed', () => {
+    render(<PlanPane plans={{ documents: [plan(1, {})], staleFiles: [] }} />);
+    const region = screen.getByRole('region', { name: 'Version 1' });
+    expect(region.textContent).toContain('waiting for your review');
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    expect(screen.queryByText('Agreed plan')).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('names an approved plan as agreed and says which files changed since', () => {
+    render(<PlanPane plans={{ documents: [plan(1, approved)], staleFiles: ['src/a.ts'] }} />);
+    const agreed = screen.getByRole('region', { name: 'Agreed plan' });
+    expect(agreed.textContent).toContain('Claude plan mode');
+    expect(agreed.textContent).toContain('May be out of date: src/a.ts');
+  });
+
+  it('shows the draft, and an earlier version read-only from the version switch', () => {
+    const draft = { runId: '00000000-0000-4000-8000-0000000000bb', body: '# Draft so far' };
+    render(<PlanPane plans={{ documents: [plan(1, approved)], staleFiles: [], draft }} />);
+    expect(screen.getByRole('region', { name: 'Draft' }).textContent).toContain(
+      'the agent is writing',
+    );
+    expect(screen.getByRole('heading', { name: 'Draft so far' })).toBeTruthy();
+
+    const versions = screen.getByRole('radiogroup', { name: 'Plan version' });
+    expect(versions.querySelector('[aria-checked="true"]')?.textContent).toBe('Draft');
+    fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
+    expect(screen.getByRole('region', { name: 'Agreed plan' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('never renders HTML written in a plan', () => {
+    const body = '# Plan\n\n<img src="x" alt="smuggled">\n\n<button>Run</button>';
+    const { container } = render(
+      <PlanPane plans={{ documents: [plan(1, { body })], staleFiles: [] }} />,
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
+  });
+
+  it('says so when the chat has no plan', () => {
+    render(<PlanPane plans={{ documents: [], staleFiles: [] }} />);
+    expect(screen.getByText('No plan yet.')).toBeTruthy();
+  });
+});

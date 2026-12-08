@@ -1,0 +1,68 @@
+import './plan-pane.css';
+import { useId, useState } from 'react';
+import type { AgreedPlans } from '@spark-outpost/contracts';
+import { Markdown } from '../chat/markdown/Markdown.tsx';
+import { FileIcon } from '../ui/icons.tsx';
+import { Segmented } from '../ui/Segmented.tsx';
+import { currentPlanView, planBar, planVersionOptions, planViewOf } from './plan-view.ts';
+
+const STALE_FILES_SHOWN = 4;
+
+function when(iso: string): string {
+  return new Date(iso).toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function staleText(files: readonly string[]): string {
+  const shown = files.slice(0, STALE_FILES_SHOWN).join(', ');
+  const more =
+    files.length > STALE_FILES_SHOWN ? ` and ${files.length - STALE_FILES_SHOWN} more` : '';
+  return `May be out of date: ${shown}${more} changed since it was approved.`;
+}
+
+interface Choice {
+  id: string;
+  current: string;
+}
+
+export function PlanPane({ plans }: { plans: AgreedPlans }) {
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const headingId = useId();
+  const current = currentPlanView(plans);
+  if (!current) return <p className="wsec wnote">No plan yet.</p>;
+  const chosen = choice?.current === current.id ? choice.id : null;
+  const view = planViewOf(plans, chosen) ?? current;
+  const bar = planBar(view, when);
+  const versions = planVersionOptions(plans);
+  const stale = view.kind === 'agreed' && view.id === current.id && plans.staleFiles.length > 0;
+
+  return (
+    <section className="wsec plan-pane" aria-labelledby={headingId} data-plan={view.kind}>
+      <div className="plan-bar">
+        <FileIcon />
+        <p className="plan-bar-text">
+          <b id={headingId}>{bar.name}</b>
+          <span> · {bar.note}</span>
+        </p>
+        {versions.length > 0 && (
+          <div className="plan-versions">
+            <Segmented
+              ariaLabel="Plan version"
+              options={versions}
+              value={view.id}
+              onChange={(id) => setChoice({ id, current: current.id })}
+            />
+          </div>
+        )}
+      </div>
+      {stale && <p className="pstale">{staleText(plans.staleFiles)}</p>}
+      <div className="plan-doc" aria-busy={view.kind === 'draft'}>
+        <Markdown text={view.body} html={false} />
+      </div>
+    </section>
+  );
+}

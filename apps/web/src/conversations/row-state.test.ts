@@ -290,3 +290,39 @@ describe('rowFaceState', () => {
     expect(rowFaceState(archived, 'error')).toBe('failed');
   });
 });
+
+describe('a chat that plans', () => {
+  it('reads Planning while the agent plans, as a running chat', () => {
+    const planning = chat({ latestRun: run('running', { step: 'Read' }), planPhase: 'planning' });
+    expect(rowState(planning, false)).toEqual({
+      tone: 'running',
+      label: 'Planning',
+      sub: 'Planning · no files change',
+      plan: 'planning',
+    });
+    expect(rowFaceState(planning, 'running')).toBe('working');
+  });
+
+  it('reads Plan ready while the plan waits, and still needs you', () => {
+    const ready = chat({
+      needsInput: true,
+      latestRun: run('awaiting_approval'),
+      attention: {
+        kind: 'plan',
+        title: 'Approve Plan',
+        agentName: null,
+        provider: 'claude',
+        approvalId: null,
+      },
+      planPhase: 'ready',
+    });
+    expect(rowState(ready, false)).toEqual({
+      tone: 'asking',
+      label: 'Plan ready',
+      sub: 'The plan is ready for review',
+      plan: 'ready',
+    });
+    expect(rowFaceState(ready, 'asking')).toBe('needs_you');
+    expect(attention([ready], [], new Set([ready.id])).count).toBe(1);
+  });
+});

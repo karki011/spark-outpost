@@ -60,7 +60,7 @@ test("the agent's plan shows on the approval card, and once approved one quiet l
   await page.keyboard.press('Enter');
   const agreed = workPanel(page).getByRole('region', { name: 'Agreed plan' });
   await expect(agreed).toBeVisible();
-  await expect(agreed).toContainText('Approved');
+  await expect(agreed).toContainText('approved');
   await expect(agreed).toContainText('Claude plan mode');
   await expect(agreed.getByRole('heading', { name: 'Add CSV export' })).toBeVisible();
   await expect(workPanel(page).getByRole('tab', { name: 'Plan' })).toHaveAttribute(

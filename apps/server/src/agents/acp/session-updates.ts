@@ -170,11 +170,20 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
   let policy: ModePolicy | null = null;
   let unsafeMode: string | null = null;
   let plan: string | null = null;
+  let draft: string | null = null;
   let windowNoted = false;
 
-  const rememberPlan = (kind: string | null | undefined, rawInput: unknown, content: unknown) => {
+  const rememberPlan = (
+    kind: string | null | undefined,
+    rawInput: unknown,
+    content: unknown,
+  ): ProviderOutput[] => {
     const items = Array.isArray(content) ? (content as ToolCallContent[]) : null;
-    plan = exitPlanText(kind, rawInput, items) ?? planFileText(rawInput) ?? plan;
+    const written = planFileText(rawInput);
+    plan = exitPlanText(kind, rawInput, items) ?? written ?? plan;
+    if (written === null || written === draft) return [];
+    draft = written;
+    return [{ kind: 'plan_draft', plan: written }];
   };
 
   const stopThinking = (): ProviderOutput[] => {
@@ -320,8 +329,8 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
           return [...stopThinking(), ...linked, { ...said, ...messagePhase(update._meta) }];
         }
         case 'tool_call': {
-          rememberPlan(update.kind, update.rawInput, update.content);
-          const outputs = [...stopThinking(), ...finishTool(update.toolCallId)];
+          const drafted = rememberPlan(update.kind, update.rawInput, update.content);
+          const outputs = [...stopThinking(), ...finishTool(update.toolCallId), ...drafted];
           const name = describeTool(update.title, update.kind, update.rawInput);
           worked = true;
           const toolName = toolNameOf(update);
@@ -360,7 +369,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
           return outputs;
         }
         case 'tool_call_update': {
-          rememberPlan(
+          const drafted = rememberPlan(
             update.kind ?? openTools.get(update.toolCallId)?.kind,
             update.rawInput,
             update.content,
@@ -369,6 +378,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
           const open = openTools.get(update.toolCallId);
           if (open) noteToolDiffs(open.changes, update);
           const linked = [
+            ...drafted,
             ...reveal(update),
             ...(open
               ? focus.see(

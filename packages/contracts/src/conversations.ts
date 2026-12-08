@@ -16,7 +16,7 @@ import { chatSettingsSchema } from './chat-settings.ts';
 import { compactionSchema, continuationSchema } from './compaction.ts';
 import { memberMessageSchema, queuedMessageSchema } from './crew-messages.ts';
 import { orchestrationSchema } from './orchestration.ts';
-import { conversationPlansSchema } from './plans.ts';
+import { conversationPlansSchema, planPhaseSchema } from './plans.ts';
 import { teammateTagSchema } from './teammates.ts';
 import { chatRefSchema } from './chat-ref.ts';
 import {
@@ -138,6 +138,7 @@ export const conversationSummarySchema = z.object({
   seenAt: z.string().nullable().optional(),
   waitingSince: z.string().nullable().optional(),
   attention: conversationAttentionSchema.nullable().default(null),
+  planPhase: planPhaseSchema.nullable().optional(),
   shellAlert: z.string().max(200).optional(),
   titleSource: titleSourceSchema.default('message'),
   category: categorySchema.nullable().default(null),

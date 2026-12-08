@@ -1,8 +1,10 @@
 import {
   PLAN_DOCUMENT_MAX_LENGTH,
+  PLAN_DRAFT_ACTIVITY,
   PLAN_SAVED_OPTION,
   type ConversationPlans,
   type PlanDocument,
+  type PlanDraft,
   type PlanDocumentSource,
   type PlanDocumentStatus,
   type PlanLine,
@@ -205,6 +207,33 @@ export async function planDocuments(
   return rows.map(toPlanDocument);
 }
 
+export async function planDraft(db: Queryable, conversationId: string): Promise<PlanDraft | null> {
+  const { rows } = await db.query<{ run_id: string; body: string | null }>(
+    `SELECT e.run_id, e.payload->'content'->>'body' AS body
+     FROM run_events e
+     JOIN runs r ON r.id = e.run_id
+     WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL
+       AND r.status IN ('queued', 'running', 'awaiting_approval')
+       AND e.type = 'ACTIVITY_SNAPSHOT' AND e.payload->>'activityType' = $2
+       AND NOT EXISTS (
+         SELECT 1 FROM plan_documents p
+         WHERE p.conversation_id = $1 AND p.created_at >= e.created_at
+       )
+     ORDER BY e.created_at DESC, e.seq DESC LIMIT 1`,
+    [conversationId, PLAN_DRAFT_ACTIVITY],
+  );
+  const row = rows[0];
+  return row?.body ? { runId: row.run_id, body: row.body } : null;
+}
+
+export async function hasPlan(db: Queryable, conversationId: string): Promise<boolean> {
+  const { rows } = await db.query(
+    'SELECT 1 FROM plan_documents WHERE conversation_id = $1 LIMIT 1',
+    [conversationId],
+  );
+  return rows.length > 0 || (await planDraft(db, conversationId)) !== null;
+}
+
 interface PlanLineRow {
   run_id: string;
   version: number;
@@ -232,7 +261,7 @@ export async function conversationPlans(
   db: Queryable,
   conversationId: string,
 ): Promise<ConversationPlans> {
-  const [saved, lines] = await Promise.all([
+  const [saved, lines, planned] = await Promise.all([
     db.query<{ message_id: string; version: number }>(
       `SELECT DISTINCT ON (source_message_id) source_message_id AS message_id, version
        FROM plan_documents
@@ -249,9 +278,16 @@ export async function conversationPlans(
        ORDER BY p.version`,
       [conversationId],
     ),
+    db.query<{ run_id: string }>(
+      `SELECT DISTINCT COALESCE(r.parent_run_id, r.id) AS run_id
+       FROM plan_documents p JOIN runs r ON r.id = p.source_run_id
+       WHERE p.conversation_id = $1 AND p.source IN ('claude_plan_mode', 'codex')`,
+      [conversationId],
+    ),
   ]);
   return {
     saved: saved.rows.map((row) => ({ messageId: row.message_id, version: row.version })),
     lines: planLines(lines.rows),
+    planned: planned.rows.map((row) => row.run_id),
   };
 }

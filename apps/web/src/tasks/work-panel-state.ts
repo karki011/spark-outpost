@@ -67,7 +67,7 @@ export function forgetPanelChoice(): void {
   for (const listener of cleared) listener();
 }
 
-function usePanelDocks(): boolean {
+export function usePanelDocks(): boolean {
   const docks = useMediaQuery(DOCK_QUERY);
   const roomy = useMediaQuery(ROOMY_DOCK_QUERY);
   const phone = useMediaQuery(PHONE_QUERY);

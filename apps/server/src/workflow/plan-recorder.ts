@@ -1,4 +1,8 @@
-import type { PlanDocument, PlanDocumentSource } from '@spark-outpost/contracts';
+import {
+  PLAN_DRAFT_ACTIVITY,
+  type PlanDocument,
+  type PlanDocumentSource,
+} from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import {
   approvePlanDocument,
@@ -27,6 +31,7 @@ export interface PlanRecorderDeps {
 
 export interface PlanRecorder {
   propose(body: string, source: PlanDocumentSource, toolCallId?: string): Promise<string | null>;
+  draft(body: string): Promise<void>;
   hooks: PlanModeHooks;
 }
 
@@ -123,6 +128,10 @@ export function createPlanRecorder(deps: PlanRecorderDeps): PlanRecorder {
 
   return {
     propose,
+    draft: (body) =>
+      quietly(() =>
+        deps.append(runEvents.activity(PLAN_DRAFT_ACTIVITY, PLAN_DRAFT_ACTIVITY, { body })),
+      ),
     hooks: {
       proposed: (request) => propose(request.plan, 'claude_plan_mode', request.toolCallId),
       decided,

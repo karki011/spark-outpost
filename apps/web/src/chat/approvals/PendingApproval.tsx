@@ -17,7 +17,7 @@ import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
 import { Keys } from '../../ui/Keys.tsx';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { Breakout } from '../breakout/Breakout.tsx';
-import { Markdown } from '../markdown/Markdown.tsx';
+import { CardPlan } from '../plans/CardPlan.tsx';
 import { useProjectBranch } from '../project/use-chat-repos.ts';
 import { useApprovalDetails } from './ApprovalDetails.tsx';
 import { AlwaysAllow } from './AlwaysAllowMenu.tsx';
@@ -211,11 +211,7 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
         {request && <p className="appr-sub">{request}</p>}
         {command && <CommandPreview command={command} />}
         {subjectLine && <CommandPreview command={subjectLine} />}
-        {plan && (
-          <div className="appr-plan" role="region" tabIndex={0} aria-label="Proposed plan">
-            <Markdown text={plan} html={false} />
-          </div>
-        )}
+        {plan && <CardPlan plan={plan} />}
         {singleDiff && (
           <DiffFigure
             diff={singleDiff}
