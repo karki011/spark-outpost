@@ -6,6 +6,7 @@ import type { AlwaysChoice } from './answer-choices.ts';
 
 interface AlwaysAllowProps {
   choices: readonly AlwaysChoice[];
+  label: string;
   disabled: boolean;
   onChoose: (choice: AlwaysChoice) => void;
 }
@@ -29,7 +30,7 @@ function AlwaysButton({
   choice,
   disabled,
   onChoose,
-}: Omit<AlwaysAllowProps, 'choices'> & {
+}: Omit<AlwaysAllowProps, 'choices' | 'label'> & {
   choice: AlwaysChoice;
 }) {
   return (
@@ -45,7 +46,7 @@ function AlwaysButton({
   );
 }
 
-export function AlwaysAllow({ choices, disabled, onChoose }: AlwaysAllowProps) {
+export function AlwaysAllow({ choices, label, disabled, onChoose }: AlwaysAllowProps) {
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [only] = choices;
   if (!only) return null;
@@ -66,11 +67,11 @@ export function AlwaysAllow({ choices, disabled, onChoose }: AlwaysAllowProps) {
         disabled={disabled}
         onClick={(event) => setMenu(menu ? null : anchorFor(event.currentTarget, null))}
       >
-        Always allow
+        {label}
         <DownIcon />
       </button>
       {menu && (
-        <MenuShell anchor={menu} label="Always allow" page="main" onClose={close}>
+        <MenuShell anchor={menu} label={label} page="main" onClose={close}>
           {choices.map((choice) => (
             <MenuItem
               key={`${choice.optionId}:${choice.scope}`}

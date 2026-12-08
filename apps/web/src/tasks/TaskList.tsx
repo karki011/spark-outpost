@@ -185,15 +185,23 @@ interface WaitingItemsProps {
   items: readonly TaskListItem[];
   roots: readonly string[];
   onReview?: () => void;
+  plan?: PlanWaits | undefined;
 }
 
-export function WaitingItems({ items, roots, onReview }: WaitingItemsProps) {
+export interface PlanWaits {
+  ids: ReadonlySet<string>;
+  shown: boolean;
+  open: (approvalId: string) => void;
+}
+
+export function WaitingItems({ items, roots, onReview, plan }: WaitingItemsProps) {
   const waiting = items.filter((item) => item.state === 'waiting');
   if (waiting.length === 0) return null;
   return (
     <ul className="wp-waits" aria-label="Waiting for you">
       {waiting.map((item) => {
         const approvalId = waitingApprovalId(item);
+        const inPlanTab = approvalId !== null && plan?.ids.has(approvalId) === true;
         const command = item.command
           ? commandApproval(shortenPaths(waitingSubject(item), roots))
           : null;
@@ -210,11 +218,12 @@ export function WaitingItems({ items, roots, onReview }: WaitingItemsProps) {
               )}
               {item.detail && <small>{item.detail}</small>}
             </span>
-            {approvalId && (
+            {approvalId && !(inPlanTab && plan?.shown) && (
               <button
                 type="button"
                 className="btn primary xs"
                 onClick={() => {
+                  if (inPlanTab) return plan?.open(approvalId);
                   onReview?.();
                   scrollToAnchor(approvalAnchor(approvalId));
                 }}

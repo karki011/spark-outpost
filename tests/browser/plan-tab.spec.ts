@@ -81,7 +81,7 @@ test('the Plan tab opens when planning starts, and the plan is approved there', 
   await expect(review.getByRole('heading', { name: 'Add CSV export' })).toBeVisible();
   await expect(answers(page).getByRole('button')).toHaveText([
     APPROVE,
-    'Always allow',
+    'Other ways to approve',
     KEEP_PLANNING,
   ]);
   await page.screenshot({ path: testInfo.outputPath('plan-ready-answers.png') });

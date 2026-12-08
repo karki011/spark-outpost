@@ -30,6 +30,7 @@ export function AnswerButtons({ choices, busy, keys, onAnswer }: AnswerButtonsPr
       )}
       <AlwaysAllow
         choices={choices.always}
+        label={choices.alwaysLabel}
         disabled={busy}
         onChoose={(choice) => onAnswer(choice.optionId, choice.scope)}
       />

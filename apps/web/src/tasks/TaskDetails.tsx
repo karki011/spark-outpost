@@ -20,11 +20,14 @@ import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
 import { TerminalCost } from '../terminal/usage/TerminalCost.tsx';
 import { TerminalSteps } from '../terminal/usage/TerminalSteps.tsx';
-import { WaitingItems } from './TaskList.tsx';
+import { WaitingItems, type PlanWaits } from './TaskList.tsx';
 import { hasTodo, todoPercent } from '../todo/task-todo.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton, type SkeletonShape } from '../ui/loading/Skeleton.tsx';
-import { planTabShows } from '../chat/plans/plan-card.ts';
+import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
+import { planTabShows, reviewTarget } from '../chat/plans/plan-card.ts';
+import { OpenPlanContext } from '../chat/plans/PlanSavedLine.tsx';
+import { usePhone } from '../ui/breakpoints.ts';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { useChatPane } from '../chat/split/chat-pane.ts';
 
@@ -136,7 +139,10 @@ export function TaskDetails({
   const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
-  const { phase } = useContext(PlanReviewContext);
+  const { phase, approvals, remote } = useContext(PlanReviewContext);
+  const openPlan = useContext(OpenPlanContext);
+  const planCards = useContext(PlanCardsContext);
+  const phone = usePhone();
   const hasPlan = planTabShows(task, phase);
   const storedCrew = orchestration !== null && agents.length > 0;
   const tabs: WorkTab[] = [
@@ -152,6 +158,20 @@ export function TaskDetails({
   const current = tabs.includes(tab) ? tab : tabs[0]!;
   const planShown = current === 'plan' && (cardPlan || phase === 'planning');
   const waits = !detail.data && !(planShown && !detail.isError);
+  const waitingPlans = approvals.filter(
+    (approval) => approval.status === 'pending' && Boolean(approval.payload.plan),
+  );
+  const planWaits: PlanWaits | undefined =
+    openPlan && !remote && !phone
+      ? {
+          ids: new Set(waitingPlans.map((approval) => approval.id)),
+          shown: current === 'plan',
+          open: (approvalId) => {
+            const asked = waitingPlans.find((approval) => approval.id === approvalId);
+            openPlan(reviewTarget(approvalId, planCards), asked?.payload.plan ?? undefined);
+          },
+        }
+      : undefined;
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -164,7 +184,12 @@ export function TaskDetails({
 
   return (
     <>
-      <WaitingItems items={task.recorded} roots={roots} {...(wide ? {} : { onReview: onClose })} />
+      <WaitingItems
+        items={task.recorded}
+        roots={roots}
+        plan={planWaits}
+        {...(wide ? {} : { onReview: onClose })}
+      />
       <section className="wtask">
         <div className="wt-h">
           <h2 ref={heading} tabIndex={-1}>

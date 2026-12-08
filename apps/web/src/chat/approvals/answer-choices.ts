@@ -17,9 +17,12 @@ export interface AnswerChoices {
   allow: ApprovalOption | undefined;
   allowLabel: string;
   always: AlwaysChoice[];
+  alwaysLabel: string;
   deny: ApprovalOption | undefined;
   otherRejects: ApprovalOption[];
 }
+
+const ALWAYS_ALLOW = 'Always allow';
 
 function firstOf(options: readonly ApprovalOption[], kind: ApprovalOption['kind']) {
   return options.find((option) => option.kind === kind) ?? options[0];
@@ -60,7 +63,9 @@ export function answerChoices(approval: Approval): AnswerChoices {
   const otherRejects = rejects.filter((option) => option !== deny);
   const allows = holdsToConfirm(approval.payload) ? [] : shown.filter(isAllow);
   const allow = firstOf(allows, 'allow_once');
-  if (!allow) return { allow, allowLabel: '', always: [], deny, otherRejects };
+  if (!allow) {
+    return { allow, allowLabel: '', always: [], alwaysLabel: ALWAYS_ALLOW, deny, otherRejects };
+  }
   return {
     allow,
     allowLabel:
@@ -68,6 +73,7 @@ export function answerChoices(approval: Approval): AnswerChoices {
         ? 'Allow once'
         : allow.name,
     always: [...agentAlways(allows, allow), ...chatChoice(approval), ...projectChoice(approval)],
+    alwaysLabel: approval.payload.plan ? 'Other ways to approve' : ALWAYS_ALLOW,
     deny,
     otherRejects,
   };
