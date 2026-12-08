@@ -54,6 +54,11 @@ export const DECORATIVE_FONTS: DecorativeFont[] = [
     selector: '.isl-pb',
     why: 'a count dot on a chat blob; the chat row says it',
   },
+  {
+    file: 'apps/web/src/chat/markdown/markdown.css',
+    selector: '.md table',
+    why: "tables in a chat reply are 10px by the owner's choice, the one readable exception",
+  },
 ];
 
 function lengthPx(token: string): number | null {

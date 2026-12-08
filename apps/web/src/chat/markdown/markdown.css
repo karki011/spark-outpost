@@ -121,19 +121,27 @@
 .md table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.md table code {
+  font-size: 1em;
 }
 .md th,
 .md td {
-  padding: 7px 12px;
+  padding: 5px 10px;
   text-align: left;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   overflow-wrap: break-word;
 }
 .md th {
-  font-weight: 600;
-  background: var(--raise);
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: bottom;
+}
+.md td {
+  font-variant-numeric: tabular-nums;
 }
 .md tr:last-child td {
   border-bottom: 0;
