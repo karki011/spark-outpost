@@ -102,6 +102,18 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
     'make|build|create|draw|show|publish|update|change|render|chart|plot|design',
     'artifacts?|pages?|dashboards?|charts?|diagrams?|reports?|graphs?|visuali[sz]ations?|apps?|slides?|mockups?',
   ),
+  share_artifact: new RegExp(
+    [
+      asked(
+        'share|unshare',
+        'artifacts?|pages?|dashboards?|charts?|reports?|diagrams?|it|this|that',
+      ),
+      asked('share|generate|create|make|get|give|send|text|email|message', 'links?|urls?'),
+    ]
+      .map((pattern) => pattern.source)
+      .join('|'),
+    'i',
+  ),
   calendar_read: asked(
     "what|what's|whats|when|show|list|check|read|look|see|find|am i|do i|tell me",
     'calendar|schedule|agenda|events?|meetings?|free|busy|appointments?',

@@ -87,6 +87,7 @@ export function sparkToolDeps(context: SparkToolContext): {
     }),
     agentRuntime: config.AGENT_RUNTIME,
     chatFolders: context.chatFolders,
+    shareOrigin: config.SPARK_SHARE_URL,
     clones: clones.jobsFor,
     researchCopies: chatResearchBase(sparkDataDir(config), config.BRANCH_PREFIX),
   };

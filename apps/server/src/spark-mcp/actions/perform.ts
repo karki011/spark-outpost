@@ -30,6 +30,7 @@ import type { Performed } from './performed.ts';
 import { performServiceNowEdit } from './servicenow-perform.ts';
 import { performAskSpark } from './ask-spark-perform.ts';
 import { performPublishArtifact } from './artifact-actions.ts';
+import { performShareArtifact } from './artifact-share-action.ts';
 import { performSendToChat } from './send-to-chat-perform.ts';
 import { performStartSubChats, performStopSubChat } from './sub-chats-perform.ts';
 import { performRulesEdit } from './rules-edit-perform.ts';
@@ -149,6 +150,8 @@ export function performSparkAction(
       return performAskSpark(context, action);
     case 'publish_artifact':
       return performPublishArtifact(context, action);
+    case 'share_artifact':
+      return performShareArtifact(context, action);
     case 'rules_edit':
       return performRulesEdit(action);
     case 'plugins_edit':

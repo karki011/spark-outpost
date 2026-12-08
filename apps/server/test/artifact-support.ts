@@ -6,6 +6,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { createRunObservations } from '../src/observations/run-observations.ts';
 import { startSparkActionFollowThrough } from '../src/spark-mcp/actions/follow-through.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
+import type { SparkToolDeps } from '../src/spark-mcp/deps.ts';
 import { connectClient, recordedHooks, toolDeps, type RecordedHooks } from './spark-mcp-support.ts';
 import { startChat, type TestDb } from './support.ts';
 
@@ -32,13 +33,17 @@ export class ArtifactHarness {
     return new ArtifactHarness(t, base);
   }
 
-  async start(mode: string): Promise<void> {
-    this.chat = await startChat(this.t, 'Make me a dashboard');
+  async start(
+    mode: string,
+    message = 'Make me a dashboard',
+    extra: Partial<SparkToolDeps> = {},
+  ): Promise<void> {
+    this.chat = await startChat(this.t, message);
     await this.t.db.query(
       `UPDATE runs SET provider = 'claude', agent_mode = $2, used_mode = $2 WHERE id = $1`,
       [this.chat.runId, mode],
     );
-    const deps = toolDeps(this.t, { chatFolders: this.base });
+    const deps = toolDeps(this.t, { chatFolders: this.base, ...extra });
     this.host = await startSparkMcpHost(deps);
     const followThrough = await startSparkActionFollowThrough(deps, 25);
     this.stopFollowThrough = () => followThrough.stop();

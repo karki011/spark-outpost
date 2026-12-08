@@ -51,13 +51,16 @@ async function audit(
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
     action.action === 'start_sub_chats';
-  const payload = lean
-    ? redactValue({
-        action: auditedAction(action),
-        outcome: outcomeOf(action, result),
-        url: result.url,
-      })
-    : redactValue({ action, outcome: result.state, result });
+  const payload =
+    action.action === 'share_artifact'
+      ? redactValue({ action, outcome: result.state })
+      : lean
+        ? redactValue({
+            action: auditedAction(action),
+            outcome: outcomeOf(action, result),
+            url: result.url,
+          })
+        : redactValue({ action, outcome: result.state, result });
   await insertFinishedRunEntries(deps.db, runId, [
     {
       at: new Date(),

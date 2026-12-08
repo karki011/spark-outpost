@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { artifactShareDaysSchema } from './artifact-shares.ts';
 
 export const ARTIFACT_MAX_BYTES = 2 * 1024 * 1024;
 export const ARTIFACT_TITLE_MAX = 120;
@@ -109,10 +110,37 @@ export const publishArtifactActionSchema = z.object({
 });
 export type PublishArtifactAction = z.infer<typeof publishArtifactActionSchema>;
 
-export const publishArtifactLabels = {
+export const shareArtifactActionSchema = z.object({
+  action: z.literal('share_artifact'),
+  artifactId: z.uuid(),
+  version: z.number().int().positive(),
+  title: z.string().min(1).max(ARTIFACT_TITLE_MAX),
+  kind: artifactPageKindSchema,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  expiresInDays: artifactShareDaysSchema,
+  passcode: z.boolean(),
+  host: z.string().min(1).max(255),
+});
+export type ShareArtifactAction = z.infer<typeof shareArtifactActionSchema>;
+
+const shareArtifactLabels = {
+  share_artifact: {
+    question: 'Share this artifact with a link anyone can open?',
+    confirm: 'Share it',
+    doing: 'Sharing the artifact…',
+  },
+};
+
+const publishArtifactLabels = {
   publish_artifact: {
     question: 'Show this artifact in the chat?',
     confirm: 'Show it',
     doing: 'Saving the artifact…',
   },
 };
+
+export const artifactActionSchemas = [
+  publishArtifactActionSchema,
+  shareArtifactActionSchema,
+] as const;
+export const artifactActionLabels = { ...publishArtifactLabels, ...shareArtifactLabels };

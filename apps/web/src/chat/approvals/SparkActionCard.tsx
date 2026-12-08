@@ -238,6 +238,19 @@ function Facts({ action }: { action: SparkAction }) {
           <Fact label="Size">{formatBytes(action.bytes)}</Fact>
         </dl>
       );
+    case 'share_artifact':
+      return (
+        <dl className="sac-facts">
+          <Fact label="Artifact">
+            {action.title}, version {action.version}
+          </Fact>
+          <Fact label="Shared on">{action.host}</Fact>
+          <Fact label="Who can open it">
+            {action.passcode ? 'Anyone with the link and the passcode' : 'Anyone with the link'}
+          </Fact>
+          <Fact label="Ends after">{action.expiresInDays === 1 ? '1 day' : '7 days'}</Fact>
+        </dl>
+      );
     case 'open_pr':
     case 'pr_follow_up':
     case 'start_sub_chats':

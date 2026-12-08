@@ -37,6 +37,7 @@ export interface SparkToolDeps {
   shotDir?: string;
   agentRuntime?: AgentRuntime | undefined;
   chatFolders?: string | undefined;
+  shareOrigin?: string | null | undefined;
   clones?: ((workspaceId: string) => CloneJobs) | undefined;
   researchCopies?: string | undefined;
 }

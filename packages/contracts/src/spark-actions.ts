@@ -59,7 +59,7 @@ import {
   subChatEditSchema,
 } from './start-sub-chats-action.ts';
 import { askSparkActionSchema, askSparkLabels } from './ask-spark-action.ts';
-import { publishArtifactActionSchema, publishArtifactLabels } from './artifact-pages.ts';
+import { artifactActionLabels, artifactActionSchemas } from './artifact-pages.ts';
 import { linkRepoActionSchema, linkRepoLabels, linkRepoQuestion } from './repos-folders.ts';
 import {
   cloneRepoActionSchema,
@@ -259,7 +259,7 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   startSubChatsActionSchema,
   stopSubChatActionSchema,
   askSparkActionSchema,
-  publishArtifactActionSchema,
+  ...artifactActionSchemas,
   rulesEditActionSchema,
   pluginsEditActionSchema,
   crewEditActionSchema,
@@ -325,6 +325,7 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   stop_sub_chat: [],
   ask_spark: [],
   publish_artifact: [],
+  share_artifact: [],
   rules_edit: [],
   plugins_edit: [],
   crew_edit: [],
@@ -457,7 +458,7 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
   ...sendToChatLabels,
   ...subChatActionLabels,
   ...askSparkLabels,
-  ...publishArtifactLabels,
+  ...artifactActionLabels,
   ...rulesEditLabels,
   ...pluginsEditLabels,
   ...crewEditLabels,

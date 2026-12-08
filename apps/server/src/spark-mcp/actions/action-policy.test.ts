@@ -147,3 +147,22 @@ describe('askedToSend', () => {
     ).toBe(true);
   });
 });
+
+describe('asking to share an artifact', () => {
+  it.each([
+    'Build the cost dashboard and share it',
+    'make an artifact, generate a link and send me a message',
+    'Share the report with a passcode',
+    'send me the link when it is done',
+  ])('reads "%s" as a request to share', (request) => {
+    expect(explicitlyAsked('share_artifact', request)).toBe(true);
+  });
+
+  it.each([
+    'Make me a dashboard of deploy failures',
+    'Update the chart with last week',
+    'What does the shared config do?',
+  ])('does not read "%s" as a request to share', (request) => {
+    expect(explicitlyAsked('share_artifact', request)).toBe(false);
+  });
+});
