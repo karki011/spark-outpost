@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PlanDocument } from '@spark-outpost/contracts';
 import { PlanPane } from './PlanPane.tsx';
 import { showPlan } from './plan-shown.ts';
 
 afterEach(cleanup);
 
-const CHAT = '00000000-0000-4000-8000-0000000000aa';
+let chats = 0;
+let CHAT = '';
+
+beforeEach(() => {
+  chats += 1;
+  CHAT = `chat-${chats}`;
+});
 
 function plan(version: number, overrides: Partial<PlanDocument>): PlanDocument {
   return {
@@ -155,6 +161,7 @@ describe('the plan in the Work panel', () => {
     const { container } = render(
       <PlanPane conversationId={CHAT} plans={{ documents: [plan(1, { body })], staleFiles: [] }} />,
     );
+    expect(screen.getByRole('heading', { name: 'Plan' })).toBeTruthy();
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
