@@ -22,6 +22,8 @@ import type { Performed } from './performed.ts';
 
 export const SHARING_NOT_SET_UP =
   'Sharing is not set up: this build has no share service and no Cloudflare account is connected. The user connects one in Settings → Connectors → Cloudflare.';
+export const SHARED_WITHOUT_PASSCODE =
+  'This version is already shared with a link that has no passcode, so nothing changed and no passcode protects it. The user stops sharing it in the artifact pane; then share again for a passcode.';
 const TARGET_CHANGED =
   'Where artifacts are shared from changed since this was asked. Call share again.';
 const NO_UPLOAD_KEY =
@@ -80,11 +82,7 @@ function endDay(iso: string): string {
 }
 
 function alreadyShared(action: ShareArtifactAction, share: ArtifactShare): Performed {
-  if (action.passcode && !share.hasPasscode) {
-    throw new SparkToolError(
-      'This version is already shared with a link that has no passcode, so nothing changed and no passcode protects it. The user stops sharing it in the artifact pane; then share again for a passcode.',
-    );
-  }
+  if (action.passcode && !share.hasPasscode) throw new SparkToolError(SHARED_WITHOUT_PASSCODE);
   const protection = share.hasPasscode
     ? 'It needs a passcode Spark does not keep: the user has it, or stops sharing in the artifact pane to make a new link.'
     : 'Anyone with the link can open it; it has no passcode.';

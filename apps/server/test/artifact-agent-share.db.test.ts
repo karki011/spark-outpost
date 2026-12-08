@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { listArtifactPages } from '../src/artifacts/store.ts';
+import { SHARE_TIMEOUT_MS } from '../src/artifacts/share-service.ts';
+import { createShare } from '../src/artifacts/shares.ts';
+import { findVersion, listArtifactPages } from '../src/artifacts/store.ts';
+import { memorySecretStore } from '../src/setup/secrets.ts';
 import { PASSCODE, startFakeWorker, type FakeWorker } from './artifact-share-support.ts';
 import { ArtifactHarness } from './artifact-support.ts';
 import { answerCard, cardResult } from './spark-mcp-support.ts';
@@ -122,6 +125,34 @@ describe('spark_artifact share', { timeout: 30_000 }, () => {
     });
     expect(withCode.result.isError).toBe(true);
     expect(withCode.text).toContain('no passcode protects it');
+    expect(worker.fake.posts).toHaveLength(1);
+  });
+
+  it('fails a confirmed passcode share when the version was shared openly while the card waited', async () => {
+    const secrets = memorySecretStore();
+    await h.start('default', 'Make me a dashboard', { shareOrigin: worker.origin, secrets });
+    const id = await shownPage();
+    const waiting = await h.call({ action: 'share', id, passcode: true });
+    expect(waiting.facts).toMatchObject({ outcome: 'waiting_for_user' });
+    const stored = await findVersion(t.db, id, 1);
+    await createShare(
+      {
+        db: t.db,
+        secrets,
+        service: { origin: worker.origin, fetch, timeoutMs: SHARE_TIMEOUT_MS },
+        origin: worker.origin,
+        uploadKey: null,
+        chatFolders: h.base,
+      },
+      stored!,
+      { expiresInDays: 1, passcode: false },
+    );
+
+    const card = await answerCard(t, 'confirm');
+    const settled = await cardResult(t, card.id);
+
+    expect(settled.payload.sparkResult).toMatchObject({ state: 'failed', url: null });
+    expect(settled.payload.sparkResult?.message).toContain('no passcode protects it');
     expect(worker.fake.posts).toHaveLength(1);
   });
 

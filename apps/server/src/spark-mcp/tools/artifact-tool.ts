@@ -30,7 +30,8 @@ import { LeaseLostError } from '../../persistence/run-events.ts';
 import { ACTION_NOTE } from '../actions/action-note.ts';
 import { artifactActivity } from '../../artifacts/activity.ts';
 import { actionFacts, userWroteTurn } from '../actions/action-policy.ts';
-import { agentShareTarget } from '../actions/artifact-share-action.ts';
+import { agentShareTarget, SHARED_WITHOUT_PASSCODE } from '../actions/artifact-share-action.ts';
+import { liveShare } from '../../artifacts/share-store.ts';
 import { proposeAction } from '../actions/confirm.ts';
 import { renderResult } from '../format.ts';
 import {
@@ -263,6 +264,10 @@ async function share(
       `This share service allows links of ${target.days.join(' or ')} day(s), not ${days}.`,
     );
   }
+  const existing = await liveShare(context.deps.db, stored.artifactId, stored.version);
+  if (existing && args.passcode === true && !existing.hasPasscode) {
+    throw new SparkToolError(SHARED_WITHOUT_PASSCODE);
+  }
   const action: ShareArtifactAction = {
     action: 'share_artifact',
     artifactId: stored.artifactId,
@@ -271,7 +276,7 @@ async function share(
     kind,
     sha256: stored.sha256,
     expiresInDays: days,
-    passcode: args.passcode === true,
+    passcode: existing ? existing.hasPasscode : args.passcode === true,
     host: new URL(target.origin).host,
   };
   const run = context.scope.runId;
