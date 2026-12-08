@@ -43,7 +43,8 @@ function failureText(error: unknown): string {
 }
 
 export function ArtifactShare({ page, version: shown }: ArtifactShareProps) {
-  const { remote } = useRemoteClient();
+  const { remote, allows } = useRemoteClient();
+  const offered = allows('artifacts') && allows('artifactShare');
   const client = useQueryClient();
   const reasonId = useId();
   const tip = useTooltip(MARKDOWN_REASON);
@@ -55,7 +56,7 @@ export function ArtifactShare({ page, version: shown }: ArtifactShareProps) {
   const status = useQuery({
     queryKey,
     queryFn: () => request(artifactShareStatusSchema, path),
-    enabled: !remote,
+    enabled: offered,
     staleTime: STATUS_STALE_MS,
   });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -65,7 +66,8 @@ export function ArtifactShare({ page, version: shown }: ArtifactShareProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const focusOwed = useRef(false);
-  const current = (remote ? undefined : status.data) ?? null;
+  const loaded = (offered ? status.data : undefined) ?? null;
+  const current = loaded && (!remote || loaded.available || loaded.share) ? loaded : null;
   const visible = current !== null;
   useEffect(() => {
     if (sheet !== null || !visible || !focusOwed.current) return;
@@ -184,7 +186,7 @@ export function ArtifactShare({ page, version: shown }: ArtifactShareProps) {
           busy={busy}
           failure={failure}
           onCancel={close}
-          onConnect={connect}
+          onConnect={remote ? null : connect}
           onCreate={(choice) => void create(choice)}
         />
       )}

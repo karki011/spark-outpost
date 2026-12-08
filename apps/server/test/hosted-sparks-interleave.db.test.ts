@@ -154,10 +154,21 @@ interface Answer {
   body: { message?: string | null };
 }
 
+function loopbackClosed(error: unknown): boolean {
+  const cause = error instanceof Error ? (error.cause as { code?: string } | undefined) : undefined;
+  return cause?.code === 'ECONNREFUSED' || cause?.code === 'ECONNRESET';
+}
+
 async function signInThroughBrowser(id: string, email?: string): Promise<Answer> {
   const flow = await client.send('post', `/api/hosted-sparks/${id}/sign-in`);
   if (flow.status !== 200) return flow;
-  await allowInBrowser(live, flow.body.authorizeUrl as string, await live.browserCookie(email));
+  await allowInBrowser(
+    live,
+    flow.body.authorizeUrl as string,
+    await live.browserCookie(email),
+  ).catch((error: unknown) => {
+    if (!loopbackClosed(error)) throw error;
+  });
   return flow;
 }
 

@@ -23,7 +23,16 @@ export function notifyAwayOnlyNote(): string {
 export const OTHER_COMPUTERS_NOTE =
   'Shows a paired device the names and addresses of the computers saved here, as links. Each computer still asks that device to pair.';
 
-export const NEEDS_NOTIFICATIONS: readonly RemoteSwitch[] = ['notifyUpdates', 'notifyAwayOnly'];
+export const ARTIFACT_SHARE_NOTE =
+  'Lets a paired device make and stop a link anyone can open, as Share… does here. Works only while "Open artifacts" is on.';
+
+const NEEDS_NOTIFICATIONS: readonly RemoteSwitch[] = ['notifyUpdates', 'notifyAwayOnly'];
+
+export function switchWaitsOn(id: RemoteSwitch, switches: RemoteSwitches): boolean {
+  if (switches[id]) return false;
+  if (NEEDS_NOTIFICATIONS.includes(id)) return !switches.notifications;
+  return id === 'artifactShare' && !switches.artifacts;
+}
 
 export const SHOWN_SWITCHES = (Object.keys(REMOTE_SWITCH_LABELS) as RemoteSwitch[]).filter(
   (id) => !REMOTE_MAC_ONLY_SWITCHES.includes(id) && !REMOTE_SIGN_IN_SWITCHES.includes(id),

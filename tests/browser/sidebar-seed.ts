@@ -113,15 +113,35 @@ async function insertApprovals(
   }
 }
 
+function minutesSinceMidnight(): number {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return (now.getTime() - midnight.getTime()) / 60_000;
+}
+
+export function minutesAgoToday(minutesAgo: number, longest: number = minutesAgo): number {
+  return minutesAgo * Math.min(1, minutesSinceMidnight() / (longest + 1));
+}
+
+export function keptToday(chats: readonly SeedChat[]): SeedChat[] {
+  const longest = Math.max(0, ...chats.map((chat) => chat.minutesAgo ?? 0));
+  return chats.map((chat) =>
+    chat.minutesAgo === undefined
+      ? chat
+      : { ...chat, minutesAgo: minutesAgoToday(chat.minutesAgo, longest) },
+  );
+}
+
 export async function seedChats(chats: readonly SeedChat[]): Promise<string[]> {
   const db = openTestDb();
   try {
     const workspaceId = await ensureLocalWorkspace(db);
     const ids: string[] = [];
+    const seededAt = Date.now();
     for (const chat of chats) {
       const id = chat.id ?? randomUUID();
       const messageId = randomUUID();
-      const updated = new Date(Date.now() - (chat.minutesAgo ?? ids.length) * 60_000);
+      const updated = new Date(seededAt - (chat.minutesAgo ?? ids.length) * 60_000);
       await db.query(
         `INSERT INTO conversations (id, workspace_id, title, updated_at, archived_at, seen_at)
          VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN NULL ELSE now() - interval '1 second' END)`,

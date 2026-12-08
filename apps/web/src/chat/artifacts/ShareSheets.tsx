@@ -46,7 +46,7 @@ interface ConfirmSheetProps {
   busy: boolean;
   failure: string | null;
   onCancel: () => void;
-  onConnect: () => void;
+  onConnect: (() => void) | null;
   onCreate: (choice: { expiresInDays: ArtifactShareDays; passcode: boolean }) => void;
 }
 
@@ -135,9 +135,11 @@ export function ShareConfirmSheet(props: ConfirmSheetProps) {
       {!own && (
         <div className="ashare-row ashare-upsell">
           <p className="ashare-note">{HOSTED_LIMIT_LINE}</p>
-          <SheetButton className="btn line sm" busy={props.busy} onClick={props.onConnect}>
-            Connect Cloudflare
-          </SheetButton>
+          {props.onConnect && (
+            <SheetButton className="btn line sm" busy={props.busy} onClick={props.onConnect}>
+              Connect Cloudflare
+            </SheetButton>
+          )}
         </div>
       )}
     </ModalFrame>

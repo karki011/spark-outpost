@@ -35,12 +35,19 @@ afterEach(async () => {
 
 const view = () => phone.get(`/api/artifacts/${id}/versions/1/view`);
 const page = () => phone.get(`/api/artifacts/${id}/versions/1/page`);
+const sharePath = () => `/api/artifacts/${id}/versions/1/share`;
 const file = () => phone.get(`/api/artifacts/${id}/versions/1/file`);
 
 describe('artifacts on a paired device', { timeout: 30_000 }, () => {
-  it('are refused while Open artifacts is off, which is the default', async () => {
+  it('can be opened and shared by default', async () => {
     const session = await phone.get('/api/remote/session').expect(200);
-    expect(session.body.switches.artifacts).toBe(false);
+    expect(session.body.switches).toMatchObject({ artifacts: true, artifactShare: true });
+    await view().expect(200);
+    await phone.get(sharePath()).expect(200);
+  });
+
+  it('are refused while Open artifacts is off', async () => {
+    await setSwitches(app, { artifacts: false });
     await view().expect(403);
     await page().expect(403);
   });
@@ -55,6 +62,7 @@ describe('artifacts on a paired device', { timeout: 30_000 }, () => {
   });
 
   it('never download, whatever the switch says', async () => {
+    await setSwitches(app, { artifacts: false });
     await file().expect(403);
     await setSwitches(app, { artifacts: true });
     await file().expect(403);
@@ -72,15 +80,31 @@ describe('artifacts on a paired device', { timeout: 30_000 }, () => {
     expect(served.text).toContain('<p>hi</p>');
   });
 
-  it('never share or stop sharing, whatever the switch says', async () => {
-    const path = `/api/artifacts/${id}/versions/1/share`;
-    await setSwitches(app, { artifacts: true });
-    await phone.get(path).expect(403);
-    await phone.send('post', path, { expiresInDays: 1, passcode: false }).expect(403);
-    await phone.send('delete', path).expect(403);
+  it('are not shared while Share artifacts is off', async () => {
+    await setSwitches(app, { artifacts: true, artifactShare: false });
+    await phone.get(sharePath()).expect(403);
+    await phone.send('post', sharePath(), { expiresInDays: 1, passcode: false }).expect(403);
+    await phone.send('delete', sharePath()).expect(403);
   });
 
-  it('cannot turn the switch on from the device', async () => {
+  it('are not shared with Share artifacts on while Open artifacts is off', async () => {
+    await setSwitches(app, { artifacts: false, artifactShare: true });
+    const refused = await phone.get(sharePath()).expect(403);
+    expect(refused.body.error).toContain('Open artifacts');
+    await phone.send('post', sharePath(), { expiresInDays: 1, passcode: false }).expect(403);
+    await phone.send('delete', sharePath()).expect(403);
+  });
+
+  it('reach the share routes with both switches on', async () => {
+    await setSwitches(app, { artifacts: true, artifactShare: true });
+    const status = await phone.get(sharePath()).expect(200);
+    expect(status.body).toMatchObject({ available: false, share: null });
+    await phone.send('post', sharePath(), { expiresInDays: 1, passcode: false }).expect(503);
+    await phone.send('delete', sharePath()).expect(503);
+  });
+
+  it('cannot turn the switches on from the device', async () => {
     await phone.send('patch', '/api/remote/switches', { artifacts: true }).expect(403);
+    await phone.send('patch', '/api/remote/switches', { artifactShare: true }).expect(403);
   });
 });
