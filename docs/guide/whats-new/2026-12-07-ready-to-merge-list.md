@@ -1,0 +1,2 @@
+change: The GitHub page has a **Ready to merge** list: every finished pull request from your chats, by repository and longest-ready first, with why each is ready and an **Almost ready** fold naming what the rest wait on; a stacked pull request waits for the one under it, and Spark still never merges
+do: Select **GitHub**, then **Ready to merge**; Home shows **N pull requests ready to merge** and a chat's clean PR row has **See all ready**

@@ -14,8 +14,8 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 
 1. Select **GitHub** in the left bar; a dot means new activity.
 2. **All pull requests** shows a folding section per group, **Needs your review** first.
-3. Under **Views**, pick one group, such as **Needs fixes**; its rows sit under their repository. Arrow keys move through the side column.
-4. Under **Repositories**, select one to filter; select it again to clear.
+3. Under **Views**, pick one group, such as **Needs fixes**; rows sit under their repository. Arrow keys move through the side column.
+4. Under **Repositories**, select one to filter, again to clear, or [filter and pin](ready-to-merge.md#repositories-in-the-side-bar).
 5. Pick **Last 7 days**, **14** or **30**. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
 Columns show checks, status, author and age. Yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
@@ -29,7 +29,7 @@ Press / or select **Search pull requests**. Each word must match a title, number
 1. Select a row, or press ↓, ↑ and Return. This marks it seen.
 2. Details start with the **Review** box, then **Open chat** (or **Start chat**, on its branch where it can) and **Open on GitHub**, then checks, size, the ticket and folded **Description**, **Changed files** and **More details**.
 
-Drag the details' edge to resize. Wide windows reopen the last one viewed. Esc closes.
+Drag the details' edge to resize. Wide windows reopen the last viewed. Esc closes.
 
 ## Review with a Spark or workflow
 

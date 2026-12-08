@@ -6,6 +6,7 @@ import { requestTicket } from '../tickets/ticket-request.ts';
 import { Disclosure } from '../ui/Disclosure.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { dayLabel, fullDate, sizeLine, updatedLabel } from './github-model.ts';
+import { ReadyBlock } from './GithubReady.tsx';
 import { ChecksMark, LabelChip } from './GithubRow.tsx';
 import { PullDetails } from './PullDetails.tsx';
 import { ReviewBlock } from './review/ReviewBlock.tsx';
@@ -179,6 +180,7 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
       )}
       <ReviewBlock key={`${item.id}:review`} item={item} onOpenChat={onOpenChat} />
       <Actions item={item} onOpenChat={onOpenChat} />
+      <ReadyBlock item={item} now={now} />
       <dl className="gh-facts">
         <Fact label="Checks">
           <ChecksMark item={item} />

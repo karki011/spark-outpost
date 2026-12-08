@@ -20,6 +20,7 @@ interface DockItemProps {
   trailing?: ReactNode;
   note?: string | null;
   status?: string | null;
+  statusAction?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -34,6 +35,7 @@ export function DockItem({
   trailing,
   note = null,
   status = null,
+  statusAction = null,
   open: openProp,
   onOpenChange,
 }: DockItemProps) {
@@ -108,6 +110,7 @@ export function DockItem({
         <p className="prc-clean">
           <CheckIcon />
           {status}
+          {statusAction}
         </p>
       )}
       {open && (

@@ -26,6 +26,7 @@ import {
 import { CLEAN_LINE } from './post-open-model.ts';
 import { PostOpenLines } from './PullOpenedLines.tsx';
 import { PullPanel } from './PullPanel.tsx';
+import { ReadyListLink } from './ReadyListLink.tsx';
 import { RefreshPullButton } from './RefreshPullButton.tsx';
 import { usePullRefresh } from './use-pull-refresh.ts';
 import { useWatchContext, type WatchContext } from './use-watch-context.ts';
@@ -105,6 +106,7 @@ function PrRowItem({ watch, repo, nested = false, context, onDismiss, onOpenLink
       }
       note={refresh.problem}
       status={watch.clean ? CLEAN_LINE : null}
+      statusAction={watch.clean ? <ReadyListLink /> : null}
       trailing={
         <>
           <RefreshPullButton number={watch.number} refresh={refresh} />

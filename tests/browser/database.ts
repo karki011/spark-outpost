@@ -74,6 +74,7 @@ const RESET_TABLES = [
   'profiles',
   'github_tokens',
   'github_app_connections',
+  'github_repo_pins',
   'project_clones',
   'ticket_connections',
   'ticket_events',

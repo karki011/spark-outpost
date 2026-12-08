@@ -1,5 +1,8 @@
 import type { GithubInboxTicket, GithubInboxWindowDays } from '@spark-outpost/contracts';
+import type { OwnedPull } from '../github-inbox/ready.ts';
+import { OPEN_FOLLOW_UP_STATES } from '../pr-tracking/clean.ts';
 import type { Queryable } from './db.ts';
+import { toTrackedPull, type PullRow } from './tracked-pulls.ts';
 
 export interface SeenMark {
   headSha: string;
@@ -85,6 +88,23 @@ export async function chatsWatchingPulls(
     [workspaceId, pulls.map(watchKey)],
   );
   return new Map(rows.map((row) => [row.key, row.conversation_id]));
+}
+
+export async function openChatPulls(db: Queryable, workspaceId: string): Promise<OwnedPull[]> {
+  const { rows } = await db.query<PullRow & { chat_title: string | null; open_items: number }>(
+    `SELECT w.*, c.title AS chat_title,
+       (SELECT count(*)::int FROM pr_feedback_items i
+        WHERE i.watch_id = w.id AND i.state = ANY($2::text[])) AS open_items
+     FROM pr_watches w
+     LEFT JOIN conversations c ON c.id = w.conversation_id
+     WHERE w.workspace_id = $1 AND w.pr_state = 'open'`,
+    [workspaceId, [...OPEN_FOLLOW_UP_STATES]],
+  );
+  return rows.map((row) => ({
+    pull: toTrackedPull(row),
+    chatTitle: row.chat_title,
+    openItems: row.open_items,
+  }));
 }
 
 export async function knownTicketsNamed(

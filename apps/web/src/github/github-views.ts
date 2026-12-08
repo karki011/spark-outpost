@@ -1,5 +1,6 @@
 import type { GithubInboxGroup, GithubInboxItem } from '@spark-outpost/contracts';
 import { botSplit, GROUP_LABEL, GROUPS, sortItems } from './github-model.ts';
+import { isAlmostReady } from './ready-model.ts';
 
 export type GithubView = 'all' | GithubInboxGroup;
 
@@ -10,24 +11,11 @@ export const SECTION_LABEL: Record<GithubInboxGroup, string> = {
 
 export const FOLDED_SECTIONS: readonly GithubInboxGroup[] = ['reviewed', 'approved'];
 
-export interface RepoCount {
-  repo: string;
-  count: number;
-}
-
-export function repoCounts(items: readonly GithubInboxItem[]): RepoCount[] {
-  const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.repo, (counts.get(item.repo) ?? 0) + 1);
-  return [...counts]
-    .map(([repo, count]) => ({ repo, count }))
-    .sort((left, right) => right.count - left.count || left.repo.localeCompare(right.repo));
-}
-
 function shortName(repo: string): string {
   return repo.slice(repo.indexOf('/') + 1);
 }
 
-export function repoName(repo: string, repos: readonly RepoCount[]): string {
+export function repoName(repo: string, repos: readonly { repo: string }[]): string {
   const name = shortName(repo);
   const shared = repos.some((other) => other.repo !== repo && shortName(other.repo) === name);
   return shared ? repo : name;
@@ -41,6 +29,7 @@ export function filterByRepo(
 }
 
 export function inView(item: GithubInboxItem, view: GithubView): boolean {
+  if (view === 'ready_to_merge' && isAlmostReady(item)) return true;
   return view === 'all' || item.group === view;
 }
 

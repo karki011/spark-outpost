@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -19,6 +20,7 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { GithubDetail } from './GithubDetail.tsx';
 import { GithubHeader } from './GithubHeader.tsx';
 import { GithubList } from './GithubList.tsx';
+import { GithubReadyList, ReadyColumnHead } from './GithubReadyList.tsx';
 import { ColumnHead } from './GithubRow.tsx';
 import { GithubSearchList } from './GithubSearchList.tsx';
 import { GithubSections } from './GithubSections.tsx';
@@ -31,8 +33,10 @@ import {
   rememberOpen,
   SIDE_BY_SIDE_WIDTH,
 } from './github-selection.ts';
-import { filterByRepo, inView, repoCounts, viewCounts, type GithubView } from './github-views.ts';
+import { filterByRepo, inView, viewCounts, type GithubView } from './github-views.ts';
+import { readyListRequested, readyListShown, useReadyListRequests } from './ready-request.ts';
 import { useGithubInbox } from './use-github-inbox.ts';
+import { useRepoPins } from './use-repo-pins.ts';
 import './github.css';
 import './github-layout.css';
 import './github-search.css';
@@ -122,7 +126,15 @@ function focusRow(id: string) {
 
 export function GithubPage({ onOpenChat }: GithubPageProps) {
   const { inbox, refresh, seen, windowDays } = useGithubInbox();
-  const [view, setView] = useState<GithubView>('all');
+  const [view, setView] = useState<GithubView>(() =>
+    readyListRequested() ? 'ready_to_merge' : 'all',
+  );
+  const showReadyList = useCallback(() => {
+    setView('ready_to_merge');
+    readyListShown();
+  }, []);
+  useReadyListRequests(showReadyList);
+  useEffect(readyListShown, []);
   const [repo, setRepo] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   const [query, setQuery] = useState('');
@@ -139,8 +151,13 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const data = inbox.data;
 
   const everything = useMemo(() => data?.items ?? [], [data]);
-  const repos = useMemo(() => repoCounts(everything), [everything]);
-  const activeRepo = repo && repos.some((entry) => entry.repo === repo) ? repo : null;
+  const linked = useMemo(() => data?.repos ?? [], [data]);
+  const repoPins = useRepoPins();
+  const known = (name: string) =>
+    everything.some((item) => item.repo === name) ||
+    linked.includes(name) ||
+    repoPins.pins.includes(name);
+  const activeRepo = repo && known(repo) ? repo : null;
   if (repo !== activeRepo && data) setRepo(null);
   const items = useMemo(() => filterByRepo(everything, activeRepo), [everything, activeRepo]);
   const grouped = useMemo(() => groupItems(items), [items]);
@@ -178,6 +195,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
     setQuery(next);
   };
   const openRowId = openItem?.id ?? null;
+  const readyView = view === 'ready_to_merge' && !searching;
 
   return (
     <main ref={pageRef} className="page gh" aria-labelledby="gh-title" onKeyDown={onKeyDown}>
@@ -211,7 +229,9 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
               fresh={grouped.review_requested.filter((item) => item.unseen).length}
               searching={searching}
               view={view}
-              repos={repos}
+              everything={everything}
+              linked={linked}
+              repoPins={repoPins}
               repo={activeRepo}
               onView={setView}
               onRepo={setRepo}
@@ -226,7 +246,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                     “{query.trim()}”
                   </p>
                 )}
-                <ColumnHead />
+                {readyView ? <ReadyColumnHead /> : <ColumnHead />}
                 {searching ? (
                   <GithubSearchList
                     matches={matches}
@@ -237,6 +257,8 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                     now={now}
                     onOpen={open}
                   />
+                ) : readyView ? (
+                  <GithubReadyList items={items} openId={openRowId} now={now} onOpen={open} />
                 ) : view === 'all' ? (
                   <GithubSections
                     showRepo={activeRepo === null}
