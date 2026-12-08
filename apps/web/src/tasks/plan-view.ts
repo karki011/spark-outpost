@@ -107,6 +107,7 @@ export function askedPlanId(
 
 export interface PlanAnswerFacts {
   shownId: string;
+  askedId: string | null;
   cards: readonly PlanOnCard[];
   approvals: readonly Approval[];
   remote: boolean;
@@ -114,6 +115,7 @@ export interface PlanAnswerFacts {
 
 export function planAnswer({
   shownId,
+  askedId,
   cards,
   approvals,
   remote,
@@ -122,6 +124,8 @@ export function planAnswer({
   const waiting = approvals.filter(
     (approval) => approval.status === 'pending' && Boolean(approval.payload.plan),
   );
+  const asked = waiting.find((approval) => approval.id === askedId);
+  if (asked && reviewTarget(asked.id, cards) === shownId) return asked;
   const onCard = cards.find((card) => card.documentId === shownId);
   return (
     waiting.find((approval) => approval.id === shownId || approval.id === onCard?.approvalId) ??

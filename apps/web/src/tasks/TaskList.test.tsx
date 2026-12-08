@@ -60,11 +60,22 @@ describe('a waiting plan in the Work panel', () => {
       <WaitingItems
         items={[waitingPlan]}
         roots={[]}
-        plan={{ ids: new Set([planId]), shown: false, open }}
+        plan={{ ids: new Set([planId]), answering: null, open }}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(open).toHaveBeenCalledWith(planId);
+  });
+
+  it('keeps Review while the Plan tab shows another version', () => {
+    render(
+      <WaitingItems
+        items={[waitingPlan]}
+        roots={[]}
+        plan={{ ids: new Set([planId]), answering: null, open: vi.fn() }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
   });
 
   it('has no Review while the Plan tab shows the answers', () => {
@@ -72,7 +83,7 @@ describe('a waiting plan in the Work panel', () => {
       <WaitingItems
         items={[waitingPlan]}
         roots={[]}
-        plan={{ ids: new Set([planId]), shown: true, open: vi.fn() }}
+        plan={{ ids: new Set([planId]), answering: planId, open: vi.fn() }}
       />,
     );
     expect(screen.getByText('Waiting for you: Approve Plan')).toBeTruthy();

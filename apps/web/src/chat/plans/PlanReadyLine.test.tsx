@@ -60,7 +60,7 @@ describe('a plan that waits, in the chat', () => {
     expect(buttonNames(line)).toEqual(['Review']);
     expect(within(line).queryByRole('region', { name: 'Proposed plan' })).toBeNull();
     fireEvent.click(within(line).getByRole('button', { name: 'Review' }));
-    expect(openPlan).toHaveBeenCalledWith(DOCUMENT, PLAN);
+    expect(openPlan).toHaveBeenCalledWith(planApproval.id, PLAN);
   });
 
   it('opens the card’s own text before its saved version is known', () => {

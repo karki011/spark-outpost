@@ -115,7 +115,7 @@ describe('answering the plan from the Plan tab', () => {
   };
   const two = plan(2);
   const cards = [{ approvalId: waiting.id, documentId: two.id }];
-  const facts = { shownId: two.id, cards, approvals: [waiting], remote: false };
+  const facts = { shownId: two.id, askedId: null, cards, approvals: [waiting], remote: false };
 
   it('offers the answers of the approval that waits on the plan shown', () => {
     expect(planAnswer(facts)).toBe(waiting);
@@ -131,6 +131,18 @@ describe('answering the plan from the Plan tab', () => {
     expect(askedPlanId(waiting.id, cards, [waiting])).toBe(two.id);
     expect(askedPlanId(two.id, cards, [waiting])).toBe(two.id);
     expect(askedPlanId(waiting.id, [], [{ ...waiting, status: 'denied' }])).toBeNull();
+  });
+
+  it('answers the approval under review when two wait on the same plan', () => {
+    const second: Approval = { ...waiting, id: '00000000-0000-4000-8000-0000000000e2' };
+    const both = {
+      ...facts,
+      cards: [...cards, { approvalId: second.id, documentId: two.id }],
+      approvals: [waiting, second],
+    };
+    expect(planAnswer({ ...both, askedId: second.id })).toBe(second);
+    expect(planAnswer({ ...both, askedId: waiting.id })).toBe(waiting);
+    expect(planAnswer({ ...both, askedId: second.id, shownId: plan(1).id })).toBeNull();
   });
 
   it('offers none on another version or the draft', () => {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useContext, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useContext, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import {
   isTerminalRunStatus,
   type AgreedPlans,
@@ -24,8 +24,7 @@ import { WaitingItems, type PlanWaits } from './TaskList.tsx';
 import { hasTodo, todoPercent } from '../todo/task-todo.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton, type SkeletonShape } from '../ui/loading/Skeleton.tsx';
-import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
-import { planTabShows, reviewTarget } from '../chat/plans/plan-card.ts';
+import { planTabShows } from '../chat/plans/plan-card.ts';
 import { OpenPlanContext } from '../chat/plans/PlanSavedLine.tsx';
 import { usePhone } from '../ui/breakpoints.ts';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
@@ -141,7 +140,7 @@ export function TaskDetails({
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
   const { phase, approvals, remote } = useContext(PlanReviewContext);
   const openPlan = useContext(OpenPlanContext);
-  const planCards = useContext(PlanCardsContext);
+  const [answering, setAnswering] = useState<string | null>(null);
   const phone = usePhone();
   const hasPlan = planTabShows(task, phase);
   const storedCrew = orchestration !== null && agents.length > 0;
@@ -165,10 +164,10 @@ export function TaskDetails({
     openPlan && !remote && !phone
       ? {
           ids: new Set(waitingPlans.map((approval) => approval.id)),
-          shown: current === 'plan',
+          answering,
           open: (approvalId) => {
             const asked = waitingPlans.find((approval) => approval.id === approvalId);
-            openPlan(reviewTarget(approvalId, planCards), asked?.payload.plan ?? undefined);
+            openPlan(approvalId, asked?.payload.plan ?? undefined);
           },
         }
       : undefined;
@@ -253,7 +252,11 @@ export function TaskDetails({
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
         {current === 'plan' && (detail.data?.agreedPlans || planShown) && (
-          <PlanPane plans={detail.data?.agreedPlans ?? NO_PLANS} conversationId={conversationId} />
+          <PlanPane
+            plans={detail.data?.agreedPlans ?? NO_PLANS}
+            conversationId={conversationId}
+            onAnswering={setAnswering}
+          />
         )}
         {open && !NO_DETAIL.has(current) && waits && (
           <div className="wsec">

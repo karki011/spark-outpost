@@ -190,7 +190,7 @@ interface WaitingItemsProps {
 
 export interface PlanWaits {
   ids: ReadonlySet<string>;
-  shown: boolean;
+  answering: string | null;
   open: (approvalId: string) => void;
 }
 
@@ -218,7 +218,7 @@ export function WaitingItems({ items, roots, onReview, plan }: WaitingItemsProps
               )}
               {item.detail && <small>{item.detail}</small>}
             </span>
-            {approvalId && !(inPlanTab && plan?.shown) && (
+            {approvalId && !(inPlanTab && plan?.answering === approvalId) && (
               <button
                 type="button"
                 className="btn primary xs"

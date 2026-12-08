@@ -1,5 +1,5 @@
 import './plan-pane.css';
-import { useContext, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import type { AgreedPlans } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
@@ -77,9 +77,10 @@ interface Choice {
 interface PlanPaneProps {
   plans: AgreedPlans;
   conversationId: string;
+  onAnswering?: ((approvalId: string | null) => void) | undefined;
 }
 
-export function PlanPane({ plans, conversationId }: PlanPaneProps) {
+export function PlanPane({ plans, conversationId, onAnswering }: PlanPaneProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const headingId = useId();
   const asked = usePlanAsked(conversationId);
@@ -94,9 +95,21 @@ export function PlanPane({ plans, conversationId }: PlanPaneProps) {
       ? { kind: 'card', id: chosen, body: asked.body }
       : null;
   const view = onCard ?? planViewOf(plans, chosen) ?? current;
+  const awaiting = view
+    ? planAnswer({
+        shownId: view.id,
+        askedId: picked ? null : asked.documentId,
+        cards,
+        ...review,
+      })
+    : null;
+  const answering = awaiting?.id ?? null;
+  useEffect(() => {
+    onAnswering?.(answering);
+    return () => onAnswering?.(null);
+  }, [answering, onAnswering]);
   if (!view && writing) return <PlanWriting headingId={headingId} />;
   if (!view) return <p className="wsec wnote">No plan yet.</p>;
-  const awaiting = planAnswer({ shownId: view.id, cards, ...review });
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);
   const agreed = plans.documents.findLast((document) => document.status === 'approved');

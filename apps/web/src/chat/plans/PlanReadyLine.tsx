@@ -6,20 +6,18 @@ import { Button } from '../../ui/Button.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
 import { WarnIcon } from '../../ui/icons.tsx';
 import { useArrivalFocus } from '../approvals/use-arrival-focus.ts';
-import { PlanCardsContext } from './CardPlan.tsx';
-import { cardIsPlanLine, reviewTarget } from './plan-card.ts';
+import { cardIsPlanLine } from './plan-card.ts';
 import { PlanReviewContext } from './plan-review.ts';
 import { OpenPlanContext } from './PlanSavedLine.tsx';
 
 export function usePlanReview(approval: Approval): (() => void) | null {
   const openPlan = useContext(OpenPlanContext);
-  const cards = useContext(PlanCardsContext);
   const { remote } = useContext(PlanReviewContext);
   const phone = usePhone();
   const plan = approval.payload.plan;
   if (!plan || !openPlan) return null;
   if (!cardIsPlanLine({ canOpenPlan: true, phone, remote })) return null;
-  return () => openPlan(reviewTarget(approval.id, cards), plan);
+  return () => openPlan(approval.id, plan);
 }
 
 interface PlanReadyLineProps {
