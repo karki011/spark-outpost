@@ -53,4 +53,22 @@ describe('turn cards', () => {
     });
     expect(cards.marks).toHaveLength(1);
   });
+
+  it('marks a turn’s send flags once, at the first one', () => {
+    const later = {
+      ...flag,
+      id: '7f3c1a2e-0c4b-4a61-9a4e-0d1f2c3b4a5e',
+      createdAt: '2026-09-26T10:06:00.000Z',
+    };
+    const cards = turnCards({
+      approvals: [],
+      flags: [later, flag],
+      approvalAt: {},
+      publishFrom: null,
+    });
+    expect(cards.marks).toEqual([
+      { id: flag.id, time: Date.parse(flag.createdAt), textOffset: undefined },
+    ]);
+    expect(cards.byId.get(flag.id)).toMatchObject({ kind: 'flag', flags: [flag, later] });
+  });
 });

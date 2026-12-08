@@ -1,9 +1,10 @@
 import type { Approval, RailFlag } from '@spark-outpost/contracts';
+import { groupSendFlags } from '../approvals/send-flags.ts';
 import type { CardMark } from '../rows/card-place.ts';
 
 export type TurnCard =
   | { kind: 'approval'; id: string; time: number; approval: Approval }
-  | { kind: 'flag'; id: string; time: number; flag: RailFlag };
+  | { kind: 'flag'; id: string; time: number; flags: RailFlag[] };
 
 export interface TurnCardsInput {
   approvals: readonly Approval[];
@@ -29,8 +30,9 @@ function allCards(approvals: readonly Approval[], flags: readonly RailFlag[]): T
     const card = { kind: 'approval' as const, id: approval.id, approval };
     byId.set(approval.id, { ...card, time: timeOf(approval.createdAt) });
   }
-  for (const flag of flags) {
-    byId.set(flag.id, { kind: 'flag', id: flag.id, time: timeOf(flag.createdAt), flag });
+  for (const group of groupSendFlags(flags)) {
+    const time = timeOf(group.createdAt);
+    byId.set(group.id, { kind: 'flag', id: group.id, time, flags: group.flags });
   }
   return [...byId.values()];
 }

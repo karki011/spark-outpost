@@ -55,6 +55,7 @@ function refusal(rule: RemoteRule, switches: RemoteSwitches): string | null {
   if (rule === 'always' || rule === 'pairing') return null;
   if (rule === 'never') return 'This is only available on your Mac.';
   if (rule === 'passkey') return switches.passkeys ? null : switchRefusal('passkeys');
+  if (rule === 'artifactShare' && !switches.artifacts) return switchRefusal('artifacts');
   return switches[rule] ? null : switchRefusal(rule);
 }
 

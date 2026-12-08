@@ -9,6 +9,7 @@ import {
   groupCount,
   labelsByState,
   OTHER_COMPUTERS_NOTE,
+  switchWaitsOn,
   SHOWN_SWITCHES,
   shownGroups,
 } from './switch-groups.ts';
@@ -26,7 +27,7 @@ describe('switch groups', () => {
     expect([...shown].sort()).toEqual([...SHOWN_SWITCHES].sort());
     expect(shown).not.toContain('devices');
     expect(shown).not.toContain('passkeys');
-    expect(shown).toHaveLength(14);
+    expect(shown).toHaveLength(15);
   });
 
   it('keeps the groups in risk order', () => {
@@ -84,5 +85,21 @@ describe('labels by state', () => {
     expect(allowed).toContain(REMOTE_SWITCH_LABELS.settings);
     expect(allowed).not.toContain(REMOTE_SWITCH_LABELS.reset);
     expect(allowed.length + off.length).toBe(SHOWN_SWITCHES.length - 1);
+  });
+});
+
+describe('switches that wait on another', () => {
+  it('holds Share artifacts off until Open artifacts is on, and never locks it on', () => {
+    const off = { ...REMOTE_SWITCH_DEFAULTS, artifacts: false, artifactShare: false };
+    expect(switchWaitsOn('artifactShare', off)).toBe(true);
+    expect(switchWaitsOn('artifactShare', { ...off, artifacts: true })).toBe(false);
+    expect(switchWaitsOn('artifactShare', { ...off, artifactShare: true })).toBe(false);
+    expect(switchWaitsOn('artifacts', off)).toBe(false);
+  });
+
+  it('holds the notification choices until notifications are on', () => {
+    const off = { ...REMOTE_SWITCH_DEFAULTS, notifications: false, notifyUpdates: false };
+    expect(switchWaitsOn('notifyUpdates', off)).toBe(true);
+    expect(switchWaitsOn('notifyUpdates', { ...off, notifications: true })).toBe(false);
   });
 });

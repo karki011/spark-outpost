@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { seedChats } from './sidebar-seed.ts';
+import { keptToday, seedChats } from './sidebar-seed.ts';
 
 const switcher = (page: Page) => page.getByRole('dialog', { name: 'Switch chat' });
 const rows = (page: Page) => switcher(page).getByRole('option');
@@ -21,19 +21,21 @@ async function seed(count = 0) {
     title: `Extra chat ${index + 1}`,
     minutesAgo: 20 + index,
   }));
-  await seedChats([
-    {
-      title: 'Deploy the site',
-      run: { status: 'awaiting_approval' },
-      approval: { kind: 'execute', title: 'pnpm deploy', command: 'pnpm deploy' },
-      minutesAgo: 6,
-    },
-    { title: 'Fix billing totals', run: { status: 'running' }, minutesAgo: 3 },
-    { title: 'Tidy the README', run: { status: 'succeeded' }, minutesAgo: 2 },
-    { title: 'Sketch the pricing page', minutesAgo: 1 },
-    { title: 'Old launch notes', archived: true, minutesAgo: 90 },
-    ...extra,
-  ]);
+  await seedChats(
+    keptToday([
+      {
+        title: 'Deploy the site',
+        run: { status: 'awaiting_approval' },
+        approval: { kind: 'execute', title: 'pnpm deploy', command: 'pnpm deploy' },
+        minutesAgo: 6,
+      },
+      { title: 'Fix billing totals', run: { status: 'running' }, minutesAgo: 3 },
+      { title: 'Tidy the README', run: { status: 'succeeded' }, minutesAgo: 2 },
+      { title: 'Sketch the pricing page', minutesAgo: 1 },
+      { title: 'Old launch notes', archived: true, minutesAgo: 90 },
+      ...extra,
+    ]),
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -141,10 +143,12 @@ test('more than eight chats scroll as the choice moves past the last row', async
 });
 
 test('two chats: the list shows both and a press swaps them', async ({ page }) => {
-  await seedChats([
-    { title: 'First chat', minutesAgo: 2 },
-    { title: 'Second chat', minutesAgo: 1 },
-  ]);
+  await seedChats(
+    keptToday([
+      { title: 'First chat', minutesAgo: 2 },
+      { title: 'Second chat', minutesAgo: 1 },
+    ]),
+  );
   await openChats(page);
   await show(page, 'First chat');
 
@@ -169,11 +173,13 @@ test('two chats: the list shows both and a press swaps them', async ({ page }) =
 test('three chats: stepping wraps, and a row past the last or N with nobody waiting changes nothing', async ({
   page,
 }) => {
-  await seedChats([
-    { title: 'First chat', minutesAgo: 3 },
-    { title: 'Second chat', minutesAgo: 2 },
-    { title: 'Third chat', minutesAgo: 1 },
-  ]);
+  await seedChats(
+    keptToday([
+      { title: 'First chat', minutesAgo: 3 },
+      { title: 'Second chat', minutesAgo: 2 },
+      { title: 'Third chat', minutesAgo: 1 },
+    ]),
+  );
   await openChats(page);
   await show(page, 'Second chat');
 
@@ -195,7 +201,7 @@ test('three chats: stepping wraps, and a row past the last or N with nobody wait
 });
 
 test('one chat: the key does nothing', async ({ page }) => {
-  await seedChats([{ title: 'Only chat', minutesAgo: 1 }]);
+  await seedChats(keptToday([{ title: 'Only chat', minutesAgo: 1 }]));
   await openChats(page);
   await show(page, 'Only chat');
   await page.keyboard.down('Meta');

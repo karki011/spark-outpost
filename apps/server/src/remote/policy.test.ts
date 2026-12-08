@@ -101,6 +101,26 @@ describe('remote policy', () => {
     expect(remoteDecision('GET', '/api/remote-sparks/links/x', ALL_ON).kind).toBe('refuse');
   });
 
+  it('lets a paired device share an artifact only with Share artifacts and Open artifacts on', () => {
+    const share = `/api/artifacts/${ID}/versions/1/share`;
+    for (const method of ['GET', 'POST', 'DELETE']) {
+      expect(remoteDecision(method, share, ALL_OFF).kind).toBe('refuse');
+      expect(remoteDecision(method, share, { ...ALL_OFF, artifactShare: true }).kind).toBe(
+        'refuse',
+      );
+      expect(remoteDecision(method, share, { ...ALL_ON, artifacts: false }).kind).toBe('refuse');
+      expect(remoteDecision(method, share, { ...ALL_ON, artifactShare: false }).kind).toBe(
+        'refuse',
+      );
+      expect(
+        remoteDecision(method, share, { ...ALL_OFF, artifacts: true, artifactShare: true }).kind,
+      ).toBe('allow');
+    }
+    expect(remoteDecision('GET', `/api/artifacts/${ID}/versions/1/file`, ALL_ON).kind).toBe(
+      'refuse',
+    );
+  });
+
   it('lets a paired device read a chat’s sub-chats wherever it may read chats', () => {
     expect(remoteDecision('GET', `/api/conversations/${ID}/sub-chats`, ALL_OFF).kind).toBe('allow');
     expect(remoteDecision('POST', `/api/conversations/${ID}/sub-chats`, ALL_ON).kind).toBe(
@@ -171,9 +191,13 @@ describe('remote policy', () => {
 
   it.each(remoteSwitchSchema.options)('blocks the %s routes when off, allows when on', (name) => {
     const routes = [...ROUTE_RULES].filter(([, rule]) => rule === name).map(([route]) => route);
+    const needed = name === 'artifactShare' ? { artifacts: true } : {};
     for (const route of routes) {
       expect([route, kindOf(route, { ...ALL_ON, [name]: false })]).toEqual([route, 'refuse']);
-      expect([route, kindOf(route, { ...ALL_OFF, [name]: true })]).toEqual([route, 'allow']);
+      expect([route, kindOf(route, { ...ALL_OFF, ...needed, [name]: true })]).toEqual([
+        route,
+        'allow',
+      ]);
     }
   });
 
