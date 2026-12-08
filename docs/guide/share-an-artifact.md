@@ -15,15 +15,15 @@ Give someone a page an agent made. About 1 minute.
 5. Select **Create link**. Spark copies the link; select **Copy code** if there is one, and send the code separately.
 6. Select **Done**. The button now reads **Shared**.
 
-The passcode shows only in that window. Spark doesn't keep it. Five wrong codes lock the link for that visitor for 15 minutes.
+The passcode shows only there; Spark doesn't keep it. Five wrong codes lock the link for that visitor for 15 minutes.
 
 ## Stop sharing
 
 1. Select **Shared**, then **Stop sharing**. The page is gone for everyone at once.
 
-If Spark can't remove the page, Stop sharing says why and the button stays **Shared**.
+If Spark can't remove the page, it says why.
 
-Deleting the chat or artifact takes its pages down too. Spark retries hourly until the link expires.
+Deleting the chat or artifact takes its pages down too, retried hourly.
 
 ## What leaves your computer
 
@@ -33,10 +33,14 @@ Deleting the chat or artifact takes its pages down too. Spark retries hourly unt
 | The passcode, if any, and your theme's colours   | Your sign-ins and other keys      |
 | Your upload key, to your own service             |                                   |
 
-A page that holds a secret value isn't shared. An SVG is sent inside a page that shows it as an image, so its scripts don't run. Markdown artifacts can't be shared.
+A page that holds a secret value isn't shared. An SVG is sent as an image, so its scripts don't run. Markdown artifacts can't be shared.
 
-Each version gets one link. To change its passcode or end date, stop, then share again. Only your click shares, never agents or Ask Spark. [Paired devices](use-your-phone.md) need **Open artifacts** and **Share artifacts**.
+Each version gets one link; to change it, stop, then share again. Ask Spark never shares. [Paired devices](use-your-phone.md) need **Open artifacts** and **Share artifacts**.
 
-**Shared from** names where the page goes. With no service, **Share…** offers **Connect Cloudflare** on the Mac and is hidden on devices.
+## Ask an agent to share
+
+Ask in your own message. The agent replies with the link and any passcode. Both stay in the chat and reach your provider. Unasked, it waits on a card.
+
+**Shared from** names where the page goes. With no service, **Share…** offers **Connect Cloudflare** on the Mac only.
 
 **Next:** [Review, keep or revert changes](review-changes.md)

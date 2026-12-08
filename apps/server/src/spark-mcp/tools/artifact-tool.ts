@@ -4,9 +4,12 @@ import {
   ARTIFACT_HTML_MIME,
   ARTIFACT_KIND_LABELS,
   artifactPageKindSchema,
+  artifactShareDaysSchema,
   artifactUri,
   type ArtifactPageKind,
+  type ArtifactShareDays,
   type PublishArtifactAction,
+  type ShareArtifactAction,
 } from '@spark-outpost/contracts';
 import {
   ArtifactContentError,
@@ -26,6 +29,9 @@ import {
 import { LeaseLostError } from '../../persistence/run-events.ts';
 import { ACTION_NOTE } from '../actions/action-note.ts';
 import { artifactActivity } from '../../artifacts/activity.ts';
+import { actionFacts, userWroteTurn } from '../actions/action-policy.ts';
+import { agentShareTarget, SHARED_WITHOUT_PASSCODE } from '../actions/artifact-share-action.ts';
+import { liveShare } from '../../artifacts/share-store.ts';
 import { proposeAction } from '../actions/confirm.ts';
 import { renderResult } from '../format.ts';
 import {
@@ -234,22 +240,75 @@ async function read(
   ]);
 }
 
+async function share(
+  context: SparkToolContext,
+  args: {
+    id?: string | undefined;
+    version?: number | undefined;
+    days?: ArtifactShareDays | undefined;
+    passcode?: boolean | undefined;
+  },
+) {
+  const place = chatPlace(context);
+  if (!args.id) throw new SparkToolError('share needs id.');
+  const { kind } = await ownArtifact(context, place, args.id);
+  if (kind === 'markdown') {
+    throw new SparkToolError('Only HTML and SVG artifacts can be shared. Publish it as HTML.');
+  }
+  const stored = await findVersion(context.deps.db, args.id, args.version ?? null);
+  if (!stored?.published) throw new SparkToolError('That version was never shown in the chat.');
+  const target = await agentShareTarget(context);
+  const days = args.days ?? 1;
+  if (!target.days.includes(days)) {
+    throw new SparkToolError(
+      `This share service allows links of ${target.days.join(' or ')} day(s), not ${days}.`,
+    );
+  }
+  const existing = await liveShare(context.deps.db, stored.artifactId, stored.version);
+  if (existing && args.passcode === true && !existing.hasPasscode) {
+    throw new SparkToolError(SHARED_WITHOUT_PASSCODE);
+  }
+  const action: ShareArtifactAction = {
+    action: 'share_artifact',
+    artifactId: stored.artifactId,
+    version: stored.version,
+    title: stored.title,
+    kind,
+    sha256: stored.sha256,
+    expiresInDays: days,
+    passcode: existing ? existing.hasPasscode : args.passcode === true,
+    host: new URL(target.origin).host,
+  };
+  const run = context.scope.runId;
+  const asked =
+    run !== null &&
+    (await actionFacts(context.deps.db, run, action.action)).requested &&
+    (await userWroteTurn(context.deps.db, run));
+  return proposeAction(context, action, {
+    path: asked ? 'perform' : 'confirm',
+    askedFor: asked,
+  });
+}
+
 export const artifactTool = sparkTool({
   name: 'spark_artifact',
   title: 'Artifact',
   acts: true,
-  description: `Show a page you made beside the chat: action publish {title, kind: html|markdown|svg, content} makes a new artifact, update {id, content, title?} adds a version, read {id, version?} returns a version's content. HTML runs sandboxed with inline scripts and styles only: no network, no fetch, no external files, forms or frames, so inline any data, styles and images (data: URIs). Up to 2 MB. Values from secret files and saved sign-ins are removed. The result links the artifact as an MCP Apps ui:// resource. publish and update: ${ACTION_NOTE}`,
+  description: `Show a page you made beside the chat: action publish {title, kind: html|markdown|svg, content} makes a new artifact, update {id, content, title?} adds a version, read {id, version?} returns a version's content, share {id, version?, days?: 1|7, passcode?} returns a link anyone can open to a shown html or svg version (passcode only when the user asked for one); it runs at once only when the user's own message asked to share or for a link, else the user confirms a card. HTML runs sandboxed with inline scripts and styles only: no network, no fetch, no external files, forms or frames, so inline any data, styles and images (data: URIs). Up to 2 MB. Values from secret files and saved sign-ins are removed. The result links the artifact as an MCP Apps ui:// resource. publish and update: ${ACTION_NOTE}`,
   input: {
-    action: z.enum(['publish', 'update', 'read']),
+    action: z.enum(['publish', 'update', 'read', 'share']),
     id: uuidInput.optional(),
     version: z.number().int().positive().optional(),
     title: z.string().max(400).optional(),
     kind: artifactPageKindSchema.optional(),
     content: z.string().max(CONTENT_INPUT_MAX).optional(),
+    days: artifactShareDaysSchema.optional(),
+    passcode: z.boolean().optional(),
   },
   run: (args, context) => {
     if (args.action === 'publish') return publish(context, args);
     if (args.action === 'update') return update(context, args);
+    if (args.action === 'share') return share(context, args);
     return read(context, args);
   },
 });
