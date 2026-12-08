@@ -28,7 +28,11 @@ export type PlanDocument = z.infer<typeof planDocumentSchema>;
 
 export const PLAN_DRAFT_ACTIVITY = 'plan_draft';
 
-export const planDraftSchema = z.object({ runId: z.uuid(), body: z.string() });
+export const planDraftSchema = z.object({
+  runId: z.uuid(),
+  body: z.string(),
+  writing: z.boolean().optional(),
+});
 export type PlanDraft = z.infer<typeof planDraftSchema>;
 
 export const agreedPlansSchema = z.object({
@@ -59,12 +63,15 @@ export function planSavedText(line: Pick<PlanLine, 'items' | 'unit'>): string {
   return `Plan saved · ${line.items} ${line.items === 1 ? 'piece' : 'pieces'}`;
 }
 
+export const planOnCardSchema = z.object({ approvalId: z.uuid(), documentId: z.uuid() });
+export type PlanOnCard = z.infer<typeof planOnCardSchema>;
+
 export const conversationPlansSchema = z.object({
   saved: z.array(z.object({ messageId: z.uuid(), version: z.number().int().positive() })),
   lines: z.array(planLineSchema).default([]),
   planned: z.array(z.uuid()).optional(),
   inPlanMode: z.array(z.uuid()).optional(),
-  onCards: z.array(z.uuid()).optional(),
+  onCards: z.array(planOnCardSchema).optional(),
 });
 export type ConversationPlans = z.infer<typeof conversationPlansSchema>;
 

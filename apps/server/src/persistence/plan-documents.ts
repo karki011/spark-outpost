@@ -209,17 +209,17 @@ export async function planDocuments(
 }
 
 export async function planDraft(db: Queryable, conversationId: string): Promise<PlanDraft | null> {
-  const { rows } = await db.query<{ run_id: string; body: string | null }>(
+  const { rows } = await db.query<{ run_id: string; body: string | null; writing: boolean }>(
     `WITH latest AS (
-       SELECT e.run_id, e.created_at, e.payload->'content'->>'body' AS body
+       SELECT e.run_id, e.created_at, e.payload->'content'->>'body' AS body,
+         r.status IN ('queued', 'running', 'awaiting_approval') AS writing
        FROM run_events e
        JOIN runs r ON r.id = e.run_id
        WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL
-         AND r.status IN ('queued', 'running', 'awaiting_approval')
          AND e.type = 'ACTIVITY_SNAPSHOT' AND e.payload->>'activityType' = $2
        ORDER BY e.created_at DESC, e.seq DESC LIMIT 1
      )
-     SELECT latest.run_id, latest.body FROM latest
+     SELECT latest.run_id, latest.body, latest.writing FROM latest
      WHERE NOT EXISTS (
        SELECT 1 FROM plan_documents p
        WHERE p.conversation_id = $1
@@ -229,7 +229,7 @@ export async function planDraft(db: Queryable, conversationId: string): Promise<
     [conversationId, PLAN_DRAFT_ACTIVITY],
   );
   const row = rows[0];
-  return row?.body ? { runId: row.run_id, body: row.body } : null;
+  return row?.body ? { runId: row.run_id, body: row.body, writing: row.writing } : null;
 }
 
 export async function hasPlan(db: Queryable, conversationId: string): Promise<boolean> {
@@ -302,14 +302,14 @@ export async function conversationPlans(
          )`,
       [conversationId, PLAN_MODE_ID],
     ),
-    db.query<{ id: string }>(
-      `SELECT a.id FROM approvals a
+    db.query<{ approval_id: string; document_id: string }>(
+      `SELECT a.id AS approval_id, latest.id AS document_id FROM approvals a
        JOIN runs r ON r.id = a.run_id
-       WHERE r.conversation_id = $1 AND a.status = 'pending'
-         AND a.payload->>'plan' = (
-           SELECT p.body FROM plan_documents p
-           WHERE p.conversation_id = $1 ORDER BY p.version DESC LIMIT 1
-         )`,
+       JOIN LATERAL (
+         SELECT p.id, p.body FROM plan_documents p
+         WHERE p.conversation_id = $1 ORDER BY p.version DESC LIMIT 1
+       ) latest ON latest.body = a.payload->>'plan'
+       WHERE r.conversation_id = $1 AND a.status = 'pending'`,
       [conversationId],
     ),
     planDraft(db, conversationId),
@@ -318,7 +318,9 @@ export async function conversationPlans(
     saved: saved.rows.map((row) => ({ messageId: row.message_id, version: row.version })),
     lines: planLines(lines.rows),
     planned: planned.rows.map((row) => row.run_id),
-    onCards: draft ? [] : onCards.rows.map((row) => row.id),
+    onCards: draft
+      ? []
+      : onCards.rows.map((row) => ({ approvalId: row.approval_id, documentId: row.document_id })),
     inPlanMode: inPlanMode.rows
       .filter((row) => agentHoldsThePlan(row.provider))
       .map((row) => row.run_id),

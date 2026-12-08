@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import { planSavedText, type ConversationDetail } from '@spark-outpost/contracts';
 import { CheckIcon } from '../../ui/icons.tsx';
 
-export const OpenPlanContext = createContext<(() => void) | null>(null);
+export const OpenPlanContext = createContext<((documentId?: string) => void) | null>(null);
 
 interface PlanSavedLineProps {
   detail: ConversationDetail;
@@ -23,7 +23,7 @@ export function PlanSavedLine({ detail, runId }: PlanSavedLineProps) {
           type="button"
           className="plan-line-open"
           aria-label={`${text}. Open the plan`}
-          onClick={openPlan}
+          onClick={() => openPlan()}
         >
           {text}
         </button>

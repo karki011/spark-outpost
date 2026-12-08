@@ -1,6 +1,7 @@
 import { useCallback, type ReactNode } from 'react';
+import type { PlanOnCard } from '@spark-outpost/contracts';
 import type { WorkTab } from '../tasks/TaskDetails.tsx';
-import { showCurrentPlan } from '../tasks/plan-shown.ts';
+import { showPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
 import { PlanCardsContext } from './plans/CardPlan.tsx';
 import { OpenPlanContext } from './plans/PlanSavedLine.tsx';
@@ -11,13 +12,13 @@ import { OpenAgentsContext } from './subagents/SubagentsLine.tsx';
 import { OpenSubChatsContext } from './sub-chats/StartedLine.tsx';
 import { useWorkflowCardState, WorkflowCardFocusContext } from './workflow-card/card-focus.ts';
 
-const NO_PLAN_CARDS: readonly string[] = [];
+const NO_PLAN_CARDS: readonly PlanOnCard[] = [];
 
 interface ChatContextsProps {
   viewChanges: ViewChanges | null;
   openTab: (tab: WorkTab) => void;
   hasPlan: boolean;
-  planCards: readonly string[] | undefined;
+  planCards: readonly PlanOnCard[] | undefined;
   status: StatusStore;
   board: AgentBoard;
   openAgents: ((runId: string, workerId?: string) => void) | null;
@@ -37,10 +38,13 @@ export function ChatContexts({
   children,
 }: ChatContextsProps) {
   const workflowCard = useWorkflowCardState(conversationId);
-  const openPlan = useCallback(() => {
-    showCurrentPlan(conversationId);
-    openTab('plan');
-  }, [openTab, conversationId]);
+  const openPlan = useCallback(
+    (documentId?: string) => {
+      showPlan(conversationId, documentId ?? null);
+      openTab('plan');
+    },
+    [openTab, conversationId],
+  );
   const openSubChats = useCallback(() => openTab('sub-chats'), [openTab]);
   return (
     <ViewChangesContext value={viewChanges}>

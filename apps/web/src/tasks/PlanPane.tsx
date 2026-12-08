@@ -4,7 +4,7 @@ import type { AgreedPlans } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { FileIcon } from '../ui/icons.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
-import { useCurrentPlanAsked } from './plan-shown.ts';
+import { usePlanAsked } from './plan-shown.ts';
 import { currentPlanView, planBar, planVersionOptions, planViewOf } from './plan-view.ts';
 
 const STALE_FILES_SHOWN = 4;
@@ -27,7 +27,6 @@ function staleText(files: readonly string[]): string {
 
 interface Choice {
   id: string;
-  current: string;
   asked: number;
 }
 
@@ -39,10 +38,10 @@ interface PlanPaneProps {
 export function PlanPane({ plans, conversationId }: PlanPaneProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const headingId = useId();
-  const asked = useCurrentPlanAsked(conversationId);
+  const asked = usePlanAsked(conversationId);
   const current = currentPlanView(plans);
   if (!current) return <p className="wsec wnote">No plan yet.</p>;
-  const chosen = choice?.current === current.id && choice.asked === asked ? choice.id : null;
+  const chosen = choice?.asked === asked.count ? choice.id : asked.documentId;
   const view = planViewOf(plans, chosen) ?? current;
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);
@@ -63,13 +62,13 @@ export function PlanPane({ plans, conversationId }: PlanPaneProps) {
               ariaLabel="Plan version"
               options={versions}
               value={view.id}
-              onChange={(id) => setChoice({ id, current: current.id, asked })}
+              onChange={(id) => setChoice({ id, asked: asked.count })}
             />
           </div>
         )}
       </div>
       {stale && <p className="pstale">{staleText(plans.staleFiles)}</p>}
-      <div className="plan-doc" aria-busy={view.kind === 'draft'}>
+      <div className="plan-doc" aria-busy={view.kind === 'draft' && view.writing}>
         <Markdown text={view.body} html={false} />
       </div>
     </section>

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PlanDocument } from '@spark-outpost/contracts';
 import { PlanPane } from './PlanPane.tsx';
-import { showCurrentPlan } from './plan-shown.ts';
+import { showPlan } from './plan-shown.ts';
 
 afterEach(cleanup);
 
@@ -92,11 +92,37 @@ describe('the plan in the Work panel', () => {
     render(<PlanPane conversationId={CHAT} plans={{ documents, staleFiles: [] }} />);
     fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
     expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
-    act(() => showCurrentPlan('another-chat'));
+    act(() => showPlan('another-chat'));
     expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
-    act(() => showCurrentPlan(CHAT));
+    act(() => showPlan(CHAT));
     expect(screen.getByRole('region', { name: 'Version 2' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
+  });
+
+  it('keeps the version you picked when a newer one arrives, and opens the one a card names', () => {
+    const one = [plan(1, approved)];
+    const draft = { runId: '00000000-0000-4000-8000-0000000000bb', body: '# Draft so far' };
+    const { rerender } = render(
+      <PlanPane conversationId={CHAT} plans={{ documents: one, staleFiles: [], draft }} />,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'v1' }));
+    const two = [...one, plan(2, {}), plan(3, {})];
+    rerender(<PlanPane conversationId={CHAT} plans={{ documents: two, staleFiles: [] }} />);
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    act(() => showPlan(CHAT, two[1]!.id));
+    expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
+  });
+
+  it('says a draft was left behind when its turn ended', () => {
+    const draft = {
+      runId: '00000000-0000-4000-8000-0000000000bb',
+      body: '# Draft so far',
+      writing: false,
+    };
+    render(<PlanPane conversationId={CHAT} plans={{ documents: [], staleFiles: [], draft }} />);
+    expect(screen.getByRole('region', { name: 'Draft' }).textContent).toContain(
+      'the turn ended before the plan was proposed',
+    );
   });
 
   it('never renders HTML written in a plan', () => {

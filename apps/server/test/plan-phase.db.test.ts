@@ -93,7 +93,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(await agreedPlans(t.db, conversationId)).toEqual({
       documents: [],
       staleFiles: [],
-      draft: { runId, body: FAKE_PLAN_DRAFT },
+      draft: { runId, body: FAKE_PLAN_DRAFT, writing: true },
     });
 
     await t.db.query(`UPDATE conversations SET kind = 'crew' WHERE id = $1`, [conversationId]);
@@ -106,7 +106,8 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect(ready.conversation.planPhase).toBe('ready');
     expect(ready.conversation.attention?.kind).toBe('plan');
     expect(ready.plans?.planned).toEqual([runId]);
-    expect(ready.plans?.onCards).toEqual([plan.id]);
+    const [proposed] = (await agreedPlans(t.db, conversationId)).documents;
+    expect(ready.plans?.onCards).toEqual([{ approvalId: plan.id, documentId: proposed!.id }]);
     await t.db.query(`UPDATE plan_documents SET body = body || ' x' WHERE conversation_id = $1`, [
       conversationId,
     ]);
@@ -128,7 +129,14 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
     expect((await agreedPlans(t.db, conversationId)).draft).toEqual({
       runId,
       body: '# A rewritten plan',
+      writing: true,
     });
+    const before = await t.db.query<{ status: string }>(`SELECT status FROM runs WHERE id = $1`, [
+      runId,
+    ]);
+    await t.db.query(`UPDATE runs SET status = 'outcome_unknown' WHERE id = $1`, [runId]);
+    expect((await agreedPlans(t.db, conversationId)).draft).toMatchObject({ writing: false });
+    await t.db.query(`UPDATE runs SET status = $2 WHERE id = $1`, [runId, before.rows[0]!.status]);
     expect((await detailOf()).plans?.onCards).toEqual([]);
     await lateDraft(runId, FAKE_LONG_PLAN);
     expect((await agreedPlans(t.db, conversationId)).draft).toBeNull();
@@ -136,7 +144,7 @@ describe('the plan phase of a chat', { timeout: 120_000 }, () => {
       `DELETE FROM run_events WHERE run_id = $1 AND payload->'content'->>'body' = $2`,
       [runId, '# A rewritten plan'],
     );
-    expect((await detailOf()).plans?.onCards).toEqual([plan.id]);
+    expect((await detailOf()).plans?.onCards?.map((card) => card.approvalId)).toEqual([plan.id]);
 
     await answer(plan, 'exit-plan-default');
     const { run } = await driveToEnd(t, conversationId, runId);

@@ -3,7 +3,7 @@ import { PLAN_SOURCE_LABELS, type AgreedPlans, type PlanDocument } from '@spark-
 export const DRAFT_ID = 'draft';
 
 export type PlanView =
-  | { kind: 'draft'; id: typeof DRAFT_ID; body: string }
+  | { kind: 'draft'; id: typeof DRAFT_ID; body: string; writing: boolean }
   | { kind: 'review' | 'agreed' | 'earlier'; id: string; body: string; document: PlanDocument };
 
 export interface PlanBar {
@@ -28,7 +28,10 @@ function documentView(plans: AgreedPlans, document: PlanDocument): PlanView {
 }
 
 export function currentPlanView(plans: AgreedPlans): PlanView | null {
-  if (plans.draft) return { kind: 'draft', id: DRAFT_ID, body: plans.draft.body };
+  if (plans.draft) {
+    const { body, writing } = plans.draft;
+    return { kind: 'draft', id: DRAFT_ID, body, writing: writing !== false };
+  }
   const latest = plans.documents.at(-1);
   if (!latest) return null;
   if (latest.status === 'proposed') return documentView(plans, latest);
@@ -60,7 +63,12 @@ const EARLIER_NOTES: Record<PlanDocument['status'], string> = {
 };
 
 export function planBar(view: PlanView, when: (iso: string) => string): PlanBar {
-  if (view.kind === 'draft') return { name: 'Draft', note: 'the agent is writing' };
+  if (view.kind === 'draft') {
+    const note = view.writing
+      ? 'the agent is writing'
+      : 'the turn ended before the plan was proposed';
+    return { name: 'Draft', note };
+  }
   const { document } = view;
   const source = PLAN_SOURCE_LABELS[document.source];
   if (view.kind === 'review') {
