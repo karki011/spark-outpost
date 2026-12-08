@@ -153,7 +153,7 @@ describe('asking to share an artifact', () => {
     'Build the cost dashboard and share it',
     'make an artifact, generate a link and send me a message',
     'Share the report with a passcode',
-    'Make a chart of spend. Send me the link when it is done',
+    'Make a chart of spend and send me the link when it is done',
     'give me a public link',
     'send me the link to the dashboard',
   ])('reads "%s" as a request to share', (request) => {
@@ -171,6 +171,8 @@ describe('asking to share an artifact', () => {
     'send the team a message with the link to the bug report',
     'send me the link when it is done',
     'share this with the team in Slack',
+    'Pull up the deploy report. Share this with the team in Slack',
+    'Make a chart of spend. Send me the link when it is done',
   ])('does not read "%s" as a request to share', (request) => {
     expect(explicitlyAsked('share_artifact', request)).toBe(false);
   });

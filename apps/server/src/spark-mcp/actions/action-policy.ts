@@ -169,15 +169,14 @@ const BARE_LINK = new RegExp(
 const AGAINST =
   /\b(?:don'?t|do not|never|not|without|stop|unshare|shouldn'?t|won'?t|can'?t|cannot|no need)\b/i;
 
-function clauseAsksToShare(clause: string, namesPage: boolean): boolean {
+function clauseAsksToShare(clause: string): boolean {
   if (AGAINST.test(clause)) return false;
   if (SHARE_PAGE.test(clause) || SHARE_LINK.test(clause) || LINK_TO_PAGE.test(clause)) return true;
-  return namesPage && (SHARE_IT.test(clause) || BARE_LINK.test(clause));
+  return NAMES_PAGE.test(clause) && (SHARE_IT.test(clause) || BARE_LINK.test(clause));
 }
 
 function askedToShare(request: string): boolean {
-  const namesPage = NAMES_PAGE.test(request);
-  return request.split(/[.?!\n]+/).some((clause) => clauseAsksToShare(clause, namesPage));
+  return request.split(/[.?!\n]+/).some(clauseAsksToShare);
 }
 
 export function explicitlyAsked(action: SparkActionName, request: string): boolean {
