@@ -41,7 +41,17 @@ export function PlanPane({ plans, conversationId }: PlanPaneProps) {
   const asked = usePlanAsked(conversationId);
   const current = currentPlanView(plans);
   if (!current) return <p className="wsec wnote">No plan yet.</p>;
-  const chosen = choice?.asked === asked.count ? choice.id : asked.documentId;
+  const picked = choice?.asked === asked.count;
+  const chosen = picked ? choice.id : asked.documentId;
+  const loading =
+    !picked && chosen !== null && !plans.documents.some((document) => document.id === chosen);
+  if (loading) {
+    return (
+      <p className="wsec wnote" role="status">
+        Opening the plan…
+      </p>
+    );
+  }
   const view = planViewOf(plans, chosen) ?? current;
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);

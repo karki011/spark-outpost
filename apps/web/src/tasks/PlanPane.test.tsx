@@ -113,13 +113,28 @@ describe('the plan in the Work panel', () => {
     expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
   });
 
+  it('waits for the version a card names instead of showing another one', () => {
+    const one = [plan(1, approved)];
+    const two = [...one, plan(2, {})];
+    const { rerender } = render(
+      <PlanPane conversationId={CHAT} plans={{ documents: one, staleFiles: [] }} />,
+    );
+    act(() => showPlan(CHAT, two[1]!.id));
+    expect(screen.getByRole('status').textContent).toBe('Opening the plan…');
+    expect(screen.queryByRole('heading', { name: 'Plan 1' })).toBeNull();
+    rerender(<PlanPane conversationId={CHAT} plans={{ documents: two, staleFiles: [] }} />);
+    expect(screen.getByRole('heading', { name: 'Plan 2' })).toBeTruthy();
+  });
+
   it('says a draft was left behind when its turn ended', () => {
     const draft = {
       runId: '00000000-0000-4000-8000-0000000000bb',
       body: '# Draft so far',
       writing: false,
     };
-    render(<PlanPane conversationId={CHAT} plans={{ documents: [], staleFiles: [], draft }} />);
+    render(
+      <PlanPane conversationId="another-chat" plans={{ documents: [], staleFiles: [], draft }} />,
+    );
     expect(screen.getByRole('region', { name: 'Draft' }).textContent).toContain(
       'the turn ended before the plan was proposed',
     );
