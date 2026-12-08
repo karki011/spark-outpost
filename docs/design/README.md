@@ -35,7 +35,7 @@ This kit (this folder and `apps/web/public/theme.css`) governs content, tokens a
 
 For every surface:
 
-- Text is never under 12px, except tables in a chat reply, which are 10px by the owner's choice.
+- Text is never under 12px, except tables in a chat reply off the phone, which are 10px by the owner's choice.
 - Controls are at least 28px on the Mac and 44px on touch. This is stricter than the 24px WCAG minimum the chat-screen browser test enforces ([ACCESSIBILITY.md](ACCESSIBILITY.md#focus-and-targets)).
 - Buttons and form controls use the shared sizes (28, 32 or 40px) from their size class, never a height or vertical padding set in feature CSS; spacing uses the `--space-*` tokens. See [BUTTONS.md](BUTTONS.md) and [SPACING.md](SPACING.md).
 - Status is an icon plus a word, never colour alone, and each colour has one meaning.

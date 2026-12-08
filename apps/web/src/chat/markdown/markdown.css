@@ -121,33 +121,44 @@
 .md table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.col .md table {
-  font-size: 10px;
-}
-.md table code {
-  font-size: 1em;
+  font-size: 14px;
 }
 .md th,
 .md td {
-  padding: 5px 10px;
+  padding: 7px 12px;
   text-align: left;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   overflow-wrap: break-word;
 }
 .md th {
-  font-weight: 500;
-  color: var(--muted);
-  vertical-align: bottom;
-}
-.md td {
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  background: var(--raise);
 }
 .md tr:last-child td {
   border-bottom: 0;
+}
+@media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
+  .col .md table {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .col .md table code {
+    font-size: 1em;
+  }
+  .col .md th,
+  .col .md td {
+    padding: 5px 10px;
+  }
+  .col .md th {
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    vertical-align: bottom;
+  }
+  .col .md td {
+    font-variant-numeric: tabular-nums;
+  }
 }
 .md input[type='checkbox'] {
   margin: 0 6px 0 0;
