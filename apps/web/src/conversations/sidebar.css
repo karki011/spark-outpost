@@ -136,14 +136,6 @@
   transition: background 0.2s;
 }
 
-.pblock + .pblock {
-  margin-top: 2px;
-}
-
-.pblock.over {
-  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
-}
-
 .cblock {
   min-height: 40px;
   padding-bottom: 4px;
@@ -163,14 +155,18 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 10px;
-  font-size: 14px;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 6px 7px 9px;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 20px;
   text-align: left;
 }
 
 .proj-head .chev {
+  flex: none;
+  margin-top: 4px;
   color: var(--faint);
   transition:
     transform 0.2s var(--out),
@@ -181,14 +177,7 @@
   transform: rotate(90deg);
 }
 
-.proj-head svg:not(.chev) {
-  width: 15px;
-  height: 15px;
-  color: var(--muted);
-}
-
 .proj-head .nm {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -197,6 +186,7 @@
 .proj-head .c {
   min-width: 10px;
   font-size: 12px;
+  font-weight: 400;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -230,9 +220,8 @@
 
   .pa {
     position: absolute;
-    top: 50%;
+    top: 3px;
     right: 4px;
-    translate: 0 -50%;
     border-radius: var(--r-sm);
     background: var(--proj-bg);
   }
@@ -276,7 +265,7 @@
 
 .pempty {
   margin: 0;
-  padding: 4px 12px 8px 34px;
+  padding: 4px 12px 8px 27px;
   font-size: 12.5px;
   color: var(--faint);
 }

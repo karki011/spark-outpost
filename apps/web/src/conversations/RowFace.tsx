@@ -1,9 +1,8 @@
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { ChatGlyph } from '../brand/ChatGlyph.tsx';
 import type { ChatFaceState } from '../brand/chat-face.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 
-const DRAWN = 22;
+const DRAWN = 18;
 
 interface RowFaceProps {
   chat: ConversationSummary;
@@ -11,7 +10,7 @@ interface RowFaceProps {
 }
 
 export function RowFace({ chat, state }: RowFaceProps) {
-  if (!chat.teammate) return <ChatGlyph state={state} size="row" />;
+  if (!chat.teammate) return null;
   return (
     <span className="rface" aria-hidden="true">
       <TeammateFace

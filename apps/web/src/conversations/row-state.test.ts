@@ -233,6 +233,7 @@ describe('rowState for a chat Spark flagged', () => {
       tone: 'done',
       label: 'Flagged by Spark',
       sub: flag.title,
+      flag: true,
     });
     expect(attention([flagged], [], new Set()).count).toBe(0);
     expect(rowState({ ...flagged, latestRun: run('running') }, false).tone).toBe('running');
@@ -246,6 +247,7 @@ describe('rowState for a chat whose shell tab sent an alert', () => {
       tone: 'done',
       label: 'Shell tab: Build: done',
       sub: 'Build: done',
+      flag: true,
     });
     expect(attention([alerted], [], new Set()).count).toBe(0);
     expect(rowState({ ...alerted, latestRun: run('running') }, false).tone).toBe('running');

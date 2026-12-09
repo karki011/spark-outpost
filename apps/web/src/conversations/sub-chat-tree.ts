@@ -5,7 +5,7 @@ export interface SubChatTree {
   subs: ReadonlyMap<string, readonly ConversationSummary[]>;
 }
 
-export const subChatFoldKey = (parentId: string): string => `sub-chats:${parentId}`;
+export const doneShownKey = (parentId: string): string => `sub-chats-done-shown:${parentId}`;
 export const subChatRowsId = (parentId: string): string => `sub-chats:${parentId}`;
 
 export function flatTree(chats: readonly ConversationSummary[]): SubChatTree {
@@ -49,14 +49,6 @@ export function subChatTree(chats: readonly ConversationSummary[]): SubChatTree 
     );
   }
   return { roots, subs };
-}
-
-export function needsYouCount(subs: readonly ConversationSummary[]): number {
-  return subs.filter((chat) => chat.subChat?.status === 'needs_you').length;
-}
-
-export function needsYouLabel(count: number): string {
-  return count === 1 ? '1 sub-chat needs you' : `${count} sub-chats need you`;
 }
 
 export function subChatCountLabel(count: number): string {

@@ -1,9 +1,9 @@
 import {
   memo,
+  useCallback,
   useContext,
   useEffect,
   useRef,
-  useState,
   type MouseEvent,
   type PointerEvent,
 } from 'react';
@@ -16,18 +16,21 @@ import {
   shownChatTitle,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
-import { DotsIcon, GripIcon, MergedIcon, PinIcon, RestoreIcon, TrashIcon } from '../ui/icons.tsx';
+import { DotsIcon, GripIcon, MergedIcon, PinIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
+import { StatusMark } from '../ui/status-marks.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
+import { useClockText } from '../ui/use-clock-text.ts';
 import { ChatNumbers } from './chat-number-keys.ts';
 import { reveal } from '../ui/transitions.tsx';
+import { HistoryActions } from './HistoryActions.tsx';
 import { MatchSnippet } from './MatchSnippet.tsx';
 import { recencyLabel } from './recency.ts';
+import { RenameInput } from './RenameInput.tsx';
 import { rowFaceState, rowState } from './row-state.ts';
-import { rowLine } from './row-line.ts';
-import { RowLine } from './RowLine.tsx';
-import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
+import { rowMark, rowStatusText } from './row-mark.ts';
+import { chatBlob } from './chat-blob.ts';
 import { ChatBlob } from './ChatBlob.tsx';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
@@ -35,14 +38,7 @@ import { useSortableMotion } from './use-sortable-motion.ts';
 import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { ParentMark } from './ParentMark.tsx';
-import { SubChatStatusWord } from './SubChatStatusWord.tsx';
-import {
-  SubChatFold,
-  SubChatNeeds,
-  SubChatRows,
-  treeKeyDown,
-  type SubChatSlot,
-} from './SubChatRows.tsx';
+import { SubChatCount, SubChatRows, treeKeyDown, type SubChatSlot } from './SubChatRows.tsx';
 import { parentMarkText } from './sub-chat-tree.ts';
 
 interface ChatRowProps {
@@ -53,7 +49,6 @@ interface ChatRowProps {
   settling: boolean;
   flash: boolean;
   index: number;
-  faceless?: boolean;
   nested?: boolean;
   tree?: SubChatSlot | undefined;
   onOpen: (id: string) => void;
@@ -85,76 +80,13 @@ function MergedMark() {
   );
 }
 
-interface RenameInputProps {
-  title: string;
-  label: string;
-  onDone: (title: string | null) => void;
-}
-
-export function RenameInput({ title, label, onDone }: RenameInputProps) {
-  const done = useRef(false);
-  const finish = (value: string | null) => {
-    if (done.current) return;
-    done.current = true;
-    const trimmed = value?.trim() ?? '';
-    onDone(trimmed && trimmed !== title ? trimmed : null);
-  };
-  return (
-    <input
-      className="rename"
-      defaultValue={title}
-      aria-label={label}
-      maxLength={100}
-      autoFocus
-      onFocus={(event) => event.currentTarget.select()}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === 'Enter') finish(event.currentTarget.value);
-        if (event.key === 'Escape') finish(null);
-      }}
-      onBlur={(event) => finish(event.currentTarget.value)}
-    />
-  );
-}
-
-function HistoryActions({
-  title,
-  onRestore,
-  onDelete,
-}: {
-  title: string;
-  onRestore: () => void;
-  onDelete: () => void;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <span className="ract">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={`Restore ${title}`}
-        title="Restore to Active"
-        onClick={onRestore}
-      >
-        <RestoreIcon />
-      </button>
-      <button
-        type="button"
-        className={confirming ? 'confirm-del' : 'icon-btn'}
-        aria-label={confirming ? `Confirm delete ${title}` : `Delete ${title}`}
-        title={confirming ? 'Click again to delete' : 'Delete'}
-        onClick={() => (confirming ? onDelete() : setConfirming(true))}
-        onBlur={() => setConfirming(false)}
-      >
-        {confirming ? 'Delete' : <TrashIcon />}
-      </button>
-    </span>
-  );
+function useRowStatus(chat: ConversationSummary, open: boolean): string {
+  return useClockText(useCallback((now: number) => rowStatusText(chat, open, now), [chat, open]));
 }
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { faceless = false, nested = false, tree } = props;
+  const { nested = false, tree } = props;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -176,13 +108,18 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const marquee = useMarquee(chat.title);
   const number = useContext(ChatNumbers)?.get(chat.id);
   const state = rowState(chat, selected);
+  const status = useRowStatus(chat, selected);
   const onScreen = useChatOnScreen(chat.id);
   const blob = chatBlob(chat, onScreen);
-  const face = <RowFace chat={chat} state={rowFaceState(chat, state.tone)} />;
+  const mark = <StatusMark kind={rowMark(chat, state)} />;
+  const face = chat.teammate && (
+    <span className="st">
+      <RowFace chat={chat} state={rowFaceState(chat, state.tone)} />
+    </span>
+  );
   const classes = [
     'row',
     `st-${state.tone}`,
-    faceless ? 'faceless' : '',
     selected ? 'active' : '',
     isDragging ? 'placeholder' : '',
     flash ? 'flash' : '',
@@ -239,12 +176,12 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     chat.teammate ? `with ${chat.teammate.name}` : null,
     chat.titleSource === 'auto' ? 'Renamed by Spark' : null,
     chat.category ? categoryLabel(chat.category) : null,
-    state.label,
+    status,
+    tree?.rollUp,
     chat.pullRequestMerged ? MERGED_LABEL : null,
     recencyLabel(chat.updatedAt),
     autoArchived,
   ].filter(Boolean);
-  const marked = Boolean(chat.subChat) || (!nested && parentMarkText(chat) !== null);
   const text = (
     <span className="rt">
       <span className="row-title-line">
@@ -255,19 +192,27 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           titleRef={marquee.ref}
         />
         {chat.pullRequestMerged && <MergedMark />}
+        {!nested && <ParentMark chat={chat} />}
       </span>
       {terminal && <span className="sr-only">, Terminal session</span>}
-      {chat.match ? <MatchSnippet match={chat.match} /> : <RowLine line={rowLine(chat, state)} />}
+      {status && <span className="sr-only">, {status}</span>}
+      {chat.match && <MatchSnippet match={chat.match} />}
+      {tree?.rollUp && (
+        <span className="row-roll">
+          <span className="sr-only">, sub-chats: </span>
+          {tree.rollUp}
+        </span>
+      )}
       {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}
       {autoArchived && <span className="sr-only">, {autoArchived}</span>}
     </span>
   );
   const content = (
     <>
-      {tree && <SubChatFold parent={chat} slot={tree} />}
       {renaming ? (
         <div className="row-open">
-          {!faceless && <span className="st">{face}</span>}
+          {mark}
+          {face}
           <span className="rt">
             <RenameInput
               title={chat.title}
@@ -304,34 +249,11 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           }}
           {...pointerListeners}
         >
-          {!faceless && <span className="st">{face}</span>}
-          {marked ? (
-            <span className="sub-main">
-              {text}
-              <span className="sub-tail">
-                {!nested && <ParentMark chat={chat} />}
-                {chat.subChat && (
-                  <>
-                    <span className="sr-only">, </span>
-                    <SubChatStatusWord status={chat.subChat.status} />
-                  </>
-                )}
-              </span>
-            </span>
-          ) : (
-            text
-          )}
-          {tree && <SubChatNeeds subs={tree.subs} />}
-          {!chat.subChat && (
-            <>
-              {blob && (
-                <span className="row-state" data-state={blob} aria-hidden="true">
-                  {BLOB_LABELS[blob]}
-                </span>
-              )}
-              <ChatBlob kind={blob} />
-            </>
-          )}
+          {mark}
+          {face}
+          {text}
+          {tree && <SubChatCount count={tree.subs.length} />}
+          {!chat.subChat && <ChatBlob kind={blob === 'working' ? null : blob} />}
           {number !== undefined && (
             <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />
           )}
@@ -388,8 +310,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       {...sortProps}
       {...(tree
         ? {
-            className: `row-tree${tree.open ? ' open' : ''}${isDragging ? ' placeholder' : ''}`,
-            onKeyDown: (event) => treeKeyDown(event, tree),
+            className: `row-tree${isDragging ? ' placeholder' : ''}`,
+            onKeyDown: treeKeyDown,
           }
         : rowProps)}
     >

@@ -5,7 +5,7 @@
   padding-right: 4px;
   border-radius: var(--r-sm);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -16,7 +16,7 @@
 }
 
 .row.active {
-  background: var(--raise);
+  background: var(--row-bg);
   color: var(--text);
 }
 
@@ -48,14 +48,12 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 0 6px 12px;
+  gap: 7px;
+  min-height: var(--control-xs);
+  padding: 4px 0 4px 12px;
+  line-height: 20px;
   text-align: left;
   color: inherit;
-}
-
-.pbody .row-open {
-  padding-left: 32px;
 }
 
 .rt {
@@ -81,7 +79,7 @@
   min-width: 0;
 }
 
-.row-title-line:has(.row-merged) .tt {
+.row-title-line:has(.row-merged, .parent-mark) .tt {
   flex: 0 1 auto;
 }
 
@@ -92,10 +90,6 @@
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.row-line[data-line='waiting'] {
-  color: var(--warn);
 }
 
 .row-merged {
@@ -133,22 +127,6 @@
   color: var(--text);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .row.st-running .tt > span {
-    animation: row-working 3.2s ease-in-out infinite;
-  }
-}
-
-@keyframes row-working {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .row.st-done .tt {
   color: var(--text);
   font-weight: 500;
@@ -162,7 +140,7 @@
   box-shadow: 0 1px 0 var(--accent);
   background: transparent;
   outline: none;
-  font-size: 14px;
+  font: inherit;
   color: var(--text);
 }
 
@@ -255,21 +233,12 @@
 }
 
 .row {
-  --row-bg: var(--bg);
+  --row-base: var(--bg);
+  --row-bg: var(--row-base);
 }
 
 .row.active {
-  --row-bg: var(--raise);
-}
-
-.dia {
-  position: relative;
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 1.5px;
-  background: var(--warn);
-  rotate: 45deg;
+  --row-bg: color-mix(in srgb, var(--accent) 12%, var(--row-base));
 }
 
 @media (hover: none) {
@@ -281,33 +250,6 @@
   .rpin {
     display: none;
   }
-}
-
-.pbody .row.faceless .row-open {
-  padding-left: 59px;
-}
-
-.row-state {
-  flex: none;
-  color: var(--faint);
-  font-size: 12px;
-}
-
-.row-state[data-state='working'] {
-  color: var(--accent-text);
-}
-
-.row-state[data-state='waiting'] {
-  color: var(--warn);
-  font-weight: 600;
-}
-
-.row-state[data-state='done'] {
-  color: var(--success);
-}
-
-.row-state[data-state='failed'] {
-  color: var(--danger);
 }
 
 .row .row-number {

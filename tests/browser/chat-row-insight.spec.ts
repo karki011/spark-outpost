@@ -54,8 +54,8 @@ async function toolCall(runId: string, stepName: string, toolName: string, at: n
   await event(runId, { type: 'STEP_FINISHED', stepName, timestamp: at + ms, metadata });
 }
 
-const rowLine = (page: Page, chatId: string) =>
-  page.locator(`.row[data-chat="${chatId}"] .row-line`);
+const rowStatus = (page: Page, chatId: string) =>
+  page.locator(`.row[data-chat="${chatId}"] > .row-open`);
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -81,15 +81,24 @@ test('chat rows say what the agent is doing, how long a chat waits and when a tu
   await page.clock.install({ time: Date.now() });
   await openChats(page);
 
-  await expect(rowLine(page, working!)).toHaveText('Wire the plan step into the row');
-  await expect(rowLine(page, waiting!)).toHaveText('Waiting under a minute');
-  await expect(rowLine(page, finished!)).toHaveText(/^Finished \d{1,2}:\d{2}( [AP]M)?$/);
-  await expect(rowLine(page, idle!)).toHaveCount(0);
+  await expect(rowStatus(page, working!)).toHaveAttribute(
+    'title',
+    /Running · Wire the plan step into the row/,
+  );
+  await expect(rowStatus(page, waiting!)).toHaveAttribute('title', /Waiting under a minute/);
+  await expect(rowStatus(page, waiting!)).toHaveAccessibleName(/Waiting under a minute/);
+  await expect(rowStatus(page, finished!)).toHaveAttribute(
+    'title',
+    /Finished, not opened yet · Finished \d{1,2}:\d{2}( [AP]M)? · /,
+  );
+  await expect(rowStatus(page, idle!)).toHaveAccessibleName('Quiet chat');
+  await expect(page.locator('.row[data-chat] .row-line')).toHaveCount(0);
 
   const list = page.locator('.row[data-chat]').first();
   await list.locator('.row-open').focus();
   await page.clock.fastForward(3 * MINUTE);
-  await expect(rowLine(page, waiting!)).toHaveText('Waiting 3m');
+  await expect(rowStatus(page, waiting!)).toHaveAttribute('title', /Waiting 3m/);
+  await expect(rowStatus(page, waiting!)).toHaveAccessibleName(/Waiting 3m/);
   await expect(list.locator('.row-open')).toBeFocused();
 });
 

@@ -1,0 +1,2 @@
+change: In **Chats**, each project is a card that counts what its chats are doing and, folded, still lists the ones that need you or are working. A chat is one line with a mark before its title for its status, and a chat that started sub-chats is a tab on a tray of them, with finished ones tucked behind **Show**
+do: Point at a chat for its full status, such as how long it has waited or why it stopped

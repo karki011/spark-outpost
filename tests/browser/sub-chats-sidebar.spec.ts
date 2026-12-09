@@ -76,8 +76,6 @@ const project = (page: Page) =>
   sidebar(page).locator('.pblock[data-project]', { hasText: PROJECT });
 const tree = (page: Page) => sidebar(page).getByRole('list', { name: `Sub-chats of ${PARENT}` });
 const subRows = (page: Page) => tree(page).locator('.row');
-const fold = (page: Page) =>
-  sidebar(page).getByRole('button', { name: `4 sub-chats of ${PARENT}` });
 const rowButton = (page: Page, title: string) =>
   sidebar(page)
     .locator('.row-open')
@@ -131,7 +129,7 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(found).toEqual([]);
 }
 
-test('sub-chats are nested under their parent in plan order, each with its status', async ({
+test('sub-chats sit in a tray under their parent in plan order, each with its status mark', async ({
   page,
 }) => {
   await expect(subRows(page).locator('.tt')).toHaveText([
@@ -140,30 +138,23 @@ test('sub-chats are nested under their parent in plan order, each with its statu
     'Checkout UI',
     'E2E checkout tests',
   ]);
-  await expect(subRows(page).locator('.sub-status')).toHaveText([
-    'Ready for review',
-    'Needs you',
-    'Working',
-    'Held',
-  ]);
-  await expect(subRows(page).locator('.sub-status svg')).toHaveCount(4);
-  const look = (title: string) =>
+  const marks = await subRows(page)
+    .locator('.row-open > .status-mark')
+    .evaluateAll((found) => found.map((mark) => mark.getAttribute('data-mark')));
+  expect(marks).toEqual(['review', 'needs', 'working', 'held']);
+  await expect(subRows(page).locator('.sub-status')).toHaveCount(0);
+  const colour = (title: string) =>
     subRows(page)
       .filter({ hasText: title })
-      .locator('.sub-status')
-      .evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { color: style.color, weight: style.fontWeight };
-      });
-  const ready = await look('Payments API v2');
-  expect(ready).toEqual(await look('E2E checkout tests'));
-  expect(ready.weight).toBe('400');
-  expect((await look('Cart totals service')).weight).toBe('600');
+      .locator('.status-mark')
+      .evaluate((element) => getComputedStyle(element).color);
+  expect(await colour('Cart totals service')).not.toBe(await colour('E2E checkout tests'));
   await expect(project(page).locator('.tt', { hasText: 'Payments API v2' })).toHaveCount(1);
   await expect(project(page).locator('.row-tree > .row .tt')).toHaveText([PARENT]);
-  await expect(rowButton(page, PARENT)).toHaveAccessibleName(/1 sub-chat needs you/);
+  await expect(rowButton(page, PARENT)).toHaveAccessibleName(/sub-chats: 1 needs you/);
+  await expect(rowButton(page, PARENT)).toHaveAccessibleName(/4 sub-chats/);
   await expect(rowButton(page, 'Payments API v2')).toHaveAccessibleName(/Ready for review/);
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(rowButton(page, 'E2E checkout tests')).toHaveAttribute('title', /Held/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [theme, skin] of Object.entries(SKINS)) {
     await page.evaluate((value) => {
@@ -176,38 +167,17 @@ test('sub-chats are nested under their parent in plan order, each with its statu
   }
 });
 
-test('a project joins its chats with a tree line, and hover colours the title without a fill', async ({
+test('a project draws no tree line, and hover colours the title without a fill', async ({
   page,
 }) => {
   const plain = project(page).locator('.rows > li.row', { hasText: 'Fix flaky login spec' });
-  const last = project(page).locator('.rows > li.row', { hasText: 'Search index rebuild' });
-  const line = (row: typeof plain) =>
-    row.evaluate((element) => {
-      const style = getComputedStyle(element, '::after');
-      return { left: style.left, edge: style.borderLeftWidth, bottom: style.borderBottomWidth };
-    });
-  expect(await line(plain)).toEqual({ left: '16px', edge: '1px', bottom: '0px' });
-  expect(await line(last)).toEqual({ left: '16px', edge: '1px', bottom: '1px' });
   const parentRow = project(page).locator('.rows > li.row-tree > .row.has-subs');
-  expect(await parentRow.evaluate((element) => getComputedStyle(element, '::after').width)).toBe(
-    '11px',
-  );
-  const rail = (await parentRow.boundingBox())!.x + 16;
-  const chevron = (await fold(page).locator('.chev').boundingBox())!;
-  expect(chevron.x).toBeGreaterThan(rail + 11);
-  const subRail = await subRows(page)
-    .first()
-    .locator('.row-open')
-    .evaluate(
-      (element) =>
-        element.getBoundingClientRect().x + parseFloat(getComputedStyle(element, '::before').left),
-    );
-  const parentTitle = (await parentRow.locator('.tt').boundingBox())!.x;
-  expect(subRail).toBeGreaterThan(parentTitle);
-  expect(subRail - parentTitle).toBeLessThan(8);
-  for (const glyph of await project(page).locator('.rows > li .row-open > .st').all()) {
-    await expect(glyph).toBeHidden();
-  }
+  const drawn = (row: typeof plain, pseudo: string) =>
+    row.evaluate((element, which) => getComputedStyle(element, which).borderLeftWidth, pseudo);
+  expect(await drawn(plain, '::after')).toBe('0px');
+  expect(await drawn(parentRow, '::after')).toBe('0px');
+  expect(await drawn(subRows(page).first().locator('.row-open'), '::before')).toBe('0px');
+  await expect(sidebar(page).locator('.chat-glyph')).toHaveCount(0);
   const title = plain.locator('.tt');
   const before = await title.evaluate((element) => getComputedStyle(element).color);
   await rowButton(page, 'Fix flaky login spec').hover();
@@ -217,7 +187,7 @@ test('a project joins its chats with a tree line, and hover colours the title wi
   expect(await plain.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
     'rgba(0, 0, 0, 0)',
   );
-  for (const target of [rowButton(page, 'Fix flaky login spec'), fold(page)]) {
+  for (const target of [rowButton(page, 'Fix flaky login spec'), rowButton(page, PARENT)]) {
     expect(await target.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
   }
   expect(
@@ -227,58 +197,42 @@ test('a project joins its chats with a tree line, and hover colours the title wi
   ).toBe('pointer');
 });
 
-test('a parent folds and unfolds, by pointer and by keyboard, and remembers it', async ({
-  page,
-}) => {
-  await fold(page).click();
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(subRows(page).first()).toBeHidden();
+test('a parent does not fold, and arrows move between it and its sub-chats', async ({ page }) => {
+  await page.evaluate(() => {
+    const key = 'spark-outpost.sidebar.collapsed-projects';
+    const folded = JSON.parse(localStorage.getItem(key) ?? '[]') as string[];
+    const parent = document.querySelector<HTMLElement>('nav .row.has-subs')!.dataset.chat;
+    localStorage.setItem(key, JSON.stringify([...folded, `sub-chats:${parent}`]));
+  });
   await page.reload();
   await openChats(page);
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(subRows(page).first()).toBeHidden();
+  await expect(subRows(page)).toHaveCount(4);
+  await expect(sidebar(page).getByRole('button', { name: /sub-chats of/ })).toHaveCount(0);
+  await expect(rowButton(page, PARENT)).not.toHaveAttribute('aria-expanded');
 
   await rowButton(page, PARENT).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('ArrowLeft');
   await expect(subRows(page)).toHaveCount(4);
   await page.keyboard.press('ArrowRight');
   await expect(rowButton(page, 'Payments API v2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(rowButton(page, PARENT)).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a folded parent unfolds when one of its sub-chats is opened', async ({ page }) => {
-  await fold(page).click();
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
-  await sidebar(page).getByRole('searchbox').fill('Cart totals');
-  await sidebar(page)
-    .locator('.row', { hasText: 'Cart totals service' })
-    .locator('.row-open')
-    .click();
-  await sidebar(page).getByRole('searchbox').fill('');
-  await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
-  await expect(subRows(page).filter({ hasText: 'Cart totals service' })).toHaveClass(/active/);
-});
-
-test('a narrow sidebar puts a sub-chat’s status under its title instead of cutting the title', async ({
-  page,
-}) => {
-  const row = subRows(page).filter({ hasText: 'Payments API v2' });
-  const title = row.locator('.tt');
-  const status = row.locator('.sub-status');
-  const fits = await title.evaluate((element) => element.scrollWidth <= element.clientWidth);
-  expect(fits).toBe(true);
-  const [titleBox, statusBox] = [await title.boundingBox(), await status.boundingBox()];
-  expect(statusBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height - 1);
-  const short = subRows(page).filter({ hasText: 'Checkout UI' });
-  const [shortTitle, shortStatus] = [
-    await short.locator('.tt').boundingBox(),
-    await short.locator('.sub-status').boundingBox(),
-  ];
-  expect(Math.abs(shortStatus!.y - shortTitle!.y)).toBeLessThan(shortTitle!.height);
+test('a sub-chat row stays one line, with its mark before the title', async ({ page }) => {
+  for (const title of ['Payments API v2', 'Checkout UI']) {
+    const row = subRows(page).filter({ hasText: title });
+    const [rowBox, markBox, titleBox] = [
+      (await row.boundingBox())!,
+      (await row.locator('.status-mark').boundingBox())!,
+      (await row.locator('.tt').boundingBox())!,
+    ];
+    expect(rowBox.height).toBeLessThanOrEqual(30);
+    expect(markBox.x + markBox.width).toBeLessThanOrEqual(titleBox.x);
+    expect(
+      Math.abs(markBox.y + markBox.height / 2 - (titleBox.y + titleBox.height / 2)),
+    ).toBeLessThan(2);
+  }
 });
 
 test('a sub-chat opens from the tree and its header leads back to the parent', async ({ page }) => {
@@ -299,7 +253,8 @@ test('search and History list sub-chats flat, marked with their parent', async (
   await sidebar(page).getByRole('searchbox').fill('Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , sub-chat of ${PARENT}`);
-  await expect(found.locator('.sub-status')).toHaveText('Ready for review');
+  await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
+  await expect(found.locator('.row-open')).toHaveAccessibleName(/Ready for review/);
   await expect(tree(page)).toHaveCount(0);
   await sidebar(page).getByRole('searchbox').fill('');
   await expect(subRows(page)).toHaveCount(4);
@@ -309,7 +264,8 @@ test('search and History list sub-chats flat, marked with their parent', async (
     .click();
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , sub-chat of ${PARENT}`);
-  await expect(archived.locator('.sub-status')).toHaveText('Done');
+  await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
+  await expect(archived.locator('.row-open')).toHaveAccessibleName(/, Done/);
 });
 
 test('a chat whose parent was deleted stays at the top and says what it was part of', async ({
@@ -363,6 +319,6 @@ test('the breadcrumb and the tree fit a phone', async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
   await expect(subRows(page)).toHaveCount(4);
-  await expect(subRows(page).locator('.sub-status').first()).toBeVisible();
+  await expect(subRows(page).locator('.status-mark').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

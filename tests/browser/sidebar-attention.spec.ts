@@ -138,25 +138,25 @@ test('several waiting chats open into a list, and each one jumps to its chat', a
   ).toBeVisible();
 });
 
-test('each chat row shows a glyph for its state, the same after a reload', async ({ page }) => {
+test('each chat row shows a mark for its state, the same after a reload', async ({ page }) => {
   await seedChats([
     { title: 'Current chat' },
     { title: 'Quiet chat' },
     { title: 'Run the suite', run: { status: 'awaiting_approval' }, approval: runTests },
   ]);
   await openChats(page);
-  const face = (title: string) => row(page, title).locator('.st .chat-glyph');
-  await expect(face('Quiet chat')).toBeVisible();
-  await expect(face('Quiet chat')).toHaveAttribute('data-state', 'idle');
-  await expect(face('Run the suite')).toHaveAttribute('data-state', 'needs_you');
+  const mark = (title: string) => row(page, title).locator('.row-open > .status-mark');
+  await expect(mark('Quiet chat')).toBeVisible();
+  await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
+  await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
   await expect(
     row(page, 'Run the suite').getByRole('img', { name: 'Waiting for you' }),
   ).toBeVisible();
   await page.reload();
-  await expect(face('Quiet chat')).toHaveAttribute('data-state', 'idle');
-  await expect(face('Run the suite')).toHaveAttribute('data-state', 'needs_you');
-  const box = await face('Quiet chat').boundingBox();
-  const waiting = await face('Run the suite').boundingBox();
-  expect([box?.width, box?.height]).toEqual([18, 18]);
-  expect([waiting?.width, waiting?.height]).toEqual([18, 18]);
+  await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
+  await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
+  const box = await mark('Quiet chat').boundingBox();
+  const waiting = await mark('Run the suite').boundingBox();
+  expect([box?.width, box?.height]).toEqual([12, 12]);
+  expect([waiting?.width, waiting?.height]).toEqual([12, 12]);
 });

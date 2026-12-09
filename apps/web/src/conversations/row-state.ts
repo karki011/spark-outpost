@@ -20,6 +20,7 @@ export interface RowState {
   label: string;
   sub: string;
   plan?: PlanPhase;
+  flag?: true;
 }
 
 export { attentionLine, needsInput };
@@ -79,10 +80,11 @@ export function rowState(chat: ConversationSummary, open: boolean): RowState {
   }
   if (needsInput(chat)) return waitingState(chat);
   if (chat.attention?.kind === 'flag' && !isRunning(chat)) {
-    return { tone: 'done', label: 'Flagged by Spark', sub: chat.attention.title };
+    return { tone: 'done', label: 'Flagged by Spark', sub: chat.attention.title, flag: true };
   }
   if (chat.shellAlert && !isRunning(chat)) {
-    return { tone: 'done', label: `Shell tab: ${chat.shellAlert}`, sub: chat.shellAlert };
+    const label = `Shell tab: ${chat.shellAlert}`;
+    return { tone: 'done', label, sub: chat.shellAlert, flag: true };
   }
   const run = chat.latestRun;
   if (!run) return IDLE;

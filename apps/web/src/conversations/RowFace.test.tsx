@@ -14,10 +14,9 @@ const SPARK = {
 afterEach(cleanup);
 
 describe('RowFace', () => {
-  it('draws a plain chat its status glyph', () => {
+  it('draws nothing for a plain chat, whose row carries a status mark', () => {
     const { container } = render(<RowFace chat={chat(FE_CHAT)} state="working" />);
-    expect(container.querySelectorAll('.chat-glyph')).toHaveLength(1);
-    expect(container.querySelector('.rface')).toBeNull();
+    expect(container.childElementCount).toBe(0);
   });
 
   it('draws only the Spark face for a chat started with a Spark', () => {

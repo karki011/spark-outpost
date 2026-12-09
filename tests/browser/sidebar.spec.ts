@@ -233,7 +233,7 @@ test('row states and the attention banner jump to the chat that needs input', as
   );
   await expect(row(page, 'Mock fetch').locator('.row-open')).toHaveAttribute(
     'title',
-    /Stopped with an error/,
+    /Stopped: rate limit reached/,
   );
   await expect(
     page.getByRole('navigation', { name: 'Main' }).getByLabel('1 chat needs your input'),

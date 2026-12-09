@@ -2,6 +2,7 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project } from '@spark-outpost/contracts';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
+import { busyChats, rollUp } from './row-mark.ts';
 import { NO_PROJECT, listIn, pinnedIn, LOOSE } from './sidebar-order.ts';
 import type { SidebarDnd } from './use-sidebar-dnd.ts';
 import type { SidebarFolds } from './use-sidebar-folds.ts';
@@ -19,7 +20,10 @@ interface ActiveChatsProps {
   folds: SidebarFolds;
   renamingProjectId: string | null;
   rowsIn: (container: string) => ConversationSummary[];
+  subsOf: (chatId: string) => readonly ConversationSummary[];
+  openIds: readonly string[];
   renderRows: RenderRows;
+  onOpenChat: (id: string) => void;
   onNewInProject: (projectId: string) => void;
   onProjectMenu: (projectId: string, element: HTMLElement) => void;
   onProjectRename: (project: Project, name: string | null) => void;
@@ -37,7 +41,10 @@ export function ActiveChats({
   folds,
   renamingProjectId,
   rowsIn,
+  subsOf,
+  openIds,
   renderRows,
+  onOpenChat,
   onNewInProject,
   onProjectMenu,
   onProjectRename,
@@ -48,7 +55,8 @@ export function ActiveChats({
     if (!project) return [];
     const pinned = rowsIn(pinnedIn(id));
     const rest = rowsIn(listIn(id));
-    return [{ project, pinned, rest, count: pinned.length + rest.length }];
+    const chats = [...pinned, ...rest].flatMap((chat) => [chat, ...subsOf(chat.id)]);
+    return [{ project, pinned, rest, chats, count: chats.length }];
   });
   const shownBlocks = searching ? blocks.filter((block) => block.count > 0) : blocks;
   const loosePinned = rowsIn(pinnedIn(NO_PROJECT));
@@ -62,13 +70,15 @@ export function ActiveChats({
         items={shownBlocks.map((block) => projectDragId(block.project.id))}
         strategy={listSorting}
       >
-        {shownBlocks.map(({ project, pinned, rest, count }) => {
+        {shownBlocks.map(({ project, pinned, rest, chats, count }) => {
           const open = searching || folds.isOpen(project.id) || over === project.id;
           return (
             <ProjectGroup
               key={project.id}
               project={project}
               count={count}
+              rollUp={rollUp(chats, openIds)}
+              busy={open ? [] : busyChats(chats, openIds)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}
@@ -77,6 +87,7 @@ export function ActiveChats({
               renaming={renamingProjectId === project.id}
               onToggle={() => folds.toggle(project.id)}
               onNewChat={() => onNewInProject(project.id)}
+              onOpenChat={onOpenChat}
               onMenu={(element) => onProjectMenu(project.id, element)}
               onRename={(name) => onProjectRename(project, name)}
             >

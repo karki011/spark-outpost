@@ -5,8 +5,6 @@ import {
   leavingDeletedParents,
   markedTitle,
   nameInParent,
-  needsYouCount,
-  needsYouLabel,
   parentMarkText,
   subChatCountLabel,
   subChatTree,
@@ -106,16 +104,8 @@ describe('flatTree', () => {
   });
 });
 
-describe('needs-you count', () => {
-  it('counts only sub-chats that need the user', () => {
-    const subs = [sub('a', 0, 'needs_you'), sub('b', 1, 'working'), sub('c', 2, 'needs_you')];
-    expect(needsYouCount(subs)).toBe(2);
-    expect(needsYouCount([sub('b', 0, 'held')])).toBe(0);
-  });
-
+describe('sub-chat count', () => {
   it('words one and several', () => {
-    expect(needsYouLabel(1)).toBe('1 sub-chat needs you');
-    expect(needsYouLabel(3)).toBe('3 sub-chats need you');
     expect(subChatCountLabel(1)).toBe('1 sub-chat');
     expect(subChatCountLabel(4)).toBe('4 sub-chats');
   });

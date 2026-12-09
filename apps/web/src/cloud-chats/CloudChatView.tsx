@@ -5,7 +5,7 @@ import {
   type CloudChatPage,
   type HostedEntry,
 } from '@spark-outpost/contracts';
-import { RenameInput } from '../conversations/ChatRow.tsx';
+import { RenameInput } from '../conversations/RenameInput.tsx';
 import { SidebarToggle } from '../conversations/sidebar-layout.tsx';
 import { RunCards, RunConversation } from '../hosted/RunConversation.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
