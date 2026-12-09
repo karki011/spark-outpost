@@ -1,14 +1,15 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { GithubSettingsBody } from '../settings/GithubSection.tsx';
 import { requestSettings } from '../settings/settings-request.ts';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
-import { GearIcon, PauseIcon, SparkleIcon } from '../ui/icons.tsx';
-import { ModalFrame } from '../ui/ModalFrame.tsx';
+import { GearIcon, PauseIcon, SparkleIcon, XIcon } from '../ui/icons.tsx';
 import { statusLabel } from './auto-review-model.ts';
 import { useRepoLevelRows } from './use-repo-level-rows.ts';
 import { useReviewSettings } from './use-review-settings.ts';
+
+export const SETTINGS_PANEL_ID = 'gh-settings-panel';
 
 function AutoReviewStatus() {
   const { settings } = useReviewSettings();
@@ -24,54 +25,13 @@ function AutoReviewStatus() {
   );
 }
 
-function GithubSettingsSheet({ onClose }: { onClose: () => void }) {
-  const titleId = useId();
-  const profile = useQuery({ queryKey: setupKey, queryFn: setupApi.get }).data?.profile;
-  const leave = (next: () => void) => {
-    onClose();
-    next();
-  };
-  return (
-    <ModalFrame
-      className="gh-settings"
-      labelledBy={titleId}
-      onClose={onClose}
-      footClassName="gh-settings-foot"
-      foot={
-        <>
-          <button
-            type="button"
-            className="btn line sm"
-            onClick={() => leave(() => requestSettings('tools'))}
-          >
-            GitHub account…
-          </button>
-          <span className="gh-sp" />
-          <button type="button" className="btn sm" data-autofocus onClick={onClose}>
-            Done
-          </button>
-        </>
-      }
-    >
-      <h3 id={titleId} className="gh-settings-title">
-        GitHub settings
-      </h3>
-      <div className="gh-settings-body">
-        {profile && (
-          <GithubSettingsBody profile={profile} onOpenSparks={() => leave(openSparksPage)} />
-        )}
-      </div>
-    </ModalFrame>
-  );
+interface GithubSettingsButtonProps {
+  open: boolean;
+  gearRef: RefObject<HTMLButtonElement | null>;
+  onToggle: () => void;
 }
 
-export function GithubSettingsButton() {
-  const [open, setOpen] = useState(false);
-  const gearRef = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    gearRef.current?.focus();
-  };
+export function GithubSettingsButton({ open, gearRef, onToggle }: GithubSettingsButtonProps) {
   return (
     <>
       <AutoReviewStatus />
@@ -81,12 +41,64 @@ export function GithubSettingsButton() {
         className="icon-btn"
         aria-label="GitHub settings"
         title="GitHub settings"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        aria-expanded={open}
+        aria-controls={open ? SETTINGS_PANEL_ID : undefined}
+        data-on={open || undefined}
+        onClick={onToggle}
       >
         <GearIcon />
       </button>
-      {open && <GithubSettingsSheet onClose={close} />}
     </>
+  );
+}
+
+export function GithubSettingsPanel({ onClose }: { onClose: () => void }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const profile = useQuery({ queryKey: setupKey, queryFn: setupApi.get }).data?.profile;
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
+  return (
+    <aside
+      id={SETTINGS_PANEL_ID}
+      className="gh-detail gh-settings"
+      aria-labelledby="gh-settings-title"
+    >
+      <header className="gh-detail-head">
+        <h3 id="gh-settings-title" ref={titleRef} tabIndex={-1}>
+          GitHub settings
+        </h3>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Close GitHub settings"
+          title="Close GitHub settings · Esc"
+          onClick={onClose}
+        >
+          <XIcon />
+        </button>
+      </header>
+      <div className="gh-settings-body">
+        {profile && (
+          <GithubSettingsBody
+            profile={profile}
+            onOpenSparks={() => {
+              onClose();
+              openSparksPage();
+            }}
+          />
+        )}
+      </div>
+      <button
+        type="button"
+        className="btn line sm gh-settings-account"
+        onClick={() => {
+          onClose();
+          requestSettings('tools');
+        }}
+      >
+        GitHub account…
+      </button>
+    </aside>
   );
 }

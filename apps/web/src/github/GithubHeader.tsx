@@ -18,6 +18,9 @@ interface GithubHeaderProps {
   query: string;
   searchRef: RefObject<HTMLInputElement | null>;
   onQuery: (query: string) => void;
+  settingsOpen: boolean;
+  gearRef: RefObject<HTMLButtonElement | null>;
+  onSettings: () => void;
 }
 
 function SearchField({
@@ -80,7 +83,11 @@ export function GithubHeader(props: GithubHeaderProps) {
                 ? `Updated ${relativeTime(props.fetchedAt, props.now)}`
                 : ''}
           </span>
-          <GithubSettingsButton />
+          <GithubSettingsButton
+            open={props.settingsOpen}
+            gearRef={props.gearRef}
+            onToggle={props.onSettings}
+          />
           <div className="gh-pick">
             <ChoicePicker
               label="Time window"

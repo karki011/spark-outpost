@@ -24,6 +24,7 @@ import { GithubReadyList, ReadyColumnHead } from './GithubReadyList.tsx';
 import { ColumnHead } from './GithubRow.tsx';
 import { GithubSearchList } from './GithubSearchList.tsx';
 import { GithubSections } from './GithubSections.tsx';
+import { GithubSettingsPanel } from './GithubSettingsButton.tsx';
 import { GithubViews } from './GithubViews.tsx';
 import { GROUPS, groupItems, isFresh } from './github-model.ts';
 import { searchItems, searchTerms } from './github-search.ts';
@@ -141,6 +142,8 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const [remembered] = useState(readRemembered);
   const pageRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gearRef = useRef<HTMLButtonElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const sideBySide = useSideBySide(pageRef);
   useSlashToSearch(searchRef);
   const [detailWidth, setDetailWidth] = useStoredPanelWidth(DETAIL_WIDTH);
@@ -172,7 +175,12 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
     ? items.find((item) => item.id === openId && inView(item, view))
     : undefined;
 
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    gearRef.current?.focus();
+  };
   const open = (item: GithubInboxItem) => {
+    setSettingsOpen(false);
     setOpenId(item.id);
     rememberOpen(item.id);
     if (isFresh(item)) seen.mutate({ id: item.id, headSha: item.headSha });
@@ -185,10 +193,12 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
     focusRow(id);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !openItem) return;
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!settingsOpen && !openItem) return;
     if (document.querySelector('[aria-modal="true"], .choice-menu.open')) return;
     event.preventDefault();
-    close();
+    if (settingsOpen) closeSettings();
+    else close();
   };
   const onQuery = (next: string) => {
     if (!searching && searchTerms(next).length > 0) setView('all');
@@ -210,6 +220,9 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
         query={query}
         searchRef={searchRef}
         onQuery={onQuery}
+        settingsOpen={settingsOpen}
+        gearRef={gearRef}
+        onSettings={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
       />
       {data === undefined ? (
         <div className="gh-wait">
@@ -236,7 +249,7 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
               onView={setView}
               onRepo={setRepo}
             />
-            <div className="gh-split" data-open={openItem ? '' : undefined}>
+            <div className="gh-split" data-open={openItem || settingsOpen ? '' : undefined}>
               <section className="gh-list" aria-label="Pull requests">
                 {searching && (
                   <p className="gh-search-note" role="status">
@@ -278,7 +291,12 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                   />
                 )}
               </section>
-              {openItem && (
+              {settingsOpen && (
+                <div className="gh-detail-wrap" style={shownWidth}>
+                  <GithubSettingsPanel onClose={closeSettings} />
+                </div>
+              )}
+              {!settingsOpen && openItem && (
                 <div className="gh-detail-wrap" style={shownWidth}>
                   <PanelResizer
                     className="gh-resize"

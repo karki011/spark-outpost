@@ -15,26 +15,32 @@
   flex: none;
 }
 
-.gh-settings {
-  max-width: 720px;
-}
-
-.gh-settings-title {
-  margin: 0 0 var(--space-2);
-  font-size: 17px;
-  font-weight: 600;
-}
-
 .gh-settings-body {
-  min-height: 0;
-  overflow-y: auto;
+  flex: none;
 }
 
-.gh-settings-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+.gh-settings .set-row:has(.seg):not(:has(.ar-repos)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gh-settings .set-row:has(.seg):not(:has(.ar-repos)) .set-row-control {
+  grid-row: auto;
+  grid-column: 1;
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+
+.gh-settings-body .spark-group h4 {
+  margin-top: 0;
+}
+
+.gh-settings h3:focus-visible {
+  outline: none;
+}
+
+.gh-settings-account {
+  align-self: flex-start;
+  width: auto;
 }
 
 .ar-controls .set-row:has(.ar-list, .ar-none, .ar-repos) {

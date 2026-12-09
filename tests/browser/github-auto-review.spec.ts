@@ -128,15 +128,19 @@ async function openGithub(page: Page) {
   return main;
 }
 
-const gear = (page: Page) => page.getByRole('button', { name: 'GitHub settings' });
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'GitHub settings' });
+const gear = (page: Page) => page.getByRole('button', { name: 'GitHub settings', exact: true });
+const sheet = (page: Page) => page.getByRole('complementary', { name: 'GitHub settings' });
 const status = (page: Page) => page.locator('.ar-status');
-const level = (page: Page, repo: string, name: Level | 'Off' | 'Review' | 'Comment' | 'Approve') =>
-  sheet(page)
-    .getByRole('radiogroup', { name: `Auto-review for ${repo}` })
-    .getByRole('radio', {
-      name,
-    });
+type LevelName = 'Off' | 'Review' | 'Comment' | 'Approve';
+const levelButton = (page: Page, repo: string) =>
+  sheet(page).getByRole('button', { name: `Auto-review for ${repo}`, exact: true });
+
+async function pickLevel(page: Page, repo: string, name: LevelName) {
+  await levelButton(page, repo).click();
+  const menu = page.getByRole('menu', { name: `Auto-review for ${repo}` });
+  await menu.getByRole('menuitemradio', { name }).click();
+  await expect(menu).toHaveCount(0);
+}
 
 async function openSheet(page: Page) {
   await gear(page).click();
@@ -160,13 +164,17 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   await page.keyboard.press('Enter');
   const panel = sheet(page);
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Done' })).toBeFocused();
+  await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
+  await expect(gear(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel.getByRole('heading', { name: 'GitHub settings' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('button', { name: 'Close GitHub settings' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     panel.getByRole('listbox', { name: 'Review with' }).getByRole('option', { name: 'None' }),
   ).toBeFocused();
   await expect(panel.getByText('Pick a Spark or workflow to review with first.')).toBeVisible();
-  await expect(panel.getByRole('radiogroup', { name: /^Auto-review for/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^Auto-review for/ })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Add Pip, the code reviewer' })).toHaveCount(0);
 
   const list = panel.getByRole('listbox', { name: 'Review with' });
@@ -180,10 +188,10 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
 
   const rows = panel.locator('.ar-repo:not(.ar-repo-default)');
   await expect(rows).toHaveText([/acme\/apiCheckout/, /acme\/webDiff only/]);
-  await level(page, 'acme/web', 'Approve').click();
-  await expect(level(page, 'acme/web', 'Approve')).toHaveAttribute('aria-checked', 'true');
+  await pickLevel(page, 'acme/web', 'Approve');
+  await expect(levelButton(page, 'acme/web')).toContainText('Approve');
   await expect(status(page)).toHaveText('Auto-review in 1 repository');
-  await level(page, 'All other repositories', 'Review').click();
+  await pickLevel(page, 'All other repositories', 'Review');
   await expect(status(page)).toHaveText('Auto-review on');
 
   const reviewer = { kind: 'spark', id: sparkId };
@@ -199,11 +207,39 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   await expect
     .poll(() => server.puts.at(-1))
     .toEqual({ reviewer: null, defaultLevel: 'off', repos: [{ repo: 'acme/web', level: 'off' }] });
-  await expect(panel.getByRole('radiogroup', { name: /^Auto-review for/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^Auto-review for/ })).toHaveCount(0);
   await expect(status(page)).toHaveText('Auto-review off');
 
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
+  await expect(gear(page)).toBeFocused();
+});
+
+test('settings open beside the list, and opening a pull request swaps them out', async ({
+  page,
+}) => {
+  const sparkId = await createSpark(page);
+  await stubPage(page, sparkId, {
+    reviewer: { kind: 'spark', id: sparkId },
+    reviewerName: 'PR Reviewer',
+  });
+  const main = await openGithub(page);
+  const panel = await openSheet(page);
+  const list = main.locator('.gh-list');
+  await expect(list).toBeVisible();
+  const listBox = (await list.boundingBox())!;
+  const panelBox = (await panel.boundingBox())!;
+  expect(panelBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1);
+
+  await main.locator('.gh-main[data-id]').first().click();
+  await expect(panel).toHaveCount(0);
+  await expect(main.getByRole('complementary', { name: /Retry webhook deliveries/ })).toBeVisible();
+  await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+
+  await gear(page).click();
+  await expect(sheet(page)).toBeVisible();
+  await gear(page).click();
+  await expect(sheet(page)).toHaveCount(0);
   await expect(gear(page)).toBeFocused();
 });
 
@@ -240,8 +276,8 @@ test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async
   await expect(pip).toBeFocused();
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+Tab');
-  await expect(panel.getByRole('button', { name: 'Done' })).toBeFocused();
-  await expect(panel.getByRole('radiogroup', { name: 'Auto-review for acme/api' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Close GitHub settings' })).toBeFocused();
+  await expect(levelButton(page, 'acme/api')).toBeVisible();
   await expect.poll(() => settings.puts.at(-1)?.['defaultLevel']).toBe('off');
 });
 
@@ -307,14 +343,14 @@ test('a failed save rolls the level back and says why', async ({ page }) => {
   await openGithub(page);
   await openSheet(page);
   server.failNext = true;
-  await level(page, 'acme/api', 'Comment').click();
+  await pickLevel(page, 'acme/api', 'Comment');
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'Couldn’t save: GitHub settings are busy.',
   );
-  await expect(level(page, 'acme/api', 'Off')).toHaveAttribute('aria-checked', 'true');
+  await expect(levelButton(page, 'acme/api')).toContainText('Off');
 
-  await level(page, 'acme/api', 'Comment').click();
-  await expect(level(page, 'acme/api', 'Comment')).toHaveAttribute('aria-checked', 'true');
+  await pickLevel(page, 'acme/api', 'Comment');
+  await expect(levelButton(page, 'acme/api')).toContainText('Comment');
   await expect(sheet(page).getByRole('alert')).toHaveCount(0);
 });
 
@@ -370,15 +406,16 @@ test('the sheet fits wide, medium, narrow and phone widths', async ({ page }) =>
     reviewerName: 'PR Reviewer',
     defaultLevel: 'review',
   });
-  if (SHOTS) await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const main = await openGithub(page);
   for (const width of [1440, 1000, 720, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(main.locator('.ar-status')).toBeVisible({ visible: width > 720 });
     await openSheet(page);
     const box = (await sheet(page).boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    const page_ = (await main.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(page_.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(page_.x + page_.width + 1);
     const overflow = await page.evaluate(() => {
       const body = document.querySelector('.gh-settings-body')!;
       return {
