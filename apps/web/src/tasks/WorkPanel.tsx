@@ -1,7 +1,7 @@
 import './task-card.css';
 import '../ui/panel-motion.css';
 import './work-panel.css';
-import { useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { InvolvementLevel, Orchestration, Run, TaskOverview } from '@spark-outpost/contracts';
 import type { CrewAgent } from '../crew/crew-model.ts';
 import { GlobeIcon } from '../browser/BrowserIcons.tsx';
@@ -189,8 +189,15 @@ export function WorkPanel({
       })
     : null;
   const taskTab = taskTabs ? shownWorkTab(taskTabs, tab) : null;
+  const autonomyAsked = autonomy?.focusRequest ?? 0;
+  const [autonomyShown, setAutonomyShown] = useState(autonomyAsked);
+  const autonomyWaits = autonomyAsked !== autonomyShown && taskTab === 'plan';
+  if (autonomyAsked !== autonomyShown && taskTab !== 'plan') setAutonomyShown(autonomyAsked);
   const planFills =
-    taskTab !== null && !wideView && planFillsPanel({ tab: taskTab, phone, remote });
+    taskTab !== null &&
+    !wideView &&
+    !autonomyWaits &&
+    planFillsPanel({ tab: taskTab, phone, remote });
   const [planWidth, setPlanWidth] = useStoredPanelWidth(PLAN_PANEL_LIMITS);
   const sized = workPanelWidth(
     planFills,
@@ -205,13 +212,9 @@ export function WorkPanel({
   const title = useRef<HTMLElement>(null);
   const closeTip = useTooltip('Hide work panel');
 
-  const autonomyAsked = autonomy?.focusRequest ?? 0;
-  const autonomyShown = useRef(autonomyAsked);
   useEffect(() => {
-    if (autonomyAsked === autonomyShown.current) return;
-    autonomyShown.current = autonomyAsked;
-    if (planFills) onTab('links');
-  }, [autonomyAsked, planFills, onTab]);
+    if (autonomyWaits) onTab('links');
+  }, [autonomyWaits, onTab]);
   const headingHidden = useRef(planFills);
   useEffect(() => {
     headingHidden.current = planFills;

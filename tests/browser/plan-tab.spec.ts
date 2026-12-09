@@ -381,6 +381,28 @@ test('choosing the Plan tab in the overlay Work panel keeps focus on the tab', a
   await expect(planTab(page)).toBeFocused();
 });
 
+test('the Spark autonomy row in the rail leaves the Plan tab and focuses the setting', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 2000, height: 1100 });
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Add CSV export #planmode #longplan #build');
+  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
+  await readyLine(page).getByRole('button', { name: 'Review' }).click();
+  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await workPanel(page).getByRole('button', { name: 'Hide work panel' }).click();
+  await page
+    .getByRole('region', { name: 'Chat context' })
+    .getByRole('button', { name: /^Spark autonomy: / })
+    .click();
+  await expect(workPanel(page).getByRole('tab', { name: 'Links' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(workPanel(page).getByRole('radio', { checked: true })).toBeFocused();
+});
+
 test('on a phone the plan stays on its card with the answers', async ({ page }) => {
   test.setTimeout(120_000);
   await projectChat(page, repo, 'Ask before edits');
