@@ -1,9 +1,12 @@
+import type { Approval } from '@spark-outpost/contracts';
 import {
   approvalAnswerContent,
   getApproval,
   insertApproval,
   settleIfDue,
   settlePending,
+  type NewApproval,
+  type Settlement,
 } from '../persistence/approvals.ts';
 import {
   clearTaskStop,
@@ -23,6 +26,7 @@ import { appendRunEvents, isCancelRequested } from '../persistence/run-events.ts
 import { onRunSignal } from '../persistence/run-signals.ts';
 import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { withRunUsage } from '../workflow/run-usage.ts';
+import { answerPlanFromQueue } from '../plans/plan-queue-answer.ts';
 import { pgRunDispatch } from './pg-run-dispatch.ts';
 import { pgRunGateFacts } from './pg-run-gate-facts.ts';
 import { pgRunInbox } from './pg-run-inbox.ts';
@@ -52,13 +56,22 @@ function pgRunRequests(db: Db): RunRequests {
   };
 }
 
+async function insertCard(db: Db, card: NewApproval, settled?: Settlement): Promise<Approval> {
+  const inserted = await insertApproval(db, card, settled);
+  if (settled || !card.payload.plan) return inserted;
+  await answerPlanFromQueue(db, inserted.id).catch((error: unknown) => {
+    console.error(`Could not answer plan ${inserted.id} from the queue`, error);
+  });
+  return inserted;
+}
+
 export function pgRunStore(db: Db, queueTarget: ResolveTarget = chatTarget(db)): RunStore {
   return {
     claimNext: (leaseSeconds) => claimNextJob(db, leaseSeconds),
     renewLease: (lease, leaseSeconds) => renewLease(db, lease, leaseSeconds),
     appendEvents: async (lease, events, options) =>
       appendRunEvents(db, lease, await withRunUsage(db, lease.runId, events), options),
-    insertCard: (card, settled) => insertApproval(db, card, settled),
+    insertCard: (card, settled) => insertCard(db, card, settled),
     getCard: (id) => getApproval(db, id),
     cardAnswer: (id) => approvalAnswerContent(db, id),
     settleCard: (id, settlement) => settlePending(db, id, settlement),

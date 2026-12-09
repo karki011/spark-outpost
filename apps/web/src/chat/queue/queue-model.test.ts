@@ -89,4 +89,17 @@ describe('queue model', () => {
     expect(stripNote('agent-waits', [fromAsk])).toBe('Sends when this turn ends');
     expect(stripNote('waiting', [own])).toBe('Sends when this turn ends');
   });
+
+  it('says the next message will ask for a change to the plan, only while a turn runs', () => {
+    const own = item('a', 1);
+    const second = item('b', 2);
+    expect(stripNote('waiting', [own], true)).toBe(
+      'Will ask for this change when the plan is ready',
+    );
+    expect(stripNote('agent-waits', [own, second], true)).toBe(
+      'Will ask for the first change when the plan is ready',
+    );
+    expect(stripNote('paused', [own], true)).toMatch(/^Paused because the last turn stopped/);
+    expect(stripNote('held', [own], true)).toMatch(/^Held while Spark is paused/);
+  });
 });

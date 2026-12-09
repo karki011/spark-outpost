@@ -35,6 +35,22 @@ it('queues an image-only message with its attachment and annotation references',
     undefined,
     ['file-a'],
     annotations,
+    false,
+  );
+});
+
+it('says when the queued message came from a slash command', async () => {
+  const add = vi.spyOn(queueApi, 'add').mockResolvedValue({ queue: [] });
+  const hook = chat();
+  await act(async () => hook.result.current.add('Review the changes.', [], [], true));
+  expect(add).toHaveBeenCalledWith(
+    'chat-a',
+    expect.any(String),
+    'Review the changes.',
+    undefined,
+    [],
+    [],
+    true,
   );
 });
 

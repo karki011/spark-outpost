@@ -7,6 +7,7 @@ import { settleStrandedRuns } from '../crew-flows/run-records.ts';
 import { sweepSessions } from './session-sweep.ts';
 import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
 import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
+import { answerWaitingPlans } from '../plans/plan-queue-answer.ts';
 import { watchLiveSessions } from './live-sessions.ts';
 import { jobExecutor, type WorkerOptions } from './job-executor.ts';
 import { wakeableSleep } from './wakeable-sleep.ts';
@@ -58,6 +59,7 @@ export function startWorker(given: WorkerOptions): Worker {
             await live.sweep();
             await sweepSessions(options.db, options.sessionLimits, live.workdirs());
             await assistantIdle.sweep();
+            await answerWaitingPlans(options.db);
             await drainWaiting(options.db, queueTarget(options));
           } finally {
             done?.();

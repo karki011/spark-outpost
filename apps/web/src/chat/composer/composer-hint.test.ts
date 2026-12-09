@@ -48,4 +48,17 @@ describe('composer placeholder', () => {
       composerPlaceholder({ queueing: true, preferred: 'queue', hasRepos: true, hasSparks: true }),
     ).toBe('Queue a message for when this turn ends');
   });
+
+  it('says a message asks for changes while a plan waits, whatever Enter is set to', () => {
+    const waiting = { queueing: true, planWaiting: true, hasRepos: true, hasSparks: true };
+    expect(composerPlaceholder({ ...waiting, preferred: 'queue' })).toBe(
+      'Ask for changes to the plan',
+    );
+    expect(composerPlaceholder({ ...waiting, preferred: 'now' })).toBe(
+      'Ask for changes to the plan',
+    );
+    expect(composerPlaceholder({ ...waiting, queueing: false, preferred: 'queue' })).toBe(
+      'Ask anything. @ for files or a Spark, / for commands',
+    );
+  });
 });

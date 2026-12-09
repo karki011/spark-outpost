@@ -42,6 +42,7 @@ export const queuedMessageSchema = z.object({
   sparkRuleCardId: z.uuid().optional(),
   origin: z.enum(['voice', 'assistant', 'pages', 'chat', 'workflow']).optional(),
   fromChat: z.string().optional(),
+  fromCommand: z.boolean().optional(),
   attachmentIds: z.array(z.uuid()).optional(),
   annotations: z.array(annotationInputSchema).optional(),
 });

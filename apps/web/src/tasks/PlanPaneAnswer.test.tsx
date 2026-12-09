@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgreedPlans, Approval, PlanDocument, PlanPhase } from '@spark-outpost/contracts';
@@ -7,6 +7,8 @@ import { approvalsApi } from '../api/approvals.ts';
 import { approval } from '../chat/approvals/test-approval.ts';
 import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
+import { StatusContext } from '../chat/status/status-context.ts';
+import { createStatusStore } from '../chat/status/status-store.ts';
 import { PlanPane } from './PlanPane.tsx';
 import { showPlan } from './plan-shown.ts';
 
@@ -115,6 +117,34 @@ describe('the Plan tab while a plan is written and waits', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Too late');
     expect(decide.mock.calls[0]?.[1].optionId).toBe('reject');
     expect(screen.getByRole('button', { name: 'No, keep planning' })).toBeTruthy();
+  });
+
+  it('says a typed message asks for changes only while this plan is the card that waits', () => {
+    const hint = 'Or type what to change in the message box.';
+    const store = createStatusStore();
+    const summary = { action: 'plan to review', subject: null, code: false, full: 'A plan' };
+    store.register({ id: waiting.id, order: '2', summary });
+    const view = render(
+      <StatusContext value={store}>
+        <QueryClientProvider client={new QueryClient()}>
+          <PlanCardsContext value={[{ approvalId: waiting.id, documentId: proposed.id }]}>
+            <PlanReviewContext
+              value={{ phase: 'ready', approvals: [waiting], remote: false, panelTaken: false }}
+            >
+              <PlanPane conversationId={CHAT} plans={ONE} />
+            </PlanReviewContext>
+          </PlanCardsContext>
+        </QueryClientProvider>
+      </StatusContext>,
+    );
+    const answers = screen.getByRole('group', { name: 'Answer the plan' });
+    expect(within(answers).getByText(hint)).toBeTruthy();
+    act(() => store.register({ id: 'a-command-card', order: '1', summary }));
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(screen.getByRole('button', { name: 'No, keep planning' })).toBeTruthy();
+    view.unmount();
+    show({});
+    expect(screen.queryByText(hint)).toBeNull();
   });
 
   it('answers on the card’s own text while the Work panel has not loaded', () => {

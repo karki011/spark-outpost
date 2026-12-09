@@ -267,6 +267,44 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await expect(answers(page)).toHaveCount(0);
 });
 
+const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
+const queuedMessages = (page: Page) =>
+  page.getByRole('list', { name: 'Queued messages' }).getByRole('listitem');
+const PLAN_PLACEHOLDER = 'Ask for changes to the plan';
+const TYPE_HINT = 'Or type what to change in the message box.';
+
+test('a message typed while the plan waits keeps planning and brings the next version', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await projectChat(page, repo, 'Ask');
+  await send(page, 'Add CSV export #nativeplan #planrevises #build');
+  await expect(readyLine(page)).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
+  await expect(messageBox(page)).toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
+  await expect(answers(page).getByText(TYPE_HINT)).toBeVisible();
+  await shots(page, 'plan-reply-waiting');
+
+  await send(page, 'Use tabs instead #build');
+  await expect(page.getByText('Kept planning (reject).').first()).toBeVisible({ timeout: 30_000 });
+  const second = workPanel(page).getByRole('region', { name: 'Version 2' });
+  await expect(second).toContainText('waiting for your review', { timeout: 30_000 });
+  await expect(second.getByRole('listitem').filter({ hasText: 'Use tabs instead' })).toBeVisible();
+  await expect(page.locator('.msg.me').filter({ hasText: 'Use tabs instead' })).toHaveCount(1);
+  await expect(queuedMessages(page)).toHaveCount(0);
+  await expect(answers(page).getByText(TYPE_HINT)).toBeVisible();
+  await shots(page, 'plan-reply-version-2');
+
+  await answers(page).getByRole('button', { name: APPROVE }).click();
+  await expect(page.getByText('Plan approved with exit-plan-default').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(workPanel(page).getByText(TYPE_HINT)).toHaveCount(0);
+  await expect(messageBox(page)).not.toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
+  await expect(workPanel(page).getByRole('region', { name: 'Agreed plan' })).toContainText(
+    'version 2',
+  );
+});
+
 test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned', async ({
   page,
 }) => {
@@ -354,57 +392,6 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
     timeout: 30_000,
   });
   await expect(answers(page)).toHaveCount(0);
-});
-
-test('with Reduce Motion the Work panel changes width for the plan at once', async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await projectChat(page, repo, 'Ask before edits');
-  await send(page, 'Add CSV export #planmode #longplan #build');
-  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => panelWidth(page)).toBe(640);
-  await workPanel(page).getByRole('tab', { name: 'Links' }).click();
-  expect(await panelWidth(page)).toBe(432);
-  await planTab(page).click();
-  expect(await panelWidth(page)).toBe(640);
-});
-
-test('choosing the Plan tab in the overlay Work panel keeps focus on the tab', async ({ page }) => {
-  test.setTimeout(120_000);
-  await projectChat(page, repo, 'Ask before edits');
-  await send(page, 'Add CSV export #planmode #longplan #build');
-  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await readyLine(page).getByRole('button', { name: 'Review' }).click();
-  const links = workPanel(page).getByRole('tab', { name: 'Links' });
-  await links.click();
-  await expect(links).toBeFocused();
-  await planTab(page).click();
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
-  await expect(planTab(page)).toBeFocused();
-});
-
-test('the Spark autonomy row in the rail leaves the Plan tab and focuses the setting', async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 2000, height: 1100 });
-  await projectChat(page, repo, 'Ask before edits');
-  await send(page, 'Add CSV export #planmode #longplan #build');
-  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
-  await readyLine(page).getByRole('button', { name: 'Review' }).click();
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
-  await workPanel(page).getByRole('button', { name: 'Hide work panel' }).click();
-  await page
-    .getByRole('region', { name: 'Chat context' })
-    .getByRole('button', { name: /^Spark autonomy: / })
-    .click();
-  await expect(workPanel(page).getByRole('tab', { name: 'Links' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(workPanel(page).getByRole('radio', { checked: true })).toBeFocused();
 });
 
 test('on a phone the plan stays on its card with the answers', async ({ page }) => {

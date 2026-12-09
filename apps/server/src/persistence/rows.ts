@@ -201,6 +201,7 @@ export function toRun(row: RunRow): Run {
     ...(row.source === 'workflow' ? { workflowStarted: true } : {}),
     ...(onWorkflowLane(row) ? { workflowLane: true } : {}),
     ...(row.source === 'ui' ? { typedByUser: true } : {}),
+    ...(row.source === 'queue' ? { fromQueue: true } : {}),
     ...(row.source === 'chat' ? { fromChat: row.from_chat ?? 'another chat' } : {}),
   };
 }

@@ -34,7 +34,12 @@ export interface ComposerProps {
   ) => Promise<void>;
   quotes?: QuotesState;
   onStop: () => void;
-  onQueue?: ComposerProps['onSend'];
+  onQueue?: (
+    content: string,
+    attachments: Attachment[],
+    annotations: AnnotationInput[],
+    fromCommand: boolean,
+  ) => Promise<void>;
   onSendNow?: ComposerProps['onSend'];
   busyEnter?: BusyEnterAction;
   waitingOn?: number;

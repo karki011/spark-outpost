@@ -7,8 +7,9 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import type { AgentCommand } from '@spark-outpost/contracts';
+import type { AgentCommand, RepoDefinition } from '@spark-outpost/contracts';
 import {
+  effortHint,
   filterSlashItems,
   findSlashQuery,
   slashItems,
@@ -118,4 +119,36 @@ export function useSlash({
         }
       : {},
   };
+}
+
+interface SlashContextFacts {
+  agentName: string;
+  skills: readonly RepoDefinition[];
+  pluginCommands: readonly string[];
+  efforts: Parameters<typeof effortHint>[0] | undefined;
+  canStartFresh: boolean;
+  hasSettings: boolean;
+}
+
+export function useSlashContext({
+  agentName,
+  skills,
+  pluginCommands,
+  efforts,
+  canStartFresh,
+  hasSettings,
+}: SlashContextFacts): SlashContext {
+  return useMemo(
+    () => ({
+      agentName,
+      skills,
+      pluginCommands,
+      effortHint: effortHint(efforts ?? []),
+      hidden: new Set<ClientCommandName>([
+        ...(canStartFresh ? [] : (['fresh'] as const)),
+        ...(hasSettings ? [] : (['model', 'effort'] as const)),
+      ]),
+    }),
+    [agentName, skills, pluginCommands, efforts, canStartFresh, hasSettings],
+  );
 }

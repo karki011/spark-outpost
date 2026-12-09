@@ -14,6 +14,7 @@ export const PLAN_COMMAND_TRIGGER = '#plancommand';
 export const PLAN_DRAFT_TRIGGER = '#plandraft';
 export const LONG_PLAN_TRIGGER = '#longplan';
 export const PLAN_PAUSE_TRIGGER = '#planpause';
+export const PLAN_REVISES_TRIGGER = '#planrevises';
 const PLAN_READ_TRIGGER = '#planread';
 const PLAN_PAUSE_MS = 5_000;
 export const FAKE_PLAN_COMMAND = 'for f in *.txt; do sed -n 1,20p "$f"; done';
@@ -44,6 +45,22 @@ export const FAKE_LONG_PLAN = [
   '1. Unit test: a comma in a cell is quoted',
   '2. Browser test: download a report and open it',
 ].join('\n');
+
+export function fakeRevisedPlan(change: string): string {
+  return [
+    FAKE_PLAN,
+    '',
+    '## Changes you asked for',
+    `- ${change.replaceAll(/#\w+/g, '').trim().split('\n')[0]}`,
+  ].join('\n');
+}
+
+const revisingSessions = new Set<string>();
+
+function revisesPlan(turn: FakeTurn, mode: string): boolean {
+  if (turn.text.includes(PLAN_REVISES_TRIGGER)) revisingSessions.add(turn.sessionId);
+  return mode === 'plan' && revisingSessions.has(turn.sessionId);
+}
 
 export const FAKE_PLAN_DRAFT = '# Add CSV export\n\nGoal: still reading the report code.';
 
@@ -108,7 +125,11 @@ async function commandWhilePlanning(turn: FakeTurn): Promise<void> {
   });
 }
 
-export async function planModeTurn(turn: FakeTurn, lockedMode: string): Promise<acp.StopReason> {
+export async function planModeTurn(
+  turn: FakeTurn,
+  lockedMode: string,
+  revised: string | null = null,
+): Promise<acp.StopReason> {
   await turn.update({ sessionUpdate: 'current_mode_update', currentModeId: 'plan' });
   if (turn.text.includes(PLAN_READ_TRIGGER)) await readWhilePlanning(turn);
   if (turn.text.includes(PLAN_DRAFT_TRIGGER)) await writePlanDraft(turn);
@@ -116,7 +137,7 @@ export async function planModeTurn(turn: FakeTurn, lockedMode: string): Promise<
     await new Promise((resolve) => setTimeout(resolve, PLAN_PAUSE_MS));
   }
   if (turn.text.includes(PLAN_COMMAND_TRIGGER)) await commandWhilePlanning(turn);
-  const plan = turn.text.includes(LONG_PLAN_TRIGGER) ? FAKE_LONG_PLAN : FAKE_PLAN;
+  const plan = revised ?? (turn.text.includes(LONG_PLAN_TRIGGER) ? FAKE_LONG_PLAN : FAKE_PLAN);
   const toolCall = {
     toolCallId: 'plan1',
     title: 'Approve Plan',
@@ -194,8 +215,10 @@ export async function planTurn(
   if (asked.includes(PLAN_MODE_TRIGGER)) return planModeTurn(turn, mode);
   if (asked.includes(PLAN_CALL_ONLY_TRIGGER)) return silentExitPlan(turn, false);
   if (asked.includes(PLAN_FILE_TRIGGER)) return silentExitPlan(turn, true);
+  const revises = revisesPlan(turn, mode);
+  if (asked.includes(NATIVE_PLAN_TRIGGER) && mode === 'plan') return planModeTurn(turn, mode);
+  if (revises) return planModeTurn(turn, mode, fakeRevisedPlan(asked));
   if (!asked.includes(NATIVE_PLAN_TRIGGER)) return null;
-  if (mode === 'plan') return planModeTurn(turn, mode);
   await turn.say(`Not in plan mode (${mode}).\n\n${FAKE_PLAN}`);
   return 'end_turn';
 }

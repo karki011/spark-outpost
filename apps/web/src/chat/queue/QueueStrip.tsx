@@ -1,5 +1,5 @@
 import './queue.css';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useContext, useId, useState, type KeyboardEvent } from 'react';
 import type { QueuedMessage } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
 import { ArrowDownIcon, ArrowUpIcon, PenIcon, XIcon } from '../../ui/icons.tsx';
@@ -12,6 +12,8 @@ import {
   type QueueMode,
 } from './queue-model.ts';
 import type { ChatQueue } from './use-chat-queue.ts';
+import { nextAsksForPlanChange } from '../plans/plan-reply.ts';
+import { PlanReviewContext } from '../plans/plan-review.ts';
 
 interface QueueStripProps {
   queue: ChatQueue;
@@ -218,6 +220,8 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
   const [stranded, setStranded] = useState<string | null>(null);
   const headId = useId();
   const { items } = queue;
+  const { phase, turnStartedAt } = useContext(PlanReviewContext);
+  const changesPlan = nextAsksForPlanChange({ phase, turnStartedAt, queue: items });
   if (items.length === 0 && stranded === null) return null;
   const save = (id: string, content: string) => {
     setEditing(null);
@@ -230,7 +234,9 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
       <section className={`qstrip ${mode}`} aria-labelledby={headId}>
         <div className="qs-h">
           <b id={headId}>{queuedCount(items.length)}</b>
-          {items.length > 0 && <span className="qs-note">{stripNote(mode, items)}</span>}
+          {items.length > 0 && (
+            <span className="qs-note">{stripNote(mode, items, changesPlan)}</span>
+          )}
         </div>
         {stranded !== null && (
           <StrandedEdit content={stranded} queue={queue} onDone={() => setStranded(null)} />

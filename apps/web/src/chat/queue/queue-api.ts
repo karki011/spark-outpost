@@ -15,6 +15,7 @@ export const queueApi = {
     origin?: 'voice' | 'pages',
     attachmentIds: readonly string[] = [],
     annotations: readonly AnnotationInput[] = [],
+    fromCommand = false,
   ): Promise<QueueResponse> =>
     request(queueResponseSchema, path(conversationId), {
       method: 'POST',
@@ -24,6 +25,7 @@ export const queueApi = {
         ...(origin ? { origin } : {}),
         ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
         ...(annotations.length > 0 ? { annotations } : {}),
+        ...(fromCommand ? { fromCommand } : {}),
       }),
     }),
   edit: (conversationId: string, id: string, content: string): Promise<QueueResponse> =>

@@ -1,6 +1,7 @@
 import type { BackgroundWait, BusyEnterAction } from '@spark-outpost/contracts';
 import { MAC } from '../../ui/shortcuts.ts';
 import type { AttachmentsState } from '../attachments/use-attachments.ts';
+import { PLAN_REPLY_PLACEHOLDER } from '../plans/plan-reply.ts';
 import { busyHint } from '../queue/send-choice.ts';
 
 export function composerHint(
@@ -18,12 +19,14 @@ export function composerHint(
 
 interface PlaceholderFacts {
   queueing: boolean;
+  planWaiting?: boolean;
   preferred: BusyEnterAction;
   hasRepos: boolean;
   hasSparks: boolean;
 }
 
 export function composerPlaceholder(facts: PlaceholderFacts): string {
+  if (facts.queueing && facts.planWaiting) return PLAN_REPLY_PLACEHOLDER;
   if (facts.queueing && facts.preferred === 'now') return 'Send a message to the running turn';
   if (facts.queueing) return 'Queue a message for when this turn ends';
   if (facts.hasRepos && facts.hasSparks)
