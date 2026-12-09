@@ -72,3 +72,39 @@
 .plan-writing .spin {
   flex: none;
 }
+
+.plan-doc,
+.plan-scroll > .pstale {
+  max-width: 68ch;
+}
+
+.plan-fills .plan-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.plan-fills .plan-bar {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-6) var(--space-3);
+}
+
+.plan-fills .plan-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+
+.plan-fills .plan-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.plan-fills .plan-pane ~ .wsec {
+  flex: none;
+}

@@ -8,6 +8,7 @@ import { approvalAnchor } from '../crew/conversation-crew.ts';
 import { scrollToAnchor } from '../crew/scroll-to-anchor.ts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { shortenPaths } from './short-paths.ts';
+import { hidesWaitingRow } from './work-tabs.ts';
 import { HarnessIcon, TaskStateIcon } from './TaskIcons.tsx';
 
 const SHOW_DONE_KEY = 'spark-outpost.tasks.show-done';
@@ -195,7 +196,11 @@ export interface PlanWaits {
 }
 
 export function WaitingItems({ items, roots, onReview, plan }: WaitingItemsProps) {
-  const waiting = items.filter((item) => item.state === 'waiting');
+  const waiting = items.filter(
+    (item) =>
+      item.state === 'waiting' &&
+      !hidesWaitingRow(waitingApprovalId(item), plan?.answering ?? null),
+  );
   if (waiting.length === 0) return null;
   return (
     <ul className="wp-waits" aria-label="Waiting for you">
@@ -218,7 +223,7 @@ export function WaitingItems({ items, roots, onReview, plan }: WaitingItemsProps
               )}
               {item.detail && <small>{item.detail}</small>}
             </span>
-            {approvalId && !(inPlanTab && plan?.answering === approvalId) && (
+            {approvalId && (
               <button
                 type="button"
                 className="btn primary xs"

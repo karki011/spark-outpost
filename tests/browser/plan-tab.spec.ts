@@ -1,3 +1,4 @@
+import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { workPanel } from './permissions-kit.ts';
@@ -32,6 +33,20 @@ const answers = (page: Page) => workPanel(page).getByRole('group', { name: 'Answ
 const APPROVE = 'Yes, manually approve edits';
 const KEEP_PLANNING = 'No, keep planning';
 
+const SHOTS = process.env.PLAN_SHOTS ?? '';
+
+async function shots(page: Page, name: string): Promise<void> {
+  if (!SHOTS) return;
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: path.join(SHOTS, `${name}-${scheme}.png`) });
+  }
+  await page.emulateMedia({ colorScheme: null });
+}
+
+const panelWidth = async (page: Page) =>
+  Math.round((await workPanel(page).boundingBox())?.width ?? 0);
+
 async function expectPlanning(page: Page): Promise<void> {
   await expect(headStatus(page)).toHaveText('Planning', { timeout: 30_000 });
   await expect(planningLine(page)).toHaveText(
@@ -65,6 +80,7 @@ test('the Plan tab opens when planning starts, and the plan is approved there', 
   await expect(answers(page)).toHaveCount(0);
   expect(await focusOutsideWorkPanel(page)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('writing.png'), animations: 'disabled' });
+  await shots(page, 'plan-writing');
 
   const line = readyLine(page);
   await expect(line).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
@@ -248,6 +264,105 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await expect(earlier).toContainText('not approved');
   await expect(earlier.getByRole('textbox')).toHaveCount(0);
   await expect(answers(page)).toHaveCount(0);
+});
+
+test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 460 });
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Tidy the notes #build');
+  await allowEdit(page);
+  await turnDone(page);
+  const panel = workPanel(page);
+  const chatBlock = panel.getByRole('heading', { name: /^(This chat|To-do)$/ });
+  const autonomy = panel.getByRole('button', { name: /^Spark autonomy/ });
+  const footer = panel.getByRole('button', { name: 'Audit this session' });
+  const handle = page.getByRole('separator', { name: 'Resize work panel' });
+  await panel.getByRole('tab', { name: 'Cost' }).click();
+  await handle.focus();
+  await page.keyboard.press('Home');
+  await expect.poll(() => panelWidth(page)).toBe(340);
+  await expect(chatBlock).toBeVisible();
+  await expect(autonomy).toBeVisible();
+
+  await send(page, 'Add CSV export #planmode #longplan #build');
+  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
+  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => panelWidth(page)).toBe(640);
+  await expect(chatBlock).toBeHidden();
+  await expect(autonomy).toBeHidden();
+  await expect(footer).toBeHidden();
+  await expect(panel.getByRole('list', { name: 'Waiting for you' })).toHaveCount(0);
+  await expect(panel.getByRole('tab', { name: 'Links' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Hide work panel' })).toBeVisible();
+  await shots(page, 'plan-full-top');
+
+  const bar = panel.getByText('waiting for your review');
+  const approve = answers(page).getByRole('button', { name: APPROVE });
+  const text = panel.getByRole('group', { name: 'Plan text' });
+  const lineWidth = await text.locator('.plan-doc').evaluate((doc) => doc.clientWidth);
+  expect(lineWidth).toBeLessThanOrEqual(640);
+  const range = await text.evaluate((node) => node.scrollHeight - node.clientHeight);
+  expect(range).toBeGreaterThan(100);
+  await text.evaluate((node, top) => (node.scrollTop = top), range);
+  await expect(text.getByRole('listitem').first()).not.toBeInViewport();
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await expect(approve).toBeInViewport({ ratio: 1 });
+  await expect(planTab(page)).toBeInViewport({ ratio: 1 });
+  await shots(page, 'plan-full-scrolled');
+  const results = await new AxeBuilder({ page })
+    .include('#work-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(results.violations.map((violation) => violation.id)).toEqual([]);
+
+  const thread = page.locator('.thread');
+  const threadRange = await thread.evaluate((node) => node.scrollHeight - node.clientHeight);
+  expect(threadRange).toBeGreaterThan(40);
+  const middle = 20;
+  await thread.evaluate((node, top) => (node.scrollTop = top), middle);
+  const threadTop = () => thread.evaluate((node) => node.scrollTop);
+
+  await panel.getByRole('tab', { name: 'Links' }).click();
+  await expect.poll(() => panelWidth(page)).toBe(340);
+  expect(await threadTop()).toBe(middle);
+  await expect(chatBlock).toBeVisible();
+  await expect(autonomy).toBeVisible();
+  await expect(footer).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Waiting for you' })).toContainText('Approve');
+
+  await planTab(page).click();
+  await expect.poll(() => panelWidth(page)).toBe(640);
+  expect(await threadTop()).toBe(middle);
+  await handle.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => panelWidth(page)).toBe(624);
+  await panel.getByRole('tab', { name: 'Links' }).click();
+  await expect.poll(() => panelWidth(page)).toBe(340);
+  await planTab(page).click();
+  await expect.poll(() => panelWidth(page)).toBe(624);
+
+  await text.evaluate((node) => (node.scrollTop = node.scrollHeight));
+  await approve.click();
+  await expect(planCard(page).getByRole('status')).toContainText('Plan approved.', {
+    timeout: 30_000,
+  });
+  await expect(answers(page)).toHaveCount(0);
+});
+
+test('with Reduce Motion the Work panel changes width for the plan at once', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Add CSV export #planmode #longplan #build');
+  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => panelWidth(page)).toBe(640);
+  await workPanel(page).getByRole('tab', { name: 'Links' }).click();
+  expect(await panelWidth(page)).toBe(432);
+  await planTab(page).click();
+  expect(await panelWidth(page)).toBe(640);
 });
 
 test('on a phone the plan stays on its card with the answers', async ({ page }) => {

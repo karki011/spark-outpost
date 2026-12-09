@@ -78,7 +78,7 @@ describe('a waiting plan in the Work panel', () => {
     expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
   });
 
-  it('has no Review while the Plan tab shows the answers', () => {
+  it('shows no row for the plan while the Plan tab shows its answers', () => {
     render(
       <WaitingItems
         items={[waitingPlan]}
@@ -86,7 +86,21 @@ describe('a waiting plan in the Work panel', () => {
         plan={{ ids: new Set([planId]), answering: planId, open: vi.fn() }}
       />,
     );
-    expect(screen.getByText('Waiting for you: Approve Plan')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Waiting for you' })).toBeNull();
+  });
+
+  it('keeps the other waiting rows while the Plan tab shows the plan answers', () => {
+    render(
+      <WaitingItems
+        items={[waitingPlan, waitingCommand]}
+        roots={[]}
+        plan={{ ids: new Set([planId]), answering: planId, open: vi.fn() }}
+      />,
+    );
+    const rows = within(screen.getByRole('list', { name: 'Waiting for you' })).getAllByRole(
+      'listitem',
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain('git grep');
   });
 });

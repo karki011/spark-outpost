@@ -1,5 +1,5 @@
 import './plan-pane.css';
-import { useContext, useEffect, useId, useState } from 'react';
+import { useContext, useId, useLayoutEffect, useState } from 'react';
 import type { AgreedPlans } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
@@ -19,6 +19,7 @@ import {
 } from './plan-view.ts';
 
 const STALE_FILES_SHOWN = 4;
+const SCROLL_REGION = { role: 'group', 'aria-label': 'Plan text', tabIndex: 0 } as const;
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString([], {
@@ -64,7 +65,9 @@ function PlanWriting({ headingId }: { headingId: string }) {
           <span> · no files change until you approve it</span>
         </p>
       </div>
-      <WritingLine text="The agent is writing the plan" />
+      <div className="plan-scroll">
+        <WritingLine text="The agent is writing the plan" />
+      </div>
     </section>
   );
 }
@@ -78,9 +81,10 @@ interface PlanPaneProps {
   plans: AgreedPlans;
   conversationId: string;
   onAnswering?: ((approvalId: string | null) => void) | undefined;
+  fills?: boolean;
 }
 
-export function PlanPane({ plans, conversationId, onAnswering }: PlanPaneProps) {
+export function PlanPane({ plans, conversationId, onAnswering, fills = false }: PlanPaneProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const headingId = useId();
   const asked = usePlanAsked(conversationId);
@@ -104,7 +108,7 @@ export function PlanPane({ plans, conversationId, onAnswering }: PlanPaneProps) 
       })
     : null;
   const answering = awaiting?.id ?? null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     onAnswering?.(answering);
     return () => onAnswering?.(null);
   }, [answering, onAnswering]);
@@ -137,10 +141,12 @@ export function PlanPane({ plans, conversationId, onAnswering }: PlanPaneProps) 
           <PlanAnswer key={awaiting.id} approval={awaiting} conversationId={conversationId} />
         )}
       </div>
-      {writing && view.kind !== 'draft' && <WritingLine text="The agent is writing a new plan" />}
-      {stale && <p className="pstale">{staleText(plans.staleFiles)}</p>}
-      <div className="plan-doc" aria-busy={view.kind === 'draft' && view.writing}>
-        <Markdown text={view.body} html={false} />
+      <div className="plan-scroll" {...(fills ? SCROLL_REGION : {})}>
+        {writing && view.kind !== 'draft' && <WritingLine text="The agent is writing a new plan" />}
+        {stale && <p className="pstale">{staleText(plans.staleFiles)}</p>}
+        <div className="plan-doc" aria-busy={view.kind === 'draft' && view.writing}>
+          <Markdown text={view.body} html={false} />
+        </div>
       </div>
     </section>
   );

@@ -25,7 +25,7 @@ import { desktopBrowser } from '../../desktop/desktop-bridge.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { storedCrew } from '../../crew/conversation-crew.ts';
 import { diffApi, diffKeys } from '../../diff/diff-api.ts';
-import type { WorkTab } from '../../tasks/TaskDetails.tsx';
+import type { WorkTab } from '../../tasks/work-tabs.ts';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { contextPercent, latestContext } from '../../usage/format.ts';
 import { currentModel } from '../composer/model-options.ts';

@@ -12,15 +12,15 @@ The agent plans before changing anything. About 1 minute.
 2. Read the plan in **Work**'s **Plan** tab, which opens once per chat unless the Browser or an artifact is showing.
 3. Answer in the tab's bar: approve to build, or **No, keep planning**.
 
-The chat reads **Planning**, then **Plan ready** with **Review**, which opens the tab. The tab shows the draft, the waiting version, then the **Agreed plan**.
+The chat reads **Planning**, then **Plan ready**; **Review** opens the tab. It shows the draft, the waiting version, then the **Agreed plan**, filling a wider Work panel with its bar kept on top.
 
 Phones and paired devices keep the **Approve the plan?** card.
 
 A mode that never asks, such as **Full access**, approves it at once.
 
-While planning in **Auto** or **Bypass permissions**, commands that change no files run without a card; ones that change files still ask.
+While planning in **Auto** or **Bypass permissions**, commands that change no files run without a card; others still ask.
 
-`/plan` plans for one turn. In a **Plan** chat every message runs in the agent's Plan mode, so nothing changes until you approve. Such a chat gets a worktree even for a question.
+`/plan` plans for one turn. In a **Plan** chat every message runs in the agent's Plan mode, so nothing changes until you approve. It gets a worktree even for a question.
 
 ## The plan line
 

@@ -22,16 +22,13 @@ import { TerminalCost } from '../terminal/usage/TerminalCost.tsx';
 import { TerminalSteps } from '../terminal/usage/TerminalSteps.tsx';
 import { WaitingItems, type PlanWaits } from './TaskList.tsx';
 import { hasTodo, todoPercent } from '../todo/task-todo.ts';
+import type { WorkTab } from './work-tabs.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton, type SkeletonShape } from '../ui/loading/Skeleton.tsx';
-import { planTabShows } from '../chat/plans/plan-card.ts';
 import { OpenPlanContext } from '../chat/plans/PlanSavedLine.tsx';
 import { usePhone } from '../ui/breakpoints.ts';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { useChatPane } from '../chat/split/chat-pane.ts';
-
-export type WorkTab =
-  'todo' | 'steps' | 'sub-chats' | 'plan' | 'crew' | 'links' | 'changes' | 'cost';
 
 const PANE_SHAPES: Record<WorkTab, SkeletonShape> = {
   todo: 'list',
@@ -95,7 +92,9 @@ interface TaskDetailsProps {
   task: TaskOverview;
   open: boolean;
   wide: boolean;
-  tab: WorkTab;
+  tabs: readonly WorkTab[];
+  current: WorkTab;
+  planFills: boolean;
   onTab(tab: WorkTab): void;
   onClose(): void;
   onAudit?: (() => void) | undefined;
@@ -106,7 +105,6 @@ interface TaskDetailsProps {
   heading: Ref<HTMLHeadingElement>;
   autonomy: ReactNode;
   terminal?: boolean;
-  subChats: boolean;
   onOpenChat: (conversationId: string) => void;
 }
 
@@ -115,7 +113,9 @@ export function TaskDetails({
   task,
   open,
   wide,
-  tab,
+  tabs,
+  current,
+  planFills,
   onTab: setTab,
   onClose,
   onAudit,
@@ -126,7 +126,6 @@ export function TaskDetails({
   heading,
   autonomy,
   terminal = false,
-  subChats,
   onOpenChat,
 }: TaskDetailsProps) {
   const { idSuffix } = useChatPane();
@@ -137,24 +136,10 @@ export function TaskDetails({
   });
   const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
-  const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
   const { phase, approvals, remote } = useContext(PlanReviewContext);
   const openPlan = useContext(OpenPlanContext);
   const [answering, setAnswering] = useState<string | null>(null);
   const phone = usePhone();
-  const hasPlan = planTabShows(task, phase);
-  const storedCrew = orchestration !== null && agents.length > 0;
-  const tabs: WorkTab[] = [
-    ...(showsTodo ? (['todo'] as const) : []),
-    ...(terminal ? (['steps'] as const) : []),
-    ...(subChats ? (['sub-chats'] as const) : []),
-    ...(hasPlan ? (['plan'] as const) : []),
-    ...(storedCrew ? (['crew'] as const) : []),
-    'links',
-    'changes',
-    'cost',
-  ];
-  const current = tabs.includes(tab) ? tab : tabs[0]!;
   const planShown = current === 'plan' && (cardPlan || phase === 'planning');
   const waits = !detail.data && !(planShown && !detail.isError);
   const waitingPlans = approvals.filter(
@@ -256,6 +241,7 @@ export function TaskDetails({
             plans={detail.data?.agreedPlans ?? NO_PLANS}
             conversationId={conversationId}
             onAnswering={setAnswering}
+            fills={planFills}
           />
         )}
         {open && !NO_DETAIL.has(current) && waits && (
