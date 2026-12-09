@@ -4,6 +4,19 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.4
+
+- **Plans you read as a document.** A chat says **Planning**, then **Plan ready**, and the **Plan** tab opens in a wider Work panel with the plan's answer buttons on top. The chat keeps one quiet **Plan ready · Review** line. Type a change to revise a waiting plan, or queue one while the agent is still planning.
+- **A calmer Chats sidebar.** Each project is a card that counts what its chats are doing and, folded, still lists the busy ones. A chat is one line with a status mark before its title, a chat that needs you is tinted, sub-chats sit on a tray under the chat that started them with finished ones behind **Show**, and a pull request icon says whether it is open, a draft, merged or closed.
+- **Switch chats with ⌘\`.** A quick press goes back to the last chat; hold **⌘** to pick from recent chats with their status. **↑** in an empty message box brings back your earlier messages, and **/** works later in a message.
+- **About me and Fast mode.** One short list of your preferences that every chat follows, learned from "remember …" or edited in **Settings → Memory**. **Fast mode** in the model picker runs a chat on the provider's faster tier.
+- **GitHub page.** A **Ready to merge** list of your chats' finished pull requests, pinned and filtered repositories, a settings gear with auto-review per repository, and reviews that read the whole repository at the reviewed commit.
+- **Analytics insights.** **Analytics → Insights** shows where your turns spend most, worked out on this computer, and can suggest a skill or an About me line once you turn suggestions on.
+- **Cloud chats.** Connect a hosted Spark in **Settings → Hosted Spark** and pick **Runs on → Cloud** for a chat that keeps going while this Mac sleeps.
+- **Browser.** Links open at once in the Browser view, pages that fail say why with **Try again**, the address bar searches the web and suggests pages, sites show their own icons, and popovers show above the page.
+- **Sharing and Sparks.** An agent can share an artifact and reply with its link when you ask, paired devices can share too, and **Stop <Spark>** on the working line stops one Spark without stopping the turn. **Sparks** and **Map** move into **More**.
+- **Pull request follow-up and notes.** Follow-up covers pull requests pushed from outside the chat's worktree and resolves the threads it fixed. Notes on changed lines collect in **Changes**, and you can pick failing checks and review comments to add to a message.
+
 ## 0.1.4-beta.6
 
 - **Sub-chats line up under their parent.** In a project, a chat with sub-chats hangs off the project's line like other chats, with its fold arrow after the branch, and its sub-chats indented under its title.
