@@ -39,6 +39,7 @@ async function shots(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(SHOTS, `${name}-${scheme}.png`) });
   }
   await page.emulateMedia({ colorScheme: null });
