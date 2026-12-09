@@ -168,6 +168,7 @@ export const SPEC_GROUPS = {
     'github-page-search',
     'github-ready-pins',
     'github-review-pane',
+    'github-review-steps',
     'github-auto-review',
   ],
   tickets: [

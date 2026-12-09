@@ -20,11 +20,14 @@ import {
   NEW_SHA,
   SHA,
   addPull,
+  addStepResultColumns,
+  reviewPostContext,
   reviewWorld,
   send,
+  startedReview,
   type ReviewWorld,
+  type StartedReview,
 } from './github-review-support.ts';
-import { recordedHooks, toolDeps } from './spark-mcp-support.ts';
 
 let world: ReviewWorld;
 let dropWorkflows: () => Promise<void>;
@@ -33,6 +36,7 @@ let sparkId: string;
 beforeEach(async () => {
   dropWorkflows = await useWorkflowsDir();
   world = await reviewWorld();
+  await addStepResultColumns(world);
   sparkId = (await newSpark(world.t, 'Pip')).id;
 });
 
@@ -50,39 +54,9 @@ async function settings(extra: Record<string, unknown> = {}) {
   });
 }
 
-interface Started {
-  id: string;
-  workflowRunId: string;
-  runId: string;
-  conversationId: string;
-  material: string;
-}
+type Started = StartedReview;
 
-async function started(number = 1): Promise<Started> {
-  const queued = await send(world, 'post', '/api/github/reviews', {
-    pull: `acme/widgets#${number}`,
-  }).expect(201);
-  world.clock.now = Math.max(world.clock.now, Date.now()) + 1000;
-  await startDueReviews(world.deps);
-  const { rows } = await world.t.db.query<{
-    workflow_run_id: string;
-    run_id: string;
-    conversation_id: string;
-    material: string;
-  }>(
-    `SELECT g.workflow_run_id, w.run_id, g.conversation_id, g.material
-     FROM github_reviews g JOIN workflow_runs w ON w.id = g.workflow_run_id WHERE g.id = $1`,
-    [queued.body.id],
-  );
-  const row = rows[0]!;
-  return {
-    id: queued.body.id,
-    workflowRunId: row.workflow_run_id,
-    runId: row.run_id,
-    conversationId: row.conversation_id,
-    material: row.material,
-  };
-}
+const started = (number = 1) => startedReview(world, number);
 
 async function finish(run: Started, note: string | null, status: 'succeeded' | 'failed') {
   await settleStep(world.t.db, run.workflowRunId, 'try-it', status, note);
@@ -207,28 +181,7 @@ describe('a finished review', () => {
   });
 });
 
-function postContext(runId: string) {
-  const recorded = recordedHooks();
-  return {
-    recorded,
-    context: {
-      deps: toolDeps(world.t, {
-        secrets: world.secrets,
-        github: {
-          runCommand: async () => ({ code: 1, stdout: '', stderr: 'gh missing' }),
-          locateGh: async () => null,
-          apiUrl: world.github.url,
-        },
-      }),
-      scope: {
-        workspaceId: world.t.workspaceId,
-        conversationId: null,
-        runId,
-        actions: recorded.hooks,
-      },
-    },
-  };
-}
+const postContext = (runId: string) => reviewPostContext(world, runId);
 
 const textOf = (result: CallToolResult) =>
   result.content.map((block) => (block.type === 'text' ? block.text : '')).join('');

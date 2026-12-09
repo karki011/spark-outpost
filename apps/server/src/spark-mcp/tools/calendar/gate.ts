@@ -42,6 +42,7 @@ export async function clearCalendarRead(
   if (!scope.runId || !scope.conversationId || !scope.actions) {
     throw new CalendarToolError('no_cards', NO_CARDS);
   }
+  if (scope.reviewRun) return { cleared: true, decision: 'mode' };
   if (await readAllowedInChat(deps.db, scope.conversationId)) {
     return { cleared: true, decision: 'allowed_earlier' };
   }

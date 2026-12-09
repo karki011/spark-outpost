@@ -129,3 +129,41 @@
     color: var(--text);
   }
 }
+
+.gh-review-state[data-word='Partial'],
+.gh-review-state[data-word='Blocked'] {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.gh-review-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.gh-review-steps li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+}
+
+.gh-review-steps li + li {
+  border-top: 1px solid var(--line);
+}
+
+.gh-review-steps .wf-run-result {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.gh-review-step-name {
+  font-weight: 600;
+}

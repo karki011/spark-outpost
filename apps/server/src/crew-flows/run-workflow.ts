@@ -35,6 +35,8 @@ import { checkoutStepLine, reviewPlaceLine, type PullPlace } from './pr-checkout
 import type { BaseUpdate } from '../approvals/base-update.ts';
 import { chatBaseUpdate } from '../workflow/step-base.ts';
 import { stepPlaceFor } from './step-place-gather.ts';
+import { settleStepResult, workflowStepResults, type StepResult } from './step-results.ts';
+import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
 import { stepJobPrompt, type StepNote } from './step-prompt.ts';
 import { applyAssignment, assignFacts, assignmentFor } from './assigned-settings.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
@@ -122,7 +124,20 @@ interface StepAccess {
   base: BaseUpdate | null;
 }
 
-function promptFor(run: Running, step: WorkflowStep, spark: StepSpark, access: StepAccess): string {
+async function earlierResults(run: Running, step: WorkflowStep): Promise<StepResult[]> {
+  if (run.turn.run.kind !== 'review') return [];
+  const parents = new Set(step.dependsOn);
+  const results = await workflowStepResults(run.h.deps.db, run.turn.run.id);
+  return results.filter((result) => parents.has(result.stepId));
+}
+
+function promptFor(
+  run: Running,
+  step: WorkflowStep,
+  spark: StepSpark,
+  access: StepAccess,
+  results: readonly StepResult[],
+): string {
   const { h, turn } = run;
   const review = run.options.review;
   if (turn.run.kind === 'review' && review) {
@@ -136,6 +151,7 @@ function promptFor(run: Running, step: WorkflowStep, spark: StepSpark, access: S
       place: reviewPlaceLine(run.options.pull ?? { kind: 'none' }),
       permission: review.permission,
       earlier: passedOn(run, step, turn.workflow),
+      results,
     });
   }
   const edits = (turn.edits || turn.updateBase) && hasProject(h.input) && turn.run.kind !== 'test';
@@ -190,6 +206,7 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
   const testRun = turn.run.kind === 'test';
   const access = await stepAccess(run, settings.provider);
   const editing = access.editing || access.updating;
+  let stepRunId: string | null = null;
   try {
     const work = editing
       ? {}
@@ -212,7 +229,7 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
         agentLabel: sparkWho(spark),
         ...childFields(settings),
         mode: hasProject(h.input) || run.options.pull?.kind === 'checkout' ? 'ask' : 'chat',
-        prompt: promptFor(run, step, spark, access),
+        prompt: promptFor(run, step, spark, access, await earlierResults(run, step)),
         route: {
           name: spark.name,
           routedBy: 'fixed',
@@ -231,18 +248,33 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
           },
         },
       },
-      (runId) => startStep(h.deps.db, turn.run.id, step.id, runId),
+      (runId) => {
+        stepRunId = runId;
+        return startStep(h.deps.db, turn.run.id, step.id, runId);
+      },
     );
     return endOf(step.id, result);
   } catch (error) {
     console.error(`Workflow step ${step.id} failed unexpectedly`, error);
     return { id: step.id, state: 'failed', note: STEP_CRASHED };
+  } finally {
+    if (reviewRun && stepRunId) await dropStepCopies(h, stepRunId);
   }
+}
+
+async function dropStepCopies(h: Handoff, stepRunId: string): Promise<void> {
+  if (!h.deps.researchCopies) return;
+  await removeReviewStepCopies(h.deps.researchCopies, stepRunId).catch((error: unknown) => {
+    console.error(`Could not remove the repo copies of review step run ${stepRunId}`, error);
+  });
 }
 
 async function settle(run: Running, id: string, state: Settled, note: string | null) {
   run.states[id] = state;
   run.notes.set(id, note);
+  if (state === 'succeeded' && run.turn.run.kind === 'review') {
+    await settleStepResult(run.h.deps.db, run.turn.run.id, id, note);
+  }
   await settleStep(run.h.deps.db, run.turn.run.id, id, state, note);
 }
 

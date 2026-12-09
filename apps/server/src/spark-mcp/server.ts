@@ -252,14 +252,19 @@ export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
   'spark_send_to_chat',
 ]);
 
+const NO_VISIBLE_PLACE_IN_REVIEW: ReadonlySet<SparkTool['needs']> = new Set(['browser', 'mac']);
+
+function offeredInReview(tool: SparkTool): boolean {
+  if (tool.name === githubReviewPostTool.name) return true;
+  return !heldInTestRun(tool) && !NO_VISIBLE_PLACE_IN_REVIEW.has(tool.needs);
+}
+
 function offeredTo(tool: SparkTool, scope: Partial<SparkScope>): boolean {
   if (agentUser() && WITHHELD_FROM_HOSTED_AGENTS.has(tool.name)) return false;
   if (tool.name === 'spark_execute') return codeModeOffered(scope);
   if (tool.assistantOnly) return scope.assistant === true;
   if (scope.assistant) return !CHAT_TURN_ONLY.has(tool.name);
-  if (scope.reviewRun && tool.name !== githubReviewPostTool.name && heldInTestRun(tool)) {
-    return false;
-  }
+  if (scope.reviewRun && !offeredInReview(tool)) return false;
   if (!tool.acts) return true;
   return !scope.readOnly;
 }

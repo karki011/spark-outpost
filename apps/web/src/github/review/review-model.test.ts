@@ -11,7 +11,7 @@ import {
   reviewMark,
   startedFromLine,
   rowLabel,
-  stateLabel,
+  reviewLabel,
 } from './review-model.ts';
 
 function review(overrides: Partial<GithubReview> = {}): GithubReview {
@@ -31,6 +31,7 @@ function review(overrides: Partial<GithubReview> = {}): GithubReview {
     tokens: null,
     startedFrom: null,
     chatId: null,
+    steps: [],
     ...overrides,
   };
 }
@@ -61,11 +62,29 @@ describe('reviewAction', () => {
 
 describe('labels', () => {
   it('names every state with a glyph and a word', () => {
-    expect(stateLabel('queued').word).toBe('Queued');
-    expect(stateLabel('running').word).toBe('Reviewing');
-    expect(stateLabel('done').word).toBe('Done');
-    expect(stateLabel('failed').word).toBe('Failed');
-    expect(stateLabel('stopped').word).toBe('Stopped');
+    expect(reviewLabel({ state: 'queued', steps: [] }).word).toBe('Queued');
+    expect(reviewLabel({ state: 'running', steps: [] }).word).toBe('Reviewing');
+    expect(reviewLabel({ state: 'done', steps: [] }).word).toBe('Done');
+    expect(reviewLabel({ state: 'failed', steps: [] }).word).toBe('Failed');
+    expect(reviewLabel({ state: 'stopped', steps: [] }).word).toBe('Stopped');
+  });
+
+  it('shows a finished review as partial or blocked when a step was', () => {
+    const step = (outcome: 'done' | 'partial' | 'blocked') => ({
+      stepId: outcome,
+      label: outcome,
+      state: 'succeeded' as const,
+      outcome,
+      notChecked: [],
+      refused: [],
+    });
+    expect(reviewLabel({ state: 'done', steps: [step('done'), step('partial')] }).word).toBe(
+      'Partial',
+    );
+    expect(reviewLabel({ state: 'done', steps: [step('partial'), step('blocked')] }).word).toBe(
+      'Blocked',
+    );
+    expect(reviewLabel({ state: 'running', steps: [step('partial')] }).word).toBe('Reviewing');
   });
 
   it('gives rows a short word and none without a review', () => {

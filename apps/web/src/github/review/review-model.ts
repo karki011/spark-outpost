@@ -44,8 +44,12 @@ export function reviewMark(reviews: readonly GithubReview[] | undefined): string
   return latest ? `${latest.id}:${latest.state}` : '';
 }
 
-export function stateLabel(state: GithubReviewState): StateLabel {
-  return STATE_LABEL[state];
+export function reviewLabel(review: Pick<GithubReview, 'state' | 'steps'>): StateLabel {
+  if (review.state !== 'done') return STATE_LABEL[review.state];
+  const outcomes = review.steps.map((step) => step.outcome);
+  if (outcomes.includes('blocked')) return { glyph: 'blocked', word: 'Blocked' };
+  if (outcomes.includes('partial')) return { glyph: 'warn', word: 'Partial' };
+  return STATE_LABEL.done;
 }
 
 export function rowLabel(summary: GithubInboxReviewSummary | null | undefined): StateLabel | null {

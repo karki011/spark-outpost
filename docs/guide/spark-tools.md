@@ -90,6 +90,10 @@ Edit, then confirm or select **Don't**; the card shows the result or **Try again
 
 [Protected paths](protected-paths.md) and push rules hold in every mode. Read-only and no-project turns are refused.
 
+## Reviews
+
+`spark_github_review_post` can `comment`, `approve`, `reply`, add inline comments, `update` its review (not its kind); approve stops after partial, blocked or refused steps.
+
 ## What the tools never return
 
 | Never returned               | Instead                                               |

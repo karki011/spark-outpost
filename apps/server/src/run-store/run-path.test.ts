@@ -60,6 +60,7 @@ const LEFT_IN_RUN_PATH = [
   ['workflow/do-run.ts', 'return await snapshotRun(db, runId, root);'],
   ['workflow/do-run.ts', 'await saveSnapshot(db, runId, snapshot);'],
   ['workflow/do-run.ts', 'await backupBeforeEdit(db, runId, snapshot, paths);'],
+  ['workflow/do-run.ts', 'recordStepRefusal(options.db, options.runId, { what, reason });'],
   ['workflow/member-inbox.ts', "import { newId } from '../persistence/ids.ts';"],
   [
     'workflow/member-inbox.ts',

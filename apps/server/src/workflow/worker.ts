@@ -3,6 +3,7 @@ import { startWorktreeSweeper } from '../projects/chat-worktree-sweep.ts';
 import { recoverExpiredLeases } from './recovery.ts';
 import { sweepRunCheckouts } from '../crew-flows/pr-checkout.ts';
 import { sweepRoundCheckouts } from '../pr-follow-up/round-place.ts';
+import { sweepReviewStepCopies } from '../chat-files/research-copies.ts';
 import { settleStrandedRuns } from '../crew-flows/run-records.ts';
 import { sweepSessions } from './session-sweep.ts';
 import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
@@ -55,6 +56,12 @@ export function startWorker(given: WorkerOptions): Worker {
             await sweepRoundCheckouts(options.db).catch((error: unknown) => {
               console.error('Could not remove pull request follow-up checkouts', error);
             });
+            if (options.researchCopies) {
+              await sweepReviewStepCopies(options.db, options.researchCopies).catch(
+                (error: unknown) =>
+                  console.error('Could not remove review step repo copies', error),
+              );
+            }
             await cleanOrphanedCopies(options.db);
             await live.sweep();
             await sweepSessions(options.db, options.sessionLimits, live.workdirs());

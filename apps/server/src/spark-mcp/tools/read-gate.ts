@@ -59,6 +59,10 @@ export async function clearRead(
     );
   }
   const run = actionRun(scope);
+  if (scope.reviewRun) {
+    auditAction(run, action, { outcome: 'performing', ranWithoutReview: true, review: true });
+    return { cleared: true, decision: 'mode' };
+  }
   if (await readAllowedInChat(deps.db, scope.conversationId, action)) {
     auditAction(run, action, { outcome: 'performing', allowedEarlier: true });
     return { cleared: true, decision: 'allowed_earlier' };

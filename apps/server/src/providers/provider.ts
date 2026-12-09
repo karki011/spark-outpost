@@ -156,6 +156,7 @@ export function isQuiet(answer: GateAnswer): boolean {
 
 export interface PermissionGate {
   review(request: ApprovalRequest, signal: AbortSignal): Promise<GateAnswer>;
+  readable?: readonly string[];
 }
 
 export interface AgentQuestion {

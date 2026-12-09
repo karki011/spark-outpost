@@ -127,7 +127,7 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
       if (signal.aborted) return { outcome: { outcome: 'cancelled' } };
       if (doing) return reviewPermission(params, requestId, doing, await attached());
       const plan = policy ? nativePlan(params, definition.id, mapper.shownPlan()) : [];
-      if (gated && plan.length === 0 && readingTurnReviews(params)) {
+      if (gated && plan.length === 0 && readingTurnReviews(params, gated.gate)) {
         return reviewPermission(params, requestId, gated, await attached());
       }
       const decision = declineInConversation(params, policy !== null);

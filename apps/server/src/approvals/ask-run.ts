@@ -1,5 +1,5 @@
 import type { ApprovalRequest, RequestRoot } from './decide.ts';
-import { place } from './request-place.ts';
+import { commandCwd, place } from './request-place.ts';
 import { commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
 import { isPackageInstall } from './command-kinds.ts';
@@ -62,4 +62,15 @@ export function workRunRefusal(request: Pick<AskRunRequest, 'command'>): string 
 export function workRunChange(request: ApprovalRequest, view: ShellView | null): string | null {
   const parts = view ? [request, ...partRequests(request, view)] : [request];
   return parts.some((part) => workRunRefusal(part) !== null) ? WORK_RUN_REASON : null;
+}
+
+export function askRunChange(request: ApprovalRequest, view: ShellView | null): string | null {
+  const cwd = commandCwd(request);
+  const parts = view ? [request, ...partRequests(request, view)] : [request];
+  for (const part of parts) {
+    const reason = askRunRefusal(part, cwd, request.home);
+    if (reason) return reason;
+  }
+  const writes = (view?.redirects ?? []).some((kind) => kind.startsWith('writes_'));
+  return writes ? ASK_RUN_REASON : null;
 }

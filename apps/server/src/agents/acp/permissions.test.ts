@@ -34,6 +34,24 @@ describe('conversation permission policy', () => {
     );
   });
 
+  it.each(['search', 'read'] as const)(
+    'says a %s it declines reads outside the folder and points to spark_research_repo',
+    (kind) => {
+      const decision = declineInConversation(
+        {
+          sessionId: 's',
+          toolCall: { toolCallId: 't', title: 'grep foo /other/repo', kind },
+          options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }],
+        },
+        true,
+      );
+      expect(decision.note).toBe(
+        'Declined: grep foo /other/repo reads outside this run’s folder. To read another repository, use spark_research_repo.',
+      );
+      expect(decision.note).not.toContain("doesn't change files");
+    },
+  );
+
   it('cancels when the agent offers no way to reject', () => {
     const decision = declineInConversation({
       sessionId: 's',

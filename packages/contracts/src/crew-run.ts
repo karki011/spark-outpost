@@ -155,6 +155,17 @@ export const workflowOutcome: WorkflowOutcome = (steps, states) => {
   return stoppingStep(steps, states) === null ? 'succeeded' : 'failed';
 };
 
+export const workflowStepOutcomeSchema = z.enum(['done', 'partial', 'blocked']);
+export type WorkflowStepOutcome = z.infer<typeof workflowStepOutcomeSchema>;
+
+export const STEP_RESULT_TEXT_MAX = 300;
+
+export const stepRefusalSchema = z.object({
+  what: z.string().max(STEP_RESULT_TEXT_MAX),
+  reason: z.string().max(STEP_RESULT_TEXT_MAX),
+});
+export type StepRefusal = z.infer<typeof stepRefusalSchema>;
+
 export const workflowRunStepSchema = z.object({
   stepId: runStepIdSchema,
   sparkId: z.uuid(),
@@ -162,6 +173,9 @@ export const workflowRunStepSchema = z.object({
   state: workflowStepStateSchema,
   runId: z.uuid().nullable(),
   note: z.string().nullable(),
+  outcome: workflowStepOutcomeSchema.nullable().optional(),
+  notChecked: z.array(z.string().max(STEP_RESULT_TEXT_MAX)).optional(),
+  refused: z.array(stepRefusalSchema).optional(),
   startedAt: z.iso.datetime({ offset: true }).nullable(),
   finishedAt: z.iso.datetime({ offset: true }).nullable(),
 });

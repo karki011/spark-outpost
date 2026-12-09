@@ -80,13 +80,25 @@ export function postPermission(level: GithubReviewLevel): {
   };
 }
 
-export const POST_ACTIONS = ['comment', 'approve', 'reply'] as const;
+export const POST_ACTIONS = ['comment', 'approve', 'reply', 'update'] as const;
 export type PostAction = (typeof POST_ACTIONS)[number];
+
+export const INLINE_COMMENT_LIMIT = 30;
+
+export interface InlineCommentRequest {
+  id?: number | undefined;
+  path?: string | undefined;
+  line?: number | undefined;
+  side?: string | undefined;
+  body: string;
+}
 
 export interface PostRequest {
   action: string;
   pull?: string | undefined;
   replyTo?: number | undefined;
+  reviewId?: number | undefined;
+  comments?: readonly InlineCommentRequest[] | undefined;
 }
 
 export interface PostGrant {
@@ -104,12 +116,40 @@ export const POST_REFUSALS = {
   noApprove: 'Approving is off: the user has not turned on Reviewer may approve.',
   otherPull: 'This review run may post only on the pull request it was started for',
   action:
-    'Only a review comment, an approval (when the user allows it) or a reply on this pull request’s review threads can be posted. Requesting changes, merging, pushing, dismissing and resolving are never allowed.',
+    'Only a review comment, an approval (when the user allows it), a reply on this pull request’s review threads or an update of Spark’s own earlier review can be posted. Requesting changes, merging, pushing, dismissing and resolving are never allowed.',
   replyTo: 'A reply needs replyTo: the id of a review comment on this pull request.',
+  replyComments: 'A reply takes no inline comments.',
+  tooManyComments: `At most ${INLINE_COMMENT_LIMIT} inline comments can be posted at once.`,
+  newComment:
+    'Each inline comment of a comment or approve needs path and line, side LEFT or RIGHT when given, and no id.',
+  editComment: 'Each inline comment of an update needs id (an inline comment of that review).',
+  noEarlierReview: 'There is no earlier review Spark posted on this pull request to update.',
+  notOurs: 'Spark did not post that review on this pull request, so it is not updated.',
+  notInReview: 'That inline comment is not part of the review being updated, so nothing changed.',
 } as const;
 
 const isPostAction = (action: string): action is PostAction =>
   (POST_ACTIONS as readonly string[]).includes(action);
+
+const newCommentValid = (comment: InlineCommentRequest) =>
+  comment.id === undefined &&
+  comment.path !== undefined &&
+  comment.line !== undefined &&
+  (comment.side === undefined || comment.side === 'LEFT' || comment.side === 'RIGHT');
+
+const editValid = (comment: InlineCommentRequest) =>
+  comment.id !== undefined &&
+  comment.path === undefined &&
+  comment.line === undefined &&
+  comment.side === undefined;
+
+function commentsRefusal(action: PostAction, comments: readonly InlineCommentRequest[]) {
+  if (comments.length === 0) return null;
+  if (action === 'reply') return POST_REFUSALS.replyComments;
+  if (comments.length > INLINE_COMMENT_LIMIT) return POST_REFUSALS.tooManyComments;
+  if (action === 'update') return comments.every(editValid) ? null : POST_REFUSALS.editComment;
+  return comments.every(newCommentValid) ? null : POST_REFUSALS.newComment;
+}
 
 export function postRefusal(request: PostRequest, grant: PostGrant | null): string | null {
   if (!grant) return POST_REFUSALS.notReview;
@@ -121,6 +161,81 @@ export function postRefusal(request: PostRequest, grant: PostGrant | null): stri
   if (!isPostAction(request.action)) return POST_REFUSALS.action;
   if (request.action === 'approve' && !grant.mayApprove) return POST_REFUSALS.noApprove;
   if (request.action === 'reply' && request.replyTo === undefined) return POST_REFUSALS.replyTo;
+  return commentsRefusal(request.action, request.comments ?? []);
+}
+
+type PostEvent = 'COMMENT' | 'APPROVE' | 'REPLY' | 'UPDATE';
+
+const POST_EVENTS: Record<PostAction, PostEvent> = {
+  comment: 'COMMENT',
+  approve: 'APPROVE',
+  reply: 'REPLY',
+  update: 'UPDATE',
+};
+
+export function postEvent(action: string): PostEvent | null {
+  return isPostAction(action) ? POST_EVENTS[action] : null;
+}
+
+export interface RecordedPost {
+  githubId: string;
+  url: string | null;
+}
+
+const REPLY_URL = /#discussion_r\d+$/;
+
+export function updateTarget(
+  recorded: readonly RecordedPost[],
+  requested: number | undefined,
+): { reviewId: number } | { refusal: string } {
+  const reviews = recorded
+    .filter((post) => !(post.url && REPLY_URL.test(post.url)))
+    .map((post) => Number(post.githubId))
+    .filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (requested !== undefined) {
+    return reviews.includes(requested)
+      ? { reviewId: requested }
+      : { refusal: POST_REFUSALS.notOurs };
+  }
+  const latest = reviews[0];
+  return latest === undefined ? { refusal: POST_REFUSALS.noEarlierReview } : { reviewId: latest };
+}
+
+export function editsOutsideReview(
+  comments: readonly InlineCommentRequest[],
+  inReview: ReadonlySet<number>,
+): boolean {
+  return comments.some((comment) => comment.id === undefined || !inReview.has(comment.id));
+}
+
+export interface StepResult {
+  stepId: string;
+  outcome: string | null;
+  refused: readonly { what?: unknown; reason?: unknown }[];
+}
+
+const REFUSAL_TEXT_LIMIT = 300;
+
+function refusalText(refused: StepResult['refused']): string {
+  return refused
+    .map((item) => [item.what, item.reason].filter((part) => typeof part === 'string').join(': '))
+    .filter((text) => text.length > 0)
+    .join('; ')
+    .slice(0, REFUSAL_TEXT_LIMIT);
+}
+
+export function earlierStepRefusal(steps: readonly StepResult[]): string | null {
+  for (const step of steps) {
+    const unfinished = step.outcome === 'partial' || step.outcome === 'blocked';
+    if (!unfinished && step.refused.length === 0) continue;
+    const refused = refusalText(step.refused);
+    const what = unfinished ? `is ${step.outcome}` : 'recorded refusals';
+    const fallback = unfinished
+      ? `its report says ${step.outcome}`
+      : `${step.refused.length} recorded`;
+    const why = refused ? `refused: ${refused}` : fallback;
+    return `Not approved: ${step.stepId} ${what} (${why}). Post a comment instead.`;
+  }
   return null;
 }
 

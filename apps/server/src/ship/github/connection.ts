@@ -39,10 +39,15 @@ export interface GitHubResponse {
   header(name: string): string | null;
 }
 
+export type GitHubBodyValue =
+  string | boolean | number | readonly Readonly<Record<string, string | number>>[];
+
+export type GitHubBody = Readonly<Record<string, GitHubBodyValue>>;
+
 export type GitHubRequest = (
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
   path: string,
-  body?: Record<string, string | boolean>,
+  body?: GitHubBody,
   headers?: Record<string, string>,
 ) => Promise<GitHubResponse>;
 
@@ -53,6 +58,13 @@ export interface GitHubConnection {
   post<T>(
     path: string,
     body: Record<string, string>,
+    schema: z.ZodType<T>,
+    action: string,
+  ): Promise<T>;
+  send<T>(
+    method: 'POST' | 'PUT' | 'PATCH',
+    path: string,
+    body: GitHubBody,
     schema: z.ZodType<T>,
     action: string,
   ): Promise<T>;
@@ -176,6 +188,9 @@ export function restConnection(
     },
     async post(path, body, schema, action) {
       return parsed(schema, action, await request('POST', path, body));
+    },
+    async send(method, path, body, schema, action) {
+      return parsed(schema, action, await request(method, path, body));
     },
     async whoami() {
       return parsed(userSchema, 'checking who you are', await request('GET', '/user'));

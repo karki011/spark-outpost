@@ -14,6 +14,10 @@ export interface PermissionDecision {
 
 export const NO_FOLDER_REASON = 'this chat has no project folder';
 export const KEPT_PLANNING_REASON = 'Spark asks about plans on its own card';
+const READ_KINDS: ReadonlySet<string> = new Set(['read', 'search']);
+const OUTSIDE_READ_REASON = 'it reads outside this run’s folder';
+const OUTSIDE_READ_NOTE =
+  'reads outside this run’s folder. To read another repository, use spark_research_repo.';
 
 export function declineInConversation(
   request: RequestPermissionRequest,
@@ -29,11 +33,12 @@ export function declineInConversation(
   if (isExitPlanKind(request.toolCall.kind)) {
     return { response, note: `Kept planning: ${title} (${KEPT_PLANNING_REASON})` };
   }
-  const reason = inProject ? ASK_RUN_REASON : NO_FOLDER_REASON;
+  const reading = inProject && READ_KINDS.has(request.toolCall.kind ?? 'other');
+  const reason = reading ? OUTSIDE_READ_REASON : inProject ? ASK_RUN_REASON : NO_FOLDER_REASON;
   const denial = policyDenial(title, reason);
   return {
     response: reject ? { ...response, _meta: { denyMessage: denial } } : response,
-    note: `Declined: ${title} (${reason})`,
+    note: reading ? `Declined: ${title} ${OUTSIDE_READ_NOTE}` : `Declined: ${title} (${reason})`,
   };
 }
 

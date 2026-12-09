@@ -59,6 +59,12 @@ interface Weighed {
   held?: Held;
 }
 
+function neverAskInReview(decision: Decision): Decision {
+  if (decision.verdict !== 'ask') return decision;
+  const why = decision.reason ? ` It would have asked: ${decision.reason}` : '';
+  return { verdict: 'reject', reason: `A review never waits on a card.${why}` };
+}
+
 const UNDECIDED: Weighed = {
   decision: { verdict: 'ask', reason: null },
   rule: null,
@@ -108,6 +114,8 @@ export interface GateDeps {
   observations?: RunObservations | undefined;
   publish?: PublishGrant | undefined;
   holdsSends?: boolean;
+  onRefused?: (what: string, reason: string) => Promise<void>;
+  readable?: readonly string[];
 }
 
 function autoAsked(deps: GateDeps, request: ApprovalRequest): boolean {
@@ -118,6 +126,11 @@ export async function forcePushDefault(request: ApprovalRequest): Promise<string
   const root = request.roots[0]?.path;
   if (!root || !request.command || forcePush(request.command)?.kind !== 'ask') return null;
   return defaultBranch(root).catch(() => null);
+}
+
+function withReadable(request: ApprovalRequest, readable: readonly string[] = []) {
+  if (readable.length === 0) return request;
+  return { ...request, readable: [...new Set([...(request.readable ?? []), ...readable])] };
 }
 
 function policyBlocked(answer: GateAnswer, denial: string): GateAnswer {
@@ -356,7 +369,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     given: ApprovalRequest,
     signal: AbortSignal,
   ): Promise<GateAnswer> => {
-    const reading = await readCodexCommand(given, codexOnWindows);
+    const reading = await readCodexCommand(withReadable(given, deps.readable), codexOnWindows);
     const { request: asked, readAs } = reading;
     const sent = await secretSend(readAs ? { ...asked, command: readAs } : asked);
     const request = await withoutSentSecrets(asked, sent);
@@ -422,7 +435,8 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       UNDECIDED,
     );
     if (weighed.held) await store.recordHeldSend(deps.runId, weighed.held);
-    const { decision, rule, secretReads } = weighed;
+    const { rule, secretReads } = weighed;
+    const decision = deps.readsOnly ? neverAskInReview(weighed.decision) : weighed.decision;
     if (decision.verdict === 'ask') {
       const { outsideWrite, ...asked } = decision;
       const session = outsideWrite ? await store.outsideWriteSession(deps.runId) : null;
@@ -437,6 +451,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
         optionId: rejectOption(request.options)?.optionId ?? null,
       });
       observe(request, { verdict: 'reject', by: 'policy', approvalId: denied.id });
+      await deps.onRefused?.(what, decision.reason).catch((error: unknown) => console.error(error));
       if (decision.sparkRule) await emit(runEvents.approvalDecided(denied));
       const note = blockedNote(refusedSubject(request), decision.reason, rule ?? undefined);
       return policyBlocked(reject(request, note, denied.id), policyDenial(what, decision.reason));
@@ -475,5 +490,5 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     return answer;
   };
 
-  return { review, raise };
+  return { review, raise, ...(deps.readable ? { readable: deps.readable } : {}) };
 }

@@ -1,6 +1,12 @@
 import { redactText } from '../../audit/redact.ts';
 import type { RunCommand } from '../../setup/command.ts';
-import { GitHubApiError, type GitHubRequest, type GitHubResponse } from './connection.ts';
+import {
+  GitHubApiError,
+  type GitHubBody,
+  type GitHubBodyValue,
+  type GitHubRequest,
+  type GitHubResponse,
+} from './connection.ts';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const GH_TIMEOUT_MS = 30_000;
@@ -52,11 +58,20 @@ export function tokenRequest(
   };
 }
 
-function fieldArgs(body: Record<string, string | boolean> | undefined): string[] {
-  if (!body) return [];
-  return Object.entries(body).flatMap(([key, value]) =>
-    typeof value === 'string' ? ['-f', `${key}=${value}`] : ['-F', `${key}=${String(value)}`],
+function fieldArg(key: string, value: string | number | boolean): string[] {
+  return typeof value === 'string' ? ['-f', `${key}=${value}`] : ['-F', `${key}=${String(value)}`];
+}
+
+function valueArgs(key: string, value: GitHubBodyValue): string[] {
+  if (typeof value !== 'object') return fieldArg(key, value);
+  return value.flatMap((item) =>
+    Object.entries(item).flatMap(([field, inner]) => fieldArg(`${key}[][${field}]`, inner)),
   );
+}
+
+function fieldArgs(body: GitHubBody | undefined): string[] {
+  if (!body) return [];
+  return Object.entries(body).flatMap(([key, value]) => valueArgs(key, value));
 }
 
 const HTTP_STATUS = /\bHTTP (\d{3})\b/;

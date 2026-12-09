@@ -3,9 +3,15 @@ import { realpathSync } from 'node:fs';
 import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { GITHUB_REPO_SLUG, type CloneJob } from '@spark-outpost/contracts';
+import {
+  GITHUB_REPO_SLUG,
+  isTerminalRunStatus,
+  type CloneJob,
+  type RunStatus,
+} from '@spark-outpost/contracts';
+import type { Queryable } from '../persistence/db.ts';
 import type { CloneJobs } from '../projects/clone/clone-jobs.ts';
-import { chatHome } from './folders.ts';
+import { chatFolderIds, chatHome, removeChatFolder } from './folders.ts';
 
 export function chatResearchBase(
   dataDir: string,
@@ -14,6 +20,29 @@ export function chatResearchBase(
 ): string {
   const instance = createHash('sha256').update(dataDir).digest('hex').slice(0, 12);
   return join(temp, 'spark-outpost-research', instance, channel);
+}
+
+export function reviewStepCopies(base: string): string {
+  return join(base, 'review-steps');
+}
+
+export async function removeReviewStepCopies(base: string, stepRunId: string): Promise<void> {
+  await removeChatFolder(reviewStepCopies(base), stepRunId);
+}
+
+export async function sweepReviewStepCopies(db: Queryable, base: string): Promise<number> {
+  const ids = await chatFolderIds(reviewStepCopies(base));
+  if (ids.length === 0) return 0;
+  const { rows } = await db.query<{ id: string; status: RunStatus }>(
+    'SELECT id, status FROM runs WHERE id = ANY($1::uuid[])',
+    [ids],
+  );
+  const running = new Set(
+    rows.filter((row) => !isTerminalRunStatus(row.status)).map((row) => row.id),
+  );
+  const gone = ids.filter((id) => !running.has(id));
+  for (const id of gone) await removeReviewStepCopies(base, id);
+  return gone.length;
 }
 
 export function researchCopyFolder(base: string, conversationId: string, slug: string): string {

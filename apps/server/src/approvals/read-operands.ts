@@ -77,7 +77,10 @@ function gitOperands(args: readonly string[]): string[] | null {
 }
 
 function grepOperands(args: readonly string[]): string[] | null {
-  if (grepRecurses(args)) return null;
+  return grepRecurses(args) ? null : grepTargets(args);
+}
+
+export function grepTargets(args: readonly string[]): string[] {
   let patternGiven = args.some(
     (arg) => GREP_PATTERN_FLAGS.has(arg) || /^--(?:regexp|file)=/.test(arg),
   );

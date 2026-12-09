@@ -125,6 +125,7 @@ export function executorOptions(context: ExecutorContext, runtime: ExecutorRunti
     parked: runtime.parked,
     branchPrefix: config.BRANCH_PREFIX,
     chatFolders: context.chatFolders,
+    researchCopies: chatResearchBase(sparkDataDir(config), config.BRANCH_PREFIX),
     shipAccess: {
       secrets,
       runCommand,
