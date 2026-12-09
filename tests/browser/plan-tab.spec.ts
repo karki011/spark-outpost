@@ -366,6 +366,21 @@ test('with Reduce Motion the Work panel changes width for the plan at once', asy
   expect(await panelWidth(page)).toBe(640);
 });
 
+test('choosing the Plan tab in the overlay Work panel keeps focus on the tab', async ({ page }) => {
+  test.setTimeout(120_000);
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Add CSV export #planmode #longplan #build');
+  await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await readyLine(page).getByRole('button', { name: 'Review' }).click();
+  const links = workPanel(page).getByRole('tab', { name: 'Links' });
+  await links.click();
+  await expect(links).toBeFocused();
+  await planTab(page).click();
+  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toBeFocused();
+});
+
 test('on a phone the plan stays on its card with the answers', async ({ page }) => {
   test.setTimeout(120_000);
   await projectChat(page, repo, 'Ask before edits');

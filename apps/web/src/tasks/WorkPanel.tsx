@@ -205,9 +205,13 @@ export function WorkPanel({
   const title = useRef<HTMLElement>(null);
   const closeTip = useTooltip('Hide work panel');
 
+  const headingHidden = useRef(planFills);
   useEffect(() => {
-    if (open && !wide) ((planFills ? null : heading.current) ?? title.current)?.focus();
-  }, [open, wide, planFills]);
+    headingHidden.current = planFills;
+  }, [planFills]);
+  useEffect(() => {
+    if (open && !wide) ((headingHidden.current ? null : heading.current) ?? title.current)?.focus();
+  }, [open, wide]);
 
   const autonomySection = autonomy && (
     <AutonomySection
