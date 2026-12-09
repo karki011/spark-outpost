@@ -208,6 +208,17 @@
   border-top: 0;
 }
 
+.ar-repo-list[data-scroll] {
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ar-repo-default {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
 .ar-repo-name {
   overflow: hidden;
   white-space: nowrap;

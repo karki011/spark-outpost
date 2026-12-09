@@ -239,6 +239,57 @@ test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async
   await expect.poll(() => settings.puts.at(-1)?.['defaultLevel']).toBe('off');
 });
 
+test('past 12 repositories the list scrolls and can be searched', async ({ page }) => {
+  const sparkId = await createSpark(page);
+  await stubPage(page, sparkId, {
+    reviewer: { kind: 'spark', id: sparkId },
+    reviewerName: 'PR Reviewer',
+  });
+  const items = Array.from({ length: 15 }, (_, index) =>
+    pull(String(index + 1), `acme/repo-${index + 1}`),
+  );
+  await page.route(/\/api\/github\/inbox(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        connected: true,
+        login: 'me',
+        windowDays: 14,
+        fetchedAt: new Date().toISOString(),
+        items,
+        problems: [],
+      },
+    }),
+  );
+  await openGithub(page);
+  const panel = await openSheet(page);
+  const list = panel.locator('.ar-repo-list');
+  await expect(list.locator('.ar-repo')).toHaveCount(15);
+  const sizes = await list.evaluate((element) => ({
+    scroll: element.scrollHeight,
+    client: element.clientHeight,
+  }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  await expect(panel.locator('.ar-repo-default')).toBeVisible();
+
+  const search = panel.getByRole('searchbox', { name: 'Filter repositories' });
+  await search.fill('repo-12');
+  await expect(list.locator('.ar-repo')).toHaveText([/acme\/repo-12/]);
+  await search.fill('nothing');
+  await expect(list).toContainText('No repository matches.');
+});
+
+test('with 12 or fewer repositories there is no search or scroll', async ({ page }) => {
+  const sparkId = await createSpark(page);
+  await stubPage(page, sparkId, {
+    reviewer: { kind: 'spark', id: sparkId },
+    reviewerName: 'PR Reviewer',
+  });
+  await openGithub(page);
+  const panel = await openSheet(page);
+  await expect(panel.getByRole('searchbox', { name: 'Filter repositories' })).toHaveCount(0);
+  await expect(panel.locator('.ar-repo-list')).not.toHaveAttribute('data-scroll');
+});
+
 test('a failed save rolls the level back and says why', async ({ page }) => {
   const sparkId = await createSpark(page);
   const server = await stubPage(page, sparkId, {

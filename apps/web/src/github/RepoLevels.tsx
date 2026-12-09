@@ -18,7 +18,7 @@ export const LEVEL_CHOICES: { id: GithubReviewLevel; label: string }[] = [
 const LEVEL_HINT =
   'Review keeps the result in Spark. Comment may also post a review comment and reply on its threads. Approve may also approve. The reviewer decides whether to post or approve; it never merges, pushes or requests changes.';
 
-const FILTER_FROM = 8;
+const SCROLL_AFTER = 12;
 
 interface RepoLevelsProps {
   settings: GithubReviewSettings;
@@ -69,7 +69,7 @@ export function RepoLevels({ settings, rows, onLevel, onDefault }: RepoLevelsPro
   return (
     <SettingRow label={REPOSITORIES} hint={LEVEL_HINT} hintId={hintId}>
       <div className="ar-repos">
-        {rows.length >= FILTER_FROM && (
+        {rows.length > SCROLL_AFTER && (
           <label className="ar-find">
             <SearchIcon />
             <input
@@ -81,7 +81,11 @@ export function RepoLevels({ settings, rows, onLevel, onDefault }: RepoLevelsPro
             />
           </label>
         )}
-        <ul className="ar-repo-list" aria-describedby={hintId}>
+        <ul
+          className="ar-repo-list"
+          data-scroll={rows.length > SCROLL_AFTER || undefined}
+          aria-describedby={hintId}
+        >
           {shown.map((row) => (
             <li key={row.repo} className="ar-repo">
               <span className="ar-repo-name" title={row.repo}>
@@ -100,12 +104,12 @@ export function RepoLevels({ settings, rows, onLevel, onDefault }: RepoLevelsPro
               {query ? 'No repository matches.' : 'No repositories yet.'}
             </li>
           )}
-          <li className="ar-repo ar-repo-default">
-            <span className="ar-repo-name">{ADDED_LATER}</span>
-            <span className="ar-reads" />
-            <LevelPicker name={ADDED_LATER} value={settings.defaultLevel} onChange={onDefault} />
-          </li>
         </ul>
+        <div className="ar-repo ar-repo-default">
+          <span className="ar-repo-name">{ADDED_LATER}</span>
+          <span className="ar-reads" />
+          <LevelPicker name={ADDED_LATER} value={settings.defaultLevel} onChange={onDefault} />
+        </div>
       </div>
     </SettingRow>
   );
