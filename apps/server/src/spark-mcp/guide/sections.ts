@@ -234,7 +234,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
     ],
     text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Projects (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
 
-spark_settings returns the non-secret settings; spark_projects returns each project's Where Spark works.`,
+spark_settings returns the non-secret settings, GitHub auto-review levels included; spark_projects returns each project's Where Spark works.`,
   },
   {
     id: 'today-so-far',
