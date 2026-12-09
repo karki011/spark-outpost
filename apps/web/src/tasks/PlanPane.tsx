@@ -75,6 +75,12 @@ function PlanWriting({ headingId }: { headingId: string }) {
 interface Choice {
   id: string;
   asked: number;
+  newest: boolean;
+}
+
+function pickHolds(choice: Choice | null, asked: number, newest: string | null): choice is Choice {
+  if (choice?.asked !== asked) return false;
+  return !choice.newest || choice.id === newest;
 }
 
 interface PlanPaneProps {
@@ -89,7 +95,8 @@ export function PlanPane({ plans, conversationId, onAnswering, fills = false }: 
   const headingId = useId();
   const asked = usePlanAsked(conversationId);
   const current = currentPlanView(plans);
-  const picked = choice?.asked === asked.count;
+  const newest = planVersionOptions(plans).at(-1)?.id ?? null;
+  const picked = pickHolds(choice, asked.count, newest);
   const review = useContext(PlanReviewContext);
   const cards = useContext(PlanCardsContext);
   const writing = review.phase === 'planning';
@@ -133,7 +140,7 @@ export function PlanPane({ plans, conversationId, onAnswering, fills = false }: 
               ariaLabel="Plan version"
               options={versions}
               value={view.id}
-              onChange={(id) => setChoice({ id, asked: asked.count })}
+              onChange={(id) => setChoice({ id, asked: asked.count, newest: id === newest })}
             />
           </div>
         )}
