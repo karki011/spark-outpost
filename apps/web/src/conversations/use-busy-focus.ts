@@ -19,7 +19,12 @@ export function useBusyFocus(ids: readonly string[]) {
   const held = useRef<HeldRow | null>(null);
   useLayoutEffect(() => {
     const lost = held.current;
-    if (!lost || ids.includes(lost.chatId)) return;
+    if (!lost) return;
+    const index = ids.indexOf(lost.chatId);
+    if (index !== -1) {
+      held.current = { chatId: lost.chatId, index };
+      return;
+    }
     held.current = null;
     if (document.activeElement !== document.body && document.activeElement !== null) return;
     const next = ids[Math.min(lost.index, ids.length - 1)];

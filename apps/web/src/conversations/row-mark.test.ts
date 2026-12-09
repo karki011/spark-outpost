@@ -210,9 +210,9 @@ describe('rowStatusText', () => {
     expect(rowStatusText(asks, false, NOW)).toBe('Needs you · Asking permission · Waiting 3m');
   });
 
-  it('says nothing for a quiet chat and names a terminal session state', () => {
-    expect(rowStatusText(chat('idle'), false, NOW)).toBe('');
-    expect(rowStatusText(terminal('working'), false, NOW)).not.toBe('');
+  it('calls an idle chat Quiet and names a terminal session state', () => {
+    expect(rowStatusText(chat('idle'), false, NOW)).toBe('Quiet');
+    expect(rowStatusText(terminal('working'), false, NOW)).not.toBe('Quiet');
   });
 });
 

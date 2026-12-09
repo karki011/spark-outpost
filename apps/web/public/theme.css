@@ -326,12 +326,14 @@
 [data-skin] {
   --cache-warm: #177a48;
   --cache-expiring: #2456c4;
+  --merged: #7340d6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-skin]) {
     --cache-warm: #63d69c;
     --cache-expiring: #8db1ff;
+    --merged: #b48cff;
   }
 }
 
@@ -348,9 +350,11 @@
 [data-skin='contrast-dark'] {
   --cache-warm: #63d69c;
   --cache-expiring: #8db1ff;
+  --merged: #b48cff;
 }
 
 [data-skin='contrast'] {
   --cache-warm: #00682f;
   --cache-expiring: #0038b8;
+  --merged: #5a1fc0;
 }

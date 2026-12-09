@@ -27,6 +27,7 @@ const MARKS = {
   done: 'var(--success)',
   stopped: 'var(--danger)',
   quiet: 'var(--faint)',
+  'merged pull request': 'var(--merged)',
 };
 
 const slug = (words: string) => words.replaceAll(' ', '-');

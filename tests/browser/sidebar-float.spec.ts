@@ -7,6 +7,10 @@ test.beforeEach(async () => {
 });
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const chatButton = (page: Page, title: string) =>
+  sidebar(page).getByRole('button', {
+    name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*,|$)`),
+  });
 
 test('a chat squeezed by the work panel floats the sidebar over it and docks it again', async ({
   page,
@@ -23,7 +27,7 @@ test('a chat squeezed by the work panel floats the sidebar over it and docks it 
   const title = page.locator('.chat-title');
   await expect(title).not.toHaveText('');
   if ((await title.textContent()) !== PROMPTS[0]) {
-    await sidebar(page).getByRole('button', { name: PROMPTS[0]!, exact: true }).click();
+    await chatButton(page, PROMPTS[0]!).click();
   }
   await expect(title).toHaveText(PROMPTS[0]!);
   const show = header(page).getByRole('button', { name: 'Show sidebar' });
@@ -66,7 +70,7 @@ test('a chat squeezed by the work panel floats the sidebar over it and docks it 
   await expect(sidebar(page)).toBeVisible();
   await expect(show).toHaveCount(0);
 
-  await sidebar(page).getByRole('button', { name: second, exact: true }).click();
+  await chatButton(page, second).click();
   await expect(page.locator('.chat-title')).toHaveText(second);
   await expect(sidebar(page)).toBeVisible();
 });

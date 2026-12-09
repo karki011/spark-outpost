@@ -115,7 +115,7 @@
 }
 
 .row-pr.merged {
-  color: var(--accent-text);
+  color: var(--merged);
 }
 
 .row-pr.closed {

@@ -109,7 +109,7 @@ export function rowStatusText(chat: ConversationSummary, open: boolean, now: num
   const word = chat.subChat ? SUB_CHAT_STATUS_WORDS[chat.subChat.status] : null;
   const words = withoutRepeats([word, ...stateWords(state), lineWords(chat, state, now)]);
   const [lead, ...rest] = words;
-  if (lead === undefined) return '';
+  if (lead === undefined) return 'Quiet';
   return [lead, ...rest.filter((part) => !GENERIC_STEPS.has(part))].join(' · ');
 }
 

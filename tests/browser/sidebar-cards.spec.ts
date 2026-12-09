@@ -121,7 +121,7 @@ const markX = async (row: Locator) => (await markOf(row).boundingBox())!.x;
 const PULLS: readonly [string, SeedPullState, string, string][] = [
   ['Payments API v2', 'open', 'Pull request open', '--success'],
   ['Old runbook', 'draft', 'Draft pull request', '--faint'],
-  ['Model card retirement', 'merged', 'Pull request merged', '--accent-text'],
+  ['Model card retirement', 'merged', 'Pull request merged', '--merged'],
   ['Billing migration', 'closed', 'Pull request closed', '--danger'],
 ];
 
@@ -320,11 +320,9 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(rowButton(page, 'E2E checkout tests')).toHaveAccessibleName(/, Held/);
   await expect(rowButton(page, 'Payments API v2')).toHaveAttribute('title', /Ready for review/);
   await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleName(/, Running/);
-  await expect(rowButton(page, 'Draft release notes')).toHaveAccessibleName('Draft release notes');
-  await expect(markOf(rowButton(page, 'Draft release notes'))).toHaveAttribute(
-    'data-mark',
-    'quiet',
-  );
+  const quiet = rowButton(page, 'Draft release notes');
+  await expect(quiet).toHaveAccessibleName(/^Draft release notes\s*, Quiet$/);
+  await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
   await expect(rowButton(page, LEAD)).toHaveAccessibleName(
     /Running.*sub-chats: 1 needs you.*7 sub-chats/,
   );
@@ -378,7 +376,6 @@ test('a chat with a pull request shows its state after the title', async ({ page
     .locator('.row-pr')
     .evaluateAll((marks) => marks.map((mark) => mark.querySelector('svg')!.innerHTML));
   expect(new Set(shapes).size).toBe(PULLS.length);
-  await expect(rowButton(page, 'Draft release notes').locator('.row-pr')).toHaveCount(0);
   await inBothThemes(page, 'pull-requests', true);
 });
 

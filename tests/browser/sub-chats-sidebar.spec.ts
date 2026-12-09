@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { resetTestDatabase } from './database.ts';
+import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
-import { seedChats, type SeedApproval } from './sidebar-seed.ts';
+import { notifyChanged, seedChats, type SeedApproval } from './sidebar-seed.ts';
 import { linkPieces, seedPlanApproval, type Piece } from './sub-chats-seed.ts';
 
 const SHOT = process.env.SUB_CHATS_SHOT ?? '';
@@ -33,6 +33,7 @@ const PIECES: readonly Piece[] = [
 
 let base = '';
 let parentId = '';
+let projectId = '';
 
 test.beforeAll(() => {
   base = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'spark-sub-chats-')));
@@ -51,7 +52,7 @@ test.beforeEach(async ({ page }) => {
   mkdirSync(folder);
   const created = await page.request.post('/api/projects', { data: { rootPath: folder } });
   expect(created.ok()).toBe(true);
-  const { id: projectId } = (await created.json()) as { id: string };
+  projectId = ((await created.json()) as { id: string }).id;
   const inProject = { projectIds: [projectId] };
   const [parent, flaky, orphan, ...ids] = await seedChats([
     { title: PARENT, ...inProject, run: { status: 'succeeded' } },
@@ -321,4 +322,32 @@ test('the breadcrumb and the tree fit a phone', async ({ page }) => {
   await expect(subRows(page)).toHaveCount(4);
   await expect(subRows(page).locator('.status-mark').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test('a focused sub-chat that turns done stays until focus leaves it, then tucks', async ({
+  page,
+}) => {
+  const run = { status: 'succeeded' };
+  const [taxes] = await seedChats([{ title: 'Tax tables', projectIds: [projectId], run }]);
+  await linkPieces(parentId, PARENT, [{ title: 'Tax tables', id: taxes!, run }]);
+  await page.reload();
+  await openChats(page);
+  await expect(subRows(page)).toHaveCount(5);
+  const payments = rowButton(page, 'Payments API v2');
+  await payments.focus();
+  const db = openTestDb();
+  try {
+    await db.query(`UPDATE pr_watches SET pr_state = 'merged', phase = 'done'`);
+  } finally {
+    await db.end();
+  }
+  const paymentsId = await tree(page)
+    .locator('[data-chat]', { hasText: 'Payments API v2' })
+    .getAttribute('data-chat');
+  await notifyChanged('conversation', paymentsId!);
+  await expect(payments.getByRole('img', { name: 'Pull request merged' })).toBeVisible();
+  await expect(payments).toBeFocused();
+  await sidebar(page).getByRole('searchbox').focus();
+  await expect(sidebar(page).getByRole('button', { name: /^3 done/ })).toBeVisible();
+  await expect(payments).toHaveCount(0);
 });

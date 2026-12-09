@@ -91,7 +91,7 @@ test('chat rows say what the agent is doing, how long a chat waits and when a tu
     'title',
     /Finished, not opened yet · Finished \d{1,2}:\d{2}( [AP]M)? · /,
   );
-  await expect(rowStatus(page, idle!)).toHaveAccessibleName('Quiet chat');
+  await expect(rowStatus(page, idle!)).toHaveAccessibleName(/^Quiet chat\s*, Quiet$/);
   await expect(page.locator('.row[data-chat] .row-line')).toHaveCount(0);
 
   const list = page.locator('.row[data-chat]').first();

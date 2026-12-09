@@ -136,8 +136,9 @@ describe('ChatRow', () => {
     expect(open.querySelector('.row-line, .row-state, .chat-glyph')).toBeNull();
     cleanup();
     renderRow();
-    const quiet = screen.getByRole('button', { name: 'Orders API' });
+    const quiet = screen.getByRole('button', { name: 'Orders API, Quiet' });
     expect(quiet.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('quiet');
+    expect(quiet.getAttribute('title')).toContain('Orders API · Quiet');
   });
 
   it('keeps one row element while its status changes', () => {

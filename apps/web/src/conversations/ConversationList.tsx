@@ -56,6 +56,7 @@ import { TeammateFilter } from './TeammateFilter.tsx';
 import { ToastHost } from './Toast.tsx';
 import { useChatActions } from './use-chat-actions.ts';
 import { useProjectActions } from './use-project-actions.ts';
+import { useFocusedChat } from './use-focused-chat.ts';
 import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
 import { useSidebarFolds } from './use-sidebar-folds.ts';
@@ -182,6 +183,7 @@ export const ConversationList = memo(function ConversationList({
   const tree = searching ? flatTree(visible) : subChatTree(visible);
   const grouped = activeGroups(tree.roots, projectList);
   useRowFocus(listRef, treePlacement(tree));
+  const focusedChat = useFocusedChat(listRef);
   const projectById = new Map(projectList.map((project) => [project.id, project]));
   const allProjectIds = projectList.map((project) => project.id);
   const withChats = projectsWithChats(activeGroups(subChatTree(chats).roots, projectList).groups);
@@ -284,7 +286,7 @@ export const ConversationList = memo(function ConversationList({
     const doneShown = !folds.isOpen(key);
     return {
       subs,
-      ...tuckDone(subs, selectedIds, doneShown),
+      ...tuckDone(subs, focusedChat ? [...selectedIds, focusedChat] : selectedIds, doneShown),
       doneShown,
       rollUp: rollUp(subs, selectedIds),
       onToggleDone: () => folds.toggle(key),
