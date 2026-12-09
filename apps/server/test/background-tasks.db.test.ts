@@ -61,7 +61,10 @@ async function send(content: string) {
 it('records a background task, keeps its output path on the server and stops it on request', async () => {
   const { conversationId, runId } = await send('Run the tests #build #backgroundshellforever');
   const path = await eventually(() => taskOutputFile(t.db, runId, 'shell-1'), 20_000);
-  const running = await runBackgroundTask(t.db, runId, 'shell-1');
+  const running = await eventually(async () => {
+    const task = await runBackgroundTask(t.db, runId, 'shell-1');
+    return task?.hasOutput ? task : null;
+  }, 10_000);
   expect(running).toMatchObject({
     title: 'Run the database tests',
     command: 'pnpm test:db',
