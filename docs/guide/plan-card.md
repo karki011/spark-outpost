@@ -16,9 +16,9 @@ The chat reads **Planning**, then **Plan ready**; **Review** opens the tab. It s
 
 Phones and paired devices keep the **Approve the plan?** card.
 
-A mode that never asks, such as **Full access**, approves it at once.
+A mode that never asks, such as **Full access**, approves at once.
 
-While planning in **Auto** or **Bypass permissions**, most commands that change no files run without a card; others still ask.
+While planning in **Auto** or **Bypass permissions**, most commands that change no files run without a card; others ask or are refused.
 
 `/plan` plans for one turn. In a **Plan** chat every message runs in the agent's Plan mode, so nothing changes until you approve. It gets a worktree even for a question.
 
