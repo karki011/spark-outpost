@@ -6,7 +6,7 @@ order: 320
 summary: Have the agent plan first with /plan or Plan mode, approve its plan, and open the approved plan later.
 ---
 
-The agent plans before changing anything. About 1 minute.
+The agent plans before changing anything.
 
 1. Type `/plan` and what you want, or set the chat's mode to **Plan** and ask for the change.
 2. Read the plan in **Work**'s **Plan** tab, which opens once per chat unless the Browser or an artifact is showing.
