@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { TeammateFace as Face } from '@spark-outpost/contracts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { TickIcon } from '../ui/icons.tsx';
@@ -29,12 +29,13 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   else if (event.key === 'End') next = options.length - 1;
   if (next === null) return;
   event.preventDefault();
-  for (const option of options) option.tabIndex = -1;
-  options[next]!.tabIndex = 0;
-  options[next]!.focus();
+  options[next]?.focus();
 }
 
 interface OptionProps {
+  optionKey: string;
+  active: boolean;
+  onActive: (key: string) => void;
   label: string;
   detail?: string | undefined;
   faces?: readonly Face[] | undefined;
@@ -52,13 +53,23 @@ function Faces({ faces }: { faces: readonly Face[] }) {
   );
 }
 
-function Option({ label, detail, faces, selected, onPick }: OptionProps) {
+function Option({
+  optionKey,
+  active,
+  onActive,
+  label,
+  detail,
+  faces,
+  selected,
+  onPick,
+}: OptionProps) {
   return (
     <div
       role="option"
       className="ar-option"
       aria-selected={selected}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={active ? 0 : -1}
+      onFocus={() => onActive(optionKey)}
       onClick={onPick}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -80,11 +91,15 @@ function Group({
   title,
   options,
   value,
+  active,
+  onActive,
   onPick,
 }: {
   title: string;
   options: readonly ReviewerOption[];
   value: string;
+  active: string;
+  onActive: (key: string) => void;
   onPick: (reviewer: ReviewerOption) => void;
 }) {
   const titleId = useId();
@@ -97,6 +112,9 @@ function Group({
       {options.map((option) => (
         <Option
           key={reviewerKey(option)}
+          optionKey={reviewerKey(option)}
+          active={reviewerKey(option) === active}
+          onActive={onActive}
           label={option.name}
           detail={option.detail}
           faces={option.faces}
@@ -116,6 +134,12 @@ export function ReviewerList({
   onPick,
 }: ReviewerListProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(value);
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
+    setActive(value);
+  }
   useEffect(() => {
     if (focusOnMount) {
       listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
@@ -130,9 +154,30 @@ export function ReviewerList({
       aria-describedby={describedBy}
       onKeyDown={moveFocus}
     >
-      <Option label="None" selected={value === NO_REVIEWER_KEY} onPick={() => onPick(null)} />
-      <Group title="Sparks" options={groups.sparks} value={value} onPick={onPick} />
-      <Group title="Workflows" options={groups.workflows} value={value} onPick={onPick} />
+      <Option
+        optionKey={NO_REVIEWER_KEY}
+        active={active === NO_REVIEWER_KEY}
+        onActive={setActive}
+        label="None"
+        selected={value === NO_REVIEWER_KEY}
+        onPick={() => onPick(null)}
+      />
+      <Group
+        title="Sparks"
+        options={groups.sparks}
+        value={value}
+        active={active}
+        onActive={setActive}
+        onPick={onPick}
+      />
+      <Group
+        title="Workflows"
+        options={groups.workflows}
+        value={value}
+        active={active}
+        onActive={setActive}
+        onPick={onPick}
+      />
     </div>
   );
 }

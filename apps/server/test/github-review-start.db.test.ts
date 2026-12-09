@@ -122,6 +122,7 @@ describe('starting a queued review', () => {
 
   it('reviews a pull request in a repository that is not a linked project, from its diff', async () => {
     addPull(world, 3, { owner: 'other', repo: 'elsewhere' });
+    await send(world, 'get', '/api/github/inbox').expect(200);
     await send(world, 'post', '/api/github/reviews', { pull: 'other/elsewhere#3' }).expect(201);
     catchUp();
     await startDueReviews(world.deps);

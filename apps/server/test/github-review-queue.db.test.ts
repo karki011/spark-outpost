@@ -151,6 +151,7 @@ describe('asking for a review', () => {
     await settings();
     await send(world, 'post', '/api/github/reviews', { pull: 'other/repo#1' }).expect(400);
     addPull(world, 2, { owner: 'other', repo: 'unlinked' });
+    await send(world, 'get', '/api/github/inbox').expect(200);
     const unlinked = await send(world, 'post', '/api/github/reviews', { pull: 'other/unlinked#2' });
     expect(unlinked.status).toBe(201);
     expect(githubReviewSchema.parse(unlinked.body).pull).toBe('other/unlinked#2');

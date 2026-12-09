@@ -243,6 +243,23 @@ test('settings open beside the list, and opening a pull request swaps them out',
   await expect(gear(page)).toBeFocused();
 });
 
+test('the reviewer list keeps one tab stop after arrows and a click', async ({ page }) => {
+  const sparkId = await createSpark(page);
+  await stubPage(page, sparkId);
+  await openGithub(page);
+  const panel = await openSheet(page);
+  const list = panel.getByRole('listbox', { name: 'Review with' });
+  await list.getByRole('option', { name: 'None' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(list.getByRole('option', { name: /^PR Reviewer/ })).toBeFocused();
+  await list.getByRole('option', { name: /^Deep review/ }).click();
+  await expect(list.locator('[role="option"][tabindex="0"]')).toHaveCount(1);
+  await expect(list.locator('[role="option"][tabindex="0"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
 test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async ({ page }) => {
   await page.route(/\/api\/workflows$/, (route) => route.fulfill({ json: { workflows: [] } }));
   const settings = { state: { ...OFF } as Settings, puts: [] as Json[] };

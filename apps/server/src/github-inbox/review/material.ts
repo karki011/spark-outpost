@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { GithubInboxTicket } from '@spark-outpost/contracts';
 import { knownTicketsNamed } from '../../persistence/github-inbox.ts';
+import { currentInboxPull } from '../load.ts';
 import { listProjects } from '../../projects/projects.ts';
 import { DEFAULT_GITHUB_HOST, connectionFor, type GitHubDeps } from '../../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../../ship/github/connection.ts';
@@ -44,7 +45,14 @@ export async function connectionForPull(
   pull: string,
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull }> {
   if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
-  const found = await reachablePull(deps, pull, null);
+  const linked = await linkedPull(deps, pull);
+  const listed = linked ? null : await currentInboxPull(deps, pull).catch(() => null);
+  if (!linked && !listed) {
+    throw new ReviewSetupError(
+      'This pull request’s repository is not linked and is not on the GitHub page right now, so Spark can’t tell which GitHub it is on. Refresh the GitHub page and try again.',
+    );
+  }
+  const found = await reachablePull(deps, pull, linked ? linked.repo.host : listed!.host);
   if (!found) throw new ReviewSetupError('No GitHub connection reaches this repository.');
   return found;
 }
