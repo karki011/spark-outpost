@@ -43,10 +43,26 @@ function readableGrep(request: ApprovalRequest, program: string, args: readonly 
   return targets.length > 0 && targets.every((target) => inReadable(request, target));
 }
 
+const FIELD_FLAGS = new Set(['-F', '--field']);
+
+function readsLocalFile(args: readonly string[]): boolean {
+  return args.some(
+    (arg, index) =>
+      arg === '--input' ||
+      arg.startsWith('--input=') ||
+      /^(?:-F|--field=).*=@/.test(arg) ||
+      (FIELD_FLAGS.has(args[index - 1] ?? '') && arg.includes('=@')),
+  );
+}
+
+function reviewHostingRead(program: string, args: readonly string[]): boolean {
+  return hostingRead([program, ...args]) && !(program === 'gh' && readsLocalFile(args));
+}
+
 function reviewPartReads(request: ApprovalRequest, command: ShellCommand): boolean {
   if (command.assigns || command.words.some((word) => word.dynamic)) return false;
   const [program = '', ...args] = command.words.map((word) => word.text);
-  return hostingRead([program, ...args]) || readableGrep(request, program, args);
+  return reviewHostingRead(program, args) || readableGrep(request, program, args);
 }
 
 function spoken(command: string): string {

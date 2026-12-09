@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import type { ApprovalRequest } from '../src/approvals/decide.ts';
 import { reviewStepCopies } from '../src/chat-files/research-copies.ts';
 import type { GateAnswer } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
+import { recommendedRulesText } from '../src/spark-rules/recommended.ts';
 import { prepareAskRun } from '../src/workflow/do-run.ts';
 import { commandRequest, recordingAppend } from './approval-support.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
@@ -98,6 +99,27 @@ describe("a review step reads its own research copy and nothing else's", () => {
     expect(allowed(await review(commandRequest(root, `rm -rf ${own}/src`)))).toBe(false);
     expect(allowed(await review(commandRequest(root, `echo x > ${own}/a.txt`)))).toBe(false);
     expect(allowed(await review(commandRequest(root, `touch ${own}/a.txt`)))).toBe(false);
+  });
+
+  it('refuses what would ask, recording no waiting card', async () => {
+    const saved = process.env.SPARK_RULES_FILE;
+    process.env.SPARK_RULES_FILE = join(temp, 'settings.json');
+    try {
+      await writeFile(process.env.SPARK_RULES_FILE, recommendedRulesText());
+      await writeFile(join(root, '.env'), 'TOKEN=x');
+      const { review } = await reviewGate();
+      const request = {
+        ...readTool(join(root, '.env'), 'read'),
+        roots: [{ path: root, ignore: ['.env'] }],
+      };
+      const answer = await review(request);
+      expect(allowed(answer)).toBe(false);
+      const pending = await t.db.query("SELECT 1 FROM approvals WHERE status = 'pending'");
+      expect(pending.rows).toEqual([]);
+    } finally {
+      if (saved === undefined) delete process.env.SPARK_RULES_FILE;
+      else process.env.SPARK_RULES_FILE = saved;
+    }
   });
 
   it('gives a run that is not a review no readable copy folder', async () => {

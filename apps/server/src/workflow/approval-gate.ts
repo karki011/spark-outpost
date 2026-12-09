@@ -59,6 +59,12 @@ interface Weighed {
   held?: Held;
 }
 
+function neverAskInReview(decision: Decision): Decision {
+  if (decision.verdict !== 'ask') return decision;
+  const why = decision.reason ? ` It would have asked: ${decision.reason}` : '';
+  return { verdict: 'reject', reason: `A review never waits on a card.${why}` };
+}
+
 const UNDECIDED: Weighed = {
   decision: { verdict: 'ask', reason: null },
   rule: null,
@@ -429,7 +435,8 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       UNDECIDED,
     );
     if (weighed.held) await store.recordHeldSend(deps.runId, weighed.held);
-    const { decision, rule, secretReads } = weighed;
+    const { rule, secretReads } = weighed;
+    const decision = deps.readsOnly ? neverAskInReview(weighed.decision) : weighed.decision;
     if (decision.verdict === 'ask') {
       const { outsideWrite, ...asked } = decision;
       const session = outsideWrite ? await store.outsideWriteSession(deps.runId) : null;
