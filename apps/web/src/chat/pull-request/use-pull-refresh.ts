@@ -16,7 +16,10 @@ export function usePullRefresh(watch: Pick<PrWatch, 'id' | 'conversationId'>): P
     mutationFn: () => prFollowUpApi.refreshOne(conversationId, id),
     onSuccess: async (result) => {
       await queryClient.cancelQueries({ queryKey: prWatchesKey(conversationId), exact: true });
-      queryClient.setQueryData(prWatchesKey(conversationId), { watches: result.watches });
+      queryClient.setQueryData(prWatchesKey(conversationId), {
+        watches: result.watches,
+        subChatWatches: result.subChatWatches,
+      });
     },
   });
   const answered = press.data?.problem ? refreshProblemLine(press.data.problem) : null;

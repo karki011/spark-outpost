@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ticketSourceIdSchema, ticketSyncSchema } from './tickets.ts';
 import { roundOutcomeSchema } from './round-outcomes.ts';
+import { chatRefSchema } from './chat-ref.ts';
 
 export const PR_FOLLOW_UP_BOTS_MAX = 50;
 const GITHUB_LOGIN = /^[a-z0-9](?:[a-z0-9-]{0,38})(?:\[bot\])?$/;
@@ -191,10 +192,14 @@ export const prWatchSchema = z.object({
   ticketSync: z.array(prTicketSyncSchema),
   clean: z.boolean(),
   roundOutcomes: z.array(roundOutcomeSchema).optional(),
+  subChat: chatRefSchema.nullable().optional(),
 });
 export type PrWatch = z.infer<typeof prWatchSchema>;
 
-export const prWatchListSchema = z.object({ watches: z.array(prWatchSchema) });
+export const prWatchListSchema = z.object({
+  watches: z.array(prWatchSchema),
+  subChatWatches: z.array(prWatchSchema).optional(),
+});
 export type PrWatchList = z.infer<typeof prWatchListSchema>;
 
 const prRefreshProblemSchema = z.enum([...prPollProblemSchema.options, 'no_answer']);
