@@ -9,6 +9,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { motion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -246,11 +247,14 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           )}
         </button>
       )}
-      {described && !renaming && (
-        <span id={describedId} className="sr-only">
-          {described}
-        </span>
-      )}
+      {described &&
+        !renaming &&
+        createPortal(
+          <span id={describedId} className="sr-only">
+            {described}
+          </span>,
+          document.body,
+        )}
       {history ? (
         <HistoryActions
           title={chat.title}
