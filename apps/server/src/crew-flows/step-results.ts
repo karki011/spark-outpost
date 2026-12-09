@@ -113,13 +113,17 @@ export function parseStepReport(reply: string | null): StepReport {
   return { outcome, notChecked };
 }
 
+export const UNREPORTED = 'The step did not report its result';
+
 export async function settleStepResult(
   db: Queryable,
   workflowRunId: string,
   stepId: string,
   reply: string | null,
 ): Promise<void> {
-  const { outcome, notChecked } = parseStepReport(reply);
+  const report = parseStepReport(reply);
+  const outcome = report.outcome ?? 'partial';
+  const notChecked = report.outcome ? report.notChecked : [UNREPORTED];
   await db.query(
     `UPDATE workflow_run_steps SET
        outcome = CASE

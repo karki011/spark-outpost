@@ -108,7 +108,7 @@ describe('an auto-review run end to end', () => {
       'SELECT outcome, refused FROM workflow_run_steps WHERE run_id = $1',
       [child.rows[0]!.id],
     );
-    expect(steps.rows).toEqual([{ outcome: 'done', refused: [] }]);
+    expect(steps.rows).toEqual([{ outcome: 'partial', refused: [] }]);
     expect(reviewGrants.length).toBeGreaterThan(0);
     for (const offered of reviewGrants) {
       expect(offered).toContain('spark_github_review_post');

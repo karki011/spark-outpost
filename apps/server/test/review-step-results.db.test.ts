@@ -8,6 +8,7 @@ import { getWorkflowRun, insertWorkflowRun, startStep } from '../src/crew-flows/
 import {
   recordStepRefusal,
   settleStepResult,
+  UNREPORTED,
   workflowStepResults,
 } from '../src/crew-flows/step-results.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
@@ -204,6 +205,13 @@ describe('settling a review step', () => {
     await settleStepResult(t.db, at.workflowRunId, 'look', 'No result line.');
     [look] = await workflowStepResults(t.db, at.workflowRunId);
     expect(look!.outcome).toBe('partial');
+  });
+
+  it('records a step that never reported its result as partial, never done', async () => {
+    const at = await reviewStep();
+    await settleStepResult(t.db, at.workflowRunId, 'look', 'Looks fine to me.');
+    const [look] = await workflowStepResults(t.db, at.workflowRunId);
+    expect(look).toMatchObject({ outcome: 'partial', notChecked: [UNREPORTED], refused: [] });
   });
 
   it('shows the results on the workflow run the web app reads', async () => {

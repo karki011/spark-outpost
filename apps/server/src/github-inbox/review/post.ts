@@ -92,7 +92,7 @@ async function recordedPosts(db: Queryable, reviewId: string): Promise<RecordedP
        AND g.reviewer_kind = me.reviewer_kind AND g.reviewer_id = me.reviewer_id
      JOIN github_review_posts p ON p.review_id = g.id
      WHERE me.id = $1 AND p.github_id IS NOT NULL
-     ORDER BY p.posted_at DESC, p.id DESC`,
+     ORDER BY p.id DESC`,
     [reviewId],
   );
   return rows.map((row) => ({ githubId: row.github_id, url: row.url }));
