@@ -4,7 +4,7 @@
   align-items: center;
   padding-right: 4px;
   border-radius: var(--r-sm);
-  color: var(--muted);
+  color: var(--text);
   font-size: 13px;
   user-select: none;
   -webkit-user-select: none;
@@ -13,6 +13,10 @@
     background 0.15s,
     color 0.15s,
     opacity 0.2s;
+}
+
+.row.archived {
+  color: var(--muted);
 }
 
 .row.active {

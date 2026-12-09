@@ -14,7 +14,10 @@ test.beforeEach(async () => {
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
-const blob = (page: Page, title: string) => row(page, title).locator('.rblob');
+const open = (page: Page, title: string) =>
+  row(page, title).getByRole('button', { name: new RegExp(`^${title}`) });
+const change = (page: Page, title: string) =>
+  open(page, title).locator('.sr-only', { hasText: /^, New: / });
 
 async function finishRun(conversationId: string) {
   const db = openTestDb();
@@ -53,22 +56,7 @@ async function useScheme(page: Page, scheme: 'light' | 'dark') {
   await animationsSettled(page);
 }
 
-async function fill(page: Page, title: string): Promise<string> {
-  return blob(page, title).evaluate((element) => getComputedStyle(element).backgroundColor);
-}
-
-async function token(page: Page, name: string): Promise<string> {
-  return page.evaluate((property) => {
-    const probe = document.createElement('i');
-    probe.style.backgroundColor = `var(${property})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return colour;
-  }, name);
-}
-
-test('a blob shows what each chat did since you last looked, and opening it clears it', async ({
+test('a row names what each chat did since you last looked, with no dot, and opening it clears it', async ({
   page,
 }) => {
   const [, chatB] = await seedChats([
@@ -88,21 +76,19 @@ test('a blob shows what each chat did since you last looked, and opening it clea
     .click();
   await expect(page.locator('.chat-title')).toHaveText('Chat A');
 
-  await expect(blob(page, 'Chat A')).toHaveCount(0);
+  await expect(change(page, 'Chat A')).toHaveCount(0);
   await expect(row(page, 'Chat B').locator('.status-mark')).toHaveAttribute('data-mark', 'working');
-  await expect(blob(page, 'Chat B')).toHaveCount(0);
+  await expect(change(page, 'Chat B')).toHaveCount(0);
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
 
   await finishRun(chatB!);
-  await expect(row(page, 'Chat B').getByRole('img', { name: 'Done' })).toBeVisible();
-  expect(await fill(page, 'Chat B')).toBe(await token(page, '--success'));
-
-  await expect(row(page, 'Chat C').getByRole('img', { name: 'Waiting for you' })).toBeVisible();
-  expect(await fill(page, 'Chat C')).toBe(await token(page, '--warn'));
-  await expect(row(page, 'Chat D').getByRole('img', { name: 'Couldn’t finish' })).toBeVisible();
-  expect(await fill(page, 'Chat D')).toBe(await token(page, '--danger'));
+  await expect(open(page, 'Chat B')).toHaveAccessibleName(/New: Done$/);
+  await expect(open(page, 'Chat B')).toHaveAttribute('title', /New: Done/);
+  await expect(open(page, 'Chat C')).toHaveAccessibleName(/New: Waiting for you$/);
+  await expect(open(page, 'Chat D')).toHaveAccessibleName(/New: Couldn’t finish$/);
   await expect(row(page, 'Chat E').locator('.status-mark')).toHaveAttribute('data-mark', 'working');
-  await expect(blob(page, 'Chat E')).toHaveCount(0);
+  await expect(change(page, 'Chat E')).toHaveCount(0);
+  await expect(sidebar(page).locator('.rblob, .rblob-slot')).toHaveCount(0);
 
   for (const scheme of ['light', 'dark'] as const) {
     await useScheme(page, scheme);
@@ -120,7 +106,7 @@ test('a blob shows what each chat did since you last looked, and opening it clea
     .getByRole('button', { name: /^Chat B/ })
     .click();
   await expect(page.locator('.chat-title')).toHaveText('Chat B');
-  await expect(blob(page, 'Chat B')).toHaveCount(0);
+  await expect(change(page, 'Chat B')).toHaveCount(0);
   await expect
     .poll(async () => (await seenAt(chatB!))?.getTime())
     .toBeGreaterThan(before?.getTime() ?? 0);
@@ -129,10 +115,10 @@ test('a blob shows what each chat did since you last looked, and opening it clea
     .getByRole('button', { name: /^Chat A/ })
     .click();
   await expect(page.locator('.chat-title')).toHaveText('Chat A');
-  await expect(blob(page, 'Chat B')).toHaveCount(0);
+  await expect(change(page, 'Chat B')).toHaveCount(0);
   await page.reload();
-  await expect(row(page, 'Chat C').getByRole('img', { name: 'Waiting for you' })).toBeVisible();
-  await expect(blob(page, 'Chat B')).toHaveCount(0);
+  await expect(open(page, 'Chat C')).toHaveAccessibleName(/New: Waiting for you$/);
+  await expect(change(page, 'Chat B')).toHaveCount(0);
 });
 
 test("a working chat's mark keeps pulsing while Spark rests and stops in the background", async ({

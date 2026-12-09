@@ -1,5 +1,5 @@
 .row-tree {
-  margin: 2px 2px 4px;
+  margin: 4px 2px 8px;
   list-style: none;
 }
 
@@ -14,6 +14,14 @@
   max-width: 94%;
   border-radius: var(--side-r) var(--side-r) 0 0;
   background: var(--row-bg);
+}
+
+.row-tree > .row.has-subs.active {
+  --row-bg: var(--side-tray);
+}
+
+.row-tree > .row.has-subs.active::before {
+  left: 3px;
 }
 
 .row-tree > .row.has-subs::after {

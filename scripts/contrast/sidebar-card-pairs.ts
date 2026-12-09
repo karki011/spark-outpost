@@ -13,6 +13,12 @@ const SELECTED = Object.fromEntries(
     `color-mix(in srgb, var(--accent) 12%, ${fill})`,
   ]),
 );
+const NEEDS = Object.fromEntries(
+  Object.entries(FILLS).map(([name, fill]) => [
+    `needs-you row on the ${name}`,
+    `color-mix(in srgb, var(--warn) 11%, ${fill})`,
+  ]),
+);
 const TEXT = { title: 'var(--text)', 'quiet title': 'var(--muted)' };
 const MARKS = {
   'needs you': 'var(--warn)',
@@ -43,8 +49,9 @@ function pairs(
 }
 
 export const SIDEBAR_CARDS: Pair[] = [
-  ...pairs(TEXT, { ...FILLS, ...SELECTED }, 'text'),
+  ...pairs(TEXT, { ...FILLS, ...SELECTED, ...NEEDS }, 'text'),
   ...pairs({ 'roll-up and sub-chat count': 'var(--muted)' }, FILLS, 'text'),
   ...pairs({ 'chat count': 'var(--faint)' }, { card: CARD }, 'text'),
   ...pairs(MARKS, { ...FILLS, ...SELECTED }, 'ui'),
+  ...pairs({ 'needs you': 'var(--warn)' }, NEEDS, 'ui'),
 ];

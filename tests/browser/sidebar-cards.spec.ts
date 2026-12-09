@@ -412,3 +412,34 @@ test('the cards fit a phone with touch-sized rows', async ({ browser }) => {
   }
   await context.close();
 });
+
+test('the cards in the default and warm skins', async ({ page }) => {
+  const out = process.env.SIDEBAR_SHOTS;
+  test.skip(!out, 'Set SIDEBAR_SHOTS to a folder to write the design screenshots');
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  const skins = [
+    { name: 'light', scheme: 'light', skin: null },
+    { name: 'dark', scheme: 'dark', skin: null },
+    { name: 'apricot-light', scheme: 'light', skin: 'apricot' },
+    { name: 'apricot-dark', scheme: 'dark', skin: 'plum' },
+  ] as const;
+  const states = [
+    { open: 'Weekend idea', suffix: '' },
+    { open: 'Cart totals service', suffix: '-sub' },
+    { open: LEAD, suffix: '-lead' },
+  ];
+  for (const { open, suffix } of states) {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await rowButton(page, open).click();
+    await expect(heading(page)).toHaveText(open);
+    for (const { name, scheme, skin } of skins) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.evaluate((value) => {
+        if (value) document.documentElement.dataset.skin = value;
+        else delete document.documentElement.dataset.skin;
+      }, skin);
+      await page.waitForTimeout(400);
+      await sidebar(page).screenshot({ path: `${out}/sidebar-built-${name}${suffix}.png` });
+    }
+  }
+});

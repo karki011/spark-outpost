@@ -69,11 +69,13 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
     /Needs your input/,
   );
   for (const title of ['Run the suite', 'Tidy the formatter', 'Pick a heading']) {
-    await expect(row(page, title).getByRole('img', { name: 'Waiting for you' })).toBeVisible();
+    await expect(row(page, title).locator('.row-open')).toHaveAccessibleName(
+      /New: Waiting for you$/,
+    );
   }
 
   await expect(row(page, 'Ship the notes')).toHaveClass(/st-done/);
-  await expect(row(page, 'Ship the notes').getByRole('img', { name: 'Done' })).toBeVisible();
+  await expect(row(page, 'Ship the notes').locator('.row-open')).toHaveAccessibleName(/New: Done$/);
   await expect(row(page, 'Mock fetch')).toHaveClass(/st-error/);
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
 
@@ -149,9 +151,9 @@ test('each chat row shows a mark for its state, the same after a reload', async 
   await expect(mark('Quiet chat')).toBeVisible();
   await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
   await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
-  await expect(
-    row(page, 'Run the suite').getByRole('img', { name: 'Waiting for you' }),
-  ).toBeVisible();
+  await expect(row(page, 'Run the suite').locator('.row-open')).toHaveAccessibleName(
+    /New: Waiting for you$/,
+  );
   await page.reload();
   await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
   await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');

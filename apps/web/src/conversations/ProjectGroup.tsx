@@ -168,7 +168,7 @@ export function ProjectGroup({
             <li key={chat.id}>
               <button
                 type="button"
-                className="pbusy-row"
+                className={mark === 'needs' ? 'pbusy-row needs' : 'pbusy-row'}
                 data-busy-chat={chat.id}
                 title={`${shownChatTitle(chat.title)} · ${BUSY_WORDS[mark]}`}
                 onClick={() => onOpenChat(chat.id)}

@@ -67,6 +67,19 @@
   --row-base: var(--side-card);
 }
 
+.pblock .rows {
+  gap: 0;
+}
+
+.pblock .row.needs:not(.active) {
+  --row-bg: color-mix(in srgb, var(--warn) 11%, var(--row-base));
+  background: var(--row-bg);
+}
+
+.pbusy-row.needs {
+  background: color-mix(in srgb, var(--warn) 11%, var(--side-card));
+}
+
 .pblock .proj {
   --proj-bg: var(--side-card);
 }
@@ -109,7 +122,7 @@
   min-height: var(--control-xs);
   padding: 0 8px 0 27px;
   border-radius: min(8px, var(--r-sm));
-  color: var(--muted);
+  color: var(--text);
   font-size: 13px;
   text-align: left;
 }

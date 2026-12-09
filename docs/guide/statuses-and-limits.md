@@ -31,7 +31,7 @@ A mark before each title shows the chat's state. Point at it for its step, **Wai
 | Flag                | Flagged by Spark, or a shell tab alert.                       |
 | Empty ring          | Quiet.                                                        |
 
-A dot at the right marks a change since your last visit.
+A chat that needs you has a tinted row.
 
 A project's card counts what its chats are doing, such as **1 needs you · 2 working**; folded, it lists those that need you or are working.
 

@@ -167,22 +167,22 @@ describe('ChatRow', () => {
     expect(after.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
   });
 
-  it('names the blob of a chat that finished since it was seen', () => {
+  it('names a change since the chat was seen in its accessible name, with no dot', () => {
     renderRow(finished);
-    expect(screen.getByRole('img', { name: 'Done' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Orders API.*Done$/ })).toBeTruthy();
-  });
-
-  it('shows no blob on the chat that is on screen, or on a quiet one', () => {
-    renderRow(finished, true, finished.id);
-    expect(screen.queryByRole('img', { name: 'Done' })).toBeNull();
-    cleanup();
-    renderRow();
+    expect(screen.getByRole('button', { name: /^Orders API.*New: Done$/ })).toBeTruthy();
     expect(document.querySelector('.rblob')).toBeNull();
   });
 
-  it('shows the blob on the selected chat while Settings covers it', () => {
+  it('names no change on the chat that is on screen, or on a quiet one', () => {
+    renderRow(finished, true, finished.id);
+    expect(screen.queryByRole('button', { name: /New: Done/ })).toBeNull();
+    cleanup();
+    renderRow();
+    expect(screen.queryByRole('button', { name: /New:/ })).toBeNull();
+  });
+
+  it('names the change on the selected chat while Settings covers it', () => {
     renderRow(finished, true, null);
-    expect(screen.getByRole('img', { name: 'Done' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /New: Done$/ })).toBeTruthy();
   });
 });

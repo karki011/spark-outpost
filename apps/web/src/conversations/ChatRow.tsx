@@ -30,8 +30,7 @@ import { recencyLabel } from './recency.ts';
 import { RenameInput } from './RenameInput.tsx';
 import { rowFaceState, rowState } from './row-state.ts';
 import { rowMark, rowStatusText } from './row-mark.ts';
-import { chatBlob } from './chat-blob.ts';
-import { ChatBlob } from './ChatBlob.tsx';
+import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
 import { useSortableMotion } from './use-sortable-motion.ts';
@@ -110,8 +109,10 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const state = rowState(chat, selected);
   const status = useRowStatus(chat, selected);
   const onScreen = useChatOnScreen(chat.id);
-  const blob = chatBlob(chat, onScreen);
-  const mark = <StatusMark kind={rowMark(chat, state)} />;
+  const blob = chat.subChat ? null : chatBlob(chat, onScreen);
+  const unseen = blob === 'working' ? null : blob;
+  const markKind = rowMark(chat, state);
+  const mark = <StatusMark kind={markKind} />;
   const face = chat.teammate && (
     <span className="st">
       <RowFace chat={chat} state={rowFaceState(chat, state.tone)} />
@@ -121,10 +122,12 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     'row',
     `st-${state.tone}`,
     selected ? 'active' : '',
+    history ? 'archived' : '',
     isDragging ? 'placeholder' : '',
     flash ? 'flash' : '',
     chat.pinnedAt ? 'pinned' : '',
     tree ? 'has-subs' : '',
+    markKind === 'needs' && !tree ? 'needs' : '',
   ].filter(Boolean);
   const pointerListeners = pointerStart(listeners, draggable);
   const prepareTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -179,6 +182,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     status,
     tree?.rollUp,
     chat.pullRequestMerged ? MERGED_LABEL : null,
+    unseen ? `New: ${BLOB_LABELS[unseen]}` : null,
     recencyLabel(chat.updatedAt),
     autoArchived,
   ].filter(Boolean);
@@ -205,6 +209,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       )}
       {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}
       {autoArchived && <span className="sr-only">, {autoArchived}</span>}
+      {unseen && <span className="sr-only">, New: {BLOB_LABELS[unseen]}</span>}
     </span>
   );
   const content = (
@@ -253,7 +258,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           {face}
           {text}
           {tree && <SubChatCount count={tree.subs.length} />}
-          {!chat.subChat && <ChatBlob kind={blob === 'working' ? null : blob} />}
           {number !== undefined && (
             <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />
           )}
