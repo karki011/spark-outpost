@@ -100,7 +100,8 @@ export function PlanPane({ plans, conversationId, onAnswering, fills = false }: 
   const review = useContext(PlanReviewContext);
   const cards = useContext(PlanCardsContext);
   const writing = review.phase === 'planning';
-  const chosen = picked ? choice.id : askedPlanId(asked.documentId, cards, review.approvals);
+  const askedId = choice?.asked === asked.count ? null : asked.documentId;
+  const chosen = picked ? choice.id : askedPlanId(askedId, cards, review.approvals);
   const onCard: PlanView | null =
     !picked && chosen !== null && asked.body !== null && !holds(plans, chosen)
       ? { kind: 'card', id: chosen, body: asked.body }
@@ -109,7 +110,7 @@ export function PlanPane({ plans, conversationId, onAnswering, fills = false }: 
   const awaiting = view
     ? planAnswer({
         shownId: view.id,
-        askedId: picked ? null : asked.documentId,
+        askedId,
         cards,
         ...review,
       })

@@ -131,6 +131,19 @@ describe('the plan in the Work panel', () => {
     expect(screen.getByRole('heading', { name: 'Plan 3' })).toBeTruthy();
   });
 
+  it('follows a new version, not the one a card opened earlier, after you picked the newest', () => {
+    const two = [plan(1, { status: 'rejected' }), plan(2, {})];
+    const { rerender } = render(
+      <PlanPane conversationId={CHAT} plans={{ documents: two, staleFiles: [] }} />,
+    );
+    act(() => showPlan(CHAT, two[0]!.id));
+    expect(screen.getByRole('heading', { name: 'Plan 1' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'v2' }));
+    const three = [two[0]!, plan(2, { status: 'rejected' }), plan(3, {})];
+    rerender(<PlanPane conversationId={CHAT} plans={{ documents: three, staleFiles: [] }} />);
+    expect(screen.getByRole('heading', { name: 'Plan 3' })).toBeTruthy();
+  });
+
   it('shows the text of the card that opened it until that version has loaded', () => {
     const one = [plan(1, approved)];
     const two = [...one, plan(2, {})];
