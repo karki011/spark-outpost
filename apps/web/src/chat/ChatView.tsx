@@ -387,9 +387,9 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                   sends.send({ content, attachments: files, annotations });
                 }}
                 onStop={stop.stop}
-                onQueue={(content, files, annotations) => {
+                onQueue={(content, files, annotations, fromCommand) => {
                   followRequests.request();
-                  return queue.add(content, files, annotations);
+                  return queue.add(content, files, annotations, fromCommand);
                 }}
                 onSendNow={(content, files, annotations) => {
                   followRequests.request();

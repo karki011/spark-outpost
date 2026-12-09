@@ -26,6 +26,12 @@ describe('which queued message asks for a change to the plan', () => {
     expect(queuedPlanChange(resumed, TURN_STARTED)).toBe(false);
   });
 
+  it('leaves a message a slash command wrote, whatever its text says', () => {
+    const expanded = { ...typed, content: 'Review the changes in this chat.', fromCommand: true };
+    expect(queuedPlanChange(expanded, TURN_STARTED)).toBe(false);
+    expect(queuedPlanChange({ ...expanded, fromCommand: false }, TURN_STARTED)).toBe(true);
+  });
+
   it('leaves a command, an empty message and a time it cannot read', () => {
     expect(queuedPlanChange({ ...typed, content: '/compact' }, TURN_STARTED)).toBe(false);
     expect(queuedPlanChange({ ...typed, content: '  ' }, TURN_STARTED)).toBe(false);

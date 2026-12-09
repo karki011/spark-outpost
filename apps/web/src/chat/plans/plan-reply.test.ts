@@ -105,6 +105,10 @@ describe('which queued message will ask for a change when the plan is ready', ()
     expect(
       nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [report, typed] }),
     ).toBe(false);
+    const expanded = { ...typed, content: 'Review the changes in this chat.', fromCommand: true };
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [expanded] })).toBe(
+      false,
+    );
     const command = { ...typed, content: '/compact' };
     expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [command] })).toBe(
       false,

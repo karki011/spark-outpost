@@ -4,6 +4,7 @@ import type { Approval, Run } from '@spark-outpost/contracts';
 import { decideApproval, insertApproval } from '../src/persistence/approvals.ts';
 import {
   addToQueue,
+  editQueued,
   listQueue,
   takeQueued,
   type NewQueued,
@@ -52,6 +53,7 @@ afterEach(async () => {
 
 const PLAN_CHAT = { permission: 'ask', agentMode: 'plan' } as const;
 const CHANGE = 'Use tabs instead';
+const REVIEW = 'Review the changes in this chat and give me a second opinion.';
 const PLANS = 'Add CSV export #nativeplan #planrevises';
 
 const waitingPlan = (after: string | null = null) =>
@@ -207,6 +209,36 @@ describe('what never answers a plan', { timeout: 120_000 }, () => {
     }
     await queue({ content: '/compact' });
     await expectLeftWaiting(plan);
+  });
+
+  it('leaves the plan for a message a slash command wrote, and answers for the same text typed', async () => {
+    await sendMessage(t, conversationId, PLANS, PLAN_CHAT);
+    const plan = await waitingPlan();
+    const id = await queue({ content: REVIEW, fromCommand: true });
+    await expectLeftWaiting(plan);
+
+    await editQueued(t.db, conversationId, id, CHANGE);
+    expect(await listQueue(t.db, conversationId)).toMatchObject([
+      { id, content: CHANGE, fromCommand: true },
+    ]);
+    await expectLeftWaiting(plan);
+
+    await emptyQueue();
+    await queue({ content: REVIEW });
+    expect((await listQueue(t.db, conversationId))[0]).not.toHaveProperty('fromCommand');
+    await eventually(async () => (await cardOf(plan.id))?.status === 'denied', 60_000);
+    expect(await cardOf(plan.id)).toMatchObject({ decidedBy: 'user', decisionOptionId: 'reject' });
+  });
+
+  it('leaves the plan that arrives after a slash command was queued during planning', async () => {
+    await sendMessage(t, conversationId, `${PLANS} #planpause`, PLAN_CHAT);
+    await planning();
+    await queue({ content: REVIEW, fromCommand: true });
+
+    const plan = await waitingPlan();
+    await expectLeftWaiting(plan);
+    expect((await listQueue(t.db, conversationId)).map((item) => item.content)).toEqual([REVIEW]);
+    expect(await typedTimes(REVIEW)).toBe(0);
   });
 
   it('leaves the plan for a message queued before the planning turn started', async () => {

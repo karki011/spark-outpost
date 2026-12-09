@@ -140,6 +140,30 @@ test('a queued message the user did not type in the chat answers no plan', async
   await expect(typed(page, 'Use tabs instead')).toHaveCount(0);
 });
 
+test('a slash command queued while the agent is still planning answers no plan', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await projectChat(page, repo, 'Ask');
+  await send(page, 'Add CSV export #nativeplan #planrevises #planpause #build');
+  await expect(headStatus(page)).toHaveText('Planning', { timeout: 30_000 });
+
+  await send(page, '/review the export');
+  const queued = queuedMessages(page).filter({ hasText: 'Review the export' });
+  await expect(queued).toBeVisible();
+  await expect(strip(page)).not.toContainText(WILL_ASK);
+
+  await expect(readyLine(page)).toContainText('Plan ready', { timeout: 45_000 });
+  await expect(version(page, 1)).toContainText(WAITING);
+  await page.waitForTimeout(7_000);
+  await expect(version(page, 1)).toContainText(WAITING);
+  await expect(readyLine(page)).toContainText('Plan ready');
+  await expect(queued).toBeVisible();
+  await expect(strip(page)).not.toContainText(WILL_ASK);
+  await expect(keptRows(page)).toHaveCount(0);
+  await expect(answers(page).getByRole('button', { name: KEEP_PLANNING })).toBeVisible();
+});
+
 test('two tabs on the chat ask for a typed change once', async ({ page, context }) => {
   test.setTimeout(120_000);
   await projectChat(page, repo, 'Ask');

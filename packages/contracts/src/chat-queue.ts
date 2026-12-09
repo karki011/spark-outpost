@@ -11,6 +11,7 @@ export const queueAddRequestSchema = z
     content: z.string().trim(),
     annotations: z.array(annotationInputSchema).max(ANNOTATIONS_PER_MESSAGE).optional(),
     origin: z.enum(['voice', 'pages']).optional(),
+    fromCommand: z.boolean().optional(),
     attachmentIds: z.array(z.uuid()).max(ATTACHMENTS_PER_MESSAGE).optional(),
   })
   .refine((request) => request.content.length > 0 || Boolean(request.attachmentIds?.length), {

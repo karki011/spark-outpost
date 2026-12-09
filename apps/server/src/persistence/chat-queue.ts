@@ -21,6 +21,7 @@ interface QueueRow {
   spark_rule_card_id?: string | null;
   origin?: QueuedMessage['origin'] | null;
   from_chat?: string | null;
+  from_command?: boolean;
   attachment_ids?: string[];
   annotations?: QueuedMessage['annotations'];
 }
@@ -35,6 +36,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.spark_rule_card_id ? { sparkRuleCardId: row.spark_rule_card_id } : {}),
     ...(row.origin ? { origin: row.origin } : {}),
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
+    ...(row.from_command ? { fromCommand: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
     ...(row.attachment_ids?.length ? { attachmentIds: row.attachment_ids } : {}),
   };
@@ -45,6 +47,7 @@ export interface NewQueued {
   content: string;
   sparkRuleCardId?: string | null;
   origin?: QueuedMessage['origin'];
+  fromCommand?: boolean | undefined;
   attachmentIds?: readonly string[] | undefined;
   annotations?: QueuedMessage['annotations'];
 }
@@ -131,8 +134,8 @@ async function addInTransaction(
   }
   await db.query(
     `INSERT INTO chat_queue (id, conversation_id, position, content,
-       spark_rule_card_id, origin, attachment_ids, annotations)
-     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7
+       spark_rule_card_id, origin, attachment_ids, annotations, from_command)
+     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8
      FROM chat_queue WHERE conversation_id = $2
      ON CONFLICT (id) DO NOTHING`,
     [
@@ -143,6 +146,7 @@ async function addInTransaction(
       item.origin ?? null,
       [...(item.attachmentIds ?? [])],
       JSON.stringify(item.annotations ?? []),
+      item.fromCommand === true,
     ],
   );
   await assertMessageOwner(db, conversationId, item.id);

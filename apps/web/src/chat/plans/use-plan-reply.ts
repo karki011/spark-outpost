@@ -9,7 +9,7 @@ import { StatusContext } from '../status/status-context.ts';
 import { asksForChanges, planAwaitingReply, planReplyKey, type PlanReply } from './plan-reply.ts';
 import { PlanReviewContext } from './plan-review.ts';
 
-type Deliver = ComposerProps['onSend'];
+type Deliver = NonNullable<ComposerProps['onQueue']>;
 
 const NO_STORE = () => () => {};
 
@@ -66,8 +66,8 @@ export function usePlanReply(conversationId: string): PlanReplySend {
     waiting: plan !== null,
     delivery: (typed, queue) => {
       if (!plan || !queue || !asksForChanges(typed)) return null;
-      return async (content, attachments, annotations) => {
-        await queue(content, attachments, annotations);
+      return async (content, attachments, annotations, fromCommand) => {
+        await queue(content, attachments, annotations, fromCommand);
         void keepPlanning(queryClient, conversationId, plan);
       };
     },

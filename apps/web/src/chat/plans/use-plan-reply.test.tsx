@@ -65,7 +65,7 @@ it('queues the typed message, then answers the plan with keep planning', async (
   const hook = chat([plan]);
   expect(hook.result.current.reply.waiting).toBe(true);
   const deliver = hook.result.current.reply.delivery('Use tabs instead', queue);
-  await act(async () => deliver?.('Use tabs instead', [], []));
+  await act(async () => deliver?.('Use tabs instead', [], [], false));
   await waitFor(() => expect(hook.result.current.buttons.answered).toBe(true));
   expect(order).toEqual(['queue', 'answer']);
   expect(queue).toHaveBeenCalledTimes(1);
@@ -85,7 +85,7 @@ it('keeps the message queued and shows the error on the plan’s buttons when th
   const hook = chat([plan]);
   const deliver = hook.result.current.reply.delivery('Use tabs instead', queue);
   await act(async () => {
-    await expect(deliver?.('Use tabs instead', [], [])).resolves.toBeUndefined();
+    await expect(deliver?.('Use tabs instead', [], [], false)).resolves.toBeUndefined();
   });
   await waitFor(() =>
     expect(hook.result.current.buttons.error?.message).toBe('This approval was already answered.'),
@@ -106,8 +106,8 @@ it('answers once when two messages are sent while the plan waits, and shows no e
   const second = hook.result.current.reply.delivery('And keep the header', queue);
   await act(async () => {
     await Promise.all([
-      first?.('Use tabs instead', [], []),
-      second?.('And keep the header', [], []),
+      first?.('Use tabs instead', [], [], false),
+      second?.('And keep the header', [], [], false),
     ]);
   });
   await waitFor(() => expect(hook.result.current.buttons.answered).toBe(true));
@@ -124,7 +124,7 @@ it('answers nothing when the message could not be queued', async () => {
   const hook = chat([plan]);
   const deliver = hook.result.current.reply.delivery('Use tabs instead', queue);
   await act(async () => {
-    await expect(deliver?.('Use tabs instead', [], [])).rejects.toThrow('Disconnected');
+    await expect(deliver?.('Use tabs instead', [], [], false)).rejects.toThrow('Disconnected');
   });
   expect(decide).not.toHaveBeenCalled();
 });
@@ -133,6 +133,8 @@ it('leaves a command, a chat with no queue and a waiting command card alone', ()
   const queue = vi.fn(async () => undefined);
   const waitingPlan = chat([plan]).result.current.reply;
   expect(waitingPlan.delivery('/model sonnet', queue)).toBeNull();
+  expect(waitingPlan.delivery('/review', queue)).toBeNull();
+  expect(waitingPlan.delivery(' /review the parser', queue)).toBeNull();
   expect(waitingPlan.delivery('Use tabs instead', undefined)).toBeNull();
   const commandFirst = chat([command, plan]).result.current.reply;
   expect(commandFirst.waiting).toBe(false);

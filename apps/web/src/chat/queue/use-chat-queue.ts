@@ -20,6 +20,7 @@ export interface ChatQueue {
     content: string,
     attachments?: readonly Attachment[],
     annotations?: readonly AnnotationInput[],
+    fromCommand?: boolean,
   ) => Promise<void>;
   edit: (id: string, content: string) => Promise<void>;
   remove: (id: string) => void;
@@ -40,6 +41,7 @@ type Change =
       content: string;
       attachmentIds: string[];
       annotations: AnnotationInput[];
+      fromCommand: boolean;
     }
   | { kind: 'edit'; id: string; content: string }
   | { kind: 'remove'; id: string }
@@ -63,6 +65,7 @@ function call(conversationId: string, change: Change): Promise<QueueResponse> {
         undefined,
         change.attachmentIds,
         change.annotations,
+        change.fromCommand,
       );
     case 'edit':
       return queueApi.edit(conversationId, change.id, change.content);
@@ -97,6 +100,7 @@ function applied(queue: readonly QueuedMessage[], change: Change): QueuedMessage
                 ...annotation,
                 note: annotation.note ?? '',
               })),
+              ...(change.fromCommand ? { fromCommand: true } : {}),
             },
           ];
     case 'edit':
@@ -171,13 +175,14 @@ export function useChatQueue(
     () => ({
       items,
       error,
-      add: async (content, attachments = [], annotations = []) => {
+      add: async (content, attachments = [], annotations = [], fromCommand = false) => {
         await mutateAsync({
           kind: 'add',
           id: crypto.randomUUID(),
           content,
           attachmentIds: attachments.map((file) => file.id),
           annotations: [...annotations],
+          fromCommand,
         });
       },
       edit: async (id, content) => {

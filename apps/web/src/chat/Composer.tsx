@@ -246,7 +246,7 @@ export function Composer({
       const deliver = planReply.delivery(draftText, onQueue) ?? steers;
       setDelivering(true);
       try {
-        await deliver(content, attachments.uploaded, annotations);
+        await deliver(content, attachments.uploaded, annotations, parseSlash(draftText) !== null);
         for (const item of sentItems) attachments.remove(item.key);
         for (const quote of sentQuotes) quotes?.remove(quote.id);
       } catch {

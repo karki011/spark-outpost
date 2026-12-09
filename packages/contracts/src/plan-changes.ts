@@ -1,7 +1,7 @@
 import type { QueuedMessage } from './crew-messages.ts';
 
 export type QueuedPlanChange = Pick<QueuedMessage, 'content' | 'createdAt'> &
-  Partial<Pick<QueuedMessage, 'continueRunId' | 'sparkRuleCardId' | 'origin'>>;
+  Partial<Pick<QueuedMessage, 'continueRunId' | 'sparkRuleCardId' | 'origin' | 'fromCommand'>>;
 
 export const PLAN_CHANGE_QUEUED_NOTE = 'Will ask for this change when the plan is ready';
 
@@ -11,7 +11,7 @@ export function asksForPlanChange(typed: string): boolean {
 }
 
 export function queuedPlanChange(item: QueuedPlanChange, turnStartedAt: string): boolean {
-  if (item.origin || item.sparkRuleCardId || item.continueRunId) return false;
+  if (item.origin || item.sparkRuleCardId || item.continueRunId || item.fromCommand) return false;
   if (!asksForPlanChange(item.content)) return false;
   const queuedAt = Date.parse(item.createdAt);
   const startedAt = Date.parse(turnStartedAt);
