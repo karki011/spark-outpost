@@ -65,7 +65,21 @@ describe('commands later in a message', () => {
     expect(expandInlineSkills('run /Ship.', items)).toBe('run the "ship" skill.');
   });
 
+  it('treats a skill the agent also advertises as a skill', () => {
+    const advertised = slashItems([...agent, { name: 'repo:ship', description: '', hint: null }], {
+      ...context,
+      skills,
+    });
+    expect(inlineSlashItems(advertised).map((item) => item.name)).toContain('repo:ship');
+    expect(expandInlineSkills('then /repo:ship or /ship', advertised)).toBe(
+      'then the "ship" skill or the "ship" skill',
+    );
+  });
+
   it('leaves paths, unknown names and other commands as typed', () => {
+    expect(expandInlineSkills('Read /ship.json and /ship.json/settings', items)).toBe(
+      'Read /ship.json and /ship.json/settings',
+    );
     const text = 'look in /usr/bin and src/ship, then /compact or /shipping';
     expect(expandInlineSkills(text, items)).toBe(text);
     expect(expandInlineSkills('/ship', slashItems(agent, context))).toBe('/ship');

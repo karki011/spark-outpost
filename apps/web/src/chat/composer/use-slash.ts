@@ -44,7 +44,7 @@ export function useSlash({
 }: SlashOptions) {
   const [query, setQuery] = useState<SlashQuery | null>(null);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
-  const [selection, setSelection] = useState({ query: '', index: 0 });
+  const [selection, setSelection] = useState({ key: '', index: 0, moved: false });
   const pendingCaret = useRef<number | null>(null);
   const listId = useId();
   if (dismissedAt !== null && draft[dismissedAt] !== '/') setDismissedAt(null);
@@ -55,9 +55,11 @@ export function useSlash({
     [all, inline, query],
   );
   const open = query !== null && query.start !== dismissedAt && (!inline || items.length > 0);
-  const index = selection.query === (query?.query ?? '') ? selection.index : 0;
-  const active = Math.min(index, Math.max(0, items.length - 1));
-  const setActive = (next: number) => setSelection({ query: query?.query ?? '', index: next });
+  const queryKey = query ? `${query.start}:${query.query}` : '';
+  const current = selection.key === queryKey ? selection : { index: 0, moved: false };
+  const active = Math.min(current.index, Math.max(0, items.length - 1));
+  const setActive = (next: number, moved = false) =>
+    setSelection({ key: queryKey, index: next, moved });
 
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
@@ -112,11 +114,13 @@ export function useSlash({
       event.preventDefault();
       if (items.length === 0) return true;
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((active + step + items.length) % items.length);
+      setActive((active + step + items.length) % items.length, true);
       return true;
     }
     const item = items[active];
-    const choosing = event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey);
+    const enterPicks = !inline || current.moved;
+    const choosing =
+      event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey && enterPicks);
     if (choosing && item && !event.nativeEvent.isComposing) {
       event.preventDefault();
       pick(item);

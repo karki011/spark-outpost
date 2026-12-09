@@ -166,9 +166,21 @@ test('a / later in a message offers only the commands that work there', async ({
   await expect(menu.getByRole('option')).toHaveText([/\/fresh/, /\/model/, /\/effort/, /\/mcp/]);
   await page.keyboard.insertText('mc');
   await expect(menu.getByRole('option')).toHaveText([/\/mcp/]);
-  await input.press('Enter');
+  await input.press('Tab');
   await expect(page.getByRole('dialog', { name: 'Tools in this chat' })).toBeVisible();
   await expect(input).toHaveValue('before sending, ');
+});
+
+test('Enter sends a message that mentions a command later on', async ({ page }) => {
+  const input = await chatWithHistory(page);
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+  await input.fill('why does ');
+  await page.keyboard.insertText('/fresh');
+  await expect(menu).toBeVisible();
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(page.getByText('why does /fresh').first()).toBeVisible();
+  await expect(page.getByText('Started fresh.')).toHaveCount(0);
 });
 
 test('the up arrow brings back earlier messages of the chat', async ({ page }) => {

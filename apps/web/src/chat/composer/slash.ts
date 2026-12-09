@@ -16,6 +16,7 @@ export interface SlashItem {
   hint: string | null;
   detail: string;
   source: 'client' | 'agent' | 'skill';
+  repoSkill?: string;
 }
 
 export interface SlashContext {
@@ -100,6 +101,7 @@ function skillItem(skill: RepoDefinition, agentName: string): SlashItem {
     hint: null,
     detail: `Asks ${agentName} to use the repo skill in ${skill.path}. Anything after the name goes along with it.`,
     source: 'skill',
+    repoSkill: skill.name,
   };
 }
 
@@ -109,6 +111,15 @@ function advertises(agent: readonly AgentCommand[], name: string): boolean {
     const agentKey = commandKey(command.name);
     return agentKey === key || agentKey.endsWith(`:${key}`);
   });
+}
+
+function withRepoSkill(item: SlashItem, skills: readonly RepoDefinition[] = []): SlashItem {
+  const agentKey = commandKey(item.name);
+  const skill = skills.find((entry) => {
+    const key = commandKey(entry.name);
+    return key !== '' && (agentKey === key || agentKey.endsWith(`:${key}`));
+  });
+  return skill ? { ...item, repoSkill: skill.name } : item;
 }
 
 function skillItems(agent: readonly AgentCommand[], context: SlashContext): SlashItem[] {
@@ -166,7 +177,7 @@ export function runsInline(item: SlashItem): boolean {
 }
 
 export function inlineSlashItems(items: readonly SlashItem[]): SlashItem[] {
-  return items.filter((item) => item.source === 'skill' || runsInline(item));
+  return items.filter((item) => item.repoSkill !== undefined || runsInline(item));
 }
 
 export function slashItems(agent: readonly AgentCommand[], context: SlashContext): SlashItem[] {
@@ -177,7 +188,7 @@ export function slashItems(agent: readonly AgentCommand[], context: SlashContext
   const agentItems = agent
     .filter((command) => !CLIENT_NAMES.has(commandKey(command.name)))
     .filter((command) => blockedReason(command.name) === null)
-    .map((command) => agentItem(command, context.agentName));
+    .map((command) => withRepoSkill(agentItem(command, context.agentName), context.skills));
   return [...client, ...skillItems(agent, context), ...agentItems, ...pluginItems(agent, context)];
 }
 
@@ -253,15 +264,18 @@ export function skillCommand(
 }
 
 export function expandInlineSkills(text: string, items: readonly SlashItem[]): string {
-  const skills = new Map(
-    items.filter((item) => item.source === 'skill').map((item) => [commandKey(item.name), item]),
-  );
+  const skills = new Map<string, string>();
+  for (const item of items) {
+    if (item.repoSkill === undefined) continue;
+    skills.set(commandKey(item.name), item.repoSkill);
+    skills.set(commandKey(item.repoSkill), item.repoSkill);
+  }
   if (skills.size === 0) return text;
   return text.replace(
-    /(^|\s)\/([^\s/]+?)(?=$|[\s.,;:!?)])/g,
+    /(^|\s)\/([^\s/]+?)(?=$|\s|[.,;:!?)]+(?:\s|$))/g,
     (whole, lead: string, name: string) => {
       const skill = skills.get(commandKey(name));
-      return skill ? `${lead}the "${skill.name}" skill` : whole;
+      return skill ? `${lead}the "${skill}" skill` : whole;
     },
   );
 }
