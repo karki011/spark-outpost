@@ -164,3 +164,50 @@ describe('outside a pull request review', () => {
     ).toEqual({ verdict: 'ask', reason: null, because: ASK_TURN_ASKS });
   });
 });
+
+describe('a recursive grep in a review copy', () => {
+  const COPY = '/copies/run';
+
+  async function inCopy(command: string) {
+    const shell = await parseShell(command);
+    return decide('read_only', { ...run(command), readable: [COPY] }, NO_RUN_RULES, [], {
+      askRun: true,
+      readsOnly: true,
+      files: noFiles,
+      shell,
+    });
+  }
+
+  it.each([
+    `grep -rn needle ${COPY}/repo`,
+    `grep -r -e needle ${COPY}/repo`,
+    `grep -r --regexp=needle ${COPY}/repo`,
+    `grep -rn -- -needle ${COPY}/repo`,
+  ])('runs %s at once', async (command) => {
+    expect(await inCopy(command)).toEqual(READ);
+  });
+
+  it.each([
+    `grep -r -eneedle /other/repo ${COPY}/repo`,
+    `grep -rnefoo /other/repo ${COPY}/repo`,
+    `grep -r -f${COPY}/p /other/repo`,
+    `grep -r -- -x /other/repo ${COPY}/repo`,
+    `grep -r needle ${COPY}/repo/*/../../../outside`,
+    `grep -r needle ${COPY}/repo/../x`,
+    `grep -rS needle ${COPY}/repo`,
+    `grep -rO needle ${COPY}/repo`,
+    `cd sub && grep -rn needle ../../copies/run/x`,
+    `cd sub && cat ../../copies/run/x`,
+  ])('refuses %s', async (command) => {
+    expect(await inCopy(command)).toMatchObject({ verdict: 'reject' });
+  });
+});
+
+describe('gh reads in a review', () => {
+  it.each(['/work/app/gh pr view 12', './gh pr view 12', '/usr/local/bin/gh pr view 12'])(
+    'count only for the gh on PATH, not %s',
+    async (command) => {
+      expect(await reviewing(command)).toMatchObject({ verdict: 'reject' });
+    },
+  );
+});

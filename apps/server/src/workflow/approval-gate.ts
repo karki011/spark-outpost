@@ -16,6 +16,7 @@ import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { diskFiles } from '../approvals/file-lister.ts';
 import { HELD_REASON, heldCommand, type Held } from '../crew-flows/held-sends.ts';
 import { withPrefetchedFiles } from '../approvals/prefetched-files.ts';
+import { readGrantedCommand } from '../approvals/readable-real.ts';
 import { secretReadLabels } from '../approvals/secret-reads.ts';
 import { secretSend, withoutSentSecrets } from '../approvals/secret-send.ts';
 import {
@@ -39,7 +40,6 @@ import { chosenModeWhy } from './ask-auto.ts';
 import { runEvents } from './run-events.ts';
 import { approvalPayload, displayTitle, refusedSubject, subject } from './approval-payload.ts';
 import { parseShell } from '../approvals/shell-parse.ts';
-import { readCodexCommand } from '../approvals/powershell-read.ts';
 import { blockedNote, policyDenial } from '../approvals/policy-blocked.ts';
 import {
   allowOption,
@@ -126,11 +126,6 @@ export async function forcePushDefault(request: ApprovalRequest): Promise<string
   const root = request.roots[0]?.path;
   if (!root || !request.command || forcePush(request.command)?.kind !== 'ask') return null;
   return defaultBranch(root).catch(() => null);
-}
-
-function withReadable(request: ApprovalRequest, readable: readonly string[] = []) {
-  if (readable.length === 0) return request;
-  return { ...request, readable: [...new Set([...(request.readable ?? []), ...readable])] };
 }
 
 function policyBlocked(answer: GateAnswer, denial: string): GateAnswer {
@@ -369,7 +364,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     given: ApprovalRequest,
     signal: AbortSignal,
   ): Promise<GateAnswer> => {
-    const reading = await readCodexCommand(withReadable(given, deps.readable), codexOnWindows);
+    const reading = await readGrantedCommand(given, deps.readable, codexOnWindows);
     const { request: asked, readAs } = reading;
     const sent = await secretSend(readAs ? { ...asked, command: readAs } : asked);
     const request = await withoutSentSecrets(asked, sent);
@@ -490,5 +485,10 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     return answer;
   };
 
-  return { review, raise, ...(deps.readable ? { readable: deps.readable } : {}) };
+  return {
+    review,
+    raise,
+    ...(deps.readable ? { readable: deps.readable } : {}),
+    ...(deps.onRefused ? { refused: deps.onRefused } : {}),
+  };
 }

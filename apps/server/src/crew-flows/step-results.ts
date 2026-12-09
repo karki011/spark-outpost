@@ -90,14 +90,17 @@ export async function workflowStepResults(
   }));
 }
 
-const plain = (line: string) => line.replace(/[*_`>#]/g, '').trim();
-
-const RESULT_LINE = /^result\s*:\s*(done|partial|blocked)\b/i;
-const NOT_CHECKED_LINE = /^not checked\s*:\s*(.*)$/i;
+const MARKUP = String.raw`[\s>#*_\x60+-]*`;
+const EMPHASIS = String.raw`[*_\x60]*`;
+const RESULT_LINE = new RegExp(
+  `^${MARKUP}result${EMPHASIS}\\s*:${EMPHASIS}\\s*${EMPHASIS}(done|partial|blocked)\\b`,
+  'i',
+);
+const NOT_CHECKED_LINE = new RegExp(`^${MARKUP}not checked${EMPHASIS}\\s*:${EMPHASIS}(.*)$`, 'i');
 const NOTHING = /^(none|nothing|n\/a|-+)\.?$/i;
 
 export function parseStepReport(reply: string | null): StepReport {
-  const lines = (reply ?? '').split('\n').map(plain);
+  const lines = (reply ?? '').split('\n');
   const resultAt = lines.findLastIndex((line) => RESULT_LINE.test(line));
   if (resultAt < 0) return { outcome: null, notChecked: [] };
   const outcome = RESULT_LINE.exec(lines[resultAt]!)![1]!.toLowerCase() as WorkflowStepOutcome;
@@ -129,6 +132,7 @@ export async function settleStepResult(
        outcome = CASE
          WHEN $3::text IN ('blocked', 'partial') THEN $3::text
          WHEN jsonb_array_length(refused) > 0 THEN 'partial'
+         WHEN jsonb_array_length($4::jsonb) > 0 THEN 'partial'
          ELSE 'done' END,
        not_checked = $4::jsonb
      WHERE workflow_run_id = $1 AND step_id = $2`,
@@ -136,9 +140,8 @@ export async function settleStepResult(
   );
 }
 
-function resultLine(result: StepResult): string | null {
-  if (!result.outcome) return null;
-  const parts = [`Step ${result.stepId}: ${result.outcome}.`];
+function resultLine(result: StepResult): string {
+  const parts = [`Step ${result.stepId}: ${result.outcome ?? result.state}.`];
   if (result.notChecked.length > 0) parts.push(`Not checked: ${result.notChecked.join('; ')}.`);
   if (result.refused.length > 0) {
     const refused = result.refused.map((entry) => `${entry.what} (${entry.reason})`).join('; ');
@@ -148,7 +151,7 @@ function resultLine(result: StepResult): string | null {
 }
 
 export function stepResultsBlock(results: readonly StepResult[]): string[] {
-  const lines = results.flatMap((result) => resultLine(result) ?? []);
+  const lines = results.map(resultLine);
   if (lines.length === 0) return [];
   return [
     'What Spark recorded for those steps (their result, what they did not check, and what Spark refused them):',

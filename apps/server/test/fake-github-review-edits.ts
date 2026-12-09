@@ -47,6 +47,7 @@ function commentAnswer(
     .flatMap((pull) => pull.reviewComments ?? [])
     .find((entry) => entry.id === Number(commentId));
   if (!comment) return NOT_FOUND;
+  if (comment.locked) return { status: 403, body: { message: 'Resource not accessible' } };
   comment.body = String(body.body ?? '');
   return { status: 200, body: { id: comment.id, html_url: comment.html_url } };
 }

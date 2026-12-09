@@ -214,25 +214,44 @@ describe('inline comments and updates', () => {
 
 describe('approving after earlier steps', () => {
   it('allows it when every earlier step is done with no refusals', () => {
-    expect(earlierStepRefusal([{ stepId: 'tests', outcome: 'done', refused: [] }])).toBeNull();
-    expect(earlierStepRefusal([{ stepId: 'old', outcome: null, refused: [] }])).toBeNull();
+    expect(
+      earlierStepRefusal([{ stepId: 'tests', state: 'succeeded', outcome: 'done', refused: [] }]),
+    ).toBeNull();
+    expect(
+      earlierStepRefusal([{ stepId: 'old', state: 'succeeded', outcome: null, refused: [] }]),
+    ).toBeNull();
   });
 
   it('names a partial or blocked step', () => {
-    expect(earlierStepRefusal([{ stepId: 'tests', outcome: 'partial', refused: [] }])).toBe(
-      'Not approved: tests is partial (its report says partial). Post a comment instead.',
-    );
     expect(
       earlierStepRefusal([
-        { stepId: 'lint', outcome: 'done', refused: [] },
-        { stepId: 'build', outcome: 'blocked', refused: [{ what: 'pnpm i', reason: 'offline' }] },
+        { stepId: 'tests', state: 'succeeded', outcome: 'partial', refused: [] },
+      ]),
+    ).toBe('Not approved: tests is partial (its report says partial). Post a comment instead.');
+    expect(
+      earlierStepRefusal([
+        { stepId: 'lint', state: 'succeeded', outcome: 'done', refused: [] },
+        {
+          stepId: 'build',
+          state: 'succeeded',
+          outcome: 'blocked',
+          refused: [{ what: 'pnpm i', reason: 'offline' }],
+        },
       ]),
     ).toBe('Not approved: build is blocked (refused: pnpm i: offline). Post a comment instead.');
   });
 
+  it('names an earlier step that failed, which has no outcome', () => {
+    expect(
+      earlierStepRefusal([{ stepId: 'build', state: 'failed', outcome: null, refused: [] }]),
+    ).toBe('Not approved: build failed (it has no result). Post a comment instead.');
+  });
+
   it('names a step that recorded refusals even when it says done', () => {
     expect(
-      earlierStepRefusal([{ stepId: 'lint', outcome: 'done', refused: [{ what: 'git push' }] }]),
+      earlierStepRefusal([
+        { stepId: 'lint', state: 'succeeded', outcome: 'done', refused: [{ what: 'git push' }] },
+      ]),
     ).toBe('Not approved: lint recorded refusals (refused: git push). Post a comment instead.');
   });
 });

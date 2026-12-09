@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { INLINE_COMMENT_LIMIT, postEvent } from '../../github-inbox/review/decide.ts';
 import {
+  PartialUpdateError,
   PostRefusedError,
   postForReview,
   postGrant,
   type FoundGrant,
   type PostInput,
+  type Posted,
 } from '../../github-inbox/review/post.ts';
 import { POST_TOOL_NAME } from '../../github-inbox/review/prompt.ts';
 import { gitHubDepsFor } from '../deps.ts';
@@ -37,6 +39,17 @@ const SUBJECTS: Record<string, string> = {
   update: 'an updated review comment',
 };
 
+async function sentOut(context: SparkToolContext, posted: Posted) {
+  const observed = (await context.scope.observations?.labels()) ?? [];
+  if (observed.length === 0) return;
+  context.scope.observations?.sentOut({
+    toolCallId: context.callId ?? null,
+    subject: `${SUBJECTS[posted.action] ?? 'a review comment'} on ${posted.pull}`,
+    target: 'GitHub',
+    observed,
+  });
+}
+
 async function post(input: PostInput, context: SparkToolContext) {
   const github = gitHubDepsFor(context.deps, context.scope);
   let found: FoundGrant | null = null;
@@ -44,20 +57,20 @@ async function post(input: PostInput, context: SparkToolContext) {
     found = await postGrant(github.db, context.scope.runId);
     const posted = await postForReview(github, context.scope.runId, found, input);
     audit(context, input, found, { outcome: 'posted', url: posted.url });
-    const observed = (await context.scope.observations?.labels()) ?? [];
-    if (observed.length > 0) {
-      context.scope.observations?.sentOut({
-        toolCallId: context.callId ?? null,
-        subject: `${SUBJECTS[posted.action] ?? 'a review comment'} on ${posted.pull}`,
-        target: 'GitHub',
-        observed,
-      });
-    }
+    await sentOut(context, posted);
     return { outcome: 'posted', ...posted };
   } catch (error) {
     if (error instanceof PostRefusedError) {
       audit(context, input, found, { outcome: 'refused', reason: error.message });
       throw new SparkToolError(error.message);
+    }
+    if (error instanceof PartialUpdateError) {
+      const { reviewId, edited } = error;
+      audit(context, input, found, { outcome: 'failed', reviewId, edited, url: error.posted.url });
+      await sentOut(context, error.posted);
+      throw new SparkToolError(
+        `${error.message}: review ${reviewId} has its new body and ${edited} of ${input.comments?.length ?? 0} inline comments updated. Try the update again to finish.`,
+      );
     }
     audit(context, input, found, { outcome: 'failed' });
     throw error;
@@ -91,7 +104,7 @@ export const githubReviewPostTool = sparkTool({
   needs: 'github_review_post',
   title: 'Post on the reviewed pull request',
   description:
-    'Only in a pull request review run Spark started, and only while the user allows posting: posts on the pull request under review, never another one. action comment posts a review comment on the reviewed commit; approve approves it (only when the user also allows approving, only if no newer commit arrived, and never while an earlier step of this run reported partial, blocked or refusals); both take optional inline comments (path, line, side). reply answers one of its review threads (replyTo: the review comment id from the material). update edits Spark’s own earlier review on this pull request instead of posting a new copy: its body, and optionally its inline comments by id; reviewId defaults to the latest review Spark posted here. GitHub can’t change a review’s kind, so update never turns a comment into an approval: to approve after an earlier comment, post a new approve and, if you like, update the old comment to point at it. Requesting changes, merging, pushing, dismissing and resolving are never possible. A post is a send off this computer.',
+    'Only in a pull request review run Spark started, and only while the user allows posting: posts on the pull request under review, never another one. action comment posts a review comment on the reviewed commit; approve approves it (only when the user also allows approving, only if no newer commit arrived, and never while an earlier step of this run failed or reported partial, blocked or refusals); both take optional inline comments (path, line, side). reply answers one of its review threads (replyTo: the review comment id from the material). update edits Spark’s own earlier review on this pull request instead of posting a new copy: its body, and optionally its inline comments by id; reviewId defaults to the latest review Spark posted here. GitHub can’t change a review’s kind, so update never turns a comment into an approval: to approve after an earlier comment, post a new approve and, if you like, update the old comment to point at it. Requesting changes, merging, pushing, dismissing and resolving are never possible. A post is a send off this computer.',
   input: {
     action: z.string().max(40).describe('comment, approve, reply or update.'),
     body: z.string().min(1).max(65_000).describe('Markdown text to post.'),

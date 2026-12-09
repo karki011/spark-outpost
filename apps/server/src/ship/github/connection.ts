@@ -39,7 +39,7 @@ export interface GitHubResponse {
   header(name: string): string | null;
 }
 
-export type GitHubBodyValue =
+type GitHubBodyValue =
   string | boolean | number | readonly Readonly<Record<string, string | number>>[];
 
 export type GitHubBody = Readonly<Record<string, GitHubBodyValue>>;

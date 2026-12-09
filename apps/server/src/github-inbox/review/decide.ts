@@ -210,6 +210,7 @@ export function editsOutsideReview(
 
 export interface StepResult {
   stepId: string;
+  state: string;
   outcome: string | null;
   refused: readonly { what?: unknown; reason?: unknown }[];
 }
@@ -224,14 +225,27 @@ function refusalText(refused: StepResult['refused']): string {
     .slice(0, REFUSAL_TEXT_LIMIT);
 }
 
+function unfinishedAs(step: StepResult): string | null {
+  if (step.outcome === 'partial' || step.outcome === 'blocked') return step.outcome;
+  return step.state === 'failed' ? 'failed' : null;
+}
+
+function unfinishedWhy(step: StepResult, unfinished: string): string {
+  return step.outcome === unfinished ? `its report says ${unfinished}` : 'it has no result';
+}
+
+function unfinishedWhat(unfinished: string): string {
+  return unfinished === 'failed' ? 'failed' : `is ${unfinished}`;
+}
+
 export function earlierStepRefusal(steps: readonly StepResult[]): string | null {
   for (const step of steps) {
-    const unfinished = step.outcome === 'partial' || step.outcome === 'blocked';
+    const unfinished = unfinishedAs(step);
     if (!unfinished && step.refused.length === 0) continue;
     const refused = refusalText(step.refused);
-    const what = unfinished ? `is ${step.outcome}` : 'recorded refusals';
+    const what = unfinished ? unfinishedWhat(unfinished) : 'recorded refusals';
     const fallback = unfinished
-      ? `its report says ${step.outcome}`
+      ? unfinishedWhy(step, unfinished)
       : `${step.refused.length} recorded`;
     const why = refused ? `refused: ${refused}` : fallback;
     return `Not approved: ${step.stepId} ${what} (${why}). Post a comment instead.`;

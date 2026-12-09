@@ -26,6 +26,17 @@ export const HEAD_MOVED =
 
 export class PostRefusedError extends Error {}
 
+export class PartialUpdateError extends Error {
+  constructor(
+    readonly reviewId: number,
+    readonly edited: number,
+    readonly posted: Posted,
+    cause: unknown,
+  ) {
+    super('The review was updated, but not every inline comment', { cause });
+  }
+}
+
 export interface PostInput extends PostRequest {
   body: string;
 }
@@ -68,8 +79,13 @@ async function earlierSteps(
   reviewId: string,
   runId: string | null,
 ): Promise<StepResult[]> {
-  const { rows } = await db.query<{ step_id: string; outcome: string | null; refused: unknown }>(
-    `SELECT s.step_id, s.outcome, s.refused
+  const { rows } = await db.query<{
+    step_id: string;
+    state: string;
+    outcome: string | null;
+    refused: unknown;
+  }>(
+    `SELECT s.step_id, s.state, s.outcome, s.refused
      FROM github_reviews g
      JOIN workflow_run_steps s ON s.workflow_run_id = g.workflow_run_id
      WHERE g.id = $1 AND s.run_id IS DISTINCT FROM $2
@@ -79,6 +95,7 @@ async function earlierSteps(
   );
   return rows.map((row) => ({
     stepId: row.step_id,
+    state: row.state,
     outcome: row.outcome,
     refused: refusedSchema.parse(row.refused ?? []),
   }));
@@ -138,18 +155,29 @@ async function updateReview(
     postedSchema,
     'updating the earlier review',
   );
-  for (const edit of edits) {
-    await at.connection.send(
-      'PATCH',
-      `${repoPath(at.linked.repo)}/pulls/comments/${edit.id}`,
-      { body: redactText(edit.body) },
-      postedSchema,
-      'updating an inline review comment',
-    );
-  }
   const url = updated.html_url ?? null;
   await recordPost(github.db, review.id, { kind: 'comment', githubId: String(updated.id), url });
-  return { pull: review.pull, kind: 'comment', action: 'update', url, comments: edits.length };
+  const posted = (comments: number): Posted => ({
+    pull: review.pull,
+    kind: 'comment',
+    action: 'update',
+    url,
+    comments,
+  });
+  for (const [edited, edit] of edits.entries()) {
+    try {
+      await at.connection.send(
+        'PATCH',
+        `${repoPath(at.linked.repo)}/pulls/comments/${edit.id}`,
+        { body: redactText(edit.body) },
+        postedSchema,
+        'updating an inline review comment',
+      );
+    } catch (error) {
+      throw new PartialUpdateError(target.reviewId, edited, posted(edited), error);
+    }
+  }
+  return posted(edits.length);
 }
 
 async function reply(github: GitHubDeps, review: RunReview, at: Target, input: PostInput) {

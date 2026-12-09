@@ -65,6 +65,7 @@ export interface FakePull {
     side?: string;
     created_at?: string;
     html_url?: string;
+    locked?: boolean;
   }[];
   resolvedComments?: number[];
   requestedReviewers?: string[];
