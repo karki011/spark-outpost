@@ -93,6 +93,7 @@ export const SPEC_GROUPS = {
     'browser-pane',
     'browser-pane-input',
     'browser-pane-keys',
+    'browser-pane-overlays',
     'browser-pane-width',
     'browser-tab-basics',
     'browser-tab-close',

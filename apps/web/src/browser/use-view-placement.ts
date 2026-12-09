@@ -21,6 +21,14 @@ export function hiddenPlacement(home: BrowserHome): BrowserPlacement {
 }
 
 const PROBE_INSET = 6;
+const EDGE_STEP = 40;
+const INNER_STEP = 160;
+const OVERLAY_CHANGES: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['class', 'hidden', 'open', 'style', 'popover'],
+};
 const RECHECK_EVENT = 'spark:native-placement';
 
 export function recheckNativePlacement(): void {
@@ -41,24 +49,24 @@ function boundsOf(element: HTMLElement): BrowserBounds | null {
   };
 }
 
+function spread(start: number, end: number, step: number): number[] {
+  const count = Math.max(2, Math.ceil((end - start) / step) + 1);
+  return Array.from({ length: count }, (_, index) => start + ((end - start) * index) / (count - 1));
+}
+
 function probePoints(bounds: BrowserBounds): [number, number][] {
   const left = bounds.x + PROBE_INSET;
   const right = bounds.x + bounds.width - PROBE_INSET;
   const top = bounds.y + PROBE_INSET;
   const bottom = bounds.y + bounds.height - PROBE_INSET;
-  const midX = bounds.x + bounds.width / 2;
-  const midY = bounds.y + bounds.height / 2;
-  return [
-    [left, top],
-    [midX, top],
-    [right, top],
-    [left, midY],
-    [midX, midY],
-    [right, midY],
-    [left, bottom],
-    [midX, bottom],
-    [right, bottom],
-  ];
+  const xs = spread(left, right, EDGE_STEP);
+  const ys = spread(top, bottom, EDGE_STEP);
+  const points: [number, number][] = [];
+  for (const x of xs) points.push([x, top], [x, bottom]);
+  for (const y of ys.slice(1, -1)) points.push([left, y], [right, y]);
+  for (const x of spread(left, right, INNER_STEP).slice(1, -1))
+    for (const y of spread(top, bottom, INNER_STEP).slice(1, -1)) points.push([x, y]);
+  return points;
 }
 
 function overlapped(element: HTMLElement, bounds: BrowserBounds): boolean {
@@ -106,19 +114,11 @@ export function useNativePlacement(
     let animating = 0;
     let dragging = false;
 
-    let watching = false;
     const overlay = new MutationObserver(() => schedule());
-    const watchOverlay = (covered: boolean) => {
-      if (covered === watching) return;
-      watching = covered;
-      if (covered) overlay.observe(document.body, { childList: true, subtree: true });
-      else overlay.disconnect();
-    };
     const report = () => {
       frame = 0;
       const bounds = shown ? boundsOf(element) : null;
       const covered = bounds !== null && (dragging || overlapped(element, bounds));
-      watchOverlay(covered);
       const key = JSON.stringify({ bounds, covered });
       if (key === sent) return;
       sent = key;
@@ -156,6 +156,8 @@ export function useNativePlacement(
 
     const resize = new ResizeObserver(schedule);
     resize.observe(element);
+    if (shown) overlay.observe(document.body, OVERLAY_CHANGES);
+    window.addEventListener('toggle', schedule, true);
     window.addEventListener('resize', schedule);
     panel?.addEventListener('transitionrun', onTransitionRun);
     panel?.addEventListener('transitionend', onTransitionEnd);
@@ -171,6 +173,7 @@ export function useNativePlacement(
     return () => {
       resize.disconnect();
       overlay.disconnect();
+      window.removeEventListener('toggle', schedule, true);
       window.removeEventListener('resize', schedule);
       panel?.removeEventListener('transitionrun', onTransitionRun);
       panel?.removeEventListener('transitionend', onTransitionEnd);
