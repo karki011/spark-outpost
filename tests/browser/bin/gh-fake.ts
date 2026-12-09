@@ -32,7 +32,7 @@ function fields(): Record<string, string | boolean | number> {
 }
 
 function apiPath(): string {
-  const skip = new Set(['--hostname', '-X', '-f', '-F', '-H']);
+  const skip = new Set(['--hostname', '-X', '-f', '-F', '-H', '--input']);
   for (let index = 1; index < args.length; index += 1) {
     if (args[index] === '-i') continue;
     if (skip.has(args[index]!)) {
@@ -48,7 +48,7 @@ async function api() {
   if (!login) fail('To get started with GitHub CLI, please run:  gh auth login', 4);
   const base = process.env.FAKE_GH_API ?? fail('fake gh: FAKE_GH_API is not set');
   const method = option('-X') ?? 'GET';
-  const body = fields();
+  const body = option('--input') === '-' ? JSON.parse(readFileSync(0, 'utf8') || '{}') : fields();
   const response = await fetch(`${base}/${apiPath().replace(/^\//, '')}`, {
     method,
     headers: { 'x-fake-gh': login, 'content-type': 'application/json' },

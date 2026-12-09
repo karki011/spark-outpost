@@ -146,7 +146,7 @@
   border-radius: 10px;
 }
 
-.gh-review-steps li {
+.gh-review-steps > li {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-1) var(--space-2);
@@ -155,7 +155,7 @@
   font-size: 13px;
 }
 
-.gh-review-steps li + li {
+.gh-review-steps > li + li {
   border-top: 1px solid var(--line);
 }
 

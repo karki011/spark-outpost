@@ -1,12 +1,6 @@
 import { redactText } from '../../audit/redact.ts';
 import type { RunCommand } from '../../setup/command.ts';
-import {
-  GitHubApiError,
-  type GitHubBody,
-  type GitHubBodyValue,
-  type GitHubRequest,
-  type GitHubResponse,
-} from './connection.ts';
+import { GitHubApiError, type GitHubRequest, type GitHubResponse } from './connection.ts';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const GH_TIMEOUT_MS = 30_000;
@@ -58,22 +52,6 @@ export function tokenRequest(
   };
 }
 
-function fieldArg(key: string, value: string | number | boolean): string[] {
-  return typeof value === 'string' ? ['-f', `${key}=${value}`] : ['-F', `${key}=${String(value)}`];
-}
-
-function valueArgs(key: string, value: GitHubBodyValue): string[] {
-  if (typeof value !== 'object') return fieldArg(key, value);
-  return value.flatMap((item) =>
-    Object.entries(item).flatMap(([field, inner]) => fieldArg(`${key}[][${field}]`, inner)),
-  );
-}
-
-function fieldArgs(body: GitHubBody | undefined): string[] {
-  if (!body) return [];
-  return Object.entries(body).flatMap(([key, value]) => valueArgs(key, value));
-}
-
 const HTTP_STATUS = /\bHTTP (\d{3})\b/;
 const STATUS_LINE = /^HTTP\/[\d.]+ (\d{3})\b/;
 
@@ -118,9 +96,10 @@ export function ghCliRequest(ghPath: string, host: string, run: RunCommand): Git
         method,
         path.replace(/^\//, ''),
         ...headerArgs(headers),
-        ...fieldArgs(body),
+        ...(body ? ['-H', 'content-type: application/json', '--input', '-'] : []),
       ],
       GH_TIMEOUT_MS,
+      body ? JSON.stringify(body) : undefined,
     );
     const answer = parseGhAnswer(result.stdout);
     if (answer) return answer;

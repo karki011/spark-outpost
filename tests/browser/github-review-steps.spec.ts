@@ -53,3 +53,47 @@ test('a partial workflow review shows each step, what was not checked and what S
   await expect(architect).toContainText('Refused by Spark');
   await expect(architect).toContainText('your GitHub sign-in can’t reach it');
 });
+
+const lookStep = (extra: Json = {}) => ({
+  stepId: 'look',
+  label: 'Look',
+  state: 'succeeded',
+  outcome: 'done',
+  notChecked: [],
+  refused: [],
+  ...extra,
+});
+
+test('a single done step still shows what it did not check and what Spark refused', async ({
+  page,
+}) => {
+  await stubReviews(page, {
+    reviews: [
+      review({
+        steps: [
+          lookStep({
+            notChecked: ['the Windows build'],
+            refused: [{ what: 'pnpm build', reason: 'a review only reads' }],
+          }),
+        ],
+      }),
+    ],
+    summary: { state: 'done', headSha: HEAD, stale: false, posted: null },
+  });
+  const { block } = await openPane(page);
+  const steps = block.getByRole('list', { name: 'Review steps' });
+  await expect(steps).toContainText('the Windows build');
+  const refusal = steps.locator('.wf-run-refused > li').first();
+  await expect(refusal).toContainText('pnpm build');
+  await expect(refusal).not.toHaveCSS('display', 'grid');
+});
+
+test('a single plainly done step shows no step list', async ({ page }) => {
+  await stubReviews(page, {
+    reviews: [review({ steps: [lookStep()] })],
+    summary: { state: 'done', headSha: HEAD, stale: false, posted: null },
+  });
+  const { block } = await openPane(page);
+  await expect(block.getByRole('status')).toBeVisible();
+  await expect(block.getByRole('list', { name: 'Review steps' })).toHaveCount(0);
+});

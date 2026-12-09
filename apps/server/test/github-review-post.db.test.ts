@@ -187,6 +187,46 @@ describe('updating an earlier review', () => {
     });
   });
 
+  it('records a partial update when an inline comment edit fails after the body changed', async () => {
+    const run = await reviewAt('comment');
+    const { call, recorded } = caller(run);
+    await call({
+      action: 'comment',
+      body: 'Take.',
+      comments: [
+        { path: 'src/app.ts', line: 1, body: 'One.' },
+        { path: 'src/app.ts', line: 2, body: 'Two.' },
+      ],
+    });
+    const [first, second] = pull().reviewComments!;
+    second!.locked = true;
+    const review = pull().reviews![0]!;
+
+    const failed = await call({
+      action: 'update',
+      body: 'Take, revised.',
+      comments: [
+        { id: first!.id, body: 'One, revised.' },
+        { id: second!.id, body: 'Two, revised.' },
+      ],
+    });
+
+    expect(failed.isError).toBe(true);
+    expect(textOf(failed)).toContain(`review ${review.id}`);
+    expect(textOf(failed)).toContain('1 of 2 inline comments');
+    expect(review.body).toBe('Take, revised.');
+    expect(first!.body).toBe('One, revised.');
+    const stored = await getReview(world.t.db, world.t.workspaceId, run.id);
+    expect(stored!.posted).toHaveLength(2);
+    expect(audits(recorded).at(-1)).toMatchObject({
+      event: 'UPDATE',
+      outcome: 'failed',
+      reviewId: review.id,
+      edited: 1,
+    });
+    expect(JSON.stringify(recorded.audited)).not.toContain('revised');
+  });
+
   it('refuses to edit an inline comment outside that review', async () => {
     const run = await reviewAt('comment');
     const { call } = caller(run);
@@ -208,14 +248,15 @@ describe('updating an earlier review', () => {
 async function earlierStep(
   run: StartedReview,
   stepId: string,
-  outcome: string,
+  outcome: string | null,
   refused: object[] = [],
+  state = 'succeeded',
 ) {
   await world.t.db.query(
     `INSERT INTO workflow_run_steps
        (workflow_run_id, step_id, position, spark_id, state, outcome, refused, finished_at)
-     VALUES ($1, $2, -1, $3, 'succeeded', $4, $5::jsonb, now())`,
-    [run.workflowRunId, stepId, sparkId, outcome, JSON.stringify(refused)],
+     VALUES ($1, $2, -1, $3, $6, $4, $5::jsonb, now())`,
+    [run.workflowRunId, stepId, sparkId, outcome, JSON.stringify(refused), state],
   );
 }
 
@@ -247,6 +288,16 @@ describe('approving after earlier steps', () => {
     const refused = await caller(run).call({ action: 'approve', body: 'Ship it.' });
     expect(textOf(refused)).toContain('Not approved: lint recorded refusals');
     expect(textOf(refused)).toContain('npm install: no network');
+  });
+
+  it('refuses after an earlier step failed with no outcome, and still lets it comment', async () => {
+    const run = await reviewAt('approve');
+    await earlierStep(run, 'build', null, [], 'failed');
+    const { call } = caller(run);
+    const refused = await call({ action: 'approve', body: 'Ship it.' });
+    expect(textOf(refused)).toContain('Not approved: build failed');
+    expect(pull().reviews ?? []).toEqual([]);
+    expect((await call({ action: 'comment', body: 'Build failed.' })).isError).toBeUndefined();
   });
 
   it('approves when every earlier step is done', async () => {

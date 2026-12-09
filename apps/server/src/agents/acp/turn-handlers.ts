@@ -1,6 +1,7 @@
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { PathPolicy } from '../../projects/path-policy.ts';
 import type {
+  PermissionGate,
   ProtocolObserver,
   ProviderOutput,
   ProviderTurn,
@@ -17,8 +18,9 @@ import {
 } from './do-handlers.ts';
 import { readTextFile, refuseWrite } from './fs-handlers.ts';
 import type { TurnHandlers } from './live-binding.ts';
-import { declineInConversation, nativePlan } from './permissions.ts';
+import { declineInConversation, nativePlan, type PermissionDecision } from './permissions.ts';
 import type { AgentCli } from './agent-cli.ts';
+import { REVIEW_ONLY_READS } from '../../approvals/review-reads.ts';
 import { floorRulesNow } from '../../spark-rules/rules-store.ts';
 import { createRailWatch, type RailWatch } from './rail-watch.ts';
 import { sparkReadDirs } from './spark-instructions.ts';
@@ -30,6 +32,7 @@ export interface TurnGates {
   doing: DoWorkspace | null;
   rails: RailWatch | null;
   questions: QuestionGate | null;
+  refused: PermissionGate['refused'] | null;
 }
 
 export function turnGates(
@@ -66,7 +69,8 @@ export function turnGates(
         rules: () => floorRulesNow(),
       })
     : null;
-  return { gated, doing, rails, questions: turn.questions ?? null };
+  const refused = turn.approvals?.refused ?? null;
+  return { gated, doing, rails, questions: turn.questions ?? null, refused };
 }
 
 export interface HandlerFacts {
@@ -101,6 +105,14 @@ function urlAsks() {
   };
 }
 
+async function recordReviewRefusal(
+  refused: TurnGates['refused'],
+  what: PermissionDecision['refused'],
+): Promise<void> {
+  if (!refused || !what) return;
+  await refused(what, REVIEW_ONLY_READS).catch((error: unknown) => console.error(error));
+}
+
 export function turnHandlers(facts: HandlerFacts): TurnHandlers {
   const { definition, policy, signal, mapper, push } = facts;
   const { gated, doing, rails, questions } = facts.gates;
@@ -131,6 +143,7 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
         return reviewPermission(params, requestId, gated, await attached());
       }
       const decision = declineInConversation(params, policy !== null);
+      if (plan.length === 0) await recordReviewRefusal(facts.gates.refused, decision.refused);
       push(plan.length > 0 ? plan : mapper.clientAction(decision.note));
       return decision.response;
     },

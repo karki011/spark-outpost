@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { postCard, REVIEW_NO_CARD, type ActionRun } from '../src/spark-mcp/actions/confirm.ts';
 import type { SparkScope } from '../src/spark-mcp/deps.ts';
 import { clearRead } from '../src/spark-mcp/tools/read-gate.ts';
+import { reviewStepCopies } from '../src/chat-files/research-copies.ts';
 import { prepareAskRun } from '../src/workflow/do-run.ts';
 import { commandRequest, recordingAppend } from './approval-support.ts';
 import { step } from './crew-workflow-support.ts';
@@ -181,6 +182,66 @@ describe('the shell gate in a review step', () => {
   });
 });
 
+describe('a review step’s copy of another repository', () => {
+  it('reads inside the copy at once but refuses a symlink that leads out of it', async () => {
+    const at = await reviewStep();
+    const base = await realpath(await mkdtemp(join(tmpdir(), 'spark-review-copy-')));
+    try {
+      const root = join(base, 'project');
+      const outside = join(base, 'outside');
+      const copy = join(reviewStepCopies(join(base, 'research')), at.runId, 'repo');
+      await Promise.all([mkdir(root), mkdir(outside), mkdir(copy, { recursive: true })]);
+      await writeFile(join(copy, 'a.ts'), 'x');
+      await writeFile(join(outside, 'secret.txt'), 'x');
+      await symlink(outside, join(copy, 'link'));
+      const gate = prepareAskRun(
+        {
+          db: t.db,
+          runStore: pgRunStore(t.db),
+          runId: at.runId,
+          provider: 'claude',
+          mode: 'default',
+          append: recordingAppend().append,
+          onTimeout: () => undefined,
+          researchCopies: join(base, 'research'),
+        },
+        { identity: { threadId: at.conversationId }, workflowStep: true, reviewRun: true },
+      );
+      const review = (command: string) =>
+        gate.review(commandRequest(root, command), new AbortController().signal);
+      const allowed = await review(`cat ${join(copy, 'a.ts')}`);
+      expect(allowed).toMatchObject({ outcome: 'selected', optionId: 'allow' });
+      const viaGrep = await review(`grep -rn needle ${join(copy, 'link')}`);
+      expect(viaGrep).toMatchObject({ outcome: 'selected', optionId: 'reject' });
+      const viaCat = await review(`cat ${join(copy, 'link', 'secret.txt')}`);
+      expect(viaCat).toMatchObject({ outcome: 'selected', optionId: 'reject' });
+      const [look] = await workflowStepResults(t.db, at.workflowRunId);
+      expect(look!.refused).toHaveLength(2);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it('records a permission request the agent’s session declined through the same gate', async () => {
+    const at = await reviewStep();
+    const gate = prepareAskRun(
+      {
+        db: t.db,
+        runStore: pgRunStore(t.db),
+        runId: at.runId,
+        provider: 'claude',
+        mode: 'default',
+        append: recordingAppend().append,
+        onTimeout: () => undefined,
+      },
+      { identity: { threadId: at.conversationId }, workflowStep: true, reviewRun: true },
+    );
+    await gate.refused?.('Edit a.ts', 'a review only reads');
+    const [look] = await workflowStepResults(t.db, at.workflowRunId);
+    expect(look!.refused).toEqual([{ what: 'Edit a.ts', reason: 'a review only reads' }]);
+  });
+});
+
 describe('settling a review step', () => {
   it('keeps the reported outcome and what was not checked, and a refusal raises done to partial', async () => {
     const at = await reviewStep();
@@ -191,7 +252,16 @@ describe('settling a review step', () => {
       'Fine.\nResult: done\nNot checked: the migration; the docs',
     );
     let [look] = await workflowStepResults(t.db, at.workflowRunId);
-    expect(look).toMatchObject({ outcome: 'done', notChecked: ['the migration', 'the docs'] });
+    expect(look).toMatchObject({ outcome: 'partial', notChecked: ['the migration', 'the docs'] });
+
+    await settleStepResult(
+      t.db,
+      at.workflowRunId,
+      'look',
+      'Fine.\nResult: done\nNot checked: none',
+    );
+    [look] = await workflowStepResults(t.db, at.workflowRunId);
+    expect(look).toMatchObject({ outcome: 'done', notChecked: [] });
 
     await recordStepRefusal(t.db, at.runId, { what: 'github_read', reason: 'no sign-in' });
     await settleStepResult(t.db, at.workflowRunId, 'look', 'Fine.\nResult: done');

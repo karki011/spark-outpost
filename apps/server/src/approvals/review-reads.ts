@@ -3,11 +3,11 @@ import { hostingRead } from './git-commands.ts';
 import { gatePaths as path, gateRelativeInside } from './gate-path.ts';
 import { grepRecurses, grepTargets } from './read-operands.ts';
 import { commandCwd, partPlace } from './request-place.ts';
-import type { ShellCommand, ShellScript } from './shell-parse.ts';
+import type { ShellCommand, ShellScript, ShellWord } from './shell-parse.ts';
 import type { RedirectKind } from './shell-parts.ts';
 import { onlyReads, type ShellView } from './shell-view.ts';
 
-const REVIEW_ONLY_READS = 'A pull request review only reads';
+export const REVIEW_ONLY_READS = 'A pull request review only reads';
 const READS_INSIDE = `${REVIEW_ONLY_READS} inside this run’s folder`;
 const RESEARCH_HINT = 'To read another repository, use spark_research_repo';
 
@@ -28,19 +28,29 @@ function readToolRefusal(request: ApprovalRequest): string | null {
 }
 
 const GREPS = new Set(['grep', 'egrep', 'fgrep']);
-const FOLLOWS_LINKS = /^(?:--dereference-recursive|-[a-zA-Z]*R[a-zA-Z]*)$/;
+const FOLLOWS_LINKS = /^(?:--dereference-recursive|-[a-zA-Z]*[ROS][a-zA-Z]*)$/;
+const CLIMBS = /(?:^|\/)\.\.(?:\/|$)/;
 
-function inReadable(request: ApprovalRequest, word: string): boolean {
-  const target = path.resolve(commandCwd(request), word.split(/[*?[{]/)[0] || '.');
-  return (request.readable ?? []).some((folder) => gateRelativeInside(folder, target) !== null);
+function inReadable(request: ApprovalRequest, word: ShellWord): boolean {
+  if (word.glob || CLIMBS.test(word.text)) return false;
+  const target = path.resolve(commandCwd(request), word.text);
+  return (request.readable ?? []).some(
+    (folder) => folder === target || gateRelativeInside(folder, target) !== null,
+  );
 }
 
-function readableGrep(request: ApprovalRequest, program: string, args: readonly string[]): boolean {
+function readableGrep(request: ApprovalRequest, command: ShellCommand): boolean {
+  const [program = '', ...args] = command.words.map((word) => word.text);
   if (!GREPS.has(program) || !grepRecurses(args) || args.some((arg) => FOLLOWS_LINKS.test(arg))) {
     return false;
   }
   const targets = grepTargets(args);
-  return targets.length > 0 && targets.every((target) => inReadable(request, target));
+  if (targets === null || targets.length === 0) return false;
+  const byText = new Map(command.words.map((word) => [word.text, word]));
+  return targets.every((target) => {
+    const word = byText.get(target);
+    return word !== undefined && inReadable(request, word);
+  });
 }
 
 const FIELD_FLAGS = new Set(['-F', '--field']);
@@ -56,13 +66,13 @@ function readsLocalFile(args: readonly string[]): boolean {
 }
 
 function reviewHostingRead(program: string, args: readonly string[]): boolean {
-  return hostingRead([program, ...args]) && !(program === 'gh' && readsLocalFile(args));
+  return program === 'gh' && hostingRead([program, ...args]) && !readsLocalFile(args);
 }
 
 function reviewPartReads(request: ApprovalRequest, command: ShellCommand): boolean {
   if (command.assigns || command.words.some((word) => word.dynamic)) return false;
   const [program = '', ...args] = command.words.map((word) => word.text);
-  return reviewHostingRead(program, args) || readableGrep(request, program, args);
+  return reviewHostingRead(program, args) || readableGrep(request, command);
 }
 
 function spoken(command: string): string {
@@ -70,6 +80,15 @@ function spoken(command: string): string {
 }
 
 const CHANGE_DIRS = new Set(['cd', 'pushd']);
+
+function climbsAfterCd(script: ShellScript | null): boolean {
+  const commands = script?.commands ?? [];
+  const moved = commands.findIndex((command) => CHANGE_DIRS.has(command.words[0]?.text ?? ''));
+  if (moved < 0) return false;
+  const later = commands.slice(moved + 1).flatMap((command) => command.words);
+  const targets = (script?.redirects ?? []).flatMap((redirect) => redirect.target ?? []);
+  return [...later, ...targets].some((word) => CLIMBS.test(word.text));
+}
 
 function partReason(
   view: ShellView,
@@ -113,7 +132,9 @@ export function reviewReadRefusal(
   script: ShellScript | null,
 ): string | null {
   if (readTool(request)) return readToolRefusal(request);
-  if (request.kind !== 'execute' || onlyReads(request, view)) return null;
+  if (request.kind !== 'execute') return null;
+  if (climbsAfterCd(script)) return READS_OUTSIDE_REASON;
+  if (onlyReads(request, view)) return null;
   if (!view || view.unparsed || !script) return READS_ONLY_REASON;
   return parsedReason(request, view, script);
 }

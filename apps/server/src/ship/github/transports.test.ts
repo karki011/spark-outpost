@@ -31,27 +31,34 @@ describe('ghCliRequest', () => {
     );
   });
 
-  it('sends an array of objects as gh nested fields, strings never read as files', async () => {
-    const seen: string[][] = [];
-    const request = ghCliRequest('/usr/bin/gh', 'github.com', (_path, args) => {
-      seen.push(args);
+  it('sends the body as JSON on stdin, keeping each inline comment whole', async () => {
+    const seen: { args: string[]; input: string | undefined }[] = [];
+    const request = ghCliRequest('/usr/bin/gh', 'github.com', (_path, args, _timeout, input) => {
+      seen.push({ args, input });
       return Promise.resolve({ code: 0, stdout: '{}', stderr: '' });
     });
-    await request('PUT', '/repos/a/b/pulls/1/reviews', {
+    const body = {
       body: '@etc/passwd',
-      comments: [{ path: 'a.ts', line: 3, body: 'Hi' }],
+      comments: [
+        { path: 'a.ts', line: 3, body: 'A' },
+        { path: 'b.ts', line: 7, body: 'B' },
+      ],
+    };
+    await request('POST', '/repos/a/b/pulls/1/reviews', body);
+    expect(seen[0]!.args).toEqual(expect.arrayContaining(['--input', '-']));
+    expect(seen[0]!.args).not.toContain('-f');
+    expect(JSON.parse(seen[0]!.input!)).toEqual(body);
+  });
+
+  it('sends no input when there is no body', async () => {
+    const seen: (string | undefined)[] = [];
+    const request = ghCliRequest('/usr/bin/gh', 'github.com', (_path, args, _timeout, input) => {
+      seen.push(input);
+      expect(args).not.toContain('--input');
+      return Promise.resolve({ code: 0, stdout: '{}', stderr: '' });
     });
-    expect(seen[0]).toEqual(
-      expect.arrayContaining([
-        '-X',
-        'PUT',
-        '-f',
-        'body=@etc/passwd',
-        '-f',
-        'comments[][path]=a.ts',
-      ]),
-    );
-    expect(seen[0]!.join(' ')).toContain('-F comments[][line]=3 -f comments[][body]=Hi');
+    await request('GET', '/repos/a/b');
+    expect(seen).toEqual([undefined]);
   });
 
   it('points to the login only when gh gave no HTTP status', async () => {

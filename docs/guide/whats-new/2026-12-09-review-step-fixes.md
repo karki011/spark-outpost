@@ -1,0 +1,1 @@
+change: A review step that lists anything under Not checked now counts as Partial, and Spark refuses an approval after an earlier step failed. A single-step review shows what it didn't check and what Spark refused, and edits a review step tried that Spark declined now show as refused.

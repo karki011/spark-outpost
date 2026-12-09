@@ -2,10 +2,13 @@ import type { GithubReview } from '@spark-outpost/contracts';
 import { StepResult } from '../../crew-flows/StepResult.tsx';
 import { StepState } from '../../crew-flows/StepState.tsx';
 
+type ReviewStep = GithubReview['steps'][number];
+
+const plainDone = (step: ReviewStep) =>
+  step.outcome === 'done' && step.notChecked.length === 0 && step.refused.length === 0;
+
 export function ReviewSteps({ review }: { review: GithubReview }) {
-  if (review.steps.length < 2 && !review.steps.some((step) => step.outcome !== 'done')) {
-    return null;
-  }
+  if (review.steps.length < 2 && review.steps.every(plainDone)) return null;
   return (
     <ol className="gh-review-steps" aria-label="Review steps">
       {review.steps.map((step) => (

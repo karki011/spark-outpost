@@ -4,6 +4,8 @@ const GIT_READS = new Set(['status', 'diff', 'log', 'show', 'branch']);
 const GIT_BRANCH_FLAGS = new Set(['-a', '-r', '-v', '-vv', '--all', '--list', '--show-current']);
 const RECURSIVE_GREP = new Set(['-r', '-R', '--recursive', '--dereference-recursive']);
 const GREP_VALUE_FLAGS = new Set([
+  '-d',
+  '-D',
   '-e',
   '--regexp',
   '-m',
@@ -80,17 +82,34 @@ function grepOperands(args: readonly string[]): string[] | null {
   return grepRecurses(args) ? null : grepTargets(args);
 }
 
-export function grepTargets(args: readonly string[]): string[] {
-  let patternGiven = args.some(
-    (arg) => GREP_PATTERN_FLAGS.has(arg) || /^--(?:regexp|file)=/.test(arg),
+function attachedPattern(arg: string): boolean {
+  return /^-[a-zA-Z]*[ef]./.test(arg);
+}
+
+function patternCluster(arg: string): string | null {
+  return /^-[a-zA-Z]*([ef])$/.exec(arg)?.[1] ?? null;
+}
+
+export function grepTargets(args: readonly string[]): string[] | null {
+  const end = args.indexOf('--');
+  const options = end < 0 ? args : args.slice(0, end);
+  if (options.some(attachedPattern)) return null;
+  let patternGiven = options.some(
+    (arg) =>
+      GREP_PATTERN_FLAGS.has(arg) ||
+      /^--(?:regexp|file)=/.test(arg) ||
+      patternCluster(arg) !== null,
   );
   const files: string[] = [];
+  let ended = false;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]!;
-    if (GREP_VALUE_FLAGS.has(arg)) index++;
-    else if (GREP_FILE_FLAGS.has(arg)) files.push(args[++index] ?? '');
-    else if (arg.startsWith('--file=')) files.push(flagValue(arg)!);
-    else if (isFlag(arg)) continue;
+    if (!ended && arg === '--') ended = true;
+    else if (!ended && patternCluster(arg) === 'f') files.push(args[++index] ?? '');
+    else if (!ended && (GREP_VALUE_FLAGS.has(arg) || patternCluster(arg) === 'e')) index++;
+    else if (!ended && GREP_FILE_FLAGS.has(arg)) files.push(args[++index] ?? '');
+    else if (!ended && arg.startsWith('--file=')) files.push(flagValue(arg)!);
+    else if (!ended && isFlag(arg)) continue;
     else if (patternGiven) files.push(arg);
     else patternGiven = true;
   }
