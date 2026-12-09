@@ -148,13 +148,25 @@ function pluginItems(agent: readonly AgentCommand[], context: SlashContext): Sla
 
 export interface SlashQuery {
   query: string;
+  start: number;
   end: number;
 }
 
 export function findSlashQuery(draft: string, caret: number): SlashQuery | null {
-  const match = /^\/(\S*)/.exec(draft);
-  if (!match || caret > match[0].length) return null;
-  return { query: match[1] ?? '', end: match[0].length };
+  const start = draft.slice(0, caret).search(/\S*$/);
+  const token = /^\S*/.exec(draft.slice(start))![0];
+  if (!token.startsWith('/')) return null;
+  return { query: token.slice(1), start, end: start + token.length };
+}
+
+const INLINE_CLIENT_COMMANDS = new Set<string>(['model', 'effort', 'mcp', 'fresh']);
+
+export function runsInline(item: SlashItem): boolean {
+  return item.source === 'client' && INLINE_CLIENT_COMMANDS.has(item.name);
+}
+
+export function inlineSlashItems(items: readonly SlashItem[]): SlashItem[] {
+  return items.filter((item) => item.source === 'skill' || runsInline(item));
 }
 
 export function slashItems(agent: readonly AgentCommand[], context: SlashContext): SlashItem[] {
@@ -238,4 +250,18 @@ export function skillCommand(
   const key = commandKey(parsed.name);
   const skill = items.find((item) => item.source === 'skill' && commandKey(item.name) === key);
   return skill ? skillPrompt(skill.name, parsed.args) : null;
+}
+
+export function expandInlineSkills(text: string, items: readonly SlashItem[]): string {
+  const skills = new Map(
+    items.filter((item) => item.source === 'skill').map((item) => [commandKey(item.name), item]),
+  );
+  if (skills.size === 0) return text;
+  return text.replace(
+    /(^|\s)\/([^\s/]+?)(?=$|[\s.,;:!?)])/g,
+    (whole, lead: string, name: string) => {
+      const skill = skills.get(commandKey(name));
+      return skill ? `${lead}the "${skill.name}" skill` : whole;
+    },
+  );
 }

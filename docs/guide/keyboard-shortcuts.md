@@ -23,6 +23,8 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 | **⌥⌘1**–**⌥⌘9**             | Left bar items, then **More**'s places                                   |
 | **Enter** / **Shift+Enter** | Send / new line                                                          |
 | **Enter** / **⌘Enter**      | While a turn runs: queue / send now                                      |
+| **↑** / **↓**               | In an empty message box: earlier messages of the chat, then back         |
+| **/** later in a message    | Name a repo skill, or run `/model`, `/effort`, `/mcp` or `/fresh`        |
 | **@** / **/**               | Add a file / run a command                                               |
 | **⌘B** / **⌘I** / **⌘⇧X**   | Bold / italic / strikethrough                                            |
 | **Enter** / **⌘Enter**      | Code block: new line / send                                              |

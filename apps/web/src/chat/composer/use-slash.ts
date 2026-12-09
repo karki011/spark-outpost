@@ -12,6 +12,8 @@ import {
   effortHint,
   filterSlashItems,
   findSlashQuery,
+  inlineSlashItems,
+  runsInline,
   slashItems,
   type ClientCommandName,
   type SlashContext,
@@ -41,14 +43,18 @@ export function useSlash({
   onRun,
 }: SlashOptions) {
   const [query, setQuery] = useState<SlashQuery | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [selection, setSelection] = useState({ query: '', index: 0 });
   const pendingCaret = useRef<number | null>(null);
   const listId = useId();
-  if (dismissed && !draft.startsWith('/')) setDismissed(false);
+  if (dismissedAt !== null && draft[dismissedAt] !== '/') setDismissedAt(null);
   const all = useMemo(() => slashItems(agentCommands, context), [agentCommands, context]);
-  const items = useMemo(() => filterSlashItems(all, query?.query ?? ''), [all, query]);
-  const open = query !== null && !dismissed;
+  const inline = query !== null && query.start > 0;
+  const items = useMemo(
+    () => filterSlashItems(inline ? inlineSlashItems(all) : all, query?.query ?? ''),
+    [all, inline, query],
+  );
+  const open = query !== null && query.start !== dismissedAt && (!inline || items.length > 0);
   const index = selection.query === (query?.query ?? '') ? selection.index : 0;
   const active = Math.min(index, Math.max(0, items.length - 1));
   const setActive = (next: number) => setSelection({ query: query?.query ?? '', index: next });
@@ -64,8 +70,26 @@ export function useSlash({
     setQuery(findSlashQuery(textarea.value, textarea.selectionStart));
   };
 
+  const pickInline = (item: SlashItem, at: SlashQuery) => {
+    const before = draft.slice(0, at.start);
+    const after = draft.slice(at.end).replace(/^ /, '');
+    if (runsInline(item)) {
+      pendingCaret.current = before.length;
+      setDraft(before + after);
+      onRun(item.name as ClientCommandName);
+      return;
+    }
+    const text = `/${item.name} `;
+    pendingCaret.current = before.length + text.length;
+    setDraft(before + text + after);
+  };
+
   const pick = (item: SlashItem) => {
     setQuery(null);
+    if (query && query.start > 0) {
+      pickInline(item, query);
+      return;
+    }
     if (item.source === 'client' && item.hint === null) {
       setDraft('');
       onRun(item.name as ClientCommandName);
@@ -81,7 +105,7 @@ export function useSlash({
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      setDismissed(true);
+      setDismissedAt(query.start);
       return true;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
