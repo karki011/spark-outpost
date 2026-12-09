@@ -25,9 +25,8 @@ beforeEach(async () => {
   sparkId = (await newSpark(world.t, 'Pip')).id;
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: sparkId },
-    autoReview: true,
-    mayPost: false,
-    mayApprove: false,
+    defaultLevel: 'review',
+    repos: [],
   });
 });
 

@@ -46,9 +46,8 @@ const reviewer = () => ({ kind: 'spark' as const, id: sparkId });
 async function settings(extra: Record<string, unknown> = {}) {
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: reviewer(),
-    autoReview: false,
-    mayPost: false,
-    mayApprove: false,
+    defaultLevel: 'off',
+    repos: [],
     ...extra,
   });
 }
@@ -81,28 +80,67 @@ describe('review settings', () => {
     expect(githubReviewSettingsSchema.parse(empty.body)).toEqual({
       reviewer: null,
       reviewerName: null,
-      autoReview: false,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'off',
+      repos: [],
     });
     const saved = await send(world, 'put', '/api/github/review-settings', {
       reviewer: reviewer(),
-      autoReview: true,
-      mayPost: true,
-      mayApprove: true,
+      defaultLevel: 'off',
+      repos: [
+        { repo: 'acme/widgets', level: 'approve' },
+        { repo: 'Acme/Docs', level: 'review' },
+        { repo: 'acme/docs', level: 'comment' },
+      ],
     }).expect(200);
-    expect(saved.body).toMatchObject({ reviewerName: 'Pip', autoReview: true, mayApprove: true });
+    expect(saved.body).toEqual({
+      reviewer: reviewer(),
+      reviewerName: 'Pip',
+      defaultLevel: 'off',
+      repos: [
+        { repo: 'acme/docs', level: 'comment' },
+        { repo: 'acme/widgets', level: 'approve' },
+      ],
+    });
   });
 
   it('refuse unknown reviewers and switches that need another one', async () => {
     const put = (body: object) => send(world, 'put', '/api/github/review-settings', body);
-    const off = { autoReview: false, mayPost: false, mayApprove: false };
+    const off = { defaultLevel: 'off', repos: [] };
     await put({ ...off, reviewer: { kind: 'spark', id: crypto.randomUUID() } }).expect(400);
     await put({ ...off, reviewer: { kind: 'workflow', id: 'missing-flow' } }).expect(400);
     await put({ ...off, reviewer: { kind: 'workflow', id: '../../etc' } }).expect(400);
-    await put({ ...off, reviewer: null, autoReview: true }).expect(400);
-    await put({ ...off, reviewer: reviewer(), mayApprove: true }).expect(400);
-    await put({ ...off, reviewer: reviewer(), mayPost: 'yes' }).expect(400);
+    await put({ ...off, reviewer: null, defaultLevel: 'review' }).expect(400);
+    await put({
+      ...off,
+      reviewer: null,
+      repos: [{ repo: 'acme/widgets', level: 'comment' }],
+    }).expect(400);
+    await put({ ...off, reviewer: reviewer(), defaultLevel: 'always' }).expect(400);
+    await put({
+      ...off,
+      reviewer: reviewer(),
+      repos: [{ repo: 'not a repo', level: 'off' }],
+    }).expect(400);
+    await put({ ...off, reviewer: null, repos: [{ repo: 'acme/widgets', level: 'off' }] }).expect(
+      200,
+    );
+  });
+
+  it('auto-review only the repositories whose level is on', async () => {
+    await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
+      reviewer: reviewer(),
+      defaultLevel: 'off',
+      repos: [{ repo: 'ACME/Widgets', level: 'review' }],
+    });
+    addPull(world, 1);
+    expect(await queueAutoReviews(world.deps)).toBe(1);
+    await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
+      reviewer: reviewer(),
+      defaultLevel: 'comment',
+      repos: [{ repo: 'acme/widgets', level: 'off' }],
+    });
+    addPull(world, 2);
+    expect(await queueAutoReviews(world.deps)).toBe(0);
   });
 });
 
@@ -136,7 +174,7 @@ describe('asking for a review', () => {
 
 describe('auto-review', () => {
   it('queues requested, ready pull requests by others once per head, debounced', async () => {
-    await settings({ autoReview: true });
+    await settings({ defaultLevel: 'review' });
     addPull(world, 1);
     addPull(world, 2, { draft: true });
     addPull(world, 3, { openedBy: 'octo-token', requestedReviewers: [] });
@@ -169,7 +207,7 @@ describe('auto-review', () => {
   });
 
   it('marks the inbox row with the latest review and whether it is stale', async () => {
-    await settings({ autoReview: true });
+    await settings({ defaultLevel: 'review' });
     addPull(world, 1);
     addPull(world, 5);
     await queueAutoReviews(world.deps);

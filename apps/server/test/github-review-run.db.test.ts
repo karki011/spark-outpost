@@ -44,9 +44,8 @@ afterEach(async () => {
 async function settings(extra: Record<string, unknown> = {}) {
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: sparkId },
-    autoReview: false,
-    mayPost: false,
-    mayApprove: false,
+    defaultLevel: 'off',
+    repos: [],
     ...extra,
   });
 }
@@ -254,14 +253,14 @@ describe('posting from a review run', () => {
   });
 
   it('is never offered outside a review run', async () => {
-    await settings({ mayPost: true, mayApprove: true });
+    await settings({ defaultLevel: 'approve' });
     const { context } = postContext(crypto.randomUUID());
     const available = await sparkAvailability(context.deps, context.scope);
     expect(available.github_review_post).toBe(false);
   });
 
   it('posts a comment on the reviewed commit and records it, with no text in the audit', async () => {
-    await settings({ mayPost: true });
+    await settings({ defaultLevel: 'comment' });
     addPull(world, 1);
     const run = await started();
     const { context, recorded } = postContext(run.runId);
@@ -293,7 +292,7 @@ describe('posting from a review run', () => {
   });
 
   it('refuses another pull request, an approval without its switch and requesting changes', async () => {
-    await settings({ mayPost: true });
+    await settings({ defaultLevel: 'comment' });
     addPull(world, 1);
     addPull(world, 2);
     const run = await started();
@@ -311,7 +310,7 @@ describe('posting from a review run', () => {
   });
 
   it('approves only the commit it reviewed', async () => {
-    await settings({ mayPost: true, mayApprove: true });
+    await settings({ defaultLevel: 'approve' });
     addPull(world, 1);
     const run = await started();
     const { context } = postContext(run.runId);
@@ -337,7 +336,7 @@ describe('posting from a review run', () => {
   });
 
   it('replies on the reviewed pull request’s threads only', async () => {
-    await settings({ mayPost: true });
+    await settings({ defaultLevel: 'comment' });
     addPull(world, 1, {
       reviewComments: [{ id: 41, path: 'a.ts', line: 1, user: { login: 'bob' }, body: 'Why?' }],
     });
@@ -368,7 +367,7 @@ describe('posting from a review run', () => {
   });
 
   it('refuses once the review has finished', async () => {
-    await settings({ mayPost: true });
+    await settings({ defaultLevel: 'comment' });
     addPull(world, 1);
     const run = await started();
     await finish(run, 'Done.', 'succeeded');

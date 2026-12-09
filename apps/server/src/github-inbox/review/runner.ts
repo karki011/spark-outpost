@@ -6,7 +6,13 @@ import { loadGithubInbox } from '../load.ts';
 import { sparkPaused } from '../../persistence/spark-pause.ts';
 import type { GitHubDeps } from '../../ship/github/access.ts';
 import { stopRun } from '../../workflow/stop-run.ts';
-import { autoReviewWanted, debouncedDue, pullKeyOf, retryFailedBefore } from './decide.ts';
+import {
+  autoReviewAnywhere,
+  autoReviewWanted,
+  debouncedDue,
+  pullKeyOf,
+  retryFailedBefore,
+} from './decide.ts';
 import { linkPullRuns, unlinkedPullRuns } from './link-runs.ts';
 import { connectionForPull, readPullBasics, ReviewSetupError } from './material.ts';
 import {
@@ -59,7 +65,7 @@ async function snapshotOf(
 
 export async function queueAutoReviews(deps: ReviewRunnerDeps): Promise<number> {
   const settings = await reviewSettings(deps.db, deps.workspaceId);
-  if (!settings.autoReview) return 0;
+  if (!autoReviewAnywhere(settings)) return 0;
   const reviewer = await snapshotOf(deps, settings);
   if (!reviewer) return 0;
   const inbox = await loadGithubInbox(deps.github);
