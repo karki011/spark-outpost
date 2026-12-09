@@ -17,11 +17,10 @@ import {
   shownChatTitle,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
-import { DotsIcon, GripIcon, MergedIcon, PinIcon } from '../ui/icons.tsx';
+import { DotsIcon, GripIcon, PinIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { StatusMark } from '../ui/status-marks.tsx';
-import { useTooltip } from '../ui/Tooltip.tsx';
 import { useClockText } from '../ui/use-clock-text.ts';
 import { ChatNumbers } from './chat-number-keys.ts';
 import { reveal } from '../ui/transitions.tsx';
@@ -38,6 +37,7 @@ import { useSortableMotion } from './use-sortable-motion.ts';
 import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { ParentMark } from './ParentMark.tsx';
+import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
 import { SubChatCount, SubChatRows, treeKeyDown, type SubChatSlot } from './SubChatRows.tsx';
 import { parentMarkText } from './sub-chat-tree.ts';
 
@@ -58,26 +58,6 @@ interface ChatRowProps {
   onRename: (chat: ConversationSummary, title: string | null) => void;
   onRestore: (chat: ConversationSummary) => void;
   onDelete: (chat: ConversationSummary) => void;
-}
-
-const MERGED_LABEL = 'Pull request merged';
-
-function MergedMark() {
-  const tip = useTooltip(MERGED_LABEL);
-  return (
-    <>
-      <span
-        className="row-merged"
-        role="img"
-        aria-label={MERGED_LABEL}
-        title=""
-        {...tip.triggerProps}
-      >
-        <MergedIcon />
-      </span>
-      {tip.tooltip}
-    </>
-  );
 }
 
 function useRowStatus(chat: ConversationSummary, open: boolean): string {
@@ -184,7 +164,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     chat.category ? categoryLabel(chat.category) : null,
     status,
     tree?.rollUp,
-    chat.pullRequestMerged ? MERGED_LABEL : null,
+    chat.pullRequest ? PULL_REQUEST_LABELS[chat.pullRequest] : null,
     unseen ? `New: ${BLOB_LABELS[unseen]}` : null,
     recencyLabel(chat.updatedAt),
     autoArchived,
@@ -198,7 +178,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           running={marquee.running}
           titleRef={marquee.ref}
         />
-        {chat.pullRequestMerged && <MergedMark />}
+        {chat.pullRequest && <PullRequestMark state={chat.pullRequest} />}
         {!nested && <ParentMark chat={chat} />}
       </span>
       {terminal && <span className="sr-only">, Terminal session</span>}

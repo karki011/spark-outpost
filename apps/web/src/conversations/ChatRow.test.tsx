@@ -187,4 +187,27 @@ describe('ChatRow', () => {
     renderRow(finished, true, null);
     expect(screen.getByRole('button', { description: /New: Done$/ })).toBeTruthy();
   });
+
+  it.each([
+    ['open', 'Pull request open'],
+    ['draft', 'Draft pull request'],
+    ['merged', 'Pull request merged'],
+    ['closed', 'Pull request closed'],
+  ] as const)('marks a %s pull request after the title and names it', (state, label) => {
+    renderRow({ ...chat, pullRequest: state });
+    const mark = screen.getByRole('img', { name: label });
+    expect(mark.getAttribute('data-pr')).toBe(state);
+    expect(mark.closest('.row-title-line')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Orders API/ }).getAttribute('title')).toContain(
+      label,
+    );
+  });
+
+  it('shows no pull request mark on a chat without one', () => {
+    renderRow({ ...chat, pullRequest: null });
+    expect(document.querySelector('.row-pr')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Orders API/ }).getAttribute('title')).not.toMatch(
+      /ull request/,
+    );
+  });
 });

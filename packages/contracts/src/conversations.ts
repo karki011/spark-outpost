@@ -103,6 +103,9 @@ export const searchMatchSchema = z.object({
 });
 export type SearchMatch = z.infer<typeof searchMatchSchema>;
 
+export const chatPullRequestStateSchema = z.enum(['open', 'draft', 'merged', 'closed']);
+export type ChatPullRequestState = z.infer<typeof chatPullRequestStateSchema>;
+
 export const conversationSummarySchema = z.object({
   id: z.uuid(),
   sessionType: sessionTypeSchema.optional(),
@@ -144,7 +147,7 @@ export const conversationSummarySchema = z.object({
   category: categorySchema.nullable().default(null),
   branch: z.string().nullable().optional(),
   teammate: teammateTagSchema.nullable().optional(),
-  pullRequestMerged: z.boolean().optional(),
+  pullRequest: chatPullRequestStateSchema.nullable().optional(),
   parent: chatRefSchema.optional(),
   formerParent: formerParentSchema.optional(),
   subChat: subChatLinkSchema.optional(),

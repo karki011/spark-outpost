@@ -332,6 +332,7 @@ test('a chat whose pull request merged shows a merged icon beside its title', as
   await expect(chat).toBeVisible();
   const merged = chat.getByRole('img', { name: 'Pull request merged' });
   await expect(merged).toHaveCount(0);
+  await expect(chat.getByRole('img', { name: 'Pull request open' })).toBeVisible();
 
   const db = openTestDb();
   try {
@@ -341,6 +342,7 @@ test('a chat whose pull request merged shows a merged icon beside its title', as
   }
   await page.reload();
   await expect(merged).toBeVisible();
+  await expect(chat.getByRole('img', { name: 'Pull request open' })).toHaveCount(0);
   const title = (await chat.locator('.tt').boundingBox())!;
   const icon = (await merged.boundingBox())!;
   const line = (await chat.boundingBox())!;

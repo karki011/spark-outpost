@@ -83,7 +83,7 @@
   min-width: 0;
 }
 
-.row-title-line:has(.row-merged, .parent-mark) .tt {
+.row-title-line:has(.row-pr, .parent-mark) .tt {
   flex: 0 1 auto;
 }
 
@@ -96,15 +96,30 @@
   white-space: nowrap;
 }
 
-.row-merged {
+.row-pr {
   display: grid;
   flex: none;
+}
+
+.row-pr svg {
+  width: 12px;
+  height: 12px;
+}
+
+.row-pr.open {
+  color: var(--success);
+}
+
+.row-pr.draft {
+  color: var(--faint);
+}
+
+.row-pr.merged {
   color: var(--accent-text);
 }
 
-.row-merged svg {
-  width: 13px;
-  height: 13px;
+.row-pr.closed {
+  color: var(--danger);
 }
 
 .tt[data-marquee] {

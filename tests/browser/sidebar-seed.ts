@@ -195,6 +195,31 @@ export async function seedChats(chats: readonly SeedChat[]): Promise<string[]> {
   }
 }
 
+export type SeedPullState = 'open' | 'draft' | 'merged' | 'closed';
+
+export async function seedPull(title: string, state: SeedPullState, number: number): Promise<void> {
+  const db = openTestDb();
+  try {
+    await db.query(
+      `INSERT INTO pr_watches (id, workspace_id, conversation_id, host, owner, repo, number,
+         url, branch, pr_state, draft)
+       SELECT $1, c.workspace_id, c.id, 'github.com', 'acme', 'shop', $3, $4, $5, $6, $7
+       FROM conversations c WHERE c.title = $2`,
+      [
+        randomUUID(),
+        title,
+        number,
+        `https://github.com/acme/shop/pull/${number}`,
+        `spark/pull-${number}`,
+        state === 'draft' ? 'open' : state,
+        state === 'draft',
+      ],
+    );
+  } finally {
+    await db.end();
+  }
+}
+
 export async function notifyChanged(kind: string, conversationId: string): Promise<void> {
   const db = openTestDb();
   try {

@@ -6,7 +6,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
-import { seedChats, type SeedApproval, type SeedChat } from './sidebar-seed.ts';
+import {
+  seedChats,
+  seedPull,
+  type SeedApproval,
+  type SeedChat,
+  type SeedPullState,
+} from './sidebar-seed.ts';
 import { APP_ORIGIN } from './stub-config.ts';
 import { linkPieces, type Piece } from './sub-chats-seed.ts';
 
@@ -111,6 +117,21 @@ const rowButton = (page: Page, title: string) =>
 const heading = (page: Page) => page.locator('header.chat-head').getByRole('heading', { level: 1 });
 const markOf = (row: Locator) => row.locator('.status-mark').first();
 const markX = async (row: Locator) => (await markOf(row).boundingBox())!.x;
+
+const PULLS: readonly [string, SeedPullState, string, string][] = [
+  ['Payments API v2', 'open', 'Pull request open', '--success'],
+  ['Old runbook', 'draft', 'Draft pull request', '--faint'],
+  ['Model card retirement', 'merged', 'Pull request merged', '--accent-text'],
+  ['Billing migration', 'closed', 'Pull request closed', '--danger'],
+];
+
+async function seedPulls(page: Page): Promise<void> {
+  for (const [index, [title, state]] of PULLS.entries()) {
+    if (state !== 'open') await seedPull(title, state, 500 + index);
+  }
+  await page.reload();
+  await openChats(page);
+}
 
 async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -328,6 +349,39 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   ]);
 });
 
+test('a chat with a pull request shows its state after the title', async ({ page }) => {
+  await seedPulls(page);
+  const tokenColor = (token: string) =>
+    page.evaluate((name) => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.color = `var(${name})`;
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, token);
+  for (const [title, state, label, token] of PULLS) {
+    const button = rowButton(page, title);
+    const mark = button.getByRole('img', { name: label });
+    await expect(mark).toHaveAttribute('data-pr', state);
+    await expect(button).toHaveAttribute('title', new RegExp(label));
+    expect(await mark.evaluate((element) => getComputedStyle(element).color)).toBe(
+      await tokenColor(token),
+    );
+    const icon = (await mark.boundingBox())!;
+    const text = (await button.locator('.tt').boundingBox())!;
+    expect(icon.width).toBeLessThanOrEqual(13);
+    expect(icon.x - (text.x + text.width)).toBeLessThanOrEqual(8);
+    await mark.hover();
+    await expect(page.getByRole('tooltip')).toHaveText(label);
+  }
+  const shapes = await sidebar(page)
+    .locator('.row-pr')
+    .evaluateAll((marks) => marks.map((mark) => mark.querySelector('svg')!.innerHTML));
+  expect(new Set(shapes).size).toBe(PULLS.length);
+  await expect(rowButton(page, 'Draft release notes').locator('.row-pr')).toHaveCount(0);
+  await inBothThemes(page, 'pull-requests', true);
+});
+
 test('rows are reached with Tab, and arrows move between a lead and its sub-chats', async ({
   page,
 }) => {
@@ -417,6 +471,7 @@ test('the cards in the default and warm skins', async ({ page }) => {
   const out = process.env.SIDEBAR_SHOTS;
   test.skip(!out, 'Set SIDEBAR_SHOTS to a folder to write the design screenshots');
   await page.setViewportSize({ width: 1400, height: 1000 });
+  await seedPulls(page);
   const skins = [
     { name: 'light', scheme: 'light', skin: null },
     { name: 'dark', scheme: 'dark', skin: null },

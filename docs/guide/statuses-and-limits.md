@@ -30,10 +30,11 @@ A mark before each title shows the chat's state. Point at it for its step, **Wai
 | Cross               | A turn failed or was interrupted.                             |
 | Flag                | Flagged by Spark, or a shell tab alert.                       |
 | Empty ring          | Quiet.                                                        |
+| Icon after title    | Pull request open, draft, merged or closed.                   |
 
 A chat that needs you has a tinted row.
 
-A project's card counts what its chats are doing, such as **1 needs you · 2 working**; folded, it lists those that need you or are working.
+A project's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists those needing you or working.
 
 **History** holds archived chats; **Unarchive** brings one back.
 
@@ -41,7 +42,7 @@ A project's card counts what its chats are doing, such as **1 needs you · 2 wor
 
 **Projects** lists projects with an active chat; others are under **Choose project**.
 
-A row reading **Flagged by Spark**: an unreviewed action crossed a protected path; it never counts.
+**Flagged by Spark**: an unreviewed action crossed a protected path; it never counts.
 
 ## Spark cards
 

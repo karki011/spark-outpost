@@ -124,7 +124,7 @@ describe('a pull request that was closed and then reopened', () => {
     expect(pull!.nextPollAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
-  it('no longer marks the chat as merged in the sidebar', async () => {
+  it('marks the chat as open again in the sidebar', async () => {
     await agentOpens(t, chat, GADGETS_3);
     await agentOpens(t, chat, WIDGETS_7);
     addPull(stub, 3, { repo: 'gadgets', head: 'fix-docs', state: 'closed', merged: true });
@@ -133,11 +133,11 @@ describe('a pull request that was closed and then reopened', () => {
     const merged = async () =>
       (await listConversations(t.db, t.workspaceId)).find(
         (entry) => entry.id === chat.conversationId,
-      )!.pullRequestMerged;
-    expect(await merged()).toBe(true);
+      )!.pullRequest;
+    expect(await merged()).toBe('merged');
 
     pull.state = 'open';
     await pollLater();
-    expect(await merged()).toBe(false);
+    expect(await merged()).toBe('open');
   });
 });

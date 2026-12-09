@@ -145,6 +145,21 @@ export function MergedIcon() {
   );
 }
 
+const PULL_REQUEST_ENDS =
+  'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 9v12';
+
+export function PullRequestIcon() {
+  return <StrokeIcon path={`${PULL_REQUEST_ENDS}M13 6h3a2 2 0 0 1 2 2v7`} />;
+}
+
+export function DraftPullRequestIcon() {
+  return <StrokeIcon path={`${PULL_REQUEST_ENDS}M18 6v.01M18 10.5v.01`} />;
+}
+
+export function ClosedPullRequestIcon() {
+  return <StrokeIcon path={`${PULL_REQUEST_ENDS}M18 11.5V15M15 3l6 6M21 3l-6 6`} />;
+}
+
 export function PlusIcon() {
   return <StrokeIcon path="M12 5v14M5 12h14" />;
 }
