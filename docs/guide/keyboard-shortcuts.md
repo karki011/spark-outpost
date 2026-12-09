@@ -10,38 +10,38 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 
 ## Chats
 
-| Keys                                   | Action                                                                                   |
-| -------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **⌘⇧O**                                | New chat                                                                                 |
-| **⌘K**                                 | Search chats                                                                             |
-| **⌘⇧K**                                | Find a session in **Sessions**                                                           |
-| **⌘\`** / **⌘⇧\`**                     | Chat shown before; hold **⌘** to pick from recent chats                                  |
-| **⌃⌘S**                                | Show or hide the chat list                                                               |
-| **⌘,**                                 | **Settings** (Mac app)                                                                   |
-| **⇧⌘L**                                | **Lock Spark Outpost** (Mac app, [privacy screen](privacy-screen.md) on)                 |
-| **⌘1**–**⌘8** / **⌘9**                 | Chat N in the chat list / last chat; hold **⌘** to see the numbers                       |
-| **⌥⌘1**–**⌥⌘9**                        | Left bar items, then **More**'s places                                                   |
-| **Enter** / **Shift+Enter**            | Send / new line                                                                          |
-| **Enter** / **⌘Enter**                 | While a turn runs: queue / send now                                                      |
-| **↑** / **↓**                          | In an empty message box: earlier messages of the chat, then back                         |
-| **/** later in a message, then **Tab** | Name a repo skill, or run `/model`, `/effort`, `/mcp` or `/fresh`; **Enter** still sends |
-| **@** / **/**                          | Add a file / run a command                                                               |
-| **⌘B** / **⌘I** / **⌘⇧X**              | Bold / italic / strikethrough                                                            |
-| **Enter** / **⌘Enter**                 | Code block: new line / send                                                              |
-| **⌘⇧Y**                                | Jump to the card that waits for you                                                      |
-| **⌘D**                                 | Open the **Changes** drawer                                                              |
-| **⌘⇧A**                                | Add selected text to the chat or prompt                                                  |
-| **⌃⌘P**                                | [Polish the draft](polish-a-draft.md) in the message box                                 |
-| **Tab**, **⌥→**                        | [Take a suggestion](suggestions-as-you-type.md), or one word of it                       |
-| **⌘⇧B**                                | Show or hide the Browser pane (Mac app)                                                  |
-| **⌘J**                                 | Join, or choose a meeting                                                                |
-| **⌃⌥⌘M**                               | Focus the meeting card                                                                   |
-| **⌃\`**                                | Show or hide the terminal                                                                |
-| **⌘⇧F**                                | Focus a Terminal session, or leave it                                                    |
-| **⌥Tab** / **⌥⇧Tab**                   | Leave a Terminal session                                                                 |
-| **←** / **→**                          | Step through zoomed images                                                               |
-| **Esc**                                | Close Agent TV, a drawer or a menu                                                       |
-| **Esc** in the chat                    | Stop the running turn                                                                    |
+| Keys                        | Action                                                                   |
+| --------------------------- | ------------------------------------------------------------------------ |
+| **⌘⇧O**                     | New chat                                                                 |
+| **⌘K**                      | Search chats                                                             |
+| **⌘⇧K**                     | Find a session in **Sessions**                                           |
+| **⌘\`** / **⌘⇧\`**          | Chat shown before; hold **⌘** to pick from recent chats                  |
+| **⌃⌘S**                     | Show or hide the chat list                                               |
+| **⌘,**                      | **Settings** (Mac app)                                                   |
+| **⇧⌘L**                     | **Lock Spark Outpost** (Mac app, [privacy screen](privacy-screen.md) on) |
+| **⌘1**–**⌘8** / **⌘9**      | Chat N in the chat list / last chat; hold **⌘** to see the numbers       |
+| **⌥⌘1**–**⌥⌘9**             | Left bar items, then **More**'s places                                   |
+| **Enter** / **Shift+Enter** | Send / new line                                                          |
+| **Enter** / **⌘Enter**      | While a turn runs: queue / send now                                      |
+| **↑** / **↓**               | Empty box: earlier messages of the chat                                  |
+| **/** mid-message, **Tab**  | Pick a repo skill, `/model`, `/effort`, `/mcp` or `/fresh`               |
+| **@** / **/**               | Add a file / run a command                                               |
+| **⌘B** / **⌘I** / **⌘⇧X**   | Bold / italic / strikethrough                                            |
+| **Enter** / **⌘Enter**      | Code block: new line / send                                              |
+| **⌘⇧Y**                     | Jump to the card that waits for you                                      |
+| **⌘D**                      | Open the **Changes** drawer                                              |
+| **⌘⇧A**                     | Add selected text to the chat or prompt                                  |
+| **⌃⌘P**                     | [Polish the draft](polish-a-draft.md) in the message box                 |
+| **Tab**, **⌥→**             | [Take a suggestion](suggestions-as-you-type.md), or one word of it       |
+| **⌘⇧B**                     | Show or hide the Browser pane (Mac app)                                  |
+| **⌘J**                      | Join, or choose a meeting                                                |
+| **⌃⌥⌘M**                    | Focus the meeting card                                                   |
+| **⌃\`**                     | Show or hide the terminal                                                |
+| **⌘⇧F**                     | Focus a Terminal session, or leave it                                    |
+| **⌥Tab** / **⌥⇧Tab**        | Leave a Terminal session                                                 |
+| **←** / **→**               | Step through zoomed images                                               |
+| **Esc**                     | Close Agent TV, a drawer or a menu                                       |
+| **Esc** in the chat         | Stop the running turn                                                    |
 
 ## Browser pane, Mac app
 
