@@ -35,6 +35,7 @@ function harness() {
     mapper,
     ranModel: { see: () => [] },
     commands: { see: () => [] } as unknown as UpdateSink['commands'],
+    subagentCommands: { see: () => [] },
     rails: null,
     flagsRails: false,
     webReads: { see: () => [] } as unknown as UpdateSink['webReads'],

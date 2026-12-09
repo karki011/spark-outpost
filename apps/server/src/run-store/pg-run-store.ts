@@ -38,7 +38,8 @@ import type { CommandSteps, RunStore } from './run-store.ts';
 
 export function pgCommandSteps(db: Queryable): CommandSteps {
   return {
-    startCommand: (runId, command, folder) => insertCommand(db, runId, command, folder),
+    startCommand: (runId, command, folder, subagent) =>
+      insertCommand(db, runId, command, folder, subagent),
     describeCommand: (described) => describeCommand(db, described),
     saveCommandOutput: (id, output, outputChars) => saveCommandOutput(db, id, output, outputChars),
     finishCommand: (finished, output) => finishCommand(db, finished, output),

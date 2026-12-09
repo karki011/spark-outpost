@@ -7,6 +7,7 @@ import type { AgentDefinition } from './agents.ts';
 import { applySessionSettings, modeName, settingsOutputs } from './apply-settings.ts';
 import { CLIENT_INFO, turnCapabilities } from './client-info.ts';
 import { createCommandTracker } from './command-output.ts';
+import { createSubagentCommandTracker } from './subagent-commands.ts';
 import {
   commandFirstBlocks,
   commandPreamble,
@@ -262,6 +263,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
         mapper,
         ranModel,
         commands: createCommandTracker(definition.streamsCommandOutput === true),
+        subagentCommands: createSubagentCommandTracker(definition.streamsCommandOutput === true),
         rails: gates.rails,
         flagsRails: gates.doing !== null,
         webReads: createWebReadWatch(),

@@ -127,7 +127,7 @@ describe('command recorder', () => {
       cwd: '/repo/packages/api',
       live: true,
     });
-    expect(t.saved[0]!.values.at(-1)).toBe('/repo/packages/api');
+    expect(t.saved[0]!.values.at(-2)).toBe('/repo/packages/api');
     const started = t.events.filter((event) => event.name === COMMAND_STARTED);
     expect(JSON.stringify(started)).not.toContain('/repo/packages');
   });
@@ -272,5 +272,26 @@ describe('cwdLabel', () => {
     expect(cwdLabel('/repo/packages/web', ['/other', '/repo'])).toBe('./packages/web');
     expect(cwdLabel('/repository', ['/repo'])).toBe('/repository');
     expect(cwdLabel(null, ['/repo'])).toBeNull();
+  });
+});
+
+describe("a sub-agent's command", () => {
+  it('is stored with its sub-agent and never shown as a main-agent command', async () => {
+    const { recorder, events, saved, write, end } = setup();
+    await recorder.observe({
+      kind: 'command_started',
+      id: 'child/c1',
+      command: 'git push origin feat-x',
+      cwd: '/repo',
+      live: true,
+      subagent: 'child',
+    });
+    await write('To github.com:o/r.git\n', 'child/c1');
+    await end(false, 0, 'child/c1');
+    await recorder.close();
+    const insert = saved.find((write) => write.sql.includes('INSERT INTO run_commands'));
+    expect(insert?.values.at(-1)).toBe('child');
+    expect(saved.some((write) => write.sql.includes('finished_at'))).toBe(true);
+    expect(events).toEqual([]);
   });
 });

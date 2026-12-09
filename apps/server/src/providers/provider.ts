@@ -391,6 +391,7 @@ export type ProviderOutput =
       description?: string | null;
       cwd: string | null;
       live: boolean;
+      subagent?: string;
     }
   | { kind: 'command_output'; id: string; data: string; replace?: boolean }
   | { kind: 'command_described'; id: string; description: string }

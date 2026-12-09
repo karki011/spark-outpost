@@ -15,6 +15,7 @@ export interface UpdateSink {
   mapper: TurnMapper;
   ranModel: RanModelWatch;
   commands: CommandTracker;
+  subagentCommands: CommandTracker;
   rails: RailWatch | null;
   flagsRails: boolean;
   webReads: WebReadWatch;
@@ -30,7 +31,8 @@ export function updateSink(sink: UpdateSink): (update: SessionUpdate) => Promise
     push(mapper.map(update));
     push(sink.ranModel.see(update));
     if (sink.backgroundPulls) push(await sink.backgroundPulls.see(update));
-    if (subagentMark(update)?.event !== 'update') push(sink.commands.see(update));
+    if (subagentMark(update)?.event === 'update') push(sink.subagentCommands.see(update));
+    else push(sink.commands.see(update));
     const observed = await sink.rails?.observe(update);
     for (const flag of sink.flagsRails ? (observed?.rails ?? []) : []) {
       push([{ kind: 'rail_flag', flag }]);
