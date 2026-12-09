@@ -33,11 +33,10 @@ Drag the details' edge to resize. Wide windows reopen the last viewed. Esc close
 
 ## Review with a Spark or workflow
 
-1. Select **Auto-review** at the top, or open **Settings → GitHub**.
-2. Under **Review with**, pick a Spark or workflow; its own instructions apply. None yet? **Open Sparks**.
-3. Turn on **Review automatically**: requested reviews run, again on new commits. Drafts wait.
-4. **Reviewer may post to GitHub** allows posts on that pull request only; **Reviewer may approve** needs it, never merges. Its instructions decide.
+1. Select the gear at the top, or open **Settings → GitHub**.
+2. Under **Review with**, pick a Spark or workflow; its own instructions apply. None yet? **Add Pip**.
+3. Under **Repositories**, pick **Off**, **Review** (result stays in Spark), **Comment** (may post) or **Approve** each. **Repositories added later** sets the rest.
 
-The reviewer reads the repository when Spark can fetch it.
+Requested reviews run, again on new commits; drafts wait. It never merges. Linked repositories get a checkout, others the diff.
 
 **Next:** [Read a pull request review](review-pull-requests.md)

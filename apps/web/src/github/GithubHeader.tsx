@@ -4,7 +4,7 @@ import { Glyph } from '../tickets/ticket-icons.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { RefreshIcon, XIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
-import { AutoReviewChip } from './AutoReviewChip.tsx';
+import { GithubSettingsButton } from './GithubSettingsButton.tsx';
 import { WINDOW_CHOICES, windowDaysOf } from './github-model.ts';
 
 interface GithubHeaderProps {
@@ -80,7 +80,7 @@ export function GithubHeader(props: GithubHeaderProps) {
                 ? `Updated ${relativeTime(props.fetchedAt, props.now)}`
                 : ''}
           </span>
-          <AutoReviewChip />
+          <GithubSettingsButton />
           <div className="gh-pick">
             <ChoicePicker
               label="Time window"

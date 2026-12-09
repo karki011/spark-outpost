@@ -1,0 +1,112 @@
+import { useId, useState } from 'react';
+import type { GithubReviewLevel, GithubReviewSettings } from '@spark-outpost/contracts';
+import { SettingRow } from '../settings/SettingRow.tsx';
+import { FileIcon, FolderIcon, SearchIcon } from '../ui/icons.tsx';
+import { Segmented } from '../ui/Segmented.tsx';
+import { filterRepoRows, type RepoLevelRow } from './auto-review-model.ts';
+
+export const REPOSITORIES = 'Repositories';
+export const ADDED_LATER = 'Repositories added later';
+
+export const LEVEL_CHOICES: { id: GithubReviewLevel; label: string }[] = [
+  { id: 'off', label: 'Off' },
+  { id: 'review', label: 'Review' },
+  { id: 'comment', label: 'Comment' },
+  { id: 'approve', label: 'Approve' },
+];
+
+const LEVEL_HINT =
+  'Review keeps the result in Spark. Comment may also post a review comment and reply on its threads. Approve may also approve. The reviewer decides whether to post or approve; it never merges, pushes or requests changes.';
+
+const FILTER_FROM = 8;
+
+interface RepoLevelsProps {
+  settings: GithubReviewSettings;
+  rows: readonly RepoLevelRow[];
+  onLevel: (repo: string, level: GithubReviewLevel) => void;
+  onDefault: (level: GithubReviewLevel) => void;
+}
+
+function Reads({ linked }: { linked: boolean }) {
+  return linked ? (
+    <span className="ar-reads" data-linked="">
+      <FolderIcon />
+      Linked · full checkout
+    </span>
+  ) : (
+    <span className="ar-reads">
+      <FileIcon />
+      Diff only
+    </span>
+  );
+}
+
+function LevelPicker({
+  name,
+  value,
+  onChange,
+}: {
+  name: string;
+  value: GithubReviewLevel;
+  onChange: (level: GithubReviewLevel) => void;
+}) {
+  return (
+    <span className="ar-level" data-level={value}>
+      <Segmented
+        ariaLabel={`Auto-review for ${name}`}
+        options={LEVEL_CHOICES}
+        value={value}
+        onChange={(id) => onChange(id as GithubReviewLevel)}
+      />
+    </span>
+  );
+}
+
+export function RepoLevels({ settings, rows, onLevel, onDefault }: RepoLevelsProps) {
+  const hintId = useId();
+  const [query, setQuery] = useState('');
+  const shown = filterRepoRows(rows, query);
+  return (
+    <SettingRow label={REPOSITORIES} hint={LEVEL_HINT} hintId={hintId}>
+      <div className="ar-repos">
+        {rows.length >= FILTER_FROM && (
+          <label className="ar-find">
+            <SearchIcon />
+            <input
+              type="search"
+              value={query}
+              aria-label="Filter repositories"
+              placeholder="Filter repositories"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
+        <ul className="ar-repo-list" aria-describedby={hintId}>
+          {shown.map((row) => (
+            <li key={row.repo} className="ar-repo">
+              <span className="ar-repo-name" title={row.repo}>
+                {row.repo}
+              </span>
+              <Reads linked={row.linked} />
+              <LevelPicker
+                name={row.repo}
+                value={row.level}
+                onChange={(level) => onLevel(row.repo, level)}
+              />
+            </li>
+          ))}
+          {shown.length === 0 && (
+            <li className="ar-repo-empty">
+              {query ? 'No repository matches.' : 'No repositories yet.'}
+            </li>
+          )}
+          <li className="ar-repo ar-repo-default">
+            <span className="ar-repo-name">{ADDED_LATER}</span>
+            <span className="ar-reads" />
+            <LevelPicker name={ADDED_LATER} value={settings.defaultLevel} onChange={onDefault} />
+          </li>
+        </ul>
+      </div>
+    </SettingRow>
+  );
+}

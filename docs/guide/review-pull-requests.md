@@ -14,7 +14,7 @@ You'll run your reviewer on a pull request and read what it wrote. About 2 minut
 2. Select **Review now**. The state shows **Queued**, then **Reviewing**.
 3. Select **Stop** to end it early; the state shows **Stopped**.
 
-With no reviewer picked, a line points to **Auto-review** instead of a button.
+With no reviewer picked, a line points to **GitHub settings** instead of a button.
 
 A workflow you run in a chat counts too when your message has the pull request's link or the chat opened it. **Started from** names where each review began; **Open chat** goes there, where you stop it.
 
@@ -27,6 +27,6 @@ A workflow you run in a chat counts too when your message has the pull request's
 
 **Failed** shows the error; select **Review again** to retry. In the list, each row's **Status** shows the latest review, such as **Reviewing** or **Reviewed**.
 
-With **Review automatically** on, a review that could not start is tried again after 10 minutes; one you stopped is not.
+When auto-review is on for its repository, a review that could not start is tried again after 10 minutes; one you stopped is not.
 
 **Next:** [Let Spark handle PR feedback](pr-follow-up.md)

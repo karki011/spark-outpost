@@ -9,30 +9,30 @@ interface Reviewer {
   id: string;
 }
 
+type Level = 'off' | 'review' | 'comment' | 'approve';
+
 interface Settings {
   reviewer: Reviewer | null;
   reviewerName: string | null;
-  autoReview: boolean;
-  mayPost: boolean;
-  mayApprove: boolean;
+  defaultLevel: Level;
+  repos: { repo: string; level: Level }[];
 }
 
 const OFF: Settings = {
   reviewer: null,
   reviewerName: null,
-  autoReview: false,
-  mayPost: false,
-  mayApprove: false,
+  defaultLevel: 'off',
+  repos: [],
 };
 
 const FLOW = { id: 'deep-review', name: 'Deep review' };
 const SHOTS = process.env.SPARK_DESIGN_SHOTS === '1';
 
-function pull(id: string): Json {
+function pull(id: string, repo = 'acme/api'): Json {
   return {
-    id: `acme/api#${id}`,
-    url: `https://github.com/acme/api/pull/${id}`,
-    repo: 'acme/api',
+    id: `${repo}#${id}`,
+    url: `https://github.com/${repo}/pull/${id}`,
+    repo,
     number: Number(id),
     title: `Retry webhook deliveries ${id}`,
     author: 'sam-kim',
@@ -87,7 +87,8 @@ async function stubPage(page: Page, sparkId: string, start: Partial<Settings> = 
     login: 'me',
     windowDays: 14,
     fetchedAt: new Date().toISOString(),
-    items: ['1', '2', '3'].map(pull),
+    items: [pull('1'), pull('2'), pull('3', 'acme/web')],
+    repos: ['acme/api'],
     problems: [],
   };
   await page.route(/\/api\/github\/inbox(\?.*)?$/, (route) => route.fulfill({ json: inbox }));
@@ -127,221 +128,221 @@ async function openGithub(page: Page) {
   return main;
 }
 
-const chip = (page: Page) => page.locator('.ar-chip');
-const menu = (page: Page) => page.getByRole('dialog', { name: 'Auto-review' });
+const gear = (page: Page) => page.getByRole('button', { name: 'GitHub settings' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'GitHub settings' });
+const status = (page: Page) => page.locator('.ar-status');
+const level = (page: Page, repo: string, name: Level | 'Off' | 'Review' | 'Comment' | 'Approve') =>
+  sheet(page)
+    .getByRole('radiogroup', { name: `Auto-review for ${repo}` })
+    .getByRole('radio', {
+      name,
+    });
+
+async function openSheet(page: Page) {
+  await gear(page).click();
+  await expect(sheet(page)).toBeVisible();
+  return sheet(page);
+}
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-test('the chip menu picks a reviewer and turns on auto-review, posting and approving', async ({
+test('repositories stay closed until a reviewer is picked, then take a level each', async ({
   page,
 }) => {
   const sparkId = await createSpark(page);
   const server = await stubPage(page, sparkId);
   await openGithub(page);
-  await expect(chip(page)).toHaveAccessibleName('Auto-review off');
+  await expect(status(page)).toHaveText('Auto-review off');
 
-  await chip(page).focus();
+  await gear(page).focus();
   await page.keyboard.press('Enter');
-  const panel = menu(page);
+  const panel = sheet(page);
   await expect(panel).toBeVisible();
+  await expect(panel.getByText('Pick a Spark or workflow to review with first.')).toBeVisible();
+  await expect(panel.getByRole('radiogroup', { name: /^Auto-review for/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Add Pip, the code reviewer' })).toHaveCount(0);
+
   const list = panel.getByRole('listbox', { name: 'Review with' });
-  await expect(list.getByRole('option', { name: 'None' })).toBeFocused();
   await expect(list.getByRole('group', { name: 'Sparks' })).toContainText('PR Reviewer');
   await expect(list.getByRole('group', { name: 'Workflows' })).toContainText('Deep review2 steps');
-  await expect(list.getByRole('group', { name: 'Sparks' })).toContainText('Reviews pull requests');
-  await expect(
-    list.getByRole('group', { name: 'Workflows' }).locator('.ar-faces svg, .ar-faces > *'),
-  ).not.toHaveCount(0);
-
-  const auto = panel.getByRole('switch', { name: 'Review automatically' });
-  const post = panel.getByRole('switch', { name: 'Reviewer may post to GitHub' });
-  const approve = panel.getByRole('switch', { name: 'Reviewer may approve' });
-  await expect(auto).toBeDisabled();
-  await expect(approve).toBeDisabled();
-  await expect(approve).toHaveAccessibleDescription('Turn on Reviewer may post to GitHub first.');
-
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await list.getByRole('option', { name: 'PR Reviewer' }).click();
   await expect(list.getByRole('option', { name: 'PR Reviewer' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await expect(chip(page)).toHaveAccessibleName('Auto-review off · PR Reviewer');
-  await auto.click();
-  await expect(chip(page)).toHaveAccessibleName('Auto-review on · PR Reviewer');
-  await expect(chip(page)).toContainText('Auto-review on · PR Reviewer');
-  await post.click();
-  await expect(approve).toBeEnabled();
-  await approve.click();
-  await expect(approve).toHaveAttribute('aria-checked', 'true');
+
+  const rows = panel.locator('.ar-repo:not(.ar-repo-default)');
+  await expect(rows).toHaveText([/acme\/apiLinked · full checkout/, /acme\/webDiff only/]);
+  await level(page, 'acme/web', 'Approve').click();
+  await expect(level(page, 'acme/web', 'Approve')).toHaveAttribute('aria-checked', 'true');
+  await expect(status(page)).toHaveText('Auto-review in 1 repository');
+  await level(page, 'Repositories added later', 'Review').click();
+  await expect(status(page)).toHaveText('Auto-review on');
 
   const reviewer = { kind: 'spark', id: sparkId };
   await expect
     .poll(() => server.puts)
     .toEqual([
-      { reviewer, autoReview: false, mayPost: false, mayApprove: false },
-      { reviewer, autoReview: true, mayPost: false, mayApprove: false },
-      { reviewer, autoReview: true, mayPost: true, mayApprove: false },
-      { reviewer, autoReview: true, mayPost: true, mayApprove: true },
+      { reviewer, defaultLevel: 'off', repos: [] },
+      { reviewer, defaultLevel: 'off', repos: [{ repo: 'acme/web', level: 'approve' }] },
+      { reviewer, defaultLevel: 'review', repos: [{ repo: 'acme/web', level: 'approve' }] },
     ]);
 
-  await post.click();
-  await expect(approve).toHaveAttribute('aria-checked', 'false');
-  await expect(approve).toBeDisabled();
-  await expect
-    .poll(() => server.puts.at(-1))
-    .toEqual({ reviewer, autoReview: true, mayPost: false, mayApprove: false });
-
   await list.getByRole('option', { name: 'None' }).click();
-  await expect(auto).toHaveAttribute('aria-checked', 'false');
   await expect
     .poll(() => server.puts.at(-1))
-    .toEqual({ reviewer: null, autoReview: false, mayPost: false, mayApprove: false });
-  await expect(chip(page)).toHaveAccessibleName('Auto-review off');
+    .toEqual({ reviewer: null, defaultLevel: 'off', repos: [{ repo: 'acme/web', level: 'off' }] });
+  await expect(panel.getByRole('radiogroup', { name: /^Auto-review for/ })).toHaveCount(0);
+  await expect(status(page)).toHaveText('Auto-review off');
 
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await expect(chip(page)).toBeFocused();
+  await expect(gear(page)).toBeFocused();
 });
 
-test('a failed save rolls the switch back and says why', async ({ page }) => {
+test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async ({ page }) => {
+  await page.route(/\/api\/workflows$/, (route) => route.fulfill({ json: { workflows: [] } }));
+  const settings = { state: { ...OFF } as Settings, puts: [] as Json[] };
+  await page.route(/\/api\/github\/inbox(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        connected: true,
+        login: 'me',
+        windowDays: 14,
+        fetchedAt: new Date().toISOString(),
+        items: [pull('1')],
+        problems: [],
+      },
+    }),
+  );
+  await page.route('**/api/github/review-settings', (route) => {
+    if (route.request().method() !== 'PUT') return route.fulfill({ json: settings.state });
+    const body = route.request().postDataJSON() as Settings;
+    settings.puts.push(body as unknown as Json);
+    settings.state = { ...body, reviewerName: body.reviewer ? 'Pip' : null };
+    return route.fulfill({ json: settings.state });
+  });
+  await openGithub(page);
+  const panel = await openSheet(page);
+  await panel.getByRole('button', { name: 'Add Pip, the code reviewer' }).click();
+  await expect(
+    panel.getByRole('listbox', { name: 'Review with' }).getByRole('option', { name: /^Pip/ }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('radiogroup', { name: 'Auto-review for acme/api' })).toBeVisible();
+  await expect.poll(() => settings.puts.at(-1)?.['defaultLevel']).toBe('off');
+});
+
+test('a failed save rolls the level back and says why', async ({ page }) => {
   const sparkId = await createSpark(page);
   const server = await stubPage(page, sparkId, {
     reviewer: { kind: 'spark', id: sparkId },
     reviewerName: 'PR Reviewer',
   });
   await openGithub(page);
-  await chip(page).click();
-  const post = menu(page).getByRole('switch', { name: 'Reviewer may post to GitHub' });
+  await openSheet(page);
   server.failNext = true;
-  await post.click();
-  await expect(menu(page).getByRole('alert')).toHaveText(
+  await level(page, 'acme/api', 'Comment').click();
+  await expect(sheet(page).getByRole('alert')).toHaveText(
     'Couldn’t save: GitHub settings are busy.',
   );
-  await expect(post).toHaveAttribute('aria-checked', 'false');
-  await expect(chip(page)).toHaveAccessibleName('Auto-review off · PR Reviewer');
+  await expect(level(page, 'acme/api', 'Off')).toHaveAttribute('aria-checked', 'true');
 
-  await post.click();
-  await expect(post).toHaveAttribute('aria-checked', 'true');
-  await expect(menu(page).getByRole('alert')).toHaveCount(0);
+  await level(page, 'acme/api', 'Comment').click();
+  await expect(level(page, 'acme/api', 'Comment')).toHaveAttribute('aria-checked', 'true');
+  await expect(sheet(page).getByRole('alert')).toHaveCount(0);
 });
 
-test('Settings → GitHub shows the same values and changes the chip', async ({ page }) => {
+test('Settings → GitHub shows the same values as the sheet', async ({ page }) => {
   const sparkId = await createSpark(page);
   await stubPage(page, sparkId, {
     reviewer: { kind: 'workflow', id: FLOW.id },
     reviewerName: FLOW.name,
-    autoReview: true,
+    repos: [{ repo: 'acme/api', level: 'comment' }],
   });
   await openGithub(page);
-  await expect(chip(page)).toHaveAccessibleName('Auto-review on · Deep review');
-  await chip(page).click();
-  await menu(page).getByRole('button', { name: 'GitHub settings…' }).click();
-  await expect(menu(page)).toHaveCount(0);
-
-  const settings = page.getByRole('dialog', { name: 'GitHub' });
-  await expect(settings.getByRole('radio', { name: 'Last 14 days' })).toHaveAttribute(
+  await expect(status(page)).toHaveText('Auto-review in 1 repository');
+  const panel = await openSheet(page);
+  await expect(panel.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
+  await expect(panel.getByRole('radio', { name: 'Last 14 days' })).toHaveAttribute(
     'aria-checked',
     'true',
   );
+  if (SHOTS) {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: 'docs/design/mocks/built/github-settings-sheet.png' });
+  }
+  await panel.getByRole('button', { name: 'GitHub account…' }).click();
+  await expect(panel).toHaveCount(0);
+
+  const search = page.getByRole('combobox', { name: 'Search settings' });
+  await search.fill('repositories');
+  const option = page
+    .getByRole('listbox', { name: 'Matching settings' })
+    .getByRole('option', { name: /^Repositories/ })
+    .first();
+  await expect(option).toContainText('GitHub');
+  await search.press('Enter');
+  const settings = page.getByRole('dialog', { name: 'GitHub' });
+  await expect(settings.locator('.set-row[data-found]')).toContainText('Repositories');
   await expect(
     settings.getByRole('listbox', { name: 'Review with' }).getByRole('option', {
       name: 'Deep review',
     }),
   ).toHaveAttribute('aria-selected', 'true');
-  const auto = settings.getByRole('switch', { name: 'Review automatically' });
-  await expect(auto).toHaveAttribute('aria-checked', 'true');
-  await expect(settings.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
-
-  if (SHOTS) {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-          .map((animation) => animation.finished),
-      ),
-    );
-    await page.screenshot({ path: 'docs/design/mocks/built/github-settings-section.png' });
-  }
-  await auto.click();
-  await expect(auto).toHaveAttribute('aria-checked', 'false');
+  const api = settings.getByRole('radiogroup', { name: 'Auto-review for acme/api' });
+  await expect(api.getByRole('radio', { name: 'Comment' })).toHaveAttribute('aria-checked', 'true');
+  await api.getByRole('radio', { name: 'Off' }).click();
   await page.keyboard.press('Escape');
   await expect(settings).toHaveCount(0);
-  await expect(chip(page)).toHaveAccessibleName('Auto-review off · Deep review');
+  await expect(status(page)).toHaveText('Auto-review off');
 });
 
-test('search finds auto-review in Settings → GitHub', async ({ page }) => {
-  const sparkId = await createSpark(page);
-  await stubPage(page, sparkId);
-  await openGithub(page);
-  await chip(page).click();
-  await menu(page).getByRole('button', { name: 'GitHub settings…' }).click();
-  const search = page.getByRole('combobox', { name: 'Search settings' });
-  await search.fill('auto-review');
-  const option = page
-    .getByRole('listbox', { name: 'Matching settings' })
-    .getByRole('option', { name: /^Review automatically/ });
-  await expect(option).toContainText('Work · GitHub');
-  await search.press('Enter');
-  const settings = page.getByRole('dialog', { name: 'GitHub' });
-  await expect(settings.locator('.set-row[data-found]')).toContainText('Review automatically');
-});
-
-test('the chip and its menu fit wide, medium, narrow and phone widths', async ({ page }) => {
+test('the sheet fits wide, medium, narrow and phone widths', async ({ page }) => {
   const sparkId = await createSpark(page);
   await stubPage(page, sparkId, {
     reviewer: { kind: 'spark', id: sparkId },
     reviewerName: 'PR Reviewer',
-    autoReview: true,
+    defaultLevel: 'review',
   });
   if (SHOTS) await page.emulateMedia({ reducedMotion: 'reduce' });
   const main = await openGithub(page);
-  for (const width of [1440, 1000, 720, 520]) {
+  for (const width of [1440, 1000, 720, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await chip(page).click();
-    await expect(menu(page)).toBeVisible();
-    await expect(chip(page)).toHaveAccessibleName('Auto-review on · PR Reviewer');
-    await expect(main.locator('.ar-chip-name')).toBeVisible({ visible: width > 720 });
-    await expect(main.locator('.ar-chip-word')).toBeVisible({ visible: width > 520 });
-    const box = (await menu(page).boundingBox())!;
+    await expect(main.locator('.ar-status')).toBeVisible({ visible: width > 720 });
+    await openSheet(page);
+    const box = (await sheet(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
-    const overflow = await page.evaluate(() => ({
-      page: document.querySelector('.gh')!.scrollWidth - document.querySelector('.gh')!.clientWidth,
-      menu:
-        document.querySelector('.ar-pop')!.scrollWidth -
-        document.querySelector('.ar-pop')!.clientWidth,
-      document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    }));
-    expect({ width, ...overflow }).toEqual({ width, page: 0, menu: 0, document: 0 });
-    if (SHOTS && width === 1440) {
-      await page.screenshot({ path: 'docs/design/mocks/built/github-auto-review-menu.png' });
-    }
-    if (SHOTS && width === 520) {
-      await page.screenshot({ path: 'docs/design/mocks/built/github-auto-review-narrow.png' });
+    const overflow = await page.evaluate(() => {
+      const body = document.querySelector('.gh-settings-body')!;
+      return {
+        sheet: body.scrollWidth - body.clientWidth,
+        document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect({ width, ...overflow }).toEqual({ width, sheet: 0, document: 0 });
+    if (SHOTS && (width === 1440 || width === 390)) {
+      await page.screenshot({ path: `docs/design/mocks/built/github-settings-sheet-${width}.png` });
     }
     await page.keyboard.press('Escape');
-    await expect(menu(page)).toHaveCount(0);
+    await expect(sheet(page)).toHaveCount(0);
   }
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the chip menu passes axe in ${colorScheme}`, async ({ page }) => {
+  test(`the settings sheet passes axe in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const sparkId = await createSpark(page);
     await stubPage(page, sparkId, {
       reviewer: { kind: 'spark', id: sparkId },
       reviewerName: 'PR Reviewer',
-      autoReview: true,
+      defaultLevel: 'review',
     });
     await openGithub(page);
-    await chip(page).click();
-    await expect(menu(page)).toBeVisible();
-    const audit = await new AxeBuilder({ page }).include('.gh').analyze();
+    await openSheet(page);
+    const audit = await new AxeBuilder({ page }).include('.gh-settings').analyze();
     expect(audit.violations).toEqual([]);
   });
 }

@@ -124,9 +124,8 @@ async function stubReviews(
       json: {
         reviewer: start.reviewer === false ? null : { kind: 'spark', id: 'reviewer' },
         reviewerName: start.reviewer === false ? null : 'PR Reviewer',
-        autoReview: false,
-        mayPost: true,
-        mayApprove: false,
+        defaultLevel: start.reviewer === false ? 'off' : 'comment',
+        repos: [],
       },
     }),
   );
