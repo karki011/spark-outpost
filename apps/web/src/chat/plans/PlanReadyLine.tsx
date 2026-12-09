@@ -43,7 +43,7 @@ export function PlanReadyLine({ approval, onReview }: PlanReadyLineProps) {
         <b>{PLAN_PHASE_WORDS.ready}</b>
         {title ? ` · ${title}` : ''}
       </p>
-      <Button ref={review} tone="soft" small onClick={onReview}>
+      <Button ref={review} tone="line" small onClick={onReview}>
         Review
       </Button>
     </div>
