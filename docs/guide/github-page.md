@@ -35,7 +35,7 @@ Drag the details' edge to resize. Wide windows reopen the last viewed. Esc close
 
 1. Select the gear at the top, or open **Settings → GitHub**.
 2. Under **Review with**, pick a Spark or workflow; its own instructions apply. None yet? **Add Pip**.
-3. Under **Repositories**, pick **Off**, **Review** (result stays in Spark), **Comment** (may post) or **Approve** each. **Repositories added later** sets the rest.
+3. Under **Repositories**, pick **Off**, **Review** (result stays in Spark), **Comment** (may post) or **Approve** each. **All other repositories** sets the rest.
 
 Requested reviews run, again on new commits; drafts wait. It never merges. Linked repositories get a checkout, others the diff.
 

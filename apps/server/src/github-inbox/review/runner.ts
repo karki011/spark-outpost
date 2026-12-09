@@ -14,6 +14,7 @@ import {
   retryFailedBefore,
 } from './decide.ts';
 import { linkPullRuns, unlinkedPullRuns } from './link-runs.ts';
+import { GitHubApiError } from '../../ship/github/connection.ts';
 import { connectionForPull, readPullBasics, ReviewSetupError } from './material.ts';
 import {
   claimDueReviews,
@@ -132,6 +133,11 @@ export async function requestReviewNow(
     .then(({ connection, linked }) => readPullBasics(connection, linked))
     .catch((error: unknown) => {
       if (error instanceof ReviewSetupError) throw new BadRequestError(error.message);
+      if (error instanceof GitHubApiError && error.status === 404) {
+        throw new BadRequestError(
+          'GitHub has no such pull request, or your connection can’t see it.',
+        );
+      }
       throw error;
     });
   if (detail.state !== 'open') throw new BadRequestError('This pull request is closed.');

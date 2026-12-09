@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import type { TeammateFace as Face } from '@spark-outpost/contracts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { TickIcon } from '../ui/icons.tsx';
@@ -13,6 +13,7 @@ interface ReviewerListProps {
   groups: ReviewerGroups;
   value: string;
   describedBy: string;
+  focusOnMount?: boolean;
   onPick: (reviewer: ReviewerOption | null) => void;
 }
 
@@ -28,7 +29,9 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   else if (event.key === 'End') next = options.length - 1;
   if (next === null) return;
   event.preventDefault();
-  options[next]?.focus();
+  for (const option of options) option.tabIndex = -1;
+  options[next]!.tabIndex = 0;
+  options[next]!.focus();
 }
 
 interface OptionProps {
@@ -105,9 +108,22 @@ function Group({
   );
 }
 
-export function ReviewerList({ groups, value, describedBy, onPick }: ReviewerListProps) {
+export function ReviewerList({
+  groups,
+  value,
+  describedBy,
+  focusOnMount = false,
+  onPick,
+}: ReviewerListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusOnMount) {
+      listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    }
+  }, [focusOnMount]);
   return (
     <div
+      ref={listRef}
       role="listbox"
       className="ar-list"
       aria-label="Review with"

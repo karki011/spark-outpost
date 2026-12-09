@@ -30,30 +30,33 @@ export const NO_REVIEW_SETTINGS: StoredReviewSettings = {
 interface SettingsRow {
   reviewer_kind: 'spark' | 'workflow' | null;
   reviewer_id: string | null;
-  default_level: GithubReviewLevel;
+  default_level: GithubReviewLevel | null;
+  repos: GithubRepoReviewLevel[];
 }
+
+const SETTINGS_SNAPSHOT = `
+  SELECT s.reviewer_kind, s.reviewer_id, s.default_level,
+         COALESCE(
+           (SELECT json_agg(json_build_object('repo', r.repo, 'level', r.level) ORDER BY r.repo_key)
+              FROM github_review_repos r WHERE r.workspace_id = $1),
+           '[]'::json
+         ) AS repos
+    FROM (SELECT $1::uuid AS workspace_id) w
+    LEFT JOIN github_review_settings s ON s.workspace_id = w.workspace_id`;
 
 export async function reviewSettings(
   db: Queryable,
   workspaceId: string,
 ): Promise<StoredReviewSettings> {
-  const [settings, repos] = await Promise.all([
-    db.query<SettingsRow>('SELECT * FROM github_review_settings WHERE workspace_id = $1', [
-      workspaceId,
-    ]),
-    db.query<GithubRepoReviewLevel>(
-      'SELECT repo, level FROM github_review_repos WHERE workspace_id = $1 ORDER BY repo_key',
-      [workspaceId],
-    ),
-  ]);
-  const row = settings.rows[0];
+  const { rows } = await db.query<SettingsRow>(SETTINGS_SNAPSHOT, [workspaceId]);
+  const row = rows[0];
   return {
     reviewer:
       row?.reviewer_kind && row.reviewer_id
         ? { kind: row.reviewer_kind, id: row.reviewer_id }
         : null,
     defaultLevel: row?.default_level ?? 'off',
-    repos: repos.rows,
+    repos: row?.repos ?? [],
   };
 }
 

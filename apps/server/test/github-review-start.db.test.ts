@@ -120,6 +120,16 @@ describe('starting a queued review', () => {
     expect(await rows()).toEqual([]);
   });
 
+  it('reviews a pull request in a repository that is not a linked project, from its diff', async () => {
+    addPull(world, 3, { owner: 'other', repo: 'elsewhere' });
+    await send(world, 'post', '/api/github/reviews', { pull: 'other/elsewhere#3' }).expect(201);
+    catchUp();
+    await startDueReviews(world.deps);
+    const [review] = await rows();
+    expect(review).toMatchObject({ state: 'running', head_sha: SHA });
+    expect(review!.material).toContain('src/app.ts');
+  });
+
   it('still reviews a draft the user asked for', async () => {
     addPull(world, 1, { draft: true });
     await send(world, 'post', '/api/github/reviews', { pull: PULL }).expect(201);

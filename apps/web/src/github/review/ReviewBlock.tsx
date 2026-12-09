@@ -158,7 +158,7 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
       )}
       {action === 'pick-reviewer' && (
         <p className="gh-review-note">
-          Pick a reviewer under Auto-review at the top of the page to review here.
+          Pick a reviewer in GitHub settings (the gear at the top of the page) to review here.
         </p>
       )}
       <div className="gh-review-actions">

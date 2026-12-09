@@ -7,7 +7,7 @@ import { Segmented } from '../ui/Segmented.tsx';
 import { filterRepoRows, type RepoLevelRow } from './auto-review-model.ts';
 
 export const REPOSITORIES = 'Repositories';
-export const ADDED_LATER = 'Repositories added later';
+export const ADDED_LATER = 'All other repositories';
 
 export const LEVEL_CHOICES: { id: GithubReviewLevel; label: string }[] = [
   { id: 'off', label: 'Off' },
@@ -70,7 +70,7 @@ export function RepoLevels({ settings, rows, onLevel, onDefault }: RepoLevelsPro
   return (
     <SettingRow label={REPOSITORIES} hint={LEVEL_HINT} hintId={hintId}>
       <div className="ar-repos">
-        {rows.length > SCROLL_AFTER && (
+        {(rows.length > SCROLL_AFTER || query !== '') && (
           <label className="ar-find">
             <SearchIcon />
             <input

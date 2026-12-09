@@ -1,5 +1,5 @@
 import './auto-review.css';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { GithubReviewSettings } from '@spark-outpost/contracts';
 import { SettingRow } from '../settings/SettingRow.tsx';
 import { WarnIcon } from '../ui/icons.tsx';
@@ -57,6 +57,7 @@ interface ReviewWithRowProps extends AutoReviewControlsProps {
 
 function ReviewWithRow({ settings, groups, loading, onPick, onOpenSparks }: ReviewWithRowProps) {
   const hintId = useId();
+  const [added, setAdded] = useState(false);
   const shown = withCurrentReviewer(groups, settings);
   const empty = !loading && shown.sparks.length === 0 && shown.workflows.length === 0;
   return (
@@ -66,12 +67,19 @@ function ReviewWithRow({ settings, groups, loading, onPick, onOpenSparks }: Revi
       hintId={hintId}
     >
       {empty ? (
-        <NoReviewers onOpenSparks={onOpenSparks} onPicked={onPick} />
+        <NoReviewers
+          onOpenSparks={onOpenSparks}
+          onPicked={(reviewer) => {
+            setAdded(true);
+            onPick(reviewer);
+          }}
+        />
       ) : (
         <ReviewerList
           groups={shown}
           value={reviewerKey(settings.reviewer)}
           describedBy={hintId}
+          focusOnMount={added}
           onPick={onPick}
         />
       )}

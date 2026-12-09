@@ -183,7 +183,7 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   await level(page, 'acme/web', 'Approve').click();
   await expect(level(page, 'acme/web', 'Approve')).toHaveAttribute('aria-checked', 'true');
   await expect(status(page)).toHaveText('Auto-review in 1 repository');
-  await level(page, 'Repositories added later', 'Review').click();
+  await level(page, 'All other repositories', 'Review').click();
   await expect(status(page)).toHaveText('Auto-review on');
 
   const reviewer = { kind: 'spark', id: sparkId };
@@ -231,10 +231,16 @@ test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async
   });
   await openGithub(page);
   const panel = await openSheet(page);
-  await panel.getByRole('button', { name: 'Add Pip, the code reviewer' }).click();
-  await expect(
-    panel.getByRole('listbox', { name: 'Review with' }).getByRole('option', { name: /^Pip/ }),
-  ).toHaveAttribute('aria-selected', 'true');
+  await panel.getByRole('button', { name: 'Add Pip, the code reviewer' }).focus();
+  await page.keyboard.press('Enter');
+  const pip = panel
+    .getByRole('listbox', { name: 'Review with' })
+    .getByRole('option', { name: /^Pip/ });
+  await expect(pip).toHaveAttribute('aria-selected', 'true');
+  await expect(pip).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+Tab');
+  await expect(panel.getByRole('button', { name: 'Done' })).toBeFocused();
   await expect(panel.getByRole('radiogroup', { name: 'Auto-review for acme/api' })).toBeVisible();
   await expect.poll(() => settings.puts.at(-1)?.['defaultLevel']).toBe('off');
 });
@@ -276,6 +282,8 @@ test('past 12 repositories the list scrolls and can be searched', async ({ page 
   await expect(list.locator('.ar-repo')).toHaveText([/acme\/repo-12/]);
   await search.fill('nothing');
   await expect(list).toContainText('No repository matches.');
+  await expect(search).toBeFocused();
+  await expect(panel.locator('.ar-find')).toHaveCSS('box-shadow', /rgb/);
 });
 
 test('with 12 or fewer repositories there is no search or scroll', async ({ page }) => {

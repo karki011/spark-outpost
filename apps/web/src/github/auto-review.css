@@ -177,6 +177,11 @@
   color: var(--muted);
 }
 
+.ar-find:has(input:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
 .ar-find input {
   flex: 1;
   min-width: 0;

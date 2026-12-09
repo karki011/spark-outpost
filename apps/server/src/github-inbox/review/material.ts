@@ -43,12 +43,10 @@ export async function connectionForPull(
   deps: GitHubDeps,
   pull: string,
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull }> {
-  const linked = await linkedPull(deps, pull);
-  if (!linked)
-    throw new ReviewSetupError('This pull request’s repository is not a linked project.');
-  const connection = await connectionFor(deps, linked.repo).catch(() => null);
-  if (!connection) throw new ReviewSetupError('No GitHub connection reaches this repository.');
-  return { connection, linked };
+  if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
+  const found = await reachablePull(deps, pull, null);
+  if (!found) throw new ReviewSetupError('No GitHub connection reaches this repository.');
+  return found;
 }
 
 function unlinkedPull(parsed: { slug: string; number: number }, host: string): LinkedPull {

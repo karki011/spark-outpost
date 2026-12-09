@@ -322,7 +322,7 @@ test('a failed review shows its error, and no reviewer points to Auto-review', a
   const { block } = await openPane(page);
   await expect(block.getByRole('status')).toHaveText('Failed');
   await expect(block).toContainText('The Spark could not read the diff.');
-  await expect(block).toContainText('Pick a reviewer under Auto-review');
+  await expect(block).toContainText('Pick a reviewer in GitHub settings');
   await expect(
     block.getByRole('button', { name: /^(Review now|Review again|Stop|Open chat)$/ }),
   ).toHaveCount(0);

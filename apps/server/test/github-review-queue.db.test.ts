@@ -145,11 +145,15 @@ describe('review settings', () => {
 });
 
 describe('asking for a review', () => {
-  it('needs a reviewer and a pull request in a linked project', async () => {
+  it('needs a reviewer and a pull request GitHub knows', async () => {
     addPull(world, 1);
     await send(world, 'post', '/api/github/reviews', { pull: 'acme/widgets#1' }).expect(400);
     await settings();
     await send(world, 'post', '/api/github/reviews', { pull: 'other/repo#1' }).expect(400);
+    addPull(world, 2, { owner: 'other', repo: 'unlinked' });
+    const unlinked = await send(world, 'post', '/api/github/reviews', { pull: 'other/unlinked#2' });
+    expect(unlinked.status).toBe(201);
+    expect(githubReviewSchema.parse(unlinked.body).pull).toBe('other/unlinked#2');
     await send(world, 'post', '/api/github/reviews', { pull: 'not a pull' }).expect(400);
     await send(world, 'get', '/api/github/reviews?pull=nope').expect(400);
   });
