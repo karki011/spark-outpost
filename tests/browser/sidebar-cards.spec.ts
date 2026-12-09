@@ -310,22 +310,22 @@ test('finished sub-chats tuck into one row, and Show is remembered', async ({ pa
 
 test('the tooltip and the accessible name carry the full status', async ({ page }) => {
   const failed = rowButton(page, 'Billing migration');
-  await expect(failed).toHaveAccessibleName(/Stopped: rate limit reached/);
+  await expect(failed).toHaveAccessibleDescription(/Stopped: rate limit reached/);
   await expect(failed).toHaveAttribute('title', /Stopped: rate limit reached/);
   await expect(markOf(failed)).toHaveAttribute('data-mark', 'stopped');
   const waiting = rowButton(page, 'Cart totals service');
-  await expect(waiting).toHaveAccessibleName(/Needs you · Needs your input · Waiting/);
+  await expect(waiting).toHaveAccessibleDescription(/Needs you · Needs your input · Waiting/);
   await expect(waiting).toHaveAttribute('title', /Needs you · Needs your input · Waiting/);
   await expect(markOf(waiting)).toHaveAttribute('data-mark', 'needs');
-  await expect(rowButton(page, 'E2E checkout tests')).toHaveAccessibleName(/, Held/);
+  await expect(rowButton(page, 'E2E checkout tests')).toHaveAccessibleDescription(/Held/);
   await expect(rowButton(page, 'Payments API v2')).toHaveAttribute('title', /Ready for review/);
-  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleName(/, Running/);
+  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleDescription(/Running/);
   const quiet = rowButton(page, 'Draft release notes');
-  await expect(quiet).toHaveAccessibleName(/^Draft release notes\s*, Quiet$/);
+  await expect(quiet).toHaveAccessibleName('Draft release notes');
+  await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
-  await expect(rowButton(page, LEAD)).toHaveAccessibleName(
-    /Running.*sub-chats: 1 needs you.*7 sub-chats/,
-  );
+  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/sub-chats: 1 needs you.*7 sub-chats/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/Running/);
   const shapes = await sidebar(page)
     .locator('.status-mark')
     .evaluateAll((marks) => {

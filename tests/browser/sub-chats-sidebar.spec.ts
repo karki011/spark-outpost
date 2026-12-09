@@ -154,7 +154,7 @@ test('sub-chats sit in a tray under their parent in plan order, each with its st
   await expect(project(page).locator('.row-tree > .row .tt')).toHaveText([PARENT]);
   await expect(rowButton(page, PARENT)).toHaveAccessibleName(/sub-chats: 1 needs you/);
   await expect(rowButton(page, PARENT)).toHaveAccessibleName(/4 sub-chats/);
-  await expect(rowButton(page, 'Payments API v2')).toHaveAccessibleName(/Ready for review/);
+  await expect(rowButton(page, 'Payments API v2')).toHaveAccessibleDescription(/Ready for review/);
   await expect(rowButton(page, 'E2E checkout tests')).toHaveAttribute('title', /Held/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [theme, skin] of Object.entries(SKINS)) {
@@ -255,7 +255,7 @@ test('search and History list sub-chats flat, marked with their parent', async (
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , sub-chat of ${PARENT}`);
   await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
-  await expect(found.locator('.row-open')).toHaveAccessibleName(/Ready for review/);
+  await expect(found.locator('.row-open')).toHaveAccessibleDescription(/Ready for review/);
   await expect(tree(page)).toHaveCount(0);
   await sidebar(page).getByRole('searchbox').fill('');
   await expect(subRows(page)).toHaveCount(4);
@@ -266,7 +266,7 @@ test('search and History list sub-chats flat, marked with their parent', async (
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , sub-chat of ${PARENT}`);
   await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
-  await expect(archived.locator('.row-open')).toHaveAccessibleName(/, Done/);
+  await expect(archived.locator('.row-open')).toHaveAccessibleDescription(/Done/);
 });
 
 test('a chat whose parent was deleted stays at the top and says what it was part of', async ({

@@ -86,19 +86,20 @@ test('chat rows say what the agent is doing, how long a chat waits and when a tu
     /Running · Wire the plan step into the row/,
   );
   await expect(rowStatus(page, waiting!)).toHaveAttribute('title', /Waiting under a minute/);
-  await expect(rowStatus(page, waiting!)).toHaveAccessibleName(/Waiting under a minute/);
+  await expect(rowStatus(page, waiting!)).toHaveAccessibleDescription(/Waiting under a minute/);
   await expect(rowStatus(page, finished!)).toHaveAttribute(
     'title',
     /Finished, not opened yet · Finished \d{1,2}:\d{2}( [AP]M)? · /,
   );
-  await expect(rowStatus(page, idle!)).toHaveAccessibleName(/^Quiet chat\s*, Quiet$/);
+  await expect(rowStatus(page, idle!)).toHaveAccessibleName('Quiet chat');
+  await expect(rowStatus(page, idle!)).toHaveAccessibleDescription('Quiet');
   await expect(page.locator('.row[data-chat] .row-line')).toHaveCount(0);
 
   const list = page.locator('.row[data-chat]').first();
   await list.locator('.row-open').focus();
   await page.clock.fastForward(3 * MINUTE);
   await expect(rowStatus(page, waiting!)).toHaveAttribute('title', /Waiting 3m/);
-  await expect(rowStatus(page, waiting!)).toHaveAccessibleName(/Waiting 3m/);
+  await expect(rowStatus(page, waiting!)).toHaveAccessibleDescription(/Waiting 3m/);
   await expect(list.locator('.row-open')).toBeFocused();
 });
 

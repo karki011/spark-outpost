@@ -154,7 +154,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const autoArchived =
     history && chat.autoArchivedDays ? archivedInactiveLine(chat.autoArchivedDays) : null;
   const title = shownChatTitle(chat.title);
-  const described = unseen ? `New: ${BLOB_LABELS[unseen]}` : null;
+  const described =
+    [status, unseen ? `New: ${BLOB_LABELS[unseen]}` : null].filter(Boolean).join('. ') || null;
   const tooltip = [
     title,
     terminal ? 'Terminal session' : null,
@@ -182,7 +183,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
         {!nested && <ParentMark chat={chat} />}
       </span>
       {terminal && <span className="sr-only">, Terminal session</span>}
-      {status && <span className="sr-only">, {status}</span>}
       {chat.match && <MatchSnippet match={chat.match} />}
       {tree?.rollUp && (
         <span className="row-roll">

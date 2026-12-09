@@ -121,13 +121,15 @@ describe('sub-chat rows', () => {
     expect(screen.queryByRole('button', { name: /sub-chats of Checkout rewrite/ })).toBeNull();
   });
 
-  it('draws each status as a mark and reads its word in the row name', () => {
+  it('draws each status as a mark and reads its word in the row description', () => {
     renderTree();
     const row = subRow('Payments API');
     expect(row.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
     expect(row.querySelector('.sub-status')).toBeNull();
     expect(row.getAttribute('title')).toContain('Ready for review');
-    expect(screen.getByRole('button', { name: /^Payments API, Ready for review/ })).toBe(row);
+    expect(
+      screen.getByRole('button', { name: 'Payments API', description: /^Ready for review/ }),
+    ).toBe(row);
     expect(row.textContent).not.toContain('↳');
   });
 
@@ -200,7 +202,10 @@ describe('flattened rows', () => {
     const row = screen.getByRole('button', { name: /^Payments API/ });
     expect(row.querySelector('.parent-mark')?.textContent).toBe('↳ , sub-chat of Checkout rewrite');
     expect(row.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
-    expect(row.textContent).toContain('Ready for review');
+    expect(row.getAttribute('aria-describedby')).toBeTruthy();
+    expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toContain(
+      'Ready for review',
+    );
   });
 
   it('says what a chat was part of once its parent is deleted', () => {

@@ -125,9 +125,12 @@ describe('ChatRow', () => {
     expect(screen.queryByRole('button', { name: 'Move Orders API' })).toBeNull();
   });
 
-  it('draws the state as a mark before the title and says it in the name and the tooltip', () => {
+  it('draws the state as a mark before the title and says it in the description and the tooltip', () => {
     renderRow(finished);
-    const open = screen.getByRole('button', { name: /^Orders API, Finished, not opened yet/ });
+    const open = screen.getByRole('button', {
+      name: 'Orders API',
+      description: /^Finished, not opened yet/,
+    });
     const mark = open.querySelector('.status-mark');
     expect(mark?.getAttribute('data-mark')).toBe('review');
     expect(mark?.getAttribute('aria-hidden')).toBe('true');
@@ -136,7 +139,7 @@ describe('ChatRow', () => {
     expect(open.querySelector('.row-line, .row-state, .chat-glyph')).toBeNull();
     cleanup();
     renderRow();
-    const quiet = screen.getByRole('button', { name: 'Orders API, Quiet' });
+    const quiet = screen.getByRole('button', { name: 'Orders API', description: 'Quiet' });
     expect(quiet.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('quiet');
     expect(quiet.getAttribute('title')).toContain('Orders API · Quiet');
   });
