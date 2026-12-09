@@ -131,6 +131,38 @@
   overscroll-behavior: contain;
 }
 
+.wp.plan-wide:not(.over) {
+  --wp-cap: min(46vw, calc(100vw - min(var(--wp-side, 300px), 36vw) - 572px));
+}
+
+.wp-body.plan-fills {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wp-body.plan-fills > :not(.wp-waits, .wtabs, .wpane) {
+  display: none;
+}
+
+.wp-body.plan-fills > .wp-waits {
+  flex: none;
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.wp-body.plan-fills > .wtabs {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+.wp-body.plan-fills > .wpane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .wp-toggle {
   position: relative;
 }

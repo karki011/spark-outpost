@@ -1,7 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
 import type { ConversationDetail, PlanOnCard, TaskOverview } from '@spark-outpost/contracts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
-import type { WorkTab } from '../tasks/TaskDetails.tsx';
+import type { WorkTab } from '../tasks/work-tabs.ts';
 import { showPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
 import { PlanCardsContext } from './plans/CardPlan.tsx';

@@ -81,25 +81,52 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding-block: var(--space-3);
-  font-size: 13.5px;
+  gap: 0 var(--space-2);
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .plan-ready-line .ic {
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--warn);
 }
 
-.plan-ready-line p {
-  flex: 1 1 18ch;
+.plan-ready-line .ic svg {
+  width: 15px;
+  height: 15px;
+}
+
+.plan-ready-line .plan-review-link {
+  padding-inline: var(--space-1);
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.plan-ready-line .plan-review-link:hover:not(:disabled) {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+
+.appr.plan-ready-line > p {
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--muted);
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .plan-ready-line b {

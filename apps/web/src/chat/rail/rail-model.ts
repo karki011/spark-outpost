@@ -19,7 +19,7 @@ import { formatTokens } from '../composer/model-options.ts';
 import { filesLabel, formatTotal } from '../changes/change-rules.ts';
 import { followingLine } from '../project/agent-setup.ts';
 import { repoSummary } from '../project/repo-list.ts';
-import type { WorkTab } from '../../tasks/TaskDetails.tsx';
+import type { WorkTab } from '../../tasks/work-tabs.ts';
 import { formatCost } from '../../usage/format.ts';
 
 export type RailRowId = 'project' | 'agent' | 'following' | 'autonomy' | 'changes' | 'pr' | 'usage';

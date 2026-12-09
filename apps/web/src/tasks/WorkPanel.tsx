@@ -1,7 +1,7 @@
 import './task-card.css';
 import '../ui/panel-motion.css';
 import './work-panel.css';
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { InvolvementLevel, Orchestration, Run, TaskOverview } from '@spark-outpost/contracts';
 import type { CrewAgent } from '../crew/crew-model.ts';
 import { GlobeIcon } from '../browser/BrowserIcons.tsx';
@@ -12,9 +12,22 @@ import { AutonomySection } from './AutonomySection.tsx';
 import { AgentsSection } from '../chat/subagents/AgentsSection.tsx';
 import { TerminalWork } from '../terminal/usage/TerminalWork.tsx';
 import { SubChatsPane } from './SubChatsPane.tsx';
-import { TaskDetails, type WorkTab } from './TaskDetails.tsx';
+import { TaskDetails } from './TaskDetails.tsx';
+import {
+  sidebarRoom,
+  PLAN_PANEL_LIMITS,
+  planFillsPanel,
+  shownWorkTab,
+  workPanelWidth,
+  workTabs,
+  type WorkTab,
+} from './work-tabs.ts';
+import { hasTodo } from '../todo/task-todo.ts';
+import { planTabShows } from '../chat/plans/plan-card.ts';
+import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { CloseIcon, PanelIcon } from './TaskIcons.tsx';
-import type { PanelWidthLimits } from '../ui/panel-width.ts';
+import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
+import { SIDEBAR_DEFAULT_WIDTH, useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import { WORK_PANEL_LIMITS, type PanelView } from './work-panel-state.ts';
 import { WorkPanelResizer } from './WorkPanelResizer.tsx';
 import { PaneResizer } from '../browser/PaneResizer.tsx';
@@ -167,14 +180,48 @@ export function WorkPanel({
   const wideView = browsing || reading;
   const tabs = panelTabs(hasWork, browser !== null, artifact?.title ?? null);
   const phone = usePhone();
-  const resizable = open && onWidth !== undefined && (wide || (wideView && !phone));
-  const fallback = wideView ? openingPaneWidth(limits.fallback, !wide) : limits.fallback;
+  const { phase, remote } = useContext(PlanReviewContext);
+  const taskTabs = task
+    ? workTabs({
+        todo: hasTodo(task) || task.recorded.some((item) => item.state !== 'waiting'),
+        steps: terminal,
+        subChats: listsSubChats,
+        plan: planTabShows(task, phase),
+        crew: orchestration !== null && agents.length > 0,
+      })
+    : null;
+  const taskTab = taskTabs ? shownWorkTab(taskTabs, tab) : null;
+  const autonomyAsked = autonomy?.focusRequest ?? 0;
+  const [autonomyShown, setAutonomyShown] = useState(autonomyAsked);
+  const planTakesPanel =
+    taskTab !== null && !wideView && planFillsPanel({ tab: taskTab, phone, remote });
+  const autonomyWaits = autonomyAsked !== autonomyShown && planTakesPanel;
+  if (autonomyAsked !== autonomyShown && !planTakesPanel) setAutonomyShown(autonomyAsked);
+  const planFills = planTakesPanel && !autonomyWaits;
+  const [planWidth, setPlanWidth] = useStoredPanelWidth(PLAN_PANEL_LIMITS);
+  const sidebar = useSidebarLayout();
+  const sized = workPanelWidth(
+    planFills,
+    { width: planWidth, limits: PLAN_PANEL_LIMITS, setWidth: setPlanWidth },
+    { width, limits, setWidth: onWidth },
+  );
+  const resizable = open && sized.setWidth !== undefined && (wide || (wideView && !phone));
+  const fallback = wideView
+    ? openingPaneWidth(sized.limits.fallback, !wide)
+    : sized.limits.fallback;
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useRef<HTMLElement>(null);
   const closeTip = useTooltip('Hide work panel');
 
   useEffect(() => {
-    if (open && !wide) (heading.current ?? title.current)?.focus();
+    if (autonomyWaits) onTab('links');
+  }, [autonomyWaits, onTab]);
+  const headingHidden = useRef(planFills);
+  useEffect(() => {
+    headingHidden.current = planFills;
+  }, [planFills]);
+  useEffect(() => {
+    if (open && !wide) ((headingHidden.current ? null : heading.current) ?? title.current)?.focus();
   }, [open, wide]);
 
   const autonomySection = autonomy && (
@@ -208,12 +255,17 @@ export function WorkPanel({
         <div className={open ? 'wp-scrim on' : 'wp-scrim'} aria-hidden="true" onClick={onClose} />
       )}
       <aside
-        className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}`}
+        className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}${planFills ? ' plan-wide' : ''}`}
         id={panelId}
         aria-label="Work panel"
         data-chat-links=""
         inert={!open}
-        style={{ '--wp-w': `${width ?? fallback}px` } as CSSProperties}
+        style={
+          {
+            '--wp-w': `${sized.width ?? fallback}px`,
+            '--wp-side': `${sidebarRoom(sidebar, SIDEBAR_DEFAULT_WIDTH)}px`,
+          } as CSSProperties
+        }
         onKeyDown={(event) => {
           if (event.key === 'Escape' && !wide) onClose();
         }}
@@ -223,13 +275,13 @@ export function WorkPanel({
             key={view}
             label={browsing ? 'Resize browser pane' : 'Resize work panel'}
             page={browsing}
-            width={width}
-            limits={{ ...limits, fallback }}
-            onWidth={onWidth}
+            width={sized.width}
+            limits={{ ...sized.limits, fallback }}
+            onWidth={sized.setWidth!}
           />
         )}
         {resizable && !wideView && (
-          <WorkPanelResizer width={width} onWidth={onWidth} limits={limits} />
+          <WorkPanelResizer width={sized.width} onWidth={sized.setWidth!} limits={sized.limits} />
         )}
         <div className="wp-in">
           <span className="wp-grab" aria-hidden="true" />
@@ -242,20 +294,24 @@ export function WorkPanel({
               {close}
             </div>
           )}
-          <div className={wideView ? 'wp-body browser' : 'wp-body'}>
+          <div
+            className={wideView ? 'wp-body browser' : planFills ? 'wp-body plan-fills' : 'wp-body'}
+          >
             {!wideView && <AgentsSection />}
             {!wideView && !terminal && <AdoptPullSection conversationId={conversationId} />}
             {reading ? (
               artifact.render({ views, close, setWidth: null })
             ) : browsing ? (
-              browser({ views, close, setWidth: resizable ? onWidth : null })
-            ) : task ? (
+              browser({ views, close, setWidth: resizable ? (onWidth ?? null) : null })
+            ) : task && taskTabs && taskTab ? (
               <TaskDetails
                 conversationId={conversationId}
                 task={task}
                 open={open}
                 wide={wide}
-                tab={tab}
+                tabs={taskTabs}
+                current={taskTab}
+                planFills={planFills}
                 onTab={onTab}
                 onClose={onClose}
                 onAudit={onAudit}
@@ -266,7 +322,6 @@ export function WorkPanel({
                 heading={heading}
                 autonomy={autonomySection}
                 terminal={terminal}
-                subChats={listsSubChats}
                 onOpenChat={onOpenChat ?? ignoreOpen}
               />
             ) : terminal ? (
@@ -287,7 +342,7 @@ export function WorkPanel({
               </>
             )}
           </div>
-          {onAudit && !wideView && (
+          {onAudit && !wideView && !planFills && (
             <div className="wp-foot">
               <button type="button" className="btn ghost sm" onClick={onAudit}>
                 <ShieldIcon />

@@ -31,7 +31,7 @@ import { TerminalDock } from '../terminal/dock/TerminalDock.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { PanelOpenContext } from '../tasks/panel-open.ts';
 import { useTaskPanel } from '../tasks/work-panel-state.ts';
-import type { WorkTab } from '../tasks/TaskDetails.tsx';
+import type { WorkTab } from '../tasks/work-tabs.ts';
 import { WorkPanel } from '../tasks/WorkPanel.tsx';
 import { WorkPanelToggle } from '../tasks/WorkPanelToggle.tsx';
 import { DropOverlay } from './attachments/DropOverlay.tsx';
@@ -211,7 +211,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   });
   const openLinks = useStableCallback(() => openPanelTab('links'));
   const openAgents = useStableCallback((runId: string, workerId?: string) =>
-    agents.open(panel, runId, workerId),
+    agents.open(panel, setPanelTab, runId, workerId),
   );
   usePullRequestRefresh(conversationId, running !== null);
   const openAutonomyPanel = useStableCallback(openAutonomy);

@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
+import type { WorkTab } from '../../tasks/work-tabs.ts';
 import { createAgentBoard, type AgentBoard } from './agent-board.ts';
 
 interface OpensWork {
@@ -8,7 +9,16 @@ interface OpensWork {
 export interface ChatAgents {
   board: AgentBoard;
   has: boolean;
-  open(panel: OpensWork, runId: string, workerId?: string): void;
+  open(
+    panel: OpensWork,
+    setTab: Dispatch<SetStateAction<WorkTab>>,
+    runId: string,
+    workerId?: string,
+  ): void;
+}
+
+function tabShowingAgents(tab: WorkTab): WorkTab {
+  return tab === 'plan' ? 'links' : tab;
 }
 
 export function useChatAgents(): ChatAgents {
@@ -17,7 +27,8 @@ export function useChatAgents(): ChatAgents {
   return {
     board,
     has: (shown?.rows.length ?? 0) > 0,
-    open(panel, runId, workerId) {
+    open(panel, setTab, runId, workerId) {
+      setTab(tabShowingAgents);
       panel.setView('work');
       board.open(runId, workerId);
     },
