@@ -164,7 +164,9 @@ test('a slash command queued while the agent is still planning answers no plan a
 
   await answers(page).getByRole('button', { name: KEEP_PLANNING }).click();
   await expect(queuedMessages(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(typed(page, 'review the export')).toHaveCount(1, { timeout: 30_000 });
   await expect(keptRows(page)).toHaveText(['Kept planning']);
+  await expect(page.getByText(ASKED)).toHaveCount(0);
 });
 
 test('two tabs on the chat ask for a typed change once', async ({ page, context }) => {

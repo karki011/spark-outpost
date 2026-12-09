@@ -1,0 +1,1 @@
+change: A slash command you queue while a plan is being written no longer reads as asking for changes, and a failed mode switch that has nothing to do with a plan you sent back stays visible in the turn
