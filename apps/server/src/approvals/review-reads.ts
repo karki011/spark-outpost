@@ -7,7 +7,7 @@ import type { ShellCommand, ShellScript, ShellWord } from './shell-parse.ts';
 import type { RedirectKind } from './shell-parts.ts';
 import { onlyReads, type ShellView } from './shell-view.ts';
 
-const REVIEW_ONLY_READS = 'A pull request review only reads';
+export const REVIEW_ONLY_READS = 'A pull request review only reads';
 const READS_INSIDE = `${REVIEW_ONLY_READS} inside this run’s folder`;
 const RESEARCH_HINT = 'To read another repository, use spark_research_repo';
 

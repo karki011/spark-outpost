@@ -10,7 +10,7 @@ import { policyDenial } from '../../approvals/policy-blocked.ts';
 export interface PermissionDecision {
   response: RequestPermissionResponse;
   note: string;
-  refusal?: { what: string; reason: string };
+  refused?: string;
 }
 
 export const NO_FOLDER_REASON = 'this chat has no project folder';
@@ -40,7 +40,7 @@ export function declineInConversation(
   return {
     response: reject ? { ...response, _meta: { denyMessage: denial } } : response,
     note: reading ? `Declined: ${title} ${OUTSIDE_READ_NOTE}` : `Declined: ${title} (${reason})`,
-    refusal: { what: title, reason },
+    refused: title,
   };
 }
 

@@ -97,7 +97,7 @@ const RESULT_LINE = new RegExp(
   'i',
 );
 const NOT_CHECKED_LINE = new RegExp(`^${MARKUP}not checked${EMPHASIS}\\s*:${EMPHASIS}(.*)$`, 'i');
-const NOTHING = /^(none|nothing|n\/a|-+)\.?$/i;
+const NOTHING = /^[*_`]*(none|nothing|n\/a|-+)\.?[*_`]*$/i;
 
 export function parseStepReport(reply: string | null): StepReport {
   const lines = (reply ?? '').split('\n');

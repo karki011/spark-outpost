@@ -30,7 +30,7 @@ describe('a permission request the turn declines', () => {
       seen.push([what, reason]);
     }).permission(editRequest, 1);
     expect(answer.outcome).toEqual({ outcome: 'selected', optionId: 'no' });
-    expect(seen).toEqual([['Edit a.ts', 'this chat has no project folder']]);
+    expect(seen).toEqual([['Edit a.ts', 'A pull request review only reads']]);
   });
 
   it('is still declined when recording fails or there is no recorder', async () => {

@@ -34,6 +34,14 @@ describe('reading a review step’s result block', () => {
     );
   });
 
+  it('reads a decorated none as nothing left unchecked', () => {
+    expect(parseStepReport('Result: done\nNot checked: **none**')).toEqual({
+      outcome: 'done',
+      notChecked: [],
+    });
+    expect(parseStepReport('Result: done\nNot checked: `None.`').notChecked).toEqual([]);
+  });
+
   it('keeps underscores, hashes and stars inside the items', () => {
     const reply = '**Result:** partial\n- **Not checked:** src/user_roles.ts; issue #554; a*b';
     expect(parseStepReport(reply)).toEqual({

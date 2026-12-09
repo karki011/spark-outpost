@@ -183,6 +183,7 @@ describe('a recursive grep in a review copy', () => {
     `grep -r -e needle ${COPY}/repo`,
     `grep -r --regexp=needle ${COPY}/repo`,
     `grep -rn -- -needle ${COPY}/repo`,
+    `grep -rne needle ${COPY}/repo`,
   ])('runs %s at once', async (command) => {
     expect(await inCopy(command)).toEqual(READ);
   });
@@ -200,6 +201,12 @@ describe('a recursive grep in a review copy', () => {
     `cd sub && cat ../../copies/run/x`,
   ])('refuses %s', async (command) => {
     expect(await inCopy(command)).toMatchObject({ verdict: 'reject' });
+  });
+});
+
+describe('a plain grep with a pattern flag at the end of a cluster', () => {
+  it('is still a read', async () => {
+    expect(await reviewing('grep -ne foo a.ts')).toEqual(READ);
   });
 });
 

@@ -92,7 +92,7 @@ Edit, then confirm or select **Don't**; the card shows the result or **Try again
 
 ## Reviews
 
-`spark_github_review_post` can `comment`, `approve`, `reply`, add inline comments, `update` its review (not its kind); approve stops after partial, blocked or refused steps.
+`spark_github_review_post` can `comment`, `approve`, `reply`, add inline comments, `update` its review; approve stops after a failed, partial, blocked or refused step.
 
 ## What the tools never return
 

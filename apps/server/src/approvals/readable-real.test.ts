@@ -65,6 +65,13 @@ describe('a readable folder’s grant', () => {
     expect(await grant(request(null, [join(copy, 'repo', 'file-link')]))).toEqual([]);
   });
 
+  it('is dropped for a lister that follows links inside the folder', async () => {
+    expect(await grant(request(`find -L ${copy}/repo`))).toEqual([]);
+    expect(await grant(request(`ls -LR ${copy}/repo`))).toEqual([]);
+    expect(await grant(request(`tree -l ${copy}/repo`))).toEqual([]);
+    expect(await grant(request(`ls -la ${copy}/repo`))).toEqual([copy]);
+  });
+
   it('is dropped for a missing path that climbs through a link', async () => {
     expect(await grant(request(`cat ${copy}/repo/link/../missing`))).toEqual([]);
   });

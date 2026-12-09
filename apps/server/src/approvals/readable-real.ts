@@ -6,6 +6,20 @@ import { readCodexCommand, type CommandReading } from './powershell-read.ts';
 import { parseShell, type ShellScript } from './shell-parse.ts';
 
 const CLIMBS = /(?:^|\/)\.\.(?:\/|$)/;
+const FOLLOWS_LINKS: Readonly<Record<string, RegExp>> = {
+  find: /^-(?:L|H|follow)$/,
+  tree: /^-[a-zA-Z]*l/,
+  ls: /^-[a-zA-Z]*L/,
+  du: /^-[a-zA-Z]*L/,
+};
+
+function followsLinks(script: ShellScript | null): boolean {
+  return (script?.commands ?? []).some((command) => {
+    const [program, ...args] = command.words.map((word) => word.text);
+    const flags = FOLLOWS_LINKS[program ?? ''];
+    return flags !== undefined && args.some((arg) => flags.test(arg));
+  });
+}
 const MISSING = Symbol('missing');
 
 async function realOrMissing(target: string): Promise<string | null | typeof MISSING> {
@@ -90,6 +104,10 @@ async function realReadable(
   if (!mayReach(request, command, [...lexical, ...real])) return request;
   const script = request.kind === 'execute' ? await parseShell(command) : null;
   const candidates = [...request.paths, ...shellWords(script)];
+  const touched = candidates.some((word) =>
+    within([...lexical, ...real], path.resolve(rawPath(request, word))),
+  );
+  if (touched && followsLinks(script)) return { ...request, readable: [] };
   return (await escapes(request, candidates, lexical, real))
     ? { ...request, readable: [] }
     : request;

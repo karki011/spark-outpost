@@ -20,6 +20,7 @@ import { readTextFile, refuseWrite } from './fs-handlers.ts';
 import type { TurnHandlers } from './live-binding.ts';
 import { declineInConversation, nativePlan, type PermissionDecision } from './permissions.ts';
 import type { AgentCli } from './agent-cli.ts';
+import { REVIEW_ONLY_READS } from '../../approvals/review-reads.ts';
 import { floorRulesNow } from '../../spark-rules/rules-store.ts';
 import { createRailWatch, type RailWatch } from './rail-watch.ts';
 import { sparkReadDirs } from './spark-instructions.ts';
@@ -104,12 +105,12 @@ function urlAsks() {
   };
 }
 
-async function recordRefusal(
+async function recordReviewRefusal(
   refused: TurnGates['refused'],
-  refusal: PermissionDecision['refusal'],
+  what: PermissionDecision['refused'],
 ): Promise<void> {
-  if (!refused || !refusal) return;
-  await refused(refusal.what, refusal.reason).catch((error: unknown) => console.error(error));
+  if (!refused || !what) return;
+  await refused(what, REVIEW_ONLY_READS).catch((error: unknown) => console.error(error));
 }
 
 export function turnHandlers(facts: HandlerFacts): TurnHandlers {
@@ -142,7 +143,7 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
         return reviewPermission(params, requestId, gated, await attached());
       }
       const decision = declineInConversation(params, policy !== null);
-      if (plan.length === 0) await recordRefusal(facts.gates.refused, decision.refusal);
+      if (plan.length === 0) await recordReviewRefusal(facts.gates.refused, decision.refused);
       push(plan.length > 0 ? plan : mapper.clientAction(decision.note));
       return decision.response;
     },
