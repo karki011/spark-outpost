@@ -99,6 +99,17 @@
   color: var(--warn);
 }
 
+.plan-ready-line .plan-review-link {
+  padding-inline: var(--space-1);
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.plan-ready-line .plan-review-link:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+
 .plan-ready-line p {
   flex: 1 1 18ch;
   min-width: 0;
