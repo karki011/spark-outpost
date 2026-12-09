@@ -7,7 +7,10 @@ export function keptPlanning(approval: Approval): boolean {
   return Boolean(approval.payload.plan);
 }
 
-type TurnFacts = Pick<Run, 'id' | 'parentRunId' | 'workflowLane' | 'prFollowUp' | 'fromQueue'>;
+type TurnFacts = Pick<
+  Run,
+  'id' | 'parentRunId' | 'workflowLane' | 'prFollowUp' | 'queuedPlanChange'
+>;
 
 function chatTurn(run: TurnFacts): boolean {
   return !run.parentRunId && run.workflowLane !== true && run.prFollowUp !== true;
@@ -16,7 +19,7 @@ function chatTurn(run: TurnFacts): boolean {
 export function turnsRevisedByMessage(runs: readonly TurnFacts[]): ReadonlySet<string> {
   const turns = runs.filter(chatTurn);
   return new Set(
-    turns.flatMap((turn, index) => (turns[index + 1]?.fromQueue === true ? [turn.id] : [])),
+    turns.flatMap((turn, index) => (turns[index + 1]?.queuedPlanChange === true ? [turn.id] : [])),
   );
 }
 

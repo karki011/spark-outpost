@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addToQueue, listQueue } from '../src/persistence/chat-queue.ts';
-import { drainQueue, waitingQueues } from '../src/workflow/queue-drain.ts';
+import { addToQueue, listQueue, type NewQueued } from '../src/persistence/chat-queue.ts';
+import { getConversationDetail } from '../src/persistence/conversations.ts';
+import { drainQueue, sendNow, waitingQueues } from '../src/workflow/queue-drain.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -87,5 +88,65 @@ describe('an archived chat with queued messages', () => {
     await t.db.query('UPDATE conversations SET archived_at = NULL WHERE id = $1', [conversationId]);
     expect(await waitingQueues(t.db)).toContain(conversationId);
     expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+  });
+});
+
+describe('the turn a queued message starts', () => {
+  async function turnStartedBy(conversationId: string, id: string) {
+    const detail = await getConversationDetail(t.db, conversationId);
+    return detail?.runs.find((run) => run.userMessageId === id);
+  }
+
+  async function drained(item: Partial<NewQueued> = {}) {
+    const { conversationId } = await finishedChat('Add CSV export');
+    const id = randomUUID();
+    await addToQueue(t.db, conversationId, { id, content: 'Use tabs instead', ...item });
+    expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+    return turnStartedBy(conversationId, id);
+  }
+
+  it('is marked as a plan change when the user typed it during the turn before', async () => {
+    expect(await drained()).toMatchObject({ queuedPlanChange: true });
+  });
+
+  it('is not a plan change for a slash command, a typed command or a message nobody typed', async () => {
+    const review = 'Review the changes in this chat and give me a second opinion.';
+    for (const item of [
+      { content: review, fromCommand: true },
+      { content: '/compact' },
+      { origin: 'voice' },
+      { origin: 'workflow' },
+    ] as const) {
+      const run = await drained(item);
+      expect(run).toBeDefined();
+      expect(run).not.toHaveProperty('queuedPlanChange');
+    }
+  });
+
+  it('is not a plan change when the message was queued before the turn before started', async () => {
+    const { conversationId, runId } = await finishedChat('Add CSV export');
+    const id = await queueOne(conversationId, 'Use tabs instead');
+    await t.db.query(
+      `UPDATE chat_queue SET created_at = (SELECT created_at FROM runs WHERE id = $2)
+         - interval '1 second' WHERE id = $1`,
+      [id, runId],
+    );
+    expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+    expect(await turnStartedBy(conversationId, id)).not.toHaveProperty('queuedPlanChange');
+  });
+
+  it('keeps the mark when the user sends the queued message now, and gives none to a new one', async () => {
+    const { conversationId } = await finishedChat('Add CSV export');
+    const queued = await queueOne(conversationId, 'Use tabs instead');
+    expect(await sendNow(t.db, conversationId, { id: queued }, target)).toBe('sent');
+    expect(await turnStartedBy(conversationId, queued)).toMatchObject({ queuedPlanChange: true });
+
+    await t.db.query(`UPDATE runs SET status = 'succeeded' WHERE conversation_id = $1`, [
+      conversationId,
+    ]);
+    const fresh = randomUUID();
+    const request = { id: fresh, content: 'Add a header row' };
+    expect(await sendNow(t.db, conversationId, request, target)).toBe('sent');
+    expect(await turnStartedBy(conversationId, fresh)).not.toHaveProperty('queuedPlanChange');
   });
 });

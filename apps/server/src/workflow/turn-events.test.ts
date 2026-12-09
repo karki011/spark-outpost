@@ -1,5 +1,7 @@
+import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import { EventType, stepMark, type RunEvent } from '@spark-outpost/contracts';
+import { createTurnMapper } from '../agents/acp/subagent-updates.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { createTurnEvents } from './turn-events.ts';
 
@@ -50,6 +52,30 @@ describe('turn events', () => {
     ]);
     expect(stepMark(events[1]!)).toEqual({ toolCallId: 'a' });
     expect(stepMark(events.at(-1)!)).toEqual({ toolCallId: 'a' });
+  });
+
+  it('marks each failed plan approval step with the id of its own tool call', async () => {
+    const mapper = createTurnMapper('Fake', false);
+    const declined = (toolCallId: string): SessionUpdate[] => [
+      {
+        sessionUpdate: 'tool_call',
+        toolCallId,
+        title: 'Approve Plan',
+        kind: 'switch_mode',
+        status: 'pending',
+      },
+      { sessionUpdate: 'tool_call_update', toolCallId, status: 'failed' },
+    ];
+    const updates = [...declined('plan-1'), ...declined('plan-2')];
+    const events = await eventsFor(updates.flatMap((update) => mapper.map(update)));
+    const marks = events.map((event) => ({ type: event.type, ...stepMark(event) }));
+    const planSteps = marks.filter((mark) => mark.toolKind === 'switch_mode');
+    expect(planSteps.map((mark) => [mark.type, mark.toolCallId])).toEqual([
+      ['STEP_STARTED', 'plan-1'],
+      ['STEP_FINISHED', 'plan-1'],
+      ['STEP_STARTED', 'plan-2'],
+      ['STEP_FINISHED', 'plan-2'],
+    ]);
   });
 
   it("marks the agent's wait for its sub-agents on the step it opens", async () => {

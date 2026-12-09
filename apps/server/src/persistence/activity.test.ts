@@ -23,7 +23,7 @@ describe('activityFromEvents', () => {
     });
   });
 
-  it('keeps where a step started in the reply and when it started and finished', () => {
+  it('keeps the tool call, where a step started in the reply and when it started and finished', () => {
     const activity = activityFromEvents([
       {
         run_id: 'a',
@@ -39,6 +39,7 @@ describe('activityFromEvents', () => {
       {
         name: 'Read `x.ts`',
         done: true,
+        toolCallId: 't1',
         textOffset: 12,
         textBefore: 'First I look',
         textHeld: 0,

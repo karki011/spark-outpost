@@ -140,7 +140,7 @@ test('a queued message the user did not type in the chat answers no plan', async
   await expect(typed(page, 'Use tabs instead')).toHaveCount(0);
 });
 
-test('a slash command queued while the agent is still planning answers no plan', async ({
+test('a slash command queued while the agent is still planning answers no plan and asks for no change', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -161,7 +161,10 @@ test('a slash command queued while the agent is still planning answers no plan',
   await expect(queued).toBeVisible();
   await expect(strip(page)).not.toContainText(WILL_ASK);
   await expect(keptRows(page)).toHaveCount(0);
-  await expect(answers(page).getByRole('button', { name: KEEP_PLANNING })).toBeVisible();
+
+  await answers(page).getByRole('button', { name: KEEP_PLANNING }).click();
+  await expect(queuedMessages(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(keptRows(page)).toHaveText(['Kept planning']);
 });
 
 test('two tabs on the chat ask for a typed change once', async ({ page, context }) => {

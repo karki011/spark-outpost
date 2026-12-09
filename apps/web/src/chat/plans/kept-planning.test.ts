@@ -38,12 +38,13 @@ describe('which answered card reads as a quiet kept-planning row', () => {
 describe('which kept plan the user’s queued message revised', () => {
   const turn = (id: string, extra: object = {}) => ({ id, parentRunId: null, ...extra });
 
-  it('is the turn followed by a turn the queue started', () => {
-    const runs = [turn('a'), turn('b', { fromQueue: true }), turn('c', { fromQueue: true })];
+  it('is the turn followed by a turn a queued change started', () => {
+    const asked = { queuedPlanChange: true };
+    const runs = [turn('a'), turn('b', asked), turn('c', asked)];
     expect([...turnsRevisedByMessage(runs)]).toEqual(['a', 'b']);
   });
 
-  it('is none when the next turn was sent after the answer, or there is none', () => {
+  it('is none when the next turn asked for no change, or there is none', () => {
     expect(turnsRevisedByMessage([turn('a'), turn('b')]).size).toBe(0);
     expect(turnsRevisedByMessage([turn('a')]).size).toBe(0);
   });
@@ -54,7 +55,7 @@ describe('which kept plan the user’s queued message revised', () => {
       { id: 'child', parentRunId: 'a' },
       turn('review', { workflowLane: true }),
       turn('round', { prFollowUp: true }),
-      turn('b', { fromQueue: true }),
+      turn('b', { queuedPlanChange: true }),
     ];
     expect([...turnsRevisedByMessage(runs)]).toEqual(['a']);
   });
@@ -66,12 +67,24 @@ describe('which kept plan the user’s queued message revised', () => {
 });
 
 describe('which step the kept-planning row stands in for', () => {
-  const exitPlan: StepView = { name: 'Approve Plan', status: 'failed', toolKind: 'switch_mode' };
+  const exitPlan: StepView = {
+    name: 'Approve Plan',
+    status: 'failed',
+    toolKind: 'switch_mode',
+    toolCallId: kept.toolCallId,
+  };
   const failedRead: StepView = { name: 'Read notes.txt', status: 'failed', toolKind: 'read' };
   const steps = [failedRead, exitPlan];
 
   it('is the declined plan step, and no other failed step', () => {
     expect([...askedStepKeys(steps, askedCalls([kept]))]).toEqual(['step-1']);
+  });
+
+  it('leaves another failed mode switch in the same turn on screen', () => {
+    const unrelated: StepView = { ...exitPlan, name: 'Switch mode', toolCallId: 'other-call' };
+    const unmarked: StepView = { name: 'Switch mode', status: 'failed', toolKind: 'switch_mode' };
+    const turn = [unrelated, exitPlan, unmarked];
+    expect([...askedStepKeys(turn, askedCalls([kept]))]).toEqual(['step-1']);
   });
 
   it('is none for an approved or waiting plan, or a real failure', () => {
