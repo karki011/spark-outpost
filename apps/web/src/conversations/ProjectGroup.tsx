@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { shownChatTitle, type Project } from '@spark-outpost/contracts';
 import { ChevronIcon, DotsIcon, GripIcon, PlusIcon } from '../ui/icons.tsx';
+import { Keys } from '../ui/Keys.tsx';
+import { MAC } from '../ui/shortcuts.ts';
 import { StatusMark } from '../ui/status-marks.tsx';
 import { RenameInput } from './RenameInput.tsx';
+import { ChatNumbers } from './chat-number-keys.ts';
 import type { BusyChat } from './row-mark.ts';
+import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
 import { pointerStart, projectDragId } from './sidebar-dnd-geometry.ts';
 
@@ -50,6 +54,8 @@ export function ProjectGroup({
 }: ProjectGroupProps) {
   const bodyId = `pbody-${project.id}`;
   const slide = useSortableMotion();
+  const numbers = useContext(ChatNumbers);
+  const { listRef, headRef, onFocus, onBlur } = useBusyFocus(busy.map(({ chat }) => chat.id));
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -90,6 +96,7 @@ export function ProjectGroup({
           </div>
         ) : (
           <button
+            ref={headRef}
             type="button"
             className="proj-head"
             aria-expanded={open}
@@ -150,18 +157,26 @@ export function ProjectGroup({
         )}
       </div>
       {!open && busy.length > 0 && (
-        <ul className="pbusy" aria-label={`Busy chats in ${project.name}`}>
+        <ul
+          ref={listRef}
+          className="pbusy"
+          aria-label={`Busy chats in ${project.name}`}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        >
           {busy.map(({ chat, mark }) => (
             <li key={chat.id}>
               <button
                 type="button"
                 className="pbusy-row"
+                data-busy-chat={chat.id}
                 title={`${shownChatTitle(chat.title)} · ${BUSY_WORDS[mark]}`}
                 onClick={() => onOpenChat(chat.id)}
               >
                 <StatusMark kind={mark} />
                 <span className="tt">{shownChatTitle(chat.title)}</span>
                 <span className="sr-only">, {BUSY_WORDS[mark]}</span>
+                <BusyNumber number={numbers?.get(chat.id)} />
               </button>
             </li>
           ))}
@@ -169,18 +184,25 @@ export function ProjectGroup({
       )}
       <div className="pbody" id={bodyId} inert={!open}>
         <div>
-          {count > 0
-            ? children
-            : !searching && (
-                <p className="pempty">
-                  <button type="button" className="pnew" onClick={onNewChat}>
-                    <PlusIcon />
-                    New chat
-                  </button>
-                </p>
-              )}
+          {count > 0 ? (
+            <ChatNumbers.Provider value={open ? numbers : null}>{children}</ChatNumbers.Provider>
+          ) : (
+            !searching && (
+              <p className="pempty">
+                <button type="button" className="pnew" onClick={onNewChat}>
+                  <PlusIcon />
+                  New chat
+                </button>
+              </p>
+            )
+          )}
         </div>
       </div>
     </div>
   );
+}
+
+function BusyNumber({ number }: { number: number | undefined }) {
+  if (number === undefined) return null;
+  return <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />;
 }

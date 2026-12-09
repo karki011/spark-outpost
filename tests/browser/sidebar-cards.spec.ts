@@ -239,6 +239,27 @@ test('a folded project still lists its busy chats, and one opens from there', as
   ).toHaveText('Queue retry backoff, Working');
 });
 
+test('busy chats of a folded project take a chat number in the order they show', async ({
+  page,
+}) => {
+  await card(page, 'storefront').locator('.proj-head').click();
+  const infra = card(page, 'infra');
+  await infra.locator('.proj-head').click();
+  const busy = infra.getByRole('list', { name: 'Busy chats in infra' });
+  await expect(busy.getByRole('button')).toHaveCount(2);
+  await page.keyboard.down('ControlOrMeta');
+  const hints = sidebar(page).locator('.row-number');
+  await expect(busy.locator('.row-number')).toHaveCount(2);
+  const shown = (await hints.allTextContents()).map((text) => Number(text.replace(/\D/g, '')));
+  expect(shown).toEqual([...shown].sort((a, b) => a - b));
+  expect(new Set(shown).size).toBe(shown.length);
+  const terraform = busy.getByRole('button', { name: /^Terraform plan/ });
+  const digit = (await terraform.locator('.row-number').textContent())!.replace(/\D/g, '');
+  await page.keyboard.press(`Digit${digit}`);
+  await page.keyboard.up('ControlOrMeta');
+  await expect(heading(page)).toHaveText('Terraform plan');
+});
+
 test('finished sub-chats tuck into one row, and Show is remembered', async ({ page }) => {
   const done = sidebar(page).getByRole('button', { name: /^3 done/ });
   await expect(done).toHaveText('3 doneShow');

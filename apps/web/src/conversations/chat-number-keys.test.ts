@@ -70,12 +70,14 @@ describe('chatNumbers', () => {
 });
 
 describe('listedChatIds', () => {
-  it('lists rows in order, skipping folded groups even when the sidebar is hidden', () => {
+  it('lists rows in order, counting busy rows shown for a folded group and skipping folded groups even when the sidebar is hidden', () => {
     const side = document.createElement('nav');
     side.setAttribute('inert', '');
     side.innerHTML = `
       <div class="list">
         <div data-chat="pinned"></div>
+        <button data-busy-chat="busy"></button>
+        <div class="pbody" inert><div data-chat="busy"></div></div>
         <div class="pbody" inert><div data-chat="folded"></div></div>
         <div class="pbody"><div data-chat="open"></div></div>
         <div data-chat="loose"></div>
@@ -83,7 +85,7 @@ describe('listedChatIds', () => {
       </div>`;
     document.body.append(side);
     const list = side.querySelector<HTMLElement>('.list')!;
-    expect(listedChatIds(list)).toEqual(['pinned', 'open', 'loose']);
+    expect(listedChatIds(list)).toEqual(['pinned', 'busy', 'open', 'loose']);
     side.remove();
   });
 });
