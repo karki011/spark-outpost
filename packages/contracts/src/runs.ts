@@ -83,7 +83,7 @@ export const runSchema = z.object({
   workflowLane: z.boolean().optional(),
   workflowStarted: z.boolean().optional(),
   typedByUser: z.boolean().optional(),
-  fromQueue: z.boolean().optional(),
+  queuedPlanChange: z.boolean().optional(),
   fromChat: z.string().optional(),
 });
 export type Run = z.infer<typeof runSchema>;

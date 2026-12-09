@@ -10,7 +10,7 @@ import { plansOf } from './chat-plan-support.ts';
 import { fakeRevisedPlan } from './fake-acp-plans.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
 import { cardsOf, gitRepo, openChat, removeRepo, sendMessage } from './turn-support.ts';
-import { connectAgents, startTurnWorker } from './turn-worker.ts';
+import { connectAgents, NO_RECOVERY_SWEEP, startTurnWorker } from './turn-worker.ts';
 
 let t: TestDb;
 let root: string;
@@ -21,7 +21,7 @@ beforeEach(async () => {
   t = await createTestDb();
   root = await gitRepo();
   await connectAgents(t);
-  worker = startTurnWorker(t, {});
+  worker = startTurnWorker(t, { recoveryEveryMs: NO_RECOVERY_SWEEP });
   conversationId = await openChat(t, { root });
   await updateChatSettings(t.db, conversationId, { provider: 'claude', agentMode: 'plan' });
 });

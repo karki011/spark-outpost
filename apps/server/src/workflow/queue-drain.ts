@@ -1,4 +1,8 @@
-import type { QueuedMessage, SendNowOutcome } from '@spark-outpost/contracts';
+import {
+  queuedPlanChange,
+  type QueuedMessage,
+  type SendNowOutcome,
+} from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from '../persistence/queued-attachments.ts';
 import { resolveRunTarget } from '../api/run-target.ts';
 import { BadRequestError } from '../api/validation.ts';
@@ -40,13 +44,33 @@ async function activeTurn(db: Queryable, conversationId: string): Promise<string
   return rows[0]?.id ?? null;
 }
 
-async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise<boolean> {
-  const { rows } = await db.query<{ status: string }>(
-    `SELECT status FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
+interface LastTurn {
+  status: string;
+  created_at: Date;
+}
+
+async function lastTurn(db: Queryable, conversationId: string): Promise<LastTurn | null> {
+  const { rows } = await db.query<LastTurn>(
+    `SELECT status, created_at FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
      ORDER BY created_at DESC LIMIT 1`,
     [conversationId],
   );
-  return !rows[0] || rows[0].status === 'succeeded';
+  return rows[0] ?? null;
+}
+
+async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise<boolean> {
+  const turn = await lastTurn(db, conversationId);
+  return !turn || turn.status === 'succeeded';
+}
+
+async function changesLastPlan(
+  db: Queryable,
+  conversationId: string,
+  queued: QueuedMessage | null | undefined,
+): Promise<boolean> {
+  if (!queued) return false;
+  const turn = await lastTurn(db, conversationId);
+  return turn !== null && queuedPlanChange(queued, turn.created_at.toISOString());
 }
 
 interface LockedChat {
@@ -78,7 +102,9 @@ async function sendQueued(
     'id' | 'content' | 'sparkRuleCardId' | 'origin' | 'attachmentIds' | 'annotations'
   >,
   target: RunTarget,
+  queued?: QueuedMessage | null,
 ): Promise<void> {
+  const planChange = await changesLastPlan(db, conversationId, queued);
   const sent = await sendInTransaction(
     db,
     conversationId,
@@ -88,6 +114,7 @@ async function sendQueued(
       attachmentIds: item.attachmentIds ?? [],
       annotations: item.annotations ?? [],
       source: queuedSource(item),
+      queuedPlanChange: planChange,
     },
     target,
   );
@@ -129,7 +156,7 @@ export async function drainQueue(
     if (!(await lastTurnSucceeded(client, conversationId))) return 'paused';
     const next = await takeQueued(client, conversationId, null);
     if (!next) return 'empty';
-    await sendQueued(client, conversationId, next, target);
+    await sendQueued(client, conversationId, next, target, next);
     return 'sent';
   });
 }
@@ -187,6 +214,7 @@ export async function sendNow(
           annotations,
         },
         target,
+        queued,
       );
       return 'sent';
     }

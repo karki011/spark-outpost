@@ -345,6 +345,7 @@ export type SendMessageInput = Omit<
     | undefined;
   startAs?: StartAs;
   continuesRunId?: string;
+  queuedPlanChange?: boolean;
 };
 
 export async function sendUserMessage(
@@ -399,9 +400,10 @@ export async function sendInTransaction(
   const run = await client.query<RunRow>(
     `INSERT INTO runs (id, conversation_id, user_message_id, provider, model, effort, status,
        task_id, plan_version, mode, level, agent_mode, config_values,
-       picked_mode, start_as, source, continues_run_id, model_switch, remote_device_id)
+       picked_mode, start_as, source, continues_run_id, model_switch, remote_device_id,
+       queued_plan_change)
      VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12, $9, $13, $14, $15, $16,
-       $17)
+       $17, $18)
      RETURNING *`,
     [
       runId,
@@ -421,6 +423,7 @@ export async function sendInTransaction(
       request.continuesRunId ?? null,
       target.modelSwitch ? JSON.stringify(target.modelSwitch) : null,
       device,
+      request.queuedPlanChange === true,
     ],
   );
   if (!terminal) {

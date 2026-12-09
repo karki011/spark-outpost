@@ -180,6 +180,7 @@ export type ConversationOrderRequest = z.infer<typeof conversationOrderRequestSc
 export const activityStepSchema = z.object({
   name: z.string(),
   done: z.boolean(),
+  toolCallId: z.string().optional(),
   reasoningId: z.string().optional(),
   subagent: z.boolean().optional(),
   textOffset: z.number().int().nonnegative().optional(),

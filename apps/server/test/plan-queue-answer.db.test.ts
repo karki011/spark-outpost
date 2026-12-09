@@ -11,13 +11,14 @@ import {
 } from '../src/persistence/chat-queue.ts';
 import { updateChatSettings } from '../src/persistence/chat-settings.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
+import { withTransaction } from '../src/persistence/db.ts';
 import { answerPlanFromQueue, answerWaitingPlans } from '../src/plans/plan-queue-answer.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { plansOf } from './chat-plan-support.ts';
 import { fakeRevisedPlan } from './fake-acp-plans.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
 import { cardsOf, gitRepo, openChat, removeRepo, sendMessage } from './turn-support.ts';
-import { connectAgents, startTurnWorker } from './turn-worker.ts';
+import { connectAgents, NO_RECOVERY_SWEEP, startTurnWorker } from './turn-worker.ts';
 
 let t: TestDb;
 let root: string;
@@ -199,6 +200,11 @@ describe('a plan that arrived while no worker answered it', { timeout: 120_000 }
 });
 
 describe('what never answers a plan', { timeout: 120_000 }, () => {
+  beforeEach(async () => {
+    await worker.stop();
+    worker = startTurnWorker(t, { recoveryEveryMs: NO_RECOVERY_SWEEP });
+  });
+
   it('leaves the plan for a message the user did not type in the composer', async () => {
     await sendMessage(t, conversationId, PLANS, PLAN_CHAT);
     const plan = await waitingPlan();
@@ -226,8 +232,12 @@ describe('what never answers a plan', { timeout: 120_000 }, () => {
     await emptyQueue();
     await queue({ content: REVIEW });
     expect((await listQueue(t.db, conversationId))[0]).not.toHaveProperty('fromCommand');
-    await eventually(async () => (await cardOf(plan.id))?.status === 'denied', 60_000);
-    expect(await cardOf(plan.id)).toMatchObject({ decidedBy: 'user', decisionOptionId: 'reject' });
+    expect(await answerWaitingPlans(t.db)).toBe(1);
+    expect(await cardOf(plan.id)).toMatchObject({
+      status: 'denied',
+      decidedBy: 'user',
+      decisionOptionId: 'reject',
+    });
   });
 
   it('leaves the plan that arrives after a slash command was queued during planning', async () => {
@@ -310,11 +320,14 @@ describe('what never answers a plan', { timeout: 120_000 }, () => {
        VALUES ($1, $2, 'Phone', $3, now())`,
       [deviceId, t.workspaceId, createHash('sha256').update(deviceId).digest('hex')],
     );
-    const id = await queue();
-    await t.db.query('INSERT INTO remote_messages (message_id, device_id) VALUES ($1, $2)', [
-      id,
-      deviceId,
-    ]);
+    await withTransaction(t.db, async (client) => {
+      const id = randomUUID();
+      await addToQueue(client, conversationId, { id, content: CHANGE });
+      await client.query('INSERT INTO remote_messages (message_id, device_id) VALUES ($1, $2)', [
+        id,
+        deviceId,
+      ]);
+    });
     await expectLeftWaiting(plan);
 
     await t.db.query('UPDATE remote_devices SET revoked_at = NULL WHERE id = $1', [deviceId]);

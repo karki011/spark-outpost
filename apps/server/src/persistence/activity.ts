@@ -36,6 +36,7 @@ export function activityFromEvents(rows: readonly StepEventRow[]): Record<string
       const step: ActivityStep = {
         name,
         done: false,
+        ...callOf(row.mark),
         ...(row.subagent ? { subagent: true } : {}),
         ...anchorOf(row.mark),
         ...kindOf(row.mark),
@@ -60,6 +61,11 @@ function timeOf(value: StepEventRow['at']): number | null {
   if (value === null || value === undefined) return null;
   const time = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(time) ? time : null;
+}
+
+function callOf(mark: unknown): Pick<ActivityStep, 'toolCallId'> {
+  const { toolCallId } = stepMark({ metadata: { [SPARK_METADATA]: mark } });
+  return toolCallId ? { toolCallId } : {};
 }
 
 function kindOf(mark: unknown): Pick<ActivityStep, 'toolKind' | 'toolName' | 'target'> {

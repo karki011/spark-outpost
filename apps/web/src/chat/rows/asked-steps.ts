@@ -6,7 +6,7 @@ const EXIT_PLAN_KIND = 'switch_mode';
 
 export interface CardSteps {
   calls: ReadonlySet<string>;
-  keptPlanning: boolean;
+  keptPlans: ReadonlySet<string>;
 }
 
 export function askedCalls(approvals: readonly Approval[]): CardSteps {
@@ -16,19 +16,21 @@ export function askedCalls(approvals: readonly Approval[]): CardSteps {
         .filter((approval) => approval.kind === 'clarify' && approval.payload.form !== undefined)
         .map((approval) => approval.toolCallId),
     ),
-    keptPlanning: approvals.some(keptPlanning),
+    keptPlans: new Set(approvals.filter(keptPlanning).map((approval) => approval.toolCallId)),
   };
 }
 
 function onCard(step: StepView, asked: CardSteps): boolean {
-  if (step.toolCallId && asked.calls.has(step.toolCallId)) return true;
-  return asked.keptPlanning && step.toolKind === EXIT_PLAN_KIND && step.status === 'failed';
+  if (!step.toolCallId) return false;
+  if (asked.calls.has(step.toolCallId)) return true;
+  if (!asked.keptPlans.has(step.toolCallId)) return false;
+  return step.toolKind === EXIT_PLAN_KIND && step.status === 'failed';
 }
 
 export function askedStepKeys(
   steps: readonly StepView[],
   asked: CardSteps | undefined,
 ): ReadonlySet<string> {
-  if (!asked || (asked.calls.size === 0 && !asked.keptPlanning)) return new Set();
+  if (!asked || (asked.calls.size === 0 && asked.keptPlans.size === 0)) return new Set();
   return new Set(steps.flatMap((step, index) => (onCard(step, asked) ? [`step-${index}`] : [])));
 }

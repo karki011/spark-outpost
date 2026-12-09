@@ -102,7 +102,10 @@ export interface TurnWorkerOptions extends FakeAgentOptions {
   providers?: ReadonlyMap<string, Provider>;
   cancelPollMs?: number;
   chatFolders?: string;
+  recoveryEveryMs?: number;
 }
+
+export const NO_RECOVERY_SWEEP = Number.POSITIVE_INFINITY;
 
 export function startTurnWorker(t: TestDb, options: TurnWorkerOptions = {}): Worker {
   return startWorker({
@@ -115,5 +118,6 @@ export function startTurnWorker(t: TestDb, options: TurnWorkerOptions = {}): Wor
     approvalPollMs: 20,
     ...(options.shipAccess ? { shipAccess: options.shipAccess } : {}),
     ...(options.chatFolders ? { chatFolders: options.chatFolders } : {}),
+    ...(options.recoveryEveryMs === undefined ? {} : { recoveryEveryMs: options.recoveryEveryMs }),
   });
 }

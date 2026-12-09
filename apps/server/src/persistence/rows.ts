@@ -60,6 +60,7 @@ export interface RunRow {
   user_message_id: string | null;
   provider: string;
   source?: string | null;
+  queued_plan_change?: boolean;
   route?: unknown;
   from_chat?: string | null;
   todo?: unknown;
@@ -201,7 +202,7 @@ export function toRun(row: RunRow): Run {
     ...(row.source === 'workflow' ? { workflowStarted: true } : {}),
     ...(onWorkflowLane(row) ? { workflowLane: true } : {}),
     ...(row.source === 'ui' ? { typedByUser: true } : {}),
-    ...(row.source === 'queue' ? { fromQueue: true } : {}),
+    ...(row.queued_plan_change ? { queuedPlanChange: true } : {}),
     ...(row.source === 'chat' ? { fromChat: row.from_chat ?? 'another chat' } : {}),
   };
 }
