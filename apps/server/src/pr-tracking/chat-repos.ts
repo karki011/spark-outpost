@@ -80,7 +80,15 @@ async function linkedRoots(db: Queryable, conversationId: string): Promise<strin
   return rows.map((row) => row.root_path);
 }
 
-export async function chatRepos(db: Queryable, conversationId: string): Promise<ChatRepo[]> {
+export interface ChatReposAndPushes {
+  repos: ChatRepo[];
+  pushedElsewhere: ChatRepo[];
+}
+
+export async function chatReposAndPushes(
+  db: Queryable,
+  conversationId: string,
+): Promise<ChatReposAndPushes> {
   const repos: ChatRepo[] = [];
   for (const worktree of await chatWorktreesOf(db, conversationId)) {
     const repo = await remoteRepo(worktree.path, worktree.branch);
@@ -90,8 +98,12 @@ export async function chatRepos(db: Queryable, conversationId: string): Promise<
     const repo = await remoteRepo(root, null);
     if (repo) add(repos, repo, []);
   }
-  await addPushed(db, conversationId, repos);
-  return repos;
+  const pushedElsewhere = await addPushed(db, conversationId, repos);
+  return { repos, pushedElsewhere };
+}
+
+export async function chatRepos(db: Queryable, conversationId: string): Promise<ChatRepo[]> {
+  return (await chatReposAndPushes(db, conversationId)).repos;
 }
 
 export function pushFolder(cwd: string | null): string | null {
@@ -100,21 +112,30 @@ export function pushFolder(cwd: string | null): string | null {
   return path.isAbsolute(cwd) ? cwd : null;
 }
 
-async function addPushed(db: Queryable, conversationId: string, repos: ChatRepo[]) {
-  if (repos.length === 0) return;
+async function addPushed(
+  db: Queryable,
+  conversationId: string,
+  repos: ChatRepo[],
+): Promise<ChatRepo[]> {
+  const elsewhere: ChatRepo[] = [];
   const pushed = await pushedBranches(db, conversationId);
+  const linked = repos.map((entry) => entry.repo);
   const byCwd = new Map<string, RemoteRepo | null>();
   for (const branch of pushed) {
     if (SHARED_BRANCHES.has(branch.name)) continue;
-    let repo = repos.length === 1 ? repos[0]!.repo : null;
+    const pushedBranch: ChatBranch = { name: branch.name, kind: 'pushed' };
     const folder = pushFolder(branch.cwd);
+    let resolved: RemoteRepo | null = null;
     if (folder) {
       if (!byCwd.has(folder)) byCwd.set(folder, await remoteRepo(folder, null));
-      repo = byCwd.get(folder) ?? repo;
+      resolved = byCwd.get(folder) ?? null;
     }
-    const known = repo ? repos.find((entry) => sameRepo(entry.repo, repo)) : undefined;
-    if (known) add(repos, known.repo, [{ name: branch.name, kind: 'pushed' }]);
+    const repo = resolved ?? (linked.length === 1 ? linked[0]! : null);
+    const known = repo ? linked.find((entry) => sameRepo(entry, repo)) : undefined;
+    if (known) add(repos, known, [pushedBranch]);
+    else if (resolved) add(elsewhere, resolved, [pushedBranch]);
   }
+  return elsewhere;
 }
 
 const repoOf = (address: PullAddress): RemoteRepo => ({

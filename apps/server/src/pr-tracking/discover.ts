@@ -3,7 +3,7 @@ import type { PrChecks } from '@spark-outpost/contracts';
 import { trackedPullsOf, type TrackedPull } from '../persistence/tracked-pulls.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath } from '../ship/github/connection.ts';
-import { chatRepos, type ChatBranch, type ChatRepo } from './chat-repos.ts';
+import { chatReposAndPushes, type ChatBranch, type ChatRepo } from './chat-repos.ts';
 import { trackChatPull } from './track.ts';
 
 const MAX_PER_BRANCH = 10;
@@ -52,6 +52,7 @@ async function discoverOnBranch(
   conversationId: string,
   chatRepo: ChatRepo,
   branch: ChatBranch,
+  outside: boolean,
 ): Promise<void> {
   const connection = await connectionFor(deps, chatRepo.repo);
   if (!connection) return;
@@ -77,6 +78,7 @@ async function discoverOnBranch(
       base: pull.base?.ref ?? null,
       title: pull.title ?? null,
       draft: pull.draft ?? false,
+      outside,
     });
   }
 }
@@ -85,11 +87,18 @@ export async function discoverChatPullRequests(
   deps: GitHubDeps,
   conversationId: string,
 ): Promise<ChatPullRequest[]> {
-  for (const chatRepo of await chatRepos(deps.db, conversationId)) {
+  const { repos, pushedElsewhere } = await chatReposAndPushes(deps.db, conversationId);
+  const searches = [
+    ...repos.map((chatRepo) => ({ chatRepo, outside: false })),
+    ...pushedElsewhere.map((chatRepo) => ({ chatRepo, outside: true })),
+  ];
+  for (const { chatRepo, outside } of searches) {
     for (const branch of chatRepo.branches) {
-      await discoverOnBranch(deps, conversationId, chatRepo, branch).catch((error: unknown) => {
-        console.error('Could not look for pull requests on a chat branch', error);
-      });
+      await discoverOnBranch(deps, conversationId, chatRepo, branch, outside).catch(
+        (error: unknown) => {
+          console.error('Could not look for pull requests on a chat branch', error);
+        },
+      );
     }
   }
   const tracked = await trackedPullsOf(deps.db, deps.workspaceId, conversationId);
