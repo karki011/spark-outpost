@@ -191,13 +191,11 @@ export function WorkPanel({
   const taskTab = taskTabs ? shownWorkTab(taskTabs, tab) : null;
   const autonomyAsked = autonomy?.focusRequest ?? 0;
   const [autonomyShown, setAutonomyShown] = useState(autonomyAsked);
-  const autonomyWaits = autonomyAsked !== autonomyShown && taskTab === 'plan';
-  if (autonomyAsked !== autonomyShown && taskTab !== 'plan') setAutonomyShown(autonomyAsked);
-  const planFills =
-    taskTab !== null &&
-    !wideView &&
-    !autonomyWaits &&
-    planFillsPanel({ tab: taskTab, phone, remote });
+  const planTakesPanel =
+    taskTab !== null && !wideView && planFillsPanel({ tab: taskTab, phone, remote });
+  const autonomyWaits = autonomyAsked !== autonomyShown && planTakesPanel;
+  if (autonomyAsked !== autonomyShown && !planTakesPanel) setAutonomyShown(autonomyAsked);
+  const planFills = planTakesPanel && !autonomyWaits;
   const [planWidth, setPlanWidth] = useStoredPanelWidth(PLAN_PANEL_LIMITS);
   const sized = workPanelWidth(
     planFills,
