@@ -149,3 +149,57 @@ describe('pull request links', () => {
     expect(opensPullRequest('mcp__spark__spark_pull_requests', { limit: 10 })).toBe(false);
   });
 });
+
+describe('pull requests opened through gh api', () => {
+  const pr = 'https://github.com/o/r/pull/54';
+
+  function linksAfter(command: string, output: string) {
+    const mapper = createUpdateMapper();
+    mapper.map({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'bash',
+      title: command,
+      kind: 'execute',
+      status: 'pending',
+      rawInput: { command },
+    });
+    return mapper
+      .map({
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'bash',
+        status: 'completed',
+        rawOutput: output,
+        content: [{ type: 'content', content: { type: 'text', text: output } }],
+      })
+      .filter((out) => out.kind === 'link');
+  }
+
+  it.each([
+    'gh api -X POST repos/o/r/pulls -f head=cp-1 -f base=develop -f title=x',
+    'gh api repos/o/r/pulls --method POST -f head=me:cp-1 -f base=main',
+    'cd /tmp/clone && gh api repos/o/r/pulls -f head=cp-1 -f base=main -f title=x',
+  ])('records the link and head of %s', (command) => {
+    expect(linksAfter(command, `{"html_url":"${pr}"}`)).toEqual([
+      { kind: 'link', url: pr, title: 'o/r#54', source: 'tool_output', head: 'cp-1' },
+    ]);
+  });
+
+  it('records a GraphQL createPullRequest mutation', () => {
+    const command = `gh api graphql -f query='mutation { createPullRequest(input: {}) { pullRequest { url } } }'`;
+    expect(linksAfter(command, `{"url":"${pr}"}`)).toMatchObject([{ url: pr }]);
+  });
+
+  it('ignores gh api calls that only read or comment', () => {
+    expect(opensPullRequest(null, { command: `gh api repos/o/r/pulls` })).toBe(false);
+    expect(
+      opensPullRequest(null, { command: 'gh api repos/o/r/pulls/54/comments -f body=x' }),
+    ).toBe(false);
+    expect(linksAfter('gh api repos/o/r/pulls?state=open', `[{"html_url":"${pr}"}]`)).toEqual([]);
+  });
+
+  it('reads no head when the call names none', () => {
+    expect(pullRequestHead({ command: 'gh api -X POST repos/o/r/pulls --input body.json' })).toBe(
+      null,
+    );
+  });
+});

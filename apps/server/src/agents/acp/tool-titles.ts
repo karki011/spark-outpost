@@ -1,6 +1,13 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { friendlyStep, isMcpToolName } from '@spark-outpost/contracts';
 import { hostingCommands } from '../../approvals/git-commands.ts';
+import {
+  API_FIELD_FLAGS,
+  apiEndpoint,
+  apiMethod,
+  apiWords,
+  flagValues,
+} from '../../approvals/gh-reads.ts';
 import { objectFields } from './object-fields.ts';
 
 export function toolNameOf(toolCall: Pick<acp.ToolCallUpdate, '_meta' | 'title'>): string | null {
@@ -46,10 +53,26 @@ const TARGET_CHARS = 400;
 
 const OPENS_PULL_REQUEST =
   /\bgh\s+pr\s+create\b|\bhub\s+pull-request\b|\bglab\s+mr\s+create\b|create_pull_request/i;
+const PULLS_ENDPOINT = /^\/?repos\/[^/\s]+\/[^/\s]+\/pulls\/?$/i;
+const HEAD_FIELD = /^head=(.+)$/;
+
+function pullCreatingApiCalls(rawInput: unknown): string[][] {
+  const { command } = objectFields(rawInput);
+  if (typeof command !== 'string') return [];
+  return hostingCommands(command)
+    .filter((words) => words[0] === 'gh' && words[1] === 'api')
+    .map((words) => apiWords(words.slice(2)))
+    .filter((args) => {
+      const endpoint = apiEndpoint(args);
+      if (endpoint === 'graphql') return /\bcreatePullRequest\b/.test(args.join(' '));
+      return endpoint !== null && PULLS_ENDPOINT.test(endpoint) && apiMethod(args) === 'POST';
+    });
+}
 
 export function opensPullRequest(title: string | null | undefined, rawInput: unknown): boolean {
   if (title && OPENS_PULL_REQUEST.test(title)) return true;
   if (rawInput === undefined || rawInput === null) return false;
+  if (pullCreatingApiCalls(rawInput).length > 0) return true;
   try {
     return OPENS_PULL_REQUEST.test(JSON.stringify(rawInput) ?? '');
   } catch {
@@ -93,14 +116,23 @@ function headFlagValue(args: readonly string[]): string | null {
   return null;
 }
 
+function apiHead(args: readonly string[]): string | null {
+  const heads = flagValues(args, API_FIELD_FLAGS).flatMap((field) => {
+    const head = HEAD_FIELD.exec(field)?.[1];
+    return head ? [head] : [];
+  });
+  return heads.length === 1 ? heads[0]! : null;
+}
+
 export function pullRequestHead(rawInput: unknown): string | null {
   const { command } = objectFields(rawInput);
   if (typeof command !== 'string') return null;
   const creates = hostingCommands(command).filter(
     (words) => words[0] === 'gh' && words[1] === 'pr' && words[2] === 'create',
   );
-  if (creates.length !== 1) return null;
-  const head = headFlagValue(creates[0]!.slice(3));
+  const viaApi = pullCreatingApiCalls(rawInput);
+  if (creates.length + viaApi.length !== 1) return null;
+  const head = creates[0] ? headFlagValue(creates[0].slice(3)) : apiHead(viaApi[0]!);
   if (!head) return null;
   return head.slice(head.indexOf(':') + 1) || null;
 }
