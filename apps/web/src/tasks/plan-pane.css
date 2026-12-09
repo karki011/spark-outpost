@@ -54,9 +54,17 @@
   color: var(--text);
 }
 
+.plan-answer-hint,
 .plan-answer-err {
   flex: 1 0 100%;
   margin: 0;
+}
+
+.plan-answer-hint {
+  color: var(--muted);
+}
+
+.plan-answer-err {
   color: var(--danger);
 }
 

@@ -267,6 +267,70 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await expect(answers(page)).toHaveCount(0);
 });
 
+const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
+const queuedMessages = (page: Page) =>
+  page.getByRole('list', { name: 'Queued messages' }).getByRole('listitem');
+const PLAN_PLACEHOLDER = 'Ask for changes to the plan';
+const TYPE_HINT = 'Or type what to change in the message box.';
+
+test('a message typed while the plan waits keeps planning and brings the next version', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await projectChat(page, repo, 'Ask');
+  await send(page, 'Add CSV export #nativeplan #planrevises #build');
+  await expect(readyLine(page)).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
+  await expect(messageBox(page)).toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
+  await expect(answers(page).getByText(TYPE_HINT)).toBeVisible();
+  await shots(page, 'plan-reply-waiting');
+
+  await send(page, 'Use tabs instead #build');
+  await expect(page.getByText('Kept planning (reject).').first()).toBeVisible({ timeout: 30_000 });
+  const second = workPanel(page).getByRole('region', { name: 'Version 2' });
+  await expect(second).toContainText('waiting for your review', { timeout: 30_000 });
+  await expect(second.getByRole('listitem').filter({ hasText: 'Use tabs instead' })).toBeVisible();
+  await expect(page.locator('.msg.me').filter({ hasText: 'Use tabs instead' })).toHaveCount(1);
+  await expect(queuedMessages(page)).toHaveCount(0);
+  await expect(answers(page).getByText(TYPE_HINT)).toBeVisible();
+  await shots(page, 'plan-reply-version-2');
+
+  await answers(page).getByRole('button', { name: APPROVE }).click();
+  await expect(page.getByText('Plan approved with exit-plan-default').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(workPanel(page).getByText(TYPE_HINT)).toHaveCount(0);
+  await expect(messageBox(page)).not.toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
+  await expect(workPanel(page).getByRole('region', { name: 'Agreed plan' })).toContainText(
+    'version 2',
+  );
+});
+
+test('a message typed while a command waits only queues, and a queued one answers no plan', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await projectChat(page, repo, 'Ask before edits');
+  await send(page, 'Add CSV export #planmode #plancommand #planrevises #build');
+  const command = card(page, /^Run /);
+  await expect(command).toBeVisible({ timeout: 30_000 });
+  await expect(messageBox(page)).toHaveAttribute(
+    'placeholder',
+    'Queue a message for when this turn ends',
+  );
+  await send(page, 'Use tabs instead');
+  await expect(queuedMessages(page).filter({ hasText: 'Use tabs instead' })).toBeVisible();
+  await expect(command.getByRole('button', { name: 'Yes', exact: true })).toBeEnabled();
+
+  await command.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(readyLine(page)).toContainText('Plan ready', { timeout: 30_000 });
+  await expect(messageBox(page)).toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
+  await expect(queuedMessages(page).filter({ hasText: 'Use tabs instead' })).toBeVisible();
+  await expect(workPanel(page).getByRole('region', { name: 'Version 1' })).toContainText(
+    'waiting for your review',
+  );
+  await expect(page.getByText('Kept planning')).toHaveCount(0);
+});
+
 test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned', async ({
   page,
 }) => {

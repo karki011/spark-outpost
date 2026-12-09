@@ -2,7 +2,7 @@ import './composer.css';
 import './composer/composer-popovers.css';
 import './project/project.css';
 import { restoreFailedDraft, useChatDraft } from './composer/use-chat-draft.ts';
-import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   DEFAULT_BUSY_ENTER,
   type AgentCommand,
@@ -21,7 +21,6 @@ import { useSecretGuard } from '../ui/use-secret-guard.ts';
 import {
   blockedMessage,
   clientCommand,
-  effortHint,
   typedCommandNote,
   parseSlash,
   skillCommand,
@@ -31,7 +30,7 @@ import { runClientCommand } from './composer/client-commands.ts';
 import { SlashMenu } from './composer/SlashMenu.tsx';
 import { ToolsPanel } from './tools/ToolsPanel.tsx';
 import { usePickerCommand } from './composer/use-picker-command.ts';
-import { useSlash } from './composer/use-slash.ts';
+import { useSlash, useSlashContext } from './composer/use-slash.ts';
 import { usePluginCommands } from './composer/use-plugin-commands.ts';
 import { useDraftRequests } from './composer/use-draft-requests.ts';
 import { useUnsentWork } from './composer/unsent-work.ts';
@@ -61,6 +60,7 @@ import { useAgentConfig } from './project/use-agent-config.ts';
 import { useAttachedRepoPaths, type RepoFile } from './project/use-file-search.ts';
 import { useMention } from './project/use-mention.ts';
 import { enterAction } from './queue/send-choice.ts';
+import { usePlanReply } from './plans/use-plan-reply.ts';
 import { MarkdownInput } from './composer/markdown/MarkdownInput.tsx';
 import { codeBlockEnter } from './composer/markdown/md-keys.ts';
 import { QuoteChips } from './quotes/QuoteChips.tsx';
@@ -161,19 +161,14 @@ export function Composer({
   const agentConfig = useAgentConfig(repos[0]?.id ?? null);
   const skills = agentConfig.data?.settings.skills ? agentConfig.data.skills : NO_SKILLS;
   const pluginCommands = usePluginCommands(provider);
-  const slashContext = useMemo(
-    () => ({
-      agentName,
-      skills,
-      pluginCommands,
-      effortHint: effortHint(efforts ?? []),
-      hidden: new Set<ClientCommandName>([
-        ...(canStartFresh ? [] : (['fresh'] as const)),
-        ...(hasSettings ? [] : (['model', 'effort'] as const)),
-      ]),
-    }),
-    [agentName, skills, pluginCommands, efforts, canStartFresh, hasSettings],
-  );
+  const slashContext = useSlashContext({
+    agentName,
+    skills,
+    pluginCommands,
+    efforts,
+    canStartFresh,
+    hasSettings,
+  });
   const runCommand = (command: ClientCommandName, args = '') =>
     runClientCommand(
       {
@@ -205,6 +200,7 @@ export function Composer({
   });
 
   const queueing = busy && onQueue !== undefined;
+  const planReply = usePlanReply(conversationId);
   const hasText = draft.trim().length > 0;
   const quoteItems = quotes?.items ?? [];
   useUnsentWork(conversationId, hasText || attachments.items.length > 0 || quoteItems.length > 0);
@@ -246,7 +242,8 @@ export function Composer({
     const sentQuotes = [...quoteItems];
     setDraft('');
     if (queueing && onQueue) {
-      const deliver = choice === 'now' && onSendNow ? onSendNow : onQueue;
+      const steers = choice === 'now' && onSendNow ? onSendNow : onQueue;
+      const deliver = planReply.delivery(draftText, onQueue) ?? steers;
       setDelivering(true);
       try {
         await deliver(content, attachments.uploaded, annotations);
@@ -473,6 +470,7 @@ export function Composer({
         rows={composerRows(voice.value)}
         placeholder={composerPlaceholder({
           queueing,
+          planWaiting: planReply.waiting,
           preferred: busyEnter,
           hasRepos,
           hasSparks: sparks.length > 0,
