@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   type MouseEvent,
   type PointerEvent,
@@ -111,6 +112,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const onScreen = useChatOnScreen(chat.id);
   const blob = chat.subChat ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
+  const describedId = useId();
   const markKind = rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
   const face = chat.teammate && (
@@ -172,6 +174,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const autoArchived =
     history && chat.autoArchivedDays ? archivedInactiveLine(chat.autoArchivedDays) : null;
   const title = shownChatTitle(chat.title);
+  const described = unseen ? `New: ${BLOB_LABELS[unseen]}` : null;
   const tooltip = [
     title,
     terminal ? 'Terminal session' : null,
@@ -209,7 +212,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       )}
       {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}
       {autoArchived && <span className="sr-only">, {autoArchived}</span>}
-      {unseen && <span className="sr-only">, New: {BLOB_LABELS[unseen]}</span>}
     </span>
   );
   const content = (
@@ -231,6 +233,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           type="button"
           className="row-open"
           aria-current={selected ? 'page' : undefined}
+          aria-describedby={described ? describedId : undefined}
           title={tooltip.join(' · ')}
           aria-keyshortcuts={props.onOpenBeside ? 'Alt+Enter' : undefined}
           onClick={(event) => {
@@ -262,6 +265,11 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
             <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />
           )}
         </button>
+      )}
+      {described && !renaming && (
+        <span id={describedId} className="sr-only">
+          {described}
+        </span>
       )}
       {history ? (
         <HistoryActions

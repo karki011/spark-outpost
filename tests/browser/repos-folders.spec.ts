@@ -93,7 +93,7 @@ test('an agent’s request to link a repo shows the folder, origin and Link', as
   await openChats(page);
   await page
     .getByRole('navigation', { name: 'Chats' })
-    .getByRole('button', { name: 'Outcomes', exact: true })
+    .getByRole('button', { name: /^Outcomes\b/ })
     .click();
   const card = page.getByRole('group', { name: /Link feature-identity to this chat\?/ });
   await expect(card).toContainText('~/code/feature-identity');
