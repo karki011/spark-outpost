@@ -8,7 +8,7 @@
 .gh-nav {
   display: flex;
   flex-direction: column;
-  width: 248px;
+  width: var(--gh-nav-width);
   flex-shrink: 0;
   padding: var(--space-2) var(--space-2) var(--space-4);
   overflow-y: auto;

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { GithubReviewSettings } from '@spark-outpost/contracts';
 import { searchSettings } from '../settings/settings-search.ts';
 import {
-  APPROVE_NEEDS_POST,
   AUTO_NEEDS_REVIEWER,
   MISSING_REVIEWER,
   applyChange,
-  approveBlocked,
-  autoReviewBlocked,
-  chipLabel,
+  filterRepoRows,
+  levelsBlocked,
+  repoLevelRows,
   reviewerKey,
+  statusLabel,
   toUpdate,
   withCurrentReviewer,
   type ReviewerOption,
@@ -19,9 +19,8 @@ import { AUTO_REVIEW_ROWS } from './AutoReviewControls.tsx';
 const OFF: GithubReviewSettings = {
   reviewer: null,
   reviewerName: null,
-  autoReview: false,
-  mayPost: false,
-  mayApprove: false,
+  defaultLevel: 'off',
+  repos: [],
 };
 
 const SPARK: ReviewerOption = {
@@ -35,78 +34,83 @@ function picked(overrides: Partial<GithubReviewSettings> = {}): GithubReviewSett
   return applyChange({ ...OFF, ...overrides }, { reviewer: SPARK });
 }
 
-describe('chipLabel', () => {
-  it('says off with no reviewer', () => {
-    expect(chipLabel(OFF)).toBe('Auto-review off');
-  });
-
-  it('names the reviewer when on and when off', () => {
-    expect(chipLabel(picked({ autoReview: true }))).toBe('Auto-review on · PR Reviewer');
-    expect(chipLabel(picked())).toBe('Auto-review off · PR Reviewer');
-  });
-
-  it('says the reviewer is missing when the server has no name for it', () => {
-    expect(chipLabel({ ...picked(), reviewerName: null })).toBe(
-      `Auto-review off · ${MISSING_REVIEWER}`,
-    );
-  });
-
-  it('reads a plain word while loading', () => {
-    expect(chipLabel(undefined)).toBe('Auto-review');
-  });
-});
-
 describe('applyChange', () => {
-  it('picks a reviewer with its name and keeps the switches', () => {
-    const next = applyChange({ ...OFF, mayPost: true }, { reviewer: FLOW });
+  it('picks a reviewer with its name and keeps the levels', () => {
+    const next = applyChange({ ...OFF, defaultLevel: 'review' }, { reviewer: FLOW });
     expect(next).toEqual({
       ...OFF,
       reviewer: { kind: 'workflow', id: 'deep-review' },
       reviewerName: 'Deep review',
-      mayPost: true,
+      defaultLevel: 'review',
     });
   });
 
-  it('turns auto-review off when the reviewer becomes None', () => {
-    const on = applyChange(picked(), { field: 'autoReview', value: true });
-    expect(on.autoReview).toBe(true);
-    expect(applyChange(on, { reviewer: null })).toMatchObject({
-      reviewer: null,
-      autoReview: false,
-    });
+  it('ignores level changes until a reviewer is picked', () => {
+    expect(applyChange(OFF, { defaultLevel: 'approve' })).toBe(OFF);
+    expect(applyChange(OFF, { repo: 'acme/api', level: 'comment' })).toBe(OFF);
   });
 
-  it('keeps auto-review off without a reviewer', () => {
-    expect(applyChange(OFF, { field: 'autoReview', value: true }).autoReview).toBe(false);
+  it('sets one repository and replaces it ignoring case', () => {
+    const once = applyChange(picked(), { repo: 'Acme/API', level: 'comment' });
+    const twice = applyChange(once, { repo: 'acme/api', level: 'approve' });
+    expect(twice.repos).toEqual([{ repo: 'acme/api', level: 'approve' }]);
   });
 
-  it('turns approve off with post, and refuses approve without post', () => {
-    const posting = applyChange(picked(), { field: 'mayPost', value: true });
-    const approving = applyChange(posting, { field: 'mayApprove', value: true });
-    expect(approving).toMatchObject({ mayPost: true, mayApprove: true });
-    expect(applyChange(approving, { field: 'mayPost', value: false })).toMatchObject({
-      mayPost: false,
-      mayApprove: false,
+  it('turns every level off when the reviewer becomes None', () => {
+    const on = applyChange(picked({ defaultLevel: 'review' }), {
+      repo: 'acme/api',
+      level: 'approve',
     });
-    expect(applyChange(picked(), { field: 'mayApprove', value: true }).mayApprove).toBe(false);
+    expect(applyChange(on, { reviewer: null })).toEqual({
+      ...OFF,
+      repos: [{ repo: 'acme/api', level: 'off' }],
+    });
   });
 
   it('builds the request body without the name', () => {
-    expect(toUpdate(picked({ autoReview: true }))).toEqual({
+    expect(toUpdate(picked({ defaultLevel: 'review' }))).toEqual({
       reviewer: { kind: 'spark', id: SPARK.id },
-      autoReview: true,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'review',
+      repos: [],
     });
   });
 });
 
-describe('disabled reasons', () => {
-  it('asks for a reviewer before auto-review and for post before approve', () => {
-    expect(autoReviewBlocked(OFF)).toBe(AUTO_NEEDS_REVIEWER);
-    expect(autoReviewBlocked(picked())).toBeNull();
-    expect(approveBlocked(OFF)).toBe(APPROVE_NEEDS_POST);
-    expect(approveBlocked({ ...OFF, mayPost: true })).toBeNull();
+describe('repository rows', () => {
+  it('lists saved and seen repositories once, with the default for unsaved ones', () => {
+    const settings = picked({
+      defaultLevel: 'review',
+      repos: [{ repo: 'acme/api', level: 'off' }],
+    });
+    const rows = repoLevelRows(settings, ['Acme/API', 'acme/web'], ['acme/web']);
+    expect(rows).toEqual([
+      { repo: 'acme/api', level: 'off', own: true, linked: false },
+      { repo: 'acme/web', level: 'review', own: false, linked: true },
+    ]);
+    expect(filterRepoRows(rows, ' WEB ').map((row) => row.repo)).toEqual(['acme/web']);
+  });
+
+  it('shows every level as off without a reviewer', () => {
+    const rows = repoLevelRows({ ...OFF, repos: [{ repo: 'acme/api', level: 'approve' }] }, [], []);
+    expect(rows[0]!.level).toBe('off');
+  });
+});
+
+describe('status and gate', () => {
+  it('asks for a reviewer before any level', () => {
+    expect(levelsBlocked(OFF)).toBe(AUTO_NEEDS_REVIEWER);
+    expect(levelsBlocked(picked())).toBeNull();
+  });
+
+  it('says off, on, or how many repositories', () => {
+    expect(statusLabel(undefined, [])).toBe('Auto-review off');
+    expect(statusLabel(OFF, [])).toBe('Auto-review off');
+    const some = picked({ repos: [{ repo: 'acme/api', level: 'review' }] });
+    expect(statusLabel(some, repoLevelRows(some, ['acme/web'], []))).toBe(
+      'Auto-review in 1 repository',
+    );
+    const all = picked({ defaultLevel: 'comment' });
+    expect(statusLabel(all, repoLevelRows(all, ['acme/web'], []))).toBe('Auto-review on');
   });
 });
 
@@ -130,10 +134,10 @@ describe('withCurrentReviewer', () => {
 });
 
 describe('Settings search', () => {
-  it('finds the auto-review rows', () => {
-    const matches = searchSettings('auto-review', [
+  it('finds the repository levels', () => {
+    const matches = searchSettings('repositories', [
       { id: 'pulls', label: 'GitHub', groupLabel: 'Work', rows: AUTO_REVIEW_ROWS },
     ]);
-    expect(matches.map((match) => match.row)).toContain('Review automatically');
+    expect(matches.map((match) => match.row)).toContain('Repositories');
   });
 });

@@ -16,7 +16,7 @@ import { hostWords } from '../desktop/host-words.ts';
 const SHOW_FROM = 'Show pull requests from';
 
 export function githubRows({ remote }: SettingsClient): readonly string[] {
-  return remote ? PULL_REQUEST_ROWS : [SHOW_FROM, ...AUTO_REVIEW_ROWS, ...PULL_REQUEST_ROWS];
+  return remote ? PULL_REQUEST_ROWS : [...AUTO_REVIEW_ROWS, SHOW_FROM, ...PULL_REQUEST_ROWS];
 }
 
 function InboxWindowSetting() {
@@ -39,33 +39,33 @@ function InboxWindowSetting() {
   );
 }
 
-function MacOnlyGroups() {
-  const openSparks = sparkDesktop()?.settingsWindow ? undefined : () => openSparksPage();
+function MacOnlyGroups({ onOpenSparks }: { onOpenSparks?: (() => void) | undefined }) {
   return (
     <>
-      <section className="spark-group" aria-labelledby="github-page-rows">
-        <h4 id="github-page-rows">GitHub page</h4>
-        <InboxWindowSetting />
-      </section>
       <section className="spark-group" aria-labelledby="github-auto-review">
-        <h4 id="github-auto-review">Reviews you are asked for</h4>
-        <AutoReviewControls onOpenSparks={openSparks} />
+        <h4 id="github-auto-review">Auto-review</h4>
+        <AutoReviewControls onOpenSparks={onOpenSparks} />
+      </section>
+      <section className="spark-group" aria-labelledby="github-page-rows">
+        <h4 id="github-page-rows">This page</h4>
+        <InboxWindowSetting />
       </section>
     </>
   );
 }
 
-export function GithubSection({ profile }: { profile: Profile }) {
+interface GithubSettingsBodyProps {
+  profile: Profile;
+  onOpenSparks?: (() => void) | undefined;
+}
+
+export function GithubSettingsBody({ profile, onOpenSparks }: GithubSettingsBodyProps) {
   const { remote, session } = useRemoteClient();
   const onMac = session !== undefined && !remote;
   return (
     <>
-      <p className="lede">
-        What the GitHub page shows, who reviews pull requests you are asked to review, and what
-        Spark does with the pull requests your chats open.
-      </p>
       {onMac ? (
-        <MacOnlyGroups />
+        <MacOnlyGroups onOpenSparks={onOpenSparks} />
       ) : (
         <p className="set-hint">
           The GitHub page and auto-review are set on your {hostWords().computer}.
@@ -75,6 +75,20 @@ export function GithubSection({ profile }: { profile: Profile }) {
         <h4 id="github-own-pulls">Your pull requests</h4>
         <PullRequestSettings profile={profile} />
       </section>
+    </>
+  );
+}
+
+export function GithubSection({ profile }: { profile: Profile }) {
+  const openSparks = sparkDesktop()?.settingsWindow ? undefined : () => openSparksPage();
+  return (
+    <>
+      <p className="lede">
+        Who reviews pull requests you are asked to review and in which repositories, what the GitHub
+        page shows, and what Spark does with the pull requests your chats open. The gear on the
+        GitHub page opens the same settings.
+      </p>
+      <GithubSettingsBody profile={profile} onOpenSparks={openSparks} />
     </>
   );
 }

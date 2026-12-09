@@ -92,9 +92,8 @@ describe('a workflow run started outside the GitHub page', () => {
   it('keeps auto-review from reviewing the same commit again', async () => {
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: sparkId },
-      autoReview: true,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'review',
+      repos: [],
     });
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/1');

@@ -1,9 +1,9 @@
 import { isTerminalRunStatus, type RunStatus, type WorkflowRun } from '@spark-outpost/contracts';
 import { getWorkflowRun } from '../../crew-flows/run-records.ts';
 import type { Queryable } from '../../persistence/db.ts';
-import { reviewEnd, type ReviewEnd } from './decide.ts';
+import { postPermission, reviewEnd, type ReviewEnd } from './decide.ts';
 import { settleReview, type ReviewUsage } from './queue.ts';
-import { reviewSettings } from './settings.ts';
+import { pullReviewLevel } from './settings.ts';
 import { reviewJobFor } from './views.ts';
 import type { ReviewOptions } from '../../crew-flows/run-workflow.ts';
 
@@ -14,11 +14,8 @@ export async function reviewOptions(
 ): Promise<ReviewOptions | null> {
   const job = await reviewJobFor(db, workflowRunId);
   if (!job) return null;
-  const settings = await reviewSettings(db, workspaceId);
-  return {
-    material: job.material,
-    permission: { mayPost: settings.mayPost, mayApprove: settings.mayPost && settings.mayApprove },
-  };
+  const level = await pullReviewLevel(db, workspaceId, job.pull);
+  return { material: job.material, permission: postPermission(level) };
 }
 
 async function usageOf(db: Queryable, conversationId: string | null): Promise<ReviewUsage> {

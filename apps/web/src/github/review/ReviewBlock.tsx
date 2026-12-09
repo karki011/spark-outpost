@@ -1,4 +1,9 @@
-import type { GithubInboxItem, GithubReview } from '@spark-outpost/contracts';
+import {
+  reviewLevelAllows,
+  reviewLevelFor,
+  type GithubInboxItem,
+  type GithubReview,
+} from '@spark-outpost/contracts';
 import { ReviewMarkdown } from '../../chat/markdown/ReviewMarkdown.tsx';
 import { requestChat } from '../../app/chat-request.ts';
 import { Glyph } from '../../tickets/ticket-icons.tsx';
@@ -87,7 +92,12 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
   const { reviews, latest, busy, actionError, start, stop } = usePullReview(item.id);
   const chosen = settings ? settings.reviewer !== null : undefined;
   const action = reviewAction(latest, chosen);
-  const notPosted = latest ? notPostedNote(latest, settings?.mayPost) : null;
+  const notPosted = latest
+    ? notPostedNote(
+        latest,
+        settings ? reviewLevelAllows(reviewLevelFor(settings, item.repo), 'comment') : undefined,
+      )
+    : null;
   const run = () => {
     if (busy || !action || action === 'pick-reviewer') return;
     if (action !== 'stop') start();
@@ -148,7 +158,7 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
       )}
       {action === 'pick-reviewer' && (
         <p className="gh-review-note">
-          Pick a reviewer under Auto-review at the top of the page to review here.
+          Pick a reviewer in GitHub settings (the gear at the top of the page) to review here.
         </p>
       )}
       <div className="gh-review-actions">

@@ -3,10 +3,10 @@ import { redactText } from '../../audit/redact.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { GitHubDeps } from '../../ship/github/access.ts';
 import { repoPath } from '../../ship/github/connection.ts';
-import { postRefusal, type PostGrant, type PostRequest } from './decide.ts';
+import { postPermission, postRefusal, type PostGrant, type PostRequest } from './decide.ts';
 import { connectionForPull, readPullBasics } from './material.ts';
 import { recordPost } from './queue.ts';
-import { reviewSettings } from './settings.ts';
+import { pullReviewLevel } from './settings.ts';
 import { reviewForRun, type RunReview } from './views.ts';
 
 export const HEAD_MOVED =
@@ -34,15 +34,14 @@ export async function postGrant(
   if (!runId) return null;
   const review = await reviewForRun(db, runId);
   if (!review) return null;
-  const settings = await reviewSettings(db, review.workspaceId);
+  const level = await pullReviewLevel(db, review.workspaceId, review.pull);
   return {
     review,
     grant: {
       pull: review.pull,
       state: review.state,
       stopping: review.stopping,
-      mayPost: settings.mayPost,
-      mayApprove: settings.mayPost && settings.mayApprove,
+      ...postPermission(level),
     },
   };
 }

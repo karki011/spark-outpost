@@ -1,0 +1,2 @@
+change: The GitHub page has a settings gear with every GitHub setting in one place, and auto-review is now set per repository (Off, Review, Comment or Approve), after you pick a reviewer. If auto-review was off, every repository starts at Off, and a review you start with Review now posts only where its repository is at Comment or Approve.
+do: Open the gear on the GitHub page and pick a reviewer, or add Pip.

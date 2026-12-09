@@ -17,6 +17,7 @@ import { effectiveFor } from '../../mcp/effective.ts';
 import { enablementsFor, listUserMcp } from '../../mcp/store.ts';
 import { getAttentionSettings } from '../../persistence/attention-settings.ts';
 import { draftChatSettings } from '../../persistence/chat-settings.ts';
+import { githubSettings } from './github-settings-read.ts';
 import { providerIssues } from '../../persistence/provider-health.ts';
 import { getSetupState } from '../../persistence/setup.ts';
 import { fullDiskAccessStatus } from '../../setup/full-disk-access.ts';
@@ -207,12 +208,13 @@ async function claudePlugins({ deps, scope }: SparkToolContext) {
 
 async function settings(context: SparkToolContext) {
   const { deps, scope } = context;
-  const [setup, attention, chatDefaults, fullDiskAccess, plugins] = await Promise.all([
+  const [setup, attention, chatDefaults, fullDiskAccess, plugins, github] = await Promise.all([
     getSetupState(deps.db, scope.workspaceId),
     getAttentionSettings(deps.db, scope.workspaceId),
     draftChatSettings(deps.db, scope.workspaceId),
     fullDiskAccessStatus(),
     claudePlugins(context),
+    githubSettings(deps.db, scope.workspaceId),
   ]);
   const { profile } = setup;
   return {
@@ -251,6 +253,7 @@ async function settings(context: SparkToolContext) {
     },
     ticketAttention: attention,
     claudePlugins: plugins,
+    github,
   };
 }
 
@@ -275,7 +278,7 @@ export const setupTools = [
     name: 'spark_settings',
     title: 'Spark settings',
     description:
-      'Non-secret Settings → Spark values: default autonomy level (Automatic, Full auto → PR) and what each means, personality, auto-continue wait, compaction thresholds (warn, compact, automatic, at a natural break), morning brief time, the anonymous daily heartbeat and macOS Full Disk Access (Settings → About), new-chat defaults, ticket attention rules and Claude Code plugins. Per-project Builders at once and Where Spark works are in spark_projects.',
+      'Non-secret Settings → Spark values: default autonomy level (Automatic, Full auto → PR) and what each means, personality, auto-continue wait, compaction thresholds (warn, compact, automatic, at a natural break), morning brief time, the anonymous daily heartbeat and macOS Full Disk Access (Settings → About), new-chat defaults, ticket attention rules, Claude Code plugins and GitHub auto-review levels per repository. Per-project Builders at once and Where Spark works are in spark_projects.',
     input: {},
     run: (_args, context) => settings(context),
   }),

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { GithubInboxTicket } from '@spark-outpost/contracts';
 import { knownTicketsNamed } from '../../persistence/github-inbox.ts';
+import { currentInboxPull } from '../load.ts';
 import { listProjects } from '../../projects/projects.ts';
 import { DEFAULT_GITHUB_HOST, connectionFor, type GitHubDeps } from '../../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../../ship/github/connection.ts';
@@ -43,12 +44,18 @@ export async function connectionForPull(
   deps: GitHubDeps,
   pull: string,
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull }> {
-  const linked = await linkedPull(deps, pull);
-  if (!linked)
-    throw new ReviewSetupError('This pull request’s repository is not a linked project.');
-  const connection = await connectionFor(deps, linked.repo).catch(() => null);
-  if (!connection) throw new ReviewSetupError('No GitHub connection reaches this repository.');
-  return { connection, linked };
+  if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
+  const listed = await currentInboxPull(deps, pull).catch(() => null);
+  const linked = listed ? null : await linkedPull(deps, pull);
+  const host = listed?.host ?? linked?.repo.host ?? null;
+  if (!host) {
+    throw new ReviewSetupError(
+      'This pull request’s repository is not linked and is not on the GitHub page right now, so Spark can’t tell which GitHub it is on. Refresh the GitHub page and try again.',
+    );
+  }
+  const found = await reachablePull(deps, pull, host);
+  if (!found) throw new ReviewSetupError('No GitHub connection reaches this repository.');
+  return found;
 }
 
 function unlinkedPull(parsed: { slug: string; number: number }, host: string): LinkedPull {

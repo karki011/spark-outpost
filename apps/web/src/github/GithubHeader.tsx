@@ -4,7 +4,7 @@ import { Glyph } from '../tickets/ticket-icons.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { RefreshIcon, XIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
-import { AutoReviewChip } from './AutoReviewChip.tsx';
+import { GithubSettingsButton } from './GithubSettingsButton.tsx';
 import { WINDOW_CHOICES, windowDaysOf } from './github-model.ts';
 
 interface GithubHeaderProps {
@@ -18,6 +18,9 @@ interface GithubHeaderProps {
   query: string;
   searchRef: RefObject<HTMLInputElement | null>;
   onQuery: (query: string) => void;
+  settingsOpen: boolean;
+  gearRef: RefObject<HTMLButtonElement | null>;
+  onSettings: () => void;
 }
 
 function SearchField({
@@ -80,7 +83,11 @@ export function GithubHeader(props: GithubHeaderProps) {
                 ? `Updated ${relativeTime(props.fetchedAt, props.now)}`
                 : ''}
           </span>
-          <AutoReviewChip />
+          <GithubSettingsButton
+            open={props.settingsOpen}
+            gearRef={props.gearRef}
+            onToggle={props.onSettings}
+          />
           <div className="gh-pick">
             <ChoicePicker
               label="Time window"

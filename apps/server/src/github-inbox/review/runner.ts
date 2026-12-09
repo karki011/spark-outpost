@@ -6,8 +6,15 @@ import { loadGithubInbox } from '../load.ts';
 import { sparkPaused } from '../../persistence/spark-pause.ts';
 import type { GitHubDeps } from '../../ship/github/access.ts';
 import { stopRun } from '../../workflow/stop-run.ts';
-import { autoReviewWanted, debouncedDue, pullKeyOf, retryFailedBefore } from './decide.ts';
+import {
+  autoReviewAnywhere,
+  autoReviewWanted,
+  debouncedDue,
+  pullKeyOf,
+  retryFailedBefore,
+} from './decide.ts';
 import { linkPullRuns, unlinkedPullRuns } from './link-runs.ts';
+import { GitHubApiError } from '../../ship/github/connection.ts';
 import { connectionForPull, readPullBasics, ReviewSetupError } from './material.ts';
 import {
   claimDueReviews,
@@ -59,7 +66,7 @@ async function snapshotOf(
 
 export async function queueAutoReviews(deps: ReviewRunnerDeps): Promise<number> {
   const settings = await reviewSettings(deps.db, deps.workspaceId);
-  if (!settings.autoReview) return 0;
+  if (!autoReviewAnywhere(settings)) return 0;
   const reviewer = await snapshotOf(deps, settings);
   if (!reviewer) return 0;
   const inbox = await loadGithubInbox(deps.github);
@@ -126,6 +133,11 @@ export async function requestReviewNow(
     .then(({ connection, linked }) => readPullBasics(connection, linked))
     .catch((error: unknown) => {
       if (error instanceof ReviewSetupError) throw new BadRequestError(error.message);
+      if (error instanceof GitHubApiError && error.status === 404) {
+        throw new BadRequestError(
+          'GitHub has no such pull request, or your connection can’t see it.',
+        );
+      }
       throw error;
     });
   if (detail.state !== 'open') throw new BadRequestError('This pull request is closed.');

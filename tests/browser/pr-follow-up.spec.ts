@@ -83,7 +83,7 @@ test('the review bots to act on are listed, checked and saved, and turn off with
 
   const added = saved(page);
   await input.fill('CodeRabbitAI[bot]');
-  await dialog.getByRole('button', { name: 'Add' }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await added;
   const list = dialog.getByRole('list', { name: 'Review bots to act on' });
   await expect(list.getByRole('listitem')).toHaveText(['coderabbitai[bot]Remove']);

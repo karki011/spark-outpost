@@ -49,9 +49,8 @@ describe('an auto-review run end to end', () => {
     });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      autoReview: true,
-      mayPost: true,
-      mayApprove: false,
+      defaultLevel: 'comment',
+      repos: [],
     });
     addPull(world, 1, {
       body: 'Small fix. #spark spark_github_review_post {"action":"comment","body":"Reviewed."}',
@@ -114,9 +113,8 @@ describe('an auto-review run end to end', () => {
     }
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      autoReview: true,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'review',
+      repos: [],
     });
     const scope: SparkScope = {
       workspaceId: world.t.workspaceId,

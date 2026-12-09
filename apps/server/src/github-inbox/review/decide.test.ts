@@ -4,8 +4,10 @@ import {
   OUTCOME_UNKNOWN,
   POST_REFUSALS,
   REVIEW_DEBOUNCE_MS,
+  autoReviewAnywhere,
   autoReviewWanted,
   debouncedDue,
+  postPermission,
   postRefusal,
   reviewEnd,
   reviewSummary,
@@ -16,11 +18,12 @@ import { NO_REVIEW_SETTINGS, type StoredReviewSettings } from './settings.ts';
 const on: StoredReviewSettings = {
   ...NO_REVIEW_SETTINGS,
   reviewer: { kind: 'spark', id: 'a1' },
-  autoReview: true,
+  defaultLevel: 'review',
 };
 
 const item = {
   id: 'acme/widgets#4',
+  repo: 'acme/widgets',
   group: 'review_requested' as const,
   draft: false,
   authorIsBot: false,
@@ -32,9 +35,37 @@ describe('who gets reviewed automatically', () => {
     expect(autoReviewWanted(item, on, new Set(['h1']))).toBe(true);
   });
 
-  it('leaves it alone when auto-review is off or no reviewer is picked', () => {
-    expect(autoReviewWanted(item, { ...on, autoReview: false }, new Set())).toBe(false);
+  it('leaves it alone when its repository is off or no reviewer is picked', () => {
+    expect(autoReviewWanted(item, { ...on, defaultLevel: 'off' }, new Set())).toBe(false);
     expect(autoReviewWanted(item, { ...on, reviewer: null }, new Set())).toBe(false);
+    const repoOff = { ...on, repos: [{ repo: 'Acme/Widgets', level: 'off' as const }] };
+    expect(autoReviewWanted(item, repoOff, new Set())).toBe(false);
+    const repoOn = {
+      ...on,
+      defaultLevel: 'off' as const,
+      repos: [{ repo: 'acme/widgets', level: 'approve' as const }],
+    };
+    expect(autoReviewWanted(item, repoOn, new Set())).toBe(true);
+  });
+
+  it('turns each level into what the reviewer may post', () => {
+    expect(postPermission('off')).toEqual({ mayPost: false, mayApprove: false });
+    expect(postPermission('review')).toEqual({ mayPost: false, mayApprove: false });
+    expect(postPermission('comment')).toEqual({ mayPost: true, mayApprove: false });
+    expect(postPermission('approve')).toEqual({ mayPost: true, mayApprove: true });
+  });
+
+  it('sees auto-review as on when any level or the default is on, with a reviewer', () => {
+    expect(autoReviewAnywhere(on)).toBe(true);
+    expect(autoReviewAnywhere({ ...on, defaultLevel: 'off' })).toBe(false);
+    expect(
+      autoReviewAnywhere({
+        ...on,
+        defaultLevel: 'off',
+        repos: [{ repo: 'a/b', level: 'comment' }],
+      }),
+    ).toBe(true);
+    expect(autoReviewAnywhere({ ...on, reviewer: null })).toBe(false);
   });
 
   it('skips drafts, bots, the user’s own pull requests and heads already reviewed', () => {

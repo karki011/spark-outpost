@@ -1,11 +1,14 @@
-import type {
-  GithubInboxItem,
-  GithubInboxReviewSummary,
-  GithubReviewPostKind,
-  GithubReviewState,
-  WorkflowRunStatus,
-  WorkflowRunStep,
-  WorkflowStep,
+import {
+  reviewLevelAllows,
+  reviewLevelFor,
+  type GithubReviewLevel,
+  type GithubInboxItem,
+  type GithubInboxReviewSummary,
+  type GithubReviewPostKind,
+  type GithubReviewState,
+  type WorkflowRunStatus,
+  type WorkflowRunStep,
+  type WorkflowStep,
 } from '@spark-outpost/contracts';
 import type { StoredReviewSettings } from './settings.ts';
 
@@ -19,14 +22,22 @@ export function retryFailedBefore(now: Date): Date {
 
 export const pullKeyOf = (pull: string) => pull.toLowerCase();
 
-type Candidate = Pick<GithubInboxItem, 'id' | 'group' | 'draft' | 'authorIsBot' | 'headSha'>;
+type Candidate = Pick<
+  GithubInboxItem,
+  'id' | 'repo' | 'group' | 'draft' | 'authorIsBot' | 'headSha'
+>;
+
+export function autoReviewAnywhere(settings: StoredReviewSettings): boolean {
+  if (!settings.reviewer) return false;
+  return settings.defaultLevel !== 'off' || settings.repos.some((entry) => entry.level !== 'off');
+}
 
 export function autoReviewWanted(
   item: Candidate,
   settings: StoredReviewSettings,
   reviewedHeads: ReadonlySet<string>,
 ): boolean {
-  if (!settings.autoReview || !settings.reviewer) return false;
+  if (reviewLevelFor(settings, item.repo) === 'off') return false;
   if (item.group !== 'review_requested' || item.draft || item.authorIsBot) return false;
   return !reviewedHeads.has(item.headSha);
 }
@@ -56,6 +67,16 @@ export function reviewSummary(
     headSha: latest.headSha,
     stale: latest.headSha !== itemHeadSha,
     posted,
+  };
+}
+
+export function postPermission(level: GithubReviewLevel): {
+  mayPost: boolean;
+  mayApprove: boolean;
+} {
+  return {
+    mayPost: reviewLevelAllows(level, 'comment'),
+    mayApprove: reviewLevelAllows(level, 'approve'),
   };
 }
 

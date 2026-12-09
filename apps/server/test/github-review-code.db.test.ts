@@ -58,9 +58,8 @@ describe('a review of a pull request in a linked project', () => {
     const pip = await newSpark(world.t, 'Pip', { provider: 'claude' });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      autoReview: true,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'review',
+      repos: [],
     });
     const { root, head } = await pushPullHead(1);
     addPull(world, 1, { body: 'Small fix. #cwd', sha: head });
@@ -101,9 +100,8 @@ describe('a review of a pull request in a linked project', () => {
     const pip = await newSpark(world.t, 'Pip', { provider: 'claude' });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      autoReview: true,
-      mayPost: false,
-      mayApprove: false,
+      defaultLevel: 'review',
+      repos: [],
     });
     const reviewed = await pushPullHead(1);
     const later = await pushPullHead(1);

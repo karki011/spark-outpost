@@ -1,5 +1,6 @@
 .gh {
   --sel-bg: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  --gh-nav-width: 280px;
   container: gh / inline-size;
   position: relative;
 }
