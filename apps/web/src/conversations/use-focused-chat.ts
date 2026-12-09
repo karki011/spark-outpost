@@ -11,8 +11,15 @@ export function useFocusedChat(listRef: RefObject<HTMLElement | null>): string |
     const list = listRef.current;
     if (!list) return;
     const onFocusIn = (event: FocusEvent) => setFocused(chatOf(event.target));
+    const leftList = () => document.hasFocus() && !list.contains(document.activeElement);
     const onFocusOut = (event: FocusEvent) => {
-      if (event.relatedTarget && !list.contains(event.relatedTarget as Node)) setFocused(null);
+      if (event.relatedTarget) {
+        if (!list.contains(event.relatedTarget as Node)) setFocused(null);
+        return;
+      }
+      queueMicrotask(() => {
+        if (leftList()) setFocused(null);
+      });
     };
     list.addEventListener('focusin', onFocusIn);
     list.addEventListener('focusout', onFocusOut);
