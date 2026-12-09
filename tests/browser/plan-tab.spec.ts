@@ -291,6 +291,9 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await send(page, 'Add CSV export #planmode #longplan #build');
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => panelWidth(page)).toBe(528);
+  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await page.setViewportSize({ width: 1600, height: 460 });
   await expect.poll(() => panelWidth(page)).toBe(640);
   await expect(chatBlock).toBeHidden();
   await expect(autonomy).toBeHidden();
@@ -356,6 +359,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
 test('with Reduce Motion the Work panel changes width for the plan at once', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1600, height: 900 });
   await projectChat(page, repo, 'Ask before edits');
   await send(page, 'Add CSV export #planmode #longplan #build');
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });

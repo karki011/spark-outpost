@@ -14,6 +14,7 @@ import { TerminalWork } from '../terminal/usage/TerminalWork.tsx';
 import { SubChatsPane } from './SubChatsPane.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
 import {
+  sidebarRoom,
   PLAN_PANEL_LIMITS,
   planFillsPanel,
   shownWorkTab,
@@ -26,6 +27,7 @@ import { planTabShows } from '../chat/plans/plan-card.ts';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { CloseIcon, PanelIcon } from './TaskIcons.tsx';
 import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
+import { SIDEBAR_DEFAULT_WIDTH, useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import { WORK_PANEL_LIMITS, type PanelView } from './work-panel-state.ts';
 import { WorkPanelResizer } from './WorkPanelResizer.tsx';
 import { PaneResizer } from '../browser/PaneResizer.tsx';
@@ -197,6 +199,7 @@ export function WorkPanel({
   if (autonomyAsked !== autonomyShown && !planTakesPanel) setAutonomyShown(autonomyAsked);
   const planFills = planTakesPanel && !autonomyWaits;
   const [planWidth, setPlanWidth] = useStoredPanelWidth(PLAN_PANEL_LIMITS);
+  const sidebar = useSidebarLayout();
   const sized = workPanelWidth(
     planFills,
     { width: planWidth, limits: PLAN_PANEL_LIMITS, setWidth: setPlanWidth },
@@ -252,12 +255,17 @@ export function WorkPanel({
         <div className={open ? 'wp-scrim on' : 'wp-scrim'} aria-hidden="true" onClick={onClose} />
       )}
       <aside
-        className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}`}
+        className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}${planFills ? ' plan-wide' : ''}`}
         id={panelId}
         aria-label="Work panel"
         data-chat-links=""
         inert={!open}
-        style={{ '--wp-w': `${sized.width ?? fallback}px` } as CSSProperties}
+        style={
+          {
+            '--wp-w': `${sized.width ?? fallback}px`,
+            '--wp-side': `${sidebarRoom(sidebar, SIDEBAR_DEFAULT_WIDTH)}px`,
+          } as CSSProperties
+        }
         onKeyDown={(event) => {
           if (event.key === 'Escape' && !wide) onClose();
         }}

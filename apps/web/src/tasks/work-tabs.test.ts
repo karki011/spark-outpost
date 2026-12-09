@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  sidebarRoom,
   hidesWaitingRow,
   PLAN_PANEL_LIMITS,
   planFillsPanel,
@@ -65,5 +66,14 @@ describe('a waiting row', () => {
     expect(hidesWaitingRow('a', 'b')).toBe(false);
     expect(hidesWaitingRow('a', null)).toBe(false);
     expect(hidesWaitingRow(null, null)).toBe(false);
+  });
+});
+
+describe('room kept for the chat list beside the plan', () => {
+  it('is the docked width, the default without a saved one, and none when collapsed', () => {
+    expect(sidebarRoom({ collapsed: false, width: 340 }, 300)).toBe(340);
+    expect(sidebarRoom({ collapsed: false, width: null }, 300)).toBe(300);
+    expect(sidebarRoom({ collapsed: true, width: 340 }, 300)).toBe(0);
+    expect(sidebarRoom(null, 300)).toBe(0);
   });
 });

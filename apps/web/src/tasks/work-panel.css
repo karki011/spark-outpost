@@ -131,6 +131,10 @@
   overscroll-behavior: contain;
 }
 
+.wp.plan-wide:not(.over) {
+  --wp-cap: min(46vw, calc(100vw - min(var(--wp-side, 300px), 36vw) - 572px));
+}
+
 .wp-body.plan-fills {
   display: flex;
   flex-direction: column;

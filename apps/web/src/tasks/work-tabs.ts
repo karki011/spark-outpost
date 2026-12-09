@@ -51,6 +51,16 @@ export interface PanelWidthChoice {
   setWidth: ((width: number | null) => void) | undefined;
 }
 
+export interface SidebarRoomFacts {
+  collapsed: boolean;
+  width: number | null;
+}
+
+export function sidebarRoom(sidebar: SidebarRoomFacts | null, fallback: number): number {
+  if (!sidebar || sidebar.collapsed) return 0;
+  return sidebar.width ?? fallback;
+}
+
 export function workPanelWidth(
   planFills: boolean,
   plan: PanelWidthChoice,
