@@ -16,10 +16,11 @@ import {
   reviewAction,
   reviewerLine,
   startedFromLine,
-  stateLabel,
+  reviewLabel,
   type ReviewAction,
 } from './review-model.ts';
 import { ReviewShare } from './ReviewShare.tsx';
+import { ReviewSteps } from './ReviewSteps.tsx';
 import { usePullReview } from './use-pull-review.ts';
 import './review-block.css';
 
@@ -30,9 +31,9 @@ const ACTION_LABEL: Record<Exclude<ReviewAction, 'pick-reviewer'>, string> = {
 };
 
 function StateWord({ review }: { review: GithubReview }) {
-  const label = stateLabel(review.state);
+  const label = reviewLabel(review);
   return (
-    <span className={`gh-review-state ${review.state}`} role="status">
+    <span className={`gh-review-state ${review.state}`} data-word={label.word} role="status">
       <Glyph name={label.glyph} size={12} />
       {label.word}
     </span>
@@ -149,6 +150,7 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
           {[reviewerLine(latest), startedFromLine(latest)].filter(Boolean).join(' · ')}
         </p>
       )}
+      {latest && <ReviewSteps review={latest} />}
       {latest && <Outcome review={latest} headSha={item.headSha} />}
       {notPosted && <p className="gh-review-note">{notPosted}</p>}
       {actionError && (

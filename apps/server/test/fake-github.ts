@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { APP_LOGIN, fakeGitHubApp, type FakeGitHubApp } from './fake-github-app.ts';
 import { inboxSearchAnswer, reviewPostAnswer, threadReplyAnswer } from './fake-github-inbox.ts';
+import { reviewEditAnswer } from './fake-github-review-edits.ts';
 import {
   listPullsAnswer,
   pullJson,
@@ -60,6 +61,8 @@ export interface FakePull {
     user: { login: string };
     body: string;
     in_reply_to_id?: number;
+    pull_request_review_id?: number;
+    side?: string;
     created_at?: string;
     html_url?: string;
   }[];
@@ -256,6 +259,11 @@ export function fakeGitHub(): FakeGitHub {
           login: who.login,
           body: await readJson(req),
         });
+        return send(res, answer.status, answer.body);
+      }
+      const edit = reviewEditAnswer(pulls, req.method ?? 'GET', url.pathname, () => readJson(req));
+      if (edit) {
+        const answer = await edit;
         return send(res, answer.status, answer.body);
       }
       const match = REPO.exec(url.pathname);

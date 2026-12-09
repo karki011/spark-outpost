@@ -5,7 +5,7 @@ import request from 'supertest';
 import { resolveRunTarget } from '../src/api/run-target.ts';
 import { gitHubDepsOf } from '../src/api/ship-routes.ts';
 import { workflowStore } from '../src/crew-flows/workflow-store.ts';
-import type { ReviewRunnerDeps } from '../src/github-inbox/review/runner.ts';
+import { startDueReviews, type ReviewRunnerDeps } from '../src/github-inbox/review/runner.ts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN, testAppOptions } from './app-support.ts';
@@ -17,6 +17,7 @@ import {
   startGitHubStub,
   type GitHubStub,
 } from './ship-support.ts';
+import { recordedHooks, toolDeps } from './spark-mcp-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 export const SHA = 'a'.repeat(40);
@@ -127,4 +128,69 @@ export function send(
 ) {
   const call = request(world.app)[method](url).set(LOCAL_HEADERS);
   return method === 'get' ? call : call.set('Origin', ORIGIN).send(body);
+}
+
+export interface StartedReview {
+  id: string;
+  workflowRunId: string;
+  runId: string;
+  conversationId: string;
+  material: string;
+}
+
+export async function startedReview(world: ReviewWorld, number = 1): Promise<StartedReview> {
+  const queued = await send(world, 'post', '/api/github/reviews', {
+    pull: `acme/widgets#${number}`,
+  }).expect(201);
+  world.clock.now = Math.max(world.clock.now, Date.now()) + 1000;
+  await startDueReviews(world.deps);
+  const { rows } = await world.t.db.query<{
+    workflow_run_id: string;
+    run_id: string;
+    conversation_id: string;
+    material: string;
+  }>(
+    `SELECT g.workflow_run_id, w.run_id, g.conversation_id, g.material
+     FROM github_reviews g JOIN workflow_runs w ON w.id = g.workflow_run_id WHERE g.id = $1`,
+    [queued.body.id],
+  );
+  const row = rows[0]!;
+  return {
+    id: queued.body.id,
+    workflowRunId: row.workflow_run_id,
+    runId: row.run_id,
+    conversationId: row.conversation_id,
+    material: row.material,
+  };
+}
+
+export function reviewPostContext(world: ReviewWorld, runId: string) {
+  const recorded = recordedHooks();
+  return {
+    recorded,
+    context: {
+      deps: toolDeps(world.t, {
+        secrets: world.secrets,
+        github: {
+          runCommand: async () => ({ code: 1, stdout: '', stderr: 'gh missing' }),
+          locateGh: async () => null,
+          apiUrl: world.github.url,
+        },
+      }),
+      scope: {
+        workspaceId: world.t.workspaceId,
+        conversationId: null,
+        runId,
+        actions: recorded.hooks,
+      },
+    },
+  };
+}
+
+export async function addStepResultColumns(world: ReviewWorld): Promise<void> {
+  await world.t.db.query(
+    `ALTER TABLE workflow_run_steps
+       ADD COLUMN IF NOT EXISTS outcome text,
+       ADD COLUMN IF NOT EXISTS refused jsonb`,
+  );
 }

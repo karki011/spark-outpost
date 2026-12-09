@@ -8,6 +8,7 @@ import {
 import {
   readyResearchCopy,
   researchCopySettled,
+  reviewStepCopies,
   startResearchCopy,
 } from '../../chat-files/research-copies.ts';
 import { resolveDestination } from '../../projects/clone/clone-destination.ts';
@@ -16,7 +17,13 @@ import { findRepos } from '../../projects/repo-lookup.ts';
 import { effectiveReposFolders, sparkReposRules } from '../../projects/repos-folders.ts';
 import { accountConnection } from '../../ship/github/access.ts';
 import { cloneableRepos } from '../../ship/github/clone-repos.ts';
-import { actionRun, proposeAction, RESULT_WAIT_MS } from '../actions/confirm.ts';
+import {
+  actionRun,
+  auditAction,
+  proposeAction,
+  refuseInReview,
+  RESULT_WAIT_MS,
+} from '../actions/confirm.ts';
 import { gitHubDepsFor } from '../deps.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
 import { clearRead, readCleared } from './read-gate.ts';
@@ -85,12 +92,16 @@ async function searchRepos(query: string, context: SparkToolContext) {
   };
 }
 
-function readyCopy(repo: string, path: string, reused: boolean) {
+const KEPT_FOR_CHAT = 'A shallow copy for reading, deleted with this chat.';
+const KEPT_FOR_STEP =
+  'A shallow copy for reading only, deleted when this review step ends. Do not change it.';
+
+function readyCopy(repo: string, path: string, reused: boolean, review: boolean) {
   return {
     repo,
     path,
     reused,
-    note: `A shallow copy for reading, deleted with this chat. Read it with your own tools. ${UNTRUSTED}`,
+    note: `${review ? KEPT_FOR_STEP : KEPT_FOR_CHAT} Read it with your own tools. ${UNTRUSTED}`,
   };
 }
 
@@ -115,22 +126,64 @@ function waitFor<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<
   });
 }
 
+const NO_FILE_TOOLS =
+  'this review step has no folder and no file tools, so it could not read a copy';
+const UNREACHABLE = 'your GitHub sign-in can’t reach it';
+
+async function stepHasFiles(context: SparkToolContext, runId: string): Promise<boolean> {
+  const { rows } = await context.deps.db.query<{ mode: string }>(
+    'SELECT mode FROM runs WHERE id = $1',
+    [runId],
+  );
+  return rows[0]?.mode !== 'chat';
+}
+
+async function reachable(context: SparkToolContext, slug: string): Promise<boolean> {
+  const account = await accountConnection(gitHubDepsFor(context.deps, context.scope)).catch(
+    () => null,
+  );
+  const found = await account
+    ?.get(`/repos/${slug}`, z.object({ full_name: z.string() }), 'reading a repo')
+    .catch(() => null);
+  return Boolean(found);
+}
+
+async function clearReviewCopy(context: SparkToolContext, slug: string): Promise<void> {
+  const run = actionRun(context.scope);
+  const action = readAction(slug, `Copy ${slug} to read its code`);
+  if (!(await stepHasFiles(context, run.runId))) {
+    await refuseInReview(context.deps.db, run, action, NO_FILE_TOOLS);
+  }
+  if (!(await reachable(context, slug))) {
+    await refuseInReview(context.deps.db, run, action, UNREACHABLE);
+  }
+  auditAction(run, action, { outcome: 'performing', review: true });
+}
+
 async function researchRepo(repo: string, refresh: boolean, context: SparkToolContext) {
   const conversationId = chatOf(context);
   await checkDevice(context);
   const slug = checkedSlug(repo);
-  const { researchCopies: base } = context.deps;
+  const { researchCopies } = context.deps;
   const clones = context.deps.clones?.(context.scope.workspaceId);
-  if (!base || !clones) throw new SparkToolError('Spark cannot copy repos in this session.');
-  const ready = refresh ? null : await readyResearchCopy(base, conversationId, slug);
-  if (ready) return readyCopy(slug, ready, true);
-  const clearance = await clearRead(
-    context,
-    readAction(slug, `Copy ${slug} to read its code`),
-    slug,
-  );
-  if (!clearance.cleared) return { outcome: clearance.outcome, message: clearance.message };
-  const job = await startResearchCopy(clones, base, conversationId, slug, gitHubUrl(slug));
+  if (!researchCopies || !clones)
+    throw new SparkToolError('Spark cannot copy repos in this session.');
+  const review = context.scope.reviewRun === true;
+  const base = review ? reviewStepCopies(researchCopies) : researchCopies;
+  const owner = review ? actionRun(context.scope).runId : conversationId;
+  const ready = refresh ? null : await readyResearchCopy(base, owner, slug);
+  if (ready) return readyCopy(slug, ready, true, review);
+  if (review) {
+    await clearReviewCopy(context, slug);
+  } else {
+    const clearance = await clearRead(
+      context,
+      readAction(slug, `Copy ${slug} to read its code`),
+      slug,
+    );
+    if (!clearance.cleared) return { outcome: clearance.outcome, message: clearance.message };
+  }
+  const job = await startResearchCopy(clones, base, owner, slug, gitHubUrl(slug));
   const turn = actionRun(context.scope).hooks.signal;
   const stop = () => void clones.cancel(job.id);
   turn.addEventListener('abort', stop, { once: true });
@@ -144,7 +197,7 @@ async function researchRepo(repo: string, refresh: boolean, context: SparkToolCo
     const reason = finished.failure ? finished.failure.summary : 'The copy was stopped.';
     throw new SparkToolError(`Spark could not copy ${slug}. ${reason}`);
   }
-  return readyCopy(slug, finished.destination, false);
+  return readyCopy(slug, finished.destination, false, review);
 }
 
 async function sizeKb(context: SparkToolContext, slug: string): Promise<number | null> {

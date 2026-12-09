@@ -38,7 +38,11 @@ export function RunStepList({
               <SparkDot spark={sparkById.get(step.sparkId)} size={22} />
               <span className="wf-run-step-name">{labels.get(step.stepId) ?? step.stepId}</span>
               {elapsed && <span className="wf-run-step-time">{elapsed}</span>}
-              <RunStepState state={step.state} asking={asking.has(step.stepId)} />
+              <RunStepState
+                state={step.state}
+                outcome={step.outcome}
+                asking={asking.has(step.stepId)}
+              />
             </button>
           </li>
         );

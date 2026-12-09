@@ -8,6 +8,7 @@ import type { RunInput } from './run-input.ts';
 export interface ChatTurnDeps extends PublishStepDeps {
   checkpointTimeoutMs?: number;
   chatFolders?: string;
+  researchCopies?: string | undefined;
 }
 
 export interface ChatTurnContext {

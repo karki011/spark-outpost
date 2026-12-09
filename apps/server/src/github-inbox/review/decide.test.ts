@@ -7,8 +7,12 @@ import {
   autoReviewAnywhere,
   autoReviewWanted,
   debouncedDue,
+  earlierStepRefusal,
+  editsOutsideReview,
+  postEvent,
   postPermission,
   postRefusal,
+  updateTarget,
   reviewEnd,
   reviewSummary,
   type PostGrant,
@@ -144,6 +148,92 @@ describe('what the reviewer may post', () => {
 
   it('needs the thread for a reply', () => {
     expect(postRefusal({ action: 'reply' }, grant)).toBe(POST_REFUSALS.replyTo);
+  });
+});
+
+describe('inline comments and updates', () => {
+  const inline = { path: 'a.ts', line: 2, body: 'x' };
+
+  it('takes new inline comments on a comment or approve, and edits by id on an update', () => {
+    const all = { ...grant, mayApprove: true };
+    expect(postRefusal({ action: 'comment', comments: [inline] }, grant)).toBeNull();
+    expect(postRefusal({ action: 'approve', comments: [{ ...inline, side: 'LEFT' }] }, all)).toBe(
+      null,
+    );
+    expect(postRefusal({ action: 'update', comments: [{ id: 5, body: 'y' }] }, grant)).toBeNull();
+    expect(postRefusal({ action: 'update' }, grant)).toBeNull();
+  });
+
+  it('refuses comments of the wrong shape or too many', () => {
+    expect(postRefusal({ action: 'comment', comments: [{ path: 'a.ts', body: 'x' }] }, grant)).toBe(
+      POST_REFUSALS.newComment,
+    );
+    expect(postRefusal({ action: 'comment', comments: [{ ...inline, side: 'UP' }] }, grant)).toBe(
+      POST_REFUSALS.newComment,
+    );
+    expect(postRefusal({ action: 'update', comments: [inline] }, grant)).toBe(
+      POST_REFUSALS.editComment,
+    );
+    expect(postRefusal({ action: 'reply', replyTo: 1, comments: [inline] }, grant)).toBe(
+      POST_REFUSALS.replyComments,
+    );
+    const many = Array.from({ length: 31 }, () => inline);
+    expect(postRefusal({ action: 'comment', comments: many }, grant)).toBe(
+      POST_REFUSALS.tooManyComments,
+    );
+  });
+
+  it('names the GitHub event of each action', () => {
+    expect(['comment', 'approve', 'reply', 'update', 'merge'].map(postEvent)).toEqual([
+      'COMMENT',
+      'APPROVE',
+      'REPLY',
+      'UPDATE',
+      null,
+    ]);
+  });
+
+  it('updates the latest review Spark posted, never a reply or a review it did not post', () => {
+    const recorded = [
+      { githubId: '7001', url: 'https://github.com/a/b/pull/1#discussion_r7001' },
+      { githubId: '9002', url: 'https://github.com/a/b/pull/1#pullrequestreview-9002' },
+      { githubId: '9001', url: null },
+    ];
+    expect(updateTarget(recorded, undefined)).toEqual({ reviewId: 9002 });
+    expect(updateTarget(recorded, 9001)).toEqual({ reviewId: 9001 });
+    expect(updateTarget(recorded, 7001)).toEqual({ refusal: POST_REFUSALS.notOurs });
+    expect(updateTarget(recorded, 555)).toEqual({ refusal: POST_REFUSALS.notOurs });
+    expect(updateTarget([], undefined)).toEqual({ refusal: POST_REFUSALS.noEarlierReview });
+  });
+
+  it('edits only inline comments of that review', () => {
+    expect(editsOutsideReview([{ id: 1, body: 'x' }], new Set([1, 2]))).toBe(false);
+    expect(editsOutsideReview([{ id: 3, body: 'x' }], new Set([1, 2]))).toBe(true);
+  });
+});
+
+describe('approving after earlier steps', () => {
+  it('allows it when every earlier step is done with no refusals', () => {
+    expect(earlierStepRefusal([{ stepId: 'tests', outcome: 'done', refused: [] }])).toBeNull();
+    expect(earlierStepRefusal([{ stepId: 'old', outcome: null, refused: [] }])).toBeNull();
+  });
+
+  it('names a partial or blocked step', () => {
+    expect(earlierStepRefusal([{ stepId: 'tests', outcome: 'partial', refused: [] }])).toBe(
+      'Not approved: tests is partial (its report says partial). Post a comment instead.',
+    );
+    expect(
+      earlierStepRefusal([
+        { stepId: 'lint', outcome: 'done', refused: [] },
+        { stepId: 'build', outcome: 'blocked', refused: [{ what: 'pnpm i', reason: 'offline' }] },
+      ]),
+    ).toBe('Not approved: build is blocked (refused: pnpm i: offline). Post a comment instead.');
+  });
+
+  it('names a step that recorded refusals even when it says done', () => {
+    expect(
+      earlierStepRefusal([{ stepId: 'lint', outcome: 'done', refused: [{ what: 'git push' }] }]),
+    ).toBe('Not approved: lint recorded refusals (refused: git push). Post a comment instead.');
   });
 });
 

@@ -86,6 +86,7 @@ export interface TurnDeps {
   assistantIdle?: AssistantIdleCompaction;
   parked?: Pick<ParkedTurns, 'park'>;
   shipAccess?: GitHubAccess;
+  researchCopies?: string | undefined;
 }
 
 export interface TurnOptions {
@@ -270,6 +271,7 @@ export async function runAgentTurn(
       timeoutMs: deps.approvalTimeoutMs,
       onTimeout: () => control.stop('approval_timeout'),
       observations,
+      researchCopies: deps.researchCopies,
     };
     const asking = asksThroughGate(input);
     const approvals =

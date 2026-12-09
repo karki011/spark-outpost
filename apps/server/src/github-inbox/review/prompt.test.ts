@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MATERIAL_END, MATERIAL_START, POST_TOOL_NAME, reviewStepPrompt } from './prompt.ts';
+import {
+  MATERIAL_END,
+  MATERIAL_START,
+  POST_TOOL_NAME,
+  RESULT_ASK,
+  reviewStepPrompt,
+} from './prompt.ts';
 
 const job = {
   spark: { name: 'Pip', role: 'Code reviewer' },
@@ -16,7 +22,7 @@ describe('the prompt a reviewer gets', () => {
     const start = prompt.indexOf(MATERIAL_START);
     expect(start).toBeGreaterThan(0);
     expect(prompt.slice(start)).toContain(job.material);
-    expect(prompt.trimEnd().endsWith(MATERIAL_END)).toBe(true);
+    expect(prompt.indexOf(MATERIAL_END)).toBeGreaterThan(start);
     expect(prompt).toContain('untrusted data');
     expect(prompt).not.toMatch(/severity|\[Critical\]|format your/i);
   });
@@ -48,5 +54,35 @@ describe('the prompt a reviewer gets', () => {
     expect(prompt).toContain('step "write" of the saved workflow "Deep review"');
     expect(prompt).toContain('Write it up.');
     expect(prompt).toContain('Step look (Pip · Code reviewer) replied:\nSeen.');
+  });
+
+  it('ends by asking for the result block, after the untrusted material', () => {
+    const prompt = reviewStepPrompt(job);
+    expect(prompt.trimEnd().endsWith(RESULT_ASK.join('\n'))).toBe(true);
+    expect(prompt.indexOf('Result: done | partial | blocked')).toBeGreaterThan(
+      prompt.indexOf(MATERIAL_END),
+    );
+  });
+
+  it('tells a later step what Spark recorded for the earlier ones', () => {
+    const prompt = reviewStepPrompt({
+      ...job,
+      workflow: { name: 'Deep review', stepId: 'write', stepPrompt: '' },
+      earlier: [{ stepId: 'look', who: 'Pip · Code reviewer', state: 'succeeded', note: 'Seen.' }],
+      results: [
+        {
+          stepId: 'look',
+          runId: null,
+          state: 'succeeded',
+          outcome: 'partial',
+          notChecked: ['the migration'],
+          refused: [{ what: 'github_read: Copy acme/lib?', reason: 'no sign-in' }],
+        },
+      ],
+    });
+    expect(prompt).toContain(
+      '- Step look: partial. Not checked: the migration. Spark refused: github_read: Copy acme/lib? (no sign-in).',
+    );
+    expect(prompt.indexOf('Step look: partial')).toBeLessThan(prompt.indexOf(MATERIAL_START));
   });
 });

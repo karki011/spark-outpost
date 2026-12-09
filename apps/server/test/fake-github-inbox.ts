@@ -206,6 +206,21 @@ export function reviewPostAnswer(
     commit_id: String(body.commit_id ?? ''),
     html_url,
   });
+  const inline = Array.isArray(body.comments) ? (body.comments as Record<string, unknown>[]) : [];
+  for (const comment of inline) {
+    const comments = (pull.reviewComments ??= []);
+    const commentId = 8000 + comments.length;
+    comments.push({
+      id: commentId,
+      path: String(comment.path),
+      line: Number(comment.line),
+      ...(comment.side === undefined ? {} : { side: String(comment.side) }),
+      user: { login },
+      body: String(comment.body ?? ''),
+      pull_request_review_id: id,
+      html_url: `${pull.html_url}#discussion_r${commentId}`,
+    });
+  }
   return { status: 200, body: { id, html_url } };
 }
 

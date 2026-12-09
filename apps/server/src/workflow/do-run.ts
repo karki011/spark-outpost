@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { modeKind, modePosture, type AgentModeOption } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
@@ -17,6 +18,8 @@ import { createQuestionGate } from './question-gate.ts';
 import type { RunStore } from '../run-store/run-store.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import { isEditingPosture } from '../orchestration/spark-capability.ts';
+import { recordStepRefusal } from '../crew-flows/step-results.ts';
+import { reviewStepCopies } from '../chat-files/research-copies.ts';
 
 export interface AskRunOptions {
   db: Db;
@@ -32,6 +35,7 @@ export interface AskRunOptions {
   timeoutMs?: number | undefined;
   onTimeout: () => void;
   observations?: RunObservations | undefined;
+  researchCopies?: string | undefined;
 }
 
 export interface AskTurn {
@@ -83,13 +87,25 @@ function gateBasics(options: AskRunOptions) {
   };
 }
 
+function reviewReads(options: AskRunOptions) {
+  const { researchCopies, runId } = options;
+  return researchCopies ? { readable: [join(reviewStepCopies(researchCopies), runId)] } : {};
+}
+
+function stepRefusals(options: AskRunOptions) {
+  return (what: string, reason: string) =>
+    recordStepRefusal(options.db, options.runId, { what, reason });
+}
+
 export function prepareAskRun(options: AskRunOptions, turn: AskTurn): ApprovalGate {
   return createApprovalGate({
     ...gateBasics(options),
     posture: 'read_only',
     askRun: true,
     ...(turn.testRun ? { holdsSends: true } : {}),
-    ...(turn.reviewRun ? { readsOnly: true } : {}),
+    ...(turn.reviewRun
+      ? { readsOnly: true, onRefused: stepRefusals(options), ...reviewReads(options) }
+      : {}),
     ...(turn.workflowStep && turn.stepEdits ? { askEdits: true } : {}),
     ...(turn.workflowStep && turn.stepUpdatesBase ? { askBaseUpdate: true } : {}),
     askAuto: async () =>

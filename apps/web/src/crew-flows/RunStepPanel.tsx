@@ -10,6 +10,7 @@ import { agentSourceWords, useSparkModeText } from '../crew/spark-settings-text.
 import { BellIcon, ForwardIcon } from '../ui/icons.tsx';
 import { stepElapsed } from './run-model.ts';
 import { RunStepState } from './RunState.tsx';
+import { StepResult } from './StepResult.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 
 const MODE_WORDS: Record<RunMode, string> = {
@@ -68,7 +69,7 @@ export function RunStepPanel({
     <section className="wf-run-panel" aria-label={`Step ${label}`}>
       <header className="wf-run-panel-head">
         <h3>{label}</h3>
-        <RunStepState state={step.state} asking={approvalId !== null} />
+        <RunStepState state={step.state} outcome={step.outcome} asking={approvalId !== null} />
       </header>
       {approvalId !== null && (
         <div className="wf-run-ask">
@@ -92,6 +93,7 @@ export function RunStepPanel({
         <dt>Time</dt>
         <dd>{elapsed ?? 'Not started'}</dd>
       </dl>
+      <StepResult step={step} />
       <h4>Output</h4>
       {step.note ? (
         <div className="wf-run-note">

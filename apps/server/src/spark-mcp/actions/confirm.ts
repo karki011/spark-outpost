@@ -25,6 +25,7 @@ import { redactValue } from '../../audit/redact.ts';
 import { getApproval, insertApproval, notifyApprovalChanged } from '../../persistence/approvals.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import { LeaseLostError } from '../../persistence/run-events.ts';
+import { recordStepRefusal } from '../../crew-flows/step-results.ts';
 import { lastFailedAttempt, WAITING_RESULT } from '../../persistence/spark-results.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import type { SparkActionHooks, SparkScope } from '../deps.ts';
@@ -176,12 +177,30 @@ function cardOptions(action: SparkAction, plan: CardPlan): ApprovalOption[] {
   ];
 }
 
+export const REVIEW_NO_CARD =
+  'a review never waits on a card, and nobody watches a review to answer one';
+
+export async function refuseInReview(
+  db: Queryable,
+  run: ActionRun,
+  action: SparkAction,
+  why = REVIEW_NO_CARD,
+): Promise<never> {
+  const title = cardTitle(action);
+  await recordStepRefusal(db, run.runId, { what: `${action.action}: ${title}`, reason: why });
+  auditAction(run, action, { outcome: 'refused', reason: why, review: true });
+  throw new SparkToolError(
+    `In a review Spark refused ${action.action} (“${title}”): ${why}. Do not try again; carry on without it and list what you could not check in your result.`,
+  );
+}
+
 export async function postCard(
   db: Queryable,
   run: ActionRun,
   action: SparkAction,
   plan: CardPlan,
 ): Promise<Approval> {
+  if (run.scope.reviewRun) await refuseInReview(db, run, action);
   const { path, requested, observed, secretSend } = plan;
   const card = await insertApproval(
     db,

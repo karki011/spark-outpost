@@ -68,7 +68,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **Record Terminal sessions like chats**                                                | On                     | [Below](#record-terminal-sessions)                     |
 | **Plugins**                                                                            | Off                    | [Plugins](use-claude-plugins.md)                       |
 
-**Custom instructions**: text or a UTF-8 file, up to 16 KB.
+**Custom instructions**: text or a UTF-8 file, 16 KB.
 
 ### Code Mode
 
@@ -76,16 +76,17 @@ Agents combine Spark tools locally; cards still apply. Off: direct tools only. A
 
 ### Record Terminal sessions
 
-With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool inputs/outputs, replies, changed files and an audit. Secret-file values are hidden.
+With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool calls, replies, changed files and an audit. Secret-file values are hidden.
 
-Other-branch pushes, force pushes, protected files and outside writes are flagged, not stopped. Not for Codex.
+Other-branch and force pushes, protected files and outside writes are flagged. Not for Codex.
 
-**GitHub**, with [auto-review](github-page.md#review-with-a-spark-or-workflow):
+**GitHub**:
 
-| Row                                         | Default              | More                                                        |
-| ------------------------------------------- | -------------------- | ----------------------------------------------------------- |
-| **Open pull requests as**                   | **Ready for review** | [Ship](ship-and-pull-requests.md#ready-for-review-or-draft) |
-| **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                    |
+| Row                                         | Default              | More                                                          |
+| ------------------------------------------- | -------------------- | ------------------------------------------------------------- |
+| **Open pull requests as**                   | **Ready for review** | [Ship](ship-and-pull-requests.md#ready-for-review-or-draft)   |
+| **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                      |
+| **Review with**, **Repositories**           | None, **Off**        | [Auto-review](github-page.md#review-with-a-spark-or-workflow) |
 
 **Spark rules**:
 

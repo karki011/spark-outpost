@@ -15,6 +15,7 @@ import {
   type WorkflowStepState,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
+import { storedNotChecked, storedOutcome, storedRefusals } from './step-results.ts';
 
 export const STEP_OUTCOME_UNKNOWN = 'Outcome unknown: the worker stopped while this step ran.';
 
@@ -147,6 +148,9 @@ interface StepRow {
   state: WorkflowStepState;
   run_id: string | null;
   note: string | null;
+  outcome: unknown;
+  not_checked: unknown;
+  refused: unknown;
   started_at: Date | null;
   finished_at: Date | null;
 }
@@ -161,6 +165,9 @@ function toStep(row: StepRow): WorkflowRunStep {
     state: row.state,
     runId: row.run_id,
     note: row.note,
+    outcome: storedOutcome(row.outcome),
+    notChecked: storedNotChecked(row.not_checked),
+    refused: storedRefusals(row.refused),
     startedAt: iso(row.started_at),
     finishedAt: iso(row.finished_at),
   };

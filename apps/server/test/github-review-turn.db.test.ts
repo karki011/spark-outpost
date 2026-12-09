@@ -103,6 +103,12 @@ describe('an auto-review run end to end', () => {
     expect(child.rows[0]!.review).toBe('true');
     expect(child.rows[0]!.agent_mode).not.toBe('bypassPermissions');
     expect(child.rows[0]!.prompt).toContain('<pull-request-material>');
+    expect(child.rows[0]!.prompt).toContain('Result: done | partial | blocked');
+    const steps = await world.t.db.query<{ outcome: string | null; refused: unknown }>(
+      'SELECT outcome, refused FROM workflow_run_steps WHERE run_id = $1',
+      [child.rows[0]!.id],
+    );
+    expect(steps.rows).toEqual([{ outcome: 'done', refused: [] }]);
     expect(reviewGrants.length).toBeGreaterThan(0);
     for (const offered of reviewGrants) {
       expect(offered).toContain('spark_github_review_post');

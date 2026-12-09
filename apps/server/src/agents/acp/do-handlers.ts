@@ -22,8 +22,14 @@ export interface DoWorkspace {
 
 const READING_TURN_GATED_TOOLS = new Set(['WebFetch', 'WebSearch', 'Monitor']);
 
-export function readingTurnReviews(params: acp.RequestPermissionRequest): boolean {
+const READ_KINDS: ReadonlySet<string> = new Set(['read', 'search']);
+
+export function readingTurnReviews(
+  params: acp.RequestPermissionRequest,
+  gate?: PermissionGate,
+): boolean {
   if (params.toolCall.kind === 'execute') return true;
+  if (gate?.readable?.length && READ_KINDS.has(params.toolCall.kind ?? '')) return true;
   return READING_TURN_GATED_TOOLS.has(toolNameOf(params.toolCall) ?? '');
 }
 

@@ -15,7 +15,7 @@ import { guardedTargets, heldGuards } from './guarded-targets.ts';
 export { secretLabels } from './guarded-targets.ts';
 import { ENTER_PLAN_MODE_TITLE, ENTER_PLAN_MODE_WHY } from '../plans/plan-mode.ts';
 import { NO_FILES, type FileLister } from './file-lister.ts';
-import { ASK_RUN_REASON, askRunRefusal, stepEditInside, workRunChange } from './ask-run.ts';
+import { askRunChange, stepEditInside, workRunChange } from './ask-run.ts';
 import { baseUpdateVerdict, type BaseUpdate } from './base-update.ts';
 import type { SparkRuleContext } from './gh-rules.ts';
 import {
@@ -48,13 +48,14 @@ import {
   touchesSparkRules,
 } from './browser-data.ts';
 import { changesCrewFolders, CREW_FOLDER_REASON } from './crew-folders.ts';
-import { commandCwd, place, placedLabel } from './request-place.ts';
+import { place, placedLabel } from './request-place.ts';
 import { readsSparkData, SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
 import { alwaysAsk, type RailFound } from './rails.ts';
 import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
 import { isFloorRuleId, type FloorRuleId } from '../spark-rules/rule-ids.ts';
-import { onlyReads, partRequests, shellView, type ShellView } from './shell-view.ts';
+import { shellView, type ShellView } from './shell-view.ts';
+import { readsAtOnce, reviewReadRefusal } from './review-reads.ts';
 
 export interface RequestRoot {
   path: string;
@@ -119,8 +120,7 @@ export {
   PUBLISH_FULL_AUTO_WHY,
 } from './decide-publish.ts';
 export { OUTSIDE_DELETE_REASON, OUTSIDE_WRITE_REASON, SECRET_REASON } from './rails.ts';
-export const READS_ONLY_REASON =
-  'A pull request review only reads: this command is not one Spark knows to be read-only';
+export { READS_ONLY_REASON, READS_OUTSIDE_REASON } from './review-reads.ts';
 export const SAFE_READ_WHY = ALLOWED_REASONS.safeRead;
 export const ASK_AUTO_WHY = ALLOWED_REASONS.askAuto;
 export const ASK_TURN_ASKS =
@@ -178,17 +178,6 @@ function adoptedForce(forced: ForcePush | null, task: TaskBranch | null): ForceP
   return { kind: 'refuse', reason: adoptedForceReason(task.branch, task.adopted) };
 }
 
-function askRunChange(request: ApprovalRequest, view: ShellView | null): string | null {
-  const cwd = commandCwd(request);
-  const parts = view ? [request, ...partRequests(request, view)] : [request];
-  for (const part of parts) {
-    const reason = askRunRefusal(part, cwd, request.home);
-    if (reason) return reason;
-  }
-  const writes = (view?.redirects ?? []).some((kind) => kind.startsWith('writes_'));
-  return writes ? ASK_RUN_REASON : null;
-}
-
 function planningRuns(
   request: ApprovalRequest,
   view: ShellView | null,
@@ -238,11 +227,13 @@ function fixedRefusal(
   if (updating?.kind === 'refuse') return updating.reason;
   const editing =
     (options.askEdits === true && stepEditInside(request)) || updating?.kind === 'allow';
-  const asking = options.askRun && !editing ? askRunChange(request, view) : null;
+  const reviewing = options.readsOnly === true && request.kind === 'execute';
+  const asking = options.askRun && !editing && !reviewing ? askRunChange(request, view) : null;
   if (asking) return asking;
-  if (options.readsOnly && request.kind === 'execute' && !onlyReads(request, view)) {
-    return READS_ONLY_REASON;
-  }
+  const reviewed = options.readsOnly
+    ? reviewReadRefusal(request, view, options.shell ?? null)
+    : null;
+  if (reviewed) return reviewed;
   if (forced?.kind === 'refuse') return forced.reason;
   if (request.kind !== 'edit') return null;
   for (const target of request.paths) {
@@ -436,6 +427,9 @@ function byMode(
   }
   const pushes = request.command !== null && isGitPush(request.command);
   if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
+  if (readsAtOnce(request, view, options)) {
+    return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
+  }
   if (request.kind === 'edit' && options.askRun && options.askEdits && options.askAutoWhy) {
     return { verdict: 'allow', by: 'level', why: options.askAutoWhy };
   }
@@ -446,9 +440,6 @@ function byMode(
       return listed
         ? { verdict: 'allow', by: 'allowlist' }
         : { verdict: 'ask', reason: PUSH_REASON };
-    }
-    if (onlyReads(request, view)) {
-      return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
     }
     const planning = planningRuns(request, view, options);
     if (planning) return planning;
@@ -482,7 +473,7 @@ function agentAsked(
   options: DecideOptions,
 ): Decision {
   if (request.kind !== 'execute' || !request.command) return ASK;
-  if (onlyReads(request, view)) {
+  if (readsAtOnce(request, view, options)) {
     return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
   }
   if (options.askRun && options.askAutoWhy && !unreadable(request, view)) {

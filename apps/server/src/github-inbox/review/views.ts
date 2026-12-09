@@ -1,12 +1,14 @@
 import type {
   GithubReview,
   GithubReviewPostKind,
+  GithubReviewStep,
   GithubReviewState,
   GithubReviewerKind,
   WorkflowRunSource,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import { pullKeyOf, type LatestReview } from './decide.ts';
+import { reviewStepsOf } from './step-views.ts';
 
 interface ReviewRow {
   id: string;
@@ -25,6 +27,7 @@ interface ReviewRow {
   tokens: string | null;
   started_from: WorkflowRunSource | null;
   chat_id: string | null;
+  workflow_run_id: string | null;
 }
 
 interface PostRow {
@@ -48,7 +51,11 @@ async function postsOf(db: Queryable, ids: readonly string[]): Promise<Map<strin
   return posts;
 }
 
-function toReview(row: ReviewRow, posts: readonly PostRow[]): GithubReview {
+function toReview(
+  row: ReviewRow,
+  posts: readonly PostRow[],
+  steps: readonly GithubReviewStep[],
+): GithubReview {
   return {
     id: row.id,
     pull: row.pull_id,
@@ -69,6 +76,7 @@ function toReview(row: ReviewRow, posts: readonly PostRow[]): GithubReview {
     tokens: row.tokens === null ? null : Number(row.tokens),
     startedFrom: row.started_from,
     chatId: row.chat_id,
+    steps: [...steps],
   };
 }
 
@@ -76,7 +84,13 @@ const REVIEW_COLUMNS = `g.id, g.pull_id, g.head_sha, g.reviewer_kind, g.reviewer
   g.state, g.body, g.error, g.requested_at, g.started_at, g.finished_at, g.cost_usd, g.tokens,
   COALESCE(w.source, CASE g.source WHEN 'auto' THEN 'github_auto' WHEN 'manual' THEN 'github_page' END)
     AS started_from,
-  CASE WHEN g.source = 'elsewhere' THEN g.conversation_id END AS chat_id`;
+  CASE WHEN g.source = 'elsewhere' THEN g.conversation_id END AS chat_id, g.workflow_run_id`;
+
+const runIdsOf = (rows: readonly ReviewRow[]) =>
+  rows.flatMap((row) => (row.workflow_run_id ? [row.workflow_run_id] : []));
+
+const stepsFor = (steps: Map<string, GithubReviewStep[]>, runId: string | null) =>
+  (runId ? steps.get(runId) : undefined) ?? [];
 
 const REVIEW_FROM = `github_reviews g LEFT JOIN workflow_runs w ON w.id = g.workflow_run_id`;
 
@@ -95,7 +109,10 @@ export async function listReviews(
     db,
     rows.map((row) => row.id),
   );
-  return rows.map((row) => toReview(row, posts.get(row.id) ?? []));
+  const steps = await reviewStepsOf(db, runIdsOf(rows));
+  return rows.map((row) =>
+    toReview(row, posts.get(row.id) ?? [], stepsFor(steps, row.workflow_run_id)),
+  );
 }
 
 export async function getReview(
@@ -109,7 +126,12 @@ export async function getReview(
   );
   const row = rows[0];
   if (!row) return null;
-  return toReview(row, (await postsOf(db, [row.id])).get(row.id) ?? []);
+  const steps = await reviewStepsOf(db, runIdsOf([row]));
+  return toReview(
+    row,
+    (await postsOf(db, [row.id])).get(row.id) ?? [],
+    stepsFor(steps, row.workflow_run_id),
+  );
 }
 
 export async function latestReviews(

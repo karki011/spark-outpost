@@ -40,6 +40,13 @@ describe('Spark tools in a pull request review run', () => {
     }
   });
 
+  it('offers no Browser pane or Mac control tool, since a review has no visible tab or app', () => {
+    const offered = names({ reviewRun: true });
+    expect(offered.filter((name) => /^spark_(browser|mac)_/.test(name))).toEqual([]);
+    expect(offered).toContain('spark_research_repo');
+    expect(names({})).toContain('spark_browser_read');
+  });
+
   it('offers posting only while the user allows it', () => {
     expect(names({ reviewRun: true })).toContain(POST);
     expect(

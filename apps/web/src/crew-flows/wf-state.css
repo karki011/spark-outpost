@@ -23,6 +23,8 @@
 }
 
 .wf-state[data-state='asking'],
+.wf-state[data-state='partial'],
+.wf-state[data-state='blocked'],
 .wf-state[data-state='outcome_unknown'] {
   color: var(--warn);
 }

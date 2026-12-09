@@ -1,5 +1,9 @@
 import './wf-state.css';
-import type { WorkflowRunStatus, WorkflowStepState } from '@spark-outpost/contracts';
+import type {
+  WorkflowRunStatus,
+  WorkflowStepOutcome,
+  WorkflowStepState,
+} from '@spark-outpost/contracts';
 import { BellIcon, CheckIcon, InfoIcon, MinusIcon, ResumeIcon, XIcon } from '../ui/icons.tsx';
 import { NEEDS_YOU, RUN_WORDS } from './run-model.ts';
 import { StepState } from './StepState.tsx';
@@ -21,8 +25,14 @@ export function RunState({ status }: { status: WorkflowRunStatus }) {
   );
 }
 
-export function RunStepState({ state, asking }: { state: WorkflowStepState; asking: boolean }) {
-  if (!asking) return <StepState state={state} />;
+interface RunStepStateProps {
+  state: WorkflowStepState;
+  outcome?: WorkflowStepOutcome | null | undefined;
+  asking: boolean;
+}
+
+export function RunStepState({ state, outcome, asking }: RunStepStateProps) {
+  if (!asking) return <StepState state={state} outcome={outcome} />;
   return (
     <span className="wf-state" data-state="asking">
       <BellIcon />

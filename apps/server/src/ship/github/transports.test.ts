@@ -31,6 +31,29 @@ describe('ghCliRequest', () => {
     );
   });
 
+  it('sends an array of objects as gh nested fields, strings never read as files', async () => {
+    const seen: string[][] = [];
+    const request = ghCliRequest('/usr/bin/gh', 'github.com', (_path, args) => {
+      seen.push(args);
+      return Promise.resolve({ code: 0, stdout: '{}', stderr: '' });
+    });
+    await request('PUT', '/repos/a/b/pulls/1/reviews', {
+      body: '@etc/passwd',
+      comments: [{ path: 'a.ts', line: 3, body: 'Hi' }],
+    });
+    expect(seen[0]).toEqual(
+      expect.arrayContaining([
+        '-X',
+        'PUT',
+        '-f',
+        'body=@etc/passwd',
+        '-f',
+        'comments[][path]=a.ts',
+      ]),
+    );
+    expect(seen[0]!.join(' ')).toContain('-F comments[][line]=3 -f comments[][body]=Hi');
+  });
+
   it('points to the login only when gh gave no HTTP status', async () => {
     await expect(answering('error connecting to api.github.com')('GET', '/user')).rejects.toThrow(
       /gh auth status/,

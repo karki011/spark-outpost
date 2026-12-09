@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { workflowRunSourceSchema } from './crew-run.ts';
+import {
+  stepRefusalSchema,
+  workflowRunSourceSchema,
+  workflowStepOutcomeSchema,
+  workflowStepStateSchema,
+} from './crew-run.ts';
 
 export const githubPullIdSchema = z
   .string()
@@ -79,6 +84,16 @@ export const githubReviewPostedSchema = z.object({
 });
 export type GithubReviewPosted = z.infer<typeof githubReviewPostedSchema>;
 
+export const githubReviewStepSchema = z.object({
+  stepId: z.string(),
+  label: z.string(),
+  state: workflowStepStateSchema,
+  outcome: workflowStepOutcomeSchema.nullable(),
+  notChecked: z.array(z.string()),
+  refused: z.array(stepRefusalSchema),
+});
+export type GithubReviewStep = z.infer<typeof githubReviewStepSchema>;
+
 export const githubReviewSchema = z.object({
   id: z.string(),
   pull: z.string(),
@@ -99,6 +114,7 @@ export const githubReviewSchema = z.object({
   tokens: z.number().int().nonnegative().nullable(),
   startedFrom: workflowRunSourceSchema.nullable().default(null),
   chatId: z.uuid().nullable().default(null),
+  steps: z.array(githubReviewStepSchema).default([]),
 });
 export type GithubReview = z.infer<typeof githubReviewSchema>;
 
