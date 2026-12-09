@@ -66,7 +66,7 @@ function show({ plans = ONE, phase = 'ready', approvals = [waiting], remote = fa
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <PlanCardsContext value={[{ approvalId: waiting.id, documentId: proposed.id }]}>
-        <PlanReviewContext value={{ phase, approvals, remote }}>
+        <PlanReviewContext value={{ phase, approvals, remote, panelTaken: false }}>
           <PlanPane conversationId={CHAT} plans={plans} />
         </PlanReviewContext>
       </PlanCardsContext>
@@ -124,7 +124,9 @@ describe('the Plan tab while a plan is written and waits', () => {
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <PlanCardsContext value={[]}>
-          <PlanReviewContext value={{ phase: 'ready', approvals: [waiting], remote: false }}>
+          <PlanReviewContext
+            value={{ phase: 'ready', approvals: [waiting], remote: false, panelTaken: false }}
+          >
             <PlanPane conversationId={CHAT} plans={NONE} />
           </PlanReviewContext>
         </PlanCardsContext>

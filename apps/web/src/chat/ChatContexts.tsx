@@ -20,6 +20,7 @@ const NO_PLAN_CARDS: readonly PlanOnCard[] = [];
 interface ChatContextsProps {
   viewChanges: ViewChanges | null;
   openTab: (tab: WorkTab) => void;
+  panelTaken: boolean;
   task: TaskOverview | null;
   detail: ConversationDetail | undefined;
   status: StatusStore;
@@ -32,6 +33,7 @@ interface ChatContextsProps {
 export function ChatContexts({
   viewChanges,
   openTab,
+  panelTaken,
   task,
   detail,
   status,
@@ -54,8 +56,13 @@ export function ChatContexts({
   const planCards = detail?.plans?.onCards;
   const canOpenPlan = planTabShows(task, planPhase);
   const review = useMemo(
-    () => ({ phase: planPhase, approvals: approvals ?? NO_PLAN_REVIEW.approvals, remote }),
-    [planPhase, approvals, remote],
+    () => ({
+      phase: planPhase,
+      approvals: approvals ?? NO_PLAN_REVIEW.approvals,
+      remote,
+      panelTaken,
+    }),
+    [planPhase, approvals, remote, panelTaken],
   );
   const openSubChats = useCallback(() => openTab('sub-chats'), [openTab]);
   return (
