@@ -23,3 +23,27 @@ describe('a plan file the agent writes', () => {
     expect(drafts(write('d', 'notes', '/repo/src/notes.md'))).toEqual([]);
   });
 });
+
+describe('a plan file the agent edits', () => {
+  const edit = (mapper: ReturnType<typeof createUpdateMapper>, id: string, file: string) => {
+    mapper.map({
+      sessionUpdate: 'tool_call',
+      toolCallId: id,
+      title: `Edit ${file}`,
+      kind: 'edit',
+      locations: [{ path: file }],
+      rawInput: { file_path: file, old_string: 'a', new_string: 'b' },
+    });
+    return mapper.map({ sessionUpdate: 'tool_call_update', toolCallId: id, status: 'completed' });
+  };
+  const changed = (outputs: ReturnType<typeof edit>) =>
+    outputs.filter((output) => output.kind === 'plan_file_changed');
+
+  it('says the plan file changed once the edit finishes, so Spark can read it again', () => {
+    const mapper = createUpdateMapper();
+    expect(changed(edit(mapper, 'a', '/repo/.spark/plans/swift-clock.md'))).toEqual([
+      { kind: 'plan_file_changed', path: '/repo/.spark/plans/swift-clock.md' },
+    ]);
+    expect(changed(edit(mapper, 'b', '/repo/src/notes.md'))).toEqual([]);
+  });
+});

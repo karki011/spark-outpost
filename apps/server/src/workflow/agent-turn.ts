@@ -38,7 +38,7 @@ import { runEvents } from './run-events.ts';
 import { TEST_RUNNER_ALLOWLIST } from '../approvals/command-kinds.ts';
 import { proposedPlan } from '../plans/codex-plan.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
-import { createPlanRecorder } from './plan-recorder.ts';
+import { createPlanRecorder, readPlanFile } from './plan-recorder.ts';
 import { createTaskRecorder } from './task-recorder.ts';
 import type { GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { createCommandRecorder } from './command-recorder.ts';
@@ -408,6 +408,10 @@ export async function runAgentTurn(
       }
       if (output.kind === 'plan_draft') {
         await plans.draft(withoutSecretValues(output.plan, secretValues));
+      }
+      if (output.kind === 'plan_file_changed') {
+        const body = await readPlanFile(input.projectRoots, output.path);
+        if (body) await plans.draft(withoutSecretValues(body, secretValues));
       }
       if (output.kind === 'session_settings') {
         for (const settled of await store.recordSessionSettings(lease.runId, output)) {
