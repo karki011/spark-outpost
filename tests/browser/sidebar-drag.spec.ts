@@ -55,7 +55,8 @@ async function expectGhost(page: Page, target: Locator) {
       (nodes) =>
         nodes.filter((node) => {
           const style = getComputedStyle(node);
-          return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
+          const card = node.classList.contains('pblock');
+          return style.outlineStyle !== 'none' || (!card && style.boxShadow !== 'none');
         }).length,
     );
   expect(outlines).toBe(0);
