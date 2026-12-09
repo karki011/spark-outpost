@@ -3,7 +3,8 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { wrapTabFocus } from './focus-trap.ts';
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled])';
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 interface ModalFrameProps {
   className: string;

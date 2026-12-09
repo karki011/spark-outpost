@@ -160,6 +160,11 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   await page.keyboard.press('Enter');
   const panel = sheet(page);
   await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Done' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    panel.getByRole('listbox', { name: 'Review with' }).getByRole('option', { name: 'None' }),
+  ).toBeFocused();
   await expect(panel.getByText('Pick a Spark or workflow to review with first.')).toBeVisible();
   await expect(panel.getByRole('radiogroup', { name: /^Auto-review for/ })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Add Pip, the code reviewer' })).toHaveCount(0);
