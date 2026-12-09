@@ -132,14 +132,13 @@ const gear = (page: Page) => page.getByRole('button', { name: 'GitHub settings',
 const sheet = (page: Page) => page.getByRole('complementary', { name: 'GitHub settings' });
 const status = (page: Page) => page.locator('.ar-status');
 type LevelName = 'Off' | 'Review' | 'Comment' | 'Approve';
-const levelButton = (page: Page, repo: string) =>
-  sheet(page).getByRole('button', { name: `Auto-review for ${repo}`, exact: true });
+const levelGroup = (page: Page, repo: string) =>
+  sheet(page).getByRole('radiogroup', { name: `Auto-review for ${repo}`, exact: true });
+const levelRadio = (page: Page, repo: string, name: LevelName) =>
+  levelGroup(page, repo).getByRole('radio', { name, exact: true });
 
 async function pickLevel(page: Page, repo: string, name: LevelName) {
-  await levelButton(page, repo).click();
-  const menu = page.getByRole('menu', { name: `Auto-review for ${repo}` });
-  await menu.getByRole('menuitemradio', { name }).click();
-  await expect(menu).toHaveCount(0);
+  await levelRadio(page, repo, name).click();
 }
 
 async function openSheet(page: Page) {
@@ -189,7 +188,7 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   const rows = panel.locator('.ar-repo:not(.ar-repo-default)');
   await expect(rows).toHaveText([/acme\/apiCheckout/, /acme\/webDiff only/]);
   await pickLevel(page, 'acme/web', 'Approve');
-  await expect(levelButton(page, 'acme/web')).toContainText('Approve');
+  await expect(levelRadio(page, 'acme/web', 'Approve')).toBeChecked();
   await expect(status(page)).toHaveText('Auto-review in 1 repository');
   await pickLevel(page, 'All other repositories', 'Review');
   await expect(status(page)).toHaveText('Auto-review on');
@@ -215,7 +214,7 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   await expect(gear(page)).toBeFocused();
 });
 
-test('settings open beside the list, and opening a pull request swaps them out', async ({
+test('settings open over the list, which keeps its width, and a pull request swaps them out', async ({
   page,
 }) => {
   const sparkId = await createSpark(page);
@@ -224,14 +223,18 @@ test('settings open beside the list, and opening a pull request swaps them out',
     reviewerName: 'PR Reviewer',
   });
   const main = await openGithub(page);
-  const panel = await openSheet(page);
   const list = main.locator('.gh-list');
   await expect(list).toBeVisible();
+  const panel = await openSheet(page);
   const listBox = (await list.boundingBox())!;
   const panelBox = (await panel.boundingBox())!;
-  expect(panelBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1);
+  expect(panelBox.x).toBeLessThan(listBox.x + listBox.width);
+  expect(panelBox.x + panelBox.width).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1);
 
-  await main.locator('.gh-main[data-id]').first().click();
+  await main
+    .locator('.gh-main[data-id]')
+    .first()
+    .click({ position: { x: 24, y: 12 } });
   await expect(panel).toHaveCount(0);
   await expect(main.getByRole('complementary', { name: /Retry webhook deliveries/ })).toBeVisible();
   await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
@@ -294,7 +297,7 @@ test('with no Spark or workflow, Add Pip makes the reviewer and picks it', async
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+Tab');
   await expect(panel.getByRole('button', { name: 'Close GitHub settings' })).toBeFocused();
-  await expect(levelButton(page, 'acme/api')).toBeVisible();
+  await expect(levelGroup(page, 'acme/api')).toBeVisible();
   await expect.poll(() => settings.puts.at(-1)?.['defaultLevel']).toBe('off');
 });
 
@@ -364,10 +367,10 @@ test('a failed save rolls the level back and says why', async ({ page }) => {
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'Couldn’t save: GitHub settings are busy.',
   );
-  await expect(levelButton(page, 'acme/api')).toContainText('Off');
+  await expect(levelRadio(page, 'acme/api', 'Off')).toBeChecked();
 
   await pickLevel(page, 'acme/api', 'Comment');
-  await expect(levelButton(page, 'acme/api')).toContainText('Comment');
+  await expect(levelRadio(page, 'acme/api', 'Comment')).toBeChecked();
   await expect(sheet(page).getByRole('alert')).toHaveCount(0);
 });
 

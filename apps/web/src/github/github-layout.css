@@ -19,6 +19,35 @@
   flex: 1;
 }
 
+.gh-settings-wrap {
+  --gh-settings-cap: max(340px, calc(100cqw - var(--gh-nav-width) - 48px));
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  width: min(var(--gh-settings-w, 680px), var(--gh-settings-cap));
+}
+
+.gh-settings-wrap > .gh-detail {
+  flex: 1;
+  border-left-color: var(--line-strong);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.2);
+}
+
+.gh-settings-wrap:has(.gh-resize:hover) .gh-detail,
+.gh-settings-wrap:has(.gh-resize:focus-visible) .gh-detail,
+.gh-settings-wrap.dragging .gh-detail {
+  box-shadow:
+    inset 1px 0 0 var(--line-strong),
+    -24px 0 60px rgba(0, 0, 0, 0.2);
+}
+
+.gh-settings-wrap.dragging {
+  user-select: none;
+}
+
 .gh-resize {
   position: absolute;
   z-index: 3;
@@ -225,7 +254,7 @@
 }
 
 @container gh (max-width: 1080px) {
-  .gh-resize {
+  .gh-resize:not(.gh-settings-resize) {
     display: none;
   }
 
@@ -251,9 +280,14 @@
 }
 
 @container gh (max-width: 520px) {
-  .gh-detail-wrap {
+  .gh-detail-wrap,
+  .gh-settings-wrap {
     left: 0;
     width: auto;
+  }
+
+  .gh-settings-resize {
+    display: none;
   }
 }
 

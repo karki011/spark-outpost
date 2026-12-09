@@ -282,18 +282,24 @@
   display: none;
 }
 
-@container ar-repos (max-width: 620px) {
-  .ar-reads-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+.ar-reads-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-@container ar-repos (max-width: 520px) {
+.ar-level-wide .seg {
+  width: 296px;
+}
+
+.ar-level-wide .seg button {
+  font-size: 12px;
+}
+
+@container ar-repos (max-width: 440px) {
   .ar-level-wide {
     display: none;
   }
