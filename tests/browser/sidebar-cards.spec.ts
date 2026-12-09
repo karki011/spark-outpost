@@ -421,7 +421,7 @@ test('the cards in the default and warm skins', async ({ page }) => {
     { name: 'light', scheme: 'light', skin: null },
     { name: 'dark', scheme: 'dark', skin: null },
     { name: 'apricot-light', scheme: 'light', skin: 'apricot' },
-    { name: 'apricot-dark', scheme: 'dark', skin: 'plum' },
+    { name: 'plum-dark', scheme: 'dark', skin: 'plum' },
   ] as const;
   const states = [
     { open: 'Weekend idea', suffix: '' },
