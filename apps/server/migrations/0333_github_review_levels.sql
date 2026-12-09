@@ -3,7 +3,7 @@ ALTER TABLE github_review_settings
     CHECK (default_level IN ('off', 'review', 'comment', 'approve'));
 
 UPDATE github_review_settings SET default_level = CASE
-  WHEN NOT auto_review THEN 'off'
+  WHEN reviewer_kind IS NULL OR NOT auto_review THEN 'off'
   WHEN may_approve THEN 'approve'
   WHEN may_post THEN 'comment'
   ELSE 'review'
