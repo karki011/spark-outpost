@@ -20,6 +20,8 @@ import { cardTitle, titleText } from './approval-title.ts';
 import { OpenAddressCard } from './OpenAddressCard.tsx';
 import { PendingApproval } from './PendingApproval.tsx';
 import { PlanReadyLine, usePlanReview } from '../plans/PlanReadyLine.tsx';
+import { KeptPlanningLine } from '../plans/KeptPlanningLine.tsx';
+import { keptPlanning } from '../plans/kept-planning.ts';
 import { RetryAction } from './RetryAction.tsx';
 import { CrewReviewCard } from './CrewReviewCard.tsx';
 import { isCrewReview } from './crew-review.ts';
@@ -119,6 +121,7 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
   useLinkedRepoRefresh(approval);
   const reviewPlan = usePlanReview(approval);
   if (approval.payload.sparkRule) return <SparkRuleCard approval={approval} />;
+  if (keptPlanning(approval)) return <KeptPlanningLine approval={approval} />;
   if (approval.status !== 'pending' || retired(approval)) {
     return <ResolvedApproval approval={approval} />;
   }

@@ -12,7 +12,7 @@ import type { AgentTerminalView } from '../commands/agent-terminal-model.ts';
 import type { CommandView } from '../commands/command-model.ts';
 import type { StepStatus, StepTimes, StepView } from '../run-projection.ts';
 import { stepCallout, type Callout } from './callouts.ts';
-import { askedStepKeys } from './asked-steps.ts';
+import { askedStepKeys, type CardSteps } from './asked-steps.ts';
 import { cardAt, type CardMark } from './card-place.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
 
@@ -91,7 +91,7 @@ export interface TurnRowInput {
   steers?: readonly SteerMark[];
   asks?: readonly SteerMark[];
   cards?: readonly CardMark[];
-  asked?: ReadonlySet<string>;
+  asked?: CardSteps;
   todo?: boolean;
 }
 

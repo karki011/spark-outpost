@@ -6,6 +6,7 @@ import { showPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
 import { PlanCardsContext } from './plans/CardPlan.tsx';
 import { planTabShows } from './plans/plan-card.ts';
+import { turnsRevisedByMessage } from './plans/kept-planning.ts';
 import { NO_PLAN_REVIEW, PlanReviewContext } from './plans/plan-review.ts';
 import { OpenPlanContext } from './plans/PlanSavedLine.tsx';
 import { StatusContext } from './status/status-context.ts';
@@ -55,14 +56,20 @@ export function ChatContexts({
   const approvals = detail?.approvals;
   const planCards = detail?.plans?.onCards;
   const canOpenPlan = planTabShows(task, planPhase);
+  const turnId = detail?.conversation.latestRun?.id;
+  const turnStartedAt = detail?.runs.find((run) => run.id === turnId)?.createdAt ?? null;
+  const runs = detail?.runs;
+  const revisedTurns = useMemo(() => turnsRevisedByMessage(runs ?? []), [runs]);
   const review = useMemo(
     () => ({
       phase: planPhase,
       approvals: approvals ?? NO_PLAN_REVIEW.approvals,
       remote,
       panelTaken,
+      turnStartedAt,
+      revisedTurns,
     }),
-    [planPhase, approvals, remote, panelTaken],
+    [planPhase, approvals, remote, panelTaken, turnStartedAt, revisedTurns],
   );
   const openSubChats = useCallback(() => openTab('sub-chats'), [openTab]);
   return (

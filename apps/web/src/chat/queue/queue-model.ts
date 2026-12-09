@@ -1,4 +1,4 @@
-import type { QueuedMessage, Run } from '@spark-outpost/contracts';
+import { PLAN_CHANGE_QUEUED_NOTE, type QueuedMessage, type Run } from '@spark-outpost/contracts';
 
 export type QueueMode = 'waiting' | 'agent-waits' | 'paused' | 'held' | 'next';
 
@@ -32,7 +32,16 @@ export function typedByUser(item: Authored): boolean {
   return !item.sparkRuleCardId && !item.origin;
 }
 
-export function stripNote(mode: QueueMode, items: readonly Authored[]): string {
+const FIRST_PLAN_CHANGE_NOTE = 'Will ask for the first change when the plan is ready';
+
+export function stripNote(
+  mode: QueueMode,
+  items: readonly Authored[],
+  nextChangesPlan = false,
+): string {
+  if (nextChangesPlan && (mode === 'waiting' || mode === 'agent-waits')) {
+    return items.length === 1 ? PLAN_CHANGE_QUEUED_NOTE : FIRST_PLAN_CHANGE_NOTE;
+  }
   if (mode !== 'agent-waits') return queueNote(mode, items.length);
   if (items.some(typedByUser)) return 'Sends to the agent while it waits';
   return queueNote('waiting', items.length);

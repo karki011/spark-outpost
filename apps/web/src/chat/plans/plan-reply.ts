@@ -1,4 +1,10 @@
-import type { Approval } from '@spark-outpost/contracts';
+import {
+  asksForPlanChange,
+  queuedPlanChange,
+  type Approval,
+  type PlanPhase,
+  type QueuedPlanChange,
+} from '@spark-outpost/contracts';
 import { answerChoices } from '../approvals/answer-choices.ts';
 import { isAllow } from '../approvals/approval-outcome.ts';
 
@@ -30,9 +36,18 @@ export function planAwaitingReply({
   return { approval, optionId: keepPlanning.optionId };
 }
 
-export function asksForChanges(typed: string): boolean {
-  const text = typed.trim();
-  return text.length > 0 && !text.startsWith('/');
+export const asksForChanges = asksForPlanChange;
+
+interface PlanningFacts {
+  phase: PlanPhase | null;
+  turnStartedAt: string | null | undefined;
+  queue: readonly QueuedPlanChange[];
+}
+
+export function nextAsksForPlanChange({ phase, turnStartedAt, queue }: PlanningFacts): boolean {
+  const next = queue[0];
+  if (phase !== 'planning' || !turnStartedAt || !next) return false;
+  return queuedPlanChange(next, turnStartedAt);
 }
 
 export const planReplyKey = (approvalId: string) => ['plan-reply', approvalId] as const;

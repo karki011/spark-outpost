@@ -1,2 +1,2 @@
-change: While a plan waits for review, a message you type asks for changes: sending it keeps planning and the agent revises the plan, with no need to press **No, keep planning** first
-do: With a plan waiting, type what to change in the message box and press Enter
+change: While a plan waits for review, a message you type asks for changes: sending it keeps planning and the agent revises the plan, with no need to press **No, keep planning** first. A message you queue while the agent is still planning does the same when the plan is ready, and the queue says so. A plan you sent back now reads **Kept planning** as one quiet line, not a red card
+do: With a plan waiting or still being written, type what to change in the message box and press Enter

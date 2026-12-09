@@ -305,32 +305,6 @@ test('a message typed while the plan waits keeps planning and brings the next ve
   );
 });
 
-test('a message typed while a command waits only queues, and a queued one answers no plan', async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await projectChat(page, repo, 'Ask before edits');
-  await send(page, 'Add CSV export #planmode #plancommand #planrevises #build');
-  const command = card(page, /^Run /);
-  await expect(command).toBeVisible({ timeout: 30_000 });
-  await expect(messageBox(page)).toHaveAttribute(
-    'placeholder',
-    'Queue a message for when this turn ends',
-  );
-  await send(page, 'Use tabs instead');
-  await expect(queuedMessages(page).filter({ hasText: 'Use tabs instead' })).toBeVisible();
-  await expect(command.getByRole('button', { name: 'Yes', exact: true })).toBeEnabled();
-
-  await command.getByRole('button', { name: 'Yes', exact: true }).click();
-  await expect(readyLine(page)).toContainText('Plan ready', { timeout: 30_000 });
-  await expect(messageBox(page)).toHaveAttribute('placeholder', PLAN_PLACEHOLDER);
-  await expect(queuedMessages(page).filter({ hasText: 'Use tabs instead' })).toBeVisible();
-  await expect(workPanel(page).getByRole('region', { name: 'Version 1' })).toContainText(
-    'waiting for your review',
-  );
-  await expect(page.getByText('Kept planning')).toHaveCount(0);
-});
-
 test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned', async ({
   page,
 }) => {

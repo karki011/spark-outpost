@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Approval } from '@spark-outpost/contracts';
 import { approval as command } from '../approvals/test-approval.ts';
-import { asksForChanges, planAwaitingReply } from './plan-reply.ts';
+import { asksForChanges, nextAsksForPlanChange, planAwaitingReply } from './plan-reply.ts';
 
 const plan: Approval = {
   ...command,
@@ -86,5 +86,41 @@ describe('which typed text asks for changes', () => {
     expect(asksForChanges('  /model sonnet')).toBe(false);
     expect(asksForChanges('/plan')).toBe(false);
     expect(asksForChanges('   ')).toBe(false);
+  });
+});
+
+describe('which queued message will ask for a change when the plan is ready', () => {
+  const turnStartedAt = '2026-12-08T10:00:00.000Z';
+  const typed = { content: 'Use tabs instead', createdAt: '2026-12-08T10:00:03.000Z' };
+  const report = { ...typed, origin: 'workflow' as const };
+
+  it('is the next one, typed during the planning turn', () => {
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [typed] })).toBe(true);
+    expect(
+      nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [typed, report] }),
+    ).toBe(true);
+  });
+
+  it('is none when the next one is not the user’s own typed message', () => {
+    expect(
+      nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [report, typed] }),
+    ).toBe(false);
+    const command = { ...typed, content: '/compact' };
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [command] })).toBe(
+      false,
+    );
+    const earlier = { ...typed, createdAt: '2026-12-08T09:00:00.000Z' };
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [earlier] })).toBe(
+      false,
+    );
+  });
+
+  it('is none outside planning', () => {
+    expect(nextAsksForPlanChange({ phase: null, turnStartedAt, queue: [typed] })).toBe(false);
+    expect(nextAsksForPlanChange({ phase: 'ready', turnStartedAt, queue: [typed] })).toBe(false);
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt: null, queue: [typed] })).toBe(
+      false,
+    );
+    expect(nextAsksForPlanChange({ phase: 'planning', turnStartedAt, queue: [] })).toBe(false);
   });
 });

@@ -6,6 +6,8 @@ export interface PlanReview {
   approvals: readonly Approval[];
   remote: boolean;
   panelTaken: boolean;
+  turnStartedAt?: string | null;
+  revisedTurns?: ReadonlySet<string>;
 }
 
 export const NO_PLAN_REVIEW: PlanReview = {

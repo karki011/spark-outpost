@@ -133,3 +133,7 @@
   color: var(--text);
   font-weight: 600;
 }
+
+.kept-planning-line .ic {
+  color: var(--faint);
+}
