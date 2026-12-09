@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const FOLDS_KEY = 'spark-outpost.sidebar.collapsed-projects';
+const RETIRED_PREFIX = 'sub-chats:';
+
+const kept = (id: unknown): id is string =>
+  typeof id === 'string' && !id.startsWith(RETIRED_PREFIX);
 
 function readFolds(): Set<string> {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(FOLDS_KEY) ?? '[]');
-    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []);
+    return new Set(Array.isArray(saved) ? saved.filter(kept) : []);
   } catch {
     return new Set();
   }

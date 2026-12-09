@@ -24,16 +24,6 @@
   font-size: 12.5px;
 }
 
-.row-line .plan-phase {
-  display: flex;
-  font-size: inherit;
-}
-
-.row-line .plan-phase > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .planning-line {
   display: flex;
   align-items: flex-start;

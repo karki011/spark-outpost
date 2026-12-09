@@ -18,16 +18,23 @@ summary: What each status label means across providers, chats, Sparks, tickets, 
 
 ## Chat list
 
-A dot marks changes since your last visit; point at it.
+A mark before each title shows the chat's state. Point at it for its step, **Waiting 3m**, **Finished 2:41 PM** or why it stopped.
 
-| Dot                         | Means                                                |
-| --------------------------- | ---------------------------------------------------- |
-| **Working**: a pulsing ring | A turn, background agents or a Terminal session run. |
-| **Waiting for you**: amber  | A card, question or Terminal session waits.          |
-| **Done**: green             | A turn finished.                                     |
-| **Couldn't finish**: red    | A turn failed or was interrupted.                    |
+| Mark                | Means                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| **!**               | Needs you: a card, question or Terminal session waits.        |
+| Filled dot, pulsing | Working: a turn, background agents or a Terminal session run. |
+| Ringed dot          | Ready for review: a turn finished; not opened yet.            |
+| Two bars            | Held: a sub-chat that hasn't started.                         |
+| Check               | Done: a finished sub-chat.                                    |
+| Cross               | A turn failed or was interrupted.                             |
+| Flag                | Flagged by Spark, or a shell tab alert.                       |
+| Empty ring          | Quiet.                                                        |
+| Icon after title    | Pull request open, draft, merged or closed.                   |
 
-Below titles: its step, **Waiting 3m** or **Finished 2:41 PM**.
+A chat that needs you has a tinted row.
+
+A project's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists those needing you or working.
 
 **History** holds archived chats; **Unarchive** brings one back.
 
@@ -35,7 +42,7 @@ Below titles: its step, **Waiting 3m** or **Finished 2:41 PM**.
 
 **Projects** lists projects with an active chat; others are under **Choose project**.
 
-A row reading **Flagged by Spark**: an unreviewed action crossed a protected path; it never counts.
+**Flagged by Spark**: an unreviewed action crossed a protected path; it never counts.
 
 ## Spark cards
 

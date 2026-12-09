@@ -18,6 +18,7 @@ import { MAP } from './map-pairs.ts';
 import { PHONE } from './phone-pairs.ts';
 import { PULL_REQUESTS } from './pull-request-pairs.ts';
 import { RAIL_CLOCK } from './rail-clock-pairs.ts';
+import { SIDEBAR_CARDS } from './sidebar-card-pairs.ts';
 import { CACHE_BADGE, CACHE_BADGE_HUES } from './cache-badge-pairs.ts';
 import { CALENDAR_SELECTION } from './calendar-selection-pairs.ts';
 import { TICKETS } from './ticket-pairs.ts';
@@ -54,6 +55,7 @@ export const PAIRS: Pair[] = [
   ...CHAT_TICKS,
   ...DROP_TARGET,
   ...SIDEBAR_BLOBS,
+  ...SIDEBAR_CARDS,
   ...PROVIDERS,
   ...HOME,
   ...COMPANION,

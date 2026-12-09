@@ -17,7 +17,7 @@ Six words cover the feature:
 | Report   | What Spark sends the parent when a sub-chat's task turn ends.                                      |
 | Message  | Text one chat's agent sends another chat with `spark_send_to_chat`, optionally asking for a reply. |
 
-One status vocabulary is used in the sidebar tree, the Sub-chats tab, the report and `spark_chats`: **Needs you, Working, Held, Ready for review, Done** (section 9).
+One status vocabulary is used in the sidebar (a mark on each row, the word in its tooltip and in the roll-ups), the Sub-chats tab, the report and `spark_chats`: **Needs you, Working, Held, Ready for review, Done** (section 9).
 
 ### Owner decisions
 
@@ -31,7 +31,7 @@ One status vocabulary is used in the sidebar tree, the Sub-chats tab, the report
 
 ### Sidebar
 
-Sub-chats are nested under their parent as a tree with connector lines, in plan order, each with its status. The parent row shows a count of sub-chats that need the user. A parent can be folded (← and → fold, unfold and move between a parent and its sub-chats; the fold is remembered), and a folded parent unfolds when one of its sub-chats becomes the selected chat. Sub-chats are not listed a second time under their project. A sub-chat is not draggable out of its parent. A row wraps its status under the title when both do not fit, instead of cutting the title.
+Inside its project's card, a parent is a folder tab on a lighter tray that holds its sub-chats in plan order, with no connector lines. The tab is the parent's own row (its status mark, its title, the number of sub-chats and a roll-up of what they are doing, such as "1 needs you · 1 working · 1 held"); clicking it opens the parent, and it does not fold. Each sub-chat is one line with its status as a mark before the title; the status word is in the row's tooltip and accessible name (the exception recorded in `docs/design/README.md`). Sub-chats whose status is Done tuck into one row, "N done" with **Show** (then **Hide**), remembered per parent with the other sidebar folds; a Done sub-chat that is the open chat, is unread or needs the user stays shown, fewer than two are not tucked, and a tray with only Done sub-chats shows them all (`tuckDone` in `row-mark.ts`). → moves focus from a parent into its sub-chats and ← back. Sub-chats are not listed a second time under their project. A sub-chat is not draggable out of its parent. A project's header and a folded project's list of busy chats count sub-chats too.
 
 Where the tree is flattened (History, search results, filtered lists, Home, the island, pushes), a sub-chat row reads `<title> ↳ <parent title>`. When the parent is deleted the sub-chat stays as a top-level chat and reads `<title> · was part of <parent title>`. The rows read that way from the moment the user confirms the delete, through the Undo window (`leavingDeletedParents` in `sub-chat-tree.ts`); Undo puts them back under the parent. When the delete finishes, the same function rewrites the cached chat list, the older-chats pages and every cached search (`dropDeletedChat` in `deleted-chat-cache.ts`): the parent goes and its sub-chats carry `formerParent` instead of `parent`, so no row points at the deleted parent while the lists refetch, and the older-chats pages, which no event refetches, stay right.
 
@@ -422,7 +422,7 @@ Taken in planning and while building, in the order they came up. "Owner" marks a
 36. **The tab is named Sub-chats** (owner). The Work panel's **Plan** tab (the agent's agreed plan) keeps its name; contract names follow (`SubChatRow`).
 37. **A parent with no task of its own** shows the rows under a **Sub-chats** heading, since the tab strip belongs to a task.
 38. **Empty groups are not shown** in the tab.
-39. **A sub-chat row in the sidebar wraps its status under the title** instead of cutting the title; a folded parent unfolds when one of its sub-chats becomes the selected chat.
+39. **A sub-chat row in the sidebar is one line with its status as a mark before the title**; the parent is a tab that does not fold, and Done sub-chats tuck behind **Show** (December 2026, replacing the tree with a fold and a status word that wrapped under the title).
 40. **An exchange is one ask that is not a reply**; two or more with one chat in a turn collapse. Tasks, reports and replies a chat sent get no line of their own in that chat.
 
 ### Docs and tools

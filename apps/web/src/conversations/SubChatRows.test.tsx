@@ -9,6 +9,7 @@ import {
 } from '@spark-outpost/contracts';
 import { ChatRow } from './ChatRow.tsx';
 import { listedChatIds } from './chat-number-keys.ts';
+import { rollUp, tuckDone } from './row-mark.ts';
 import { SubChatStatusWord } from './SubChatStatusWord.tsx';
 
 beforeEach(() => {
@@ -45,12 +46,17 @@ const chat = (id: string, extra: Partial<ConversationSummary> = {}): Conversatio
   ...extra,
 });
 
-const PARENT = chat('Checkout rewrite', { subChatCount: 2 });
+const PARENT = chat('Checkout rewrite', { subChatCount: 4 });
 
 const sub = (title: string, position: number, status: SubChatStatus): ConversationSummary =>
   chat(title, { parent: { id: PARENT.id, title: PARENT.title }, subChat: { position, status } });
 
-const SUBS = [sub('Payments API', 0, 'ready_for_review'), sub('Cart totals', 1, 'needs_you')];
+const SUBS = [
+  sub('Payments API', 0, 'ready_for_review'),
+  sub('Tax tables', 1, 'done'),
+  sub('Cart totals', 2, 'needs_you'),
+  sub('Old flags', 3, 'done'),
+];
 
 const handlers = () => ({
   onMenu: vi.fn(),
@@ -61,8 +67,8 @@ const handlers = () => ({
 
 const fixed = { selected: false, renaming: false, sortable: false, settling: false, flash: false };
 
-function Tree({ onOpen, startOpen = true }: { onOpen: (id: string) => void; startOpen?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+function Tree({ onOpen }: { onOpen: (id: string) => void }) {
+  const [doneShown, setDoneShown] = useState(false);
   return (
     <ul data-testid="list">
       <ChatRow
@@ -73,15 +79,16 @@ function Tree({ onOpen, startOpen = true }: { onOpen: (id: string) => void; star
         {...handlers()}
         tree={{
           subs: SUBS,
-          open,
-          onToggle: () => setOpen((shown) => !shown),
+          ...tuckDone(SUBS, [], doneShown),
+          doneShown,
+          rollUp: rollUp(SUBS, []),
+          onToggleDone: () => setDoneShown((shown) => !shown),
           renderRow: (row, index) => (
             <ChatRow
               key={row.id}
               chat={row}
               {...fixed}
               index={index}
-              faceless
               nested
               onOpen={onOpen}
               {...handlers()}
@@ -93,85 +100,86 @@ function Tree({ onOpen, startOpen = true }: { onOpen: (id: string) => void; star
   );
 }
 
-function renderTree(startOpen = true) {
+function renderTree() {
   const onOpen = vi.fn();
-  render(<Tree onOpen={onOpen} startOpen={startOpen} />);
+  render(<Tree onOpen={onOpen} />);
   return { onOpen };
 }
 
 const parentRow = () => screen.getByRole('button', { name: /^Checkout rewrite/ });
-const fold = () => screen.getByRole('button', { name: '2 sub-chats of Checkout rewrite' });
+const doneRow = () => screen.getByRole('button', { name: /^2 done/ });
 const subList = () => screen.getByRole('list', { name: 'Sub-chats of Checkout rewrite' });
 const subRow = (title: string) =>
   within(subList()).getByRole('button', { name: new RegExp(`^${title}`) });
+const listed = () => within(subList()).getAllByRole('listitem');
 
 describe('sub-chat rows', () => {
-  it('nests the sub-chats in a labelled list under the parent row', () => {
+  it('holds the sub-chats in a labelled list under the lead chat, with no fold control', () => {
     renderTree();
-    const rows = within(subList()).getAllByRole('listitem');
-    expect(rows.map((row) => row.dataset.chat)).toEqual(['Payments API', 'Cart totals']);
-    expect(fold().getAttribute('aria-expanded')).toBe('true');
-    expect(document.getElementById(fold().getAttribute('aria-controls') ?? '')).toBe(
-      subList().parentElement,
-    );
+    expect(listed().map((row) => row.dataset.chat)).toEqual(['Payments API', 'Cart totals']);
+    expect(parentRow().getAttribute('aria-expanded')).toBeNull();
+    expect(screen.queryByRole('button', { name: /sub-chats of Checkout rewrite/ })).toBeNull();
   });
 
-  it('shows each status as an icon and a word and reads it in the row name', () => {
+  it('draws each status as a mark and reads its word in the row description', () => {
     renderTree();
     const row = subRow('Payments API');
-    expect(row.textContent).toContain('Ready for review');
-    expect(row.querySelector('.sub-status svg')).not.toBeNull();
+    expect(row.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
+    expect(row.querySelector('.sub-status')).toBeNull();
+    expect(row.getAttribute('title')).toContain('Ready for review');
+    expect(
+      screen.getByRole('button', { name: 'Payments API', description: /^Ready for review/ }),
+    ).toBe(row);
     expect(row.textContent).not.toContain('↳');
   });
 
-  it('counts the sub-chats that need the user on the parent row', () => {
+  it('rolls the sub-chats up on the lead chat and counts them', () => {
     renderTree();
-    expect(parentRow().textContent).toContain('1 sub-chat needs you');
+    expect(parentRow().querySelector('.row-roll')?.textContent).toBe(
+      ', sub-chats: 1 needs you · 1 ready for review',
+    );
+    expect(parentRow().textContent).toContain('4 sub-chats');
   });
 
-  it('opens a sub-chat from its row', () => {
+  it('opens the lead chat from its tab and a sub-chat from its row', () => {
     const { onOpen } = renderTree();
+    fireEvent.click(parentRow());
+    expect(onOpen).toHaveBeenLastCalledWith('Checkout rewrite');
     fireEvent.click(subRow('Cart totals'));
-    expect(onOpen).toHaveBeenCalledWith('Cart totals');
+    expect(onOpen).toHaveBeenLastCalledWith('Cart totals');
   });
 
-  it('folds from the arrow and keeps the rows mounted but out of reach', () => {
+  it('tucks the finished sub-chats behind Show and brings them back in plan order', () => {
     renderTree();
-    const list = subList();
-    fireEvent.click(fold());
-    expect(fold().getAttribute('aria-expanded')).toBe('false');
-    expect(list.isConnected).toBe(true);
-    expect(list.parentElement?.hasAttribute('inert')).toBe(true);
-    expect(listedChatIds(screen.getByTestId('list'))).toEqual(['Checkout rewrite']);
+    expect(doneRow().getAttribute('aria-expanded')).toBe('false');
+    expect(doneRow().textContent).toBe('2 doneShow');
+    fireEvent.click(doneRow());
+    expect(doneRow().textContent).toBe('2 doneHide');
+    expect(listed().map((row) => row.dataset.chat)).toEqual([
+      'Payments API',
+      'Tax tables',
+      'Cart totals',
+      'Old flags',
+    ]);
   });
 
-  it('folds with Left and unfolds with Right on the parent row', () => {
-    renderTree();
-    fireEvent.keyDown(parentRow(), { key: 'ArrowLeft' });
-    expect(fold().getAttribute('aria-expanded')).toBe('false');
-    fireEvent.keyDown(parentRow(), { key: 'ArrowLeft' });
-    expect(fold().getAttribute('aria-expanded')).toBe('false');
-    fireEvent.keyDown(parentRow(), { key: 'ArrowRight' });
-    expect(fold().getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('moves focus into the open tree with Right and back to the parent with Left', () => {
+  it('moves focus into the tray with Right and back to the lead chat with Left', () => {
     renderTree();
     parentRow().focus();
     fireEvent.keyDown(parentRow(), { key: 'ArrowRight' });
     expect(document.activeElement).toBe(subRow('Payments API'));
     fireEvent.keyDown(subRow('Payments API'), { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(parentRow());
-    expect(fold().getAttribute('aria-expanded')).toBe('true');
   });
 
   it('leaves arrows with a modifier alone', () => {
     renderTree();
-    fireEvent.keyDown(parentRow(), { key: 'ArrowLeft', altKey: true });
-    expect(fold().getAttribute('aria-expanded')).toBe('true');
+    parentRow().focus();
+    fireEvent.keyDown(parentRow(), { key: 'ArrowRight', altKey: true });
+    expect(document.activeElement).toBe(parentRow());
   });
 
-  it('lists the open sub-chats for the number keys, in order', () => {
+  it('lists the shown sub-chats for the number keys, in order', () => {
     renderTree();
     expect(listedChatIds(screen.getByTestId('list'))).toEqual([
       'Checkout rewrite',
@@ -193,7 +201,11 @@ describe('flattened rows', () => {
     renderFlat(SUBS[0]!);
     const row = screen.getByRole('button', { name: /^Payments API/ });
     expect(row.querySelector('.parent-mark')?.textContent).toBe('↳ , sub-chat of Checkout rewrite');
-    expect(row.textContent).toContain('Ready for review');
+    expect(row.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
+    expect(row.getAttribute('aria-describedby')).toBeTruthy();
+    expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toContain(
+      'Ready for review',
+    );
   });
 
   it('says what a chat was part of once its parent is deleted', () => {

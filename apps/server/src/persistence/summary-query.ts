@@ -65,10 +65,13 @@ export const summaryQuery = `
     COALESCE(r.status = 'awaiting_approval' OR p.pending_id IS NOT NULL, false) AS needs_input,
     fl.flag_title,
     sa.shell_alert,
-    COALESCE((
-      SELECT bool_or(w.pr_state = 'merged') AND NOT bool_or(w.pr_state = 'open')
+    (
+      SELECT CASE WHEN bool_or(w.pr_state = 'open' AND NOT w.draft) THEN 'open'
+        WHEN bool_or(w.pr_state = 'open') THEN 'draft'
+        WHEN bool_or(w.pr_state = 'merged') THEN 'merged'
+        WHEN count(*) > 0 THEN 'closed' END
       FROM pr_watches w WHERE w.conversation_id = c.id
-    ), false) AS pull_request_merged,
+    ) AS pull_request,
     p.pending_id, p.pending_kind, p.pending_title, p.pending_command, p.pending_paths,
     p.pending_agent, p.pending_member, p.pending_asker, p.pending_subagent, p.pending_questions,
     p.pending_plan, p.pending_keys, p.pending_payload_command, p.pending_payload_paths,

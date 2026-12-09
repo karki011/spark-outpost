@@ -153,6 +153,7 @@ export const SPEC_GROUPS = {
     'chat-switcher',
     'sidebar',
     'sidebar-attention',
+    'sidebar-cards',
     'sidebar-drag',
     'sidebar-layout',
     'sidebar-float',

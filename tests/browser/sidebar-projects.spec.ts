@@ -69,7 +69,9 @@ test('removes a project after one confirmation and undo brings its chats back @p
   const project = await createProject(page, 'live-crew');
   await seedChats([{ title: 'Crew chat', projectIds: [project.id] }, { title: 'Loose chat' }]);
   await page.reload();
-  await expect(group(page, 'live-crew').getByRole('listitem')).toHaveText(['Crew chat']);
+  await expect(group(page, 'live-crew').getByRole('listitem').locator('.tt')).toHaveText([
+    'Crew chat',
+  ]);
 
   let menu = await openProjectMenu(page, 'live-crew');
   await menu.getByRole('menuitem', { name: 'Remove project' }).click();
@@ -85,14 +87,18 @@ test('removes a project after one confirmation and undo brings its chats back @p
   await page.getByRole('menuitem', { name: 'Remove', exact: true }).click();
   await expect(group(page, 'live-crew')).toHaveCount(0);
   const chats = sidebar(page).locator('.cblock');
-  await expect(chats.getByRole('listitem')).toHaveText(['Crew chat', 'Loose chat']);
+  await expect(chats.getByRole('listitem').locator('.tt')).toHaveText(['Crew chat', 'Loose chat']);
   expect(existsSync(project.folder)).toBe(true);
 
   await toast(page, 'Removed live-crew').getByRole('button', { name: 'Undo' }).click();
-  await expect(group(page, 'live-crew').getByRole('listitem')).toHaveText(['Crew chat']);
-  await expect(chats.getByRole('listitem')).toHaveText(['Loose chat']);
+  await expect(group(page, 'live-crew').getByRole('listitem').locator('.tt')).toHaveText([
+    'Crew chat',
+  ]);
+  await expect(chats.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await page.reload();
-  await expect(group(page, 'live-crew').getByRole('listitem')).toHaveText(['Crew chat']);
+  await expect(group(page, 'live-crew').getByRole('listitem').locator('.tt')).toHaveText([
+    'Crew chat',
+  ]);
 
   menu = await openProjectMenu(page, 'live-crew');
   await menu.getByRole('menuitem', { name: 'Remove project' }).click();
@@ -100,7 +106,7 @@ test('removes a project after one confirmation and undo brings its chats back @p
   await expect(toast(page, 'Removed live-crew')).toBeHidden({ timeout: 8_000 });
   await page.reload();
   await expect(group(page, 'live-crew')).toHaveCount(0);
-  await expect(chats.getByRole('listitem')).toHaveText(['Crew chat', 'Loose chat']);
+  await expect(chats.getByRole('listitem').locator('.tt')).toHaveText(['Crew chat', 'Loose chat']);
   expect(existsSync(project.folder)).toBe(true);
 });
 

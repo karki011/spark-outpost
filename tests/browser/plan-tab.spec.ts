@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => repo.remove());
 
 const headStatus = (page: Page) => page.locator('.chat-head .plan-phase');
-const rowStatus = (page: Page) => page.locator('.row.active .row-line .plan-phase');
+const rowStatus = (page: Page) => page.locator('.row.active > .row-open');
 const planningLine = (page: Page) => page.locator('.planning-line');
 const planTab = (page: Page) => workPanel(page).getByRole('tab', { name: 'Plan' });
 const planCard = (page: Page) => card(page, /Approve the plan\?/);
@@ -133,7 +133,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
   await send(page, 'Add CSV export #planmode #plandraft #planpause #longplan #plancommand #build');
 
   await expectPlanning(page);
-  await expect(rowStatus(page)).toHaveText('Planning · no files change');
+  await expect(rowStatus(page)).toHaveAccessibleDescription(/Planning · no files change/);
   await expect(page.locator('.row.active')).toHaveClass(/st-running/);
   await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
   const draft = workPanel(page).getByRole('region', { name: 'Draft' });
@@ -158,7 +158,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
     timeout: 30_000,
   });
   await expect(headStatus(page)).toHaveText('Plan ready');
-  await expect(rowStatus(page)).toHaveText('Plan ready · needs you');
+  await expect(rowStatus(page)).toHaveAccessibleDescription(/Plan ready · needs you/);
   await expect(page.locator('.row.active')).toHaveClass(/st-asking/);
   await expect(planningLine(page)).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Proposed plan' })).toHaveCount(0);

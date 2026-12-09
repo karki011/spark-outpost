@@ -43,7 +43,6 @@ function renderRow(
   row: ConversationSummary = chat,
   selected = false,
   onScreenId: string | null = null,
-  faceless = false,
   onPrepare?: (id: string) => void,
 ) {
   render(
@@ -57,7 +56,6 @@ function renderRow(
           settling={false}
           flash={false}
           index={0}
-          faceless={faceless}
           onOpen={vi.fn()}
           {...(onPrepare ? { onPrepare } : {})}
           onMenu={vi.fn()}
@@ -89,7 +87,7 @@ describe('ChatRow', () => {
   it('warms only a deliberate focus and cancels preparation on blur or unmount', () => {
     vi.useFakeTimers();
     const prepare = vi.fn();
-    renderRow(chat, false, null, false, prepare);
+    renderRow(chat, false, null, prepare);
     const open = screen.getByRole('button', { name: /^Orders API/ });
     vi.spyOn(open, 'matches').mockReturnValue(true);
     fireEvent.focus(open);
@@ -110,7 +108,7 @@ describe('ChatRow', () => {
   it('does not warm the already selected chat', () => {
     vi.useFakeTimers();
     const prepare = vi.fn();
-    renderRow(chat, true, null, false, prepare);
+    renderRow(chat, true, null, prepare);
     const open = screen.getByRole('button', { name: /^Orders API/ });
     vi.spyOn(open, 'matches').mockReturnValue(true);
     fireEvent.focus(open);
@@ -127,33 +125,93 @@ describe('ChatRow', () => {
     expect(screen.queryByRole('button', { name: 'Move Orders API' })).toBeNull();
   });
 
-  it('draws a faceless row without a face, with its state as a word', () => {
-    renderRow(finished, false, null, true);
-    const open = screen.getByRole('button', { name: /^Orders API/ });
-    expect(open.querySelector('.st')).toBeNull();
-    expect(open.querySelector('.row-state')?.textContent).toBe('Done');
-    cleanup();
+  it('draws the state as a mark before the title and says it in the description and the tooltip', () => {
     renderRow(finished);
-    expect(document.querySelector('.row-open .st')).toBeTruthy();
-    expect(document.querySelector('.row-state')?.textContent).toBe('Done');
-  });
-
-  it('names the blob of a chat that finished since it was seen', () => {
-    renderRow(finished);
-    expect(screen.getByRole('img', { name: 'Done' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Orders API.*Done$/ })).toBeTruthy();
-  });
-
-  it('shows no blob on the chat that is on screen, or on a quiet one', () => {
-    renderRow(finished, true, finished.id);
-    expect(screen.queryByRole('img', { name: 'Done' })).toBeNull();
+    const open = screen.getByRole('button', {
+      name: 'Orders API',
+      description: /^Finished, not opened yet/,
+    });
+    const mark = open.querySelector('.status-mark');
+    expect(mark?.getAttribute('data-mark')).toBe('review');
+    expect(mark?.getAttribute('aria-hidden')).toBe('true');
+    expect(open.firstElementChild).toBe(mark);
+    expect(open.getAttribute('title')).toContain('Finished, not opened yet · Finished ');
+    expect(open.querySelector('.row-line, .row-state, .chat-glyph')).toBeNull();
     cleanup();
     renderRow();
+    const quiet = screen.getByRole('button', { name: 'Orders API', description: 'Quiet' });
+    expect(quiet.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('quiet');
+    expect(quiet.getAttribute('title')).toContain('Orders API · Quiet');
+  });
+
+  it('keeps one row element while its status changes', () => {
+    const view = (row: ConversationSummary) => (
+      <ul>
+        <ChatRow
+          chat={row}
+          selected={false}
+          renaming={false}
+          sortable={false}
+          settling={false}
+          flash={false}
+          index={0}
+          onOpen={vi.fn()}
+          onMenu={vi.fn()}
+          onRename={vi.fn()}
+          onRestore={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </ul>
+    );
+    const { rerender } = render(view(chat));
+    const before = screen.getByRole('button', { name: /^Orders API/ });
+    rerender(view(finished));
+    const after = screen.getByRole('button', { name: /^Orders API/ });
+    expect(after).toBe(before);
+    expect(after.querySelector('.status-mark')?.getAttribute('data-mark')).toBe('review');
+  });
+
+  it('names a change since the chat was seen in its description, with no dot', () => {
+    renderRow(finished);
+    expect(
+      screen.getByRole('button', { name: /^Orders API/, description: /New: Done$/ }),
+    ).toBeTruthy();
     expect(document.querySelector('.rblob')).toBeNull();
   });
 
-  it('shows the blob on the selected chat while Settings covers it', () => {
+  it('names no change on the chat that is on screen, or on a quiet one', () => {
+    renderRow(finished, true, finished.id);
+    expect(screen.queryByRole('button', { description: /New: Done/ })).toBeNull();
+    cleanup();
+    renderRow();
+    expect(screen.queryByRole('button', { description: /New:/ })).toBeNull();
+  });
+
+  it('names the change on the selected chat while Settings covers it', () => {
     renderRow(finished, true, null);
-    expect(screen.getByRole('img', { name: 'Done' })).toBeTruthy();
+    expect(screen.getByRole('button', { description: /New: Done$/ })).toBeTruthy();
+  });
+
+  it.each([
+    ['open', 'Pull request open'],
+    ['draft', 'Draft pull request'],
+    ['merged', 'Pull request merged'],
+    ['closed', 'Pull request closed'],
+  ] as const)('marks a %s pull request after the title and names it', (state, label) => {
+    renderRow({ ...chat, pullRequest: state });
+    const mark = screen.getByRole('img', { name: label });
+    expect(mark.getAttribute('data-pr')).toBe(state);
+    expect(mark.closest('.row-title-line')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Orders API/ }).getAttribute('title')).toContain(
+      label,
+    );
+  });
+
+  it('shows no pull request mark on a chat without one', () => {
+    renderRow({ ...chat, pullRequest: null });
+    expect(document.querySelector('.row-pr')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Orders API/ }).getAttribute('title')).not.toMatch(
+      /ull request/,
+    );
   });
 });

@@ -1,0 +1,254 @@
+import { describe, expect, it } from 'vitest';
+import type { ConversationSummary, SubChatStatus } from '@spark-outpost/contracts';
+import { busyChats, markOf, rollUp, rowStatusText, tuckDone } from './row-mark.ts';
+
+const NOW = Date.parse('2026-11-18T10:00:00.000Z');
+
+function chat(id: string, overrides: Partial<ConversationSummary> = {}): ConversationSummary {
+  return {
+    id,
+    title: id,
+    updatedAt: '2026-11-18T09:00:00.000Z',
+    projectIds: [],
+    latestRun: null,
+    archivedAt: null,
+    pinnedAt: null,
+    pinnedOrder: null,
+    projectOrder: null,
+    unread: false,
+    needsInput: false,
+    attention: null,
+    titleSource: 'message',
+    category: null,
+    ...overrides,
+  };
+}
+
+const run = (status: string, extra: Record<string, unknown> = {}) =>
+  ({
+    id: '00000000-0000-4000-8000-000000000002',
+    status,
+    error: null,
+    step: null,
+    needsYou: null,
+    ...extra,
+  }) as ConversationSummary['latestRun'];
+
+const attention = (kind: string, extra: Record<string, unknown> = {}) =>
+  ({ kind, title: 'Run the suite', ...extra }) as ConversationSummary['attention'];
+
+const terminal = (state: string) =>
+  chat(`terminal ${state}`, {
+    sessionType: 'terminal',
+    terminal: { state, updatedAt: '2026-11-18T09:57:00.000Z' },
+  } as Partial<ConversationSummary>);
+
+const sub = (id: string, status: SubChatStatus, extra: Partial<ConversationSummary> = {}) =>
+  chat(id, { parent: { id: 'lead', title: 'Lead' }, subChat: { position: 0, status }, ...extra });
+
+const working = chat('working', { latestRun: run('running', { step: 'Reading files' }) });
+const waiting = chat('waiting', {
+  needsInput: true,
+  attention: attention('permission'),
+  waitingSince: '2026-11-18T09:57:00.000Z',
+  latestRun: run('awaiting_approval'),
+});
+const failed = chat('failed', { latestRun: run('failed', { error: 'Rate limit reached.' }) });
+const finished = chat('finished', {
+  unread: true,
+  latestRun: run('succeeded', { finishedAt: '2026-11-18T09:41:00.000Z' }),
+});
+const flagged = chat('flagged', {
+  attention: attention('flag', { title: 'Sent data after reading' }),
+  latestRun: run('succeeded'),
+});
+
+describe('markOf', () => {
+  it('marks every waiting kind as needs you', () => {
+    const kinds = [
+      waiting,
+      chat('input', { needsInput: true, latestRun: run('running') }),
+      chat('stuck', { needsInput: true, attention: attention('stuck') }),
+      chat('plan', { needsInput: true, planPhase: 'ready', latestRun: run('awaiting_approval') }),
+      chat('feedback', {
+        needsInput: true,
+        attention: attention('permission', { prFeedback: {} }),
+      }),
+      terminal('waiting_for_permission'),
+      terminal('waiting_for_input'),
+      chat('asks', { unread: true, latestRun: run('succeeded', { needsYou: 'Pick a branch' }) }),
+    ];
+    expect(kinds.map((kind) => markOf(kind, false))).toEqual(kinds.map(() => 'needs'));
+  });
+
+  it('marks running, starting, planning and a working terminal as working', () => {
+    const kinds = [
+      working,
+      chat('queued', { latestRun: run('queued') }),
+      chat('planning', { planPhase: 'planning', latestRun: run('running') }),
+      chat('sleeping', { latestRun: run('running', { step: 'Sleeping until 14:00' }) }),
+      terminal('working'),
+      terminal('starting'),
+    ];
+    expect(kinds.map((kind) => markOf(kind, false))).toEqual(kinds.map(() => 'working'));
+  });
+
+  it('marks a finished reply for review until the chat is open', () => {
+    expect(markOf(finished, false)).toBe('review');
+    expect(markOf(finished, true)).toBe('quiet');
+    expect(markOf({ ...finished, unread: false }, false)).toBe('quiet');
+  });
+
+  it('marks a failed or interrupted turn and a failed terminal as stopped', () => {
+    expect(markOf(failed, false)).toBe('stopped');
+    expect(markOf(chat('cut', { latestRun: run('outcome_unknown') }), false)).toBe('stopped');
+    expect(markOf(terminal('error'), false)).toBe('stopped');
+    expect(markOf(terminal('interrupted'), false)).toBe('stopped');
+  });
+
+  it('gives a Spark flag and a shell tab alert the flag, not while a turn runs', () => {
+    expect(markOf(flagged, false)).toBe('flag');
+    expect(markOf(chat('shell', { shellAlert: 'Build failed' }), false)).toBe('flag');
+    expect(markOf({ ...flagged, latestRun: run('running') }, false)).toBe('working');
+  });
+
+  it('leaves a chat with nothing going on quiet', () => {
+    expect(markOf(chat('idle'), false)).toBe('quiet');
+    expect(markOf(terminal('idle'), false)).toBe('quiet');
+    expect(markOf(terminal('exited'), false)).toBe('quiet');
+    expect(markOf(chat('old', { archivedAt: '2026-11-01T00:00:00.000Z' }), false)).toBe('quiet');
+  });
+
+  it('gives a sub-chat the mark of its status', () => {
+    const marks = (['needs_you', 'working', 'held', 'ready_for_review', 'done'] as const).map(
+      (status) => markOf(sub(status, status), false),
+    );
+    expect(marks).toEqual(['needs', 'working', 'held', 'review', 'done']);
+    expect(markOf(sub('held but failed', 'held', { latestRun: run('failed') }), false)).toBe(
+      'held',
+    );
+  });
+});
+
+describe('rollUp', () => {
+  it('counts chats and sub-chats by what they are doing, in a fixed order', () => {
+    const chats = [
+      failed,
+      working,
+      sub('a', 'working'),
+      sub('b', 'held'),
+      waiting,
+      sub('c', 'ready_for_review'),
+      flagged,
+      sub('d', 'done'),
+      chat('idle'),
+    ];
+    expect(rollUp(chats, [])).toBe(
+      '1 needs you · 2 working · 1 held · 1 ready for review · 1 stopped · 1 flagged',
+    );
+  });
+
+  it('words several that need you, and says nothing when all is quiet', () => {
+    expect(rollUp([waiting, sub('a', 'needs_you')], [])).toBe('2 need you');
+    expect(rollUp([chat('idle'), sub('d', 'done')], [])).toBe('');
+    expect(rollUp([], [])).toBe('');
+  });
+
+  it('stops counting a finished reply once its chat is open', () => {
+    expect(rollUp([finished], [])).toBe('1 ready for review');
+    expect(rollUp([finished], [finished.id])).toBe('');
+  });
+});
+
+describe('busyChats', () => {
+  it('lists only the chats that need you or are working, in list order', () => {
+    const busy = busyChats(
+      [chat('idle'), working, failed, sub('a', 'needs_you'), finished, sub('b', 'held'), waiting],
+      [],
+    );
+    expect(busy.map((entry) => [entry.chat.id, entry.mark])).toEqual([
+      ['working', 'working'],
+      ['a', 'needs'],
+      ['waiting', 'needs'],
+    ]);
+  });
+});
+
+describe('rowStatusText', () => {
+  it('says what a waiting chat asks and for how long', () => {
+    expect(rowStatusText(waiting, false, NOW)).toBe('Asking permission · Waiting 3m');
+    expect(rowStatusText(waiting, false, NOW + 60 * 60_000)).toBe(
+      'Asking permission · Waiting 1h 3m',
+    );
+  });
+
+  it('names the current step of a working chat, and skips a generic one', () => {
+    expect(rowStatusText(working, false, NOW)).toBe('Running · Reading files');
+    expect(rowStatusText(chat('busy', { latestRun: run('running') }), false, NOW)).toBe('Running');
+    expect(rowStatusText(chat('queued', { latestRun: run('queued') }), false, NOW)).toBe(
+      'Running · Starting',
+    );
+  });
+
+  it('gives the stop reason and the finished time', () => {
+    expect(rowStatusText(failed, false, NOW)).toBe('Stopped: rate limit reached');
+    expect(rowStatusText(finished, false, NOW)).toMatch(/^Finished, not opened yet · Finished /);
+    expect(rowStatusText(flagged, false, NOW)).toBe('Flagged by Spark · Sent data after reading');
+  });
+
+  it('says a plan is being written without repeating itself', () => {
+    const planning = chat('planning', { planPhase: 'planning', latestRun: run('running') });
+    expect(rowStatusText(planning, false, NOW)).toMatch(/^Planning · [^·]+$/);
+  });
+
+  it('leads a sub-chat with its status word', () => {
+    expect(rowStatusText(sub('held', 'held'), false, NOW)).toBe('Held');
+    expect(rowStatusText(sub('done', 'done'), false, NOW)).toBe('Done');
+    const busy = sub('busy', 'working', { latestRun: run('running', { step: 'Reading files' }) });
+    expect(rowStatusText(busy, false, NOW)).toBe('Working · Reading files');
+    const asks = sub('asks', 'needs_you', { ...waiting, id: 'asks' });
+    expect(rowStatusText(asks, false, NOW)).toBe('Needs you · Asking permission · Waiting 3m');
+  });
+
+  it('calls an idle chat Quiet and names a terminal session state', () => {
+    expect(rowStatusText(chat('idle'), false, NOW)).toBe('Quiet');
+    expect(rowStatusText(terminal('working'), false, NOW)).not.toBe('Quiet');
+  });
+});
+
+describe('tuckDone', () => {
+  const live = [sub('a', 'needs_you'), sub('b', 'working')];
+  const done = [sub('x', 'done'), sub('y', 'done'), sub('z', 'done')];
+  const ids = (chats: readonly ConversationSummary[]) => chats.map((entry) => entry.id);
+
+  it('tucks finished sub-chats behind a count and keeps plan order', () => {
+    const subs = [done[0]!, live[0]!, done[1]!, live[1]!, done[2]!];
+    const tucked = tuckDone(subs, [], false);
+    expect(ids(tucked.shown)).toEqual(['a', 'b']);
+    expect(tucked.done).toBe(3);
+    const expanded = tuckDone(subs, [], true);
+    expect(ids(expanded.shown)).toEqual(['x', 'a', 'y', 'b', 'z']);
+    expect(expanded.done).toBe(3);
+  });
+
+  it('keeps a finished sub-chat that is open, unread or needs you', () => {
+    const subs = [
+      ...live,
+      done[0]!,
+      done[1]!,
+      sub('open', 'done'),
+      sub('unread', 'done', { unread: true }),
+      sub('asks', 'done', { needsInput: true }),
+      sub('flag', 'done', { attention: attention('flag') }),
+    ];
+    const tucked = tuckDone(subs, ['open'], false);
+    expect(ids(tucked.shown)).toEqual(['a', 'b', 'open', 'unread', 'asks', 'flag']);
+    expect(tucked.done).toBe(2);
+  });
+
+  it('shows everything when only finished sub-chats are left, or just one would tuck', () => {
+    expect(tuckDone(done, [], false)).toEqual({ shown: done, done: 0 });
+    const single = [...live, done[0]!];
+    expect(tuckDone(single, [], false)).toEqual({ shown: single, done: 0 });
+  });
+});

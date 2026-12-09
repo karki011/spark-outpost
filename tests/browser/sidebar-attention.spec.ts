@@ -69,11 +69,15 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
     /Needs your input/,
   );
   for (const title of ['Run the suite', 'Tidy the formatter', 'Pick a heading']) {
-    await expect(row(page, title).getByRole('img', { name: 'Waiting for you' })).toBeVisible();
+    await expect(row(page, title).locator('.row-open')).toHaveAccessibleDescription(
+      /New: Waiting for you$/,
+    );
   }
 
   await expect(row(page, 'Ship the notes')).toHaveClass(/st-done/);
-  await expect(row(page, 'Ship the notes').getByRole('img', { name: 'Done' })).toBeVisible();
+  await expect(row(page, 'Ship the notes').locator('.row-open')).toHaveAccessibleDescription(
+    /New: Done$/,
+  );
   await expect(row(page, 'Mock fetch')).toHaveClass(/st-error/);
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
 
@@ -138,25 +142,25 @@ test('several waiting chats open into a list, and each one jumps to its chat', a
   ).toBeVisible();
 });
 
-test('each chat row shows a glyph for its state, the same after a reload', async ({ page }) => {
+test('each chat row shows a mark for its state, the same after a reload', async ({ page }) => {
   await seedChats([
     { title: 'Current chat' },
     { title: 'Quiet chat' },
     { title: 'Run the suite', run: { status: 'awaiting_approval' }, approval: runTests },
   ]);
   await openChats(page);
-  const face = (title: string) => row(page, title).locator('.st .chat-glyph');
-  await expect(face('Quiet chat')).toBeVisible();
-  await expect(face('Quiet chat')).toHaveAttribute('data-state', 'idle');
-  await expect(face('Run the suite')).toHaveAttribute('data-state', 'needs_you');
-  await expect(
-    row(page, 'Run the suite').getByRole('img', { name: 'Waiting for you' }),
-  ).toBeVisible();
+  const mark = (title: string) => row(page, title).locator('.row-open > .status-mark');
+  await expect(mark('Quiet chat')).toBeVisible();
+  await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
+  await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
+  await expect(row(page, 'Run the suite').locator('.row-open')).toHaveAccessibleDescription(
+    /New: Waiting for you$/,
+  );
   await page.reload();
-  await expect(face('Quiet chat')).toHaveAttribute('data-state', 'idle');
-  await expect(face('Run the suite')).toHaveAttribute('data-state', 'needs_you');
-  const box = await face('Quiet chat').boundingBox();
-  const waiting = await face('Run the suite').boundingBox();
-  expect([box?.width, box?.height]).toEqual([18, 18]);
-  expect([waiting?.width, waiting?.height]).toEqual([18, 18]);
+  await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
+  await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
+  const box = await mark('Quiet chat').boundingBox();
+  const waiting = await mark('Run the suite').boundingBox();
+  expect([box?.width, box?.height]).toEqual([12, 12]);
+  expect([waiting?.width, waiting?.height]).toEqual([12, 12]);
 });

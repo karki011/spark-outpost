@@ -177,36 +177,43 @@ describe('the pull request state a chat row carries', () => {
       pulls += 1;
       await t.db.query(
         `INSERT INTO pr_watches (id, workspace_id, conversation_id, host, owner, repo, number,
-           url, branch, pr_state)
-         VALUES ($1, $2, $3, 'github.com', 'acme', 'widgets', $4, $5, 'spark/tidy', $6)`,
+           url, branch, pr_state, draft)
+         VALUES ($1, $2, $3, 'github.com', 'acme', 'widgets', $4, $5, 'spark/tidy', $6, $7)`,
         [
           randomUUID(),
           t.workspaceId,
           conversation.id,
           pulls,
           `https://github.com/acme/widgets/pull/${pulls}`,
-          state,
+          state === 'draft' ? 'open' : state,
+          state === 'draft',
         ],
       );
     }
     return conversation.id;
   }
 
-  it('says merged once a pull request merged and none is still open', async () => {
+  it('names the state of the pull request that matters most', async () => {
     const none = await chatWithPulls([]);
     const open = await chatWithPulls(['open']);
+    const draft = await chatWithPulls(['draft']);
     const merged = await chatWithPulls(['merged']);
     const closed = await chatWithPulls(['closed']);
     const mergedAndOpen = await chatWithPulls(['merged', 'open']);
+    const draftAndOpen = await chatWithPulls(['open', 'draft']);
+    const mergedAndDraft = await chatWithPulls(['merged', 'draft']);
     const mergedAndClosed = await chatWithPulls(['closed', 'merged']);
 
     const listed = await listConversations(t.db, t.workspaceId);
-    const state = new Map(listed.map((chat) => [chat.id, chat.pullRequestMerged]));
-    expect(state.get(none)).toBe(false);
-    expect(state.get(open)).toBe(false);
-    expect(state.get(closed)).toBe(false);
-    expect(state.get(mergedAndOpen)).toBe(false);
-    expect(state.get(merged)).toBe(true);
-    expect(state.get(mergedAndClosed)).toBe(true);
+    const state = new Map(listed.map((chat) => [chat.id, chat.pullRequest]));
+    expect(state.get(none)).toBeNull();
+    expect(state.get(open)).toBe('open');
+    expect(state.get(draft)).toBe('draft');
+    expect(state.get(merged)).toBe('merged');
+    expect(state.get(closed)).toBe('closed');
+    expect(state.get(mergedAndOpen)).toBe('open');
+    expect(state.get(draftAndOpen)).toBe('open');
+    expect(state.get(mergedAndDraft)).toBe('draft');
+    expect(state.get(mergedAndClosed)).toBe('merged');
   });
 });

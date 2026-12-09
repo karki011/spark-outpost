@@ -33,10 +33,12 @@ export function chatNumbers(ids: readonly string[]): Map<string, number> {
 }
 
 export function listedChatIds(list: HTMLElement): string[] {
-  const ids = [...list.querySelectorAll<HTMLElement>('[data-chat]')].flatMap((row) => {
+  const rows = list.querySelectorAll<HTMLElement>('[data-chat], [data-busy-chat]');
+  const ids = [...rows].flatMap((row) => {
     const folded = row.closest('[inert]');
     const shown = folded === null || !list.contains(folded);
-    return shown && row.dataset.chat ? [row.dataset.chat] : [];
+    const id = row.dataset.chat ?? row.dataset.busyChat;
+    return shown && id ? [id] : [];
   });
   return [...new Set(ids)];
 }

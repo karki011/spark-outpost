@@ -7,6 +7,7 @@ import {
   faceFromName,
   teammateFaceSchema,
   titleSourceSchema,
+  chatPullRequestStateSchema,
   todoListSchema,
   subagentWaitSchema,
   waitingOnLabel,
@@ -138,7 +139,7 @@ export interface ConversationSummaryRow extends PendingApprovalRow, SubChatSumma
   latest_run_finished_at?: Date | null;
   waiting_since?: Date | null;
   needs_input: boolean;
-  pull_request_merged: boolean;
+  pull_request?: string | null;
   title_source: string;
   category: string | null;
   teammate_id: string | null;
@@ -323,7 +324,7 @@ export function toConversationSummary(row: ConversationSummaryRow): Conversation
     titleSource: titleSourceSchema.safeParse(row.title_source).data ?? 'message',
     category: categorySchema.safeParse(row.category).data ?? null,
     teammate: toTeammateTag(row),
-    pullRequestMerged: row.pull_request_merged,
+    pullRequest: chatPullRequestStateSchema.safeParse(row.pull_request).data ?? null,
     ...subChatFields(row, {
       archived: row.archived_at !== null,
       needsInput: row.needs_input,

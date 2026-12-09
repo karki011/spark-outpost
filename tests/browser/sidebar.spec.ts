@@ -183,16 +183,16 @@ test('drags a chat into a project and back out, with keyboard moves in the menu'
   await page.keyboard.press('ArrowRight');
   const moveMenu = page.getByRole('menu', { name: 'Move to project' });
   await moveMenu.getByRole('menuitemradio', { name: project }).click();
-  await expect(group.getByRole('listitem')).toHaveText(['Loose chat']);
+  await expect(group.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(toast(page, `Moved to ${project}`)).toBeVisible();
   await expect(page.locator('.crumb')).toHaveText(`${project} /`);
 
   const chatsBlock = sidebar(page).locator('.cblock');
   await dragTo(page, row(page, 'Loose chat'), chatsBlock);
-  await expect(chatsBlock.getByRole('listitem')).toHaveText(['Loose chat']);
+  await expect(chatsBlock.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(toast(page, `Removed from ${project}`)).toBeVisible();
   await toast(page, `Removed from ${project}`).getByRole('button', { name: 'Undo' }).click();
-  await expect(group.getByRole('listitem')).toHaveText(['Loose chat']);
+  await expect(group.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await group.getByRole('button', { name: new RegExp(`^${project}`) }).click();
   await expect(group).not.toHaveClass(/open/);
   await page.reload();
@@ -209,7 +209,7 @@ test('drags a chat into a project and back out, with keyboard moves in the menu'
     'true',
   );
   await moveAgain.getByRole('menuitemradio', { name: 'No project' }).click();
-  await expect(chatsBlock.getByRole('listitem')).toHaveText(['Loose chat']);
+  await expect(chatsBlock.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(group).toHaveCount(0);
 });
 
@@ -233,7 +233,7 @@ test('row states and the attention banner jump to the chat that needs input', as
   );
   await expect(row(page, 'Mock fetch').locator('.row-open')).toHaveAttribute(
     'title',
-    /Stopped with an error/,
+    /Stopped: rate limit reached/,
   );
   await expect(
     page.getByRole('navigation', { name: 'Main' }).getByLabel('1 chat needs your input'),
@@ -273,7 +273,9 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await expect(sidebar(page)).not.toBeInViewport();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await expect(sidebar(page)).toBeInViewport();
-  await row(page, 'Second chat').getByRole('button', { name: 'Second chat', exact: true }).click();
+  await row(page, 'Second chat')
+    .getByRole('button', { name: /^Second chat\b/ })
+    .click();
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
   await expect(sidebar(page)).not.toBeInViewport();
 
@@ -332,6 +334,7 @@ test('a chat whose pull request merged shows a merged icon beside its title', as
   await expect(chat).toBeVisible();
   const merged = chat.getByRole('img', { name: 'Pull request merged' });
   await expect(merged).toHaveCount(0);
+  await expect(chat.getByRole('img', { name: 'Pull request open' })).toBeVisible();
 
   const db = openTestDb();
   try {
@@ -341,6 +344,7 @@ test('a chat whose pull request merged shows a merged icon beside its title', as
   }
   await page.reload();
   await expect(merged).toBeVisible();
+  await expect(chat.getByRole('img', { name: 'Pull request open' })).toHaveCount(0);
   const title = (await chat.locator('.tt').boundingBox())!;
   const icon = (await merged.boundingBox())!;
   const line = (await chat.boundingBox())!;
@@ -350,7 +354,7 @@ test('a chat whose pull request merged shows a merged icon beside its title', as
   expect(await merged.evaluate((mark) => getComputedStyle(mark).color)).toBe(
     await page.evaluate(() => {
       const probe = document.body.appendChild(document.createElement('i'));
-      probe.style.color = 'var(--accent-text)';
+      probe.style.color = 'var(--merged)';
       const color = getComputedStyle(probe).color;
       probe.remove();
       return color;

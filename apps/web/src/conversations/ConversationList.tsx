@@ -36,6 +36,7 @@ import { OlderChatsMore } from './OlderChatsMore.tsx';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
 import { attention } from './row-state.ts';
+import { rollUp, tuckDone } from './row-mark.ts';
 import { useAlertingChats } from '../attention/use-attention.ts';
 import { activeGroups, mergedOrder, projectsWithChats } from './sidebar-groups.ts';
 import { NO_PROJECT, chatLayout, groupOf, listIn, pinnedIn } from './sidebar-order.ts';
@@ -55,14 +56,15 @@ import { TeammateFilter } from './TeammateFilter.tsx';
 import { ToastHost } from './Toast.tsx';
 import { useChatActions } from './use-chat-actions.ts';
 import { useProjectActions } from './use-project-actions.ts';
+import { useFocusedChat } from './use-focused-chat.ts';
 import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
 import { useSidebarFolds } from './use-sidebar-folds.ts';
 import { useSidebarShortcuts } from './use-sidebar-shortcuts.ts';
 import {
+  doneShownKey,
   flatTree,
   leavingDeletedParents,
-  subChatFoldKey,
   subChatTree,
   treePlacement,
 } from './sub-chat-tree.ts';
@@ -181,6 +183,7 @@ export const ConversationList = memo(function ConversationList({
   const tree = searching ? flatTree(visible) : subChatTree(visible);
   const grouped = activeGroups(tree.roots, projectList);
   useRowFocus(listRef, treePlacement(tree));
+  const focusedChat = useFocusedChat(listRef);
   const projectById = new Map(projectList.map((project) => [project.id, project]));
   const allProjectIds = projectList.map((project) => project.id);
   const withChats = projectsWithChats(activeGroups(subChatTree(chats).roots, projectList).groups);
@@ -211,11 +214,6 @@ export const ConversationList = memo(function ConversationList({
     const timer = setTimeout(() => openFold(over), HOVER_OPEN_MS);
     return () => clearTimeout(timer);
   }, [over, overFolded, openFold]);
-
-  const selectedParentId = selectedId ? byId.get(selectedId)?.parent?.id : undefined;
-  useEffect(() => {
-    if (selectedParentId) openFold(subChatFoldKey(selectedParentId));
-  }, [selectedParentId, openFold]);
 
   const reveal = layout?.reveal;
   const closeDrawer = layout?.closeDrawer;
@@ -284,8 +282,16 @@ export const ConversationList = memo(function ConversationList({
   const subTree = (parentId: string) => {
     const subs = tree.subs.get(parentId);
     if (!subs) return undefined;
-    const key = subChatFoldKey(parentId);
-    return { subs, open: folds.isOpen(key), onToggle: () => folds.toggle(key), renderRow: subRow };
+    const key = doneShownKey(parentId);
+    const doneShown = !folds.isOpen(key);
+    return {
+      subs,
+      ...tuckDone(subs, focusedChat ? [...selectedIds, focusedChat] : selectedIds, doneShown),
+      doneShown,
+      rollUp: rollUp(subs, selectedIds),
+      onToggleDone: () => folds.toggle(key),
+      renderRow: subRow,
+    };
   };
   const renderRow = (
     chat: ConversationSummary,
@@ -302,7 +308,6 @@ export const ConversationList = memo(function ConversationList({
       settling={dnd.busy}
       flash={chat.id === actions.flashId}
       index={index}
-      faceless={nested}
       nested={nested}
       tree={nested ? undefined : subTree(chat.id)}
       onOpen={handleOpen}
@@ -418,6 +423,9 @@ export const ConversationList = memo(function ConversationList({
                     folds={folds}
                     renamingProjectId={renamingProjectId}
                     rowsIn={rowsIn}
+                    subsOf={(chatId) => tree.subs.get(chatId) ?? []}
+                    openIds={selectedIds}
+                    onOpenChat={openChat}
                     renderRows={renderRows}
                     onNewInProject={onNewInProject}
                     onProjectMenu={(projectId, element) =>

@@ -76,7 +76,7 @@ test('the user allows an agent’s Spark rules change once on the card', async (
   await openChats(page);
   await page
     .getByRole('navigation', { name: 'Chats' })
-    .getByRole('button', { name: 'Outcomes', exact: true })
+    .getByRole('button', { name: /^Outcomes\b/ })
     .click();
 
   const card = page.getByRole('group', { name: /Change your Spark rules\?/ });

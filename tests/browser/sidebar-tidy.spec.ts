@@ -124,11 +124,13 @@ test('an idle chat moves to History with its line, and its empty project leaves 
   ]);
   await idleFor(idle!, 3);
   await page.reload();
-  await expect(projectRow(page, 'billing').getByRole('listitem')).toHaveText(['Old invoice work']);
+  await expect(projectRow(page, 'billing').getByRole('listitem').locator('.tt')).toHaveText([
+    'Old invoice work',
+  ]);
 
   expect(await sweep()).toEqual([idle]);
   await expect(projectRow(page, 'billing')).toHaveCount(0);
-  await expect(sidebar(page).getByRole('listitem')).toHaveText(['Fresh loose chat']);
+  await expect(sidebar(page).getByRole('listitem').locator('.tt')).toHaveText(['Fresh loose chat']);
 
   await sidebar(page)
     .getByRole('tab', { name: /History/ })
@@ -160,7 +162,9 @@ test('a project with no active chat comes back with the chat started in it', asy
   await input.fill('Map the atlas data');
   await input.press('Enter');
 
-  await expect(projectRow(page, 'atlas').getByRole('listitem')).toHaveText(['Map the atlas data']);
+  await expect(projectRow(page, 'atlas').getByRole('listitem').locator('.tt')).toHaveText([
+    'Map the atlas data',
+  ]);
   const dropHint = sidebar(page).getByText('Drag a chat here to take it out of its project.');
   await expect(dropHint).toBeHidden();
   await sidebar(page).getByRole('button', { name: 'Move Map the atlas data' }).focus();

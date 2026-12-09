@@ -82,7 +82,7 @@ test('loose chats group by last activity below a divider, project chats stay fla
   await expect(group.locator('.fold')).toHaveCount(0);
   await expect(row(page, 'Old project chat').locator('.row-open')).toHaveAttribute(
     'title',
-    `Old project chat · ${monthLabel(70)}`,
+    `Old project chat · Quiet · ${monthLabel(70)}`,
   );
 });
 
