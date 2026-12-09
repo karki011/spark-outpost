@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { isAbsolute, relative } from 'node:path';
 import {
+  PLAN_DOCUMENT_MAX_LENGTH,
   PLAN_DRAFT_ACTIVITY,
   type PlanDocument,
   type PlanDocumentSource,
@@ -33,6 +36,14 @@ export interface PlanRecorder {
   propose(body: string, source: PlanDocumentSource, toolCallId?: string): Promise<string | null>;
   draft(body: string): Promise<void>;
   hooks: PlanModeHooks;
+}
+
+export async function readPlanFile(roots: readonly string[], path: string): Promise<string | null> {
+  if (!isAbsolute(path) || !roots.some((root) => !relative(root, path).startsWith('..'))) {
+    return null;
+  }
+  const text = await readFile(path, 'utf8').catch(() => null);
+  return text?.trim() ? text.trim().slice(0, PLAN_DOCUMENT_MAX_LENGTH) : null;
 }
 
 export async function approvalCommit(root: string | null): Promise<string | null> {
@@ -126,12 +137,15 @@ export function createPlanRecorder(deps: PlanRecorderDeps): PlanRecorder {
     }
   };
 
+  const draft = (body: string) =>
+    quietly(() =>
+      deps.append(runEvents.activity(PLAN_DRAFT_ACTIVITY, PLAN_DRAFT_ACTIVITY, { body })),
+    );
+
   return {
     propose,
-    draft: (body) =>
-      quietly(() =>
-        deps.append(runEvents.activity(PLAN_DRAFT_ACTIVITY, PLAN_DRAFT_ACTIVITY, { body })),
-      ),
+    draft,
+
     hooks: {
       proposed: (request) => propose(request.plan, 'claude_plan_mode', request.toolCallId),
       decided,

@@ -359,6 +359,7 @@ export type ProviderOutput =
   | { kind: 'session_title'; title: string }
   | { kind: 'plan_proposed'; plan: string; toolCallId: string; source: PlanDocumentSource }
   | { kind: 'plan_draft'; plan: string }
+  | { kind: 'plan_file_changed'; path: string }
   | {
       kind: 'session';
       sessionId: string;

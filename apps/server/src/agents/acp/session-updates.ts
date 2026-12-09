@@ -11,7 +11,7 @@ import { currentValues } from './capabilities.ts';
 import { findPullRequests } from '../../tasks/pr-links.ts';
 import { agentCommands } from './slash-commands.ts';
 import { objectFields } from './object-fields.ts';
-import { exitPlanText, planFileText } from '../../plans/plan-mode.ts';
+import { exitPlanText, isPlanFile, planFileText } from '../../plans/plan-mode.ts';
 import { shortWindowNote } from './long-context.ts';
 import { planOutputs, usageOutputs } from './plan-limits.ts';
 import { createFocusTracker } from './file-focus.ts';
@@ -203,6 +203,9 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
       failed && finished.kind === 'step_finished' ? { ...finished, failed } : finished,
     ];
     if (failed) outputs.push(...noteSteps(FAILED_PREFIX + open.name));
+    else if (open.kind === 'edit' && isPlanFile(open.path)) {
+      outputs.push({ kind: 'plan_file_changed', path: open.path });
+    }
     return outputs;
   };
 

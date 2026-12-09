@@ -45,7 +45,7 @@ export const PLANS_DIR = '.spark/plans';
 const PLAN_FILE = /(?:^|\/)\.(?:claude|spark)\/plans\/[^/]+\.md$/;
 const SPARK_PLAN_FILE = /(?:^|\/)\.spark\/plans\/[^/]+\.md$/;
 
-function isPlanFile(target: unknown): target is string {
+export function isPlanFile(target: unknown): target is string {
   return typeof target === 'string' && PLAN_FILE.test(target);
 }
 
