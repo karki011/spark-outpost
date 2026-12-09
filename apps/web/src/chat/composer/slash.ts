@@ -115,10 +115,7 @@ function advertises(agent: readonly AgentCommand[], name: string): boolean {
 
 function withRepoSkill(item: SlashItem, skills: readonly RepoDefinition[] = []): SlashItem {
   const agentKey = commandKey(item.name);
-  const skill = skills.find((entry) => {
-    const key = commandKey(entry.name);
-    return key !== '' && (agentKey === key || agentKey.endsWith(`:${key}`));
-  });
+  const skill = skills.find((entry) => commandKey(entry.name) === agentKey);
   return skill ? { ...item, repoSkill: skill.name } : item;
 }
 
