@@ -179,7 +179,7 @@ test('repositories stay closed until a reviewer is picked, then take a level eac
   );
 
   const rows = panel.locator('.ar-repo:not(.ar-repo-default)');
-  await expect(rows).toHaveText([/acme\/apiLinked · full checkout/, /acme\/webDiff only/]);
+  await expect(rows).toHaveText([/acme\/apiCheckout/, /acme\/webDiff only/]);
   await level(page, 'acme/web', 'Approve').click();
   await expect(level(page, 'acme/web', 'Approve')).toHaveAttribute('aria-checked', 'true');
   await expect(status(page)).toHaveText('Auto-review in 1 repository');
@@ -379,6 +379,10 @@ test('the sheet fits wide, medium, narrow and phone widths', async ({ page }) =>
       };
     });
     expect({ width, ...overflow }).toEqual({ width, sheet: 0, document: 0 });
+    const heights = await sheet(page)
+      .locator('.ar-repo')
+      .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+    expect(Math.max(...heights)).toBeLessThan(52);
     if (SHOTS && (width === 1440 || width === 390)) {
       await page.screenshot({ path: `docs/design/mocks/built/github-settings-sheet-${width}.png` });
     }

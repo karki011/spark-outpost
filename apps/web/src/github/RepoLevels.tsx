@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { GithubReviewLevel, GithubReviewSettings } from '@spark-outpost/contracts';
 import { SettingRow } from '../settings/SettingRow.tsx';
 import { FileIcon, FolderIcon, SearchIcon } from '../ui/icons.tsx';
+import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { filterRepoRows, type RepoLevelRow } from './auto-review-model.ts';
 
@@ -28,15 +29,13 @@ interface RepoLevelsProps {
 }
 
 function Reads({ linked }: { linked: boolean }) {
-  return linked ? (
-    <span className="ar-reads" data-linked="">
-      <FolderIcon />
-      Linked · full checkout
-    </span>
-  ) : (
-    <span className="ar-reads">
-      <FileIcon />
-      Diff only
+  const full = linked
+    ? 'Linked project: the reviewer reads a full checkout'
+    : 'Not linked: the reviewer reads the diff only';
+  return (
+    <span className="ar-reads" data-linked={linked || undefined} title={full}>
+      {linked ? <FolderIcon /> : <FileIcon />}
+      <span className="ar-reads-word">{linked ? 'Checkout' : 'Diff only'}</span>
     </span>
   );
 }
@@ -50,14 +49,16 @@ function LevelPicker({
   value: GithubReviewLevel;
   onChange: (level: GithubReviewLevel) => void;
 }) {
+  const label = `Auto-review for ${name}`;
+  const pick = (id: string) => onChange(id as GithubReviewLevel);
   return (
     <span className="ar-level" data-level={value}>
-      <Segmented
-        ariaLabel={`Auto-review for ${name}`}
-        options={LEVEL_CHOICES}
-        value={value}
-        onChange={(id) => onChange(id as GithubReviewLevel)}
-      />
+      <span className="ar-level-wide">
+        <Segmented ariaLabel={label} options={LEVEL_CHOICES} value={value} onChange={pick} />
+      </span>
+      <span className="ar-level-narrow">
+        <ChoicePicker label={label} choices={LEVEL_CHOICES} value={value} onChange={pick} />
+      </span>
     </span>
   );
 }

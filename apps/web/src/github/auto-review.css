@@ -232,6 +232,7 @@
 }
 
 .ar-reads {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -266,12 +267,27 @@
   }
 }
 
-@container ar-repos (max-width: 560px) {
-  .ar-repo {
-    grid-template-columns: minmax(0, 1fr) auto;
+.ar-level-narrow {
+  display: none;
+}
+
+@container ar-repos (max-width: 620px) {
+  .ar-reads-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container ar-repos (max-width: 520px) {
+  .ar-level-wide {
+    display: none;
   }
 
-  .ar-repo .ar-level {
-    grid-column: 1 / -1;
+  .ar-level-narrow {
+    display: inline-flex;
   }
 }
