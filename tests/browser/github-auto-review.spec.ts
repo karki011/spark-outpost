@@ -414,6 +414,8 @@ test('the sheet fits wide, medium, narrow and phone widths', async ({ page }) =>
     await openSheet(page);
     const box = (await sheet(page).boundingBox())!;
     const page_ = (await main.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.x).toBeGreaterThanOrEqual(page_.x);
     expect(box.x + box.width).toBeLessThanOrEqual(page_.x + page_.width + 1);
     const overflow = await page.evaluate(() => {
