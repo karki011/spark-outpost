@@ -211,7 +211,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   });
   const openLinks = useStableCallback(() => openPanelTab('links'));
   const openAgents = useStableCallback((runId: string, workerId?: string) =>
-    agents.open(panel, runId, workerId),
+    agents.open(panel, setPanelTab, runId, workerId),
   );
   usePullRequestRefresh(conversationId, running !== null);
   const openAutonomyPanel = useStableCallback(openAutonomy);

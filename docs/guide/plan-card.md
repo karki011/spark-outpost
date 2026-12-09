@@ -18,7 +18,7 @@ Phones and paired devices keep the **Approve the plan?** card.
 
 A mode that never asks, such as **Full access**, approves it at once.
 
-While planning in **Auto** or **Bypass permissions**, commands that change no files run without a card; others still ask.
+While planning in **Auto** or **Bypass permissions**, most commands that change no files run without a card; others still ask.
 
 `/plan` plans for one turn. In a **Plan** chat every message runs in the agent's Plan mode, so nothing changes until you approve. It gets a worktree even for a question.
 
