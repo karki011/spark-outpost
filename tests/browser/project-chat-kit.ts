@@ -14,7 +14,7 @@ import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { pickerPanel, pickPermission, type Level } from './permissions-kit.ts';
+import { pickerPanel, pickPermission, type Permission } from './permissions-kit.ts';
 
 export const BUILD_REQUEST = 'Move date handling into one module and update every component';
 
@@ -80,7 +80,7 @@ export async function linkedChat(page: Page, repo: ChatRepo): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
-export async function projectChat(page: Page, repo: ChatRepo, level: Level): Promise<void> {
+export async function projectChat(page: Page, repo: ChatRepo, level: Permission): Promise<void> {
   await linkedChat(page, repo);
   await page.getByRole('button', { name: /^Model and effort/ }).click();
   const panel = pickerPanel(page);

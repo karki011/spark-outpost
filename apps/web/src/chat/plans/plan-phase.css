@@ -76,3 +76,33 @@
 .appr-plan-pointer b {
   font-weight: 600;
 }
+
+.appr.plan-ready-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-3);
+  font-size: 13.5px;
+}
+
+.plan-ready-line .ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--warn);
+}
+
+.plan-ready-line p {
+  flex: 1 1 18ch;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+}
+
+.plan-ready-line b {
+  color: var(--text);
+  font-weight: 600;
+}

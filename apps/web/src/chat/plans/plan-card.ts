@@ -3,6 +3,9 @@ import {
   planCardTitle,
   planLineCount,
   type ConversationDetail,
+  type PlanOnCard,
+  type PlanPhase,
+  type TaskOverview,
 } from '@spark-outpost/contracts';
 
 type PlanningFacts = Pick<ConversationDetail, 'conversation' | 'plans'>;
@@ -32,4 +35,25 @@ export function planPointerText(plan: string): { title: string; rest: string } {
     title: planCardTitle(plan) ?? 'The plan',
     rest: `${lines} lines. Read it in the Plan tab.`,
   };
+}
+
+export function planTabShows(
+  task: Pick<TaskOverview, 'hasPlan'> | null,
+  phase: PlanPhase | null,
+): boolean {
+  return task !== null && (task.hasPlan === true || phase !== null);
+}
+
+export interface PlanLineFacts {
+  canOpenPlan: boolean;
+  phone: boolean;
+  remote: boolean;
+}
+
+export function cardIsPlanLine({ canOpenPlan, phone, remote }: PlanLineFacts): boolean {
+  return canOpenPlan && !phone && !remote;
+}
+
+export function reviewTarget(approvalId: string, cards: readonly PlanOnCard[]): string {
+  return cards.find((card) => card.approvalId === approvalId)?.documentId ?? approvalId;
 }

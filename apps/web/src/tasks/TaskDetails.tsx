@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import { useContext, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import {
   isTerminalRunStatus,
   type AgreedPlans,
@@ -20,10 +20,14 @@ import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
 import { TerminalCost } from '../terminal/usage/TerminalCost.tsx';
 import { TerminalSteps } from '../terminal/usage/TerminalSteps.tsx';
-import { WaitingItems } from './TaskList.tsx';
+import { WaitingItems, type PlanWaits } from './TaskList.tsx';
 import { hasTodo, todoPercent } from '../todo/task-todo.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton, type SkeletonShape } from '../ui/loading/Skeleton.tsx';
+import { planTabShows } from '../chat/plans/plan-card.ts';
+import { OpenPlanContext } from '../chat/plans/PlanSavedLine.tsx';
+import { usePhone } from '../ui/breakpoints.ts';
+import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { useChatPane } from '../chat/split/chat-pane.ts';
 
 export type WorkTab =
@@ -134,7 +138,11 @@ export function TaskDetails({
   const cardPlan = cardPlanAsked(usePlanAsked(conversationId), detail.data !== undefined);
   const listed = hasTodo(task);
   const showsTodo = listed || task.recorded.some((item) => item.state !== 'waiting');
-  const hasPlan = task.hasPlan === true;
+  const { phase, approvals, remote } = useContext(PlanReviewContext);
+  const openPlan = useContext(OpenPlanContext);
+  const [answering, setAnswering] = useState<string | null>(null);
+  const phone = usePhone();
+  const hasPlan = planTabShows(task, phase);
   const storedCrew = orchestration !== null && agents.length > 0;
   const tabs: WorkTab[] = [
     ...(showsTodo ? (['todo'] as const) : []),
@@ -147,8 +155,22 @@ export function TaskDetails({
     'cost',
   ];
   const current = tabs.includes(tab) ? tab : tabs[0]!;
-  const planShown = current === 'plan' && cardPlan;
+  const planShown = current === 'plan' && (cardPlan || phase === 'planning');
   const waits = !detail.data && !(planShown && !detail.isError);
+  const waitingPlans = approvals.filter(
+    (approval) => approval.status === 'pending' && Boolean(approval.payload.plan),
+  );
+  const planWaits: PlanWaits | undefined =
+    openPlan && !remote && !phone
+      ? {
+          ids: new Set(waitingPlans.map((approval) => approval.id)),
+          answering,
+          open: (approvalId) => {
+            const asked = waitingPlans.find((approval) => approval.id === approvalId);
+            openPlan(approvalId, asked?.payload.plan ?? undefined);
+          },
+        }
+      : undefined;
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -161,7 +183,12 @@ export function TaskDetails({
 
   return (
     <>
-      <WaitingItems items={task.recorded} roots={roots} {...(wide ? {} : { onReview: onClose })} />
+      <WaitingItems
+        items={task.recorded}
+        roots={roots}
+        plan={planWaits}
+        {...(wide ? {} : { onReview: onClose })}
+      />
       <section className="wtask">
         <div className="wt-h">
           <h2 ref={heading} tabIndex={-1}>
@@ -225,7 +252,11 @@ export function TaskDetails({
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}
         {current === 'plan' && (detail.data?.agreedPlans || planShown) && (
-          <PlanPane plans={detail.data?.agreedPlans ?? NO_PLANS} conversationId={conversationId} />
+          <PlanPane
+            plans={detail.data?.agreedPlans ?? NO_PLANS}
+            conversationId={conversationId}
+            onAnswering={setAnswering}
+          />
         )}
         {open && !NO_DETAIL.has(current) && waits && (
           <div className="wsec">

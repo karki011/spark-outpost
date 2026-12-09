@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, type KeyboardEvent } from 'react';
 import {
   friendlyStep,
   holdsToConfirm,
@@ -8,19 +7,15 @@ import {
   parseMcpTool,
   type Approval,
   type ApprovalDecidedValue,
-  type ApprovalScope,
   type Project,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
-import { projectKeys } from '../../api/projects.ts';
 import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
-import { Keys } from '../../ui/Keys.tsx';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { Breakout } from '../breakout/Breakout.tsx';
 import { CardPlan } from '../plans/CardPlan.tsx';
 import { useProjectBranch } from '../project/use-chat-repos.ts';
 import { useApprovalDetails } from './ApprovalDetails.tsx';
-import { AlwaysAllow } from './AlwaysAllowMenu.tsx';
+import { AnswerButtons } from './AnswerButtons.tsx';
 import { answerChoices } from './answer-choices.ts';
 import { cardTitle } from './approval-title.ts';
 import { ApprovalTitle } from './ApprovalTitle.tsx';
@@ -31,9 +26,9 @@ import { DiffCount, DiffFigure, DiffView } from './DiffView.tsx';
 import { ObservedNote } from './ObservedNote.tsx';
 import { useDiffModel } from './use-diff-model.ts';
 import { useWaitingPlace } from './use-waiting-place.ts';
-import { useCardPlace } from './use-card-place.ts';
+import { useApprovalAnswer } from './use-approval-answer.ts';
+import { useArrivalFocus } from './use-arrival-focus.ts';
 import { AnswerOnMac, StepUpLine } from './AnswerOnMac.tsx';
-import { Button } from '../../ui/Button.tsx';
 
 interface PendingApprovalProps {
   approval: Approval;
@@ -92,16 +87,6 @@ function releasedHint(approval: Approval): string {
   return 'Released early. Nothing was sent.';
 }
 
-function useArrivalFocus() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    ref.current?.focus({ preventScroll: true });
-  }, []);
-  return ref;
-}
-
 function EditDiffs({ approval, single }: { approval: Approval; single: boolean }) {
   const { diffs, paths } = approval.payload;
   if (diffs.length === 0) {
@@ -122,32 +107,16 @@ function EditDiffs({ approval, single }: { approval: Approval; single: boolean }
 }
 
 export function PendingApproval({ approval, agent, repo, onDecided }: PendingApprovalProps) {
-  const queryClient = useQueryClient();
   const headingId = useId();
-  const titleRef = useArrivalFocus();
+  const titleRef = useArrivalFocus<HTMLDivElement>();
   const place = useWaitingPlace(approval.id);
   const checkoutBranch = useProjectBranch(repo?.id ?? null);
   const branch = inWorktree(approval.payload.cwd) ? null : checkoutBranch;
-  const where = useCardPlace(approval);
-  const decide = useMutation({
-    mutationFn: async ({ optionId, scope }: { optionId: string; scope: ApprovalScope }) => {
-      await where.confirm();
-      return approvalsApi.decide(approval.id, {
-        optionId,
-        scope,
-        payloadHash: approval.payloadHash,
-      });
-    },
-    onSuccess: (decided, { scope }) => {
-      onDecided(decided);
-      if (scope === 'project') void queryClient.invalidateQueries({ queryKey: projectKeys.all });
-    },
-  });
+  const { where, busy, answer, error } = useApprovalAnswer(approval, onDecided);
   const held = holdsToConfirm(approval.payload);
   const holdOption = held ? approval.options.find((option) => option.kind === 'allow_once') : null;
   const choices = answerChoices(approval);
   const { allow, deny } = choices;
-  const busy = decide.isPending;
   const command = approval.payload.command;
   const plan = approval.payload.plan ?? null;
   const subjectLine = otherSubject(approval);
@@ -163,10 +132,6 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
     cwd: displayCwd(approval.payload.cwd, repo),
     branch,
   });
-  const answer = (optionId: string, scope: ApprovalScope = 'once') => {
-    if (!busy) decide.mutate({ optionId, scope });
-  };
-
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (where.onMac) return;
     const action = cardKeyAction({
@@ -245,57 +210,13 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
           />
         )}
         <div className="appr-acts">
-          {!where.onMac && (
-            <>
-              {allow && (
-                <Button
-                  tone="soft"
-                  small
-                  aria-keyshortcuts="Enter"
-                  disabled={busy || Boolean(allow.unavailableReason)}
-                  title={allow.unavailableReason}
-                  onClick={() => answer(allow.optionId)}
-                >
-                  {choices.allowLabel}
-                  <Keys keys={['⏎']} className="key-hint" />
-                </Button>
-              )}
-              <AlwaysAllow
-                choices={choices.always}
-                disabled={busy}
-                onChoose={(choice) => answer(choice.optionId, choice.scope)}
-              />
-              {deny && (
-                <button
-                  type="button"
-                  className="btn line sm deny"
-                  aria-keyshortcuts="Escape"
-                  disabled={busy}
-                  onClick={() => answer(deny.optionId)}
-                >
-                  {deny.name}
-                  <Keys keys={['Esc']} className="key-hint" />
-                </button>
-              )}
-              {choices.otherRejects.map((option) => (
-                <button
-                  key={option.optionId}
-                  type="button"
-                  className="btn ghost sm deny"
-                  disabled={busy}
-                  onClick={() => answer(option.optionId)}
-                >
-                  {option.name}
-                </button>
-              ))}
-            </>
-          )}
+          {!where.onMac && <AnswerButtons choices={choices} busy={busy} keys onAnswer={answer} />}
           {details.toggle}
         </div>
         {details.panel}
-        {decide.isError && (
+        {error && (
           <p className="appr-err" role="alert">
-            {decide.error.message}
+            {error.message}
           </p>
         )}
       </div>

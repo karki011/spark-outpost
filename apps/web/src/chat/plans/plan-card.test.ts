@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_CARD_MAX_LINES, type ConversationDetail } from '@spark-outpost/contracts';
-import { cardPointsToPlan, planningLine, planPointerText } from './plan-card.ts';
+import {
+  cardIsPlanLine,
+  cardPointsToPlan,
+  planningLine,
+  planPointerText,
+  planTabShows,
+  reviewTarget,
+} from './plan-card.ts';
 
 const RUN = '00000000-0000-4000-8000-000000000001';
 const EARLIER = '00000000-0000-4000-8000-000000000002';
@@ -65,5 +72,37 @@ describe('the Planning started line', () => {
   it('stays as it was on a turn that ended in Plan mode, so nothing moves when it ends', () => {
     const ended = { ...facts(null, [RUN]), plans: { saved: [], lines: [], inPlanMode: [RUN] } };
     expect(planningLine(ended as never, RUN)).toBe('live');
+  });
+});
+
+describe('the Plan tab while the chat plans', () => {
+  it('is there as soon as planning starts, before any draft', () => {
+    expect(planTabShows({}, 'planning')).toBe(true);
+    expect(planTabShows({}, 'ready')).toBe(true);
+    expect(planTabShows({ hasPlan: true }, null)).toBe(true);
+  });
+
+  it('is absent with no plan and no planning, and while the chat has no Work panel task', () => {
+    expect(planTabShows({}, null)).toBe(false);
+    expect(planTabShows({ hasPlan: false }, null)).toBe(false);
+    expect(planTabShows(null, 'planning')).toBe(false);
+  });
+});
+
+describe('the Plan ready line in place of the card', () => {
+  it('replaces the card wherever the Plan tab can open, short plans included', () => {
+    expect(cardIsPlanLine({ canOpenPlan: true, phone: false, remote: false })).toBe(true);
+  });
+
+  it('keeps the full card on a phone, on a paired device and with no Plan tab', () => {
+    expect(cardIsPlanLine({ canOpenPlan: true, phone: true, remote: false })).toBe(false);
+    expect(cardIsPlanLine({ canOpenPlan: true, phone: false, remote: true })).toBe(false);
+    expect(cardIsPlanLine({ canOpenPlan: false, phone: false, remote: false })).toBe(false);
+  });
+
+  it('opens the saved version of the card, or the card itself before one is known', () => {
+    const cards = [{ approvalId: RUN, documentId: EARLIER }];
+    expect(reviewTarget(RUN, cards)).toBe(EARLIER);
+    expect(reviewTarget(RUN, [])).toBe(RUN);
   });
 });

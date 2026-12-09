@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import type { ConversationDetail } from '@spark-outpost/contracts';
 import { usePanelDocks } from '../../tasks/work-panel-state.ts';
+import { PlanReviewContext } from './plan-review.ts';
 import { OpenPlanContext } from './PlanSavedLine.tsx';
 
 export interface PlanSeen {
@@ -23,13 +24,15 @@ export function opensOnce(chat: string, seen: Set<string> = opened): boolean {
 export function usePlanTabOpens(detail: ConversationDetail): void {
   const openPlan = useContext(OpenPlanContext);
   const docks = usePanelDocks();
+  const { panelTaken } = useContext(PlanReviewContext);
   const seen = useRef<PlanSeen | null>(null);
   const chat = detail.conversation.id;
-  const hasPlan = detail.tasks.some((task) => task.hasPlan === true);
+  const hasPlan = openPlan !== null;
   useEffect(() => {
     const before = seen.current;
     const now = { chat, hasPlan };
     seen.current = now;
-    if (planAppeared(before, now) && docks && openPlan && opensOnce(chat)) openPlan();
-  }, [chat, hasPlan, docks, openPlan]);
+    if (!planAppeared(before, now) || !docks || panelTaken || !openPlan) return;
+    if (opensOnce(chat)) openPlan();
+  }, [chat, hasPlan, docks, panelTaken, openPlan]);
 }

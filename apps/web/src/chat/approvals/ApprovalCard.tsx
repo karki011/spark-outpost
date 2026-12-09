@@ -19,6 +19,7 @@ import { outcome } from './approval-outcome.ts';
 import { cardTitle, titleText } from './approval-title.ts';
 import { OpenAddressCard } from './OpenAddressCard.tsx';
 import { PendingApproval } from './PendingApproval.tsx';
+import { PlanReadyLine, usePlanReview } from '../plans/PlanReadyLine.tsx';
 import { RetryAction } from './RetryAction.tsx';
 import { CrewReviewCard } from './CrewReviewCard.tsx';
 import { isCrewReview } from './crew-review.ts';
@@ -116,6 +117,7 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
   const approval =
     local && incoming.status === 'pending' ? mergeDecision([incoming], local)[0]! : incoming;
   useLinkedRepoRefresh(approval);
+  const reviewPlan = usePlanReview(approval);
   if (approval.payload.sparkRule) return <SparkRuleCard approval={approval} />;
   if (approval.status !== 'pending' || retired(approval)) {
     return <ResolvedApproval approval={approval} />;
@@ -134,6 +136,8 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
         <SparkActionCard approval={approval} agent={agent} onDecided={setLocal} />
       ) : approval.payload.openAddress ? (
         <OpenAddressCard approval={approval} agent={agent} onDecided={setLocal} />
+      ) : reviewPlan ? (
+        <PlanReadyLine approval={approval} onReview={reviewPlan} />
       ) : (
         <PendingApproval approval={approval} agent={agent} repo={rest.repo} onDecided={setLocal} />
       )}

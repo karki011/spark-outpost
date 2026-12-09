@@ -22,26 +22,27 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(() => repo.remove());
 
-test("the agent's plan shows on the approval card, and once approved one quiet line opens it", async ({
+test("the agent's plan is approved in the Plan tab, and once approved one quiet line opens it", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await projectChat(page, repo, 'Ask before edits');
   await send(page, 'Add CSV export #planmode #build');
 
-  const approval = card(page, /Approve the plan\?/);
-  await expect(approval).toContainText('wrote a plan and wants to start building', {
-    timeout: 30_000,
-  });
+  const ready = card(page, /^Plan ready/);
+  await expect(ready).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
   await expect(page.locator('.cstatus').getByRole('status')).toHaveText(
     'Waiting for you: plan to review',
   );
   await expect(page.locator('.plan-line')).toHaveCount(0);
-  const plan = approval.getByRole('region', { name: 'Proposed plan' });
+  await ready.getByRole('button', { name: 'Review' }).click();
+  const plan = workPanel(page).getByRole('region', { name: 'Version 1' });
   await expect(plan.getByRole('heading', { name: 'Add CSV export' })).toBeVisible();
   await expect(plan.getByRole('listitem').first()).toContainText('src/export.ts');
-  await approval.getByRole('button', { name: 'Yes, manually approve edits' }).click();
-  await expect(approval.getByRole('status')).toContainText('Plan approved.');
+  await plan.getByRole('button', { name: 'Yes, manually approve edits' }).click();
+  await expect(card(page, /Approve the plan\?/).getByRole('status')).toContainText(
+    'Plan approved.',
+  );
   await expect(page.getByText('Plan approved with exit-plan-default').first()).toBeVisible({
     timeout: 30_000,
   });

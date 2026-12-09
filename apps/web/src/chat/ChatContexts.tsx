@@ -1,9 +1,12 @@
-import { useCallback, type ReactNode } from 'react';
-import type { PlanOnCard } from '@spark-outpost/contracts';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import type { ConversationDetail, PlanOnCard, TaskOverview } from '@spark-outpost/contracts';
+import { useRemoteClient } from '../phone/use-remote-client.ts';
 import type { WorkTab } from '../tasks/TaskDetails.tsx';
 import { showPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
 import { PlanCardsContext } from './plans/CardPlan.tsx';
+import { planTabShows } from './plans/plan-card.ts';
+import { NO_PLAN_REVIEW, PlanReviewContext } from './plans/plan-review.ts';
 import { OpenPlanContext } from './plans/PlanSavedLine.tsx';
 import { StatusContext } from './status/status-context.ts';
 import type { StatusStore } from './status/status-store.ts';
@@ -17,8 +20,9 @@ const NO_PLAN_CARDS: readonly PlanOnCard[] = [];
 interface ChatContextsProps {
   viewChanges: ViewChanges | null;
   openTab: (tab: WorkTab) => void;
-  hasPlan: boolean;
-  planCards: readonly PlanOnCard[] | undefined;
+  panelTaken: boolean;
+  task: TaskOverview | null;
+  detail: ConversationDetail | undefined;
   status: StatusStore;
   board: AgentBoard;
   openAgents: ((runId: string, workerId?: string) => void) | null;
@@ -29,8 +33,9 @@ interface ChatContextsProps {
 export function ChatContexts({
   viewChanges,
   openTab,
-  hasPlan,
-  planCards,
+  panelTaken,
+  task,
+  detail,
   status,
   board,
   openAgents,
@@ -45,16 +50,32 @@ export function ChatContexts({
     },
     [openTab, conversationId],
   );
+  const { remote } = useRemoteClient();
+  const planPhase = detail?.conversation.planPhase ?? null;
+  const approvals = detail?.approvals;
+  const planCards = detail?.plans?.onCards;
+  const canOpenPlan = planTabShows(task, planPhase);
+  const review = useMemo(
+    () => ({
+      phase: planPhase,
+      approvals: approvals ?? NO_PLAN_REVIEW.approvals,
+      remote,
+      panelTaken,
+    }),
+    [planPhase, approvals, remote, panelTaken],
+  );
   const openSubChats = useCallback(() => openTab('sub-chats'), [openTab]);
   return (
     <ViewChangesContext value={viewChanges}>
-      <OpenPlanContext value={hasPlan ? openPlan : null}>
+      <OpenPlanContext value={canOpenPlan ? openPlan : null}>
         <OpenSubChatsContext value={openSubChats}>
           <StatusContext value={status}>
             <AgentBoardContext value={board}>
               <OpenAgentsContext value={openAgents}>
                 <WorkflowCardFocusContext value={workflowCard}>
-                  <PlanCardsContext value={planCards ?? NO_PLAN_CARDS}>{children}</PlanCardsContext>
+                  <PlanCardsContext value={planCards ?? NO_PLAN_CARDS}>
+                    <PlanReviewContext value={review}>{children}</PlanReviewContext>
+                  </PlanCardsContext>
                 </WorkflowCardFocusContext>
               </OpenAgentsContext>
             </AgentBoardContext>

@@ -14,6 +14,7 @@ export const PLAN_COMMAND_TRIGGER = '#plancommand';
 export const PLAN_DRAFT_TRIGGER = '#plandraft';
 export const LONG_PLAN_TRIGGER = '#longplan';
 export const PLAN_PAUSE_TRIGGER = '#planpause';
+const PLAN_READ_TRIGGER = '#planread';
 const PLAN_PAUSE_MS = 5_000;
 export const FAKE_PLAN_COMMAND = 'for f in *.txt; do sed -n 1,20p "$f"; done';
 
@@ -54,6 +55,17 @@ async function writePlanDraft(turn: FakeTurn): Promise<void> {
     kind: 'edit',
     status: 'completed',
     rawInput: { file_path: '/Users/someone/.claude/plans/csv-export.md', content: FAKE_PLAN_DRAFT },
+  });
+}
+
+async function readWhilePlanning(turn: FakeTurn): Promise<void> {
+  await turn.update({
+    sessionUpdate: 'tool_call',
+    toolCallId: 'plan-read',
+    title: 'Read notes.txt',
+    kind: 'read',
+    status: 'completed',
+    rawInput: { file_path: join(turn.cwd, 'notes.txt') },
   });
 }
 
@@ -98,6 +110,7 @@ async function commandWhilePlanning(turn: FakeTurn): Promise<void> {
 
 export async function planModeTurn(turn: FakeTurn, lockedMode: string): Promise<acp.StopReason> {
   await turn.update({ sessionUpdate: 'current_mode_update', currentModeId: 'plan' });
+  if (turn.text.includes(PLAN_READ_TRIGGER)) await readWhilePlanning(turn);
   if (turn.text.includes(PLAN_DRAFT_TRIGGER)) await writePlanDraft(turn);
   if (turn.text.includes(PLAN_PAUSE_TRIGGER)) {
     await new Promise((resolve) => setTimeout(resolve, PLAN_PAUSE_MS));

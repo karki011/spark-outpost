@@ -31,6 +31,15 @@ describe('answerChoices', () => {
     ]);
   });
 
+  it('names the extra approvals of a plan other ways to approve', () => {
+    expect(answerChoices(withOptions(claudeOptions)).alwaysLabel).toBe('Always allow');
+    const plan = withOptions(claudeOptions, {
+      kind: 'plan',
+      payload: { ...approval.payload, command: null, plan: '# Plan' },
+    });
+    expect(answerChoices(plan).alwaysLabel).toBe('Other ways to approve');
+  });
+
   it('offers no project allow for an edit or a card that always asks', () => {
     const edit = withOptions(claudeOptions, {
       kind: 'edit',

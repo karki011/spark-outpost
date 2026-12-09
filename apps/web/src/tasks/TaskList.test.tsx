@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskListItem } from '@spark-outpost/contracts';
 import { TaskList, WaitingItems } from './TaskList.tsx';
 
@@ -43,5 +43,50 @@ describe('commands in the Work panel', () => {
     const full = document.querySelector('.ti-full')!.textContent!;
     expect(full).toContain(GREP);
     expect(full).not.toContain('ghp_');
+  });
+});
+
+describe('a waiting plan in the Work panel', () => {
+  const planId = '00000000-0000-4000-8000-0000000000d4';
+  const waitingPlan: TaskListItem = {
+    id: `waiting:${planId}`,
+    label: 'Waiting for you: Approve Plan',
+    state: 'waiting',
+  };
+
+  it('opens the Plan tab from Review', () => {
+    const open = vi.fn();
+    render(
+      <WaitingItems
+        items={[waitingPlan]}
+        roots={[]}
+        plan={{ ids: new Set([planId]), answering: null, open }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(open).toHaveBeenCalledWith(planId);
+  });
+
+  it('keeps Review while the Plan tab shows another version', () => {
+    render(
+      <WaitingItems
+        items={[waitingPlan]}
+        roots={[]}
+        plan={{ ids: new Set([planId]), answering: null, open: vi.fn() }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
+  });
+
+  it('has no Review while the Plan tab shows the answers', () => {
+    render(
+      <WaitingItems
+        items={[waitingPlan]}
+        roots={[]}
+        plan={{ ids: new Set([planId]), answering: planId, open: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText('Waiting for you: Approve Plan')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
   });
 });

@@ -1,12 +1,17 @@
 import './plan-pane.css';
-import { useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import type { AgreedPlans } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
-import { FileIcon } from '../ui/icons.tsx';
+import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
+import { PlanAnswer } from '../chat/plans/PlanAnswer.tsx';
+import { PlanReviewContext } from '../chat/plans/plan-review.ts';
+import { FileIcon, SpinnerIcon } from '../ui/icons.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { usePlanAsked } from './plan-shown.ts';
 import {
+  askedPlanId,
   currentPlanView,
+  planAnswer,
   planBar,
   planVersionOptions,
   planViewOf,
@@ -35,6 +40,35 @@ function holds(plans: AgreedPlans, id: string): boolean {
   return plans.documents.some((document) => document.id === id);
 }
 
+function WritingLine({ text }: { text: string }) {
+  return (
+    <p className="plan-writing" role="status">
+      <SpinnerIcon />
+      {text}
+    </p>
+  );
+}
+
+function PlanWriting({ headingId }: { headingId: string }) {
+  return (
+    <section
+      className="wsec plan-pane"
+      aria-labelledby={headingId}
+      aria-busy="true"
+      data-plan="writing"
+    >
+      <div className="plan-bar">
+        <FileIcon />
+        <p className="plan-bar-text">
+          <b id={headingId}>Plan</b>
+          <span> · no files change until you approve it</span>
+        </p>
+      </div>
+      <WritingLine text="The agent is writing the plan" />
+    </section>
+  );
+}
+
 interface Choice {
   id: string;
   asked: number;
@@ -43,20 +77,38 @@ interface Choice {
 interface PlanPaneProps {
   plans: AgreedPlans;
   conversationId: string;
+  onAnswering?: ((approvalId: string | null) => void) | undefined;
 }
 
-export function PlanPane({ plans, conversationId }: PlanPaneProps) {
+export function PlanPane({ plans, conversationId, onAnswering }: PlanPaneProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const headingId = useId();
   const asked = usePlanAsked(conversationId);
   const current = currentPlanView(plans);
   const picked = choice?.asked === asked.count;
-  const chosen = picked ? choice.id : asked.documentId;
+  const review = useContext(PlanReviewContext);
+  const cards = useContext(PlanCardsContext);
+  const writing = review.phase === 'planning';
+  const chosen = picked ? choice.id : askedPlanId(asked.documentId, cards, review.approvals);
   const onCard: PlanView | null =
     !picked && chosen !== null && asked.body !== null && !holds(plans, chosen)
       ? { kind: 'card', id: chosen, body: asked.body }
       : null;
   const view = onCard ?? planViewOf(plans, chosen) ?? current;
+  const awaiting = view
+    ? planAnswer({
+        shownId: view.id,
+        askedId: picked ? null : asked.documentId,
+        cards,
+        ...review,
+      })
+    : null;
+  const answering = awaiting?.id ?? null;
+  useEffect(() => {
+    onAnswering?.(answering);
+    return () => onAnswering?.(null);
+  }, [answering, onAnswering]);
+  if (!view && writing) return <PlanWriting headingId={headingId} />;
   if (!view) return <p className="wsec wnote">No plan yet.</p>;
   const bar = planBar(view, when);
   const versions = planVersionOptions(plans);
@@ -81,7 +133,11 @@ export function PlanPane({ plans, conversationId }: PlanPaneProps) {
             />
           </div>
         )}
+        {awaiting && (
+          <PlanAnswer key={awaiting.id} approval={awaiting} conversationId={conversationId} />
+        )}
       </div>
+      {writing && view.kind !== 'draft' && <WritingLine text="The agent is writing a new plan" />}
       {stale && <p className="pstale">{staleText(plans.staleFiles)}</p>}
       <div className="plan-doc" aria-busy={view.kind === 'draft' && view.writing}>
         <Markdown text={view.body} html={false} />

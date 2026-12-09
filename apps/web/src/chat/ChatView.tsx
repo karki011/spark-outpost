@@ -248,14 +248,14 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     repos,
     terminalSession,
   );
-
   const Landmark = pane.landmark;
   return (
     <ChatContexts
       viewChanges={viewChanges}
       openTab={openPanelTab}
-      hasPlan={task?.hasPlan === true}
-      planCards={detail.data?.plans?.onCards}
+      panelTaken={panel.open && panel.view !== 'work'}
+      task={task}
+      detail={detail.data}
       status={status}
       board={agents.board}
       openAgents={panel.available ? openAgents : null}
