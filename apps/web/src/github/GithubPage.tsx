@@ -44,6 +44,13 @@ import './github-search.css';
 import './github-columns.css';
 import './github-nav.css';
 
+const SETTINGS_WIDTH: PanelWidthLimits = {
+  key: 'spark.github.settingsWidth',
+  min: 420,
+  max: 1200,
+  fallback: 680,
+};
+
 const DETAIL_WIDTH: PanelWidthLimits = {
   key: 'spark.github.detailWidth',
   min: 360,
@@ -147,6 +154,10 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const sideBySide = useSideBySide(pageRef);
   useSlashToSearch(searchRef);
   const [detailWidth, setDetailWidth] = useStoredPanelWidth(DETAIL_WIDTH);
+  const [settingsWidth, setSettingsWidth] = useStoredPanelWidth(SETTINGS_WIDTH);
+  const settingsShownWidth = {
+    '--gh-settings-w': `${settingsWidth ?? SETTINGS_WIDTH.fallback}px`,
+  } as CSSProperties;
   const shownWidth = {
     '--gh-detail-w': `${detailWidth ?? DETAIL_WIDTH.fallback}px`,
   } as CSSProperties;
@@ -292,7 +303,18 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                 )}
               </section>
               {settingsOpen && (
-                <div className="gh-detail-wrap" style={shownWidth}>
+                <div className="gh-settings-wrap" style={settingsShownWidth}>
+                  <PanelResizer
+                    className="gh-resize gh-settings-resize"
+                    label="Resize GitHub settings"
+                    panelSelector=".gh-settings-wrap"
+                    variable="--gh-settings-w"
+                    cap="--gh-settings-cap"
+                    side="left"
+                    limits={SETTINGS_WIDTH}
+                    width={settingsWidth}
+                    onWidth={setSettingsWidth}
+                  />
                   <GithubSettingsPanel onClose={closeSettings} />
                 </div>
               )}

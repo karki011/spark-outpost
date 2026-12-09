@@ -140,7 +140,7 @@
 }
 @media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
   .col .md table {
-    font-size: 10px;
+    font-size: 1em;
     line-height: 1.5;
   }
   .col .md table code {

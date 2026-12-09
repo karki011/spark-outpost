@@ -35,7 +35,7 @@ This kit (this folder and `apps/web/public/theme.css`) governs content, tokens a
 
 For every surface:
 
-- Text is never under 12px, except tables in a chat reply off the phone, which are 10px by the owner's choice.
+- Text is never under 12px.
 - Controls are at least 28px on the Mac and 44px on touch. This is stricter than the 24px WCAG minimum the chat-screen browser test enforces ([ACCESSIBILITY.md](ACCESSIBILITY.md#focus-and-targets)).
 - Buttons and form controls use the shared sizes (28, 32 or 40px) from their size class, never a height or vertical padding set in feature CSS; spacing uses the `--space-*` tokens. See [BUTTONS.md](BUTTONS.md) and [SPACING.md](SPACING.md).
 - Status is an icon plus a word, never colour alone, and each colour has one meaning. One exception, by the owner's choice (December 2026): a chat row in the Chats sidebar shows its status as a mark before the title with no visible word, so a chat is one line. It holds only while every state has its own shape (`!` needs you, a filled dot working, a ringed dot ready for review, two bars held, a check done, a cross stopped, a flag flagged, an empty ring quiet; `apps/web/src/ui/status-marks.tsx`), and the full status sentence is in the row's tooltip and its accessible name. Roll-ups, tooltips and every other surface keep the words.

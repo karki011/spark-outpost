@@ -1,0 +1,1 @@
+change: GitHub settings open over the pull request list instead of squeezing it, and you can drag the panel's edge to make it wider. Repository rows show an icon for checkout or diff only, with a smaller level control, so long names have more room.
