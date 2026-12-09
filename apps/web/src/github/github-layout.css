@@ -7,7 +7,7 @@
 }
 
 .gh-detail-wrap {
-  --gh-detail-cap: max(340px, calc(100cqw - 248px - 420px));
+  --gh-detail-cap: max(340px, calc(100cqw - var(--gh-nav-width) - 420px));
   position: relative;
   flex-shrink: 0;
   min-height: 0;
