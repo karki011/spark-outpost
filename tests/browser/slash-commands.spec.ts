@@ -155,3 +155,49 @@ test('/effort with a value applies it once without render-phase updates', async 
     [],
   );
 });
+
+test('a / later in a message offers only the commands that work there', async ({ page }) => {
+  const input = await chatWithHistory(page);
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+  await input.fill('look in /usr');
+  await expect(menu).toBeHidden();
+  await input.fill('before sending, ');
+  await page.keyboard.insertText('/');
+  await expect(menu.getByRole('option')).toHaveText([/\/fresh/, /\/model/, /\/effort/, /\/mcp/]);
+  await page.keyboard.insertText('mc');
+  await expect(menu.getByRole('option')).toHaveText([/\/mcp/]);
+  await input.press('Tab');
+  await expect(page.getByRole('dialog', { name: 'Tools in this chat' })).toBeVisible();
+  await expect(input).toHaveValue('before sending, ');
+});
+
+test('Enter sends a message that mentions a command later on', async ({ page }) => {
+  const input = await chatWithHistory(page);
+  const menu = page.getByRole('listbox', { name: 'Commands' });
+  await input.fill('why does ');
+  await page.keyboard.insertText('/fresh');
+  await expect(menu).toBeVisible();
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(page.getByText('why does /fresh').first()).toBeVisible();
+  await expect(page.getByText('Started fresh.')).toHaveCount(0);
+});
+
+test('the up arrow brings back earlier messages of the chat', async ({ page }) => {
+  const input = await chatWithHistory(page);
+  await input.fill('Second message');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.mood', { hasText: 'done' })).toBeVisible({ timeout: 20_000 });
+  await input.press('ArrowUp');
+  await expect(input).toHaveValue('Second message');
+  await input.press('ArrowUp');
+  await expect(input).toHaveValue('Hello there');
+  await input.press('ArrowDown');
+  await expect(input).toHaveValue('Second message');
+  await input.press('ArrowDown');
+  await expect(input).toHaveValue('');
+  await input.fill('a draft');
+  await input.press('ArrowUp');
+  await expect(input).toHaveValue('a draft');
+});

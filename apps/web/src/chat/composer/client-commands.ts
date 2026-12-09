@@ -1,4 +1,14 @@
-import { planPrompt, reviewPrompt, type ClientCommandName } from './slash.ts';
+import {
+  blockedMessage,
+  clientCommand,
+  expandInlineSkills,
+  parseSlash,
+  planPrompt,
+  reviewPrompt,
+  skillCommand,
+  type ClientCommandName,
+  type SlashItem,
+} from './slash.ts';
 
 interface ClientCommandDeps {
   openMcp: () => void;
@@ -37,4 +47,23 @@ export function runClientCommand(
     return null;
   }
   return reviewPrompt(args);
+}
+
+export function outgoingText(
+  text: string,
+  items: readonly SlashItem[],
+  run: (command: ClientCommandName, args: string) => string | null,
+  notify: (message: string) => void,
+): string | null {
+  const parsed = parseSlash(text);
+  const command = clientCommand(parsed);
+  if (command && parsed) return run(command, parsed.args);
+  const skill = skillCommand(parsed, items);
+  if (skill) return skill;
+  const blocked = blockedMessage(parsed);
+  if (blocked) {
+    notify(blocked);
+    return null;
+  }
+  return expandInlineSkills(text, items);
 }

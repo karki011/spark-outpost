@@ -18,15 +18,9 @@ import { ContextRing } from './composer/ContextRing.tsx';
 import { ModelPicker } from './composer/ModelPicker.tsx';
 import { SecretWarning } from '../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../ui/use-secret-guard.ts';
-import {
-  blockedMessage,
-  clientCommand,
-  typedCommandNote,
-  parseSlash,
-  skillCommand,
-  type ClientCommandName,
-} from './composer/slash.ts';
-import { runClientCommand } from './composer/client-commands.ts';
+import { typedCommandNote, parseSlash, type ClientCommandName } from './composer/slash.ts';
+import { outgoingText, runClientCommand } from './composer/client-commands.ts';
+import { usePromptHistory } from './composer/use-prompt-history.ts';
 import { SlashMenu } from './composer/SlashMenu.tsx';
 import { ToolsPanel } from './tools/ToolsPanel.tsx';
 import { usePickerCommand } from './composer/use-picker-command.ts';
@@ -216,22 +210,23 @@ export function Composer({
   const hasExtras = attachments.items.length > 0 || quoteItems.length > 0;
   const canSend = sendReady && (hasText || hasExtras || voice.dictation.active);
 
-  const outgoing = (text: string): string | null => {
-    const parsed = parseSlash(text);
-    const command = clientCommand(parsed);
-    if (command && parsed) {
-      setDraft('');
-      return runCommand(command, parsed.args);
-    }
-    const skill = skillCommand(parsed, slash.all);
-    if (skill) return skill;
-    const blocked = blockedMessage(parsed);
-    if (blocked) {
-      attachments.notify(blocked);
-      return null;
-    }
-    return text;
-  };
+  const outgoing = (text: string) =>
+    outgoingText(
+      text,
+      slash.all,
+      (command, args) => {
+        setDraft('');
+        return runCommand(command, args);
+      },
+      attachments.notify,
+    );
+  const history = usePromptHistory({
+    conversationId,
+    draft,
+    setDraft,
+    textareaRef,
+    off: voice.dictation.active,
+  });
 
   const send = async (choice: BusyEnterAction, draftText: string) => {
     if (!sendReady || !(draftText.trim() || hasExtras) || secrets.blocks(draftText)) return;
@@ -240,6 +235,7 @@ export function Composer({
     const { content, annotations } = quotes?.compose(typed) ?? { content: typed, annotations: [] };
     const sentItems = [...attachments.items];
     const sentQuotes = [...quoteItems];
+    history.record(draftText);
     setDraft('');
     if (queueing && onQueue) {
       const steers = choice === 'now' && onSendNow ? onSendNow : onQueue;
@@ -288,6 +284,7 @@ export function Composer({
     off: slash.open || mention.open || voice.dictation.active,
   });
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (history.handleKey(event)) return;
     if (slash.handleKey(event)) return;
     if (mention.handleKey(event)) return;
     if (suggestion.handleKey(event)) return;

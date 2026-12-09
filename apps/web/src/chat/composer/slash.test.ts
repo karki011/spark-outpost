@@ -3,8 +3,10 @@ import {
   blockedMessage,
   clientCommand,
   effortHint,
+  expandInlineSkills,
   filterSlashItems,
   findSlashQuery,
+  inlineSlashItems,
   loadedPluginCommands,
   parseSlash,
   planPrompt,
@@ -26,12 +28,67 @@ const agent = [
 ];
 
 describe('findSlashQuery', () => {
-  it('opens only while the caret is in the leading command word', () => {
-    expect(findSlashQuery('/com', 4)).toEqual({ query: 'com', end: 4 });
-    expect(findSlashQuery('/', 1)).toEqual({ query: '', end: 1 });
+  it('finds the command word the caret is in, at the start or later in the message', () => {
+    expect(findSlashQuery('/com', 4)).toEqual({ query: 'com', start: 0, end: 4 });
+    expect(findSlashQuery('/', 1)).toEqual({ query: '', start: 0, end: 1 });
     expect(findSlashQuery('/compact now', 12)).toBeNull();
-    expect(findSlashQuery(' /compact', 2)).toBeNull();
-    expect(findSlashQuery('what about /usr', 15)).toBeNull();
+    expect(findSlashQuery('what about /usr', 15)).toEqual({ query: 'usr', start: 11, end: 15 });
+    expect(findSlashQuery('use /sh here', 7)).toEqual({ query: 'sh', start: 4, end: 7 });
+    expect(findSlashQuery('first\n/', 7)).toEqual({ query: '', start: 6, end: 7 });
+  });
+
+  it('ignores a slash inside a word and a caret outside the word', () => {
+    expect(findSlashQuery('src/chat', 8)).toBeNull();
+    expect(findSlashQuery('and/or', 4)).toBeNull();
+    expect(findSlashQuery('use /ship now', 13)).toBeNull();
+  });
+});
+
+describe('commands later in a message', () => {
+  const skills = [{ name: 'ship', description: 'Ship it', path: '.claude/skills/ship/SKILL.md' }];
+  const items = slashItems(agent, { ...context, skills });
+
+  it('offers skills and the commands that act at once, never ones that need the whole message', () => {
+    expect(inlineSlashItems(items).map((item) => item.name)).toEqual([
+      'fresh',
+      'model',
+      'effort',
+      'mcp',
+      'ship',
+    ]);
+  });
+
+  it('turns a skill named mid-sentence into a plain request', () => {
+    expect(expandInlineSkills('fix the bug, then /ship it', items)).toBe(
+      'fix the bug, then the "ship" skill it',
+    );
+    expect(expandInlineSkills('run /Ship.', items)).toBe('run the "ship" skill.');
+  });
+
+  it('treats a skill the agent also advertises as a skill, and only under its own name', () => {
+    const advertised = slashItems(
+      [
+        ...agent,
+        { name: 'ship', description: '', hint: null },
+        { name: 'review:ship', description: '', hint: null },
+      ],
+      { ...context, skills },
+    );
+    const inline = inlineSlashItems(advertised).map((item) => item.name);
+    expect(inline).toContain('ship');
+    expect(inline).not.toContain('review:ship');
+    expect(expandInlineSkills('then /ship or /review:ship', advertised)).toBe(
+      'then the "ship" skill or /review:ship',
+    );
+  });
+
+  it('leaves paths, unknown names and other commands as typed', () => {
+    expect(expandInlineSkills('Read /ship.json and /ship.json/settings', items)).toBe(
+      'Read /ship.json and /ship.json/settings',
+    );
+    const text = 'look in /usr/bin and src/ship, then /compact or /shipping';
+    expect(expandInlineSkills(text, items)).toBe(text);
+    expect(expandInlineSkills('/ship', slashItems(agent, context))).toBe('/ship');
   });
 });
 
