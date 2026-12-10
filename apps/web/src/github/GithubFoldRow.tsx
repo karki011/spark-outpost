@@ -3,6 +3,7 @@ import type { GithubInboxItem } from '@spark-outpost/contracts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { ageLabel, foldCounts, isFresh } from './github-model.ts';
+import { Signal } from './RowMeta.tsx';
 
 interface FoldRowProps {
   items: readonly GithubInboxItem[];
@@ -19,6 +20,14 @@ function newestUpdate(items: readonly GithubInboxItem[]): string {
     (last, item) => (item.updatedAt > last ? item.updatedAt : last),
     items[0]!.updatedAt,
   );
+}
+
+function foldSignal(failing: number, conflicts: number): string {
+  const parts = [
+    failing > 0 ? `${failing} failing` : null,
+    conflicts === 1 ? '1 conflict' : conflicts > 1 ? `${conflicts} conflicts` : null,
+  ];
+  return parts.filter(Boolean).join(' · ');
 }
 
 function FoldRow({ items, label, meta, kind, expanded, now, onToggle }: FoldRowProps) {
@@ -43,25 +52,13 @@ function FoldRow({ items, label, meta, kind, expanded, now, onToggle }: FoldRowP
           {meta && <span className="gh-fold-meta">{meta}</span>}
         </span>
         <span className="gh-meta">
-          {failing > 0 && (
-            <span className="gh-meta-item gh-checks bad">
-              <Glyph name="x-circle" size={14} />
-              {failing} failing
-            </span>
-          )}
-          {conflicts > 0 && (
-            <span className="gh-meta-item gh-status warn">
-              <Glyph name="warn" size={14} />
-              {conflicts === 1 ? '1 conflict' : `${conflicts} conflicts`}
-            </span>
+          {(failing > 0 || conflicts > 0) && (
+            <Signal tone={failing > 0 ? 'bad' : 'warn'} text={foldSignal(failing, conflicts)} />
           )}
           {now !== undefined && (
-            <span className="gh-meta-item">
-              updated{' '}
-              <time className="gh-age" dateTime={newest}>
-                {ageLabel(newest, now)}
-              </time>
-            </span>
+            <time className="gh-meta-item gh-age" dateTime={newest}>
+              {ageLabel(newest, now)}
+            </time>
           )}
         </span>
       </button>

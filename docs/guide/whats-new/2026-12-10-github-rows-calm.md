@@ -1,0 +1,1 @@
+change: GitHub page rows are calmer: only what needs you (failing checks, a conflict, changes requested, a failed review) is coloured, the row shows the ticket and a label count instead of every label (the details keep them; a label your search matches still shows), the repository drops its owner, and people show as round profile photos with a grey initial when GitHub has none
