@@ -13,6 +13,8 @@ When Claude moves a command to the background, **Working in the background** sho
 
 Once nothing runs, it reads **Background work** and stays with the turn.
 
+While the turn waits on a task, the working line reads **Waiting on 1 background task**.
+
 1. Click the line to list each task: **Running**, **Finished**, **Failed** or **Stopped**, what it is for, its command and its time. Click it again to fold the list.
 2. Click a task, or press **Enter** or **Space** on it, to open its last lines of output. They refresh every 10 seconds while the task runs and the task stays open.
 3. A count in the output (tests, checks, 3 of 9) shows as a bar. **Last output 8 s ago** says how fresh it is.

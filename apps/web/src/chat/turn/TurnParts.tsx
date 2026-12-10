@@ -49,6 +49,14 @@ function WorkingNow({ step, clock }: { step: LeadStep; clock: string | null }) {
   );
 }
 
+function EscHint({ hint }: { hint: string }) {
+  return (
+    <span>
+      <kbd>Esc</kbd> <span className="turn-working-hint">{hint}</span>
+    </span>
+  );
+}
+
 function useFocusKeptOnLine(hasThought: boolean, headRef: ReturnType<typeof useLiveHead>) {
   const line = useRef<HTMLDivElement | null>(null);
   const focused = useRef(false);
@@ -101,76 +109,74 @@ export function WorkingLine({
   return (
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
-        <Spinner />
-        {thought ? (
-          <button
-            type="button"
-            className="turn-working-now turn-working-toggle"
-            aria-expanded={showThought}
-            aria-controls={thoughtId}
-            onClick={() => setShowThought(!showThought)}
-          >
-            <WorkingNow step={step} clock={stepClock} />
-            <ChevronIcon />
-          </button>
-        ) : (
-          <span className="turn-working-now">
-            <WorkingNow step={step} clock={stepClock} />
+        <span className="turn-working-main">
+          <Spinner />
+          {thought ? (
+            <button
+              type="button"
+              className="turn-working-now turn-working-toggle"
+              aria-expanded={showThought}
+              aria-controls={thoughtId}
+              onClick={() => setShowThought(!showThought)}
+            >
+              <WorkingNow step={step} clock={stepClock} />
+              <ChevronIcon />
+            </button>
+          ) : (
+            <span className="turn-working-now">
+              <WorkingNow step={step} clock={stepClock} />
+            </span>
+          )}
+          <span className="turn-working-turn">
+            {turnClock && <> · Turn {turnClock}</>}
+            {tokens !== null && tokens > 0 && <> · {formatTokens(tokens)} tokens</>}
           </span>
-        )}
-        <span className="turn-working-turn">
-          {turnClock && <> · Turn {turnClock}</>}
-          {tokens !== null && tokens > 0 && <> · {formatTokens(tokens)} tokens</>}
         </span>
-        {step.onSparks && onViewSparks && (
-          <button
-            type="button"
-            className="btn ghost sm"
-            aria-label="View what the Sparks are doing"
-            onClick={onViewSparks}
-          >
-            View
-          </button>
-        )}
-        {sparkStop && (
-          <button
-            type="button"
-            className="btn ghost sm"
-            disabled={sparkStop.stopping}
-            onClick={sparkStop.stop}
-          >
-            {sparkStop.stopping ? 'Stopping…' : sparkStop.label}
-          </button>
-        )}
-        {stopError && (
-          <span className="turn-working-error" role="alert">
-            {stopError}
-          </span>
-        )}
-        {stops ? (
-          <button
-            type="button"
-            className="btn ghost xs turn-working-stop"
-            title={stops.turn.label}
-            disabled={stops.turn.stopping}
-            onClick={stops.turn.stop}
-          >
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <rect x="0.5" y="0.5" width="9" height="9" rx="2" fill="currentColor" />
-            </svg>
-            {stops.turn.stopping ? (
-              'Stopping…'
-            ) : (
-              <span>
-                <kbd>Esc</kbd> {hint}
-              </span>
-            )}
-          </button>
-        ) : (
-          <span className="turn-working-stop">
-            <kbd>Esc</kbd> {hint}
-          </span>
-        )}
+        <span className="turn-working-actions">
+          {step.onSparks && onViewSparks && (
+            <button
+              type="button"
+              className="btn ghost sm"
+              aria-label="View what the Sparks are doing"
+              onClick={onViewSparks}
+            >
+              View
+            </button>
+          )}
+          {sparkStop && (
+            <button
+              type="button"
+              className="btn ghost sm"
+              disabled={sparkStop.stopping}
+              onClick={sparkStop.stop}
+            >
+              {sparkStop.stopping ? 'Stopping…' : sparkStop.label}
+            </button>
+          )}
+          {stopError && (
+            <span className="turn-working-error" role="alert">
+              {stopError}
+            </span>
+          )}
+          {stops ? (
+            <button
+              type="button"
+              className="btn ghost xs turn-working-stop"
+              title={stops.turn.label}
+              disabled={stops.turn.stopping}
+              onClick={stops.turn.stop}
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="9" height="9" rx="2" fill="currentColor" />
+              </svg>
+              {stops.turn.stopping ? 'Stopping…' : <EscHint hint={hint} />}
+            </button>
+          ) : (
+            <span className="turn-working-stop">
+              <EscHint hint={hint} />
+            </span>
+          )}
+        </span>
       </div>
       {thought && showThought && (
         <div

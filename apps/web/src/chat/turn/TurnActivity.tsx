@@ -5,7 +5,7 @@ import { BackgroundStrip } from '../background/BackgroundStrip.tsx';
 import { backgroundNote } from '../background/background-note.ts';
 import { SubagentsLine } from '../subagents/SubagentsLine.tsx';
 import { WorkingLine } from './TurnParts.tsx';
-import type { LeadStep } from './live-label.ts';
+import { backgroundStep, type LeadStep } from './live-label.ts';
 import type { LineStops } from './use-line-stops.ts';
 
 interface TurnActivityProps {
@@ -38,21 +38,17 @@ export function TurnActivity({
   const note = background ? backgroundNote(background, tasks) : null;
   const stripStops =
     running && tasks.length > 0 && (busy || tasks.some((task) => task.state === 'running'));
+  const step = background ? backgroundStep(background.tasks, tasks) : null;
   return (
     <>
-      <BackgroundStrip
-        runId={run.id}
-        tasks={tasks}
-        working={stripStops}
-        liveHead={running && background !== null && note === null}
-      />
+      <BackgroundStrip runId={run.id} tasks={tasks} working={stripStops} />
       {running &&
-        (background ? (
-          note && <BackgroundWork runId={run.id} background={note} stoppable={!stripStops} />
+        (note ? (
+          <BackgroundWork runId={run.id} background={note} stoppable={!stripStops} />
         ) : (
           <WorkingLine
             run={run}
-            step={lead.repeatsRow ? { label: 'Working', since: null } : lead}
+            step={step ?? (lead.repeatsRow ? { label: 'Working', since: null } : lead)}
             onViewSparks={onViewSparks}
             stops={stops}
           />

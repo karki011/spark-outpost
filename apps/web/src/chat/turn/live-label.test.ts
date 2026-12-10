@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadStep, type LeadInput } from './live-label.ts';
+import { backgroundStep, leadStep, type LeadInput } from './live-label.ts';
 
 const command = (status: 'running' | 'completed', description: string | null = null) => ({
   status,
@@ -95,5 +95,35 @@ describe('leadStep', () => {
     );
     const reading = { name: 'Read `a.ts`', done: false, startedAt: 5 };
     expect(leadStep({ ...none, sparks: ['Docs'], steps: [reading] }).label).toBe('Read a.ts');
+  });
+});
+
+describe('backgroundStep', () => {
+  const two = [
+    { state: 'running', startedAt: 900 },
+    { state: 'running', startedAt: 400 },
+  ] as const;
+
+  it('counts the running background tasks and times them from the first one', () => {
+    expect(
+      backgroundStep(0, [
+        { state: 'running', startedAt: 900 },
+        { state: 'completed', startedAt: 100 },
+      ]),
+    ).toEqual({ label: 'Waiting on 1 background task', since: 900 });
+    expect(backgroundStep(0, two)).toEqual({
+      label: 'Waiting on 2 background tasks',
+      since: 400,
+    });
+  });
+
+  it('names only the tasks the agent says it waits on', () => {
+    expect(backgroundStep(1, two)?.label).toBe('Waiting on 1 background task');
+    expect(backgroundStep(2, two)?.label).toBe('Waiting on 2 background tasks');
+  });
+
+  it('gives no label once nothing in the background is running', () => {
+    expect(backgroundStep(1, [])).toBeNull();
+    expect(backgroundStep(1, [{ state: 'completed', startedAt: 100 }])).toBeNull();
   });
 });
