@@ -119,6 +119,7 @@ describe('attachments during an active turn', () => {
       pollMs: 10,
       append: async () => null,
     });
+    inbox.cannotSteer();
     try {
       await expect
         .poll(async () => (await listQueue(t.db, conversationId)).map((item) => item.id))
@@ -244,6 +245,7 @@ describe('attachments during an active turn', () => {
           return null;
         },
       });
+      if (!steering) inbox.cannotSteer();
       if (steering)
         inbox.attach(async () => {
           delivered += 1;

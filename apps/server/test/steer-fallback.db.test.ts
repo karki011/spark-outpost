@@ -250,6 +250,7 @@ describe('a message sent now that the agent cannot take while it waits', () => {
       pollMs: 10,
       append: async () => null,
     });
+    inbox.cannotSteer();
     try {
       await expect
         .poll(() => contents(conversationId))

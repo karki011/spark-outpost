@@ -60,5 +60,6 @@ export function deliveringWhenIdle(
   if (!steering) return undefined;
   return {
     attach: (send) => steering.attach(async (text) => inbox.deliver(text) || send(text)),
+    cannotSteer: () => steering.cannotSteer?.(),
   };
 }

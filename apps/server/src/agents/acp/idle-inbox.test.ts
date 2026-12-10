@@ -45,4 +45,16 @@ describe('the idle inbox', () => {
     expect(steered).toEqual(['during the turn']);
     expect(inbox.take()).toBe('during the wait');
   });
+
+  it('passes on that the agent cannot steer', () => {
+    let told = 0;
+    const steering: SteerRequests = {
+      attach: () => () => undefined,
+      cannotSteer: () => {
+        told += 1;
+      },
+    };
+    deliveringWhenIdle(steering, createIdleInbox())?.cannotSteer?.();
+    expect(told).toBe(1);
+  });
 });
