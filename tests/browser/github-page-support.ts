@@ -95,18 +95,23 @@ export async function stubInbox(page: Page, body: Json, { remember = false } = {
   return calls;
 }
 
-const AVATAR_COLORS = ['#0e8a16', '#1d76db', '#d73a4a', '#5319e7', '#b60205', '#0052cc'];
+const AVATAR_TONES = [
+  ['#c9a27e', '#6b4a35'],
+  ['#9fb6c9', '#3d5566'],
+  ['#b9c79f', '#4d5e3a'],
+  ['#c9a0b4', '#5e3a4d'],
+  ['#d2b48c', '#7a5a3a'],
+];
+
+const NO_PHOTO = new Set(['lee-wu', 'ravi']);
 
 export async function stubAvatars(page: Page) {
   await page.route('**/api/github/inbox/avatar?*', (route) => {
     const login = new URL(route.request().url()).searchParams.get('login') ?? '?';
+    if (NO_PHOTO.has(login)) return route.fulfill({ status: 404, json: { error: 'No picture' } });
     const sum = [...login].reduce((total, char) => total + char.charCodeAt(0), 0);
-    const color = AVATAR_COLORS[sum % AVATAR_COLORS.length];
-    const letter = login
-      .charAt(0)
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/, '?');
-    const body = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/><text x="32" y="42" font-family="sans-serif" font-size="30" fill="#fff" text-anchor="middle">${letter}</text></svg>`;
+    const [light, dark] = AVATAR_TONES[sum % AVATAR_TONES.length]!;
+    const body = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><circle cx="32" cy="26" r="11" fill="#fff" fill-opacity="0.35"/><ellipse cx="32" cy="58" rx="20" ry="14" fill="#fff" fill-opacity="0.35"/></svg>`;
     return route.fulfill({ contentType: 'image/svg+xml', body });
   });
 }

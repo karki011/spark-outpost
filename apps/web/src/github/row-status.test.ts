@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inboxItem } from './inbox-item-fixture.ts';
-import { checksTone, firstLine, rowStatus } from './row-status.ts';
+import { checksTone, firstLine, rowSignals } from './row-status.ts';
 
 const review = (state: 'running' | 'done' | 'failed') => ({
   state,
@@ -9,24 +9,35 @@ const review = (state: 'running' | 'done' | 'failed') => ({
   posted: null,
 });
 
-describe('rowStatus', () => {
-  it('puts a conflict before the review', () => {
-    expect(rowStatus(inboxItem({ conflict: true, review: review('done') }))?.word).toBe('Conflict');
-  });
-
-  it('names the review when nothing blocks the merge', () => {
-    expect(rowStatus(inboxItem({ review: review('failed') }))).toMatchObject({
-      word: 'Review failed',
-      tone: 'warn',
-    });
-    expect(rowStatus(inboxItem({ review: review('running'), draft: true }))?.word).toBe(
-      'Reviewing',
+describe('rowSignals', () => {
+  it('joins everything that needs the user into one run', () => {
+    const signals = rowSignals(
+      inboxItem({ checks: 'failing', failingChecks: 3, conflict: true, review: review('done') }),
     );
+    expect(signals.attention).toEqual({ tone: 'bad', text: '3 failing · conflict' });
+    expect(signals.quiet).toEqual(['Reviewed']);
   });
 
-  it('marks a draft with no review and says nothing for a plain pull request', () => {
-    expect(rowStatus(inboxItem({ draft: true }))?.word).toBe('Draft');
-    expect(rowStatus(inboxItem())).toBeNull();
+  it('marks a conflict or a failed review alone as a warning', () => {
+    expect(rowSignals(inboxItem({ conflict: true })).attention).toEqual({
+      tone: 'warn',
+      text: 'Conflict',
+    });
+    expect(rowSignals(inboxItem({ review: review('failed') }))).toEqual({
+      attention: { tone: 'warn', text: 'Review failed' },
+      quiet: [],
+    });
+    expect(rowSignals(inboxItem({ changesRequested: true })).attention).toEqual({
+      tone: 'bad',
+      text: 'Changes requested',
+    });
+  });
+
+  it('keeps calm states as plain words and says nothing for a passing pull request', () => {
+    expect(
+      rowSignals(inboxItem({ checks: 'pending', review: review('running'), draft: true })),
+    ).toEqual({ attention: null, quiet: ['Checks running', 'Reviewing', 'Draft'] });
+    expect(rowSignals(inboxItem({ checks: 'passing' }))).toEqual({ attention: null, quiet: [] });
   });
 });
 

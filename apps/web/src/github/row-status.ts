@@ -1,37 +1,44 @@
-import type { GithubInboxItem, GithubReviewState } from '@spark-outpost/contracts';
-import type { GlyphName } from '../tickets/ticket-icons.tsx';
+import type { GithubInboxItem } from '@spark-outpost/contracts';
 import { rowLabel } from './review/review-model.ts';
 
-export interface RowStatus {
-  tone: 'warn' | 'bad' | 'good' | 'busy' | 'quiet';
-  glyph: GlyphName;
-  word: string;
+export interface RowSignals {
+  attention: { tone: 'bad' | 'warn'; text: string } | null;
+  quiet: string[];
 }
 
-const REVIEW_TONE: Record<GithubReviewState, RowStatus['tone']> = {
-  queued: 'busy',
-  running: 'busy',
-  done: 'good',
-  failed: 'warn',
-  stopped: 'quiet',
-};
+function sentence(words: readonly string[]): string {
+  const text = words.join(' · ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
-export function rowStatus(item: GithubInboxItem): RowStatus | null {
-  if (item.conflict) return { tone: 'warn', glyph: 'warn', word: 'Conflict' };
-  if (item.changesRequested) return { tone: 'bad', glyph: 'warn', word: 'Changes requested' };
-  const review = rowLabel(item.review);
-  if (review && item.review) return { tone: REVIEW_TONE[item.review.state], ...review };
-  if (item.draft) return { tone: 'quiet', glyph: 'pr-draft', word: 'Draft' };
-  return null;
+function failingWord(item: GithubInboxItem): string | null {
+  if (item.failingChecks > 0) return `${item.failingChecks} failing`;
+  return item.checks === 'failing' ? 'checks failing' : null;
+}
+
+export function rowSignals(item: GithubInboxItem): RowSignals {
+  const failing = failingWord(item);
+  const reviewFailed = item.review?.state === 'failed';
+  const needs = [
+    failing,
+    item.conflict ? 'conflict' : null,
+    item.changesRequested ? 'changes requested' : null,
+    reviewFailed ? 'review failed' : null,
+  ].filter((word): word is string => word !== null);
+  const bad = failing !== null || item.changesRequested;
+  const review = reviewFailed ? null : rowLabel(item.review);
+  const quiet = [
+    item.checks === 'pending' && failing === null ? 'Checks running' : null,
+    review?.word ?? null,
+    item.draft ? 'Draft' : null,
+  ].filter((word): word is string => word !== null);
+  return {
+    attention: needs.length > 0 ? { tone: bad ? 'bad' : 'warn', text: sentence(needs) } : null,
+    quiet,
+  };
 }
 
 export type ChecksTone = 'bad' | 'busy' | 'good';
-
-export const CHECKS_WORD: Record<ChecksTone, string> = {
-  bad: 'Failing',
-  busy: 'Running',
-  good: 'Passing',
-};
 
 export function checksTone(item: GithubInboxItem): ChecksTone | null {
   if (item.checks === 'failing' || item.failingChecks > 0) return 'bad';
