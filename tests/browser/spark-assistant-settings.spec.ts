@@ -68,7 +68,7 @@ test('Clear history asks first and leaves About me alone', async ({ page }) => {
   await page.request.post('/api/spark-assistant', { data: {} });
   await page.request.put('/api/about-me', { data: { text: 'I prefer short answers' } });
   const section = await openSection(page);
-  await expect(section.getByText('No session yet. The next question starts one.')).toBeVisible();
+  await expect(section.getByText('Nothing asked yet.')).toBeVisible();
 
   await section.getByRole('button', { name: 'Clear history…' }).click();
   const confirm = section.getByRole('button', { name: 'Clear history', exact: true });

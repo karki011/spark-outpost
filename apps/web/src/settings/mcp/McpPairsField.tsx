@@ -75,7 +75,7 @@ export function McpPairsField({
           <PlusIcon />
           {addLabel}
         </button>
-        <small>Values go to your keychain, never the database or logs.</small>
+        <small>Saved in your keychain.</small>
       </div>
     </fieldset>
   );

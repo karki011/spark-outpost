@@ -34,6 +34,7 @@ import { feedRows } from './needs-model.ts';
 import { useBrief } from './use-brief.ts';
 import { useMeetingLead } from './use-meeting-lead.ts';
 import { HomeAnswersProvider } from './use-answer-card.tsx';
+import { hourCycle } from '../desktop/hour-cycle.ts';
 
 const ENTER_MS = 700;
 const MINUTE_MS = 60_000;
@@ -83,7 +84,7 @@ export function Home(props: HomeProps) {
   const need = needsYou(chats);
   const blocked = need.filter((item) => item.tone !== 'done');
   const running = runningNow(chats);
-  const review = reviewItems(need, attention.items, chats);
+  const review = reviewItems(need, attention.items, chats, hourCycle());
   const mentions = slackMentionRows(attention.items);
   const loading = props.loading || !attention.loaded || day.pending;
 

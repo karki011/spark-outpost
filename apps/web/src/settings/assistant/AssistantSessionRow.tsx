@@ -6,7 +6,7 @@ import { AuditDialog } from '../../audit/AuditDialog.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { sessionLine } from './assistant-hints.ts';
 
-export const SESSION_LABEL = 'Session';
+export const SESSION_LABEL = 'History';
 
 const BUSY_HINT = 'Ask Spark is answering. Clear history once it finishes.';
 

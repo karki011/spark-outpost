@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttentionItem, ConversationSummary } from '@spark-outpost/contracts';
+import { FINISHED_SUB } from '../conversations/row-state.ts';
 import { reviewItems } from './working-set-model.ts';
 import type { NeedItem, NeedTone } from './home-model.ts';
 
@@ -35,6 +36,7 @@ describe('reviewItems', () => {
       [need(2, 'done'), need(3, 'done')],
       [clean(2), clean(1), clean(4)],
       chats,
+      'h23',
     );
     expect(rows.map((row) => [row.chat.title, row.clean])).toEqual([
       ['Chat 2', true],
@@ -50,7 +52,21 @@ describe('reviewItems', () => {
       [],
       [clean(1, { readAt: '2026-11-10T09:00:00Z' }), clean(2), clean(4)],
       chats,
+      'h23',
     );
     expect(rows.map((row) => row.chat.title)).toEqual(['Chat 2']);
+  });
+
+  it('says when a finished chat finished, and keeps any other line', () => {
+    const finishedAt = new Date(2026, 10, 10, 10, 32).toISOString();
+    const done = {
+      ...need(2, 'done'),
+      sub: FINISHED_SUB,
+      chat: { ...chat(2), latestRun: { finishedAt } } as ConversationSummary,
+    };
+    const noTime = { ...need(3, 'done'), sub: FINISHED_SUB };
+    const rows = reviewItems([done, noTime, need(1, 'done')], [], chats, 'h23');
+    expect(rows.map((row) => row.line)).toEqual(['Finished 10:32', 'Finished', 'sub 1']);
+    expect(reviewItems([done], [], chats, 'h12')[0]!.line).toBe('Finished 10:32 AM');
   });
 });

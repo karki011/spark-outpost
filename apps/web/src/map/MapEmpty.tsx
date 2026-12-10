@@ -109,11 +109,9 @@ export function MapUnreachable({ retrying, onRetry }: { retrying: boolean; onRet
       <span className="mh-lost" aria-hidden="true">
         <BlobScout size={56} mood="sad" />
       </span>
-      <h1 className="mh-title">Spark can’t reach its server</h1>
+      <h1 className="mh-title">Map isn’t loading</h1>
       <p className="mh-lede" role="status">
-        {retrying
-          ? 'Trying again…'
-          : 'It may be restarting. Your projects are safe, and Spark keeps trying every few seconds.'}
+        {retrying ? 'Trying again…' : 'Spark is reconnecting. Your projects are safe.'}
       </p>
       <button
         type="button"

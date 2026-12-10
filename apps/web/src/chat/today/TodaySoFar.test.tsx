@@ -102,7 +102,7 @@ describe('Today so far', () => {
       within(stats)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['2 chats', '1 need you', '2 changes kept', '1 PR', '$0.42 spent']);
+    ).toEqual(['2 chats', '1 needs you', '2 changes kept', '1 PR', '$0.42 spent']);
     const chats = screen.getByRole('list', { name: 'Chats from today' });
     const first = within(chats).getByRole('button', { name: /Fix the login bug/ });
     expect(first.textContent).toContain('Needs you · 2 kept · 1 PR');

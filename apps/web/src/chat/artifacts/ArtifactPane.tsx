@@ -112,7 +112,7 @@ export function ArtifactPane({ page, choice, lead, trail }: ArtifactPaneProps) {
         {trail}
       </div>
       {page.kind === 'html' && (
-        <p className="art-badge">Sandboxed · no network · no access to Spark</p>
+        <p className="art-badge">The page can’t reach the internet or Spark.</p>
       )}
       <div className="art-body">
         {switchedOff ? (

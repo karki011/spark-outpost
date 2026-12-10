@@ -40,6 +40,7 @@ function FixAction({ fix, onOpenChat }: { fix: HealthFix } & OpenChat) {
 
 const STATUS_WORDS: Record<HealthItem['status'], string> = {
   broken: 'Broken',
+  failed: 'Failed',
   ignored: 'Ignored',
   retiring: 'Retiring',
 };
@@ -47,7 +48,7 @@ const STATUS_WORDS: Record<HealthItem['status'], string> = {
 function StatusWord({ status }: { status: HealthItem['status'] }) {
   return (
     <span className="health-status" data-status={status}>
-      {status === 'broken' ? <WarnIcon /> : <InfoIcon />}
+      {status === 'broken' || status === 'failed' ? <WarnIcon /> : <InfoIcon />}
       {STATUS_WORDS[status]}
     </span>
   );
@@ -122,10 +123,7 @@ export function HealthSection({ onOpenChat }: OpenChat) {
   const { remote } = useRemoteClient();
   return (
     <>
-      <p className="lede">
-        What’s broken or quietly ignored: rules, repo settings, plugins, Terminal mods, failed
-        turns, sign-ins, helpers and saved picks of retiring models, each with where to fix it.
-      </p>
+      <p className="lede">Problems Spark found, and where to fix each one.</p>
       {remote ? (
         <p className="set-hint">Health is on your {hostWords().computer}.</p>
       ) : (

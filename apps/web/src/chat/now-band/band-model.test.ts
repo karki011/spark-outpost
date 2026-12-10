@@ -60,6 +60,30 @@ describe('band rows', () => {
     expect(announcement(rows)).toBe('Turn · Running pnpm test');
   });
 
+  it('a turn waiting on a card says so with the card, never starting', () => {
+    const waiting = {
+      ...turn,
+      doing: null,
+      quietSince: 500,
+      waitingOn: { title: 'Run pnpm test?' },
+    };
+    const rows = bandRows({ ...EMPTY, turn: waiting });
+    expect(headlineText(rows)).toBe('Waiting for you · Run pnpm test?');
+    expect(rows[0]!.quietSince).toBeNull();
+    expect(collapsedStop(rows)).toMatchObject({ label: 'Stop turn', esc: true });
+    const untitled = bandRows({ ...EMPTY, turn: { ...waiting, waitingOn: { title: null } } });
+    expect(headlineText(untitled)).toBe('Waiting for you');
+  });
+
+  it('says starting only before the turn has any step', () => {
+    const quiet = { ...turn, doing: null };
+    expect(headlineText(bandRows({ ...EMPTY, turn: quiet }))).toBe('Turn · starting');
+    expect(headlineText(bandRows({ ...EMPTY, turn: { ...quiet, stepped: true } }))).toBe('Turn');
+    expect(headlineText(bandRows({ ...EMPTY, turn: { ...turn, stepped: true } }))).toBe(
+      'Turn · Running pnpm test',
+    );
+  });
+
   it('says aloud that nothing has come out for a while only when asked', () => {
     const rows = bandRows({ ...EMPTY, turn });
     expect(announcement(rows, true)).toBe('Turn · Running pnpm test. No output for over a minute.');

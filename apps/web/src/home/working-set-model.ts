@@ -3,6 +3,8 @@ import {
   type AttentionItem,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
+import { formatClock, type HourCycle } from '../calendar/clock-format.ts';
+import { FINISHED_SUB } from '../conversations/row-state.ts';
 import type { NeedItem } from './home-model.ts';
 
 export interface ReviewItem {
@@ -12,10 +14,17 @@ export interface ReviewItem {
   attentionKey: string | null;
 }
 
+function finishedLine(item: NeedItem, cycle: HourCycle): string {
+  if (item.sub !== FINISHED_SUB) return item.sub || 'Finished';
+  const at = Date.parse(item.chat.latestRun?.finishedAt ?? '');
+  return Number.isFinite(at) ? `Finished ${formatClock(at, cycle)}` : 'Finished';
+}
+
 export function reviewItems(
   need: readonly NeedItem[],
   attention: readonly AttentionItem[],
   chats: readonly ConversationSummary[],
+  cycle: HourCycle,
 ): ReviewItem[] {
   const byId = new Map(chats.filter((chat) => !chat.archivedAt).map((chat) => [chat.id, chat]));
   const clean = attention
@@ -39,7 +48,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: item.chat,
       clean: false,
-      line: item.sub || 'Finished · open to review',
+      line: finishedLine(item, cycle),
       attentionKey: null,
     }));
   return [...clean, ...finished];

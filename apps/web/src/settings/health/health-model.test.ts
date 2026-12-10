@@ -190,7 +190,9 @@ describe('failedChatsHealth', () => {
       chat({ latestRun: run('failed', null) }),
       chat({ sessionType: 'terminal', latestRun: run('failed', 'boom') }),
     ]);
-    expect(items.map((item) => item.detail)).toEqual(['Claude couldn’t sign in (expired).']);
+    expect(items.map((item) => [item.status, item.detail])).toEqual([
+      ['failed', 'Claude couldn’t sign in (expired).'],
+    ]);
   });
 });
 
