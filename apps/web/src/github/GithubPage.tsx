@@ -17,6 +17,7 @@ import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
+import { FolderActionsProvider } from './FolderActions.tsx';
 import { GithubDetail } from './GithubDetail.tsx';
 import { GithubHeader } from './GithubHeader.tsx';
 import { GithubList } from './GithubList.tsx';
@@ -218,124 +219,131 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
   const readyView = view === 'ready_to_merge' && !searching;
 
   return (
-    <main ref={pageRef} className="page gh" aria-labelledby="gh-title" onKeyDown={onKeyDown}>
-      <GithubHeader
-        connected={data?.connected ?? false}
-        windowDays={data?.windowDays ?? 14}
-        fetchedAt={data?.fetchedAt ?? null}
-        refreshing={refresh.isPending}
-        now={now}
-        onWindow={(days) => windowDays.mutate(days)}
-        onRefresh={() => refresh.mutate()}
-        query={query}
-        searchRef={searchRef}
-        onQuery={onQuery}
-        settingsOpen={settingsOpen}
-        gearRef={gearRef}
-        onSettings={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
-      />
-      {data === undefined ? (
-        <div className="gh-wait">
-          <QueryWait query={inbox} what="the pull request list">
-            <Skeleton label="Loading groups" shape="cards" rows={4} className="gh-skel-tiles" />
-            <Skeleton label="Loading pull requests" shape="list" rows={6} />
-          </QueryWait>
-        </div>
-      ) : !data.connected ? (
-        <ConnectGithub />
-      ) : (
-        <>
-          <Problems problems={data.problems} />
-          <div className="gh-frame">
-            <GithubViews
-              counts={counts}
-              fresh={grouped.review_requested.filter((item) => item.unseen).length}
-              searching={searching}
-              view={view}
-              everything={everything}
-              linked={linked}
-              repoPins={repoPins}
-              repo={activeRepo}
-              onView={setView}
-              onRepo={setRepo}
-            />
-            <div className="gh-split" data-open={openItem || settingsOpen ? '' : undefined}>
-              <section className="gh-list" aria-label="Pull requests">
-                {searching && (
-                  <p className="gh-search-note" role="status">
-                    {matches.length === 1
-                      ? '1 pull request matches'
-                      : `${matches.length} pull requests match`}{' '}
-                    “{query.trim()}”
-                  </p>
-                )}
-                {searching ? (
-                  <GithubSearchList
-                    matches={matches}
-                    groups={view === 'all' ? GROUPS : [view]}
-                    showRepo={activeRepo === null}
-                    terms={terms}
-                    openId={openRowId}
-                    now={now}
-                    onOpen={open}
-                  />
-                ) : readyView ? (
-                  <GithubReadyList items={items} openId={openRowId} now={now} onOpen={open} />
-                ) : view === 'all' ? (
-                  <GithubSections
-                    showRepo={activeRepo === null}
-                    grouped={grouped}
-                    openId={openRowId}
-                    now={now}
-                    onOpen={open}
-                  />
-                ) : (
-                  <GithubList
-                    key={view}
-                    group={view}
-                    items={grouped[view]}
-                    openId={openRowId}
-                    now={now}
-                    onOpen={open}
-                  />
-                )}
-              </section>
-              {settingsOpen && (
-                <div className="gh-settings-wrap" style={settingsShownWidth}>
-                  <PanelResizer
-                    className="gh-resize gh-settings-resize"
-                    label="Resize GitHub settings"
-                    panelSelector=".gh-settings-wrap"
-                    variable="--gh-settings-w"
-                    cap="--gh-settings-cap"
-                    side="left"
-                    limits={SETTINGS_WIDTH}
-                    width={settingsWidth}
-                    onWidth={setSettingsWidth}
-                  />
-                  <GithubSettingsPanel onClose={closeSettings} />
-                </div>
-              )}
-              {!settingsOpen && openItem && (
-                <div className="gh-detail-wrap" style={shownWidth}>
-                  <PanelResizer
-                    className="gh-resize"
-                    label="Resize pull request details"
-                    panelSelector=".gh-detail-wrap"
-                    variable="--gh-detail-w"
-                    cap="--gh-detail-cap"
-                    side="left"
-                    limits={DETAIL_WIDTH}
-                    width={detailWidth}
-                    onWidth={setDetailWidth}
-                  />
-                  <GithubDetail item={openItem} now={now} onClose={close} onOpenChat={onOpenChat} />
-                </div>
-              )}
-            </div>
+    <FolderActionsProvider>
+      <main ref={pageRef} className="page gh" aria-labelledby="gh-title" onKeyDown={onKeyDown}>
+        <GithubHeader
+          connected={data?.connected ?? false}
+          windowDays={data?.windowDays ?? 14}
+          fetchedAt={data?.fetchedAt ?? null}
+          refreshing={refresh.isPending}
+          now={now}
+          onWindow={(days) => windowDays.mutate(days)}
+          onRefresh={() => refresh.mutate()}
+          query={query}
+          searchRef={searchRef}
+          onQuery={onQuery}
+          settingsOpen={settingsOpen}
+          gearRef={gearRef}
+          onSettings={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
+        />
+        {data === undefined ? (
+          <div className="gh-wait">
+            <QueryWait query={inbox} what="the pull request list">
+              <Skeleton label="Loading groups" shape="cards" rows={4} className="gh-skel-tiles" />
+              <Skeleton label="Loading pull requests" shape="list" rows={6} />
+            </QueryWait>
           </div>
-        </>
-      )}
-    </main>
+        ) : !data.connected ? (
+          <ConnectGithub />
+        ) : (
+          <>
+            <Problems problems={data.problems} />
+            <div className="gh-frame">
+              <GithubViews
+                counts={counts}
+                fresh={grouped.review_requested.filter((item) => item.unseen).length}
+                searching={searching}
+                view={view}
+                everything={everything}
+                linked={linked}
+                repoPins={repoPins}
+                repo={activeRepo}
+                onView={setView}
+                onRepo={setRepo}
+              />
+              <div className="gh-split" data-open={openItem || settingsOpen ? '' : undefined}>
+                <section className="gh-list" aria-label="Pull requests">
+                  {searching && (
+                    <p className="gh-search-note" role="status">
+                      {matches.length === 1
+                        ? '1 pull request matches'
+                        : `${matches.length} pull requests match`}{' '}
+                      “{query.trim()}”
+                    </p>
+                  )}
+                  {searching ? (
+                    <GithubSearchList
+                      matches={matches}
+                      groups={view === 'all' ? GROUPS : [view]}
+                      showRepo={activeRepo === null}
+                      terms={terms}
+                      openId={openRowId}
+                      now={now}
+                      onOpen={open}
+                    />
+                  ) : readyView ? (
+                    <GithubReadyList items={items} openId={openRowId} now={now} onOpen={open} />
+                  ) : view === 'all' ? (
+                    <GithubSections
+                      showRepo={activeRepo === null}
+                      grouped={grouped}
+                      openId={openRowId}
+                      now={now}
+                      onOpen={open}
+                    />
+                  ) : (
+                    <GithubList
+                      key={view}
+                      group={view}
+                      items={grouped[view]}
+                      openId={openRowId}
+                      now={now}
+                      onOpen={open}
+                    />
+                  )}
+                </section>
+                {settingsOpen && (
+                  <div className="gh-settings-wrap" style={settingsShownWidth}>
+                    <PanelResizer
+                      className="gh-resize gh-settings-resize"
+                      label="Resize GitHub settings"
+                      panelSelector=".gh-settings-wrap"
+                      variable="--gh-settings-w"
+                      cap="--gh-settings-cap"
+                      side="left"
+                      limits={SETTINGS_WIDTH}
+                      width={settingsWidth}
+                      onWidth={setSettingsWidth}
+                    />
+                    <GithubSettingsPanel onClose={closeSettings} />
+                  </div>
+                )}
+                {!settingsOpen && openItem && (
+                  <div className="gh-detail-wrap" style={shownWidth}>
+                    <PanelResizer
+                      className="gh-resize"
+                      label="Resize pull request details"
+                      panelSelector=".gh-detail-wrap"
+                      variable="--gh-detail-w"
+                      cap="--gh-detail-cap"
+                      side="left"
+                      limits={DETAIL_WIDTH}
+                      width={detailWidth}
+                      onWidth={setDetailWidth}
+                    />
+                    <GithubDetail
+                      item={openItem}
+                      now={now}
+                      onClose={close}
+                      onOpenChat={onOpenChat}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </FolderActionsProvider>
   );
 }

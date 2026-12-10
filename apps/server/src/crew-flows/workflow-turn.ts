@@ -5,7 +5,6 @@ import { userText } from '../sub-chats/user-asked.ts';
 import { addToQueue } from '../persistence/chat-queue.ts';
 import { withTransaction } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import { listProjects } from '../projects/projects.ts';
 import { insertOrchestration, updateOrchestration } from '../persistence/orchestrations.ts';
 import { reviewOptions, settleReviewOfWorkflowRun } from '../github-inbox/review/settle.ts';
 import { reviewedHead } from '../github-inbox/review/views.ts';
@@ -32,6 +31,7 @@ import {
   type PullPlace,
 } from './pr-checkout.ts';
 import { pullBlockedLine, pullBlocksRun, readRunPull } from './pull-material.ts';
+import { placeReview } from './review-place.ts';
 import { finishWorkflowRun, settleStep } from './run-records.ts';
 import { keepStepEdits, prepareStepEdits } from './step-edits.ts';
 import { runPull } from './step-place-gather.ts';
@@ -100,20 +100,15 @@ async function finishTurn(h: Handoff, end: WorkflowEnd, note: string): Promise<v
 }
 
 async function reviewPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace> {
-  const { db } = h.deps;
-  const projects = await listProjects(db, h.input.workspaceId).catch(() => []);
-  const head = await reviewedHead(db, turn.run.id);
+  const head = await reviewedHead(h.deps.db, turn.run.id);
   if (!head) return { kind: 'none' };
-  const place = await placeRunPull({
-    db,
+  return placeReview({
+    db: h.deps.db,
     workspaceId: h.input.workspaceId,
     workflowRunId: turn.run.id,
     pullId: turn.run.pull,
-    roots: projects.map((project) => project.rootPath),
-    always: true,
     head,
   });
-  return place.kind === 'checkout' ? place : { kind: 'none' };
 }
 
 async function pullPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace> {

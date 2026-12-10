@@ -16,6 +16,7 @@ interface OpenDialog {
   mode: 'browse' | 'clone';
   opener: Opener;
   startPath: string | null;
+  cloneUrl: string | null;
 }
 
 interface PlainFolder {
@@ -37,7 +38,7 @@ interface AddFolderOptions {
 
 export interface AddFolder {
   addFolder: () => void;
-  cloneRepo: () => void;
+  cloneRepo: (url?: string) => void;
   openDialog: () => void;
   linkFolder: (rootPath: string) => Promise<void>;
   actions: PickerAction[];
@@ -82,11 +83,16 @@ export function useAddFolder({ onAdded, inline = false }: AddFolderOptions): Add
     onSuccess: (project, request) => void added(project, request.opener, request.offerGit),
   });
 
-  const open = (mode: OpenDialog['mode']) => {
+  const open = (mode: OpenDialog['mode'], cloneUrl: string | null = null) => {
     if (!allowed) return;
     link.reset();
     const projects = queryClient.getQueryData<Project[]>(projectKeys.all) ?? [];
-    setDialog({ mode, opener: activeElement(), startPath: defaultFolderPath(projects) });
+    setDialog({
+      mode,
+      opener: activeElement(),
+      startPath: defaultFolderPath(projects),
+      cloneUrl,
+    });
   };
   const addFolder = () => open('browse');
 
@@ -108,6 +114,7 @@ export function useAddFolder({ onAdded, inline = false }: AddFolderOptions): Add
           <FolderDialog
             key={`add-folder-${dialog.mode}`}
             initialMode={dialog.mode}
+            cloneUrl={dialog.cloneUrl}
             startPath={dialog.startPath}
             stacked
             inline={inline}
@@ -132,7 +139,7 @@ export function useAddFolder({ onAdded, inline = false }: AddFolderOptions): Add
 
   return {
     addFolder,
-    cloneRepo: () => open('clone'),
+    cloneRepo: (url) => open('clone', url ?? null),
     openDialog: () => open('browse'),
     linkFolder: (rootPath) =>
       link.mutateAsync({ rootPath, opener: null, offerGit: false }).then(() => undefined),

@@ -28,6 +28,7 @@ interface ReviewRow {
   started_from: WorkflowRunSource | null;
   chat_id: string | null;
   workflow_run_id: string | null;
+  folder_note: string | null;
 }
 
 interface PostRow {
@@ -77,6 +78,7 @@ function toReview(
     startedFrom: row.started_from,
     chatId: row.chat_id,
     steps: [...steps],
+    folderNote: row.folder_note,
   };
 }
 
@@ -84,7 +86,8 @@ const REVIEW_COLUMNS = `g.id, g.pull_id, g.head_sha, g.reviewer_kind, g.reviewer
   g.state, g.body, g.error, g.requested_at, g.started_at, g.finished_at, g.cost_usd, g.tokens,
   COALESCE(w.source, CASE g.source WHEN 'auto' THEN 'github_auto' WHEN 'manual' THEN 'github_page' END)
     AS started_from,
-  CASE WHEN g.source = 'elsewhere' THEN g.conversation_id END AS chat_id, g.workflow_run_id`;
+  CASE WHEN g.source = 'elsewhere' THEN g.conversation_id END AS chat_id, g.workflow_run_id,
+  g.folder_note`;
 
 const runIdsOf = (rows: readonly ReviewRow[]) =>
   rows.flatMap((row) => (row.workflow_run_id ? [row.workflow_run_id] : []));

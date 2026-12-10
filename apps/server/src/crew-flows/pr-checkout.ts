@@ -25,6 +25,7 @@ export type PullPlace =
   | { kind: 'none' }
   | { kind: 'unlinked'; pull: PullRef }
   | { kind: 'unfetched'; pull: PullRef }
+  | { kind: 'missing'; pull: PullRef; path: string }
   | { kind: 'checkout'; pull: PullRef; path: string; replaces: string; head: string };
 
 export interface CheckoutAsk {
@@ -33,6 +34,8 @@ export interface CheckoutAsk {
   workflowRunId: string;
   pullId: string | null;
   roots: readonly string[];
+  linkedRoot?: string;
+  remote?: string;
   always?: boolean;
   head?: string | null;
   prepare?: (main: string, copy: string) => Promise<unknown>;
@@ -90,7 +93,12 @@ async function watchedBranch(ask: CheckoutAsk, pull: PullRef): Promise<string | 
 
 export const checkoutRef = (workflowRunId: string) => `${CHECKOUT_REF_PREFIX}${workflowRunId}`;
 
-async function fetchHead(root: string, pull: PullRef, ref: string): Promise<string | null> {
+async function fetchHead(
+  root: string,
+  pull: PullRef,
+  ref: string,
+  remote: string,
+): Promise<string | null> {
   const fetched = await maybe(() =>
     run(
       'git',
@@ -101,7 +109,7 @@ async function fetchHead(root: string, pull: PullRef, ref: string): Promise<stri
         '--quiet',
         '--no-tags',
         '--no-write-fetch-head',
-        'origin',
+        remote,
         `+refs/pull/${pull.number}/head:${ref}`,
       ],
       { timeout: FETCH_TIMEOUT_MS, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
@@ -178,7 +186,12 @@ async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Prom
   const folder = checkoutFolder(main, ask.workflowRunId);
   const project = path.join(folder, path.relative(await repoTop(root), root));
   await record(ask, project, root, main);
-  const fetched = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const fetched = await fetchHead(
+    main,
+    pull,
+    checkoutRef(ask.workflowRunId),
+    ask.remote ?? 'origin',
+  );
   const head = fetched && ask.head ? await pinnedHead(main, ask, fetched) : fetched;
   if (!head) {
     await removeRunCheckout(ask.db, ask.workflowRunId);
@@ -207,7 +220,7 @@ async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Prom
 export async function placeRunPull(ask: CheckoutAsk): Promise<PullPlace> {
   const pull = parsePullId(ask.pullId);
   if (!pull) return { kind: 'none' };
-  const root = await linkedRoot(ask.roots, pull);
+  const root = ask.linkedRoot ?? (await linkedRoot(ask.roots, pull));
   if (!root) return { kind: 'unlinked', pull };
   const kept = await reuse(ask, pull);
   if (kept) return kept;
@@ -359,6 +372,9 @@ export function checkoutStepLine(place: PullPlace, attached = false): string | n
 }
 
 export function reviewPlaceLine(place: PullPlace): string | null {
+  if (place.kind === 'missing') {
+    return `The repository of this pull request is linked at ${place.path}, but that folder is missing, so there is no checkout: review from the description, discussion and diff below.`;
+  }
   if (place.kind !== 'checkout') return null;
   return `Your working folder is a temporary checkout of the pull request at its head (${shortSha(place.head)}, a detached HEAD with no branch), so you can read the whole repository, not only the diff. Reading files and read-only commands run there; anything that changes files, installs or runs other programs is refused. Spark deletes the checkout when the review ends.`;
 }

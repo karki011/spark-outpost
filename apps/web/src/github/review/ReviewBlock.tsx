@@ -150,6 +150,7 @@ export function ReviewBlock({ item, onOpenChat }: ReviewBlockProps) {
           {[reviewerLine(latest), startedFromLine(latest)].filter(Boolean).join(' · ')}
         </p>
       )}
+      {latest?.folderNote && <p className="gh-review-note">{latest.folderNote}</p>}
       {latest && <ReviewSteps review={latest} />}
       {latest && <Outcome review={latest} headSha={item.headSha} />}
       {notPosted && <p className="gh-review-note">{notPosted}</p>}

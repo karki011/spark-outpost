@@ -3,6 +3,7 @@ import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
 import { checksLine, isFresh, labelColor } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
+import { RowFolder } from './LinkedFolder.tsx';
 import { PersonAvatar } from './People.tsx';
 import { RowExtras, RowFacts, RowSignals } from './RowMeta.tsx';
 import { checksTone, type ChecksTone } from './row-status.ts';
@@ -148,6 +149,7 @@ export function GithubRow({
           <AuthorAvatar item={item} />
         </span>
       </button>
+      <RowFolder item={item} />
     </li>
   );
 }
