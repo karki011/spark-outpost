@@ -6,8 +6,7 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { WarnIcon } from '../ui/icons.tsx';
 
 const NO_PROJECT = '';
-const NO_PROJECT_STEPS =
-  'With no project, its steps get no tools: they can’t read files or run commands.';
+const NO_PROJECT_STEPS = 'With no project, its steps can’t read files or run commands.';
 const MESSAGE_MAX = 4000;
 
 interface RunStartProps {
@@ -25,7 +24,7 @@ export function RunStart({ name, starting, error, onStart, onCancel }: RunStartP
   const projects = useProjects();
   const adder = useAddFolder({ onAdded: (project) => setProjectId(project.id) });
   const choices = [
-    { id: NO_PROJECT, label: 'No project', description: 'Steps get no tools.' },
+    { id: NO_PROJECT, label: 'No project', description: 'Steps can’t read files or run commands.' },
     ...(projects.data ?? []).map((project) => ({
       id: project.id,
       label: project.name,

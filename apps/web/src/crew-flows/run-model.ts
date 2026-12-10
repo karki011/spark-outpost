@@ -46,10 +46,10 @@ export function sourceLine(run: Pick<WorkflowRun, 'source' | 'pull'>): string {
 export const NEEDS_YOU = 'Needs you';
 
 export const RUN_NOW_NOTE =
-  'Running now starts a new chat with no project, so its steps get no tools.';
+  'Running now starts a new chat with no project, so its steps can’t read files or run commands.';
 
 export const NO_PROJECT_RUN =
-  'Run starts a new chat with no project, so its steps get no tools: they can’t read files or run commands.';
+  'Run starts a new chat with no project, so its steps can’t read files or run commands.';
 
 type Labels = ReadonlyMap<string, string>;
 type StateOf = Pick<WorkflowRunStep, 'stepId' | 'dependsOn' | 'state'>;

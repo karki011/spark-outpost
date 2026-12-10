@@ -7,7 +7,7 @@ import { RUN_NOW_NOTE } from './run-model.ts';
 afterEach(cleanup);
 
 describe('RunMenu', () => {
-  it('says before you choose that running now gives the steps no tools', () => {
+  it('says before you choose that running now keeps the steps away from files and commands', () => {
     render(
       <RunMenu
         items={[{ id: 'now', label: 'Run now', onSelect: () => {} }]}
@@ -19,7 +19,7 @@ describe('RunMenu', () => {
     expect(screen.queryByText(RUN_NOW_NOTE)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
     expect(screen.getByRole('menu', { name: 'Run' }).textContent).toContain(
-      'new chat with no project, so its steps get no tools',
+      'new chat with no project, so its steps can’t read files or run commands',
     );
   });
 });

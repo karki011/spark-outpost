@@ -19,9 +19,18 @@ describe('where a workflow run came from', () => {
   });
 
   it('labels the message Spark wrote to start a run', () => {
-    expect(withWorkflowStart('@slow-check', { source: 'trigger', name: 'Slow\n check' })).toBe(
+    const start = { source: 'trigger', name: 'Slow\n check', id: 'slow-check' };
+    expect(withWorkflowStart('@slow-check', start)).toBe(
       '[Spark wrote this to start the workflow "Slow check": one of its triggers started it. The user did not type it.]\n@slow-check',
     );
+  });
+
+  it('labels only the trigger when the user typed a message for the run', () => {
+    const start = { source: 'manual', name: 'Slow check', id: 'slow-check' };
+    expect(withWorkflowStart('@slow-check Review the last commit.', start)).toBe(
+      '[Spark added "@slow-check" to start the workflow "Slow check": the user started it with Run on the Sparks page. The text after it is what the user typed for the run.]\n@slow-check Review the last commit.',
+    );
+    expect(withWorkflowStart('@slow-check', start)).toContain('The user did not type it.');
   });
 
   it('leaves other messages as they are', () => {

@@ -106,7 +106,9 @@ export function WorkflowList({
   return (
     <div className="wf-list">
       <div className="wf-list-bar">
-        <p className="wf-hint">{NO_PROJECT_RUN} To work in a project, use Run in chats….</p>
+        <p className="wf-hint">
+          {NO_PROJECT_RUN} To work in a project, use Run in chats… and pick a chat linked to it.
+        </p>
         <button type="button" className="btn primary sm" onClick={onNew}>
           <PlusIcon />
           New workflow

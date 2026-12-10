@@ -18,17 +18,25 @@ export function workflowOriginLine(source: WorkflowRunSource): string {
   return source === 'mention' ? `${line}.` : `${line}, not a message the user sent.`;
 }
 
-export const WORKFLOW_START_COLUMN = `(SELECT jsonb_build_object('source', w.source, 'name', w.workflow_name)
+export const WORKFLOW_START_COLUMN = `(SELECT jsonb_build_object('source', w.source, 'name', w.workflow_name, 'id', w.workflow_id)
   FROM runs wr JOIN workflow_runs w ON w.run_id = wr.id
   WHERE wr.user_message_id = m.id AND wr.parent_run_id IS NULL AND w.source <> 'mention'
   LIMIT 1) AS workflow_start`;
 
-const workflowStartSchema = z.object({ source: workflowRunSourceSchema, name: z.string() });
+const workflowStartSchema = z.object({
+  source: workflowRunSourceSchema,
+  name: z.string(),
+  id: z.string(),
+});
 
 export function withWorkflowStart(content: string, start: unknown): string {
   const parsed = workflowStartSchema.safeParse(start);
   if (!parsed.success) return content;
-  const { source, name } = parsed.data;
-  const what = `Spark wrote this to start the workflow "${name.replace(/\s+/g, ' ')}"`;
-  return `[${what}: ${STARTED_BY[source]}. The user did not type it.]\n${content}`;
+  const { source, name, id } = parsed.data;
+  const workflow = `the workflow "${name.replace(/\s+/g, ' ')}"`;
+  const trigger = `@${id}`;
+  if (source === 'manual' && content.startsWith(`${trigger} `)) {
+    return `[Spark added "${trigger}" to start ${workflow}: ${STARTED_BY[source]}. The text after it is what the user typed for the run.]\n${content}`;
+  }
+  return `[Spark wrote this to start ${workflow}: ${STARTED_BY[source]}. The user did not type it.]\n${content}`;
 }

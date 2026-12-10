@@ -11,7 +11,7 @@ Run a workflow and watch its steps finish. About 2 minutes.
 ## Run one
 
 1. Open **Sparks**, then **Workflows**.
-2. Select **Run** on a workflow. Its new chat has no project, so steps get no tools: use **Run in chats…** for a project.
+2. Select **Run** on a workflow. With no project, steps can’t read files or run commands; **Run in chats…** picks a project chat.
 3. Read the line under the title: the run's state, steps done, time, tokens and cost.
 
 In the editor, **Run** also takes a message and project, and saves first.
