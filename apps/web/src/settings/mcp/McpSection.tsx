@@ -71,7 +71,8 @@ export function McpSection() {
   return (
     <div className="mcp-section">
       <p className="lede">
-        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp.
+        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp. Tool
+        calls follow the chat’s agent mode.
       </p>
       <div className="mcp-actions">
         <button
@@ -105,9 +106,9 @@ export function McpSection() {
       )}
       {list.isPending && <SkeletonRows />}
       {list.data && servers.length === 0 && !editing && (
-        <p className="mcp-empty">No MCP servers yet.</p>
+        <p className="mcp-empty">No servers of your own yet.</p>
       )}
-      <div className="mcp-list">
+      <div className="mcp-list" role="group" aria-label="Your servers">
         {servers.map((server) => (
           <McpServerCard
             key={server.id}
@@ -123,6 +124,7 @@ export function McpSection() {
           />
         ))}
       </div>
+      <p className="set-hint">Servers in a project’s .mcp.json are under its Agent setup.</p>
       <ToastHost toaster={toaster} />
     </div>
   );

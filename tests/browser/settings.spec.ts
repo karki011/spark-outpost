@@ -317,9 +317,7 @@ test('context compaction thresholds validate inline and save from Spark settings
   await save;
   await expect(toggle).not.toBeChecked();
   await expect(compact).toBeHidden();
-  await expect(toggle).toHaveAccessibleDescription(
-    'Spark only warns and offers the card; it never compacts by itself.',
-  );
+  await expect(toggle).toHaveAccessibleDescription('Off. Spark offers the card at 90% instead.');
   const atBreak = spark.getByRole('switch', { name: 'Compact at a natural break' });
   await expect(atBreak).toBeChecked();
   await expect(atBreak).toHaveAccessibleDescription(

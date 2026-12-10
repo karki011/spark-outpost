@@ -142,7 +142,7 @@ function WarnSetting({ profile }: { profile: Profile }) {
 }
 
 function compactHint(on: boolean, percent: number): string {
-  if (!on) return 'Spark only warns and offers the card; it never compacts by itself.';
+  if (!on) return `Off. Spark offers the card at ${percent}% instead.`;
   return `Asks again at ${reaskPercent(percent)}% if you keep going.`;
 }
 

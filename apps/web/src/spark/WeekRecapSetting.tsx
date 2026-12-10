@@ -39,6 +39,7 @@ export function WeekRecapSetting({ enabled, day, time }: WeekRecapSettingProps) 
   const weekday = useProfileSetting(day, (value) => ({ weekRecapDay: value }));
   const at = useProfileSetting(time, (value) => ({ weekRecapTime: value }));
   const [draft, setDraft] = useState(time);
+  const dayName = DAYS[weekday.value - 1]?.label ?? '';
   const hint =
     on.error ??
     weekday.error ??
@@ -55,7 +56,7 @@ export function WeekRecapSetting({ enabled, day, time }: WeekRecapSettingProps) 
       {(hintId) => (
         <span className="spark-recap-when">
           <ChoicePicker
-            label="Week recap day"
+            label={`Week recap day: ${dayName}`}
             choices={DAYS}
             value={String(weekday.value)}
             onChange={(id) => weekday.set(Number(id))}
