@@ -15,7 +15,9 @@ function node(fields: Record<string, unknown> = {}) {
     baseRefName: 'main',
     bodyText: 'Adds the gadget.',
     labels: { nodes: [{ name: 'feature', color: 'a2eeef' }, { name: 'odd', color: 'nope' }, null] },
-    assignees: { nodes: [{ login: 'carol' }, null] },
+    assignees: {
+      nodes: [{ login: 'carol', avatarUrl: 'https://avatars.githubusercontent.com/u/3?v=4' }, null],
+    },
     comments: { totalCount: 5 },
     headRefOid: HEAD,
     additions: 10,
@@ -33,7 +35,14 @@ function node(fields: Record<string, unknown> = {}) {
     reviewRequests: {
       nodes: [{ requestedReviewer: { login: 'hazel' } }, { requestedReviewer: {} }],
     },
-    latestReviews: { nodes: [{ state: 'COMMENTED', author: { login: 'bob' } }] },
+    latestReviews: {
+      nodes: [
+        {
+          state: 'COMMENTED',
+          author: { login: 'bob', avatarUrl: 'https://avatars.githubusercontent.com/u/2?v=4' },
+        },
+      ],
+    },
     viewerLatestReview: { state: 'COMMENTED' },
     reviewThreads: { nodes: [{ isResolved: true }, { isResolved: false }] },
     commits: {
@@ -78,7 +87,11 @@ describe('parsing the inbox search', () => {
         number: 12,
         author: 'alice',
         authorIsBot: false,
-        authorAvatar: 'https://avatars.githubusercontent.com/u/9?v=4',
+        avatars: [
+          { login: 'alice', url: 'https://avatars.githubusercontent.com/u/9?v=4' },
+          { login: 'carol', url: 'https://avatars.githubusercontent.com/u/3?v=4' },
+          { login: 'bob', url: 'https://avatars.githubusercontent.com/u/2?v=4' },
+        ],
         headRef: 'WEB-7-gadget',
         baseRef: 'main',
         createdAt: '2026-11-12T08:00:00Z',
@@ -164,7 +177,7 @@ describe('parsing the inbox search', () => {
       page([node({ author: { login: 'alice', avatarUrl: 'not a url' } })], []),
       'review',
     );
-    expect(parsed.pulls[0]).toMatchObject({ author: 'alice', authorAvatar: null });
+    expect(parsed.pulls[0]?.avatars.map((person) => person.login)).toEqual(['carol', 'bob']);
   });
 
   it('marks a bot author', () => {

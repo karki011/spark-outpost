@@ -102,7 +102,7 @@ test('GitHub page rows show the age, and details show dates and labels', async (
   const main = page.getByRole('main', { name: 'GitHub' });
   const row = main.locator('.gh-row').filter({ hasText: 'Fix timezone' });
   await expect(row.locator('.gh-age')).toHaveText('2 h');
-  await expect(row.locator('.gh-label')).toHaveCount(0);
+  await expect(row.locator('.gh-label')).toHaveText('bug');
   await row.locator('.gh-main').click();
   const pane = main.getByRole('complementary', { name: /Fix timezone/ });
   await expect(pane.locator('.gh-detail-sub')).toContainText(/opened Nov 2.*updated 2 h ago/);

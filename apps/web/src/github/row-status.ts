@@ -40,13 +40,6 @@ export function checksTone(item: GithubInboxItem): ChecksTone | null {
   return null;
 }
 
-export function shortNames(list: readonly string[], shown = 2): string {
-  if (list.length === 0) return 'No one';
-  const rest = list.length - shown;
-  const head = list.slice(0, shown).join(', ');
-  return rest > 0 ? `${head} +${rest}` : head;
-}
-
 export function firstLine(text: string): string {
   const line = text
     .split('\n')

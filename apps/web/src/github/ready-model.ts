@@ -61,10 +61,10 @@ export interface ReviewWord {
 }
 
 export function reviewWord(item: GithubInboxItem): ReviewWord {
-  const [first, ...rest] = item.approvedBy;
-  if (!first) return { glyph: 'clock', word: 'No review needed', approved: false };
-  const others = rest.length > 0 ? ` +${rest.length}` : '';
-  return { glyph: 'check', word: `Approved by ${first}${others}`, approved: true };
+  if (item.approvedBy.length === 0) {
+    return { glyph: 'clock', word: 'No review needed', approved: false };
+  }
+  return { glyph: 'check', word: 'Approved', approved: true };
 }
 
 export interface WaitsOn {

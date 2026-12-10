@@ -27,7 +27,7 @@ function FoldRow({ items, label, meta, kind, expanded, now, onToggle }: FoldRowP
   const newest = newestUpdate(items);
   return (
     <li className={`gh-row fold ${kind}`}>
-      <button type="button" className="gh-main gh-cols" aria-expanded={expanded} onClick={onToggle}>
+      <button type="button" className="gh-main gh-fold" aria-expanded={expanded} onClick={onToggle}>
         <span className="gh-name">
           <ChevronIcon />
           <Glyph name={kind === 'bots' ? 'box' : 'repo'} size={14} />
@@ -40,32 +40,30 @@ function FoldRow({ items, label, meta, kind, expanded, now, onToggle }: FoldRowP
               {fresh} new
             </span>
           )}
-          {meta && <span className="gh-repo-name">{meta}</span>}
+          {meta && <span className="gh-fold-meta">{meta}</span>}
         </span>
-        {failing > 0 ? (
-          <span className="gh-col-checks gh-checks bad">
-            <Glyph name="x-circle" size={14} />
-            <span className="gh-word">{failing} failing</span>
-          </span>
-        ) : (
-          <span className="gh-col-checks" />
-        )}
-        {conflicts > 0 ? (
-          <span className="gh-col-status gh-status warn">
-            <Glyph name="warn" size={14} />
-            {conflicts === 1 ? '1 conflict' : `${conflicts} conflicts`}
-          </span>
-        ) : (
-          <span className="gh-col-status" />
-        )}
-        <span className="gh-who">{kind === 'bots' ? 'Bots' : ''}</span>
-        {now === undefined ? (
-          <span className="gh-age" />
-        ) : (
-          <time className="gh-age" dateTime={newest}>
-            {ageLabel(newest, now)}
-          </time>
-        )}
+        <span className="gh-meta">
+          {failing > 0 && (
+            <span className="gh-meta-item gh-checks bad">
+              <Glyph name="x-circle" size={14} />
+              {failing} failing
+            </span>
+          )}
+          {conflicts > 0 && (
+            <span className="gh-meta-item gh-status warn">
+              <Glyph name="warn" size={14} />
+              {conflicts === 1 ? '1 conflict' : `${conflicts} conflicts`}
+            </span>
+          )}
+          {now !== undefined && (
+            <span className="gh-meta-item">
+              updated{' '}
+              <time className="gh-age" dateTime={newest}>
+                {ageLabel(newest, now)}
+              </time>
+            </span>
+          )}
+        </span>
       </button>
     </li>
   );

@@ -7,10 +7,10 @@ import { Disclosure } from '../ui/Disclosure.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { dayLabel, fullDate, sizeLine, updatedLabel } from './github-model.ts';
 import { ReadyBlock } from './GithubReady.tsx';
-import { ChecksMark, LabelChip } from './GithubRow.tsx';
+import { AuthorAvatar, ChecksMark, LabelChip } from './GithubRow.tsx';
+import { People } from './People.tsx';
 import { PullDetails } from './PullDetails.tsx';
 import { ReviewBlock } from './review/ReviewBlock.tsx';
-import { shortNames } from './row-status.ts';
 import { StartChat } from './StartChat.tsx';
 import { NewCommitsPill } from './StatePill.tsx';
 
@@ -67,10 +67,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function names(list: string[]): string {
-  return list.length > 0 ? list.join(', ') : 'No one';
-}
-
 function branchNote(item: GithubInboxItem): string | null {
   if (item.conflict) return 'Has a merge conflict';
   return item.behind ? 'Behind its base' : null;
@@ -104,9 +100,15 @@ function MoreDetails({ item }: { item: GithubInboxItem }) {
         {item.comments !== null && item.comments > 0 && (
           <Fact label="Comments">{item.comments}</Fact>
         )}
-        <Fact label="Assignees">{names(item.assignees)}</Fact>
-        <Fact label="Waiting on">{names(item.waitingOn)}</Fact>
-        <Fact label="Approved by">{names(item.approvedBy)}</Fact>
+        <Fact label="Assignees">
+          <People item={item} logins={item.assignees} role="Assigned to" empty="No one" />
+        </Fact>
+        <Fact label="Waiting on">
+          <People item={item} logins={item.waitingOn} role="Waiting on" empty="No one" />
+        </Fact>
+        <Fact label="Approved by">
+          <People item={item} logins={item.approvedBy} role="Approved by" empty="No one" />
+        </Fact>
       </dl>
     </Disclosure>
   );
@@ -156,7 +158,7 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
         </button>
       </header>
       <p className="gh-detail-sub">
-        {item.repo} #{item.number} · {item.author} ·{' '}
+        <AuthorAvatar item={item} /> {item.repo} #{item.number} ·{' '}
         <time dateTime={item.createdAt} title={fullDate(item.createdAt)}>
           opened {dayLabel(item.createdAt, now)}
         </time>{' '}
@@ -187,7 +189,7 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
         </Fact>
         {size && <Fact label="Size">{size}</Fact>}
         <Fact label="Waiting on">
-          <span title={names(item.waitingOn)}>{shortNames(item.waitingOn)}</span>
+          <People item={item} logins={item.waitingOn} role="Waiting on" empty="No one" />
         </Fact>
         {item.ticket && (
           <Fact label="Ticket">

@@ -4,7 +4,8 @@ import { Glyph } from '../tickets/ticket-icons.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { ageLabel, fullDate } from './github-model.ts';
 import { RepoRow } from './GithubFoldRow.tsx';
-import { ChecksCell } from './GithubRow.tsx';
+import { ChecksMeta, PullNumber, PullState, PullTitle } from './GithubRow.tsx';
+import { People } from './People.tsx';
 import { almostReady, READY_RULE, readySections, reviewWord, waitsOn } from './ready-model.ts';
 import { moveBetweenRows } from './row-keys.ts';
 import { useFolds } from './use-folds.ts';
@@ -26,20 +27,10 @@ interface RowProps {
 
 const ALMOST = '\u0000almost';
 
-function Blank({ className, label }: { className: string; label: string }) {
+function RowLine({ item }: { item: GithubInboxItem }) {
   return (
-    <span className={`${className} gh-blank`}>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-}
-
-function RowName({ item }: { item: GithubInboxItem }) {
-  return (
-    <span className="gh-name">
-      <span className="gh-num">#{item.number}</span>
-      <span className="gh-title">{item.title}</span>
+    <span className="gh-pr-line">
+      <PullTitle item={item} />
     </span>
   );
 }
@@ -52,33 +43,41 @@ function ReadyRow({ item, selected, now, onOpen }: RowProps) {
     <li className="gh-row nested" data-selected={selected || undefined}>
       <button
         type="button"
-        className="gh-main gh-cols"
+        className="gh-main gh-pr"
         data-id={item.id}
         aria-current={selected ? 'true' : undefined}
         title={item.title}
         onClick={() => onOpen(item)}
       >
-        <RowName item={item} />
-        <ChecksCell item={item} />
-        <span className={`gh-col-status gh-status ${review.approved ? 'good' : 'quiet'}`}>
-          <Glyph name={review.glyph} size={14} />
-          {review.word}
-        </span>
-        {chat ? (
-          <span className="gh-who" title={`From chat: ${chat}`}>
-            <Glyph name="chat" size={14} />
-            <span className="gh-author">{chat}</span>
+        <i className="gh-dot" aria-hidden="true" />
+        <PullState item={item} />
+        <span className="gh-pr-body">
+          <RowLine item={item} />
+          <span className="gh-meta">
+            <PullNumber item={item} />
+            {since && (
+              <span className="gh-meta-item">
+                ready for{' '}
+                <time className="gh-age" dateTime={since} title={`Ready since ${fullDate(since)}`}>
+                  {ageLabel(since, now)}
+                </time>
+              </span>
+            )}
+            <ChecksMeta item={item} />
+            <span className={`gh-meta-item gh-status ${review.approved ? 'good' : 'quiet'}`}>
+              <Glyph name={review.glyph} size={14} />
+              {review.word}
+              <People item={item} logins={item.approvedBy} role="Approved by" size={18} />
+            </span>
+            {chat && (
+              <span className="gh-meta-item gh-from-chat" title={`From chat: ${chat}`}>
+                <Glyph name="chat" size={14} />
+                <span className="sr-only">From chat: </span>
+                {chat}
+              </span>
+            )}
           </span>
-        ) : (
-          <Blank className="gh-who" label="No chat" />
-        )}
-        {since ? (
-          <time className="gh-age" dateTime={since} title={`Ready since ${fullDate(since)}`}>
-            {ageLabel(since, now)}
-          </time>
-        ) : (
-          <Blank className="gh-age" label="Not judged by Spark" />
-        )}
+        </span>
       </button>
     </li>
   );
@@ -92,32 +91,27 @@ function AlmostRow({ item, selected, onOpen }: Omit<RowProps, 'now'>) {
     <li className="gh-row nested" data-selected={selected || undefined}>
       <button
         type="button"
-        className="gh-main gh-wait-row"
+        className="gh-main gh-pr"
         data-id={item.id}
         aria-current={selected ? 'true' : undefined}
         title={item.title}
         onClick={() => onOpen(item)}
       >
-        <RowName item={item} />
-        <span className="gh-waits">
-          <Glyph name={waits.glyph} size={14} />
-          <b>{waits.label}</b>
-          <span className="gh-waits-text">{waits.text}</span>
+        <i className="gh-dot" aria-hidden="true" />
+        <PullState item={item} />
+        <span className="gh-pr-body">
+          <RowLine item={item} />
+          <span className="gh-meta">
+            <PullNumber item={item} />
+            <span className="gh-meta-item gh-waits">
+              <Glyph name={waits.glyph} size={14} />
+              <b>{waits.label}</b>
+              <span className="gh-waits-text">{waits.text}</span>
+            </span>
+          </span>
         </span>
       </button>
     </li>
-  );
-}
-
-export function ReadyColumnHead() {
-  return (
-    <div className="gh-colhead gh-cols" aria-hidden="true">
-      <span className="gh-name">Name</span>
-      <span className="gh-col-checks">Checks</span>
-      <span className="gh-col-status">Review</span>
-      <span className="gh-who">From chat</span>
-      <span className="gh-age">Ready for</span>
-    </div>
   );
 }
 

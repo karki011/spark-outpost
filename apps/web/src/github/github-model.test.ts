@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { GithubInbox, GithubInboxItem } from '@spark-outpost/contracts';
 import { inboxItem as item } from './inbox-item-fixture.ts';
 import {
-  authorAvatarSrc,
   type ListSections,
   ageLabel,
   defaultGroup,
@@ -12,6 +11,7 @@ import {
   listSections,
   sectionOrder,
   markSeen,
+  personAvatarSrc,
   prState,
   sizeLine,
   tileLine,
@@ -170,10 +170,10 @@ describe('sizeLine', () => {
   });
 });
 
-describe('authorAvatarSrc', () => {
-  it("asks Spark's server for the author's picture on the pull request's host", () => {
-    const src = authorAvatarSrc({ url: 'https://ghe.acme.dev/acme/api/pull/3', author: 'mira-k' });
+describe('personAvatarSrc', () => {
+  it("asks Spark's server for a person's picture on the pull request's host", () => {
+    const src = personAvatarSrc('https://ghe.acme.dev/acme/api/pull/3', 'mira-k');
     expect(src).toBe('/api/github/inbox/avatar?host=ghe.acme.dev&login=mira-k');
-    expect(authorAvatarSrc({ url: 'not a url', author: 'mira-k' })).toBeUndefined();
+    expect(personAvatarSrc('not a url', 'mira-k')).toBeUndefined();
   });
 });

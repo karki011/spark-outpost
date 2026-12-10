@@ -20,8 +20,7 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { GithubDetail } from './GithubDetail.tsx';
 import { GithubHeader } from './GithubHeader.tsx';
 import { GithubList } from './GithubList.tsx';
-import { GithubReadyList, ReadyColumnHead } from './GithubReadyList.tsx';
-import { ColumnHead } from './GithubRow.tsx';
+import { GithubReadyList } from './GithubReadyList.tsx';
 import { GithubSearchList } from './GithubSearchList.tsx';
 import { GithubSections } from './GithubSections.tsx';
 import { GithubSettingsPanel } from './GithubSettingsButton.tsx';
@@ -41,7 +40,7 @@ import { useRepoPins } from './use-repo-pins.ts';
 import './github.css';
 import './github-layout.css';
 import './github-search.css';
-import './github-columns.css';
+import './github-rows.css';
 import './github-nav.css';
 
 const SETTINGS_WIDTH: PanelWidthLimits = {
@@ -270,7 +269,6 @@ export function GithubPage({ onOpenChat }: GithubPageProps) {
                     “{query.trim()}”
                   </p>
                 )}
-                {readyView ? <ReadyColumnHead /> : <ColumnHead />}
                 {searching ? (
                   <GithubSearchList
                     matches={matches}
