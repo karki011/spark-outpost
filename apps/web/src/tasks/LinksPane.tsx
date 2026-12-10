@@ -6,6 +6,7 @@ import { queryKeys } from '../api/client.ts';
 import { FileIcon } from '../chat/attachments/attachment-icons.tsx';
 import { prWatchesQuery } from '../chat/pull-request/pr-follow-up-api.ts';
 import { PullRequestList } from '../chat/pull-request/PullRequestList.tsx';
+import { withSubChatPulls } from '../chat/pull-request/pull-request-model.ts';
 import { useAdoptPull } from '../chat/project/adopt-api.ts';
 import { useChatWorkspace } from '../chat/project/use-chat-workspace.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -98,12 +99,14 @@ interface LinksPaneProps {
   taskId: string;
   conversationId: string;
   links: readonly TaskLink[];
+  onOpenChat?: (conversationId: string) => void;
 }
 
-export function LinksPane({ taskId, conversationId, links }: LinksPaneProps) {
+export function LinksPane({ taskId, conversationId, links, onOpenChat }: LinksPaneProps) {
   const queryClient = useQueryClient();
-  const watches = useQuery(prWatchesQuery(conversationId)).data?.watches ?? [];
-  const tracked = new Set(watches.map((watch) => watch.url));
+  const list = useQuery(prWatchesQuery(conversationId)).data;
+  const shown = withSubChatPulls(list);
+  const tracked = new Set(shown.map((watch) => watch.url));
   const others = links.filter((link) => !(link.kind === 'pr' && tracked.has(link.url)));
   const workspace = useChatWorkspace(conversationId).data;
   const adopt = useAdoptPull(conversationId, workspace?.projectId ?? '');
@@ -133,12 +136,12 @@ export function LinksPane({ taskId, conversationId, links }: LinksPaneProps) {
 
   return (
     <div className="wsec">
-      {links.length === 0 && watches.length === 0 && (
+      {links.length === 0 && shown.length === 0 && (
         <p className="wnote first">
           No links yet. Pull requests and the links, files and folders you add show up here.
         </p>
       )}
-      <PullRequestList conversationId={conversationId} watches={watches} />
+      <PullRequestList conversationId={conversationId} watches={shown} onOpenChat={onOpenChat} />
       {others.map((link) => (
         <Fragment key={link.id}>
           <LinkChip link={link} />

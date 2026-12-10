@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { trackPullRequestSchema } from '@spark-outpost/contracts';
-import { conversationWatches } from '../pr-follow-up/view.ts';
+import { chatPullList } from '../pr-follow-up/view.ts';
 import { trackLinkedPull } from '../pr-tracking/linked.ts';
 import { chatPullRefresher, pullRefresher } from '../pr-tracking/refresh.ts';
 import { gitHubDepsOf, type GitHubRouteDeps } from './ship-routes.ts';
@@ -13,7 +13,7 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
   const pulls = pullRefresher(db);
 
   router.get('/conversations/:id/pull-requests', async (req, res) => {
-    res.json({ watches: await conversationWatches(db, workspaceId, paramId(req)) });
+    res.json(await chatPullList(db, workspaceId, paramId(req)));
   });
 
   router.post('/conversations/:id/pull-requests/refresh', async (req, res) => {
@@ -27,7 +27,7 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
         console.error('Could not refresh the pull requests of a chat', error);
       });
     }
-    res.json({ watches: await conversationWatches(db, workspaceId, conversationId) });
+    res.json(await chatPullList(db, workspaceId, conversationId));
   });
 
   router.post('/conversations/:id/pull-requests/track', async (req, res) => {
@@ -53,7 +53,7 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
       });
       return;
     }
-    res.json({ watches: await conversationWatches(db, workspaceId, conversationId) });
+    res.json(await chatPullList(db, workspaceId, conversationId));
   });
 
   router.post('/conversations/:id/pull-requests/:watchId/refresh', async (req, res) => {
@@ -65,7 +65,7 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
       return;
     }
     res.json({
-      watches: await conversationWatches(db, workspaceId, conversationId),
+      ...(await chatPullList(db, workspaceId, conversationId)),
       problem: outcome.problem,
     });
   });

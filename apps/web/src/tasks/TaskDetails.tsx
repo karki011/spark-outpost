@@ -252,7 +252,12 @@ export function TaskDetails({
           </div>
         )}
         {current === 'links' && detail.data && (
-          <LinksPane taskId={task.id} conversationId={conversationId} links={detail.data.links} />
+          <LinksPane
+            taskId={task.id}
+            conversationId={conversationId}
+            links={detail.data.links}
+            onOpenChat={onOpenChat}
+          />
         )}
         {current === 'changes' && (
           <ChangesPane

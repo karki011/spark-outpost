@@ -1,0 +1,1 @@
+change: A chat tracks every pull request on a branch it pushed, however it was opened (a script, the GitHub website, a sub-agent) and from whichever folder, including a clone of a repository the chat does not link; those show as **outside**

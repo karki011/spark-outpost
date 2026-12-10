@@ -1,4 +1,5 @@
 import './pull-requests.css';
+import type { ReactNode } from 'react';
 import type { PrWatch } from '@spark-outpost/contracts';
 import { GitHubIcon } from '../../tasks/TaskIcons.tsx';
 import { BranchIcon } from '../../ui/icons.tsx';
@@ -13,6 +14,7 @@ import {
   PULL_STATE_LABELS,
   pullState,
   reviewLabel,
+  subChatMark,
   type Tone,
 } from './pull-request-model.ts';
 import { PullDetails } from './PullDetails.tsx';
@@ -32,30 +34,90 @@ const PILLS: Record<Tone, string> = {
 interface PullRequestRowProps {
   watch: PrWatch;
   context: WatchContext;
+  onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-function PullRequestRow({ watch, context }: PullRequestRowProps) {
-  const indicator = watchIndicator(watch, context.contextFor(watch.roundRunId));
+function PullRequestRow({ watch, context, onOpenChat }: PullRequestRowProps) {
+  if (watch.subChat) return <SubChatPullRow watch={watch} onOpenChat={onOpenChat} />;
+  return <OwnPullRow watch={watch} context={context} />;
+}
+
+function PullTitle({ watch }: { watch: PrWatch }) {
+  return (
+    <a className="prl-title" href={watch.url} target="_blank" rel="noopener noreferrer">
+      <GitHubIcon />
+      <b>
+        <span className="prl-number">#{watch.number}</span> {watch.title ?? 'Pull request'}
+      </b>
+    </a>
+  );
+}
+
+function PullFacts({ watch, children }: { watch: PrWatch; children?: ReactNode }) {
   const ci = ciState(watch);
-  const state = pullState(watch);
   const review = reviewLabel(watch);
-  const branch = branchLine(watch);
   const neverRead = watch.unknownReason !== null && watch.title === null;
+  return (
+    <p className="prl-facts">
+      {neverRead ? null : <span className="spill">{PULL_STATE_LABELS[pullState(watch)]}</span>}
+      <span className={PILLS[CI_TONES[ci]]}>{CI_LABELS[ci]}</span>
+      {review && <span>{review}</span>}
+      {children}
+    </p>
+  );
+}
+
+function BranchLine({ watch }: { watch: PrWatch }) {
+  const branch = branchLine(watch);
+  if (!branch) return null;
+  return (
+    <span className="prl-branch">
+      <BranchIcon />
+      {branch}
+    </span>
+  );
+}
+
+interface SubChatPullRowProps {
+  watch: PrWatch;
+  onOpenChat?: ((conversationId: string) => void) | undefined;
+}
+
+function SubChatPullRow({ watch, onOpenChat }: SubChatPullRowProps) {
+  const subChat = watch.subChat!;
+  const mark = subChatMark(watch);
+  return (
+    <li className="prl-item" data-sub-chat={subChat.id}>
+      <PullTitle watch={watch} />
+      <PullFacts watch={watch} />
+      <p className="prl-meta">
+        {onOpenChat ? (
+          <button
+            type="button"
+            className="btn ghost xs"
+            aria-label={`Open sub-chat ${subChat.title}`}
+            onClick={() => onOpenChat(subChat.id)}
+          >
+            {mark}
+          </button>
+        ) : (
+          <span>{mark}</span>
+        )}
+        <BranchLine watch={watch} />
+      </p>
+    </li>
+  );
+}
+
+function OwnPullRow({ watch, context }: PullRequestRowProps) {
+  const indicator = watchIndicator(watch, context.contextFor(watch.roundRunId));
   const refresh = usePullRefresh(watch);
   return (
     <li className="prl-item">
-      <a className="prl-title" href={watch.url} target="_blank" rel="noopener noreferrer">
-        <GitHubIcon />
-        <b>
-          <span className="prl-number">#{watch.number}</span> {watch.title ?? 'Pull request'}
-        </b>
-      </a>
-      <p className="prl-facts">
-        {neverRead ? null : <span className="spill">{PULL_STATE_LABELS[state]}</span>}
-        <span className={PILLS[CI_TONES[ci]]}>{CI_LABELS[ci]}</span>
-        {review && <span>{review}</span>}
+      <PullTitle watch={watch} />
+      <PullFacts watch={watch}>
         <RefreshPullButton number={watch.number} refresh={refresh} />
-      </p>
+      </PullFacts>
       {refresh.problem && (
         <p className="prl-note prl-problem" role="alert">
           {refresh.problem}
@@ -67,12 +129,7 @@ function PullRequestRow({ watch, context }: PullRequestRowProps) {
         <p className="prl-note">{watch.unknownReason}</p>
       )}
       <p className="prl-meta">
-        {branch && (
-          <span className="prl-branch">
-            <BranchIcon />
-            {branch}
-          </span>
-        )}
+        <BranchLine watch={watch} />
         <span>{openedLine(watch.opened, providerName)}</span>
       </p>
     </li>
@@ -82,14 +139,15 @@ function PullRequestRow({ watch, context }: PullRequestRowProps) {
 interface PullRequestListProps {
   conversationId: string;
   watches: readonly PrWatch[];
+  onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-export function PullRequestList({ conversationId, watches }: PullRequestListProps) {
-  if (watches.length === 0) return null;
-  return <PullRequestGroups conversationId={conversationId} watches={watches} />;
+export function PullRequestList(props: PullRequestListProps) {
+  if (props.watches.length === 0) return null;
+  return <PullRequestGroups {...props} />;
 }
 
-function PullRequestGroups({ conversationId, watches }: PullRequestListProps) {
+function PullRequestGroups({ conversationId, watches, onOpenChat }: PullRequestListProps) {
   const context = useWatchContext(conversationId);
   return (
     <section className="prl" aria-label="Pull requests">
@@ -101,7 +159,12 @@ function PullRequestGroups({ conversationId, watches }: PullRequestListProps) {
           </h3>
           <ul aria-label={`Pull requests in ${group.repo}`}>
             {group.pulls.map((watch) => (
-              <PullRequestRow key={watch.id} watch={watch} context={context} />
+              <PullRequestRow
+                key={watch.id}
+                watch={watch}
+                context={context}
+                onOpenChat={onOpenChat}
+              />
             ))}
           </ul>
         </div>

@@ -6,6 +6,7 @@ import type { ProviderOutput } from '../providers/provider.ts';
 import { nextPlanWrite, type StoredPlan } from '../tasks/plan-versions.ts';
 import { adoptAgentPullRequest, type GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { findPullRequests } from '../tasks/pr-links.ts';
+import { discoverAfterPush } from '../pr-tracking/after-turn.ts';
 import type { Append } from './agent-turn.ts';
 import { runEvents } from './run-events.ts';
 
@@ -20,6 +21,7 @@ export interface TaskRecorder {
   observe(output: ProviderOutput): Promise<void>;
   replied(text: string): Promise<void>;
   taskId(): Promise<string | null>;
+  finished(): Promise<void>;
 }
 
 export interface TaskRecorderOptions {
@@ -111,6 +113,11 @@ export function createTaskRecorder(
     },
     async taskId() {
       return (await current())?.taskId ?? null;
+    },
+    async finished() {
+      await discoverAfterPush(db, github, runId).catch((error: unknown) =>
+        console.error('Could not look for pull requests on pushed branches', error),
+      );
     },
   };
 }

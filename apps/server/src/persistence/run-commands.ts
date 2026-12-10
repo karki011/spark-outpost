@@ -56,12 +56,13 @@ export async function insertCommand(
   runId: string,
   command: CommandStarted,
   folder: string | null = null,
+  subagent: string | null = null,
 ): Promise<void> {
   await db.query(
     `INSERT INTO run_commands
        (id, run_id, conversation_id, command, description, tool_call_id, cwd, live,
-        started_at, text_offset, text_before, text_held, folder)
-     SELECT $1, r.id, r.conversation_id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+        started_at, text_offset, text_before, text_held, folder, subagent)
+     SELECT $1, r.id, r.conversation_id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
      FROM runs r WHERE r.id = $2
      ON CONFLICT (id) DO NOTHING`,
     [
@@ -77,6 +78,7 @@ export async function insertCommand(
       command.textBefore,
       command.textHeld,
       folder,
+      subagent,
     ],
   );
 }
@@ -127,7 +129,7 @@ export async function listCommands(db: Queryable, conversationId: string): Promi
             c.exit_code, c.output_chars, c.text_offset, c.text_before, c.text_held, c.started_at, c.finished_at,
             ${RUN_ENDED} AS run_ended, r.finished_at AS run_finished_at
      FROM run_commands c JOIN runs r ON r.id = c.run_id
-     WHERE c.conversation_id = $1
+     WHERE c.conversation_id = $1 AND c.subagent IS NULL
      ORDER BY c.started_at, c.id`,
     [conversationId],
   );

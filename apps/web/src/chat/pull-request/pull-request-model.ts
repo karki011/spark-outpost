@@ -1,4 +1,4 @@
-import type { PrRefreshProblem, PrWatch } from '@spark-outpost/contracts';
+import type { PrRefreshProblem, PrWatch, PrWatchList } from '@spark-outpost/contracts';
 
 export type PullState = 'draft' | 'open' | 'merged' | 'closed';
 export type CiState = 'failing' | 'pending' | 'unknown' | 'passing' | 'none';
@@ -97,6 +97,14 @@ export function openedLine(opened: PrWatch['opened'], agentName: (id: string) =>
 export function branchLine(watch: Pick<PrWatch, 'branch' | 'base'>): string | null {
   if (!watch.branch) return null;
   return watch.base ? `${watch.branch} → ${watch.base}` : watch.branch;
+}
+
+export function subChatMark(watch: Pick<PrWatch, 'subChat'>): string | null {
+  return watch.subChat ? `↳ ${watch.subChat.title}` : null;
+}
+
+export function withSubChatPulls(list: PrWatchList | undefined): PrWatch[] {
+  return [...(list?.watches ?? []), ...(list?.subChatWatches ?? [])];
 }
 
 export function openedIn(watches: readonly PrWatch[], runIds: readonly string[]): PrWatch[] {

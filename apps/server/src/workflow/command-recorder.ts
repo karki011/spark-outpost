@@ -32,6 +32,7 @@ import type { ProviderOutput } from '../providers/provider.ts';
 
 export const COMMAND_FLUSH_MS = 100;
 export const COMMAND_SAVE_MS = 1_000;
+const SUBAGENT_ID_MAX = 512;
 
 type CommandEvent = Extract<
   ProviderOutput,
@@ -58,6 +59,7 @@ export interface CommandRecorder {
 
 interface OpenCommand {
   id: string;
+  hidden: boolean;
   sanitizer: OutputSanitizer;
   redaction: RedactionFilter;
   tail: string;
@@ -129,6 +131,9 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     return next;
   };
 
+  const shown = (command: OpenCommand, event: RunEvent) =>
+    command.hidden ? Promise.resolve() : append(event);
+
   const stored = (text: string) =>
     redactSecrets(storableText(text), secretValues).slice(0, COMMAND_TEXT_MAX);
 
@@ -138,7 +143,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     const described: CommandDescribed = { id: command.id, description: stored(output.description) };
     await inOrder(async () => {
       await steps.describeCommand(described);
-      await append(custom(COMMAND_DESCRIBED, described));
+      await shown(command, custom(COMMAND_DESCRIBED, described));
     });
   };
 
@@ -155,8 +160,10 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
       startedAt: new Date(now()).toISOString(),
       ...shotAnchor(options.replySoFar().shown, options.replySoFar().held),
     };
-    open.set(output.id, {
+    const subagent = output.subagent?.slice(0, SUBAGENT_ID_MAX) || null;
+    const command: OpenCommand = {
       id: started.id,
+      hidden: subagent !== null,
       sanitizer: createOutputSanitizer(),
       redaction: createRedactionFilter(secretValues),
       tail: '',
@@ -167,10 +174,11 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
       resets: false,
       timer: null,
       savedAt: now(),
-    });
+    };
+    open.set(output.id, command);
     await inOrder(async () => {
-      await steps.startCommand(runId, started, storedFolder(folder, options));
-      await append(custom(COMMAND_STARTED, started));
+      await steps.startCommand(runId, started, storedFolder(folder, options), subagent);
+      await shown(command, custom(COMMAND_STARTED, started));
     });
   };
 
@@ -206,7 +214,7 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
     if (save) command.savedAt = now();
     const { tail, total } = command;
     return inOrder(async () => {
-      await append(custom(COMMAND_OUTPUT, event));
+      await shown(command, custom(COMMAND_OUTPUT, event));
       if (save) await steps.saveCommandOutput(command.id, tail, total);
     });
   };
@@ -251,9 +259,9 @@ export function createCommandRecorder(options: CommandRecorderOptions): CommandR
       reset: true,
     };
     await inOrder(async () => {
-      if (command.gapped) await append(custom(COMMAND_OUTPUT, whole));
+      if (command.gapped) await shown(command, custom(COMMAND_OUTPUT, whole));
       await steps.finishCommand(finished, command.tail);
-      await append(custom(COMMAND_FINISHED, finished));
+      await shown(command, custom(COMMAND_FINISHED, finished));
     });
   };
 

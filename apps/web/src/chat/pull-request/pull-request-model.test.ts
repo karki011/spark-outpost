@@ -11,6 +11,8 @@ import {
   refreshProblemLine,
   repoLabels,
   reviewLabel,
+  subChatMark,
+  withSubChatPulls,
   worstCi,
 } from './pull-request-model.ts';
 import { RUN, watch } from './watch-fixture.ts';
@@ -130,5 +132,23 @@ describe('what the row says about a pull request', () => {
     expect(refreshProblemLine('not_connected')).toBe(
       'GitHub is not connected. Connect GitHub in Settings.',
     );
+  });
+});
+
+describe('pull requests of sub-chats', () => {
+  it('marks a sub-chat’s pull request with its sub-chat and leaves the chat’s own unmarked', () => {
+    expect(subChatMark(watch({ subChat: { id: RUN, title: 'Build the API' } }))).toBe(
+      '↳ Build the API',
+    );
+    expect(subChatMark(watch())).toBeNull();
+    expect(subChatMark(watch({ subChat: null }))).toBeNull();
+  });
+
+  it('lists the chat’s own pull requests before its sub-chats’', () => {
+    const own = watch({ number: 1 });
+    const theirs = watch({ number: 2, subChat: { id: RUN, title: 'API' } });
+    expect(withSubChatPulls({ watches: [own], subChatWatches: [theirs] })).toEqual([own, theirs]);
+    expect(withSubChatPulls({ watches: [own] })).toEqual([own]);
+    expect(withSubChatPulls(undefined)).toEqual([]);
   });
 });

@@ -288,6 +288,30 @@ export async function trackedPullsOf(
   return rows.map(toTrackedPull);
 }
 
+export interface SubChatPull {
+  pull: TrackedPull;
+  subChat: { id: string; title: string };
+}
+
+export async function subChatPullsOf(
+  db: Queryable,
+  workspaceId: string,
+  parentConversationId: string,
+): Promise<SubChatPull[]> {
+  const { rows } = await db.query<PullRow & { sub_chat_title: string }>(
+    `SELECT w.*, c.title AS sub_chat_title FROM pr_watches w
+     JOIN sub_chats s ON s.conversation_id = w.conversation_id
+     JOIN conversations c ON c.id = w.conversation_id
+     WHERE w.workspace_id = $1 AND s.parent_conversation_id = $2
+     ORDER BY s.position, w.created_at DESC, w.number DESC`,
+    [workspaceId, parentConversationId],
+  );
+  return rows.map((row) => ({
+    pull: toTrackedPull(row),
+    subChat: { id: row.conversation_id, title: row.sub_chat_title },
+  }));
+}
+
 const STILL_CHECKED = "(phase <> 'done' OR pr_state = 'closed')";
 
 export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<TrackedPull[]> {

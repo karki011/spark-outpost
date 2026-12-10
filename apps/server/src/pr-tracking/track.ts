@@ -29,6 +29,7 @@ export interface PullSighting {
   base?: string | null;
   title?: string | null;
   draft?: boolean;
+  outside?: boolean;
 }
 
 interface Chat {
@@ -151,7 +152,7 @@ export async function trackChatPull(db: Db, sighting: PullSighting): Promise<Tra
     via: sighting.via,
     by: sighting.by,
     runId: sighting.runId,
-    outside: repos.length > 0 && chatRepoOf(repos, address) === null,
+    outside: sighting.outside === true || (repos.length > 0 && chatRepoOf(repos, address) === null),
     followUp: ownHead && taskId !== null,
     title: sighting.title,
     base: sighting.base,

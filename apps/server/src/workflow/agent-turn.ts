@@ -199,6 +199,7 @@ export async function runAgentTurn(
     await turnSession
       ?.finished({ ...settled, stopReason: control.reason() })
       .catch((error: unknown) => console.error('Could not record the agent session', error));
+    await tasks.finished();
     return settled;
   };
   const result = (outcome: TurnResult['outcome'], error: string | null = null): TurnResult => ({

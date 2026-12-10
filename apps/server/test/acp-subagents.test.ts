@@ -100,7 +100,14 @@ describe('ACP provider with an agent that reports its sub-agents', { timeout: 20
       output.kind === 'step_finished' && output.subagent ? [output.subagent] : [],
     );
     expect(closed).toEqual(['sub-1', 'sub-2', 'sub-3', 'sub-1', 'sub-1', 'sub-1', 'sub-2']);
-    expect(outputs.filter((output) => output.kind.startsWith('command_'))).toEqual([]);
+    const commands = outputs.filter((output) => output.kind.startsWith('command_'));
+    expect(commands.map((output) => ('id' in output ? output.id : null))).toEqual([
+      'sub-1/x1',
+      'sub-1/x1',
+    ]);
+    expect(commands.filter((output) => output.kind === 'command_started')).toEqual([
+      expect.objectContaining({ command: 'pnpm test', subagent: 'sub-1' }),
+    ]);
     const calls = outputs.flatMap((output) =>
       output.kind === 'tool_started' ? [[output.id, output.subagent]] : [],
     );

@@ -27,7 +27,12 @@ export class LeaseLostError extends Error {
 }
 
 export interface CommandSteps {
-  startCommand(runId: string, command: CommandStarted, folder?: string | null): Promise<void>;
+  startCommand(
+    runId: string,
+    command: CommandStarted,
+    folder?: string | null,
+    subagent?: string | null,
+  ): Promise<void>;
   describeCommand(described: CommandDescribed): Promise<void>;
   saveCommandOutput(id: string, output: string, outputChars: number): Promise<void>;
   finishCommand(finished: CommandFinished, output: string): Promise<void>;
