@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 import { z } from 'zod';
 import type { Queryable } from '../persistence/db.ts';
-import { pickRemote } from '../ship/git.ts';
+import { pickRemote, runGit } from '../ship/git.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath } from '../ship/github/connection.ts';
 import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../ship/remote.ts';
@@ -45,7 +45,7 @@ const slugOfKey = (key: string) => key.slice(key.indexOf('/') + 1);
 function sameRepo(linked: LinkedRepo, wanted: RepoWanted): boolean {
   const host = wanted.host?.toLowerCase() ?? null;
   if (host !== null && host !== linked.host.toLowerCase()) return false;
-  if (wanted.repoId != null && linked.repoId === wanted.repoId) return true;
+  if (wanted.repoId != null && linked.repoId !== null) return linked.repoId === wanted.repoId;
   const slug = wanted.slug.toLowerCase();
   return linked.slug.toLowerCase() === slug || slugOfKey(linked.remoteKey) === slug;
 }
@@ -57,7 +57,9 @@ function preferred(a: LinkedRepo, b: LinkedRepo): number {
 }
 
 export function matchRepo(repos: readonly LinkedRepo[], wanted: RepoWanted): RepoMatch | null {
-  const found = repos.filter((linked) => sameRepo(linked, wanted)).toSorted(preferred);
+  const named = repos.filter((linked) => sameRepo(linked, wanted));
+  const exact = named.filter((linked) => wanted.repoId != null && linked.repoId === wanted.repoId);
+  const found = (exact.length > 0 ? exact : named).toSorted(preferred);
   const hosts = new Set(found.map((linked) => linked.host.toLowerCase()));
   if (hosts.size > 1) return null;
   return found[0] ? { linked: found[0], clones: found.length } : null;
@@ -73,7 +75,10 @@ export function distinctRepos(repos: readonly LinkedRepo[]): LinkedRepo[] {
 }
 
 type FolderRepo =
-  { kind: 'missing' } | { kind: 'unknown' } | { kind: 'none' } | { kind: 'repo'; repo: RemoteRepo };
+  | { kind: 'missing' }
+  | { kind: 'unknown' }
+  | { kind: 'none' }
+  | { kind: 'repo'; repo: RemoteRepo; remote: string };
 
 export async function folderRepo(root: string): Promise<FolderRepo> {
   const present = await access(root).then(
@@ -81,10 +86,12 @@ export async function folderRepo(root: string): Promise<FolderRepo> {
     () => false,
   );
   if (!present) return { kind: 'missing' };
+  const listed = await runGit(root, ['remote']).catch(() => null);
+  if (listed?.code !== 0) return { kind: 'unknown' };
   const remote = await pickRemote(root, null).catch(() => undefined);
   if (remote === undefined) return { kind: 'unknown' };
   const repo = remote ? parseRemoteUrl(remote.url) : null;
-  return repo ? { kind: 'repo', repo } : { kind: 'none' };
+  return repo && remote ? { kind: 'repo', repo, remote: remote.name } : { kind: 'none' };
 }
 
 async function recordFolder(db: Queryable, projectId: string, found: FolderRepo): Promise<void> {

@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { GithubInboxItem } from '@spark-outpost/contracts';
-import { useAddFolder } from '../projects/use-add-folder.tsx';
-import { useLocateFolder } from '../projects/use-locate-folder.tsx';
 import { Glyph } from '../tickets/ticket-icons.tsx';
-import { githubKeys } from './github-api.ts';
+import { useFolderActions } from './FolderActions.tsx';
 import { folderState } from './linked-folder.ts';
 
 interface LinkedFolderProps {
@@ -33,10 +30,7 @@ function Line({ compact, bad = false, text, action }: LineProps) {
 }
 
 export function LinkedFolder({ item, compact = false }: LinkedFolderProps) {
-  const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: githubKeys.inbox });
-  const locate = useLocateFolder(refresh);
-  const adder = useAddFolder({ onAdded: refresh });
+  const actions = useFolderActions();
   const state = folderState(item);
   const size = compact ? 'btn line xs' : 'btn line sm';
 
@@ -51,40 +45,31 @@ export function LinkedFolder({ item, compact = false }: LinkedFolderProps) {
           </>
         }
         action={
-          locate.allowed && (
-            <>
-              <button type="button" className={size} onClick={() => locate.locate(state.projectId)}>
-                Locate…
-              </button>
-              {locate.flow}
-            </>
+          actions.canLocate && (
+            <button
+              type="button"
+              className={size}
+              onClick={() => actions.locate(item, state.projectId)}
+            >
+              Locate…
+            </button>
           )
         }
       />
     );
   }
-  if (state.kind === 'unlinked') {
+  if (state.kind === 'unlinked' && !compact) {
+    const cloneUrl = state.cloneUrl;
     return (
       <Line
         compact={compact}
-        text={
-          compact
-            ? 'Not linked to a folder'
-            : 'Not linked to a folder, so reviews and chats can’t open its code.'
-        }
+        text="Not linked to a folder, so reviews and chats can’t open its code."
         action={
-          adder.allowed &&
-          state.cloneUrl && (
-            <>
-              <button
-                type="button"
-                className={size}
-                onClick={() => adder.cloneRepo(state.cloneUrl ?? undefined)}
-              >
-                Clone and link
-              </button>
-              {adder.flow}
-            </>
+          actions.canClone &&
+          cloneUrl && (
+            <button type="button" className={size} onClick={() => actions.cloneAndLink(cloneUrl)}>
+              Clone and link
+            </button>
           )
         }
       />
@@ -106,7 +91,6 @@ export function LinkedFolder({ item, compact = false }: LinkedFolderProps) {
 }
 
 export function RowFolder({ item }: { item: GithubInboxItem }) {
-  const kind = folderState(item).kind;
-  if (kind !== 'missing' && kind !== 'unlinked') return null;
+  if (folderState(item).kind !== 'missing') return null;
   return <LinkedFolder item={item} compact />;
 }

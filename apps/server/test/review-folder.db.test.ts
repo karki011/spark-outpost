@@ -75,6 +75,14 @@ describe('where a review of a linked repository runs', () => {
     await removeRunCheckout(world.t.db, workflowRunId);
   });
 
+  it('fetches through the clone’s own remote when it is not named origin', async () => {
+    addPull(world, 1, { sha: await pushPullHead(widgets(), 1) });
+    git(widgets(), 'remote', 'rename', 'origin', 'upstream');
+    const { placed, workflowRunId } = await place();
+    expect(placed).toMatchObject({ kind: 'checkout', replaces: widgets() });
+    await removeRunCheckout(world.t.db, workflowRunId);
+  });
+
   it('says the linked folder is missing, without a checkout', async () => {
     addPull(world, 1, { sha: await pushPullHead(widgets(), 1) });
     await rename(widgets(), join(world.base, 'moved'));

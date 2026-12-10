@@ -27,6 +27,19 @@ describe('matching a pull request to a linked project', () => {
     expect(matchRepo(repos, { slug: 'acme/other', repoId: 8 })).toBeNull();
   });
 
+  it('never lets a name match override a different known repository id', () => {
+    const repos = [
+      linked('old', { repoId: 1, lastUsedAt: '2026-12-09T00:00:00.000Z' }),
+      linked('new', { repoId: 2, slug: 'acme/renamed' }),
+      linked('unknown', { slug: 'acme/renamed', remoteKey: 'github.com/acme/renamed' }),
+    ];
+    expect(matchRepo(repos, { slug: 'acme/widgets', repoId: 2 })).toMatchObject({
+      linked: { projectId: 'new' },
+      clones: 1,
+    });
+    expect(matchRepo(repos, { slug: 'acme/widgets', repoId: 3 })).toBeNull();
+  });
+
   it('keeps hosts apart', () => {
     const repos = [linked('a', { host: 'git.example.com' })];
     expect(matchRepo(repos, { host: 'github.com', slug: 'acme/widgets' })).toBeNull();

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
@@ -8,14 +8,21 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { defaultFolderPath } from './add-folder.ts';
 
 interface Target {
+  attempt: number;
   projectId: string;
+  returnTo: string | null;
   startPath: string | null;
   opener: HTMLElement | null;
 }
 
+interface Move {
+  target: Target;
+  rootPath: string;
+}
+
 export interface LocateFolder {
   allowed: boolean;
-  locate: (projectId: string) => void;
+  locate: (projectId: string, returnTo?: string) => void;
   flow: ReactNode;
 }
 
@@ -23,18 +30,20 @@ function focusBack(opener: HTMLElement | null): void {
   if (opener?.isConnected) opener.focus();
 }
 
-export function useLocateFolder(onLocated: (project: Project) => void): LocateFolder {
+export function useLocateFolder(
+  onLocated: (project: Project, returnTo: string | null) => void,
+): LocateFolder {
   const queryClient = useQueryClient();
   const allowed = useRemoteClient().allows('projects');
   const [target, setTarget] = useState<Target | null>(null);
+  const attempts = useRef(0);
   const move = useMutation({
-    mutationFn: ({ projectId, rootPath }: { projectId: string; rootPath: string }) =>
-      projectsApi.locate(projectId, rootPath),
-    onSuccess: (project) => {
+    mutationFn: ({ target: moved, rootPath }: Move) =>
+      projectsApi.locate(moved.projectId, rootPath),
+    onSuccess: (project, { target: moved }) => {
       void queryClient.invalidateQueries({ queryKey: projectKeys.all });
-      focusBack(target?.opener ?? null);
-      setTarget(null);
-      onLocated(project);
+      setTarget((current) => (current?.attempt === moved.attempt ? null : current));
+      onLocated(project, moved.returnTo);
     },
   });
 
@@ -50,9 +59,13 @@ export function useLocateFolder(onLocated: (project: Project) => void): LocateFo
           key="locate-folder"
           purpose="locate"
           startPath={target.startPath}
-          linking={move.isPending}
-          error={move.isError ? move.error.message : null}
-          onUse={(rootPath) => move.mutate({ projectId: target.projectId, rootPath })}
+          linking={move.isPending && move.variables.target.attempt === target.attempt}
+          error={
+            move.isError && move.variables.target.attempt === target.attempt
+              ? move.error.message
+              : null
+          }
+          onUse={(rootPath) => move.mutate({ target, rootPath })}
           onClose={close}
         />
       )}
@@ -61,12 +74,18 @@ export function useLocateFolder(onLocated: (project: Project) => void): LocateFo
 
   return {
     allowed,
-    locate: (projectId) => {
+    locate: (projectId, returnTo) => {
       if (!allowed) return;
-      move.reset();
+      attempts.current += 1;
       const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const projects = queryClient.getQueryData<Project[]>(projectKeys.all) ?? [];
-      setTarget({ projectId, startPath: defaultFolderPath(projects), opener });
+      setTarget({
+        attempt: attempts.current,
+        projectId,
+        returnTo: returnTo ?? null,
+        startPath: defaultFolderPath(projects),
+        opener,
+      });
     },
     flow,
   };

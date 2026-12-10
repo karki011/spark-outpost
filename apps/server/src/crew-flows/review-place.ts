@@ -1,6 +1,6 @@
 import type { Queryable } from '../persistence/db.ts';
 import { DEFAULT_GITHUB_HOST } from '../ship/github/access.ts';
-import { linkedRepos, matchRepo, type RepoMatch } from '../projects/repo-identity.ts';
+import { folderRepo, linkedRepos, matchRepo, type RepoMatch } from '../projects/repo-identity.ts';
 import { parsePullId, placeRunPull, type PullPlace, type PullRef } from './pr-checkout.ts';
 
 export interface ReviewPlaceAsk {
@@ -14,15 +14,20 @@ export interface ReviewPlaceAsk {
 export const NOT_LINKED_NOTE =
   'This repository isn’t linked to a project folder, so the review had no checkout. Clone and link it from the pull request to review with the whole repository.';
 
+const PATH_SHOWN = 400;
+
+const shortPath = (path: string) =>
+  path.length > PATH_SHOWN ? `…${path.slice(-PATH_SHOWN)}` : path;
+
 export function missingNote(path: string): string {
-  return `Linked at ${path} · folder missing, so the review had no checkout. Locate the folder from the pull request.`;
+  return `Linked at ${shortPath(path)} · folder missing, so the review had no checkout. Locate the folder from the pull request.`;
 }
 
 export function folderNote(match: RepoMatch | null, place: PullPlace): string | null {
   if (!match) return NOT_LINKED_NOTE;
   if (place.kind === 'missing') return missingNote(place.path);
   if (place.kind === 'checkout' && match.clones > 1) {
-    return `Checked out from ${match.linked.displayPath}, one of ${match.clones} linked folders of this repository.`;
+    return `Checked out from ${shortPath(match.linked.displayPath)}, one of ${match.clones} linked folders of this repository.`;
   }
   return null;
 }
@@ -49,6 +54,7 @@ async function placeMatched(
 ): Promise<PullPlace> {
   if (!match) return { kind: 'none' };
   if (match.linked.missing) return { kind: 'missing', pull, path: match.linked.displayPath };
+  const found = await folderRepo(match.linked.rootPath);
   return placeRunPull({
     db: ask.db,
     workspaceId: ask.workspaceId,
@@ -56,6 +62,7 @@ async function placeMatched(
     pullId: ask.pullId,
     roots: [],
     linkedRoot: match.linked.rootPath,
+    ...(found.kind === 'repo' ? { remote: found.remote } : {}),
     always: true,
     head: ask.head,
   });

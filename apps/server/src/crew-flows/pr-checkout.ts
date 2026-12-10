@@ -35,6 +35,7 @@ export interface CheckoutAsk {
   pullId: string | null;
   roots: readonly string[];
   linkedRoot?: string;
+  remote?: string;
   always?: boolean;
   head?: string | null;
   prepare?: (main: string, copy: string) => Promise<unknown>;
@@ -92,7 +93,12 @@ async function watchedBranch(ask: CheckoutAsk, pull: PullRef): Promise<string | 
 
 export const checkoutRef = (workflowRunId: string) => `${CHECKOUT_REF_PREFIX}${workflowRunId}`;
 
-async function fetchHead(root: string, pull: PullRef, ref: string): Promise<string | null> {
+async function fetchHead(
+  root: string,
+  pull: PullRef,
+  ref: string,
+  remote: string,
+): Promise<string | null> {
   const fetched = await maybe(() =>
     run(
       'git',
@@ -103,7 +109,7 @@ async function fetchHead(root: string, pull: PullRef, ref: string): Promise<stri
         '--quiet',
         '--no-tags',
         '--no-write-fetch-head',
-        'origin',
+        remote,
         `+refs/pull/${pull.number}/head:${ref}`,
       ],
       { timeout: FETCH_TIMEOUT_MS, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
@@ -180,7 +186,12 @@ async function makeCheckout(ask: CheckoutAsk, root: string, pull: PullRef): Prom
   const folder = checkoutFolder(main, ask.workflowRunId);
   const project = path.join(folder, path.relative(await repoTop(root), root));
   await record(ask, project, root, main);
-  const fetched = await fetchHead(main, pull, checkoutRef(ask.workflowRunId));
+  const fetched = await fetchHead(
+    main,
+    pull,
+    checkoutRef(ask.workflowRunId),
+    ask.remote ?? 'origin',
+  );
   const head = fetched && ask.head ? await pinnedHead(main, ask, fetched) : fetched;
   if (!head) {
     await removeRunCheckout(ask.db, ask.workflowRunId);

@@ -72,17 +72,18 @@ test('a pull request whose linked folder is missing says so and locates it again
   await expect(dialog).toBeHidden();
   await expect(pane).not.toContainText('folder missing');
   await expect(row.locator('.gh-row-folder')).toHaveCount(0);
+  await expect(button).toBeFocused();
   expect(sent).toHaveLength(2);
 });
 
-test('a pull request in a repository that is not linked offers Clone and link', async ({
+test('a pull request in a repository that is not linked offers Clone and link in its details', async ({
   page,
 }) => {
   await stubInbox(page, inbox({ items: [pull('1', { title: 'Fix export' })] }));
   const main = await openGitHub(page);
   const row = main.locator('.gh-row', { has: page.locator('[data-id="acme/api#1"]') });
-  await expect(row.locator('.gh-row-folder')).toContainText('Not linked to a folder');
-  await expect(row.getByRole('button', { name: 'Clone and link' })).toBeVisible();
+  await expect(row).toBeVisible();
+  await expect(row.locator('.gh-row-folder')).toHaveCount(0);
   await main.locator('.gh-main[data-id="acme/api#1"]').click();
   const pane = main.getByRole('complementary', { name: 'Fix export' });
   await expect(pane).toContainText('Not linked to a folder');
