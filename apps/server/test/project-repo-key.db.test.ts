@@ -7,6 +7,7 @@ import { githubInboxSchema, type GithubInbox } from '@spark-outpost/contracts';
 import { gitHubDepsOf } from '../src/api/ship-routes.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { setConversationProjects } from '../src/persistence/conversation-projects.ts';
+import type { Queryable } from '../src/persistence/db.ts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { linkedRepos, repoLookupsSettled } from '../src/projects/repo-identity.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
@@ -189,6 +190,38 @@ describe('the stored repository of a linked project', () => {
     await repoLookupsSettled();
     const again = github.github.requests.filter((entry) => entry.path === '/repos/acme/widgets');
     expect(again.length).toBe(lookups.length);
+  });
+
+  it('looks the repository up once when a load read its rows before another finished', async () => {
+    github.github.repoIds.set('acme/widgets', WIDGETS_ID);
+    await link('widgets');
+    const deps = { db: t.db, workspaceId: t.workspaceId, github: githubDeps() };
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = false;
+    const heldDb: Queryable = {
+      query: (async (text: string, values?: unknown[]) => {
+        const result = await t.db.query(text, values);
+        if (!held && text.includes('repo_checked_at') && text.includes('workspace_id = $1')) {
+          held = true;
+          await gate;
+        }
+        return result;
+      }) as Queryable['query'],
+    };
+
+    const stale = linkedRepos({ ...deps, db: heldDb });
+    await expect.poll(() => held).toBe(true);
+    await linkedRepos(deps);
+    await repoLookupsSettled();
+    release();
+    await stale;
+    await repoLookupsSettled();
+
+    const lookups = github.github.requests.filter((entry) => entry.path === '/repos/acme/widgets');
+    expect(lookups).toHaveLength(1);
   });
 
   it('survives a restart with the folder already gone', async () => {

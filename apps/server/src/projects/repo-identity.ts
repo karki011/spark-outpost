@@ -112,6 +112,15 @@ async function identityRows(db: Queryable, workspaceId: string): Promise<Identit
   return rows;
 }
 
+async function identityRow(db: Queryable, id: string): Promise<IdentityRow | undefined> {
+  const { rows } = await db.query<IdentityRow>(
+    `SELECT id, repo_host, repo, repo_remote_key, repo_id, repo_checked_at
+     FROM projects WHERE id = $1`,
+    [id],
+  );
+  return rows[0];
+}
+
 function lookupDue(row: IdentityRow, now: number): boolean {
   if (!row.repo_host) return false;
   if (!row.repo_checked_at) return true;
@@ -154,8 +163,18 @@ async function lookUpId(db: Queryable, github: GitHubDeps, row: IdentityRow): Pr
 const LOOKUPS_AT_ONCE = 4;
 const lookups = new Map<string, Promise<void>>();
 
-async function lookUpQuietly(db: Queryable, github: GitHubDeps, row: IdentityRow): Promise<void> {
-  await lookUpId(db, github, row).catch((error: unknown) => {
+async function lookUpIfStillDue(db: Queryable, github: GitHubDeps, id: string, now: number) {
+  const row = await identityRow(db, id);
+  if (row && lookupDue(row, now)) await lookUpId(db, github, row);
+}
+
+async function lookUpQuietly(
+  db: Queryable,
+  github: GitHubDeps,
+  id: string,
+  now: number,
+): Promise<void> {
+  await lookUpIfStillDue(db, github, id, now).catch((error: unknown) => {
     console.error('Could not look up a linked project’s repository', error);
   });
 }
@@ -174,11 +193,11 @@ function runQueued(): void {
   }
 }
 
-function startLookups(db: Queryable, github: GitHubDeps, due: IdentityRow[]): void {
+function startLookups(db: Queryable, github: GitHubDeps, due: IdentityRow[], now: number): void {
   for (const row of due) {
     if (lookups.has(row.id)) continue;
     const done = new Promise<void>((resolve) => {
-      queued.push(() => lookUpQuietly(db, github, row).finally(resolve));
+      queued.push(() => lookUpQuietly(db, github, row.id, now).finally(resolve));
     }).finally(() => lookups.delete(row.id));
     lookups.set(row.id, done);
   }
@@ -223,6 +242,7 @@ export async function linkedRepos(deps: RepoIdentityDeps): Promise<LinkedRepo[]>
       deps.db,
       deps.github,
       rows.filter((row) => lookupDue(row, now)),
+      now,
     );
   }
   const byId = new Map(rows.map((row) => [row.id, row]));
