@@ -26,7 +26,7 @@ export interface FoundPull {
   url: string;
   author: string;
   authorIsBot: boolean;
-  authorAvatar: string | null;
+  avatars: { login: string; url: string }[];
   draft: boolean;
   updatedAt: string;
   createdAt: string;
@@ -61,7 +61,7 @@ interface SearchPage {
   error: string | null;
 }
 
-const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } } latestReviews(first: 20) { nodes { state author { login } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state author { login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -149,7 +149,10 @@ const inboxEnvelopeSchema = z.object({
 
 const count = z.number().int().nonnegative().nullable().catch(null);
 const loginOf = z
-  .object({ login: z.string().min(1).max(LOGIN_LIMIT) })
+  .object({
+    login: z.string().min(1).max(LOGIN_LIMIT),
+    avatarUrl: z.string().url().max(URL_LIMIT).optional().catch(undefined),
+  })
   .nullable()
   .catch(null);
 const nodesOf = <T extends z.ZodTypeAny>(item: T) =>
@@ -233,6 +236,20 @@ function isBot(author: PullNode['author']): boolean {
   return author.__typename === 'Bot' || author.login.toLowerCase().endsWith('[bot]');
 }
 
+type Person = { login: string; avatarUrl?: string | undefined } | null | undefined;
+
+function avatarsOf(node: PullNode): { login: string; url: string }[] {
+  const people: Person[] = [
+    node.author,
+    ...present(node.assignees?.nodes),
+    ...present(node.reviewRequests?.nodes).map((request) => request.requestedReviewer),
+    ...present(node.latestReviews?.nodes).map((review) => review.author),
+  ];
+  return people.flatMap((person) =>
+    person?.avatarUrl ? [{ login: person.login, url: person.avatarUrl }] : [],
+  );
+}
+
 function toFound(node: PullNode, part: InboxPart): FoundPull {
   const rollup = present(node.commits?.nodes)[0]?.commit.statusCheckRollup ?? null;
   const checks = checksOf(rollup?.state);
@@ -248,7 +265,7 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
     url: node.url,
     author: node.author?.login ?? 'ghost',
     authorIsBot: isBot(node.author),
-    authorAvatar: node.author?.avatarUrl ?? null,
+    avatars: avatarsOf(node),
     draft: node.isDraft,
     updatedAt: node.updatedAt,
     createdAt: node.createdAt || node.updatedAt,

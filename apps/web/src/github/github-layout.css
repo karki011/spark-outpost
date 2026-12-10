@@ -88,6 +88,7 @@
 }
 
 .gh-detail > * {
+  flex-shrink: 0;
   width: 100%;
   max-width: 960px;
 }
@@ -112,6 +113,11 @@
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.gh-detail-sub .gh-pr-avatar {
+  vertical-align: -5px;
+  margin-right: var(--space-1);
 }
 
 .gh-detail-sub {

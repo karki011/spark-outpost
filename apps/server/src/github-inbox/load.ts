@@ -166,7 +166,7 @@ function takePage(page: InboxPage, host: string, scope: string | null, into: Fet
   if (page.truncated) into.problems.push({ repo: scope, message: TRUNCATED });
   into.login ??= page.viewer;
   for (const found of page.pulls) {
-    if (found.authorAvatar) into.avatars.set(avatarKey(host, found.author), found.authorAvatar);
+    for (const person of found.avatars) into.avatars.set(avatarKey(host, person.login), person.url);
     if (found.repoId) into.repoIds.set(repoKey(host, found.repo), found.repoId);
   }
   const pulls = inboxPulls(page.pulls, page.viewer);

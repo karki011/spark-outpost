@@ -202,17 +202,15 @@ test('Ready to merge lists finished pull requests by repository with what the re
   await nav.getByRole('button', { name: /^Ready to merge/ }).click();
 
   const region = main.getByRole('region', { name: 'Pull requests' });
-  await expect(region.locator('.gh-colhead')).toHaveText(
-    /Name.*Checks.*Review.*From chat.*Ready for/,
-  );
   await expect(region.getByText('3 ready to merge')).toBeVisible();
   const list = region.getByRole('list', { name: 'Ready to merge' });
   const rows = list.locator('.gh-main[data-id]');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('#412');
-  await expect(rows.nth(0)).toContainText('Approved by dana');
+  await expect(rows.nth(0)).toContainText('Approved');
+  await expect(rows.nth(0).getByRole('img', { name: 'Approved by dana' })).toBeVisible();
   await expect(rows.nth(0)).toContainText('Coupon lost on address change');
-  await expect(rows.nth(0)).toContainText('3 h');
+  await expect(rows.nth(0)).toContainText('ready for 3 h');
   await expect(rows.nth(1)).toContainText('#418');
   await expect(rows.nth(1)).toContainText('No review needed');
   await expect(rows.nth(2)).toContainText('#96');

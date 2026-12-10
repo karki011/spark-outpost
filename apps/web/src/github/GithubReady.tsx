@@ -1,6 +1,7 @@
 import type { GithubInboxItem } from '@spark-outpost/contracts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { fullDate, updatedLabel } from './github-model.ts';
+import { People } from './People.tsx';
 import { LEAVES_NOTE, readyChecklist, shortSha } from './ready-model.ts';
 
 interface ReadyBlockProps {
@@ -27,6 +28,9 @@ export function ReadyBlock({ item, now }: ReadyBlockProps) {
             <span className="sr-only">{line.ok ? 'Done: ' : 'Waiting: '}</span>
             <span className="gh-why-label">{line.label}</span>
             {line.note && <span className="gh-why-note">{line.note}</span>}
+            {line.key === 'review' && line.ok && (
+              <People item={item} logins={item.approvedBy} role="Approved by" size={18} />
+            )}
           </li>
         ))}
       </ul>

@@ -94,3 +94,19 @@ export async function stubInbox(page: Page, body: Json, { remember = false } = {
   });
   return calls;
 }
+
+const AVATAR_COLORS = ['#0e8a16', '#1d76db', '#d73a4a', '#5319e7', '#b60205', '#0052cc'];
+
+export async function stubAvatars(page: Page) {
+  await page.route('**/api/github/inbox/avatar?*', (route) => {
+    const login = new URL(route.request().url()).searchParams.get('login') ?? '?';
+    const sum = [...login].reduce((total, char) => total + char.charCodeAt(0), 0);
+    const color = AVATAR_COLORS[sum % AVATAR_COLORS.length];
+    const letter = login
+      .charAt(0)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/, '?');
+    const body = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/><text x="32" y="42" font-family="sans-serif" font-size="30" fill="#fff" text-anchor="middle">${letter}</text></svg>`;
+    return route.fulfill({ contentType: 'image/svg+xml', body });
+  });
+}

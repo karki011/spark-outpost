@@ -265,13 +265,13 @@ export function labelColor(color: string | null): string | undefined {
   return color ? `#${color}` : undefined;
 }
 
-export function authorAvatarSrc(item: Pick<GithubInboxItem, 'url' | 'author'>): string | undefined {
+export function personAvatarSrc(pullUrl: string, login: string): string | undefined {
   let host: string;
   try {
-    host = new URL(item.url).hostname;
+    host = new URL(pullUrl).hostname;
   } catch {
     return undefined;
   }
-  const query = new URLSearchParams({ host, login: item.author });
+  const query = new URLSearchParams({ host, login });
   return `/api/github/inbox/avatar?${query.toString()}`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inboxItem } from './inbox-item-fixture.ts';
-import { checksTone, firstLine, rowStatus, shortNames } from './row-status.ts';
+import { checksTone, firstLine, rowStatus } from './row-status.ts';
 
 const review = (state: 'running' | 'done' | 'failed') => ({
   state,
@@ -35,14 +35,6 @@ describe('checksTone', () => {
     expect(checksTone(inboxItem({ checks: 'passing', failingChecks: 1 }))).toBe('bad');
     expect(checksTone(inboxItem({ checks: 'pending' }))).toBe('busy');
     expect(checksTone(inboxItem({ checks: null }))).toBeNull();
-  });
-});
-
-describe('shortNames', () => {
-  it('shows two names and counts the rest', () => {
-    expect(shortNames(['a', 'b', 'c', 'd'])).toBe('a, b +2');
-    expect(shortNames(['a'])).toBe('a');
-    expect(shortNames([])).toBe('No one');
   });
 });
 

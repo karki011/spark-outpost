@@ -99,7 +99,7 @@ describe('readyChecklist', () => {
   it('ticks every line of a ready pull request', () => {
     const lines = readyChecklist(item({ approvedBy: ['dana'], ready: ready() }));
     expect(lines.map((line) => line.ok)).toEqual([true, true, true, true, true, true]);
-    expect(lines[2]).toMatchObject({ label: 'No change request', note: 'Approved by dana' });
+    expect(lines[2]).toMatchObject({ label: 'No change request', note: 'Approved' });
     expect(lines[4]!.label).toBe('Up to date with main, no conflicts');
   });
 
@@ -120,8 +120,8 @@ describe('readyChecklist', () => {
 });
 
 describe('wording', () => {
-  it('says who approved, or that no review was needed', () => {
-    expect(reviewWord(item({ approvedBy: ['dana', 'imani'] })).word).toBe('Approved by dana +1');
+  it('says it was approved, or that no review was needed', () => {
+    expect(reviewWord(item({ approvedBy: ['dana', 'imani'] })).word).toBe('Approved');
     expect(reviewWord(item()).word).toBe('No review needed');
   });
 
