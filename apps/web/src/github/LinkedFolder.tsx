@@ -3,6 +3,7 @@ import type { GithubInboxItem } from '@spark-outpost/contracts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { useFolderActions } from './FolderActions.tsx';
 import { folderState } from './linked-folder.ts';
+import { Signal } from './RowMeta.tsx';
 
 interface LinkedFolderProps {
   item: GithubInboxItem;
@@ -21,7 +22,7 @@ function Line({ compact, bad = false, text, action }: LineProps) {
   return (
     <div className={classes.filter(Boolean).join(' ')}>
       <p>
-        <Glyph name={bad ? 'warn' : 'repo'} size={compact ? 12 : 13} />
+        {!compact && <Glyph name={bad ? 'warn' : 'repo'} size={13} />}
         <span>{text}</span>
       </p>
       {action}
@@ -41,7 +42,8 @@ export function LinkedFolder({ item, compact = false }: LinkedFolderProps) {
         bad
         text={
           <>
-            Linked at <code>{state.path}</code> · folder missing
+            Linked at <code>{state.path}</code> ·{' '}
+            {compact ? <Signal tone="warn" text="folder missing" /> : 'folder missing'}
           </>
         }
         action={
