@@ -135,6 +135,7 @@
 .gh-meta .gh-checks,
 .gh-meta .gh-status {
   font-weight: 500;
+  white-space: normal;
 }
 
 .gh-meta .gh-checks.good {
@@ -177,7 +178,6 @@
   flex: 1 1 16rem;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   font-size: 13px;
@@ -191,6 +191,10 @@
 .gh-fold-label {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.gh-fold > .gh-name > :not(.gh-fold-label) {
+  flex: none;
 }
 
 .gh-fold-meta {
@@ -290,4 +294,27 @@
   .gh-row.nested {
     --gh-indent: var(--space-3);
   }
+}
+
+.gh-people {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.gh-people-one {
+  display: inline-flex;
+  border-radius: 28%;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.gh-people-one + .gh-people-one {
+  margin-left: -5px;
+}
+
+.gh-people-more {
+  margin-left: var(--space-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
 }

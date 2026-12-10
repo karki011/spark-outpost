@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { ago, inbox, pull, stubInbox, type Json } from './github-page-support.ts';
+import { ago, inbox, pull, stubAvatars, stubInbox, type Json } from './github-page-support.ts';
 
 const LONG_REPO = 'northwind-platform-engineering/customer-billing-and-invoicing-service';
 const WIDTHS = [1280, 960, 760, 600, 480, 375];
@@ -48,6 +48,9 @@ const ITEMS: Json[] = [
     failingChecks: 3,
     conflict: true,
     author: 'a-very-long-github-username-for-testing',
+    assignees: ['mira-k'],
+    waitingOn: ['lee-wu', 'dana', 'imani', 'sam-kim', 'jo-park', 'ravi'],
+    approvedBy: ['dana'],
   }),
   inRepo(LONG_REPO, 1202, { title: 'Audit log table', changesRequested: true, checks: 'pending' }),
   inRepo(LONG_REPO, 1203, { title: 'Draft: audit spike', draft: true, checks: null }),
@@ -67,6 +70,7 @@ const ITEMS: Json[] = [
     title: 'Ready: invoice footer',
     group: 'ready_to_merge',
     conversationId: 'chat-1',
+    approvedBy: ['a-very-long-reviewer-login-name-for-testing'],
     ready: ready(),
   }),
   inRepo(LONG_REPO, 1302, {
@@ -115,6 +119,7 @@ async function expectRowsFit(page: Page, label: string) {
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await stubInbox(page, inbox({ items: ITEMS }));
+  await stubAvatars(page);
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
 });
 
@@ -158,11 +163,44 @@ test('a pull request row shows its facts in two lines and the author as an avata
   await expect(button).toContainText('3 failing');
   await expect(button).toContainText('Conflict');
   await expect(
-    button.getByRole('img', { name: 'by a-very-long-github-username-for-testing' }),
-  ).toHaveAttribute('title', 'a-very-long-github-username-for-testing');
+    button.getByRole('img', { name: 'Opened by a-very-long-github-username-for-testing' }),
+  ).toHaveAttribute('title', 'Opened by a-very-long-github-username-for-testing');
   await expect(button).not.toContainText('a-very-long-github-username-for-testing');
   await expect(button.locator('.gh-pr-comments')).toHaveText('14 comments');
   await expect(main.locator('.gh-colhead')).toHaveCount(0);
+
+  await button.click();
+  const pane = main.getByRole('complementary', { name: /make the invoice export/ });
+  const sub = pane.locator('.gh-detail-sub');
+  await expect(
+    sub.getByRole('img', { name: 'Opened by a-very-long-github-username-for-testing' }),
+  ).toBeVisible();
+  await expect(sub).not.toContainText('a-very-long-github-username-for-testing');
+  await expect(
+    pane
+      .getByRole('img', { name: 'Waiting on lee-wu, dana, imani, sam-kim, jo-park, ravi' })
+      .first(),
+  ).toBeVisible();
+  await expect(pane.getByRole('img', { name: 'Approved by dana' })).toHaveCount(1);
+  await expect(pane.getByRole('img', { name: 'Assigned to mira-k' })).toHaveCount(1);
+  await expect(pane).not.toContainText('lee-wu');
+  await expect(pane.locator('.gh-people-more').first()).toHaveText('+2');
+  await page.keyboard.press('Escape');
+
+  const loaded = await button
+    .locator('img.user-avatar')
+    .evaluate((img: HTMLImageElement) => img.naturalWidth);
+  expect(loaded).toBeGreaterThan(0);
+
+  const views = main.getByRole('navigation', { name: 'Pull request views' });
+  await views.getByRole('button', { name: /^Ready to merge/ }).click();
+  const readyRow = main.locator('.gh-row').filter({ hasText: 'Ready: invoice footer' });
+  await expect(
+    readyRow.getByRole('img', { name: 'Approved by a-very-long-reviewer-login-name-for-testing' }),
+  ).toBeVisible();
+  await expect(readyRow).not.toContainText('a-very-long-reviewer-login-name-for-testing');
+  expect(await overflow(page)).toEqual([]);
+  await views.getByRole('button', { name: /^All pull requests/ }).click();
 
   await row.evaluate((li) => {
     const note = document.createElement('span');

@@ -1,16 +1,9 @@
 import type { GithubInboxItem, GithubInboxLabel } from '@spark-outpost/contracts';
-import { UserAvatar } from '../brand/UserAvatar.tsx';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
-import {
-  ageLabel,
-  authorAvatarSrc,
-  checksLine,
-  fullDate,
-  isFresh,
-  labelColor,
-} from './github-model.ts';
+import { ageLabel, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
+import { PersonAvatar } from './People.tsx';
 import { CHECKS_WORD, checksTone, rowStatus, type ChecksTone } from './row-status.ts';
 import { TicketChip } from './StatePill.tsx';
 
@@ -129,13 +122,9 @@ export function PullNumber({
   );
 }
 
-function Author({ item }: { item: GithubInboxItem }) {
+export function AuthorAvatar({ item }: { item: GithubInboxItem }) {
   const name = item.mine ? 'You' : item.author;
-  return (
-    <span className="gh-pr-avatar" role="img" aria-label={`by ${name}`} title={name}>
-      <UserAvatar displayName={item.author} size={20} src={authorAvatarSrc(item)} />
-    </span>
-  );
+  return <PersonAvatar item={item} login={item.author} label={`Opened by ${name}`} />;
 }
 
 function Comments({ count }: { count: number | null }) {
@@ -204,7 +193,7 @@ export function GithubRow({
         </span>
         <span className="gh-pr-side">
           <Comments count={item.comments} />
-          <Author item={item} />
+          <AuthorAvatar item={item} />
         </span>
       </button>
     </li>

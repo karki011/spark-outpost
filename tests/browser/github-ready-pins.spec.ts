@@ -207,7 +207,8 @@ test('Ready to merge lists finished pull requests by repository with what the re
   const rows = list.locator('.gh-main[data-id]');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('#412');
-  await expect(rows.nth(0)).toContainText('Approved by dana');
+  await expect(rows.nth(0)).toContainText('Approved');
+  await expect(rows.nth(0).getByRole('img', { name: 'Approved by dana' })).toBeVisible();
   await expect(rows.nth(0)).toContainText('Coupon lost on address change');
   await expect(rows.nth(0)).toContainText('ready for 3 h');
   await expect(rows.nth(1)).toContainText('#418');

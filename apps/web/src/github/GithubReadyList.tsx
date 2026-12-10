@@ -5,6 +5,7 @@ import { ChevronIcon } from '../ui/icons.tsx';
 import { ageLabel, fullDate } from './github-model.ts';
 import { RepoRow } from './GithubFoldRow.tsx';
 import { ChecksMeta, PullNumber, PullState, PullTitle } from './GithubRow.tsx';
+import { People } from './People.tsx';
 import { almostReady, READY_RULE, readySections, reviewWord, waitsOn } from './ready-model.ts';
 import { moveBetweenRows } from './row-keys.ts';
 import { useFolds } from './use-folds.ts';
@@ -66,6 +67,7 @@ function ReadyRow({ item, selected, now, onOpen }: RowProps) {
             <span className={`gh-meta-item gh-status ${review.approved ? 'good' : 'quiet'}`}>
               <Glyph name={review.glyph} size={14} />
               {review.word}
+              <People item={item} logins={item.approvedBy} role="Approved by" size={18} />
             </span>
             {chat && (
               <span className="gh-meta-item gh-from-chat" title={`From chat: ${chat}`}>
