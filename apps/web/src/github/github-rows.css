@@ -127,7 +127,7 @@
 }
 
 .gh-signal {
-  gap: 6px;
+  gap: var(--space-1);
   font-weight: 500;
 }
 
