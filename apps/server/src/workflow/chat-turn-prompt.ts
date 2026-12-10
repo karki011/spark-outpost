@@ -84,16 +84,19 @@ async function roundRunning(db: Queryable, input: RunInput) {
   return rows[0] ?? null;
 }
 
-async function workflowRunning(db: Queryable, input: RunInput): Promise<string | null> {
+async function workflowRunning(
+  db: Queryable,
+  input: RunInput,
+): Promise<ChatTurnFacts['workflowRunning']> {
   if (input.parentRunId !== null || input.followUpLane) return null;
-  return (await workflowRunningInLane(db, input.identity.threadId))?.name ?? null;
+  return workflowRunningInLane(db, input.identity.threadId);
 }
 
 export function chatTurnNoteFor(
   input: RunInput,
   facts: ChatPromptFacts,
   round: ChatTurnFacts['roundRunning'] = null,
-  workflowRunning: string | null = null,
+  workflowRunning: ChatTurnFacts['workflowRunning'] = null,
 ): string | null {
   return chatTurnNote({
     project: facts.project,

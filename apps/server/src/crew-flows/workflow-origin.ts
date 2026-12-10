@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { workflowRunSourceSchema, type WorkflowRunSource } from '@spark-outpost/contracts';
+
+const STARTED_BY: Record<WorkflowRunSource, string> = {
+  manual: 'the user started it with Run on the Sparks page',
+  mention: 'the user started it with @ in a message they sent',
+  schedule: 'its schedule started it',
+  catch_up: 'its schedule started it to catch up on a missed time',
+  trigger: 'one of its triggers started it',
+  agent: 'a chat’s agent started it with spark_workflow',
+  github_page: 'the user started it as a review from the GitHub page',
+  github_auto: 'auto-review on the GitHub page started it',
+};
+
+export function workflowOriginLine(source: WorkflowRunSource): string {
+  const started = STARTED_BY[source];
+  const line = `${started.charAt(0).toUpperCase()}${started.slice(1)}`;
+  return source === 'mention' ? `${line}.` : `${line}, not a message the user sent.`;
+}
+
+export const WORKFLOW_START_COLUMN = `(SELECT jsonb_build_object('source', w.source, 'name', w.workflow_name)
+  FROM runs wr JOIN workflow_runs w ON w.run_id = wr.id
+  WHERE wr.user_message_id = m.id AND wr.parent_run_id IS NULL AND w.source <> 'mention'
+  LIMIT 1) AS workflow_start`;
+
+const workflowStartSchema = z.object({ source: workflowRunSourceSchema, name: z.string() });
+
+export function withWorkflowStart(content: string, start: unknown): string {
+  const parsed = workflowStartSchema.safeParse(start);
+  if (!parsed.success) return content;
+  const { source, name } = parsed.data;
+  const what = `Spark wrote this to start the workflow "${name.replace(/\s+/g, ' ')}"`;
+  return `[${what}: ${STARTED_BY[source]}. The user did not type it.]\n${content}`;
+}

@@ -201,7 +201,13 @@ async function finishLane(
 ): Promise<void> {
   const note = turn.continues
     ? backgroundReport(
-        { ...end, ...facts, workflowName: turn.workflow.name, continues: true },
+        {
+          ...end,
+          ...facts,
+          workflowName: turn.workflow.name,
+          continues: true,
+          source: turn.run.source,
+        },
         quiet,
       )
     : null;
@@ -270,6 +276,7 @@ export async function workflowTurn(
     workflowName: turn.workflow.name,
     continues,
     fromUser: turn.run.source === 'mention',
+    source: turn.run.source,
     about,
     checkout,
   });

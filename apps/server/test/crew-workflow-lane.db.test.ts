@@ -10,10 +10,15 @@ import { saveTriggers } from '../src/crew-flows/trigger-records.ts';
 import { ensureChatWorkFolder } from '../src/chat-files/folders.ts';
 import { listChatFiles } from '../src/chat-files/store.ts';
 import { startFreshChat } from '../src/compaction/fresh-chat.ts';
-import { recordReport, reportNoteOfTurn } from '../src/crew-flows/run-records.ts';
+import {
+  recordReport,
+  reportNoteOfTurn,
+  workflowRunningInLane,
+} from '../src/crew-flows/run-records.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { drainQueue, sendNow } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
+import { missedMessages } from '../src/workflow/session-handoff.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { newSpark, step, useWorkflowsDir } from './crew-workflow-support.ts';
@@ -145,6 +150,25 @@ describe('a workflow run outside the chat’s turns', { timeout: 120_000 }, () =
     expect(prompt).toMatch(/read \(Pip[^)]*\) finished; a later step used its reply/);
     expect(prompt).not.toContain('working notes nobody needs');
     expect(prompt).toContain('does not push or open a pull request');
+    expect(prompt).toContain(
+      'The user started it with Run on the Sparks page, not a message the user sent.',
+    );
+  });
+
+  it('tells a turn sent meanwhile that Run started the workflow, not the user’s message', async () => {
+    await review();
+    const run = await startInChat();
+    expect(await workflowRunningInLane(t.db, chat)).toMatchObject({ source: 'manual' });
+    await t.db.query("UPDATE runs SET status = 'succeeded' WHERE id = $1", [run.runId]);
+    const asked = randomUUID();
+    expect(await sendNow(t.db, chat, { id: asked, content: 'What runs?' }, target)).toBe('sent');
+    const input = await loadRunInput(t.db, (await turnFor(asked))!.id);
+
+    const label =
+      '[Spark wrote this to start the workflow "Review": the user started it with Run on the Sparks page. The user did not type it.]\n@review';
+    expect(input.history.map((turn) => turn.content)).toContain(label);
+    const missed = await missedMessages(t.db, input, new Date(0), null, 'claude');
+    expect(missed).toContainEqual({ role: 'user', content: label });
   });
 
   it('sends nothing when a quiet workflow finishes with no findings', async () => {

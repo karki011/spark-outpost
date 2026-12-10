@@ -91,7 +91,7 @@ export interface ChatTurnFacts {
   followUpRound: boolean;
   taskTurn: boolean;
   roundRunning?: text.RunningRound | null;
-  workflowRunning?: string | null;
+  workflowRunning?: text.RunningWorkflow | null;
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {

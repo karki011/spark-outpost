@@ -445,9 +445,9 @@ export async function reportNoteOfTurn(db: Queryable, turnRunId: string): Promis
 export async function workflowRunningInLane(
   db: Queryable,
   conversationId: string,
-): Promise<{ id: string; name: string } | null> {
-  const { rows } = await db.query<{ id: string; name: string }>(
-    `SELECT w.id, w.workflow_name AS name FROM workflow_runs w
+): Promise<{ id: string; name: string; source: WorkflowRunSource } | null> {
+  const { rows } = await db.query<{ id: string; name: string; source: WorkflowRunSource }>(
+    `SELECT w.id, w.workflow_name AS name, w.source FROM workflow_runs w
      JOIN runs r ON r.id = w.run_id
      WHERE w.conversation_id = $1 AND w.status = 'running' AND r.route ? 'workflowLane'
        AND r.status IN ('queued', 'running', 'awaiting_approval')

@@ -14,6 +14,7 @@ interface RunMenuProps {
   items: readonly RunMenuItem[];
   disabled: boolean;
   reason: string | null;
+  note?: string;
 }
 
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -25,7 +26,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   items[(index + step + items.length) % items.length]?.focus();
 }
 
-export function RunMenu({ items, disabled, reason }: RunMenuProps) {
+export function RunMenu({ items, disabled, reason, note }: RunMenuProps) {
   const menuId = useId();
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
     HTMLButtonElement,
@@ -81,6 +82,7 @@ export function RunMenu({ items, disabled, reason }: RunMenuProps) {
               {item.label}
             </button>
           ))}
+          {note && <p className="wf-hint wf-menu-note">{note}</p>}
         </div>
       )}
     </span>

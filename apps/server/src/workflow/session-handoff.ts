@@ -4,6 +4,7 @@ import type { Queryable } from '../persistence/db.ts';
 import { currentPieceList } from '../persistence/pieces.ts';
 import { agreedPlanFor } from '../plans/plan-staleness.ts';
 import type { MissedMessage } from '../providers/provider.ts';
+import { WORKFLOW_START_COLUMN, withWorkflowStart } from '../crew-flows/workflow-origin.ts';
 import type { RunInput } from './run-input.ts';
 
 const HISTORY_ROWS = 6;
@@ -23,10 +24,14 @@ async function latestTask(db: Queryable, conversationId: string) {
   return rows[0] ?? null;
 }
 
+function labelled(row: MissedMessage & { workflow_start: unknown }): MissedMessage {
+  return { role: row.role, content: withWorkflowStart(row.content, row.workflow_start) };
+}
+
 async function recentMessages(db: Queryable, input: RunInput): Promise<MissedMessage[]> {
-  const { rows } = await db.query<MissedMessage>(
-    `SELECT role, content FROM (
-       SELECT m.role, m.content, m.created_at, m.id FROM messages m
+  const { rows } = await db.query<MissedMessage & { workflow_start: unknown }>(
+    `SELECT role, content, workflow_start FROM (
+       SELECT m.role, m.content, m.created_at, m.id, ${WORKFLOW_START_COLUMN} FROM messages m
        WHERE m.conversation_id = $1
          AND m.created_at > COALESCE((SELECT pf.assistant_history_from FROM profiles pf
            WHERE pf.assistant_conversation_id = $1), '-infinity'::timestamptz)
@@ -36,7 +41,7 @@ async function recentMessages(db: Queryable, input: RunInput): Promise<MissedMes
      ) recent ORDER BY created_at, id`,
     [input.identity.threadId, input.identity.runId, HISTORY_ROWS],
   );
-  return rows;
+  return rows.map(labelled);
 }
 
 async function chatTotals(
@@ -105,8 +110,9 @@ export async function missedMessages(
   ownReply: string | null,
   agentKey: string,
 ): Promise<MissedMessage[]> {
-  const { rows } = await db.query<MissedMessage & { reply_hash: string }>(
-    `SELECT m.role, m.content, encode(sha256(convert_to(m.content, 'UTF8')), 'hex') AS reply_hash
+  const { rows } = await db.query<MissedMessage & { reply_hash: string; workflow_start: unknown }>(
+    `SELECT m.role, m.content, encode(sha256(convert_to(m.content, 'UTF8')), 'hex') AS reply_hash,
+       ${WORKFLOW_START_COLUMN}
      FROM messages m
      WHERE m.conversation_id = $1 AND m.created_at > $2
        AND m.id <> (SELECT user_message_id FROM runs WHERE id = $3)
@@ -120,5 +126,5 @@ export async function missedMessages(
   );
   return rows
     .filter((row) => !(row.role === 'assistant' && row.reply_hash === ownReply))
-    .map(({ role, content }) => ({ role, content }));
+    .map(labelled);
 }

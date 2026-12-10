@@ -21,7 +21,7 @@ import {
 import type { SparkRunSettings } from '../orchestration/spark-settings.ts';
 import { sparkWorkMark } from '../orchestration/spark-work.ts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
-import { draftChatSettings } from '../persistence/chat-settings.ts';
+import { defaultRunTarget } from '../api/run-target.ts';
 import type { TurnResult } from '../workflow/agent-turn.ts';
 import { reviewStepPrompt, type ReviewPermission } from '../github-inbox/review/prompt.ts';
 import {
@@ -283,13 +283,13 @@ function startingStates(turn: TurnWorkflowRun): Running['states'] {
 }
 
 async function yourDefaults(h: Handoff): Promise<SettingsPlace | null> {
-  const defaults = await draftChatSettings(h.deps.db, h.input.workspaceId);
-  if (!defaults.provider || !h.deps.providers.has(defaults.provider)) return null;
+  const defaults = await defaultRunTarget(h.deps.db, h.input.workspaceId);
+  if (!defaults || !h.deps.providers.has(defaults.provider)) return null;
   return {
     provider: defaults.provider,
-    model: defaults.model,
-    effort: defaults.effort,
-    agentMode: defaults.agentMode,
+    model: defaults.model ?? null,
+    effort: defaults.effort ?? null,
+    agentMode: defaults.agentMode ?? null,
   };
 }
 

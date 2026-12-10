@@ -1,3 +1,10 @@
+import type { WorkflowRunSource } from '@spark-outpost/contracts';
+import { workflowOriginLine } from '../crew-flows/workflow-origin.ts';
+export interface RunningWorkflow {
+  name: string;
+  source: WorkflowRunSource;
+}
+
 export const INTRO = 'You are working for the user in Spark Outpost.';
 
 const BUILDER_LINES = [
@@ -95,6 +102,6 @@ export function roundRunningNote(round: RunningRound): string {
   return `A separate follow-up agent is working in this folder right now ${about}. ${session} Before you or the user change the work it is doing, or edit files it may be editing, ${control} Don't commit or push its unfinished edits.`;
 }
 
-export function workflowRunningNote(name: string): string {
-  return `The workflow "${oneLine(name)}" is running in the background in this chat. Its steps are separate Sparks with their own context: they do not see this conversation, and you are not waiting on them. Answer the user as usual. If it has something to report, Spark sends it to you as a later message. Stop it with spark_workflow (action "stop") only when the user asks.`;
+export function workflowRunningNote(running: RunningWorkflow): string {
+  return `The workflow "${oneLine(running.name)}" is running in the background in this chat. ${workflowOriginLine(running.source)} Its steps are separate Sparks with their own context: they do not see this conversation, and you are not waiting on them. Answer the user as usual. If it has something to report, Spark sends it to you as a later message. Stop it with spark_workflow (action "stop") only when the user asks.`;
 }

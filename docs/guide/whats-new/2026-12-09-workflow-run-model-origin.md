@@ -1,0 +1,2 @@
+change: A workflow run with no chat now runs its **Default** steps on the model a new chat would use, not the agent's own default. **Run** says that a run with no project gives its steps no tools, and the chat's agent is told what started a background run (Run, a schedule, a trigger or an agent) instead of reading it as your message.
+do: Use **Run in chats…** to run a workflow where its steps can read files.

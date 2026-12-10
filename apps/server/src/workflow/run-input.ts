@@ -25,6 +25,7 @@ import { askHistoryLabel, type AskPromptFacts } from '../sub-chats/message-promp
 import type { RunIdentity } from './run-events.ts';
 import { withInterruptionNote } from './continue-note.ts';
 import { usableSettings } from './model-guard.ts';
+import { WORKFLOW_START_COLUMN, withWorkflowStart } from '../crew-flows/workflow-origin.ts';
 
 export interface RunInput {
   identity: RunIdentity;
@@ -147,6 +148,7 @@ interface HistoryRow {
   ask_kind: ChatAskKind | null;
   ask_from: string | null;
   from_chat: boolean;
+  workflow_start: unknown;
 }
 
 const RESENT_ATTACHMENT_TURNS = 3;
@@ -159,7 +161,7 @@ const toTurnAttachment = ({ name, mediaType, kind, data }: AttachmentFile): Turn
 });
 
 function asStored(row: HistoryRow): string {
-  if (!row.from_chat) return row.content;
+  if (!row.from_chat) return withWorkflowStart(row.content, row.workflow_start);
   const ask = { id: row.id, kind: row.ask_kind ?? 'message', fromTitle: row.ask_from ?? '' };
   return askHistoryLabel(ask, row.content);
 }
@@ -295,7 +297,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
               SELECT 1 FROM runs hr
               WHERE hr.user_message_id = m.id AND hr.parent_run_id IS NULL
                 AND hr.source = 'chat'
-            )) AS from_chat
+            )) AS from_chat, ${WORKFLOW_START_COLUMN}
      FROM messages m
      LEFT JOIN chat_asks ask ON ask.id = m.id AND m.role = 'user'
      LEFT JOIN conversations ac ON ac.id = ask.from_conversation_id

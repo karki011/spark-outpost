@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { WorkflowRun, WorkflowSummary } from '@spark-outpost/contracts';
 import { PlusIcon, ResumeIcon, WarnIcon } from '../ui/icons.tsx';
 import { LastRun } from './LastRun.tsx';
+import { NO_PROJECT_RUN } from './run-model.ts';
 import { RunInChats } from './RunInChats.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { StagePreview } from './StagePreview.tsx';
@@ -105,6 +106,7 @@ export function WorkflowList({
   return (
     <div className="wf-list">
       <div className="wf-list-bar">
+        <p className="wf-hint">{NO_PROJECT_RUN} To work in a project, use Run in chats….</p>
         <button type="button" className="btn primary sm" onClick={onNew}>
           <PlusIcon />
           New workflow

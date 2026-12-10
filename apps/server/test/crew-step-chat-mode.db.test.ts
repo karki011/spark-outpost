@@ -226,6 +226,33 @@ describe('where a step’s inherited settings come from', () => {
     expect(look.spark).toMatchObject({ modeFrom: 'default', agentFrom: 'default' });
   }, 240_000);
 
+  it('runs a step in a new chat on the model a chat would use when no model is pinned', async () => {
+    const pip = await newSpark(t, 'Pip');
+    await saveFlow(t, 'probe', [step('look', pip.id, { prompt: 'Say hello.' })]);
+    await t.db.query(
+      `UPDATE provider_connections SET model = NULL WHERE workspace_id = $1 AND provider = 'claude'`,
+      [t.workspaceId],
+    );
+    await t.db.query(
+      `UPDATE provider_capabilities SET default_model = 'haiku'
+       WHERE workspace_id = $1 AND provider = 'claude'`,
+      [t.workspaceId],
+    );
+    const run = await startWorkflowRun(deps(), start({ source: 'manual' }));
+
+    harness = startTurnWorker(t);
+    await driveToEnd(t, run.conversationId!, run.runId!, allowOnce, 120_000);
+
+    const record = await recordOf(t, run.runId!);
+    const { rows } = await t.db.query<{ id: string; model: string | null }>(
+      'SELECT id, model FROM runs WHERE id = ANY($1::uuid[])',
+      [[run.runId, record!.steps[0]!.runId]],
+    );
+    const modelOf = (id: string | null | undefined) => rows.find((row) => row.id === id)?.model;
+    expect(modelOf(run.runId)).not.toBeNull();
+    expect(modelOf(record!.steps[0]!.runId)).toBe(modelOf(run.runId));
+  }, 240_000);
+
   it('uses your default for a run in a new chat, and the chat’s for a run in an existing one', async () => {
     await saveProbe();
     const fresh = await startWorkflowRun(deps(), start({ source: 'manual' }));
