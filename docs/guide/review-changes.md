@@ -29,7 +29,7 @@ Big, generated and binary files stay folded until you select **Load full file** 
 1. Select lines in the diff. The bar under it names them.
 2. Select **Comment**, write what should change, then **Add note**.
 3. Repeat in any file. **Notes** lists them, with **Edit** and **Delete**.
-4. Select **Add 2 notes to message**, then send.
+4. Select **Add 2 to message**, then send.
 
 The agent gets each file, its lines, code and your note, when you send.
 

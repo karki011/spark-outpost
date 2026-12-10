@@ -1,0 +1,1 @@
+change: Settings hints say one thing each: **Warn at** and **Compact automatically at** say what happens, MCP servers explains itself in one line, and the pull request and diff note buttons read **Add to message** and **Add N to message**

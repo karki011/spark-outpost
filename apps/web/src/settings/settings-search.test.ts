@@ -6,7 +6,7 @@ const SECTIONS: SearchableSection[] = [
     id: 'chats',
     label: 'Chats & autonomy',
     groupLabel: 'Work',
-    rows: ['How much Spark does alone', 'Warn when context is', 'Compact automatically at'],
+    rows: ['How much Spark does alone', 'Warn at', 'Compact automatically at'],
   },
   {
     id: 'mac',

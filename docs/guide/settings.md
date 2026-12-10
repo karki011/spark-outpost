@@ -53,20 +53,20 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 **Chats & autonomy**:
 
-| Row                                                                                    | Default                | More                                                   |
-| -------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
-| **How much Spark does alone**                                                          | **Full auto → PR**     | [Autonomy](spark-autonomy.md)                          |
-| **Wait before going on without your answer**                                           | **60s**                | [Approvals](approvals.md#if-you-dont-answer)           |
-| **Warn when context is**, **Compact automatically at**, **Compact at a natural break** | 60%; 80%, on; on       | [Compaction](compaction.md#change-when-spark-compacts) |
-| **Compact idle conversations**                                                         | Off                    | [Compaction](compaction.md#compact-idle-chats)         |
-| **Compact when the prompt cache has expired**                                          | On                     | [Idle chats](expired-cache.md)                         |
-| **While the agent is working, Enter**                                                  | **Queues the message** | [Queue](follow-a-turn.md#queue-messages)               |
-| **On wide windows**                                                                    | **Context rail**       | Rail, panel, none                                      |
-| **Collapse finished turns**                                                            | On                     | [Turns](follow-a-turn.md#after-a-turn)                 |
-| **Archive inactive chats**                                                             | **After 2 days**       | [Chat list](statuses-and-limits.md#chat-list)          |
-| **Code Mode**                                                                          | On                     | [Below](#code-mode)                                    |
-| **Record Terminal sessions like chats**                                                | On                     | [Below](#record-terminal-sessions)                     |
-| **Plugins**                                                                            | Off                    | [Plugins](use-claude-plugins.md)                       |
+| Row                                                                       | Default                | More                                                   |
+| ------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
+| **How much Spark does alone**                                             | **Full auto → PR**     | [Autonomy](spark-autonomy.md)                          |
+| **Wait before going on without your answer**                              | **60s**                | [Approvals](approvals.md#if-you-dont-answer)           |
+| **Warn at**, **Compact automatically at**, **Compact at a natural break** | 60%; 80%, on; on       | [Compaction](compaction.md#change-when-spark-compacts) |
+| **Compact idle conversations**                                            | Off                    | [Compaction](compaction.md#compact-idle-chats)         |
+| **Compact when the prompt cache has expired**                             | On                     | [Idle chats](expired-cache.md)                         |
+| **While the agent is working, Enter**                                     | **Queues the message** | [Queue](follow-a-turn.md#queue-messages)               |
+| **On wide windows**                                                       | **Context rail**       | Rail, panel, none                                      |
+| **Collapse finished turns**                                               | On                     | [Turns](follow-a-turn.md#after-a-turn)                 |
+| **Archive inactive chats**                                                | **After 2 days**       | [Chat list](statuses-and-limits.md#chat-list)          |
+| **Code Mode**                                                             | On                     | [Below](#code-mode)                                    |
+| **Record Terminal sessions like chats**                                   | On                     | [Below](#record-terminal-sessions)                     |
+| **Plugins**                                                               | Off                    | [Plugins](use-claude-plugins.md)                       |
 
 **Custom instructions**: text or a UTF-8 file, 16 KB.
 

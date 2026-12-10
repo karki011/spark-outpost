@@ -71,10 +71,7 @@ export function McpSection() {
   return (
     <div className="mcp-section">
       <p className="lede">
-        Add a server, or use Paste config in the form to bring one over from another app’s JSON.
-        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp; tool
-        calls still ask first except at Full auto. Repo .mcp.json servers live in each project’s
-        Agent setup.
+        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp.
       </p>
       <div className="mcp-actions">
         <button
@@ -108,9 +105,7 @@ export function McpSection() {
       )}
       {list.isPending && <SkeletonRows />}
       {list.data && servers.length === 0 && !editing && (
-        <p className="mcp-empty">
-          No MCP servers yet. Add one, or paste a config from another app.
-        </p>
+        <p className="mcp-empty">No MCP servers yet.</p>
       )}
       <div className="mcp-list">
         {servers.map((server) => (

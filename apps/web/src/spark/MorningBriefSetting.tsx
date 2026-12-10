@@ -14,13 +14,6 @@ const INFO = {
   footer: 'No brief when nothing changed since the last one.',
 };
 
-function morningClock(time: string): string {
-  const [hour = 0, minute = 0] = time.split(':').map(Number);
-  const date = new Date();
-  date.setHours(hour, minute, 0, 0);
-  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
 interface MorningBriefSettingProps {
   enabled: boolean;
   time: string;
@@ -33,9 +26,7 @@ export function MorningBriefSetting({ enabled, time }: MorningBriefSettingProps)
   const hint =
     on.error ??
     at.error ??
-    (on.value
-      ? `Spark writes it after ${morningClock(at.value)} each morning.`
-      : 'No brief each morning.');
+    (on.value ? 'Spark writes a brief on Home each morning.' : 'No brief each morning.');
   return (
     <SwitchValueSetting
       label={MORNING_BRIEF_LABEL}

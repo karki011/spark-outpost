@@ -51,6 +51,6 @@ In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **F
 
 While it's off or asks first, a new PR offers **Turn on**.
 
-Or tick checks and comments in the panel, press **Add N items to message**; you send it.
+Or tick checks and comments in the panel, press **Add N to message**; you send it.
 
 **Next:** [Connect GitHub and ticket trackers](tickets-and-github.md)

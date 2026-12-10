@@ -279,7 +279,7 @@ test('context compaction thresholds validate inline and save from Spark settings
     .getByRole('tab', { name: 'Chats & autonomy' })
     .click();
   const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
-  const warn = spark.getByRole('textbox', { name: 'Warn when context is, in percent' });
+  const warn = spark.getByRole('textbox', { name: 'Warn at, in percent' });
   const compact = spark.getByRole('textbox', { name: 'Compact automatically at, in percent' });
   const saved = () =>
     page.waitForResponse((response) => response.url().endsWith('/api/profile') && response.ok());
@@ -287,7 +287,7 @@ test('context compaction thresholds validate inline and save from Spark settings
 
   await expect(warn).toHaveValue('60');
   await expect(compact).toHaveValue('80');
-  await expect(warn).toHaveAccessibleDescription('The context ring turns amber at 60% full.');
+  await expect(warn).toHaveAccessibleDescription('The context ring turns amber.');
 
   await warn.fill('78');
   await expect(warn).toHaveAttribute('aria-invalid', 'true');
@@ -301,7 +301,7 @@ test('context compaction thresholds validate inline and save from Spark settings
   await warn.press('Enter');
   await save;
   await expect(warn).not.toHaveAttribute('aria-invalid');
-  await expect(warn).toHaveAccessibleDescription('The context ring turns amber at 65% full.');
+  await expect(warn).toHaveAccessibleDescription('The context ring turns amber.');
 
   await compact.fill('96');
   await expect(compact).toHaveAccessibleDescription('Compact at a value from 40% to 95%.');
@@ -309,9 +309,7 @@ test('context compaction thresholds validate inline and save from Spark settings
   await compact.fill('90');
   await compact.blur();
   await save;
-  await expect(compact).toHaveAccessibleDescription(
-    'Spark compacts at 90% and asks again at 95% after Keep going.',
-  );
+  await expect(compact).toHaveAccessibleDescription('Asks again at 95% if you keep going.');
 
   const toggle = spark.getByRole('switch', { name: 'Compact automatically at' });
   save = saved();
@@ -320,7 +318,7 @@ test('context compaction thresholds validate inline and save from Spark settings
   await expect(toggle).not.toBeChecked();
   await expect(compact).toBeHidden();
   await expect(toggle).toHaveAccessibleDescription(
-    'Spark only warns and offers the card at 90%; it never compacts by itself.',
+    'Spark only warns and offers the card; it never compacts by itself.',
   );
   const atBreak = spark.getByRole('switch', { name: 'Compact at a natural break' });
   await expect(atBreak).toBeChecked();

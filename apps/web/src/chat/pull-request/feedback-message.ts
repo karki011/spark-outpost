@@ -45,8 +45,8 @@ export const threadKey = (key: string) => `thread:${key}`;
 export const checkKey = (name: string) => `check:${name}`;
 
 export function addLabel(count: number): string {
-  if (count === 0) return 'Add items to message';
-  return `Add ${count} ${count === 1 ? 'item' : 'items'} to message`;
+  if (count === 0) return 'Add to message';
+  return `Add ${count} to message`;
 }
 
 export function addedLine(count: number): string {

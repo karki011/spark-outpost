@@ -398,7 +398,7 @@ test('lines picked in a diff become a comment in the message', async ({ page }) 
   await page.getByRole('button', { name: /removed in 2 files$/ }).click();
   const notes = drawer.getByRole('region', { name: 'Notes' });
   await expect(notes.getByText('Keep the old wording here.')).toBeVisible();
-  await notes.getByRole('button', { name: 'Add 1 note to message' }).click();
+  await notes.getByRole('button', { name: 'Add 1 to message' }).click();
   await expect(notes.getByText('Added 1 note to your message. Not sent yet.')).toBeVisible();
   await expect(notes.getByText('In message', { exact: true })).toBeVisible();
   await expect(notes.getByRole('button', { name: /^Resolve note on / })).toBeVisible();

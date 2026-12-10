@@ -39,12 +39,11 @@ export function WeekRecapSetting({ enabled, day, time }: WeekRecapSettingProps) 
   const weekday = useProfileSetting(day, (value) => ({ weekRecapDay: value }));
   const at = useProfileSetting(time, (value) => ({ weekRecapTime: value }));
   const [draft, setDraft] = useState(time);
-  const dayName = DAYS[weekday.value - 1]?.label ?? '';
   const hint =
     on.error ??
     weekday.error ??
     at.error ??
-    (on.value ? `Spark writes it each ${dayName} after ${at.value}.` : 'No weekly recap.');
+    (on.value ? 'Spark writes a recap on Home each week.' : 'No weekly recap.');
   return (
     <SwitchValueSetting
       label={WEEK_RECAP_LABEL}

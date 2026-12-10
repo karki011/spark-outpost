@@ -34,7 +34,7 @@ A handoff: goal, state, finished outputs, next steps, **Your decisions**, open q
 ## Change when Spark compacts
 
 1. Open **Settings → Chats & autonomy** and find **Context compaction**.
-2. Set **Warn when context is** (30% to 90%). It only colours the ring.
+2. Set **Warn at** (30% to 90%). It only colours the ring.
 3. Set **Compact automatically at** (40% to 95%), or switch it off.
 4. Switch off **Compact at a natural break** to wait for it.
 
