@@ -53,9 +53,7 @@ test('an empty Workflows tab suggests workflows from the crew and a new one save
   const api = await fakeWorkflowApi(page, Object.values(await crew(page)));
   await page.goto(PANEL_PATH);
 
-  await expect(
-    page.getByRole('heading', { name: 'Combine your crew into a workflow' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No workflows yet' })).toBeVisible();
   const suggestions = page.getByRole('list', { name: 'Suggested workflows' });
   await expect(suggestions.getByRole('listitem')).toHaveCount(3);
   await expect(suggestions.getByRole('img').first()).toHaveAccessibleName(
@@ -150,9 +148,7 @@ test('a suggestion opens in the editor as a draft that nothing has saved', async
   const leave = page.getByRole('alertdialog', { name: 'Leave without saving?' });
   await expect(leave.getByRole('button', { name: 'Keep editing' })).toBeFocused();
   await leave.getByRole('button', { name: 'Discard changes' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Combine your crew into a workflow' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No workflows yet' })).toBeVisible();
 });
 
 test('editing shows a loop inline, blocks Save until it is fixed and saves with the hash it opened', async ({
@@ -272,9 +268,7 @@ test('a deleted Spark and a stale save are reported, and a workflow can be delet
   await page.mouse.down();
   await page.waitForTimeout(1_700);
   await page.mouse.up();
-  await expect(
-    page.getByRole('heading', { name: 'Combine your crew into a workflow' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No workflows yet' })).toBeVisible();
   expect(api.files.size).toBe(0);
 });
 

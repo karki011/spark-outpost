@@ -21,76 +21,6 @@
   text-align: center;
 }
 
-.mh-sky {
-  position: relative;
-  flex-shrink: 0;
-  margin-bottom: 14px;
-}
-
-.mh-lines {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.mh-edge {
-  fill: none;
-  stroke: var(--map-star-line);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-
-.mh-edge.on {
-  stroke-dashoffset: 0;
-  opacity: 0.7;
-  transition:
-    stroke-dashoffset 1.6s var(--out),
-    opacity 0.3s;
-}
-
-.mh-edge.fade {
-  stroke-dashoffset: 0;
-  opacity: 0;
-  transition: opacity 0.8s;
-}
-
-.mh-dust {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--map-star);
-  opacity: 0.35;
-  animation: mh-twinkle 3.2s ease-in-out infinite;
-}
-
-.mh-star {
-  position: absolute;
-  display: grid;
-  animation: mh-bob 4s ease-in-out infinite;
-  animation-delay: var(--bob-delay, 0s);
-}
-
-.mh-star::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  corner-shape: round;
-  box-shadow: 0 0 18px 4px var(--map-gold-soft);
-}
-
-.mh-scout {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transition: transform 1.6s var(--out);
-}
-
 .mh-title {
   margin: 0;
   font-size: 22px;
@@ -107,64 +37,6 @@
   color: var(--muted);
 }
 
-.mh-cards {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  margin: 0 0 22px;
-  padding: 0;
-  list-style: none;
-}
-
-.mh-card {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  padding: 14px 12px 14px;
-  border: 1px solid var(--map-glass-line);
-  border-radius: var(--r);
-  background: var(--map-glass);
-  transition:
-    transform 0.25s var(--out),
-    border-color 0.25s;
-}
-
-.mh-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--line-strong);
-}
-
-.mh-card-blob {
-  display: grid;
-  place-items: center;
-  height: 34px;
-  margin-bottom: 4px;
-}
-
-.mh-pair {
-  display: flex;
-}
-
-.mh-pair > * + * {
-  margin-left: -6px;
-}
-
-.mh-card h2 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.mh-card p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
 .mh-add {
   min-width: 180px;
 }
@@ -175,7 +47,7 @@
 }
 
 .mh-note {
-  max-width: 640px;
+  max-width: 520px;
   text-wrap: balance;
   margin: 14px 0 0;
   font-size: 12.5px;
@@ -193,33 +65,6 @@
   margin-bottom: 14px;
 }
 
-@keyframes mh-twinkle {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-
-@keyframes mh-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@media (max-width: 960px) {
-  .mh-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 560px;
-  }
-}
-
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   .map-hello {
     padding: 20px 16px 28px;
@@ -229,39 +74,7 @@
     font-size: 19px;
   }
 
-  .mh-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .mh-card {
-    grid-template-columns: 40px minmax(0, 1fr);
-    justify-items: start;
-    column-gap: 10px;
-    row-gap: 2px;
-    text-align: left;
-  }
-
-  .mh-card-blob {
-    grid-row: span 2;
-    margin: 0;
-    justify-self: center;
-  }
-
   .mh-add {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mh-dust,
-  .mh-star {
-    animation: none;
-  }
-
-  .mh-edge.on,
-  .mh-edge.fade,
-  .mh-scout,
-  .mh-card {
-    transition: none;
   }
 }

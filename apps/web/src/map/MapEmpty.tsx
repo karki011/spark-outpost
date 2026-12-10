@@ -1,49 +1,8 @@
 import './map-empty.css';
 import type { ReactNode } from 'react';
 import { BlobScout } from '../brand/BlobScout.tsx';
-import { ProviderBlob } from '../brand/ProviderBlob.tsx';
-import { useVoice } from '../spark/use-voice.ts';
-import { mapIntro } from '../spark/voice.ts';
+import { DocLink } from '../ui/DocLink.tsx';
 import { PlusIcon } from '../ui/icons.tsx';
-import { InfoTip } from '../ui/InfoTip.tsx';
-import { SkyDoodle } from './SkyDoodle.tsx';
-
-interface Feature {
-  title: string;
-  text: string;
-  blob: ReactNode;
-}
-
-const FEATURES: Feature[] = [
-  {
-    title: 'See the shape of a repo',
-    text: 'Each area of your code becomes a constellation of its files.',
-    blob: <BlobScout size={30} />,
-  },
-  {
-    title: 'Know what’s Core',
-    text: 'Jev labels areas like auth, data and payments. You can correct it.',
-    blob: <ProviderBlob providerId="jev" size={32} />,
-  },
-  {
-    title: 'See what a chat changed',
-    text: 'Files a chat touched light up, plus the files that depend on them.',
-    blob: <ProviderBlob providerId="claude" size={32} />,
-  },
-  {
-    title: 'Link frontend and backend',
-    text: 'Pick two repos to see where API calls meet their routes.',
-    blob: (
-      <span className="mh-pair">
-        <ProviderBlob providerId="codex" size={26} />
-        <ProviderBlob providerId="zai" size={26} />
-      </span>
-    ),
-  },
-];
-
-const PRIVACY =
-  'To name areas, Jev may read a few files from each one. Secret files such as .env files and keys, and anything in .sparkignore, are never sent.';
 
 export type ProjectListView = 'map' | 'empty' | 'unreachable';
 
@@ -73,31 +32,20 @@ interface MapEmptyProps {
 }
 
 export function MapEmpty({ canAdd, onAdd }: MapEmptyProps) {
-  const voice = useVoice();
   return (
     <Shell>
-      <SkyDoodle />
-      <h1 className="mh-title">Your code, as a night sky</h1>
-      <p className="mh-lede">{mapIntro(voice)}</p>
-      <ul className="mh-cards">
-        {FEATURES.map((feature) => (
-          <li key={feature.title} className="mh-card">
-            <span className="mh-card-blob" aria-hidden="true">
-              {feature.blob}
-            </span>
-            <h2>{feature.title}</h2>
-            <p>{feature.text}</p>
-          </li>
-        ))}
-      </ul>
+      <h1 className="mh-title">No projects on the map yet</h1>
+      <p className="mh-lede">
+        Add a project to see its areas, what depends on what, and what a chat changed.
+      </p>
       <button type="button" className="btn primary mh-add" disabled={!canAdd} onClick={onAdd}>
         <PlusIcon />
         Add a project
       </button>
       <p className="mh-note">
-        Maps build in the background and never slow down chats. Jev may read file contents to label
-        areas, never secret files.
-        <InfoTip topic="what Jev reads" text={PRIVACY} doc={{ page: 'sparkignore' }} />
+        To name areas, Jev may read a few files from each one. Secret files and anything in
+        .sparkignore are never sent.
+        <DocLink topic=".sparkignore" doc={{ page: 'sparkignore' }} />
       </p>
     </Shell>
   );

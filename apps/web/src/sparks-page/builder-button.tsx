@@ -1,7 +1,7 @@
 import { createContext, use } from 'react';
 import { SparkleIcon } from '../ui/icons.tsx';
 
-const BUILDER_LABEL = 'Let Spark build one for you';
+const BUILDER_LABEL = 'Build with Spark';
 
 interface BuilderButtonState {
   open: boolean;
@@ -16,7 +16,9 @@ export function BuilderButton({ primary = false }: { primary?: boolean }) {
   return (
     <button
       type="button"
-      className={primary ? 'btn primary sm spk-new-spark' : 'btn sm spk-new-spark'}
+      className={
+        primary ? 'btn primary sm spk-new-spark spk-builder' : 'btn sm spk-new-spark spk-builder'
+      }
       disabled={builder.open}
       title={builder.open ? 'The builder chat is open on the right.' : undefined}
       onClick={builder.start}

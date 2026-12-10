@@ -205,7 +205,7 @@
 }
 
 .tk-empty > div {
-  max-width: 460px;
+  max-width: 600px;
 }
 
 .tk-big {
@@ -311,4 +311,8 @@
   .tk .fbar .seg {
     display: none;
   }
+}
+
+.tk-empty .tk-cform-err {
+  margin-top: var(--space-3);
 }

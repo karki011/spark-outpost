@@ -31,10 +31,8 @@ function Splash({ onStarted }: { onStarted: (meeting: Meeting) => void }) {
   return (
     <div className="mt mt-tab mt-splash">
       <EmptyScene fill>
-        <h2 className="mt-splash-title">Scout’s all ears</h2>
-        <p className="mt-splash-line">
-          Record a meeting and it lands here, written up while you get on with your day.
-        </p>
+        <h2 className="mt-splash-title">No meetings yet</h2>
+        <p className="mt-splash-line">Recorded meetings and their notes show here.</p>
         <ol className="mt-splash-steps">
           <li>
             Press <b>Take notes</b> on a calendar meeting, or <b>New meeting</b> for anything else.

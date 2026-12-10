@@ -291,12 +291,12 @@ test('the empty Map keeps the git choice open after its first project appears', 
   mkdirSync(folder);
   await page.goto('/');
   await openFromMore(page, 'Map');
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
   await page.getByRole('button', { name: 'Add a project' }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
   await browseTo(dialog, folder);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0);
   await keepPlainFolder(page, 'first-map');
 });
 

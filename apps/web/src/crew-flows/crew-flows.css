@@ -120,7 +120,6 @@
 }
 
 .wf-rows,
-.wf-suggestions,
 .wf-steps,
 .wf-whatif {
   margin: 0;
@@ -165,7 +164,7 @@
 }
 
 .wf-row-main small,
-.wf-card small {
+.wf-starter-main small {
   color: var(--muted);
   font-size: 12.5px;
 }
@@ -177,44 +176,24 @@
   gap: 2px;
 }
 
-.wf-suggest {
+.wf-starter {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
+  gap: var(--space-3);
 }
 
-.wf-suggest h3 {
-  margin: 16px 0 0;
-}
-
-.wf-suggestions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-
-.wf-card {
+.wf-starter-main {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--panel);
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.wf-card b {
+.wf-starter-main b {
   font-size: 14px;
   font-weight: 600;
-}
-
-.wf-card .btn {
-  margin-top: auto;
 }
 
 .wf-new {

@@ -33,8 +33,7 @@ async function shots(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
 }
 
-const buildButton = (page: Page) =>
-  page.getByRole('button', { name: 'Let Spark build one for you' }).first();
+const buildButton = (page: Page) => page.getByRole('button', { name: 'Build with Spark' }).first();
 
 test('the builder chat docks beside the Sparks page, talks to the agent and is marked Done', async ({
   page,
@@ -155,17 +154,19 @@ test('the empty Crew and Workflows tabs explain Sparks and offer both ways to st
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSparksPage(page);
   const main = page.getByRole('main', { name: 'Sparks' });
-  const crew = main.getByRole('region', { name: 'Build your crew' });
-  await expect(crew).toContainText('A Spark is an agent with a name, a face');
+  const crew = main.getByRole('region', { name: 'No Sparks yet' });
+  await expect(crew).toContainText('A Spark is an agent with its own instructions');
   await expect(crew.getByRole('button', { name: 'New Spark' })).toBeVisible();
-  await expect(crew.getByRole('button', { name: 'Let Spark build one for you' })).toBeEnabled();
+  await expect(crew.getByRole('button', { name: 'Build with Spark' })).toBeEnabled();
+  await expect(main.getByRole('button', { name: 'Build with Spark' })).toHaveCount(1);
   await shots(page, 'crew-empty');
   await main.getByRole('tab', { name: /^Workflows/ }).click();
-  const flows = main.getByRole('region', { name: 'Combine your crew into a workflow' });
+  const flows = main.getByRole('region', { name: 'No workflows yet' });
   await expect(flows).toContainText('Add a Spark on the Crew tab first.');
-  await flows.getByRole('button', { name: 'Let Spark build one for you' }).click();
+  await expect(main.getByRole('button', { name: 'Build with Spark' })).toHaveCount(1);
+  await flows.getByRole('button', { name: 'Build with Spark' }).click();
   await expect(dock(page)).toBeVisible();
-  await expect(flows.getByRole('button', { name: 'Let Spark build one for you' })).toBeDisabled();
+  await expect(flows.getByRole('button', { name: 'Build with Spark' })).toBeDisabled();
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include('.crew-empty')

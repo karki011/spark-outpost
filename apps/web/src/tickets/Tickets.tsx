@@ -199,6 +199,7 @@ export function Tickets({ focusId, onOpenChat, onHome }: TicketsProps) {
         onClear={search.clear}
         sourcesLabel={label}
         connected={connected}
+        noSource={connections.isSuccess && !connected}
         syncedAt={data?.syncedAt ?? null}
         failed={(data?.errors ?? []).map((problem) => problem.source)}
         refreshing={inbox.isFetching || created.isFetching}
