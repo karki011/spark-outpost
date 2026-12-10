@@ -1,3 +1,5 @@
+import type { WorkflowRun } from '@spark-outpost/contracts';
+
 export type BandKind = 'turn' | 'round' | 'spark' | 'workflow' | 'task';
 
 export type StopTarget =
@@ -39,6 +41,7 @@ export interface RoundFact {
 
 export interface SparkFact {
   runId: string;
+  owner: string;
   name: string;
   doing: string | null;
 }
@@ -48,10 +51,12 @@ export interface WorkflowFact {
   workflowRunId: string;
   name: string;
   step: string | null;
+  run?: WorkflowRun;
 }
 
 export interface TaskFact {
   runId: string;
+  owner: string;
   taskId: string;
   title: string;
   canStop: boolean;
@@ -138,6 +143,17 @@ function taskRow(task: TaskFact): BandRow {
           target: { kind: 'task', runId: task.runId, taskId: task.taskId },
         }
       : null,
+  };
+}
+
+export function outOfThread(input: BandInput, inThread: readonly string[]): BandInput {
+  const away = (runId: string) => !inThread.includes(runId);
+  return {
+    turn: input.turn && away(input.turn.runId) ? input.turn : null,
+    rounds: input.rounds.filter((round) => away(round.runId)),
+    sparks: input.sparks.filter((spark) => away(spark.owner)),
+    workflows: input.workflows,
+    tasks: input.tasks.filter((task) => away(task.owner)),
   };
 }
 

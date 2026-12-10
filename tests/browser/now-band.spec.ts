@@ -133,6 +133,12 @@ test('a workflow run outside the turn shows in the band and Stop workflow stops 
   await expect.poll(() => stops.length).toBe(1);
 });
 
+async function scrollAway(page: Page) {
+  await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
+  await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
+  await expect(page.locator('.thread .turn-working').last()).not.toBeInViewport();
+}
+
 test('with a turn, a round and a workflow at once, each Stop names its target', async ({
   page,
 }) => {
@@ -142,12 +148,16 @@ test('with a turn, a round and a workflow at once, each Stop names its target', 
   await addRun(conversationId, 'ui', null, 2);
   await page.setViewportSize({ width: 1400, height: 900 });
   await openChats(page);
+  await expect(page.locator('.thread .turn-working').last()).toBeInViewport();
+  await expect(band(page).getByRole('button', { expanded: false })).toHaveAccessibleName(
+    'PR #7 · round 1 · Thinking , 2 running',
+  );
+  await expect(band(page).getByRole('button', { name: 'Stop turn' })).toHaveCount(0);
+
+  await scrollAway(page);
   const toggle = band(page).getByRole('button', { expanded: false });
   await expect(toggle).toContainText('PR #7 · round 1');
   await expect(toggle).toContainText('3');
-
-  await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
-  await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
   await expect(band(page)).toBeInViewport();
   const bandBox = (await band(page).boundingBox())!;
   const composerBox = (await page.locator('.composer').boundingBox())!;
@@ -164,6 +174,7 @@ test('with a turn, a round and a workflow at once, each Stop names its target', 
   await expect(rows(page).getByRole('button')).toHaveText([
     'Stop turnEsc',
     'Stop round',
+    'Open run view',
     'Stop workflow',
   ]);
   await page.keyboard.press('Tab');
@@ -174,6 +185,7 @@ test('with a turn, a round and a workflow at once, each Stop names its target', 
   await expect(rows(page)).toHaveCount(0);
   await expect(band(page).getByRole('button', { expanded: false })).toBeFocused();
   await expect(band(page).getByRole('button', { name: 'Stop turn' })).toBeVisible();
+  await expect(band(page).getByRole('button', { name: 'Stop round' })).toHaveCount(0);
   await shots(page, 'band-collapsed');
   const axe = await new AxeBuilder({ page }).include('.nowband').analyze();
   expect(axe.violations).toEqual([]);
@@ -186,10 +198,11 @@ test('the band fits a narrow pane without scrolling sideways', async ({ page }) 
   await addRun(conversationId, 'ui', null, 2);
   await page.setViewportSize({ width: 360, height: 800 });
   await openChats(page);
+  await scrollAway(page);
   const toggle = band(page).getByRole('button', { expanded: false });
   await expect(toggle).toContainText('PR #7 · round 1');
   await toggle.click();
-  await expect(rows(page).getByRole('button')).toHaveCount(3);
+  await expect(rows(page).getByRole('button')).toHaveCount(4);
   await shots(page, 'band-open-narrow');
   const fits = await page.evaluate(() => {
     const wide = (element: Element | null) =>

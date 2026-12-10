@@ -39,7 +39,7 @@ export function outsideRuns(detail: ConversationDetail): Run[] {
 }
 
 function liveDoing(work: LiveReport | null | undefined): string | null {
-  return work?.working ? workDoing(work) : null;
+  return work?.working ? hideSecrets(workDoing(work)) : null;
 }
 
 function liveQuiet(work: LiveReport | null | undefined): number | null {
@@ -63,6 +63,7 @@ function sparksOf(detail: ConversationDetail, runs: readonly Run[]): SparkFact[]
       .filter((member) => member.runId !== run.id)
       .map((member) => ({
         runId: member.runId,
+        owner: run.id,
         name: member.name,
         doing: orchestration
           ? hideSecrets(
@@ -73,12 +74,21 @@ function sparksOf(detail: ConversationDetail, runs: readonly Run[]): SparkFact[]
   });
 }
 
-function tasksOf(detail: ConversationDetail, runs: readonly Run[]): TaskFact[] {
-  return runs.flatMap((run) =>
-    (detail.backgroundTasks?.[run.id] ?? [])
+function tasksOf(
+  detail: ConversationDetail,
+  runs: readonly Run[],
+  sparks: readonly SparkFact[],
+): TaskFact[] {
+  const owners = [
+    ...runs.map((run) => [run.id, run.id] as const),
+    ...sparks.map((spark) => [spark.runId, spark.owner] as const),
+  ];
+  return owners.flatMap(([runId, owner]) =>
+    (detail.backgroundTasks?.[runId] ?? [])
       .filter((task) => task.state === 'running')
       .map((task) => ({
-        runId: run.id,
+        runId,
+        owner,
         taskId: task.id,
         title: hideSecrets(task.command ?? task.title),
         canStop: task.canStop,
@@ -99,12 +109,19 @@ function workflowFact(
       workflowRunId: run.id,
       name: run.workflowName,
       step: currentStep(run, stepMembers(detail, turnRunId)),
+      run,
     },
   ];
 }
 
-export function useBandInput(detail: ConversationDetail, store: StatusStore): BandInput {
+export interface BandFacts {
+  input: BandInput;
+  inThread: readonly string[];
+}
+
+export function useBandInput(detail: ConversationDetail, store: StatusStore): BandFacts {
   const live = useSyncExternalStore(store.subscribe, () => store.snapshot().live);
+  const inThread = useSyncExternalStore(store.subscribe, () => store.snapshot().headsInView);
   const leads = useLeadSteps();
   const reportOf = (runId: string) => live.find((report) => report.id === runId);
   const turnRun = activeRun(detail);
@@ -146,15 +163,15 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
     quietSince: leads.get(run.id)?.quietSince ?? liveQuiet(reportOf(run.id)),
   }));
   return {
-    turn,
-    rounds: roundFacts,
-    sparks,
-    workflows: workflowRunIds.flatMap((turnRunId, index) =>
-      workflowFact(detail, turnRunId, workflowRuns[index]?.data),
-    ),
-    tasks: tasksOf(
-      detail,
-      running.filter((run) => run.workflowLane !== true),
-    ),
+    input: {
+      turn,
+      rounds: roundFacts,
+      sparks,
+      workflows: workflowRunIds.flatMap((turnRunId, index) =>
+        workflowFact(detail, turnRunId, workflowRuns[index]?.data),
+      ),
+      tasks: tasksOf(detail, running, sparks),
+    },
+    inThread,
   };
 }

@@ -26,7 +26,7 @@ About 2 minutes.
 
 ## Stop a turn
 
-Each Stop in the band on the message box names its target; **Esc** stops the turn.
+**Esc** stops the turn. Scrolled away, the band over the message box takes over.
 
 ## Background work
 

@@ -117,8 +117,9 @@ async function openRunViewFromChat(page: Page, turn: Locator) {
     .getByRole('button', { name: /^Show / })
     .click();
   await page
-    .getByRole('region', { name: 'Workflow runs' })
+    .getByRole('region', { name: /^(Workflow runs|Running in this chat)$/ })
     .getByRole('button', { name: 'Open run view' })
+    .first()
     .click();
 }
 

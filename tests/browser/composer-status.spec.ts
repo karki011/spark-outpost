@@ -158,7 +158,7 @@ test.describe('waiting for you', () => {
   });
 });
 
-test('while the agent works the band says what it is doing, and the line says Done only aloud', async ({
+test('while the agent works out of view the band says what it is doing, and the line says Done only aloud', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -174,6 +174,10 @@ test('while the agent works the band says what it is doing, and the line says Do
   const now = band.getByRole('button', { expanded: false });
   const turnHead = page.locator('.thread .turn-working');
   await expect(turnHead).toBeInViewport();
+  await expect(band).toHaveCount(0);
+  await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
+  await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
+  await expect(turnHead).not.toBeInViewport();
   await expect(now).toContainText('Turn');
   await expect(shown(page)).toHaveCount(0);
 
@@ -197,7 +201,7 @@ test('while the agent works the band says what it is doing, and the line says Do
   await shots(page, 'done');
 });
 
-test('the band stays on the message box whether the Working line is in view or not', async ({
+test('the band takes over the turn and its Stop only once the Working line is out of view', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -213,7 +217,8 @@ test('the band stays on the message box whether the Working line is in view or n
     });
     const band = page.getByRole('region', { name: 'Running in this chat' });
     await expect(working).toBeInViewport();
-    await expect(band).toBeVisible();
+    await expect(working).toContainText('Esc to stop');
+    await expect(band).toHaveCount(0);
     await shots(page, 'working-in-view');
 
     await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
@@ -221,6 +226,7 @@ test('the band stays on the message box whether the Working line is in view or n
     await thread.evaluate((element) => (element.scrollTop = element.scrollHeight));
     await expect(working).not.toBeInViewport();
     await expect(band).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Stop turn' })).toHaveCount(1);
     await shots(page, 'working-out-of-view');
 
     await band.getByRole('button', { name: 'Stop turn' }).click();

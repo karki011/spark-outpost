@@ -120,6 +120,22 @@ describe('the band above the message box', () => {
     expect(view.stop.stop).toHaveBeenCalledOnce();
   });
 
+  it('leaves the turn to its working line while that line is in view, and still says it aloud', async () => {
+    const view = show(chat([run(TURN), run(ROUND, { prFollowUp: true })]));
+    act(() => view.store.showHead(TURN, true));
+    expect(within(band()).queryByRole('button', { name: 'Stop turn' })).toBeNull();
+    expect(toggle().textContent).not.toContain('Turn ·');
+    expect(within(band()).getByRole('button', { name: 'Stop round' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('2 running'));
+    act(() => view.store.showHead(ROUND, true));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Running in this chat' })).toBeNull(),
+    );
+    expect(screen.getByRole('status').textContent).toContain('2 running');
+    act(() => view.store.showHead(TURN, false));
+    expect(within(band()).getByRole('button', { name: 'Stop turn' })).toBeTruthy();
+  });
+
   it('shows a PR follow-up round with no turn and stops only the round', () => {
     show(chat([run(TURN, { status: 'succeeded' }), run(ROUND, { prFollowUp: true })]));
     expect(toggle().textContent).toContain('PR #7 · round 2');
@@ -134,7 +150,7 @@ describe('the band above the message box', () => {
   });
 
   it('opens to one row per running thing, each Stop naming its target, and Esc closes it', () => {
-    show(
+    const view = show(
       chat([
         run(TURN),
         run(ROUND, { prFollowUp: true }),
@@ -151,13 +167,37 @@ describe('the band above the message box', () => {
       within(rows)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Stop turnEsc', 'Stop round', 'Stop workflow']);
+    ).toEqual(['Stop turnEsc', 'Stop round', 'Open run view', 'Stop workflow']);
     expect(within(rows).getByText('Turn').closest('li')?.textContent).toMatch(/· 1m \ds/);
     fireEvent.keyDown(within(rows).getByRole('button', { name: 'Stop round' }), {
       key: 'Escape',
     });
     expect(within(band()).queryByRole('list', { name: 'Running now' })).toBeNull();
     expect(document.activeElement).toBe(toggle());
+    expect(view.stop.stop).not.toHaveBeenCalled();
+    fireEvent.keyDown(toggle(), { key: 'Escape' });
+    expect(view.stop.stop).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a secret in the turn report out of the band and what it announces', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    const view = show(chat([run(TURN)]));
+    act(() =>
+      view.store.report({
+        id: TURN,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: true,
+        step: null,
+        todo: 'Run GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123 gh pr list',
+      }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(band().textContent).toContain('gh pr list');
+    expect(band().textContent).not.toContain('ghp_');
+    expect(toggle().querySelector('[title]')?.getAttribute('title')).not.toContain('ghp_');
+    expect(screen.getByRole('status').textContent).not.toContain('ghp_');
   });
 
   it('says how long the turn has been quiet', async () => {
@@ -203,7 +243,7 @@ describe('the band above the message box', () => {
     expect(said()).toBe('Turn · Reading c.ts');
   });
 
-  it('stops one Spark by name and one background command on their own', async () => {
+  it("stops one Spark by name and each background command, a Spark's own included", async () => {
     const cancel = vi.spyOn(api, 'cancelRun').mockResolvedValue({} as Run);
     const stopTask = vi.spyOn(backgroundTasksApi, 'stop').mockResolvedValue({ requested: true });
     const spark = member({
@@ -227,6 +267,16 @@ describe('the band above the message box', () => {
             startedAt: Date.now(),
           },
         ],
+        [SPARK]: [
+          {
+            id: 'task-2',
+            title: 'pnpm lint',
+            state: 'running',
+            canStop: true,
+            hasOutput: false,
+            startedAt: Date.now(),
+          },
+        ],
       },
     } as unknown as ConversationDetail;
     show(detail);
@@ -234,8 +284,12 @@ describe('the band above the message box', () => {
     const rows = within(band()).getByRole('list', { name: 'Running now' });
     fireEvent.click(within(rows).getByRole('button', { name: 'Stop Triage' }));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(SPARK, expect.anything()));
-    fireEvent.click(within(rows).getByRole('button', { name: 'Stop' }));
+    const [turnTask, sparkTask] = within(rows).getAllByRole('button', { name: 'Stop' });
+    expect(within(rows).getByText('pnpm lint')).toBeTruthy();
+    fireEvent.click(turnTask!);
     await waitFor(() => expect(stopTask).toHaveBeenCalledWith(TURN, 'task-1'));
+    fireEvent.click(sparkTask!);
+    await waitFor(() => expect(stopTask).toHaveBeenCalledWith(SPARK, 'task-2'));
     vi.restoreAllMocks();
   });
 
@@ -249,6 +303,6 @@ describe('the band above the message box', () => {
     };
     show(chat([run(LANE, { workflowLane: true, workflowStarted: true })]), focus);
     expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
-    expect(setOpenTurn).toHaveBeenCalledWith(null);
+    expect(setOpenTurn).not.toHaveBeenCalled();
   });
 });

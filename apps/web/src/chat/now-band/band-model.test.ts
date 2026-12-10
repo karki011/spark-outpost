@@ -4,6 +4,7 @@ import {
   bandRows,
   collapsedStop,
   headlineText,
+  outOfThread,
   stopKey,
   type BandInput,
 } from './band-model.ts';
@@ -18,7 +19,12 @@ const round = {
   since: 2000,
   quietSince: null,
 };
-const spark = { runId: 'spark-1', name: 'Triage', doing: 'reading ci/failures.log' };
+const spark = {
+  runId: 'spark-1',
+  owner: 'turn-1',
+  name: 'Triage',
+  doing: 'reading ci/failures.log',
+};
 const workflow = {
   turnRunId: 'turn-1',
   workflowRunId: 'wf-1',
@@ -27,6 +33,7 @@ const workflow = {
 };
 const task = {
   runId: 'turn-1',
+  owner: 'turn-1',
   taskId: 'task-1',
   title: 'pnpm test:changed',
   canStop: true,
@@ -121,5 +128,36 @@ describe('band rows', () => {
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     const keys = rows.flatMap((row) => (row.stop ? [stopKey(row.stop.target)] : []));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('rows already shown in the thread', () => {
+  const everything = {
+    turn,
+    rounds: [round],
+    sparks: [spark],
+    workflows: [workflow],
+    tasks: [task],
+  };
+
+  it('leaves out the turn, its Sparks and its tasks while its working line is in view', () => {
+    const rows = bandRows(outOfThread(everything, ['turn-1']));
+    expect(rows.map((row) => row.kind)).toEqual(['round', 'workflow']);
+    expect(collapsedStop(rows)).toBeNull();
+  });
+
+  it('leaves out a round whose card is in view', () => {
+    const rows = bandRows(outOfThread({ ...EMPTY, rounds: [round] }, ['round-1']));
+    expect(rows).toEqual([]);
+  });
+
+  it('keeps a workflow, whose stop the thread does not show', () => {
+    const rows = bandRows(outOfThread({ ...EMPTY, workflows: [workflow] }, ['turn-1']));
+    expect(stops({ ...EMPTY, workflows: [workflow] })).toEqual(['Stop workflow']);
+    expect(rows.map((row) => row.kind)).toEqual(['workflow']);
+  });
+
+  it('shows everything once nothing is in view', () => {
+    expect(bandRows(outOfThread(everything, []))).toEqual(bandRows(everything));
   });
 });
