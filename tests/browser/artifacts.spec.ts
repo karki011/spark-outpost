@@ -59,7 +59,7 @@ test('an agent publishes an artifact that opens beside the chat, sandboxed, with
   await expect(inside.getByRole('heading', { name: 'CPI' })).toBeVisible();
   await expect(inside.locator('body')).toHaveAttribute('data-api', 'blocked');
   await expect(inside.locator('body')).toHaveAttribute('data-cookie', 'denied');
-  await expect(pane).toContainText('Sandboxed · no network · no access to Spark');
+  await expect(pane).toContainText('The page can’t reach the internet or Spark.');
 
   await send(page, artifactCall({ action: 'update', id, content: probe('CPI v2') }));
   await expect(page.getByRole('group', { name: 'Artifact CPI dashboard' }).last()).toContainText(

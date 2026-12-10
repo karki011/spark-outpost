@@ -14,16 +14,11 @@ interface TodoPaneProps {
 
 export function TodoPane({ taskId, todo, recorded, detail, roots }: TodoPaneProps) {
   const handled = recorded.filter((item) => item.state !== 'waiting');
-  const todoHeading = usePaneId('todo-pane-h');
   const recordedHeading = usePaneId('recorded-pane-h');
   return (
     <>
       {todo.length > 0 && (
-        <section className="wsec" aria-labelledby={todoHeading}>
-          <div className="wsec-h">
-            <h3 id={todoHeading}>Latest list</h3>
-            <span>as the agent sent it</span>
-          </div>
+        <section className="wsec">
           <TodoList rows={todo} />
           {detail && (
             <TodoHistory taskId={taskId} versions={detail.planVersions} runs={detail.runs} />

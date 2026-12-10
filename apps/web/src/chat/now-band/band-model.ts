@@ -30,6 +30,8 @@ export interface TurnFact {
   doing: string | null;
   since: number | null;
   quietSince: number | null;
+  stepped?: boolean;
+  waitingOn?: { title: string | null } | undefined;
 }
 
 export interface RoundFact {
@@ -77,14 +79,21 @@ export const STOP_ROUND_LABEL = 'Stop round';
 export const STOP_WORKFLOW_LABEL = 'Stop workflow';
 export const STOP_TASK_LABEL = 'Stop';
 
+export const WAITING_LABEL = 'Waiting for you';
+
+function turnDetail(turn: TurnFact): string | null {
+  if (turn.waitingOn) return turn.waitingOn.title;
+  return turn.doing ?? (turn.stepped ? null : 'starting');
+}
+
 function turnRow(turn: TurnFact): BandRow {
   return {
     kind: 'turn',
     id: `turn:${turn.runId}`,
-    label: 'Turn',
-    detail: turn.doing,
+    label: turn.waitingOn ? WAITING_LABEL : 'Turn',
+    detail: turnDetail(turn),
     since: turn.since,
-    quietSince: turn.quietSince,
+    quietSince: turn.waitingOn ? null : turn.quietSince,
     stop: { label: STOP_TURN_LABEL, esc: true, target: { kind: 'turn' } },
   };
 }

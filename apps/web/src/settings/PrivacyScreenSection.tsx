@@ -152,7 +152,7 @@ export function PrivacyScreenSection() {
         <SettingRow
           label={CODE}
           doc={DOC}
-          hint={`Six digits, kept as a salted hash on this ${computer}.`}
+          hint={`Six digits. Stored only on this ${computer}.`}
           hintId={codeHintId}
         >
           <button

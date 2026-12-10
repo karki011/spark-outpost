@@ -45,7 +45,7 @@ describe('todayStats', () => {
           costSource: 'reported',
         }),
       ),
-    ).toEqual(['3 chats', '1 need you', '2 changes kept', '1 PR', '2 tickets', '$1.23 spent']);
+    ).toEqual(['3 chats', '1 needs you', '2 changes kept', '1 PR', '2 tickets', '$1.23 spent']);
     expect(text(summary())).toEqual(['1 chat']);
   });
 

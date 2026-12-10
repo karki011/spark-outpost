@@ -25,7 +25,7 @@ function clock(at: string): string {
 }
 
 export function sessionLine(session: AssistantSession | null): string {
-  if (!session) return 'No session yet. The next question starts one.';
+  if (!session) return 'Nothing asked yet.';
   const context =
     session.contextPercent === null ? '' : `, context ${session.contextPercent}% full`;
   return `One session since ${clock(session.startedAt)}, last used ${clock(session.lastUsedAt)}${context}.`;

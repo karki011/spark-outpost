@@ -89,7 +89,7 @@ test('a failed projects request offers a retry instead of the empty state', asyn
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'map'));
   await serveMap(page, fixture);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Spark can’t reach its server' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Map isn’t loading' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add a project' })).toHaveCount(0);
   await screenshot(page, 'map-unreachable-dark');
   await page.unroute(/\/api\/projects$/);
@@ -141,7 +141,7 @@ test('the build card shows each stage and says when Jev is really involved', asy
     [
       'paused',
       { status: 'paused', phase: 'graph', progress: { done: 0, total: 0 }, jevAreas: null },
-      'Paused while agents run. I’ll pick up when they finish.',
+      'Mapping resumes when your agents finish.',
       ['Reader, done', 'Tracer, asleep', 'Jev, asleep'],
     ],
   ];

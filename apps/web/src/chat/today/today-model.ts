@@ -18,8 +18,7 @@ export function todayStats(summary: TodaySummary): TodayStat[] {
   if (summary.waiting > 0) {
     stats.push({
       key: 'waiting',
-      count: String(summary.waiting),
-      label: 'need you',
+      ...counted(summary.waiting, 'needs you', 'need you'),
       attention: true,
     });
   }

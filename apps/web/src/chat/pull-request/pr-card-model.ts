@@ -35,7 +35,7 @@ export function rowFacts(watch: PrWatch): RowFact[] {
       tone: 'plain',
     });
   }
-  if (IN_ROUND.has(watch.phase) && watch.rounds > 0) {
+  if (IN_ROUND.has(watch.phase) && watch.rounds > 1) {
     facts.push({
       key: 'round',
       text: `Round ${watch.rounds}`,

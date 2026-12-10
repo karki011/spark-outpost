@@ -127,12 +127,12 @@ test('the chat shows what Spark is doing with its PR and one card confirms the p
   );
   await expect(pull).toContainText('Checks failing');
   await expect(pull).toContainText('2 new comments');
-  await expect(pull).toContainText('Round 1');
+  await expect(pull).not.toContainText('Round 1');
   await expect(page.locator('header.chat-head')).not.toContainText('PR #7');
   await pull.getByRole('button', { name: 'Pull request acme/widgets#7 details' }).click();
   await expect(pull).toContainText(`Spark: ${SEED_DOING}`);
   await expect(pull.getByRole('link', { name: 'Review the card' })).toBeVisible();
-  await pull.getByText('3 items gathered').click();
+  await pull.getByText('3 items', { exact: true }).click();
   const held = pull.getByRole('listitem').filter({ hasText: 'F3' });
   await expect(held).toContainText('mallory · no write access');
   await expect(held).toContainText('Not acted on');

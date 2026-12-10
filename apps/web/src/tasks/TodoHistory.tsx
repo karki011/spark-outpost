@@ -120,9 +120,11 @@ export function TodoHistory({ taskId, versions, runs }: TodoHistoryProps) {
 
   return (
     <>
-      <p className="wnote todo-used">
-        v{latest.version} · {usedBy(latest, runs)}
-      </p>
+      {versions.length > 1 && (
+        <p className="wnote todo-used">
+          v{latest.version} · {usedBy(latest, runs)}
+        </p>
+      )}
       <div className="wbtns">
         {versions.length > 1 && (
           <button
@@ -133,7 +135,7 @@ export function TodoHistory({ taskId, versions, runs }: TodoHistoryProps) {
             onClick={() => setHistory(!history)}
           >
             <ChevronIcon />
-            History · {versions.length} versions
+            Earlier lists ({versions.length - 1})
           </button>
         )}
         <button type="button" className="btn ghost sm" onClick={() => void copy()}>

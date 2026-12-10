@@ -82,9 +82,7 @@ describe('buildStages', () => {
   it('puts every blob to sleep while agents run', () => {
     const paused = buildStages([mapWith({ status: 'paused', phase: 'graph' })], false);
     expect(paused.stages.map((stage) => stage.state)).toEqual(['done', 'asleep', 'asleep']);
-    expect(stageSentence(paused)).toBe(
-      'Paused while agents run. The map picks up when they finish.',
-    );
+    expect(stageSentence(paused)).toBe('Mapping resumes when your agents finish.');
   });
 
   it('adds the linker for combined maps and follows the least finished project', () => {

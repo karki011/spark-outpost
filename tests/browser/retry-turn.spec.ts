@@ -57,6 +57,7 @@ test('Try again on the latest failed turn sends the same text as a new turn', as
   await failedChat();
   await openSeeded(page);
   await expect(page.locator('.error-line')).toContainText(FAILURE);
+  await expect(page.locator('.error-line .error-status')).toHaveText('Failed');
   await expect(tryAgain(page)).toBeVisible();
 
   const sent = page.waitForRequest(

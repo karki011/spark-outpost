@@ -25,6 +25,8 @@ export interface RowState {
 
 export { attentionLine, needsInput };
 
+export const FINISHED_SUB = 'Finished · open to review';
+
 const IDLE: RowState = { tone: 'idle', label: '', sub: '' };
 const PLANNING: RowState = {
   tone: 'running',
@@ -104,7 +106,7 @@ export function rowState(chat: ConversationSummary, open: boolean): RowState {
       if (!chat.unread || open) return IDLE;
       return run.needsYou
         ? { tone: 'done', label: 'Finished, needs you', sub: run.needsYou }
-        : { tone: 'done', label: 'Finished, not opened yet', sub: 'Finished · open to review' };
+        : { tone: 'done', label: 'Finished, not opened yet', sub: FINISHED_SUB };
     default:
       return IDLE;
   }

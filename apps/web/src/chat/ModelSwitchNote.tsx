@@ -3,7 +3,9 @@ import { requestSettings } from '../settings/settings-request.ts';
 import { timedOut } from './approvals/timed-out.ts';
 import { TimedOutNote } from './approvals/TimedOutNote.tsx';
 import { RetryTurn } from './RetryTurn.tsx';
+import { WarnIcon } from '../ui/icons.tsx';
 import './composer/unusable-model.css';
+import './error-status.css';
 
 function ModelsLink() {
   return (
@@ -43,6 +45,10 @@ export function ErrorLine({ error, details, change, waited, retry }: ErrorLinePr
   return (
     <>
       <p className="error-line">
+        <span className="error-status">
+          <WarnIcon />
+          Failed
+        </span>{' '}
         {error} {change && <ModelsLink />}
       </p>
       {retry && <RetryTurn conversationId={retry.conversationId} content={retry.content} />}

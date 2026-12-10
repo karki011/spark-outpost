@@ -145,7 +145,8 @@ test('the work panel shows the to-do with its history, and links stay under Link
     'Write the answer',
   ]);
   await expect(panel(page)).not.toContainText('Made a plan');
-  await expect(panel(page).getByText('used by Claude · 1 turn')).toBeVisible();
+  await expect(panel(page)).not.toContainText('used by');
+  await expect(panel(page).getByRole('button', { name: /^Earlier lists/ })).toHaveCount(0);
   await panel(page).getByRole('button', { name: 'Copy as Markdown' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('# Plan v1');
 
@@ -197,7 +198,7 @@ test('a chat with approvals but no list shows them as Recorded, not as a to-do',
     await expect(panel(page).getByRole('tab', { name: 'To-do' })).toHaveCount(0);
     await panel(page).getByRole('tab', { name: 'Recorded' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Recorded by Spark' })).toBeVisible();
-    await expect(panel(page).getByRole('heading', { name: 'Latest list' })).toHaveCount(0);
+    await expect(panel(page).getByRole('list', { name: 'To-do items' })).toHaveCount(0);
   } finally {
     repo.remove();
   }
