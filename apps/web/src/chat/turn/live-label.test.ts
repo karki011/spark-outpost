@@ -99,23 +99,31 @@ describe('leadStep', () => {
 });
 
 describe('backgroundStep', () => {
+  const two = [
+    { state: 'running', startedAt: 900 },
+    { state: 'running', startedAt: 400 },
+  ] as const;
+
   it('counts the running background tasks and times them from the first one', () => {
     expect(
-      backgroundStep([
+      backgroundStep(0, [
         { state: 'running', startedAt: 900 },
         { state: 'completed', startedAt: 100 },
       ]),
     ).toEqual({ label: 'Waiting on 1 background task', since: 900 });
-    expect(
-      backgroundStep([
-        { state: 'running', startedAt: 900 },
-        { state: 'running', startedAt: 400 },
-      ]),
-    ).toEqual({ label: 'Waiting on 2 background tasks', since: 400 });
+    expect(backgroundStep(0, two)).toEqual({
+      label: 'Waiting on 2 background tasks',
+      since: 400,
+    });
+  });
+
+  it('names only the tasks the agent says it waits on', () => {
+    expect(backgroundStep(1, two)?.label).toBe('Waiting on 1 background task');
+    expect(backgroundStep(2, two)?.label).toBe('Waiting on 2 background tasks');
   });
 
   it('gives no label once nothing in the background is running', () => {
-    expect(backgroundStep([])).toBeNull();
-    expect(backgroundStep([{ state: 'completed', startedAt: 100 }])).toBeNull();
+    expect(backgroundStep(1, [])).toBeNull();
+    expect(backgroundStep(1, [{ state: 'completed', startedAt: 100 }])).toBeNull();
   });
 });

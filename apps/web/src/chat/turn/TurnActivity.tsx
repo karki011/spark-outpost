@@ -38,7 +38,7 @@ export function TurnActivity({
   const note = background ? backgroundNote(background, tasks) : null;
   const stripStops =
     running && tasks.length > 0 && (busy || tasks.some((task) => task.state === 'running'));
-  const step = background ? backgroundStep(tasks) : null;
+  const step = background ? backgroundStep(background.tasks, tasks) : null;
   return (
     <>
       <BackgroundStrip runId={run.id} tasks={tasks} working={stripStops} />

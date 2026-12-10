@@ -12,6 +12,10 @@ test.beforeAll(() => {
   mkdirSync(SHOTS, { recursive: true });
 });
 
+test.afterEach(async ({ page }) => {
+  await page.request.delete('/api/workflows/review-flow', { data: {} });
+});
+
 async function send(page: Page, text: string) {
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
@@ -83,16 +87,16 @@ test('the working line fits a narrow pane and keeps its step label', async ({ pa
 
   for (const width of [520, 360]) {
     await narrowPane(page, width);
+    await page
+      .locator('.thread-wrap')
+      .first()
+      .screenshot({ path: shot(`pane-${width}`) });
     await expect(line.getByRole('button', { name: 'Stop Pip' })).toBeVisible();
     const stop = line.getByRole('button', { name: 'Esc stops the turn' });
     await expect(stop).toBeVisible();
     await expect(stop).toBeEnabled();
     expect(await threadOverflow(page)).toBeLessThanOrEqual(0);
     expect(await widthOf(page, '.turn-working-now')).toBeGreaterThan(60);
-    await page
-      .locator('.thread-wrap')
-      .first()
-      .screenshot({ path: shot(`pane-${width}`) });
   }
   await expect(line.locator('.turn-working-turn')).toBeHidden();
   expect(

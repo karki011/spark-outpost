@@ -44,12 +44,14 @@ function timeOf(iso: string): number | null {
 }
 
 export function backgroundStep(
+  waitingOn: number,
   tasks: readonly Pick<BackgroundTask, 'state' | 'startedAt'>[],
 ): LeadStep | null {
   const running = tasks.filter((task) => task.state === 'running');
   if (running.length === 0) return null;
+  const count = waitingOn > 0 ? Math.min(waitingOn, running.length) : running.length;
   return {
-    label: `Waiting on ${countLabel(running.length, 'background task')}`,
+    label: `Waiting on ${countLabel(count, 'background task')}`,
     since: Math.min(...running.map((task) => task.startedAt)),
   };
 }
