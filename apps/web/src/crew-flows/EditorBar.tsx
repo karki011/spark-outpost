@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { WORKFLOW_NAME_MAX } from '@spark-outpost/contracts';
 import { BackIcon, CheckIcon, EyeIcon, ShieldIcon } from '../ui/icons.tsx';
 import { RunMenu, type RunMenuItem } from './RunMenu.tsx';
+import { RUN_NOW_NOTE } from './run-model.ts';
 
 interface EditorBarProps {
   name: string;
@@ -82,7 +83,12 @@ export function EditorBar(props: EditorBarProps) {
           <ShieldIcon />
           {dirty ? 'Save and test run' : 'Test run'}
         </button>
-        <RunMenu items={props.runItems} disabled={blocked !== null || busy} reason={blocked} />
+        <RunMenu
+          items={props.runItems}
+          disabled={blocked !== null || busy}
+          reason={blocked}
+          note={RUN_NOW_NOTE}
+        />
         <button
           type="button"
           className="btn primary sm"

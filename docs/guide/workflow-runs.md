@@ -11,7 +11,7 @@ Run a workflow and watch its steps finish. About 2 minutes.
 ## Run one
 
 1. Open **Sparks**, then **Workflows**.
-2. Select **Run** on a workflow. The run view opens. The run happens in its own chat.
+2. Select **Run** on a workflow. With no project, steps can’t read files or run commands; **Run in chats…** picks a project chat.
 3. Read the line under the title: the run's state, steps done, time, tokens and cost.
 
 In the editor, **Run** also takes a message and project, and saves first.
@@ -39,9 +39,9 @@ See also [Workflow steps](modes-and-levels.md#workflow-steps).
 ## Stop it, or look back
 
 - **Stop** cancels the steps that are working and skips the rest.
-- **Outcome unknown** means Spark stopped while the run was going. Read the chat before you run it again.
+- **Outcome unknown** means Spark stopped mid-run. Read the chat before running it again.
 - Each workflow's row shows its last run. **Edit** opens the workflow, where **Runs** lists every run, skipped time and held publish, newest first, with how it started.
 
-Cost shows only when the provider reported one or Spark could estimate it. A paired device starts, follows and stops runs too.
+Cost shows only when reported or estimated. A paired device starts, follows and stops runs too.
 
 **Next:** [Make a Spark](sparks.md)

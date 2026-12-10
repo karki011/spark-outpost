@@ -5,7 +5,11 @@ import { resolveRunTarget } from '../src/api/run-target.ts';
 import { startWorkflowRun, type StartRun } from '../src/crew-flows/start-run.ts';
 import { runsInChat } from '../src/crew-flows/step-sparks.ts';
 import { workflowStore } from '../src/crew-flows/workflow-store.ts';
-import { resolveChatSettings, updateChatSettings } from '../src/persistence/chat-settings.ts';
+import {
+  getCapabilities,
+  resolveChatSettings,
+  updateChatSettings,
+} from '../src/persistence/chat-settings.ts';
 import { insertChildRun } from '../src/persistence/orchestrations.ts';
 import { actionFacts, actionPath } from '../src/spark-mcp/actions/action-policy.ts';
 import type { Worker } from '../src/workflow/worker.ts';
@@ -224,6 +228,30 @@ describe('where a step’s inherited settings come from', () => {
     const look = await stepSpark(record!.steps[0]!.runId!);
     expect(look.agent_mode).toBe('acceptEdits');
     expect(look.spark).toMatchObject({ modeFrom: 'default', agentFrom: 'default' });
+  }, 240_000);
+
+  it('runs a step in a new chat on the model a chat would use when no model is pinned', async () => {
+    const pip = await newSpark(t, 'Pip');
+    await saveFlow(t, 'probe', [step('look', pip.id, { prompt: 'Say hello.' })]);
+    await t.db.query(
+      `UPDATE provider_connections SET model = NULL WHERE workspace_id = $1 AND provider = 'claude'`,
+      [t.workspaceId],
+    );
+    const run = await startWorkflowRun(deps(), start({ source: 'manual' }));
+
+    harness = startTurnWorker(t);
+    await driveToEnd(t, run.conversationId!, run.runId!, allowOnce, 120_000);
+
+    const record = await recordOf(t, run.runId!);
+    const { rows } = await t.db.query<{ id: string; model: string | null }>(
+      'SELECT id, model FROM runs WHERE id = ANY($1::uuid[])',
+      [[run.runId, record!.steps[0]!.runId]],
+    );
+    const modelOf = (id: string | null | undefined) => rows.find((row) => row.id === id)?.model;
+    const shown = (await getCapabilities(t.db, t.workspaceId, 'claude'))?.defaultModel;
+    expect(shown).toEqual(expect.any(String));
+    expect(modelOf(run.runId)).toBe(shown);
+    expect(modelOf(record!.steps[0]!.runId)).toBe(shown);
   }, 240_000);
 
   it('uses your default for a run in a new chat, and the chat’s for a run in an existing one', async () => {

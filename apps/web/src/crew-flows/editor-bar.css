@@ -72,6 +72,13 @@
   white-space: nowrap;
 }
 
+.wf-menu-note {
+  max-width: 240px;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-1);
+}
+
 .wf-menu-pop button:hover,
 .wf-menu-pop button:focus-visible {
   background: var(--raise);

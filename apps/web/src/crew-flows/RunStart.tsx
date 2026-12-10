@@ -6,6 +6,7 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { WarnIcon } from '../ui/icons.tsx';
 
 const NO_PROJECT = '';
+const NO_PROJECT_STEPS = 'With no project, its steps can’t read files or run commands.';
 const MESSAGE_MAX = 4000;
 
 interface RunStartProps {
@@ -23,7 +24,7 @@ export function RunStart({ name, starting, error, onStart, onCancel }: RunStartP
   const projects = useProjects();
   const adder = useAddFolder({ onAdded: (project) => setProjectId(project.id) });
   const choices = [
-    { id: NO_PROJECT, label: 'No project', description: 'Steps work from text alone.' },
+    { id: NO_PROJECT, label: 'No project', description: 'Steps can’t read files or run commands.' },
     ...(projects.data ?? []).map((project) => ({
       id: project.id,
       label: project.name,
@@ -50,6 +51,7 @@ export function RunStart({ name, starting, error, onStart, onCancel }: RunStartP
           onChange={setProjectId}
         />
         {adder.flow}
+        {projectId === NO_PROJECT && <p className="wf-hint">{NO_PROJECT_STEPS}</p>}
       </div>
       <div className="field">
         <label htmlFor={messageId}>What this run is about</label>

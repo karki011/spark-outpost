@@ -9,7 +9,7 @@ import type {
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { cardFor } from '../model-cards/cards.ts';
-import type { Db } from '../persistence/db.ts';
+import type { Db, Queryable } from '../persistence/db.ts';
 import type { RunTarget } from '../persistence/conversations.ts';
 import {
   ConversationMissingError,
@@ -40,9 +40,24 @@ export async function resolveRunTarget(
     if (error instanceof ConversationMissingError) return draftChatSettings(db, workspaceId);
     throw error;
   });
-  if (!settings.provider) {
-    throw new BadRequestError('Connect an AI provider before sending a message.');
-  }
+  const target = await targetOf(db, workspaceId, settings);
+  if (!target) throw new BadRequestError('Connect an AI provider before sending a message.');
+  return target;
+}
+
+export async function defaultRunTarget(
+  db: Queryable,
+  workspaceId: string,
+): Promise<RunTarget | null> {
+  return targetOf(db, workspaceId, await draftChatSettings(db, workspaceId));
+}
+
+async function targetOf(
+  db: Queryable,
+  workspaceId: string,
+  settings: ChatSettings,
+): Promise<RunTarget | null> {
+  if (!settings.provider) return null;
   const capabilities = await getCapabilities(db, workspaceId, settings.provider);
   const offered =
     settings.model === null || !capabilities
