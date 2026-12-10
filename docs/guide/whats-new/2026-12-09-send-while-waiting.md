@@ -1,0 +1,1 @@
+change: While a chat's agent waits on a Spark, the message box says who reads a message you send now (the running Spark, at its next step) and that a queued one reaches the agent when the turn ends; **Send now** says it goes ahead of queued messages, and a message a Spark took in names that Spark

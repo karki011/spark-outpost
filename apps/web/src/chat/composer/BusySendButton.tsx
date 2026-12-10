@@ -2,17 +2,12 @@ import { useEffect, useId, type KeyboardEvent } from 'react';
 import type { BusyEnterAction } from '@spark-outpost/contracts';
 import { MAC } from '../../ui/shortcuts.ts';
 import { usePopover } from '../../ui/use-popover.ts';
-import {
-  SEND_CHOICES,
-  SEND_CHOICE_ORDER,
-  busyButtonTitle,
-  choiceKey,
-  choiceNote,
-} from '../queue/send-choice.ts';
+import { SEND_CHOICES, SEND_CHOICE_ORDER, choiceKey } from '../queue/send-choice.ts';
+import { TURN_FACTS, busyButtonTitle, choiceNote, type BusyFacts } from '../queue/busy-wording.ts';
 
 interface BusySendButtonProps {
   preferred: BusyEnterAction;
-  waiting?: boolean;
+  facts?: BusyFacts;
   disabled: boolean;
   onChoice: (action: BusyEnterAction) => void;
 }
@@ -51,7 +46,7 @@ function ChoiceIcon({ action }: { action: BusyEnterAction }) {
 
 export function BusySendButton({
   preferred,
-  waiting = false,
+  facts = TURN_FACTS,
   disabled,
   onChoice,
 }: BusySendButtonProps) {
@@ -88,7 +83,7 @@ export function BusySendButton({
         type="button"
         className="send queue"
         aria-label={MAIN_LABELS[preferred]}
-        title={busyButtonTitle(preferred, MAC, waiting)}
+        title={busyButtonTitle(preferred, MAC, facts)}
         disabled={disabled}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onChoice(preferred)}
@@ -144,7 +139,7 @@ export function BusySendButton({
             </span>
             <span className="send-choice">
               <b>{SEND_CHOICES[action].label}</b>
-              <small>{choiceNote(action, waiting)}</small>
+              <small>{choiceNote(action, facts)}</small>
             </span>
             <kbd className="send-key">{choiceKey(action, preferred, MAC)}</kbd>
           </button>

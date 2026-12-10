@@ -27,7 +27,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
     await input.fill('Any news?');
     await expect(page.locator('.hint').first()).toHaveAttribute(
       'title',
-      /^Enter to send to the agent now, while it waits on a wakeup at /,
+      /^.+ is waiting on a wakeup at .+ · Enter to send to .+ now · /,
     );
     await input.fill('');
 

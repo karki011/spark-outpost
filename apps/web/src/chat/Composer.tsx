@@ -54,6 +54,7 @@ import { useAgentConfig } from './project/use-agent-config.ts';
 import { useAttachedRepoPaths, type RepoFile } from './project/use-file-search.ts';
 import { useMention } from './project/use-mention.ts';
 import { enterAction } from './queue/send-choice.ts';
+import { useComposerBusy } from './composer/use-composer-busy.ts';
 import { usePlanReply } from './plans/use-plan-reply.ts';
 import { MarkdownInput } from './composer/markdown/MarkdownInput.tsx';
 import { codeBlockEnter } from './composer/markdown/md-keys.ts';
@@ -84,8 +85,8 @@ export function Composer({
   onSendNow,
   busyEnter = DEFAULT_BUSY_ENTER,
   waitingOn = 0,
-  waitingBackground = null,
-  notice = null,
+  waitingBackground: background = null,
+  notice: givenNotice = null,
   above = null,
   onAudit,
   onStartFresh,
@@ -137,6 +138,8 @@ export function Composer({
   const provider = settings?.provider ?? null;
   const providerLabel = providers.find((entry) => entry.id === provider)?.name;
   const agentName = givenAgentName ?? providerLabel ?? 'Agent';
+  const busyNow = useComposerBusy(conversationId, waitingOn, background, agentName, givenNotice);
+  const { facts: busyFacts, notice } = busyNow;
   const capabilities = useQuery({
     ...capabilitiesQuery(provider ?? 'claude'),
     staleTime: CAPABILITIES_STALE_MS,
@@ -272,7 +275,7 @@ export function Composer({
   };
 
   const hint = ready
-    ? composerHint(attachments, queueing, busyEnter, waitingOn, waitingBackground)
+    ? composerHint(attachments, queueing, busyEnter, busyFacts)
     : 'You can type while this chat opens';
   const typedNote = typedCommandNote(parseSlash(draft), slash.all, agentName);
 
@@ -388,7 +391,7 @@ export function Composer({
             onSend={() => submit()}
             onStop={onStop}
             {...(queueing
-              ? { busySend: { preferred: busyEnter, onChoice: sendAs, waiting: waitingOn > 0 } }
+              ? { busySend: { preferred: busyEnter, onChoice: sendAs, facts: busyFacts } }
               : {})}
           />
         </>
@@ -469,6 +472,7 @@ export function Composer({
           queueing,
           planWaiting: planReply.waiting,
           preferred: busyEnter,
+          busy: busyFacts,
           hasRepos,
           hasSparks: sparks.length > 0,
         })}

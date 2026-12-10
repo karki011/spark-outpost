@@ -1,10 +1,4 @@
-import {
-  type BackgroundWait,
-  type BusyEnterAction,
-  type MemberMessage,
-  type Run,
-} from '@spark-outpost/contracts';
-import { waitedOnText } from '../wait-label.ts';
+import type { BusyEnterAction, MemberMessage, Run } from '@spark-outpost/contracts';
 
 export interface ModifierKeys {
   metaKey: boolean;
@@ -44,47 +38,15 @@ export function enterWhileBusy(preferred: BusyEnterAction, waitingOn: number): B
   return waitingOn > 0 ? 'now' : preferred;
 }
 
-export function busyHint(
-  preferred: BusyEnterAction,
-  mac: boolean,
-  waitingOn = 0,
-  background: BackgroundWait | null = null,
-): string {
-  if (waitingOn > 0) {
-    const waits = `while it waits on ${waitedOnText(waitingOn, background)}`;
-    return `Enter to send to the agent now, ${waits} · ${modifiedEnter(mac)} to queue`;
-  }
-  const other = otherAction(preferred);
-  return `Enter to ${SEND_CHOICES[preferred].hint} · ${modifiedEnter(mac)} to ${SEND_CHOICES[other].hint}`;
-}
-
-const WAITING_NOTES: Record<BusyEnterAction, string> = {
-  now: 'Reaches the agent while it waits, or joins the queue',
-  queue: 'Reaches the agent in order while it waits, or when this turn ends',
-};
-
-export function choiceNote(action: BusyEnterAction, waiting: boolean): string {
-  return waiting ? WAITING_NOTES[action] : SEND_CHOICES[action].note;
-}
-
-export function choiceTitle(
-  action: BusyEnterAction,
-  preferred: BusyEnterAction,
-  mac: boolean,
-  waiting = false,
-) {
-  const note = choiceNote(action, waiting).toLowerCase();
-  return `${SEND_CHOICES[action].label}: ${note} (${choiceKey(action, preferred, mac)})`;
-}
-
 const ACTIVE = new Set<Run['status']>(['queued', 'running', 'awaiting_approval']);
 
 interface SendNowFacts {
   memberMessages?: readonly MemberMessage[] | undefined;
   runs: readonly Pick<Run, 'id' | 'status' | 'userMessageId'>[];
+  reader?: string | undefined;
 }
 
-export function sendNowStatus({ memberMessages = [], runs }: SendNowFacts): string | null {
+export function sendNowStatus({ memberMessages = [], runs, reader }: SendNowFacts): string | null {
   const message = memberMessages.findLast(
     (entry) => entry.urgency === 'now' && runs.some((run) => run.id === entry.runId),
   );
@@ -93,7 +55,8 @@ export function sendNowStatus({ memberMessages = [], runs }: SendNowFacts): stri
   const steeredLive = steered !== undefined && ACTIVE.has(steered.status);
   switch (message.status) {
     case 'queued':
-      return steeredLive ? 'Sending to the running turn…' : null;
+      if (!steeredLive) return null;
+      return reader ? `Sending to ${reader}…` : 'Sending to the running turn…';
     case 'interrupting':
       return 'Stopping the turn to send your message…';
     case 'sent': {
@@ -106,10 +69,4 @@ export function sendNowStatus({ memberMessages = [], runs }: SendNowFacts): stri
     default:
       return null;
   }
-}
-
-export function busyButtonTitle(preferred: BusyEnterAction, mac: boolean, waiting = false) {
-  const other = otherAction(preferred);
-  const otherKey = `${modifiedEnter(mac)} to ${SEND_CHOICES[other].hint}`;
-  return `${choiceTitle(preferred, preferred, mac, waiting)} · ${otherKey}`;
 }
