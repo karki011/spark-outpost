@@ -47,14 +47,19 @@ test('a pull request whose linked folder is missing says so and locates it again
     return route.fulfill({ json: project(request.rootPath) });
   });
   const main = await openGitHub(page);
-  const row = main.locator('.gh-main[data-id="acme/api#1"]');
-  await expect(row).toContainText('Folder missing');
-  await row.click();
+  const button = main.locator('.gh-main[data-id="acme/api#1"]');
+  const row = main.locator('.gh-row', { has: page.locator('[data-id="acme/api#1"]') });
+  await expect(row.locator('.gh-row-folder')).toContainText(
+    'Linked at ~/code/api · folder missing',
+  );
+  await expect(row.getByRole('button', { name: 'Locate…' })).toBeVisible();
+  await button.click();
   const pane = main.getByRole('complementary', { name: 'Fix export' });
   await expect(pane).toContainText('Linked at ~/code/api · folder missing');
   await expect(pane).toContainText('The linked folder is missing');
   await expectAxeClean(page);
 
+  await expect(main.locator('.gh-row').getByText('Not linked to a folder')).toHaveCount(0);
   const locate = pane.getByRole('button', { name: 'Locate…' });
   await locate.click();
   const dialog = page.getByRole('dialog', { name: 'Locate the project folder' });
@@ -67,7 +72,7 @@ test('a pull request whose linked folder is missing says so and locates it again
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toBeHidden();
   await expect(pane).not.toContainText('folder missing');
-  await expect(row).not.toContainText('Folder missing');
+  await expect(row.locator('.gh-row-folder')).toHaveCount(0);
   expect(sent).toHaveLength(2);
 });
 

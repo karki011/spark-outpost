@@ -11,6 +11,7 @@ import {
 } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
+import { RowFolder } from './LinkedFolder.tsx';
 import { CHECKS_WORD, checksTone, rowStatus, type ChecksTone } from './row-status.ts';
 import { TicketChip } from './StatePill.tsx';
 
@@ -154,12 +155,6 @@ export function GithubRow({
               <Highlight text={item.repo} terms={terms} />
             </span>
           )}
-          {item.folder?.missing && (
-            <span className="gh-folder-tag">
-              <Glyph name="warn" size={12} />
-              Folder missing
-            </span>
-          )}
         </span>
         {terms.length > 0 && (
           <span className="gh-hits">
@@ -183,6 +178,7 @@ export function GithubRow({
           {ageLabel(item.updatedAt, now)}
         </time>
       </button>
+      <RowFolder item={item} />
     </li>
   );
 }
