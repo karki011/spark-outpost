@@ -80,7 +80,9 @@ export function tvCast(
   detail: ConversationDetail | undefined,
   live: LeadSteps = new Map(),
 ): TvCast | null {
-  const run = detail ? topLevelRuns(detail).at(-1) : undefined;
+  const run = detail
+    ? topLevelRuns(detail).findLast((each) => each.workflowLane !== true)
+    : undefined;
   if (!detail || !run) return null;
   const orchestration = detail.orchestrations?.[run.id];
   const asking = detail.approvals.some(

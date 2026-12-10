@@ -75,7 +75,7 @@ async function shots(page: Page, name: string) {
 
 const mood = (page: Page) => page.locator('.msg.ai .mood').last();
 const rows = (page: Page) => page.locator('.msg.ai .trows').last().locator('.trow');
-const status = (page: Page) => page.locator('.cstatus .cs-wrap');
+const band = (page: Page) => page.getByRole('region', { name: 'Running in this chat' });
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -102,9 +102,10 @@ test('a running turn has one status, with steps in plain words', async ({ page }
   const working = page.locator('.turn-working');
   await expect(working).toContainText('Checking pull requests');
   await expect(working).toContainText('Esc to stop');
-  await expect(status(page)).toHaveCount(0);
-  await expect(page.locator('.cstatus').getByRole('status')).toHaveText(
-    'Claude is working: Checking pull requests',
+  await expect(band(page)).toHaveCount(0);
+  await expect(page.locator('.turn-working-stop')).toHaveCount(1);
+  await expect(page.locator('.nowband-wrap').getByRole('status')).toHaveText(
+    'Turn · Checking pull requests',
   );
   await shots(page, 'running');
 });

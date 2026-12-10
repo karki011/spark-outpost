@@ -26,7 +26,7 @@ About 2 minutes.
 
 ## Stop a turn
 
-**Stop** or **Esc** stops sub-agents and background work, **Stop <Spark>** one Spark; unfinished steps show **Stopped**.
+**Esc** stops the turn. Scrolled away, the band above takes over; open, Esc closes it first.
 
 ## Background work
 

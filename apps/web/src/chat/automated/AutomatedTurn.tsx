@@ -127,7 +127,7 @@ export function AutomatedTurn({ run, detail, message, children }: AutomatedTurnP
             disabled={stop.isPending}
             onClick={() => stop.mutate()}
           >
-            Stop turn
+            Stop round
           </button>
         )}
       </div>

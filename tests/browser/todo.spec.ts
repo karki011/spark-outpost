@@ -39,9 +39,12 @@ test("the agent's to-do ticks live in the turn, then folds to one line", async (
   const before = await card.boundingBox();
   await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
   await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
-  await expect(page.locator('.cs-todo')).toHaveText('Read the request');
+  const band = page
+    .getByRole('region', { name: 'Running in this chat' })
+    .getByRole('button', { expanded: false });
+  await expect(band).toContainText('· Read the request');
 
-  await expect(page.locator('.cs-todo')).toHaveText('Look through the code', { timeout: 15_000 });
+  await expect(band).toContainText('· Look through the code', { timeout: 15_000 });
   await page.locator('.thread').evaluate((element) => (element.scrollTop = 0));
   await expect(card).toContainText('1 of 3');
   await expect(card.getByRole('img', { name: 'Done' })).toHaveCount(1);

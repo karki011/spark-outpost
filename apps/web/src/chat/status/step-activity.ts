@@ -40,6 +40,7 @@ export interface StepActivity {
   detail?: string;
 }
 
+export const UNNAMED_COMMAND = 'Running a command';
 export const REFUSED_VERB = 'Refused';
 const REFUSED_STEP = /^Refused (.+?) — (.+)$/s;
 
@@ -98,6 +99,7 @@ export function stepActivity(name: string): StepActivity {
       full: commandFull(command),
     };
   }
+  if (kind === 'run') return { kind, verb: UNNAMED_COMMAND, target: null, code: false, full };
   if (kind === 'read' || kind === 'edit') {
     const target = fileTarget(rest);
     if (target) return { kind, verb: STEP_VERBS[kind][1], target, code: false, full };

@@ -10,40 +10,28 @@ import { useExpandReveal } from '../../ui/transitions.tsx';
 import { focusPending, useFocusHandoff } from './focus-pending.ts';
 import { summaryText } from './pending-summary.ts';
 import { Dot, Indicator, QueuedTail } from './line-parts.tsx';
-import { RunningLine, runningText } from './RunningLine.tsx';
 import { SummaryText } from './SummaryText.tsx';
 import { clockText } from './status-text.ts';
 import type { PendingEntry, StatusStore } from './status-store.ts';
 import { useCardsInView } from './use-cards-in-view.ts';
-import {
-  useHeadInView,
-  useQuietPassed,
-  useStatusLine,
-  useThrottled,
-  type StatusLine,
-} from './use-status-line.ts';
+import { useStatusLine, useThrottled, type StatusLine } from './use-status-line.ts';
 import { usePaneFocused } from '../split/chat-pane.ts';
 
 const ANNOUNCE_GAP_MS = 4_000;
 const NO_ENTRIES: readonly PendingEntry[] = [];
 
-function announcement(line: StatusLine | null, quiet: boolean): string {
+function announcement(line: StatusLine | null): string {
   if (!line) return '';
   if (line.kind === 'waiting') {
     const first = summaryText(line.entries[0]!.summary);
     if (line.entries.length === 1) return `Waiting for you: ${first}`;
     return `${line.entries.length} things are waiting for you. First: ${first}`;
   }
-  if (line.kind === 'running') {
-    const running = runningText(line.worker, line.activity);
-    return quiet ? `${running} No output for over a minute.` : running;
-  }
   return line.elapsed === null ? line.word : `${line.word} after ${clockText(line.elapsed)}`;
 }
 
 function statusState(line: StatusLine | null): string {
-  if (!line) return '';
-  return line.kind === 'running' ? `running ${line.worker.doing ?? ''}` : line.kind;
+  return line?.kind ?? '';
 }
 
 function useWaitingShortcut(entries: readonly PendingEntry[]) {
@@ -140,32 +128,6 @@ function WaitingLine({
   );
 }
 
-function LineBody({
-  line,
-  provider,
-  queued,
-}: {
-  line: StatusLine;
-  provider: string;
-  queued: number;
-}) {
-  if (line.kind === 'waiting') {
-    return <WaitingLine entries={line.entries} provider={provider} queued={queued} />;
-  }
-  if (line.kind === 'running') {
-    return (
-      <RunningLine
-        worker={line.worker}
-        activity={line.activity}
-        since={line.since}
-        quietSince={line.quietSince}
-        queued={queued}
-      />
-    );
-  }
-  return null;
-}
-
 interface ComposerStatusProps {
   store: StatusStore;
   runs: readonly Run[];
@@ -181,25 +143,23 @@ export function ComposerStatus({
   provider,
   queued = 0,
 }: ComposerStatusProps) {
-  const line = useStatusLine({ store, runs, activeRunId, provider });
+  const line = useStatusLine({ store, runs, activeRunId });
   const pending = line?.kind === 'waiting' ? line.entries : NO_ENTRIES;
   useFocusHandoff(pending);
   useWaitingShortcut(pending);
-  const quiet = useQuietPassed(line?.kind === 'running' ? line.quietSince : null);
-  const said = useThrottled(announcement(line, quiet), ANNOUNCE_GAP_MS, statusState(line));
+  const said = useThrottled(announcement(line), ANNOUNCE_GAP_MS, statusState(line));
   const expand = useExpandReveal();
-  const headInView = useHeadInView(store, line?.kind === 'running' ? line.worker.id : null);
   const cardsInView = useCardsInView(pending.map((entry) => entry.id));
-  const shown = headInView || cardsInView || line?.kind === 'ended' ? null : line;
+  const shown = cardsInView ? NO_ENTRIES : pending;
   return (
-    <div className="cstatus" data-state={shown?.kind ?? 'idle'}>
+    <div className="cstatus" data-state={shown.length > 0 ? 'waiting' : 'idle'}>
       <p className="sr-only" role="status">
         {said}
       </p>
       <AnimatePresence initial={false}>
-        {shown && (
+        {shown.length > 0 && (
           <motion.div key="line" className="cs-wrap" {...expand}>
-            <LineBody line={shown} provider={provider} queued={queued} />
+            <WaitingLine entries={shown} provider={provider} queued={queued} />
           </motion.div>
         )}
       </AnimatePresence>

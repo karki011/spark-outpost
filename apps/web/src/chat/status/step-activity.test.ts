@@ -18,6 +18,11 @@ describe('live step lines', () => {
     expect(line('grep "invoice" src/lib')).toBe('Searching · for invoice in lib');
   });
 
+  it('names a command whose text has not arrived yet as running a command', () => {
+    expect(line('Terminal')).toBe('Running a command');
+    expect(stepActivity('Terminal')).toMatchObject({ kind: 'run', code: false });
+  });
+
   it('names MCP tools in plain words', () => {
     expect(line('mcp__spark__spark_pull_requests')).toBe('Checking pull requests');
     expect(line('mcp__github__create_pull_request')).toBe('Using create pull request (github)');

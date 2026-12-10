@@ -14,7 +14,7 @@ const waitingCard = (page: Page) => thread(page).getByRole('group', { name: /^Ed
 const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 const workPanel = (page: Page) => page.getByRole('complementary', { name: 'Work panel' });
 const rail = (page: Page) => page.getByRole('region', { name: 'Chat context' });
-const statusLine = (page: Page) => page.locator('.cstatus .cs-wrap');
+const band = (page: Page) => page.getByRole('region', { name: 'Running in this chat' });
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
@@ -105,7 +105,7 @@ test.describe('one status', () => {
     await resetTestDatabase({ onboarded: true });
   });
 
-  test('a running turn shows its status once: in the Working line, or above the message box when that line is out of view', async ({
+  test('a running turn shows its status once: the Working line while it is in view, the band on the message box when it is not', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -118,19 +118,23 @@ test.describe('one status', () => {
     await expect(mood).toHaveText('working');
     await expect(working).toBeInViewport();
     await expect(working).toContainText('Esc to stop');
-    await expect(statusLine(page)).toHaveCount(0);
+    await expect(band(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Stop turn' })).toHaveCount(0);
+    await expect(page.locator('.cstatus .cs-wrap')).toHaveCount(0);
     await expect(thread(page).locator('.dots')).toHaveCount(0);
-    await expect(page.locator('.cstatus').getByRole('status')).toHaveText(/is (working|thinking)/);
+    await expect(page.locator('.nowband-wrap').getByRole('status')).toHaveText(/^Turn · /);
     await expect(thread(page).getByRole('status')).toHaveCount(0);
     await shot(page, 'status-after');
 
     await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
     await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
     await expect(working).not.toBeInViewport();
-    await expect(statusLine(page)).toHaveText(/is thinking…$/);
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(band(page).getByRole('button', { expanded: false })).toHaveText(/^Turn · /);
+    await expect(page.getByRole('button', { name: 'Stop turn' })).toHaveCount(1);
+    await band(page).getByRole('button', { name: 'Stop turn' }).click();
     await expect(mood).toHaveText('stopped');
     await expect(thread(page).locator('.turn-working')).toHaveCount(0);
+    await expect(band(page)).toHaveCount(0);
   });
 
   test('a finished to-do lists in the rail on a roomy window, and keeps one line in the thread', async ({

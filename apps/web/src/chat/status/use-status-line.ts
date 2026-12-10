@@ -1,24 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { isTerminalRunStatus, type Run, type TerminalRunStatus } from '@spark-outpost/contracts';
 import { runSeconds } from '../turns.ts';
-import { stepActivity, type StepActivity } from './step-activity.ts';
-import { providerName } from '../provider-name.ts';
-import { latestWork, type PendingEntry, type StatusStore, type Worker } from './status-store.ts';
-import { STARTING } from '../turn/turn-mood.ts';
+import type { PendingEntry, StatusStore } from './status-store.ts';
 
 export const DONE_SHOWN_MS = 8_000;
-export const SLOW_STEP_MS = 10_000;
 export const QUIET_MS = 60_000;
 
 export type StatusLine =
   | { kind: 'waiting'; entries: readonly PendingEntry[] }
-  | {
-      kind: 'running';
-      worker: Worker;
-      activity: StepActivity | null;
-      since: number | null;
-      quietSince: number | null;
-    }
   | { kind: 'ended'; word: string; elapsed: number | null };
 
 const ENDED_WORDS: Record<TerminalRunStatus, string> = {
@@ -32,7 +21,6 @@ interface StatusInput {
   store: StatusStore;
   runs: readonly Run[];
   activeRunId: string | null;
-  provider: string;
 }
 
 function useEndedRun(runs: readonly Run[], activeRunId: string | null): Run | null {
@@ -51,36 +39,10 @@ function useEndedRun(runs: readonly Run[], activeRunId: string | null): Run | nu
   return run && isTerminalRunStatus(run.status) ? run : null;
 }
 
-export function useStatusLine({
-  store,
-  runs,
-  activeRunId,
-  provider,
-}: StatusInput): StatusLine | null {
+export function useStatusLine({ store, runs, activeRunId }: StatusInput): StatusLine | null {
   const snapshot = useSyncExternalStore(store.subscribe, store.snapshot);
   const ended = useEndedRun(runs, activeRunId);
   if (snapshot.pending.length > 0) return { kind: 'waiting', entries: snapshot.pending };
-  const work = latestWork(snapshot.live);
-  if (work || activeRunId) {
-    const step = work?.step ?? null;
-    const activity = step ? stepActivity(step) : null;
-    const thinking = activity?.kind === 'think';
-    return {
-      kind: 'running',
-      worker: work ?? {
-        id: activeRunId ?? '',
-        name: providerName(provider) || 'The agent',
-        provider,
-        kind: 'agent',
-      },
-      activity,
-      since: step ? work!.since : null,
-      quietSince:
-        work && (!work.doing || work.doing === STARTING) && (!step || thinking)
-          ? work.outputAt
-          : null,
-    };
-  }
   if (!ended || !isTerminalRunStatus(ended.status)) return null;
   const seconds = runSeconds(ended);
   return {
@@ -88,24 +50,6 @@ export function useStatusLine({
     word: ENDED_WORDS[ended.status],
     elapsed: seconds === null ? null : seconds * 1000,
   };
-}
-
-export function useHeadInView(store: StatusStore, id: string | null): boolean {
-  return useSyncExternalStore(
-    store.subscribe,
-    () => id !== null && store.snapshot().headsInView.includes(id),
-  );
-}
-
-export function useQuietPassed(quietSince: number | null): boolean {
-  const [passedFor, setPassedFor] = useState<number | null>(null);
-  useEffect(() => {
-    if (quietSince === null) return;
-    const wait = Math.max(0, quietSince + QUIET_MS - Date.now());
-    const timer = setTimeout(() => setPassedFor(quietSince), wait);
-    return () => clearTimeout(timer);
-  }, [quietSince]);
-  return quietSince !== null && passedFor === quietSince;
 }
 
 export function useNow(ticking: boolean): number {

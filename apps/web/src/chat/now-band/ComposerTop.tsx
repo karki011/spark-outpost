@@ -1,0 +1,30 @@
+import type { ConversationDetail, Run } from '@spark-outpost/contracts';
+import { ComposerStatus } from '../status/ComposerStatus.tsx';
+import type { StatusStore } from '../status/status-store.ts';
+import type { StopControl } from '../use-stop.ts';
+import { NowBand } from './NowBand.tsx';
+
+const NO_RUNS: Run[] = [];
+
+interface ComposerTopProps {
+  store: StatusStore;
+  detail: ConversationDetail | undefined;
+  activeRunId: string | null;
+  stop: StopControl;
+  queued: number;
+}
+
+export function ComposerTop({ store, detail, activeRunId, stop, queued }: ComposerTopProps) {
+  return (
+    <>
+      <ComposerStatus
+        store={store}
+        runs={detail?.runs ?? NO_RUNS}
+        activeRunId={activeRunId}
+        provider={detail?.settings.provider ?? ''}
+        queued={queued}
+      />
+      {detail && <NowBand detail={detail} store={store} stop={stop} />}
+    </>
+  );
+}

@@ -117,8 +117,9 @@ async function openRunViewFromChat(page: Page, turn: Locator) {
     .getByRole('button', { name: /^Show / })
     .click();
   await page
-    .getByRole('region', { name: 'Workflow runs' })
+    .getByRole('region', { name: /^(Workflow runs|Running in this chat)$/ })
     .getByRole('button', { name: 'Open run view' })
+    .first()
     .click();
 }
 
@@ -310,6 +311,8 @@ test('a step waiting on an approval card says so and links to the card', async (
   const card = page.locator('[id^="approval-"]').first();
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Allow', exact: true }).click();
-  await openRunViewFromChat(page, page.locator('section[data-turn]').first());
+  const turn = page.locator('section[data-turn]').first();
+  await expect(turn.locator('.wfc-line')).toContainText('Done', { timeout: SLOW });
+  await openRunViewFromChat(page, turn);
   await expect(live(runView(page, 'Probe'))).toContainText('1 of 1 step done', { timeout: SLOW });
 });

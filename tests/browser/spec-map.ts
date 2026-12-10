@@ -38,6 +38,7 @@ export const SPEC_GROUPS = {
     'markdown-composer',
     'message-actions',
     'mid-turn-messages',
+    'now-band',
     'phone-context-bar',
     'prompt-cache',
     'queue-strip',
