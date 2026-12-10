@@ -61,17 +61,17 @@ describe('PullDetails feedback selection', () => {
   it('keeps the button disabled until something is selected', () => {
     render(<PullDetails watch={open} />);
     expect(addButton().disabled).toBe(true);
-    expect(addButton().textContent).toBe('Add items to message');
+    expect(addButton().textContent).toBe('Add to message');
     fireEvent.click(box('Select failing check unit'));
     expect(addButton().disabled).toBe(false);
-    expect(addButton().textContent).toBe('Add 1 item to message');
+    expect(addButton().textContent).toBe('Add 1 to message');
   });
 
   it('fills the message box without sending, then clears the selection', () => {
     render(<PullDetails watch={open} />);
     fireEvent.click(box('Select failing check unit'));
     fireEvent.click(box('Select comment from bob'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 items to message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 to message' }));
     const pending = takeDraft(open.conversationId);
     expect(pending?.afterTyped).toBe(true);
     expect(pending?.text).toContain('> Check: unit');
@@ -87,7 +87,7 @@ describe('PullDetails feedback selection', () => {
   it('selects everything and clears it again', () => {
     render(<PullDetails watch={open} />);
     fireEvent.click(screen.getByRole('button', { name: 'Select all 3' }));
-    expect(addButton().textContent).toBe('Add 3 items to message');
+    expect(addButton().textContent).toBe('Add 3 to message');
     fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(addButton().disabled).toBe(true);
   });

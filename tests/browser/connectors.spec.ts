@@ -213,6 +213,6 @@ test('Settings lists the connectors and opens one at a time on its own page', as
   await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
 
   await dialog.getByRole('radio', { name: 'MCP servers' }).click();
-  await expect(dialog).toContainText('No MCP servers yet');
+  await expect(dialog).toContainText('No servers of your own yet');
   await expect(cards).toHaveCount(0);
 });

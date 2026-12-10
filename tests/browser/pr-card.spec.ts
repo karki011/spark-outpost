@@ -212,7 +212,7 @@ test('an open pull request is one quiet row above the message box that expands u
   expect(pick.x + pick.width).toBeLessThanOrEqual(head.x);
   expect(pickMiddle).toBeGreaterThan(head.y);
   expect(pickMiddle).toBeLessThan(head.y + head.height);
-  const add = panel.getByRole('button', { name: 'Add items to message' });
+  const add = panel.getByRole('button', { name: 'Add to message' });
   await expect(add).toBeInViewport();
   const scrolled = await box(panel);
   const addBar = await box(add);

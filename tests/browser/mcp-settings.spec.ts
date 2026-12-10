@@ -46,7 +46,7 @@ test('Settings lists a server switched off, turns it on for all chats and tests 
   page,
 }) => {
   const empty = await openMcpSettings(page);
-  await expect(empty).toContainText('No MCP servers yet');
+  await expect(empty).toContainText('No servers of your own yet');
   await expect(empty.getByRole('button', { name: /Scan/ })).toHaveCount(0);
   await addEcho(page);
   await page.reload();
@@ -128,7 +128,7 @@ test('Settings adds a server by hand, keeps its secret out of the page and remov
 
   await card.getByRole('button', { name: 'Remove' }).click();
   await expect(card).toBeHidden();
-  await expect(dialog).toContainText('No MCP servers yet');
+  await expect(dialog).toContainText('No servers of your own yet');
   await dialog.getByRole('button', { name: 'Undo' }).click();
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Remove' }).click();

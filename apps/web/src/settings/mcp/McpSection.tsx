@@ -71,10 +71,8 @@ export function McpSection() {
   return (
     <div className="mcp-section">
       <p className="lede">
-        Add a server, or use Paste config in the form to bring one over from another app’s JSON.
-        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp; tool
-        calls still ask first except at Full auto. Repo .mcp.json servers live in each project’s
-        Agent setup.
+        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp. Tool
+        calls follow the chat’s agent mode.
       </p>
       <div className="mcp-actions">
         <button
@@ -108,11 +106,9 @@ export function McpSection() {
       )}
       {list.isPending && <SkeletonRows />}
       {list.data && servers.length === 0 && !editing && (
-        <p className="mcp-empty">
-          No MCP servers yet. Add one, or paste a config from another app.
-        </p>
+        <p className="mcp-empty">No servers of your own yet.</p>
       )}
-      <div className="mcp-list">
+      <div className="mcp-list" role="group" aria-label="Your servers">
         {servers.map((server) => (
           <McpServerCard
             key={server.id}
@@ -128,6 +124,7 @@ export function McpSection() {
           />
         ))}
       </div>
+      <p className="set-hint">Servers in a project’s .mcp.json are under its Agent setup.</p>
       <ToastHost toaster={toaster} />
     </div>
   );

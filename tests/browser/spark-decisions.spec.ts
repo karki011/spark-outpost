@@ -57,7 +57,8 @@ test('the morning brief saves its time and can be turned off', async ({ page }) 
   const saved = profileSaved(page);
   await time.fill('08:30');
   await saved;
-  await expect(brief).toHaveAccessibleDescription('Spark writes it after 8:30 AM each morning.');
+  await expect(brief).toHaveAccessibleDescription('Spark writes a brief on Home each morning.');
+  await expect.poll(() => savedProfile(page)).toMatchObject({ morningBriefTime: '08:30' });
   await brief.click();
   await expect(time).toHaveCount(0);
   await expect(brief).toHaveAccessibleDescription('No brief each morning.');

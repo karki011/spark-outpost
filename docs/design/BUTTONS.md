@@ -76,7 +76,7 @@ The shared controls live in `apps/web/src/ui/buttons.css` (`.btn`, `.seg`, `.fie
 5. **Icon and gap**: 16px icons with an 8px gap (`--space-2`); 4px (`--space-1`) on `xs`.
 6. **Between buttons**: 8px (`--space-2`) in a group, 12px (`--space-3`) between groups.
 7. **Hierarchy**: one filled primary per area, on the outside of the group; never the destructive action, which uses danger styling and never answers Return; secondary outlined; tertiary plain.
-8. **Labels**: a verb, sentence case, at most 3 words where possible, no punctuation except the ellipsis the app already uses for a button that opens a dialog (**Add folder…**).
+8. **Labels**: a verb, sentence case, at most 3 words where possible, no punctuation except the ellipsis the app already uses for a button that opens a dialog (**Add folder…**). Verb first, at most 3 words plus the count: **Add to message**, **Add 2 to message**. A disabled button keeps its label and never turns into an instruction (not **Add items to message**).
 
 Font sizes were left as they were (14, 13 and 12.5px); with whole-pixel line-heights they no longer move a button's height. Moving to whole-pixel type is part of the type-scale decision in [SPACING.md](SPACING.md#out-of-scope-the-type-scale).
 
