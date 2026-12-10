@@ -148,7 +148,7 @@ test('the build card shows each stage and says when Jev is really involved', asy
   for (const [name, status, text, items] of stages) {
     building(fixture, projectId, status);
     await page.reload();
-    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.locator('.map-build').getByText(text)).toBeVisible();
     await expect(stageItems(page)).toHaveText(items);
     await screenshot(page, `map-building-${name}`);
   }
