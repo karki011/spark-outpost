@@ -119,8 +119,8 @@ export function StartChat({ item, onOpenChat }: StartChatProps) {
       {!projectId && (
         <p id="gh-start-note" className="gh-start-note">
           {item.projectId
-            ? 'The linked folder is missing, so the chat won’t have the pull request’s branch. Locate the folder first to work on the branch.'
-            : 'This repository isn’t a linked project, so the chat won’t have the pull request’s branch.'}
+            ? "The linked folder is missing, so the chat won't have the pull request's branch. Locate the folder first to work on the branch."
+            : "This repository isn't a linked project, so the chat won't have the pull request's branch."}
         </p>
       )}
       {problem && (
