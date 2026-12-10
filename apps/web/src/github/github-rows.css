@@ -45,7 +45,7 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding: var(--space-2) var(--gh-row-pad) var(--space-2)
+  padding: var(--space-3) var(--gh-row-pad) var(--space-3)
     calc(var(--gh-row-pad) + var(--gh-indent));
   border: 0;
   background: none;
@@ -73,17 +73,13 @@
   display: grid;
   place-items: center;
   height: 20px;
-  color: var(--success);
-}
-
-.gh-pr-state.draft {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .gh-pr-body {
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .gh-pr-line {
@@ -92,16 +88,10 @@
   overflow-wrap: anywhere;
 }
 
-.gh-pr-line > .gh-chip,
 .gh-pr-line > .gh-label {
   max-width: 100%;
   margin-left: var(--space-1);
   vertical-align: 1px;
-}
-
-.gh-pr-line > .gh-chip {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .gh-meta {
@@ -127,23 +117,46 @@
   flex-shrink: 0;
 }
 
-.gh-num {
-  font-family: var(--font-mono);
-  font-weight: 600;
+.gh-facts-run {
+  display: inline;
+  font-variant-numeric: tabular-nums;
 }
 
-.gh-meta .gh-checks,
-.gh-meta .gh-status {
+.gh-facts-run .gh-num {
+  white-space: nowrap;
+}
+
+.gh-signal {
+  gap: var(--space-1);
   font-weight: 500;
-  white-space: normal;
 }
 
-.gh-meta .gh-checks.good {
-  color: var(--success);
+.gh-signal.bad {
+  color: var(--danger);
 }
 
-.gh-meta .gh-checks.busy {
-  color: var(--accent-text);
+.gh-signal.warn {
+  color: var(--warn);
+}
+
+.gh-signal-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: currentColor;
+}
+
+.gh-extras {
+  display: inline;
+  color: var(--faint);
+}
+
+.gh .gh-pr-avatar :is(.user-avatar, .mark-tile),
+.gh .gh-people :is(.user-avatar, .mark-tile) {
+  border-radius: 50%;
+  corner-shape: round;
 }
 
 .gh-pr-side {
@@ -242,9 +255,9 @@
 }
 
 .gh-sec-t b {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .gh-sec-t .n {
@@ -304,7 +317,8 @@
 
 .gh-people-one {
   display: inline-flex;
-  border-radius: 28%;
+  border-radius: 50%;
+  corner-shape: round;
   box-shadow: 0 0 0 2px var(--panel);
 }
 

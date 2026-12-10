@@ -1,11 +1,11 @@
 import type { GithubInboxItem, GithubInboxLabel } from '@spark-outpost/contracts';
 import { Glyph, type GlyphName } from '../tickets/ticket-icons.tsx';
-import { ageLabel, checksLine, fullDate, isFresh, labelColor } from './github-model.ts';
+import { checksLine, isFresh, labelColor } from './github-model.ts';
 import type { HiddenMatch } from './github-search.ts';
 import { Highlight } from './Highlight.tsx';
 import { PersonAvatar } from './People.tsx';
-import { CHECKS_WORD, checksTone, rowStatus, type ChecksTone } from './row-status.ts';
-import { TicketChip } from './StatePill.tsx';
+import { RowExtras, RowFacts, RowSignals } from './RowMeta.tsx';
+import { checksTone, type ChecksTone } from './row-status.ts';
 
 interface GithubRowProps {
   item: GithubInboxItem;
@@ -60,31 +60,6 @@ export function ChecksMark({ item }: { item: GithubInboxItem }) {
   );
 }
 
-export function ChecksMeta({ item }: { item: GithubInboxItem }) {
-  const tone = checksTone(item);
-  if (!tone) return null;
-  const word =
-    tone === 'bad' && item.failingChecks > 0 ? `${item.failingChecks} failing` : CHECKS_WORD[tone];
-  return (
-    <span className={`gh-meta-item gh-checks ${tone}`} title={checksLine(item)}>
-      <Glyph name={CHECK_GLYPH[tone]} size={14} />
-      {word}
-      <span className="sr-only"> checks</span>
-    </span>
-  );
-}
-
-function StatusMeta({ item }: { item: GithubInboxItem }) {
-  const status = rowStatus(item);
-  if (!status) return null;
-  return (
-    <span className={`gh-meta-item gh-status ${status.tone}`}>
-      <Glyph name={status.glyph} size={14} />
-      {status.word}
-    </span>
-  );
-}
-
 export function PullState({ item }: { item: GithubInboxItem }) {
   return (
     <span className={`gh-pr-state${item.draft ? ' draft' : ''}`} aria-hidden="true">
@@ -108,20 +83,6 @@ export function PullTitle({
   );
 }
 
-export function PullNumber({
-  item,
-  terms = [],
-}: {
-  item: GithubInboxItem;
-  terms?: readonly string[];
-}) {
-  return (
-    <span className="gh-meta-item gh-num">
-      <Highlight text={`#${item.number}`} terms={terms} />
-    </span>
-  );
-}
-
 export function AuthorAvatar({ item }: { item: GithubInboxItem }) {
   const name = item.mine ? 'You' : item.author;
   return <PersonAvatar item={item} login={item.author} label={`Opened by ${name}`} />;
@@ -135,6 +96,13 @@ function Comments({ count }: { count: number | null }) {
       {count}
       <span className="sr-only">{count === 1 ? ' comment' : ' comments'}</span>
     </span>
+  );
+}
+
+function matchingLabels(item: GithubInboxItem, terms: readonly string[]): GithubInboxLabel[] {
+  const lower = terms.map((term) => term.toLowerCase());
+  return item.labels.filter((label) =>
+    lower.some((term) => label.name.toLowerCase().includes(term)),
   );
 }
 
@@ -164,30 +132,14 @@ export function GithubRow({
         <span className="gh-pr-body">
           <span className="gh-pr-line">
             <PullTitle item={item} terms={terms} />
-            {item.ticket && <TicketChip ticketKey={item.ticket.key} terms={terms} />}
-            {item.labels.map((label) => (
+            {matchingLabels(item, terms).map((label) => (
               <LabelChip key={label.name} label={label} terms={terms} />
             ))}
           </span>
           <span className="gh-meta">
-            <PullNumber item={item} terms={terms} />
-            {showRepo && (
-              <span className="gh-meta-item gh-repo-name">
-                <Highlight text={item.repo} terms={terms} />
-              </span>
-            )}
-            <span className="gh-meta-item">
-              updated{' '}
-              <time
-                className="gh-age"
-                dateTime={item.updatedAt}
-                title={`Updated ${fullDate(item.updatedAt)}`}
-              >
-                {ageLabel(item.updatedAt, now)}
-              </time>
-            </span>
-            <ChecksMeta item={item} />
-            <StatusMeta item={item} />
+            <RowFacts item={item} showRepo={showRepo} now={now} terms={terms} />
+            <RowSignals item={item} />
+            <RowExtras item={item} terms={terms} />
           </span>
           {hidden && <HiddenLine hidden={hidden} terms={terms} />}
         </span>

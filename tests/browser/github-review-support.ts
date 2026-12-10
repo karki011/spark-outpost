@@ -168,7 +168,11 @@ export async function stubReviews(
 }
 
 export const firstRowStatus = (main: Locator) =>
-  main.locator('.gh-row:not(.fold)').first().locator('.gh-status');
+  main
+    .locator('.gh-row:not(.fold)')
+    .first()
+    .locator('.gh-calm-word, .gh-signal')
+    .filter({ hasText: /^Review/ });
 
 export async function openPane(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));

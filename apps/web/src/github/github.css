@@ -169,11 +169,11 @@
 
 .gh-title {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .gh-row.unseen .gh-title {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gh-n {
@@ -183,6 +183,7 @@
 
 .gh-age {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gh-checks {
@@ -197,32 +198,6 @@
 
 .gh-checks.bad {
   color: var(--danger);
-}
-
-.gh-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
-.gh-status.warn {
-  color: var(--warn);
-}
-
-.gh-status.bad {
-  color: var(--danger);
-}
-
-.gh-status.good {
-  color: var(--success);
-}
-
-.gh-status.busy {
-  color: var(--accent-text);
 }
 
 .gh-pill,

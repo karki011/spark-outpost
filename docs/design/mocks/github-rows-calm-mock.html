@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>GitHub rows: calmer</title><style>
+:root{--bg:#f4f6f4;--panel:#fff;--raise:#f3f5f3;--line:#e3e8e4;--text:#1d2420;--muted:#55605a;--faint:#7a847e;--accent:#1f6f55;--danger:#b8322a;--warn:#8a5a00;--success:#1f7335}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;padding:24px;width:1240px}
+h1{font-size:13px;font-weight:600;color:var(--faint);margin:0 0 4px;text-transform:uppercase;letter-spacing:.02em}
+p.sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+.row{display:flex;gap:24px;align-items:flex-start}
+.col h2{font-size:13px;margin:0 0 8px}
+.pane{width:580px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sec{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-weight:600;font-size:13px}
+.sec .n{color:var(--faint);font-weight:500}
+.pr{display:grid;grid-template-columns:18px 1fr auto;gap:4px 10px;padding:10px 16px;border-top:1px solid var(--line)}
+.g{color:var(--accent);font-size:13px;line-height:20px}
+.t{font-weight:600;line-height:20px}
+.meta{grid-column:2;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.right{grid-row:1/3;grid-column:3;display:flex;align-items:flex-start;gap:8px;color:var(--faint);font-size:12px;padding-top:1px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:12px;line-height:18px;margin-left:6px;vertical-align:1px;font-weight:400}
+.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.bad{color:var(--danger)}.warnc{color:var(--warn)}.ok{color:var(--success)}
+.tile{width:20px;height:20px;border-radius:5px;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ph{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+/* calm */
+.calm .pr{padding:12px 18px;gap:3px 12px}
+.calm .t{font-weight:500}
+.calm .meta{color:var(--faint)}
+.calm .sec{padding:16px 18px 6px;font-size:12px;color:var(--muted);text-transform:none}
+.calm .g{color:var(--faint)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:1px}
+.more{color:var(--faint);font-size:12px;margin-left:6px;font-weight:400}
+.notes{width:1180px;margin-top:20px;font-size:13px;color:var(--muted)}
+.notes li{margin-bottom:6px}.notes b{color:var(--text)}
+</style></head><body>
+<h1>GitHub page rows · now and calmer</h1>
+<p class="sub">Same data. The calmer version keeps every fact but shows one signal per row in colour, moves labels out of the row, shortens the repo, and uses GitHub profile photos.</p>
+<div class="row">
+<div class="col"><h2>Now</h2><div class="pane">
+ <div class="sec">⌄ Needs your review <span class="n">8 · All seen</span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit: make the invoice export keep the customer timezone across every downstream report and email digest <span class="chip mono">BILLING-12345</span><span class="chip"><i style="background:#d33"></i>needs-design-review</span><span class="chip"><i style="background:#1a8a3a"></i>backend</span><span class="chip"><i style="background:#e6b800"></i>priority: high</span><span class="chip"><i style="background:#1e6fd9"></i>customer-facing</span><span class="chip"><i style="background:#5b2bd9"></i>audit</span></span><span class="right">💬 14 <span class="tile" style="background:#1e6fd9">A</span></span>
+  <span class="meta"><span class="mono">#1201</span>northwind-platform-engineering/customer-billing-and-invoicing-service<span>updated 1 d</span><span class="bad">⊗ 3 failing</span><span class="warnc">⚠ Conflict</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit log table</span><span class="right"><span class="tile" style="background:#5b2bd9">S</span></span>
+  <span class="meta"><span class="mono">#1202</span>northwind-platform-engineering/customer-billing-and-invoicing-service<span>updated 1 d</span><span class="ok">◷ Running</span><span class="bad">⚠ Changes requested</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit review running</span><span class="right"><span class="tile" style="background:#5b2bd9">S</span></span>
+  <span class="meta"><span class="mono">#7</span>acme/api<span>updated 1 d</span><span class="ok">✓ Passing</span><span class="ok">◷ Reviewing</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Review done</span><span class="right"><span class="tile" style="background:#5b2bd9">S</span></span>
+  <span class="meta"><span class="mono">#8</span>acme/api<span>updated 1 d</span><span class="ok">✓ Passing</span><span class="ok">◉ Reviewed</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Review failed</span><span class="right"><span class="tile" style="background:#5b2bd9">S</span></span>
+  <span class="meta"><span class="mono">#9</span>acme/api<span>updated 1 d</span><span class="ok">✓ Passing</span><span class="warnc">⊗ Review failed</span></span></div>
+</div></div>
+
+<div class="col"><h2>Calmer</h2><div class="pane calm">
+ <div class="sec">Needs your review <span class="n">8</span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit: make the invoice export keep the customer timezone across every downstream report and email digest</span><span class="right">14 <span class="ph" style="background:linear-gradient(135deg,#c9a27e,#6b4a35)"></span></span>
+  <span class="meta"><span>#1201 · customer-billing-and-invoicing-service · 1 d</span><span class="bad"><span class="dot" style="background:var(--danger)"></span>3 failing · conflict</span><span class="more">BILLING-12345 · 5 labels</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit log table</span><span class="right"><span class="ph" style="background:linear-gradient(135deg,#9fb6c9,#3d5566)"></span></span>
+  <span class="meta"><span>#1202 · customer-billing-and-invoicing-service · 1 d</span><span class="bad"><span class="dot" style="background:var(--danger)"></span>Changes requested</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Audit review running</span><span class="right"><span class="ph" style="background:linear-gradient(135deg,#9fb6c9,#3d5566)"></span></span>
+  <span class="meta"><span>#7 · api · 1 d</span><span>Reviewing…</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Review done</span><span class="right"><span class="ph" style="background:linear-gradient(135deg,#9fb6c9,#3d5566)"></span></span>
+  <span class="meta"><span>#8 · api · 1 d</span><span>Reviewed</span></span></div>
+ <div class="pr"><span class="g">⑂</span><span class="t">Review failed</span><span class="right"><span class="ph" style="background:linear-gradient(135deg,#9fb6c9,#3d5566)"></span></span>
+  <span class="meta"><span>#9 · api · 1 d</span><span class="warnc"><span class="dot" style="background:var(--warn)"></span>Review failed</span></span></div>
+</div></div>
+</div>
+<div class="notes"><ol>
+<li><b>One colour per row, only when it needs you.</b> Failing, conflict, changes requested, review failed get a small dot and colour. Passing, running, reviewed are plain muted text with no icon.</li>
+<li><b>Labels leave the row.</b> The ticket key and a label count sit at the end of the muted line; the full coloured labels stay in the pull request panel.</li>
+<li><b>Shorter line two.</b> Repo name without the owner (full name on hover), one dot-separated run, no "updated" word.</li>
+<li><b>Real GitHub profile photos</b> as round avatars. The coloured letter tiles were demo stand-ins; when GitHub has no photo, the fallback is a neutral grey circle, not a bright colour.</li>
+<li><b>Lighter weight and more air:</b> titles medium instead of bold, 12px more row padding, section headers quieter, PR glyph grey.</li>
+</ol></div>
+</body></html>

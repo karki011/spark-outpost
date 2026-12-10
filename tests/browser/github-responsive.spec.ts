@@ -146,6 +146,12 @@ test('GitHub page fits every pane width without sideways scrolling', async ({ pa
     await main.getByRole('searchbox', { name: 'Search pull requests' }).fill('audit');
     await expect(main.locator('mark').first()).toBeVisible();
     await expectRowsFit(page, `${width} search`);
+    const hit = main.locator('.gh-row .gh-label');
+    await expect(hit).toHaveCount(0);
+    await main.getByRole('searchbox', { name: 'Search pull requests' }).fill('backend');
+    await expect(main.locator('.gh-row .gh-label')).toHaveText(['backend']);
+    await expect(main.locator('.gh-row .gh-label mark')).toHaveText('backend');
+    await expectRowsFit(page, `${width} label search`);
   }
 });
 
@@ -157,11 +163,19 @@ test('a pull request row shows its facts in two lines and the author as an avata
   const main = page.getByRole('main', { name: 'GitHub' });
   const row = main.locator('.gh-row').filter({ hasText: 'make the invoice export' });
   const button = row.locator('.gh-main');
-  await expect(button).toContainText('BILLING-12345');
-  await expect(button).toContainText('needs-design-review');
-  await expect(button).toContainText('#1201');
-  await expect(button).toContainText('3 failing');
-  await expect(button).toContainText('Conflict');
+  await expect(button.locator('.gh-meta')).toContainText(
+    '#1201 · customer-billing-and-invoicing-service · 1 d',
+  );
+  await expect(button.locator('.gh-repo-name')).toHaveAttribute('title', LONG_REPO);
+  await expect(button).not.toContainText('updated');
+  await expect(button.locator('.gh-signal')).toHaveText('3 failing · conflict');
+  await expect(button.locator('.gh-signal')).toHaveClass(/bad/);
+  await expect(button.locator('.gh-extras')).toHaveText('BILLING-12345 · 4 labels');
+  await expect(button.locator('.gh-label')).toHaveCount(0);
+  await expect(main.locator('.gh-row .gh-label')).toHaveCount(0);
+  const calm = main.locator('.gh-row').filter({ hasText: 'Audit review running' });
+  await expect(calm.locator('.gh-meta')).toContainText('Reviewing');
+  await expect(calm.locator('.gh-signal, svg.gh-meta-item, .gh-meta-item > svg')).toHaveCount(0);
   await expect(
     button.getByRole('img', { name: 'Opened by a-very-long-github-username-for-testing' }),
   ).toHaveAttribute('title', 'Opened by a-very-long-github-username-for-testing');
@@ -185,6 +199,20 @@ test('a pull request row shows its facts in two lines and the author as an avata
   await expect(pane.getByRole('img', { name: 'Assigned to mira-k' })).toHaveCount(1);
   await expect(pane).not.toContainText('lee-wu');
   await expect(pane.locator('.gh-people-more').first()).toHaveText('+2');
+  const fallback = pane.locator('.gh-people-one[title="Waiting on lee-wu"] .mark-tile').first();
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveCSS('border-radius', '50%');
+  const tile = await fallback.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const raise = await fallback.evaluate((node) => {
+    const probe = document.createElement('span');
+    probe.style.background = 'var(--raise)';
+    node.parentElement!.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(tile).toBe(raise);
+  await expect(pane.locator('.gh-label').first()).toBeVisible();
   await page.keyboard.press('Escape');
 
   const loaded = await button

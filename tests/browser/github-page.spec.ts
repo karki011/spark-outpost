@@ -77,7 +77,7 @@ test('GitHub page sorts pull requests into groups, opens details and marks them 
   await page.keyboard.press('Enter');
   await expect(needsFixes).toHaveAttribute('aria-pressed', 'true');
   await expect(all).toHaveAttribute('aria-pressed', 'false');
-  await expect(main.getByRole('list', { name: 'Needs fixes' })).toContainText(/Failing/);
+  await expect(main.getByRole('list', { name: 'Needs fixes' })).toContainText(/Checks failing/);
 
   await main.getByRole('button', { name: 'Time window' }).click();
   await page.getByRole('menuitemradio', { name: 'Last 30 days' }).click();
