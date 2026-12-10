@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -65,5 +65,18 @@ describe('reading a folder’s repository', () => {
 
   it('is missing when the folder is gone', async () => {
     expect(await folderRepo(join(root, 'gone'), fakeGit({}))).toEqual({ kind: 'missing' });
+  });
+
+  const runsAsRoot = process.getuid?.() === 0;
+
+  it.skipIf(runsAsRoot)('is unknown, not missing, when the folder can’t be reached', async () => {
+    const locked = join(root, 'locked');
+    await mkdir(join(locked, 'api'), { recursive: true });
+    await chmod(locked, 0o000);
+    try {
+      expect(await folderRepo(join(locked, 'api'), fakeGit({}))).toEqual({ kind: 'unknown' });
+    } finally {
+      await chmod(locked, 0o755);
+    }
   });
 });

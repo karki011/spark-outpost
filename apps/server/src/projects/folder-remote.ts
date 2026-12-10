@@ -11,6 +11,7 @@ export type FolderRepo =
 type Git = (root: string, args: string[]) => Promise<{ code: number; stdout: string }>;
 
 const CONFIG_KEY_UNSET = 1;
+const GONE = new Set(['ENOENT', 'ENOTDIR']);
 
 interface NamedUrl {
   name: string;
@@ -29,11 +30,11 @@ function preferred(found: NamedUrl[]): NamedUrl | null {
 }
 
 export async function folderRepo(root: string, git: Git = runGit): Promise<FolderRepo> {
-  const present = await access(root).then(
-    () => true,
-    () => false,
+  const reached = await access(root).then(
+    () => 'present' as const,
+    (error: NodeJS.ErrnoException) => (GONE.has(error.code ?? '') ? 'missing' : 'unknown'),
   );
-  if (!present) return { kind: 'missing' };
+  if (reached !== 'present') return { kind: reached };
   const listed = await git(root, ['remote']).catch(() => null);
   if (listed?.code !== 0) return { kind: 'unknown' };
   const names = listed.stdout
