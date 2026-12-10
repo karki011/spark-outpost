@@ -29,7 +29,11 @@ export function parsePullId(pull: string): { slug: string; number: number } | nu
   return match ? { slug: match[1]!, number: Number(match[2]) } : null;
 }
 
-export async function linkedPull(deps: GitHubDeps, pull: string): Promise<LinkedPull | null> {
+export async function linkedPull(
+  deps: GitHubDeps,
+  pull: string,
+  host: string | null,
+): Promise<LinkedPull | null> {
   const parsed = parsePullId(pull);
   if (!parsed) return null;
   const linked = await linkedRepos({
@@ -37,7 +41,7 @@ export async function linkedPull(deps: GitHubDeps, pull: string): Promise<Linked
     workspaceId: deps.workspaceId,
     github: deps,
   }).catch(() => []);
-  const found = matchRepo(linked, { slug: parsed.slug });
+  const found = matchRepo(linked, { host, slug: parsed.slug });
   return found ? unlinkedPull(parsed, found.linked.host) : null;
 }
 
@@ -47,7 +51,7 @@ export async function connectionForPull(
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull }> {
   if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
   const listed = await currentInboxPull(deps, pull).catch(() => null);
-  const linked = listed ? null : await linkedPull(deps, pull);
+  const linked = listed ? null : await linkedPull(deps, pull, null);
   const host = listed?.host ?? linked?.repo.host ?? null;
   if (!host) {
     throw new ReviewSetupError(
@@ -71,9 +75,8 @@ export async function reachablePull(
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull } | null> {
   const parsed = parsePullId(pull);
   if (!parsed) return null;
-  const known = await linkedPull(deps, pull);
-  const onNamedHost = known !== null && (namedHost === null || known.repo.host === namedHost);
-  const linked = onNamedHost ? known : unlinkedPull(parsed, namedHost ?? DEFAULT_GITHUB_HOST);
+  const known = await linkedPull(deps, pull, namedHost);
+  const linked = known ?? unlinkedPull(parsed, namedHost ?? DEFAULT_GITHUB_HOST);
   const connection = await connectionFor(deps, linked.repo).catch(() => null);
   return connection ? { connection, linked } : null;
 }
@@ -123,6 +126,7 @@ type IssueComment = z.infer<typeof issueCommentSchema>;
 
 export interface MaterialFacts {
   pull: string;
+  host: string;
   detail: Pull;
   files: File[];
   reviewComments: ReviewComment[];
@@ -209,6 +213,7 @@ export async function gatherMaterialFrom(
   const key = keys.find((candidate) => tickets.has(candidate.toUpperCase()));
   return {
     pull,
+    host: linked.repo.host,
     detail,
     files,
     reviewComments,

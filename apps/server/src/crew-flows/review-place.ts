@@ -1,4 +1,5 @@
 import type { Queryable } from '../persistence/db.ts';
+import { DEFAULT_GITHUB_HOST } from '../ship/github/access.ts';
 import { linkedRepos, matchRepo, type RepoMatch } from '../projects/repo-identity.ts';
 import { parsePullId, placeRunPull, type PullPlace, type PullRef } from './pr-checkout.ts';
 
@@ -24,6 +25,14 @@ export function folderNote(match: RepoMatch | null, place: PullPlace): string | 
     return `Checked out from ${match.linked.displayPath}, one of ${match.clones} linked folders of this repository.`;
   }
   return null;
+}
+
+async function pullHost(db: Queryable, workflowRunId: string): Promise<string> {
+  const { rows } = await db.query<{ pull_host: string | null }>(
+    'SELECT pull_host FROM github_reviews WHERE workflow_run_id = $1',
+    [workflowRunId],
+  );
+  return rows[0]?.pull_host ?? DEFAULT_GITHUB_HOST;
 }
 
 async function recordNote(db: Queryable, workflowRunId: string, note: string | null) {
@@ -56,7 +65,8 @@ export async function placeReview(ask: ReviewPlaceAsk): Promise<PullPlace> {
   const pull = parsePullId(ask.pullId);
   if (!pull) return { kind: 'none' };
   const linked = await linkedRepos({ db: ask.db, workspaceId: ask.workspaceId }).catch(() => []);
-  const match = matchRepo(linked, { slug: `${pull.owner}/${pull.repo}` });
+  const host = await pullHost(ask.db, ask.workflowRunId);
+  const match = matchRepo(linked, { host, slug: `${pull.owner}/${pull.repo}` });
   const place = await placeMatched(ask, pull, match);
   await recordNote(ask.db, ask.workflowRunId, folderNote(match, place));
   return place.kind === 'checkout' || place.kind === 'missing' ? place : { kind: 'none' };

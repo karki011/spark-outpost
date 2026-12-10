@@ -58,6 +58,8 @@ function preferred(a: LinkedRepo, b: LinkedRepo): number {
 
 export function matchRepo(repos: readonly LinkedRepo[], wanted: RepoWanted): RepoMatch | null {
   const found = repos.filter((linked) => sameRepo(linked, wanted)).toSorted(preferred);
+  const hosts = new Set(found.map((linked) => linked.host.toLowerCase()));
+  if (hosts.size > 1) return null;
   return found[0] ? { linked: found[0], clones: found.length } : null;
 }
 

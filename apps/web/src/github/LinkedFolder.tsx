@@ -106,6 +106,7 @@ export function LinkedFolder({ item, compact = false }: LinkedFolderProps) {
 }
 
 export function RowFolder({ item }: { item: GithubInboxItem }) {
-  if (folderState(item).kind !== 'missing') return null;
+  const kind = folderState(item).kind;
+  if (kind !== 'missing' && kind !== 'unlinked') return null;
   return <LinkedFolder item={item} compact />;
 }

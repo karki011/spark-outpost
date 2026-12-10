@@ -27,7 +27,7 @@ To answer a question now, the agent can copy a repo just to read it: shallow, wi
 
 Spark remembers which repository each project is, so pull requests on the [GitHub page](github-page.md) still find it after the folder moves or the repository is renamed on GitHub.
 
-- **Folder missing**: the row and details say "Linked at … · folder missing", reviews get no checkout and **Start chat** skips the branch. Select **Locate…** and pick the clone's new folder. The project keeps its chats; a clone of another repository is refused.
+- **Folder missing**: the row and details say "Linked at … · folder missing", reviews get no checkout and **Start chat** skips the branch. Select **Locate…** and pick the clone's new folder. The project keeps its chats and their uncommitted work; a clone of another repository is refused.
 - "Not linked to a folder": **Clone and link** opens the clone form with the address filled in.
 - Two clones: Spark uses a present folder, most recently used first, and names it.
 

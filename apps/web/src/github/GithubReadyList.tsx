@@ -1,3 +1,4 @@
+import { RowFolder } from './LinkedFolder.tsx';
 import { useId, type KeyboardEvent } from 'react';
 import type { GithubInboxItem } from '@spark-outpost/contracts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
@@ -80,6 +81,7 @@ function ReadyRow({ item, selected, now, onOpen }: RowProps) {
           <Blank className="gh-age" label="Not judged by Spark" />
         )}
       </button>
+      <RowFolder item={item} />
     </li>
   );
 }
@@ -105,6 +107,7 @@ function AlmostRow({ item, selected, onOpen }: Omit<RowProps, 'now'>) {
           <span className="gh-waits-text">{waits.text}</span>
         </span>
       </button>
+      <RowFolder item={item} />
     </li>
   );
 }

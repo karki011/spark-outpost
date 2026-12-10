@@ -106,6 +106,30 @@ describe('where a review of a linked repository runs', () => {
     await removeRunCheckout(world.t.db, workflowRunId);
   });
 
+  it('uses the clone on the pull request’s own host', async () => {
+    const head = await pushPullHead(widgets(), 1);
+    const enterprise = await repoWithRemote(world.base, 'widgets-ghe');
+    git(enterprise.root, 'remote', 'set-url', 'origin', 'https://ghe.example.com/acme/widgets.git');
+    await send(world, 'post', '/api/projects', { rootPath: enterprise.root }).expect(201);
+    await world.t.db.query(
+      `UPDATE projects SET created_at = now() - interval '1 day' WHERE root_path = $1`,
+      [widgets()],
+    );
+    addPull(world, 1, { sha: head });
+    const refused = await send(world, 'post', '/api/github/reviews', { pull: 'acme/widgets#1' });
+    expect(refused.status).toBe(400);
+    await send(world, 'get', '/api/github/inbox').expect(200);
+    const { placed, note, workflowRunId } = await place();
+    expect(placed).toMatchObject({ kind: 'checkout', replaces: widgets() });
+    expect(note).toBeNull();
+    const { rows } = await world.t.db.query<{ pull_host: string }>(
+      'SELECT pull_host FROM github_reviews WHERE workflow_run_id = $1',
+      [workflowRunId],
+    );
+    expect(rows[0]!.pull_host).toBe('github.com');
+    await removeRunCheckout(world.t.db, workflowRunId);
+  });
+
   it('says the repository is not linked', async () => {
     addPull(world, 1);
     const started = await startedReview(world, 1);

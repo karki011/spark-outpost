@@ -59,7 +59,6 @@ test('a pull request whose linked folder is missing says so and locates it again
   await expect(pane).toContainText('The linked folder is missing');
   await expectAxeClean(page);
 
-  await expect(main.locator('.gh-row').getByText('Not linked to a folder')).toHaveCount(0);
   const locate = pane.getByRole('button', { name: 'Locate…' });
   await locate.click();
   const dialog = page.getByRole('dialog', { name: 'Locate the project folder' });
@@ -81,6 +80,9 @@ test('a pull request in a repository that is not linked offers Clone and link', 
 }) => {
   await stubInbox(page, inbox({ items: [pull('1', { title: 'Fix export' })] }));
   const main = await openGitHub(page);
+  const row = main.locator('.gh-row', { has: page.locator('[data-id="acme/api#1"]') });
+  await expect(row.locator('.gh-row-folder')).toContainText('Not linked to a folder');
+  await expect(row.getByRole('button', { name: 'Clone and link' })).toBeVisible();
   await main.locator('.gh-main[data-id="acme/api#1"]').click();
   const pane = main.getByRole('complementary', { name: 'Fix export' });
   await expect(pane).toContainText('Not linked to a folder');
@@ -100,4 +102,35 @@ test('a pull request with two linked clones names the folder it uses', async ({ 
   await expect(main.getByRole('complementary', { name: 'Fix export' })).toContainText(
     'Uses ~/code/api-2, one of 2 linked folders of this repository.',
   );
+});
+
+test('the Ready to merge view shows a missing folder under its row', async ({ page }) => {
+  const ready = {
+    state: 'ready',
+    blockers: [],
+    since: new Date().toISOString(),
+    checkedHeadSha: 'a1b2c3d4e5f6',
+    checkedAt: new Date().toISOString(),
+    chatTitle: 'Export fix',
+    stackedOn: null,
+    followUpItems: 0,
+  };
+  const item = pull('1', {
+    title: 'Fix export',
+    mine: true,
+    author: 'me',
+    group: 'ready_to_merge',
+    conversationId: 'chat-1',
+    projectId: PROJECT,
+    folder: MISSING,
+    ready,
+  });
+  await stubInbox(page, inbox({ items: [item] }));
+  const main = await openGitHub(page);
+  const views = main.getByRole('navigation', { name: 'Pull request views' });
+  await views.getByRole('button', { name: /^Ready to merge/ }).click();
+  const list = main.getByRole('list', { name: 'Ready to merge' });
+  const row = list.locator('.gh-row', { has: page.locator('[data-id="acme/api#1"]') });
+  await expect(row.locator('.gh-row-folder')).toContainText('folder missing');
+  await expect(row.getByRole('button', { name: 'Locate…' })).toBeVisible();
 });

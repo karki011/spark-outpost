@@ -15,4 +15,5 @@ ALTER TABLE projects
 CREATE INDEX projects_repo_key_idx ON projects (workspace_id, repo_key) WHERE repo_key IS NOT NULL;
 
 ALTER TABLE github_reviews
-  ADD COLUMN folder_note text CHECK (char_length(folder_note) <= 1000);
+  ADD COLUMN folder_note text CHECK (char_length(folder_note) <= 1000),
+  ADD COLUMN pull_host text CHECK (char_length(pull_host) BETWEEN 1 AND 255);

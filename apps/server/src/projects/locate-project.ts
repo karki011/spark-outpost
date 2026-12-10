@@ -1,7 +1,7 @@
 import type { Project } from '@spark-outpost/contracts';
-import type { Queryable } from '../persistence/db.ts';
 import { repoSlug } from '../ship/remote.ts';
 import { FolderError } from './folders.ts';
+import { moveChatWorktrees } from './move-chat-worktrees.ts';
 import {
   PROJECT_COLUMNS,
   ProjectNotFoundError,
@@ -56,5 +56,6 @@ export async function locateProject(
       throw error;
     });
   if (!rows[0]) throw new ProjectNotFoundError();
+  await moveChatWorktrees(deps.db, projectId, project.rootPath, root);
   return toProject(rows[0], await realHome());
 }

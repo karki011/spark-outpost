@@ -33,6 +33,15 @@ describe('matching a pull request to a linked project', () => {
     expect(matchRepo(repos, { host: 'git.example.com', slug: 'acme/widgets' })).not.toBeNull();
   });
 
+  it('refuses a match it can’t tell apart by host', () => {
+    const repos = [linked('a'), linked('b', { host: 'ghe.example.com' })];
+    expect(matchRepo(repos, { slug: 'acme/widgets' })).toBeNull();
+    expect(matchRepo(repos, { host: 'ghe.example.com', slug: 'acme/widgets' })).toMatchObject({
+      linked: { projectId: 'b' },
+      clones: 1,
+    });
+  });
+
   it('still matches a project whose folder is missing', () => {
     const found = matchRepo([linked('a', { missing: true })], { slug: 'acme/widgets' });
     expect(found).toMatchObject({ linked: { projectId: 'a', missing: true }, clones: 1 });
