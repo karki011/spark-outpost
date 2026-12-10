@@ -4,6 +4,8 @@ import {
   ATLASSIAN_NAME,
   SERVICENOW_NAME,
   ticketSourceNames,
+  ticketsFlowFrom,
+  type TicketConnections,
   type TicketSourceId,
 } from '@spark-outpost/contracts';
 import { useExpandReveal } from '../ui/transitions.tsx';
@@ -73,13 +75,28 @@ function ConnectButtons({
 const nameOf = (source: TicketSourceId) =>
   source === 'jira' ? ATLASSIAN_NAME : ticketSourceNames[source];
 
+function unreachableNote(source: TicketSourceId): string {
+  const what = source === 'servicenow' ? 'no record types are' : 'no tickets are';
+  return `Connected, but ${what} reachable. Check the account’s access, then try again.`;
+}
+
 export function ConnectTickets() {
   const [source, setSource] = useState<TicketSourceId | null>(null);
   const [returnTo, setReturnTo] = useState<TicketSourceId | null>(null);
+  const [unreachable, setUnreachable] = useState<TicketSourceId | null>(null);
   const expand = useExpandReveal();
   const cancel = () => {
     setReturnTo(source);
     setSource(null);
+  };
+  const pick = (next: TicketSourceId) => {
+    setUnreachable(null);
+    setSource(next);
+  };
+  const connected = (connections: TicketConnections) => {
+    if (connections.connections.some(ticketsFlowFrom)) return;
+    setUnreachable(source);
+    cancel();
   };
   return (
     <div className="tk-empty">
@@ -94,15 +111,20 @@ export function ConnectTickets() {
             <motion.div key={source} className="tk-connect-wrap" {...expand}>
               <section className="tk-connect-card" aria-label={`Connect ${nameOf(source)}`}>
                 <h3>Connect {nameOf(source)}</h3>
-                <TicketConnectForm source={source} onCancel={cancel} />
+                <TicketConnectForm source={source} onConnected={connected} onCancel={cancel} />
               </section>
             </motion.div>
           ) : (
             <motion.div key="cta" className="tk-cta" {...expand}>
-              <ConnectButtons focus={returnTo} onPick={setSource} />
+              <ConnectButtons focus={returnTo} onPick={pick} />
             </motion.div>
           )}
         </AnimatePresence>
+        {unreachable && (
+          <p className="tk-cform-err" role="alert">
+            {unreachableNote(unreachable)}
+          </p>
+        )}
         <p className="tk-foot">
           Tokens stay in your macOS keychain. Spark changes a ticket only when you start work, open
           a PR or assign it to yourself.

@@ -312,3 +312,7 @@
     display: none;
   }
 }
+
+.tk-empty .tk-cform-err {
+  margin-top: var(--space-3);
+}
