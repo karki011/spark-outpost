@@ -18,7 +18,7 @@ First [connect GitHub](tickets-and-github.md#connect-github). Until then the pag
 4. Under **Repositories**, select one to filter, again to clear, or [filter and pin](ready-to-merge.md#repositories-in-the-side-bar).
 5. Pick **Last 7 days**, **14** or **30**. Spark checks every 2 minutes; **Refresh pull requests** checks now.
 
-Columns show checks, status, author and age. Yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
+Rows show title, labels, checks, status, age and author. Yours outside linked projects need a token or `gh` sign-in. Two or more bot review requests share a **Dependency updates** row.
 
 ## Search
 

@@ -124,4 +124,14 @@
   .gh-repo-row:focus-within {
     background: none;
   }
+
+  .gh-repo-row {
+    max-width: 100%;
+  }
+
+  .gh-nav .gh-find.gh-repo-filter {
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin: 0;
+  }
 }

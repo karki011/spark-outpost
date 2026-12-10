@@ -17,7 +17,7 @@ summary: The GitHub page's list of finished pull requests, why each is ready, an
 | Home                  | **N pull requests ready to merge** |
 | A chat's clean PR row | **See all ready**                  |
 
-Rows sit under their repository, the longest-ready first, with **Checks**, **Review**, **From chat** and **Ready for**. Select one for **Why it is ready**, the commit under **Checked**, **Open on GitHub** and **Open chat**.
+Rows sit under their repository, the longest-ready first, with checks, review, chat and time ready. Select one for **Why it is ready**, the commit under **Checked**, **Open on GitHub** and **Open chat**.
 
 A row leaves when a new commit, a failing check or a new comment arrives. The list never counts as Needs you, chimes or sends a push.
 
@@ -26,7 +26,7 @@ A row leaves when a new commit, a failing check or a new comment arrives. The li
 | Pull request                                 | Ready when                                                                                                                                                              |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Yours, owned by a chat, with PR follow-up on | Checks pass, no unresolved review thread, no change request, no open follow-up item, not a draft, no conflict, not behind its base, not stacked on an open pull request |
-| Yours, with no chat or PR follow-up off      | GitHub's own state: checks pass, nothing unresolved, no required review missing. **From chat** and **Ready for** show a dash                                            |
+| Yours, with no chat or PR follow-up off      | GitHub's own state: checks pass, nothing unresolved, no required review missing. the chat and how long it has been ready are left out                                   |
 
 ## Almost ready
 

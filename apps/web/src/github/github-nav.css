@@ -172,9 +172,16 @@
 
 @container gh (max-width: 640px) {
   .gh-nav {
-    flex-wrap: nowrap;
-    padding: var(--space-2) 14px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .gh-nav-item {
+    max-width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .gh-nav-item {
+    min-height: 44px;
   }
 }

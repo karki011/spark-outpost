@@ -31,48 +31,17 @@
   color: var(--muted);
 }
 
-.gh-wait-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-}
-
-.gh-wait-row .gh-name {
-  flex: 1 1 14rem;
-}
-
 .gh-waits {
-  flex: 2 1 16rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  overflow: hidden;
-  font-size: 12.5px;
-  color: var(--muted);
-  white-space: nowrap;
+  flex-wrap: wrap;
 }
 
 .gh-waits > svg {
-  flex-shrink: 0;
   color: var(--accent-text);
 }
 
 .gh-waits b {
-  flex-shrink: 0;
   font-weight: 600;
   color: var(--text);
-}
-
-.gh-waits-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gh-ready .gh-who > svg {
-  flex-shrink: 0;
 }
 
 .gh-why {

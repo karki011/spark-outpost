@@ -1,0 +1,1 @@
+change: Pull request rows on the GitHub page show the title with its ticket and labels on one line and the number, repository, age, checks and status on the next, with the comment count and the author's picture on the right, and the page fits a narrow window or phone without scrolling sideways
