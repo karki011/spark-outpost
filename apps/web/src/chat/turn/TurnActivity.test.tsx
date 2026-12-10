@@ -93,6 +93,39 @@ it.each([
   expect(screen.getByRole('button', { name: 'View agents' })).toBeTruthy();
 });
 
+it('keeps a working line with a stop while the strip lists the background task it waits on', () => {
+  const stop = vi.fn();
+  const task = {
+    id: 'b1',
+    title: 'Run the database tests',
+    command: 'pnpm test:db',
+    state: 'running',
+    canStop: true,
+    hasOutput: false,
+    startedAt: Date.now() - 5_000,
+  } as const;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TurnActivity
+        run={run}
+        subagents={[]}
+        tasks={[task]}
+        working
+        waiting={false}
+        background={{ agents: 0, tasks: 1, names: [] }}
+        lead={{ label: 'Thinking', since: null }}
+        stops={{ turn: { label: 'Stop the turn', stopping: false, stop }, sparks: null }}
+      />
+    </QueryClientProvider>,
+  );
+  const line = document.querySelector('.turn-working')!;
+  expect(line.querySelector('b')?.textContent).toBe('Waiting on 1 background task');
+  expect(line.querySelector('.turn-working-now')?.textContent).toMatch(/ · [56]s$/);
+  expect(document.querySelector('.background-work')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Esc to stop' }));
+  expect(stop).toHaveBeenCalledOnce();
+});
+
 it.each([true, false])(
   'retains worker access when waiting=%s and no active status is shown',
   (waiting) => {

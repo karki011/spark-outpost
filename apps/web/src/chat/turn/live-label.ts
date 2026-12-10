@@ -1,4 +1,5 @@
-import { friendlyStep, type SubagentRow } from '@spark-outpost/contracts';
+import { friendlyStep, type BackgroundTask, type SubagentRow } from '@spark-outpost/contracts';
+import { countLabel } from '../../ui/count-label.ts';
 import type { CommandView } from '../commands/command-model.ts';
 import { commandLine } from '../commands/command-title.ts';
 import type { RunStep } from '../run-projection.ts';
@@ -40,6 +41,17 @@ function waitingOn(sparks: readonly string[]): string {
 function timeOf(iso: string): number | null {
   const time = Date.parse(iso);
   return Number.isFinite(time) ? time : null;
+}
+
+export function backgroundStep(
+  tasks: readonly Pick<BackgroundTask, 'state' | 'startedAt'>[],
+): LeadStep | null {
+  const running = tasks.filter((task) => task.state === 'running');
+  if (running.length === 0) return null;
+  return {
+    label: `Waiting on ${countLabel(running.length, 'background task')}`,
+    since: Math.min(...running.map((task) => task.startedAt)),
+  };
 }
 
 export function leadStep({

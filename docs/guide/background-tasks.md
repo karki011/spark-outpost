@@ -11,6 +11,8 @@ See what Claude is still running after its reply. About 1 minute.
 
 When Claude moves a command to the background, **Working in the background** shows under the reply as one line with a count: **1 running · 4 finished · 2 failed**.
 
+While the turn waits on it, the working line reads **Waiting on 1 background task**.
+
 Once nothing runs, it reads **Background work** and stays with the turn.
 
 1. Click the line to list each task: **Running**, **Finished**, **Failed** or **Stopped**, what it is for, its command and its time. Click it again to fold the list.

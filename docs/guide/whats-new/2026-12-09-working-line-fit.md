@@ -1,0 +1,1 @@
+change: The working line keeps its step in a narrow pane (the turn time and tokens hide first and its buttons move to a second line), and a turn waiting on a background task shows **Waiting on 1 background task** with a stop instead of looking finished
