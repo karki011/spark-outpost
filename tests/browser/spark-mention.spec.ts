@@ -197,6 +197,37 @@ test('Stop on the working line stops only the Spark and the turn carries on', as
   );
 });
 
+test('while the turn waits on a Spark, the composer says who reads a message', async ({ page }) => {
+  const input = await newChat(page);
+  await input.fill('@Pip review the login change slowly #slow, then summarise it');
+  await input.press('Enter');
+  await expect(page.locator('.turn-working b')).toHaveText('Waiting on Pip', { timeout: 30_000 });
+
+  await expect(input).toHaveAttribute('placeholder', 'Queue a message for Claude, waiting on Pip');
+  await input.fill('How is it going?');
+  await expect(page.locator('.hint').first()).toHaveAttribute(
+    'title',
+    /^Claude is waiting on Pip · Enter to queue for Claude · (⌘Enter|Ctrl\+Enter) to send to Pip now$/,
+  );
+  await input.press('Enter');
+  await expect(page.locator('.qs-text', { hasText: 'How is it going?' })).toBeVisible();
+
+  await input.fill('Also check the tests');
+  await page.getByRole('button', { name: 'Choose message timing' }).click();
+  const items = page.getByRole('menu', { name: 'Queue or send now' }).getByRole('menuitem');
+  await expect(items.nth(0)).toContainText('Sends to Claude when this turn ends');
+  await expect(items.nth(1)).toContainText(
+    'Pip reads it at its next step · goes ahead of 1 queued message',
+  );
+  await page
+    .locator('.send-menu')
+    .evaluate((menu) =>
+      Promise.all(menu.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+    );
+  await page.screenshot({ path: shot('composer-waiting-on-spark') });
+  await page.keyboard.press('Escape');
+});
+
 test('@ lists workflows too, inserts the id and starts the run when sent', async ({ page }) => {
   const sparks = (await (await page.request.get('/api/teammates')).json()) as {
     teammates: { id: string; name: string }[];

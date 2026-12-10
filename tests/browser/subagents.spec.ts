@@ -214,7 +214,7 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
   await expect(input).toHaveValue('still typing');
   await expect(page.locator('.hint').first()).toHaveAttribute(
     'title',
-    /^Enter to send to the agent now, while it waits on 2 sub-agents/,
+    /^.+ is waiting on 2 sub-agents · Enter to send to .+ now · /,
   );
   await shot(page, 'subagents-chat-waiting.png');
 
@@ -310,7 +310,7 @@ test('a Claude turn that ends with background work running waits on it instead o
   await input.fill('Any news?');
   await expect(page.locator('.hint').first()).toHaveAttribute(
     'title',
-    /^Enter to send to the agent now, while it waits on 1 background agent/,
+    /^.+ is waiting on 1 background agent · Enter to send to .+ now · /,
   );
   await input.fill('');
   await shot(page, 'background-waiting.png');

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MemberMessage, Run } from '@spark-outpost/contracts';
 import {
-  busyButtonTitle,
-  busyHint,
   choiceKey,
-  choiceNote,
-  choiceTitle,
   enterAction,
   enterWhileBusy,
   otherAction,
@@ -46,56 +42,15 @@ describe('what Enter does while a turn runs', () => {
     expect(otherAction('now')).toBe('queue');
   });
 
-  it('names both keys in the hint, following the setting and the platform', () => {
-    expect(busyHint('queue', true)).toBe('Enter to queue · ⌘Enter to send now');
-    expect(busyHint('now', true)).toBe('Enter to send now · ⌘Enter to queue');
-    expect(busyHint('queue', false)).toBe('Enter to queue · Ctrl+Enter to send now');
-  });
-
-  it('makes Enter send now while the agent only waits on its sub-agents, and says so', () => {
+  it('makes Enter send now while the agent only waits on its sub-agents', () => {
     expect(enterWhileBusy('queue', 2)).toBe('now');
     expect(enterWhileBusy('queue', 0)).toBe('queue');
     expect(enterWhileBusy('now', 0)).toBe('now');
-    expect(busyHint('now', true, 2)).toBe(
-      'Enter to send to the agent now, while it waits on 2 sub-agents · ⌘Enter to queue',
-    );
-    expect(busyHint('now', false, 1)).toBe(
-      'Enter to send to the agent now, while it waits on 1 sub-agent · Ctrl+Enter to queue',
-    );
-  });
-
-  it('says what Send now does while the agent only waits', () => {
-    expect(choiceNote('now', true)).toBe('Reaches the agent while it waits, or joins the queue');
-    expect(choiceNote('now', false)).toBe('Steers or interrupts the turn');
-    expect(choiceNote('queue', true)).toBe(
-      'Reaches the agent in order while it waits, or when this turn ends',
-    );
-    expect(choiceNote('queue', false)).toBe('Sends when this turn ends');
-    expect(choiceTitle('now', 'now', true, true)).toBe(
-      'Send now: reaches the agent while it waits, or joins the queue (Enter)',
-    );
   });
 
   it('labels each choice with its key', () => {
     expect(choiceKey('queue', 'queue', true)).toBe('Enter');
     expect(choiceKey('now', 'queue', false)).toBe('Ctrl+Enter');
-    expect(choiceTitle('queue', 'queue', true)).toBe('Queue: sends when this turn ends (Enter)');
-    expect(choiceTitle('now', 'queue', true)).toBe(
-      'Send now: steers or interrupts the turn (⌘Enter)',
-    );
-    expect(choiceTitle('queue', 'now', true)).toBe('Queue: sends when this turn ends (⌘Enter)');
-  });
-
-  it('names the other key in the send button tooltip while a turn runs', () => {
-    expect(busyButtonTitle('queue', true)).toBe(
-      'Queue: sends when this turn ends (Enter) · ⌘Enter to send now',
-    );
-    expect(busyButtonTitle('now', false)).toBe(
-      'Send now: steers or interrupts the turn (Enter) · Ctrl+Enter to queue',
-    );
-    expect(busyButtonTitle('now', true, true)).toBe(
-      'Send now: reaches the agent while it waits, or joins the queue (Enter) · ⌘Enter to queue',
-    );
   });
 });
 
@@ -120,6 +75,9 @@ describe('what Send now did', () => {
     const runs = [run(TURN, 'awaiting_approval')];
     expect(sendNowStatus({ runs, memberMessages: [note('queued')] })).toBe(
       'Sending to the running turn…',
+    );
+    expect(sendNowStatus({ runs, memberMessages: [note('queued')], reader: 'Slowpoke' })).toBe(
+      'Sending to Slowpoke…',
     );
     expect(sendNowStatus({ runs, memberMessages: [note('delivered')] })).toBeNull();
     expect(

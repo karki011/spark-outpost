@@ -229,6 +229,9 @@
   flex: 1;
   min-width: 0;
 }
+.send-menu .send-choice small {
+  white-space: normal;
+}
 .send-key {
   flex-shrink: 0;
   padding: 2px 6px;

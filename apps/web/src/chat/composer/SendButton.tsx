@@ -1,10 +1,11 @@
 import type { BusyEnterAction } from '@spark-outpost/contracts';
+import type { BusyFacts } from '../queue/busy-wording.ts';
 import { BusySendButton } from './BusySendButton.tsx';
 
 interface BusySend {
   preferred: BusyEnterAction;
   onChoice: (action: BusyEnterAction) => void;
-  waiting?: boolean;
+  facts?: BusyFacts;
 }
 
 interface SendButtonProps {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttachmentsState } from '../attachments/use-attachments.ts';
+import { TURN_FACTS, busyWait } from '../queue/busy-wording.ts';
 import { composerHint, composerPlaceholder } from './composer-hint.ts';
 
 function files(state: Partial<AttachmentsState> = {}): AttachmentsState {
@@ -7,13 +8,23 @@ function files(state: Partial<AttachmentsState> = {}): AttachmentsState {
 }
 
 describe('composer hint', () => {
-  it('names no keys while a turn runs, since the placeholder and send button carry them', () => {
+  const claude = { ...TURN_FACTS, agent: 'Claude' };
+
+  it('names no keys during a plain turn, since the placeholder and send button carry them', () => {
     expect(composerHint(files(), true, 'queue')).toBe('');
-    expect(composerHint(files(), true, 'now')).toBe('');
+    expect(composerHint(files(), true, 'now', { ...claude, queued: 2 })).toBe('');
   });
 
-  it('still says what Enter does while the agent only waits', () => {
-    expect(composerHint(files(), true, 'now', 2)).toMatch(/^Enter to send to the agent now/);
+  it('says what Enter does, and why, while the agent waits on sub-agents or a Spark', () => {
+    const agents = { ...claude, wait: busyWait([], 2, null) };
+    expect(composerHint(files(), true, 'now', agents)).toMatch(
+      /^Claude is waiting on 2 sub-agents · Enter to send to Claude now/,
+    );
+    const spark = { ...claude, wait: busyWait(['Slowpoke'], 0, null) };
+    expect(composerHint(files(), true, 'queue', spark)).toMatch(
+      /^Claude is waiting on Slowpoke · Enter to queue for Claude · /,
+    );
+    expect(composerHint(files(), false, 'queue', spark)).toBe('');
   });
 
   it('keeps the file hints and leaves the keys to the send button when idle', () => {
@@ -43,10 +54,18 @@ describe('composer placeholder', () => {
     );
   });
 
-  it('says where a message goes while a turn runs', () => {
-    expect(
-      composerPlaceholder({ queueing: true, preferred: 'queue', hasRepos: true, hasSparks: true }),
-    ).toBe('Queue a message for when this turn ends');
+  it('says where a message goes while a turn runs, and on whom the agent waits', () => {
+    const running = { queueing: true, hasRepos: true, hasSparks: true };
+    expect(composerPlaceholder({ ...running, preferred: 'queue' })).toBe(
+      'Queue a message for when this turn ends',
+    );
+    const busy = { wait: busyWait(['Slowpoke'], 0, null), agent: 'Claude', queued: 0 };
+    expect(composerPlaceholder({ ...running, preferred: 'queue', busy })).toBe(
+      'Queue a message for Claude, waiting on Slowpoke',
+    );
+    expect(composerPlaceholder({ ...running, preferred: 'now', busy })).toBe(
+      'Send a message to Slowpoke',
+    );
   });
 
   it('says a message asks for changes while a plan waits, whatever Enter is set to', () => {
