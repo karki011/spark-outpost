@@ -101,6 +101,9 @@
   flex-direction: column;
   margin: 0;
   padding: 0 var(--space-1) var(--space-1);
+  max-height: 40vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-top: 1px solid var(--line);
   list-style: none;
 }

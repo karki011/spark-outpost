@@ -22,6 +22,7 @@ export interface BandRow {
   since: number | null;
   quietSince: number | null;
   stop: BandStop | null;
+  owner?: string;
 }
 
 export interface TurnFact {
@@ -109,6 +110,7 @@ function sparkRow(spark: SparkFact): BandRow {
     since: null,
     quietSince: null,
     stop: { label: `Stop ${spark.name}`, esc: false, target: { kind: 'run', runId: spark.runId } },
+    owner: spark.owner,
   };
 }
 
@@ -125,6 +127,7 @@ function workflowRow(workflow: WorkflowFact): BandRow {
       esc: false,
       target: { kind: 'workflow', workflowRunId: workflow.workflowRunId },
     },
+    owner: workflow.turnRunId,
   };
 }
 
@@ -184,7 +187,10 @@ export function rowText(row: BandRow): string {
 export function headlineText(rows: readonly BandRow[]): string {
   const head = headlineRow(rows);
   if (!head) return '';
-  const workflow = head.kind === 'spark' ? rows.find((row) => row.kind === 'workflow') : undefined;
+  const workflow =
+    head.kind === 'spark'
+      ? rows.find((row) => row.kind === 'workflow' && row.owner === head.owner)
+      : undefined;
   return workflow ? `${rowText(head)} · ${workflow.label}` : rowText(head);
 }
 
@@ -198,10 +204,13 @@ export function countText(count: number): string {
   return `${count} running`;
 }
 
-export function announcement(rows: readonly BandRow[]): string {
+export const QUIET_ALOUD = 'No output for over a minute.';
+
+export function announcement(rows: readonly BandRow[], quiet = false): string {
   if (rows.length === 0) return '';
   const head = headlineText(rows);
-  return rows.length === 1 ? head : `${countText(rows.length)}. ${head}`;
+  const said = rows.length === 1 ? head : `${countText(rows.length)}. ${head}`;
+  return quiet ? `${said}. ${QUIET_ALOUD}` : said;
 }
 
 export function stopKey(target: StopTarget): string {

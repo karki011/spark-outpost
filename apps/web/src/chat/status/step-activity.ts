@@ -40,7 +40,7 @@ export interface StepActivity {
   detail?: string;
 }
 
-const UNNAMED_COMMAND = 'Running a command';
+export const UNNAMED_COMMAND = 'Running a command';
 export const REFUSED_VERB = 'Refused';
 const REFUSED_STEP = /^Refused (.+?) — (.+)$/s;
 

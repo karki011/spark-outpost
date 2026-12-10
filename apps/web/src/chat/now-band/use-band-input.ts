@@ -13,6 +13,7 @@ import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
 import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
 import { hideSecrets } from '../status/status-text.ts';
+import { stepKind, UNNAMED_COMMAND } from '../status/step-activity.ts';
 import { latestWork, type LiveReport, type StatusStore } from '../status/status-store.ts';
 import { activeRun, topLevelRuns } from '../turns.ts';
 import { currentStep, isWorkflowTurn, stepMembers } from '../workflow-card/workflow-card-model.ts';
@@ -47,8 +48,15 @@ function liveQuiet(work: LiveReport | null | undefined): number | null {
 }
 
 function leadLabel(leads: LeadSteps, runId: string): string | undefined {
-  const label = leads.get(runId)?.label;
-  return label === undefined ? undefined : hideSecrets(label);
+  const label = leads.get(runId)?.label.trim();
+  if (label === undefined) return undefined;
+  if (!/\s/.test(label) && stepKind(label) === 'run') return UNNAMED_COMMAND;
+  return hideSecrets(label);
+}
+
+function quietOf(leads: LeadSteps, runId: string, work: LiveReport | null | undefined) {
+  const lead = leads.get(runId);
+  return lead ? (lead.quietSince ?? null) : liveQuiet(work);
 }
 
 function startedAt(run: Run): number | null {
@@ -152,7 +160,7 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
         runId: turnRun.id,
         doing: leadLabel(leads, turnRun.id) ?? liveDoing(work) ?? 'starting',
         since: startedAt(turnRun),
-        quietSince: leads.get(turnRun.id)?.quietSince ?? liveQuiet(work),
+        quietSince: quietOf(leads, turnRun.id, work),
       }
     : null;
   const roundFacts: RoundFact[] = rounds.map((run) => ({
@@ -160,7 +168,7 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
     title: roundTitle(watches ? roundOfTurn(watches, run.id) : null),
     doing: leadLabel(leads, run.id) ?? liveDoing(reportOf(run.id)),
     since: startedAt(run),
-    quietSince: leads.get(run.id)?.quietSince ?? liveQuiet(reportOf(run.id)),
+    quietSince: quietOf(leads, run.id, reportOf(run.id)),
   }));
   return {
     input: {

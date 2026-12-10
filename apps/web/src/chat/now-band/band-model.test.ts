@@ -60,6 +60,11 @@ describe('band rows', () => {
     expect(announcement(rows)).toBe('Turn · Running pnpm test');
   });
 
+  it('says aloud that nothing has come out for a while only when asked', () => {
+    const rows = bandRows({ ...EMPTY, turn });
+    expect(announcement(rows, true)).toBe('Turn · Running pnpm test. No output for over a minute.');
+  });
+
   it('a PR round with no turn shows with its own stop and no Esc', () => {
     const rows = bandRows({ ...EMPTY, rounds: [round] });
     expect(stops({ ...EMPTY, rounds: [round] })).toEqual(['Stop round']);
@@ -78,6 +83,12 @@ describe('band rows', () => {
     expect(collapsedStop(rows)).toBeNull();
     expect(headlineText(rows)).toBe('Triage · reading ci/failures.log · The Gauntlet');
     expect(announcement(rows)).toBe('2 running. Triage · reading ci/failures.log · The Gauntlet');
+  });
+
+  it("names a workflow beside a Spark only when the Spark is that workflow's", () => {
+    const other = { ...workflow, turnRunId: 'lane-2', workflowRunId: 'wf-2' };
+    const rows = bandRows({ ...EMPTY, sparks: [spark], workflows: [other] });
+    expect(headlineText(rows)).toBe('Triage · reading ci/failures.log');
   });
 
   it('a workflow lane alone is stopped as a workflow', () => {

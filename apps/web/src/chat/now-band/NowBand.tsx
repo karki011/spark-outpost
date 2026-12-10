@@ -123,11 +123,13 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
   useOpenForWorkflow(input.workflows, openBand);
   const toggle = useRef<HTMLButtonElement>(null);
   const listId = usePaneId(`nb-${useId()}`);
-  const now = useNow(rows.length > 0);
+  const everything = bandRows(input);
+  const now = useNow(everything.length > 0);
+  const quiet = everything.some((row) => quietNote(row.quietSince, now) !== null);
   const said = useThrottled(
-    announcement(bandRows(input)),
+    announcement(everything, quiet),
     ANNOUNCE_GAP_MS,
-    String(bandRows(input).length),
+    `${everything.length}:${quiet}`,
   );
   const expand = useExpandReveal();
   const head = headlineRow(rows);
@@ -139,7 +141,7 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
     ),
   );
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
     if (!shownOpen && !quickStop?.esc) return;
     event.preventDefault();
     event.stopPropagation();

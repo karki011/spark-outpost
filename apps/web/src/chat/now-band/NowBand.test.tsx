@@ -175,6 +175,8 @@ describe('the band above the message box', () => {
     expect(within(band()).queryByRole('list', { name: 'Running now' })).toBeNull();
     expect(document.activeElement).toBe(toggle());
     expect(view.stop.stop).not.toHaveBeenCalled();
+    fireEvent.keyDown(toggle(), { key: 'Escape', repeat: true });
+    expect(view.stop.stop).not.toHaveBeenCalled();
     fireEvent.keyDown(toggle(), { key: 'Escape' });
     expect(view.stop.stop).toHaveBeenCalledOnce();
   });
@@ -217,6 +219,23 @@ describe('the band above the message box', () => {
     await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
     fireEvent.click(toggle());
     expect(within(band()).getByText(/No output for 3m/)).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('status').textContent).toBe(
+      'Turn · thinking. No output for over a minute.',
+    );
+    act(() =>
+      view.store.report({
+        id: TURN,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: true,
+        step: null,
+        outputSeq: 5,
+      }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.getByRole('status').textContent).toBe('Turn · thinking');
   });
 
   it('announces what runs politely, at most once every few seconds', async () => {
@@ -304,6 +323,37 @@ describe('the band above the message box', () => {
     show(chat([run(LANE, { workflowLane: true, workflowStarted: true })]), focus);
     expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
     expect(setOpenTurn).toHaveBeenCalledWith(null);
+  });
+
+  it('opens again when the thread asks again after the band was closed', () => {
+    const lane = chat([run(LANE, { workflowLane: true, workflowStarted: true })]);
+    let openTurn: string | null = LANE;
+    const focus = (): WorkflowCardFocus => ({
+      openTurn,
+      setOpenTurn: (next) => {
+        openTurn = next;
+      },
+      dismissed: new Set(),
+      dismiss: vi.fn(),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(workflowRunKeys.ofTurn(LANE), workflowRun);
+    const store = createStatusStore();
+    const stop: StopControl = { stopping: false, error: null, stop: vi.fn() };
+    const tree = () => (
+      <QueryClientProvider client={client}>
+        <WorkflowCardFocusContext value={focus()}>
+          <NowBand detail={lane} store={store} stop={stop} />
+        </WorkflowCardFocusContext>
+      </QueryClientProvider>
+    );
+    const view = render(tree());
+    view.rerender(tree());
+    fireEvent.click(within(band()).getByRole('button', { expanded: true }));
+    expect(within(band()).queryByRole('list', { name: 'Running now' })).toBeNull();
+    openTurn = LANE;
+    view.rerender(tree());
+    expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
   });
 
   it('answers a request to show a workflow once, so a remount stays closed', () => {
