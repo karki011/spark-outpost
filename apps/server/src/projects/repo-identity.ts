@@ -160,22 +160,29 @@ async function lookUpQuietly(db: Queryable, github: GitHubDeps, row: IdentityRow
   });
 }
 
-async function lookUpInTurn(db: Queryable, github: GitHubDeps, rows: IdentityRow[]) {
-  const waiting = [...rows];
-  const worker = async () => {
-    for (let row = waiting.shift(); row; row = waiting.shift())
-      await lookUpQuietly(db, github, row);
-  };
-  await Promise.all(Array.from({ length: Math.min(LOOKUPS_AT_ONCE, rows.length) }, worker));
+const queued: Array<() => Promise<void>> = [];
+let running = 0;
+
+function runQueued(): void {
+  while (running < LOOKUPS_AT_ONCE && queued.length > 0) {
+    const next = queued.shift()!;
+    running += 1;
+    void next().finally(() => {
+      running -= 1;
+      runQueued();
+    });
+  }
 }
 
 function startLookups(db: Queryable, github: GitHubDeps, due: IdentityRow[]): void {
-  const fresh = due.filter((row) => !lookups.has(row.id));
-  if (fresh.length === 0) return;
-  const batch = lookUpInTurn(db, github, fresh).finally(() => {
-    for (const row of fresh) if (lookups.get(row.id) === batch) lookups.delete(row.id);
-  });
-  for (const row of fresh) lookups.set(row.id, batch);
+  for (const row of due) {
+    if (lookups.has(row.id)) continue;
+    const done = new Promise<void>((resolve) => {
+      queued.push(() => lookUpQuietly(db, github, row).finally(resolve));
+    }).finally(() => lookups.delete(row.id));
+    lookups.set(row.id, done);
+  }
+  runQueued();
 }
 
 export async function repoLookupsSettled(): Promise<void> {

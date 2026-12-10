@@ -72,38 +72,33 @@ const exists = (target: string) =>
 function repairFailed(error: unknown): FolderError {
   const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
   return new FolderError(
-    `Spark couldn’t reconnect this project’s chat worktrees in that folder (${reason}). Nothing was changed; try Locate again.`,
+    `Spark couldn’t reconnect the chats’ worktrees in that folder (${reason}); nothing in Spark changed. Try Locate again.`,
   );
 }
 
-export async function prepareWorktreeMoves(
-  db: Queryable,
+async function reconnect(newRoot: string, move: WorktreeMove): Promise<void> {
+  if (!move.folder || !(await exists(move.folder))) return;
+  await git(newRoot, ['worktree', 'repair', move.folder]);
+  await git(move.path, ['status', '--porcelain']);
+}
+
+export async function moveChatWorktrees(
+  client: DbClient,
   projectId: string,
   oldRoot: string,
   newRoot: string,
-): Promise<WorktreeMove[]> {
-  const moves = plannedMoves(await storedWorktrees(db, projectId), oldRoot, newRoot);
-  const present: WorktreeMove[] = [];
-  for (const move of moves) if (move.folder && (await exists(move.folder))) present.push(move);
-  if (present.length === 0) return moves;
-  try {
-    await git(newRoot, ['worktree', 'repair', ...present.map((move) => move.folder!)]);
-    for (const move of present) await git(move.path, ['status', '--porcelain']);
-  } catch (error) {
-    throw repairFailed(error);
-  }
-  return moves;
-}
-
-export async function applyWorktreeMoves(
-  client: DbClient,
-  moves: readonly WorktreeMove[],
 ): Promise<void> {
+  const moves = plannedMoves(await storedWorktrees(client, projectId), oldRoot, newRoot);
   for (const move of moves) {
     await client.query('UPDATE chat_worktrees SET repo_root = $2, path = $3 WHERE id = $1', [
       move.id,
       move.repoRoot,
       move.path,
     ]);
+  }
+  try {
+    for (const move of moves) await reconnect(newRoot, move);
+  } catch (error) {
+    throw repairFailed(error);
   }
 }

@@ -7,7 +7,7 @@ import { placeChat } from '../src/orchestration/chat-place.ts';
 import { locateProject } from '../src/projects/locate-project.ts';
 import { linkedRepos } from '../src/projects/repo-identity.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
-import { doRun } from './approval-support.ts';
+import { doRun, linkedConversation, sendDo } from './approval-support.ts';
 import { REMOTE_URL } from './ship-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
@@ -112,28 +112,52 @@ describe('locating a moved project folder', () => {
     expect(await readFile(join(copyNow, 'page.txt'), 'utf8')).toBe('edited page\n');
   });
 
-  it('changes nothing when a worktree can’t be reconnected, and works when tried again', async () => {
+  it('changes nothing in Spark when a worktree can’t be reconnected, and works when tried again', async () => {
     const repo = await linkedRepo();
-    const { runId } = await doRun(t, repo);
-    const copy = (await place(runId)).input.projectRoots[0]!;
-    await writeFile(join(copy, 'notes.txt'), 'edited, not committed\n');
+    const copies: string[] = [];
+    for (const task of ['one', 'two', 'three']) {
+      const { conversationId } = await linkedConversation(t, repo);
+      const copy = (await place(await sendDo(t, conversationId, task))).input.projectRoots[0]!;
+      await writeFile(join(copy, 'notes.txt'), `${task}, not committed\n`);
+      copies.push(copy);
+    }
     await linkedRepos({ db: t.db, workspaceId: t.workspaceId });
     const before = await storedPlaces();
+    expect(before.worktrees).toHaveLength(3);
 
     const moved = join(folder, 'moved');
     await rename(repo, moved);
-    const copyNow = join(moved, copy.slice(repo.length + 1));
-    const link = await readFile(join(copyNow, '.git'), 'utf8');
-    await writeFile(join(copyNow, '.git'), 'not a git link\n');
-    await expect(locate(moved)).rejects.toThrow(/couldn’t reconnect .* Nothing was changed/);
+    const copiesNow = copies.map((copy) => join(moved, copy.slice(repo.length + 1)));
+    const broken = join(copiesNow[1]!, '.git');
+    const link = await readFile(broken, 'utf8');
+    await writeFile(broken, 'not a git link\n');
+    await expect(locate(moved)).rejects.toThrow(/couldn’t reconnect .* nothing in Spark changed/);
     expect(await storedPlaces()).toEqual(before);
 
-    await writeFile(join(copyNow, '.git'), link);
+    await writeFile(broken, link);
     await locate(moved);
+    const after = await storedPlaces();
+    expect(after.roots).toEqual([moved]);
+    expect(after.worktrees.map((row) => row.path).toSorted()).toEqual(copiesNow.toSorted());
+    for (const copy of copiesNow) expect(git(copy, 'status', '--porcelain')).toBe('M notes.txt');
+  });
+
+  it('moves the project once when two Locates of the same folder race', async () => {
+    const repo = await linkedRepo();
+    const { runId } = await doRun(t, repo);
+    const copy = (await place(runId)).input.projectRoots[0]!;
+    await linkedRepos({ db: t.db, workspaceId: t.workspaceId });
+    const moved = join(folder, 'moved');
+    await rename(repo, moved);
+
+    const results = await Promise.all([locate(moved), locate(moved)]);
+
+    expect(results.map((project) => project.rootPath)).toEqual([moved, moved]);
+    const copyNow = join(moved, copy.slice(repo.length + 1));
     expect(await storedPlaces()).toEqual({
       roots: [moved],
       worktrees: [{ repo_root: moved, path: copyNow }],
     });
-    expect(git(copyNow, 'status', '--porcelain')).toBe('M notes.txt');
+    expect(git(moved, 'worktree', 'list')).toContain(copyNow);
   });
 });

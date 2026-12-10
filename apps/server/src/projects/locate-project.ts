@@ -2,7 +2,7 @@ import type { Project } from '@spark-outpost/contracts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { repoSlug } from '../ship/remote.ts';
 import { FolderError } from './folders.ts';
-import { applyWorktreeMoves, prepareWorktreeMoves } from './move-chat-worktrees.ts';
+import { moveChatWorktrees } from './move-chat-worktrees.ts';
 import {
   PROJECT_COLUMNS,
   ProjectNotFoundError,
@@ -51,8 +51,14 @@ export async function locateProject(
   }
   const other = await projectRowAt(deps.db, deps.workspaceId, root);
   if (other) throw new FolderError(`${TAKEN}: ${other.name}.`);
-  const moves = await prepareWorktreeMoves(deps.db, projectId, project.rootPath, root);
   const row = await withTransaction(deps.db, async (client) => {
+    const locked = await client.query<ProjectRow>(
+      `SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = $1 AND workspace_id = $2 FOR UPDATE`,
+      [projectId, deps.workspaceId],
+    );
+    const current = locked.rows[0];
+    if (!current) throw new ProjectNotFoundError();
+    if (current.root_path === root) return current;
     const { rows } = await client
       .query<ProjectRow>(
         `UPDATE projects SET root_path = $3 WHERE id = $1 AND workspace_id = $2
@@ -65,7 +71,7 @@ export async function locateProject(
         throw error;
       });
     if (!rows[0]) throw new ProjectNotFoundError();
-    await applyWorktreeMoves(client, moves);
+    await moveChatWorktrees(client, projectId, current.root_path, root);
     return rows[0];
   });
   return toProject(row, await realHome());
