@@ -20,6 +20,7 @@ export interface InboxRepo {
 
 export interface FoundPull {
   repo: string;
+  repoId?: number | null;
   number: number;
   title: string;
   url: string;
@@ -60,7 +61,7 @@ interface SearchPage {
   error: string | null;
 }
 
-const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state author { login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state author { login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -199,7 +200,10 @@ const pullNodeSchema = z.object({
   reviewDecision: z.string().nullable().catch(null),
   mergeable: z.string().nullable().catch(null),
   mergeStateStatus: z.string().nullable().catch(null),
-  repository: z.object({ nameWithOwner: z.string().regex(/^[^/\s]+\/[^/\s]+$/) }),
+  repository: z.object({
+    nameWithOwner: z.string().regex(/^[^/\s]+\/[^/\s]+$/),
+    databaseId: z.number().int().positive().nullable().optional().catch(null),
+  }),
   author: z
     .object({
       __typename: z.string().optional(),
@@ -255,6 +259,7 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
   const threads = node.reviewThreads ? present(node.reviewThreads.nodes) : null;
   return {
     repo: node.repository.nameWithOwner,
+    repoId: node.repository.databaseId ?? null,
     number: node.number,
     title: node.title.slice(0, TEXT_LIMIT),
     url: node.url,

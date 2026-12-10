@@ -10,7 +10,7 @@ summary: Have the chat fix failing checks and answer review comments on its pull
 Let Spark handle checks and reviews on chat PRs. About 2 minutes.
 
 1. Read the PR row's eye: **Watching**, **Agent is on it**, **Paused**, **Stopped** or **Follow-up off**.
-2. Click it for checks, reviews, **items gathered**.
+2. Click it for checks, reviews and **items**.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
@@ -51,6 +51,6 @@ In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **F
 
 While it's off or asks first, a new PR offers **Turn on**.
 
-Or tick checks and comments in the panel, press **Add N items to message**; you send it.
+Or tick checks and comments in the panel, press **Add N to message**; you send it.
 
 **Next:** [Connect GitHub and ticket trackers](tickets-and-github.md)

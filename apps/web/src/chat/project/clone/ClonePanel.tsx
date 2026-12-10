@@ -25,6 +25,7 @@ interface ClonePanelProps {
   onPickParent: (current: string) => void;
   onCloned: (project: Project) => void;
   onClose: () => void;
+  initialUrl?: string | null;
 }
 
 export function ClonePanel({
@@ -34,11 +35,19 @@ export function ClonePanel({
   onPickParent,
   onCloned,
   onClose,
+  initialUrl = null,
 }: ClonePanelProps) {
   const ids = useId();
   const options = useQuery({ queryKey: cloneKeys.options, queryFn: cloneApi.options });
-  const { job, start, cancel, dismiss } = useCloneJobs(true);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { job: latest, start, cancel, dismiss } = useCloneJobs(true);
+  const [ownJobId, setOwnJobId] = useState<string | null>(null);
+  const job =
+    !initialUrl || !latest || latest.id === ownJobId || latest.source === initialUrl
+      ? latest
+      : null;
+  const [form, setForm] = useState(() =>
+    initialUrl ? withUrl(EMPTY_FORM, initialUrl) : EMPTY_FORM,
+  );
   const [cancelled, setCancelled] = useState(false);
   const announced = useRef(new Set<string>());
   const parent = pickedParent ?? options.data?.defaultParent ?? null;
@@ -58,7 +67,10 @@ export function ClonePanel({
     if (!ready || !parent || start.isPending) return;
     if (job && job.status !== 'cloning') forget(job.id);
     setCancelled(false);
-    start.mutate({ url: form.url.trim(), parentPath: parent, name: form.name.trim() });
+    start.mutate(
+      { url: form.url.trim(), parentPath: parent, name: form.name.trim() },
+      { onSuccess: (started) => setOwnJobId(started.id) },
+    );
   };
   const retry = () => {
     if (!job) return;

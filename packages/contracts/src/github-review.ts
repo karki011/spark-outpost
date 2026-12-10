@@ -115,6 +115,7 @@ export const githubReviewSchema = z.object({
   startedFrom: workflowRunSourceSchema.nullable().default(null),
   chatId: z.uuid().nullable().default(null),
   steps: z.array(githubReviewStepSchema).default([]),
+  folderNote: z.string().nullable().default(null),
 });
 export type GithubReview = z.infer<typeof githubReviewSchema>;
 

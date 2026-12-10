@@ -7,7 +7,7 @@ import { ToastHost } from '../conversations/Toast.tsx';
 import { useToast } from '../conversations/use-toast.ts';
 import { bridgeAreaKeys, LINK_KINDS } from './bridges.ts';
 import { buildStages } from './build-stages.ts';
-import { buildPhase, buildProgress, SparkSay } from './BuildStatus.tsx';
+import { buildPhase, buildProgress, SparkSay, unmappedNames } from './BuildStatus.tsx';
 import { UnmatchedPanel } from './CombinedPanels.tsx';
 import { FileDetailSheet } from './FileDetailSheet.tsx';
 import { FILE_KINDS } from './file-kind.ts';
@@ -431,6 +431,7 @@ export function MapPage({ onOpenInChat, onOpenChat }: MapPageProps) {
             phase={phase}
             build={build}
             revealed={view === 'sky' ? revealed : null}
+            names={unmappedNames(data.projects, data.maps)}
           />
         )}
         {running.on && (

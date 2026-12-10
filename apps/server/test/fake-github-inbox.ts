@@ -72,7 +72,10 @@ function node(pull: FakePull, login: string) {
     changedFiles: pull.files?.length ?? null,
     reviewDecision: pull.reviewDecision ?? null,
     ...mergeFacts(pull),
-    repository: { nameWithOwner: `${pull.owner}/${pull.repo}` },
+    repository: {
+      nameWithOwner: `${pull.owner}/${pull.repo}`,
+      ...(pull.repoId ? { databaseId: pull.repoId } : {}),
+    },
     author: {
       __typename: 'User',
       login: pull.openedBy,

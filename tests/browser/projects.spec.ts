@@ -73,7 +73,9 @@ async function linkBoth(page: Page) {
 
 test('picks a folder from the context bar and shows it in the bar and header', async ({ page }) => {
   await newChat(page);
-  await expect(page.getByText('no project folder yet')).toBeVisible();
+  await expect(
+    page.getByText('Choose a project to let your AI read and change files.'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose project' })).toBeVisible();
 
   await openRepoMenu(page);

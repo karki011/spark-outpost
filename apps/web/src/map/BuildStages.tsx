@@ -8,6 +8,7 @@ import { CheckIcon } from '../ui/icons.tsx';
 import { useReducedMotion } from '../ui/motion.ts';
 import {
   estimateLeft,
+  MAPPING_RESUMES,
   stageCount,
   stageShare,
   type BuildStages,
@@ -109,32 +110,38 @@ function StageBar({ stages }: { stages: readonly Stage[] }) {
   );
 }
 
-function headline(build: BuildStages): string {
-  if (build.paused) return 'Paused while agents run. I’ll pick up when they finish.';
-  if (build.waiting) return 'Your project is in line for its first map.';
+function waitingLine(names: readonly string[]): string {
+  if (names.length === 0) return 'Your project is next to be mapped.';
+  const verb = names.length === 1 ? 'is' : 'are';
+  return `${names.join(' and ')} ${verb} next to be mapped.`;
+}
+
+function headline(build: BuildStages, names: readonly string[]): string {
+  if (build.paused) return MAPPING_RESUMES;
+  if (build.waiting) return waitingLine(names);
   const active = build.active;
   if (!active) return 'Finishing up.';
   const count = stageCount(active);
   return count ? `${active.doing} · ${count}` : `${active.doing}…`;
 }
 
-export function BuildCard({ build }: { build: BuildStages }) {
+export function BuildCard({ build, names }: { build: BuildStages; names: readonly string[] }) {
   const active = build.active;
   const progressKey = `${active?.id ?? 'none'}:${build.paused}`;
   const eta = useEta(progressKey, active?.progress?.done ?? 0, active?.progress?.total ?? 0);
   return (
     <div className="map-say map-glass map-build" data-map-overlay>
-      <StageRow stages={build.stages} />
+      {!build.waiting && <StageRow stages={build.stages} />}
       <div className="bst-text">
-        <p>{headline(build)}</p>
+        <p>{headline(build, names)}</p>
         <small>
           {build.paused || build.waiting
-            ? 'Maps build in the background and never slow down your chats.'
+            ? 'You can keep working.'
             : 'Each area lights up on the map when it’s ready.'}
           {eta && !build.paused ? ` · ${eta}` : ''}
         </small>
       </div>
-      <StageBar stages={build.stages} />
+      {!build.waiting && <StageBar stages={build.stages} />}
     </div>
   );
 }

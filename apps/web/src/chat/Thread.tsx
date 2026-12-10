@@ -126,10 +126,7 @@ export const Thread = memo(function Thread({
                 )}
               </p>
             ) : (
-              <p>
-                Chats here have no project folder yet, so your AI can answer and explain but can't
-                read or change files.
-              </p>
+              <p>Choose a project to let your AI read and change files.</p>
             )}
             {!intro && <TodaySoFar voice={voice} onOpenChat={onOpenChat} />}
             {!intro && repos[0] && <RepoKit project={repos[0]} />}

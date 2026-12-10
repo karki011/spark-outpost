@@ -5,7 +5,7 @@ import { SettingRow } from '../settings/SettingRow.tsx';
 import { useProfileSetting } from '../settings/use-profile-setting.ts';
 import { SwitchValueSetting } from './SwitchValueSetting.tsx';
 
-export const WARN_LABEL = 'Warn when context is';
+export const WARN_LABEL = 'Warn at';
 export const COMPACT_LABEL = 'Compact automatically at';
 export const IDLE_COMPACT_LABEL = 'Compact idle conversations';
 export const BREAK_LABEL = 'Compact at a natural break';
@@ -127,8 +127,7 @@ function WarnSetting({ profile }: { profile: Profile }) {
     (percent) => compactionThresholdError(percent, profile.compactAtPercent),
     setting.set,
   );
-  const hint =
-    field.error ?? setting.error ?? `The context ring turns amber at ${setting.value}% full.`;
+  const hint = field.error ?? setting.error ?? 'The context ring turns amber.';
   return (
     <SettingRow
       label={WARN_LABEL}
@@ -137,15 +136,14 @@ function WarnSetting({ profile }: { profile: Profile }) {
       hint={hint}
       hintId={hintId}
     >
-      <PercentInput label="Warn when context is, in percent" field={field} hintId={hintId} />
+      <PercentInput label="Warn at, in percent" field={field} hintId={hintId} />
     </SettingRow>
   );
 }
 
 function compactHint(on: boolean, percent: number): string {
-  if (!on)
-    return `Spark only warns and offers the card at ${percent}%; it never compacts by itself.`;
-  return `Spark compacts at ${percent}% and asks again at ${reaskPercent(percent)}% after Keep going.`;
+  if (!on) return `Off. Spark offers the card at ${percent}% instead.`;
+  return `Asks again at ${reaskPercent(percent)}% if you keep going.`;
 }
 
 function CompactAtSetting({ profile }: { profile: Profile }) {

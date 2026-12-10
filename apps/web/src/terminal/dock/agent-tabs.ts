@@ -10,7 +10,7 @@ import { commandTabLabel } from './command-tabs.ts';
 export type AgentTabBody =
   'finding' | 'missing' | 'screen' | 'blocked' | 'loading' | 'empty' | 'saved';
 
-export const AGENT_TAB_MISSING = 'Spark has no record of this terminal.';
+export const AGENT_TAB_MISSING = 'This tab has ended.';
 export const AGENT_TAB_RUNNING =
   'Spark runs this command for the agent. Closing the tab does not stop it.';
 

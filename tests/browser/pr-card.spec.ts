@@ -212,7 +212,7 @@ test('an open pull request is one quiet row above the message box that expands u
   expect(pick.x + pick.width).toBeLessThanOrEqual(head.x);
   expect(pickMiddle).toBeGreaterThan(head.y);
   expect(pickMiddle).toBeLessThan(head.y + head.height);
-  const add = panel.getByRole('button', { name: 'Add items to message' });
+  const add = panel.getByRole('button', { name: 'Add to message' });
   await expect(add).toBeInViewport();
   const scrolled = await box(panel);
   const addBar = await box(add);
@@ -387,16 +387,16 @@ test('a follow-up round shows its round, new comments and what is left for you',
   ]);
   await openChats(page);
   const row = card(page).locator('.prc-row');
-  await expect(row).toContainText('Checks failing2 new commentsRound 1Needs youOpen');
+  await expect(row).toContainText('Checks failing2 new commentsNeeds youOpen');
 
   await runSql("UPDATE pr_feedback_items SET state = 'needs_user' WHERE id = $1", [
     seeded.items.held,
   ]);
-  await expect(row).toContainText('Checks failing1 need you2 new commentsRound 1Open');
+  await expect(row).toContainText('Checks failing1 need you2 new commentsOpen');
 
   await toggle(page).click();
   const panel = card(page).locator('.prc-panel');
-  await expect(panel.getByText('3 items gathered')).toBeVisible();
+  await expect(panel.getByText('3 items', { exact: true })).toBeVisible();
   await expect(panel.getByRole('listitem').filter({ hasText: 'F3' }).first()).toContainText(
     'Needs you',
   );

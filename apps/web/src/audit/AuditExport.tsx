@@ -32,8 +32,8 @@ export function AuditExport({
   return (
     <>
       <p className="lede">
-        Take this chat with you. The JSONL export has every recorded ACP message with its hash, so
-        anyone can check the chain again. Secrets are redacted before anything is stored.
+        Take this chat with you. The export has every step with a checksum, so anyone can verify the
+        record. Secrets are redacted before anything is stored.
       </p>
       <div className="xrow">
         <div className="xcard">

@@ -26,7 +26,7 @@ import { unusedEntriesTitle } from '../spark-rules/rule-rows.ts';
 import type { SettingsSection } from '../section-ids.ts';
 import { retiringPickTitle } from '../../models/retiring-picks.ts';
 
-export type HealthStatus = 'broken' | 'ignored' | 'retiring';
+export type HealthStatus = 'broken' | 'failed' | 'ignored' | 'retiring';
 
 export type HealthFix =
   | { kind: 'section'; section: SettingsSection; focus?: string; label: string }
@@ -212,7 +212,7 @@ export function failedChatsHealth(chats: readonly ConversationSummary[]): Health
     return [
       {
         key: `failed:${run.id}`,
-        status: 'broken',
+        status: 'failed',
         title: chat.title,
         detail: run.error,
         fix: openChat(chat.id),

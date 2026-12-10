@@ -332,3 +332,23 @@
   font-weight: 500;
   color: var(--muted);
 }
+
+.gh-row-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.gh-row-folder p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+
+.gh-row-folder code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

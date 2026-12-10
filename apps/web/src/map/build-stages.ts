@@ -127,8 +127,10 @@ export function buildStages(maps: readonly ProjectMap[], combined: boolean): Bui
   return { stages, paused, waiting: at < 0, active, share };
 }
 
+export const MAPPING_RESUMES = 'Mapping resumes when your agents finish.';
+
 export function stageSentence(stages: BuildStages): string {
-  if (stages.paused) return 'Paused while agents run. The map picks up when they finish.';
+  if (stages.paused) return MAPPING_RESUMES;
   if (stages.waiting) return 'Waiting to build the map.';
   if (!stages.active) return 'The map is up to date.';
   return `${stages.active.doing}.`;

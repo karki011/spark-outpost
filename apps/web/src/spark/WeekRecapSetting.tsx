@@ -44,7 +44,7 @@ export function WeekRecapSetting({ enabled, day, time }: WeekRecapSettingProps) 
     on.error ??
     weekday.error ??
     at.error ??
-    (on.value ? `Spark writes it each ${dayName} after ${at.value}.` : 'No weekly recap.');
+    (on.value ? 'Spark writes a recap on Home each week.' : 'No weekly recap.');
   return (
     <SwitchValueSetting
       label={WEEK_RECAP_LABEL}
@@ -56,7 +56,7 @@ export function WeekRecapSetting({ enabled, day, time }: WeekRecapSettingProps) 
       {(hintId) => (
         <span className="spark-recap-when">
           <ChoicePicker
-            label="Week recap day"
+            label={`Week recap day: ${dayName}`}
             choices={DAYS}
             value={String(weekday.value)}
             onChange={(id) => weekday.set(Number(id))}

@@ -76,7 +76,8 @@
   flex: none;
 }
 
-.health-status[data-status='broken'] {
+.health-status[data-status='broken'],
+.health-status[data-status='failed'] {
   color: var(--danger);
 }
 

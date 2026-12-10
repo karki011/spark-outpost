@@ -75,6 +75,11 @@ export const projectsApi = {
     }),
   create: (rootPath: string): Promise<Project> =>
     request(projectSchema, '/projects', { method: 'POST', body: JSON.stringify({ rootPath }) }),
+  locate: (projectId: string, rootPath: string): Promise<Project> =>
+    request(projectSchema, `/projects/${projectId}/root`, {
+      method: 'PUT',
+      body: JSON.stringify({ rootPath }),
+    }),
   rename: (projectId: string, name: string): Promise<Project> =>
     request(projectSchema, `/projects/${projectId}`, {
       method: 'PATCH',

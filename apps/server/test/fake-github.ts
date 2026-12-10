@@ -18,6 +18,7 @@ export interface FakePull {
   number: number;
   owner: string;
   repo: string;
+  repoId?: number;
   title: string;
   body: string;
   head: string;
@@ -90,6 +91,7 @@ export interface FakePull {
 export interface FakeGitHub {
   pulls: FakePull[];
   userRepos: string[];
+  repoIds: Map<string, number>;
   app: FakeGitHubApp;
   requests: { method: string; path: string; via: FakePull['via'] | null }[];
   searchFailure: { status: number; message: string } | null;
@@ -130,6 +132,7 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   }
 }
 
+const REPOSITORY = /^\/repositories\/(\d+)$/;
 const REPO = /^\/repos\/([^/]+)\/([^/]+)(\/pulls(?:\/(\d+))?)?(\/reviews)?$/;
 const REPLY = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)\/comments\/(\d+)\/replies$/;
 
@@ -139,9 +142,19 @@ export function fakeGitHub(): FakeGitHub {
   const app = fakeGitHubApp();
   const requests: FakeGitHub['requests'] = [];
 
+  const repoIds = new Map<string, number>();
+
+  function repositoryAnswer(res: ServerResponse, id: number) {
+    const found = [...repoIds].find(([, known]) => known === id);
+    if (!found) return send(res, 404, { message: 'Not Found' });
+    send(res, 200, { id, full_name: found[0], default_branch: 'main' });
+  }
+
   function repoAnswer(res: ServerResponse, owner: string, repo: string) {
     if (repo === 'missing') return send(res, 404, { message: 'Not Found' });
+    const id = repoIds.get(`${owner}/${repo}`);
     send(res, 200, {
+      ...(id ? { id } : {}),
       full_name: `${owner}/${repo}`,
       default_branch: 'main',
       permissions: { push: !repo.includes('readonly'), pull: true },
@@ -212,6 +225,7 @@ export function fakeGitHub(): FakeGitHub {
   const fake: FakeGitHub = {
     pulls,
     userRepos,
+    repoIds,
     app,
     requests,
     searchFailure: null,
@@ -267,6 +281,8 @@ export function fakeGitHub(): FakeGitHub {
         const answer = await edit;
         return send(res, answer.status, answer.body);
       }
+      const repository = REPOSITORY.exec(url.pathname);
+      if (repository) return repositoryAnswer(res, Number(repository[1]));
       const match = REPO.exec(url.pathname);
       if (!match) return send(res, 404, { message: 'Not Found' });
       if (!match[3]) return repoAnswer(res, match[1]!, match[2]!);

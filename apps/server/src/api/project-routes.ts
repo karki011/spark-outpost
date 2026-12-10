@@ -26,6 +26,8 @@ import { listProjectFiles } from '../projects/project-files.ts';
 import { projectPolicy, readProjectFile } from '../projects/project-fs.ts';
 import { PathRefusedError, type PathPolicy, type RefusalReason } from '../projects/path-policy.ts';
 import { removeProject, restoreProject } from '../projects/project-removal.ts';
+import { locateProject } from '../projects/locate-project.ts';
+import { refreshProjectRepo } from '../projects/repo-identity.ts';
 import {
   effectiveReposFolders,
   saveReposFolders,
@@ -145,7 +147,15 @@ export function projectRoutes({
   router.post('/projects', async (req, res) => {
     const { rootPath } = parseBody(createProjectRequestSchema, req);
     const { project, created } = await createProject(db, workspaceId, rootPath);
+    await refreshProjectRepo({ db, workspaceId }, project).catch((error: unknown) => {
+      console.error('Could not read the new project’s repository', error);
+    });
     res.status(created ? 201 : 200).json(project);
+  });
+
+  router.put('/projects/:id/root', async (req, res) => {
+    const { rootPath } = parseBody(createProjectRequestSchema, req);
+    res.json(await locateProject({ db, workspaceId }, paramId(req), rootPath));
   });
 
   router.get('/repos-folders', async (_req, res) => {

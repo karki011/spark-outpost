@@ -42,7 +42,7 @@ function Items({ items }: { items: FeedbackItem[] }) {
   return (
     <details className="prc-items" open={waiting || undefined}>
       <summary>
-        {items.length} {items.length === 1 ? 'item' : 'items'} gathered
+        {items.length} {items.length === 1 ? 'item' : 'items'}
       </summary>
       <ul>
         {items.map((item) => (
@@ -70,7 +70,7 @@ function factsLine(watch: PrWatch): string {
     PULL_STATE_LABELS[pullState(watch)],
     CI_LABELS[ciState(watch)],
     comments,
-    ...(watch.followUp ? [`Round ${watch.rounds}`] : []),
+    ...(watch.followUp && watch.rounds > 1 ? [`Round ${watch.rounds}`] : []),
   ].join(' · ');
 }
 

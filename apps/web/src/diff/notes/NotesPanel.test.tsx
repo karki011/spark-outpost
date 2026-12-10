@@ -64,7 +64,7 @@ describe('NotesPanel', () => {
 
   it('adds only the unsent notes to the message and keeps focus in the panel', () => {
     const { onSend } = panel();
-    fireEvent.click(screen.getByRole('button', { name: 'Add 1 note to message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 to message' }));
     expect(onSend).toHaveBeenCalledWith([unsent]);
     expect(screen.getByRole('status').textContent).toBe(
       'Added 1 note to your message. Not sent yet.',
@@ -82,7 +82,7 @@ describe('NotesPanel', () => {
         onSend={vi.fn()}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Add 2 notes to message' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add 2 to message' })).toBeTruthy();
     rerender(
       <NotesPanel
         id="notes"

@@ -159,7 +159,7 @@ test('PR follow-up screenshots', async ({ page }) => {
     .click();
   const row = page.getByRole('group', { name: 'Pull request acme/widgets#7', exact: true });
   await row.getByRole('button', { name: 'Pull request acme/widgets#7 details' }).click();
-  await row.getByText('3 items gathered').click();
+  await row.getByText('3 items', { exact: true }).click();
   await expect(row.getByRole('listitem').filter({ hasText: 'F3' })).toBeVisible();
   await shoot(page, IMAGES, 'pr-follow-up-row', row.locator('.prc-panel'));
   await page.keyboard.press('Escape');

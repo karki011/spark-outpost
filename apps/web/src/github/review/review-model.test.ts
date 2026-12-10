@@ -32,6 +32,7 @@ function review(overrides: Partial<GithubReview> = {}): GithubReview {
     startedFrom: null,
     chatId: null,
     steps: [],
+    folderNote: null,
     ...overrides,
   };
 }

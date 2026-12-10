@@ -1,0 +1,15 @@
+.error-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-1);
+  color: var(--danger);
+  font-weight: 600;
+  vertical-align: top;
+}
+
+.error-status svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}

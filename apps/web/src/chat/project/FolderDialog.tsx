@@ -25,7 +25,7 @@ import { reveal } from '../../ui/transitions.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
 
-type FolderPurpose = 'project' | 'reference' | 'instructions' | 'repos';
+type FolderPurpose = 'project' | 'reference' | 'instructions' | 'repos' | 'locate';
 type Mode = 'browse' | 'clone' | 'clone-parent';
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled)';
@@ -65,6 +65,11 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
     lede: "Your AI can read files in this folder to answer questions. It won't change them.",
     use: 'Use this folder',
   },
+  locate: {
+    title: 'Locate the project folder',
+    lede: 'Choose where this repository’s clone is now. The project keeps its chats and history.',
+    use: 'Use this folder',
+  },
   repos: {
     title: 'Choose a repos folder',
     lede: 'Agents look for repos up to three folders deep inside it when you ask about one this chat doesn’t have.',
@@ -94,6 +99,7 @@ interface FolderDialogProps {
   inline?: boolean;
   onCloned?: ((project: Project) => void) | null;
   initialMode?: 'browse' | 'clone';
+  cloneUrl?: string | null;
 }
 
 export function FolderDialog({
@@ -107,6 +113,7 @@ export function FolderDialog({
   inline = false,
   onCloned = null,
   initialMode = 'browse',
+  cloneUrl = null,
 }: FolderDialogProps) {
   const ids = useId();
   const [chosenMode, setMode] = useState<Mode | null>(
@@ -357,6 +364,7 @@ export function FolderDialog({
           }}
           onCloned={onCloned}
           onClose={onClose}
+          initialUrl={cloneUrl}
         />
       )}
       {mode !== 'clone' && browser}

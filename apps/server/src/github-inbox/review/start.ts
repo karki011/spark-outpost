@@ -128,9 +128,17 @@ async function launch(deps: ReviewStartDeps, claim: ClaimedReview): Promise<void
     });
     const attached = await client.query(
       `UPDATE github_reviews SET workflow_run_id = $2, conversation_id = $3, head_sha = $4,
-         material = $5, started_at = now()
+         material = $5, pull_host = $6, pull_repo_id = $7, started_at = now()
        WHERE id = $1 AND state = 'running' AND stop_requested_at IS NULL`,
-      [claim.id, workflowRunId, conversationId, facts.detail.head.sha, material],
+      [
+        claim.id,
+        workflowRunId,
+        conversationId,
+        facts.detail.head.sha,
+        material,
+        facts.host,
+        facts.detail.base.repo?.id ?? null,
+      ],
     );
     if (attached.rowCount !== 1) throw new ReviewStoppedError();
   });

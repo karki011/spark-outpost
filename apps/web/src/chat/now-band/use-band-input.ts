@@ -7,6 +7,7 @@ import {
   type WorkflowRun,
 } from '@spark-outpost/contracts';
 import { workingSparkMembers } from '../../crew/conversation-crew.ts';
+import { cardTitle, titleText } from '../approvals/approval-title.ts';
 import { useLeadSteps, type LeadSteps } from '../../crew/lead-steps.ts';
 import { runAgent } from '../../crew/crew-projection.ts';
 import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
@@ -54,8 +55,8 @@ function leadLabel(leads: LeadSteps, runId: string): string | undefined {
   return hideSecrets(label);
 }
 
-function turnDoing(lead: string | undefined, work: LiveReport | null): string {
-  if (lead === undefined) return liveDoing(work) ?? 'starting';
+function turnDoing(lead: string | undefined, work: LiveReport | null): string | null {
+  if (lead === undefined) return liveDoing(work);
   const todo = work?.working ? work.todo : undefined;
   return todo ? `${lead} · ${hideSecrets(todo)}` : lead;
 }
@@ -63,6 +64,18 @@ function turnDoing(lead: string | undefined, work: LiveReport | null): string {
 function quietOf(leads: LeadSteps, runId: string, work: LiveReport | null | undefined) {
   const lead = leads.get(runId);
   return lead ? (lead.quietSince ?? null) : liveQuiet(work);
+}
+
+function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] {
+  if (run.status !== 'awaiting_approval') return undefined;
+  const runIds = new Set([
+    run.id,
+    ...detail.runs.filter((child) => child.parentRunId === run.id).map((child) => child.id),
+  ]);
+  const card = detail.approvals.find(
+    (approval) => approval.status === 'pending' && runIds.has(approval.runId),
+  );
+  return { title: card ? titleText(cardTitle(card)) : null };
 }
 
 function startedAt(run: Run): number | null {
@@ -167,6 +180,8 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
         doing: turnDoing(leadLabel(leads, turnRun.id), work),
         since: startedAt(turnRun),
         quietSince: quietOf(leads, turnRun.id, work),
+        stepped: (detail.activity[turnRun.id]?.length ?? 0) > 0,
+        waitingOn: waitingOn(detail, turnRun),
       }
     : null;
   const roundFacts: RoundFact[] = rounds.map((run) => ({

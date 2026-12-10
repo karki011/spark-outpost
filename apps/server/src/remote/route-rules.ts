@@ -278,6 +278,7 @@ PUT /api/repos-folders
 GET /api/folders
 POST /api/folders
 POST /api/projects
+PUT /api/projects/:id/root
 POST /api/projects/:id/git-init
 POST /api/projects/restore
 POST /api/project-clones

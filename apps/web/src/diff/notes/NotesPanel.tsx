@@ -108,7 +108,7 @@ export function NotesPanel({ id, notes, onEdit, onRemove, onSend }: NotesPanelPr
               onSend(unsent);
             }}
           >
-            Add {notesLabel(unsent.length)} to message
+            Add {unsent.length} to message
           </button>
         )}
       </div>

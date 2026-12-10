@@ -49,9 +49,9 @@ function outsideQuotes(text: string): string[] {
 
 describe('addLabel', () => {
   it('names the outcome and the count', () => {
-    expect(addLabel(0)).toBe('Add items to message');
-    expect(addLabel(1)).toBe('Add 1 item to message');
-    expect(addLabel(3)).toBe('Add 3 items to message');
+    expect(addLabel(0)).toBe('Add to message');
+    expect(addLabel(1)).toBe('Add 1 to message');
+    expect(addLabel(3)).toBe('Add 3 to message');
   });
 });
 

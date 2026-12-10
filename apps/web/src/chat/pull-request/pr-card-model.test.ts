@@ -54,6 +54,7 @@ describe('the facts on a pull request row', () => {
       { key: 'ci', text: 'Checks running', tone: 'prog' },
     ]);
     expect(rowFacts(watch({ rounds: 1, phase: 'watching' }))).toEqual([]);
+    expect(rowFacts(watch({ rounds: 1, phase: 'fixing' }))).toEqual([]);
   });
 
   it('says Approved only when the review verdict is an approval', () => {

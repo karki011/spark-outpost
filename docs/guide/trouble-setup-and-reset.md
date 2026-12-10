@@ -24,7 +24,7 @@ Providers: [Providers and keys](trouble-providers.md). Runs: [Runs and pull requ
 
 ## Check Health
 
-**Settings → Health** lists what's **Broken**, **Ignored** or **Retiring**, with its fix: rules file problems, skipped repo settings, unloadable plugins and Terminal mods, failed turns, provider checks, Cloudflare problems, missing helpers and saved picks of retiring models.
+**Settings → Health** lists what's **Broken**, **Failed**, **Ignored** or **Retiring**, with fixes: rules file problems, skipped repo settings, unloadable plugins and Terminal mods, failed turns, provider checks, Cloudflare problems, missing helpers and saved picks of retiring models.
 
 ## Run setup again
 

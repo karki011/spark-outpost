@@ -19,6 +19,7 @@ import {
 } from '../../persistence/project-clones.ts';
 import { withTokenAccess } from '../../ship/push.ts';
 import { createProject, displayPath, listProjects } from '../projects.ts';
+import { refreshProjectRepo } from '../repo-identity.ts';
 import {
   claimDestination,
   CloneRefusedError,
@@ -232,6 +233,7 @@ export function createCloneJobs(deps: CloneJobsDeps): CloneJobs {
       if (!failure && (await configLeak(entry.destination, used))) failure = LEAKED;
       if (!failure && !entry.research) {
         entry.project = (await createProject(deps.db, deps.workspaceId, entry.destination)).project;
+        await refreshProjectRepo(deps, entry.project).catch(() => undefined);
       }
     } catch (error) {
       failure = {

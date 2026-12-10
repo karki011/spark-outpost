@@ -21,7 +21,7 @@ const UNKNOWN_AGENT = 'Agent';
 export const AGENT_TAB_WORDS = 'run by the agent';
 export const MIRROR_OWNER_NOTE = 'This command belongs to the agent’s turn.';
 export const MIRROR_AWAITS_END = 'Output shows when the command ends.';
-export const MIRROR_MISSING = 'Spark has no record of this command.';
+export const MIRROR_MISSING = 'This tab has ended.';
 
 export function findCommandTab<Tab extends { mirror: MirroredCommand | null }>(
   tabs: readonly Tab[],

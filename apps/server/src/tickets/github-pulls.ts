@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import type { Db } from '../persistence/db.ts';
-import { listProjects } from '../projects/projects.ts';
-import { pickRemote } from '../ship/git.ts';
+import { distinctRepos, linkedRemote, linkedRepos } from '../projects/repo-identity.ts';
 import { connectionFor, gitHubStatus, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath } from '../ship/github/connection.ts';
-import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../ship/remote.ts';
+import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import type { SourcePull } from './source.ts';
 
 const CACHE_MS = 2 * 60_000;
@@ -31,26 +30,6 @@ interface CachedPulls {
 
 const pullCache = new WeakMap<Db, CachedPulls>();
 
-export interface ProjectRepo {
-  repo: RemoteRepo;
-  projectId: string;
-}
-
-export const repoKey = (host: string, slug: string) => `${host}/${slug}`.toLowerCase();
-
-export async function projectRepos(
-  projects: readonly { id: string; rootPath: string }[],
-): Promise<ProjectRepo[]> {
-  const repos = new Map<string, ProjectRepo>();
-  for (const project of projects) {
-    const remote = await pickRemote(project.rootPath, null).catch(() => null);
-    const repo = remote ? parseRemoteUrl(remote.url) : null;
-    const key = repo ? repoKey(repo.host, repoSlug(repo)) : null;
-    if (repo && key && !repos.has(key)) repos.set(key, { repo, projectId: project.id });
-  }
-  return [...repos.values()];
-}
-
 async function openPullsIn(deps: GitHubDeps, repo: RemoteRepo): Promise<SourcePull[]> {
   const connection = await connectionFor(deps, repo).catch(() => null);
   if (!connection) return [];
@@ -74,12 +53,16 @@ async function openPullsIn(deps: GitHubDeps, repo: RemoteRepo): Promise<SourcePu
 }
 
 export async function projectOpenPulls(deps: GitHubDeps): Promise<SourcePull[]> {
-  const projects = await listProjects(deps.db, deps.workspaceId).catch(() => []);
-  const fingerprint = projects.map((project) => project.id).join(',');
+  const linked = await linkedRepos({
+    db: deps.db,
+    workspaceId: deps.workspaceId,
+    github: deps,
+  }).catch(() => []);
+  const fingerprint = linked.map((entry) => `${entry.projectId}=${entry.slug}`).join(',');
   const now = deps.now?.() ?? Date.now();
   const hit = pullCache.get(deps.db);
   if (hit && hit.projects === fingerprint && now - hit.at < CACHE_MS) return hit.pulls;
-  const repos = (await projectRepos(projects)).slice(0, MAX_REPOS).map((entry) => entry.repo);
+  const repos = distinctRepos(linked).slice(0, MAX_REPOS).map(linkedRemote);
   const pulls = (await Promise.all(repos.map((repo) => openPullsIn(deps, repo)))).flat();
   pullCache.set(deps.db, { at: now, projects: fingerprint, pulls });
   return pulls;

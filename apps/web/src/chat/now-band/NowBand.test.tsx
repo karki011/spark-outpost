@@ -120,6 +120,22 @@ describe('the band above the message box', () => {
     expect(view.stop.stop).toHaveBeenCalledOnce();
   });
 
+  it('says the turn waits for you on its card, not that it is starting', () => {
+    const detail = chat([run(TURN, { status: 'awaiting_approval' })]);
+    detail.approvals.push({
+      id: '00000000-0000-4000-8000-0000000000e1',
+      runId: TURN,
+      toolCallId: 'call-1',
+      kind: 'execute',
+      title: 'pnpm test',
+      status: 'pending',
+      payload: { command: 'pnpm test', paths: [] },
+    } as unknown as ConversationDetail['approvals'][number]);
+    show(detail);
+    expect(toggle().textContent).toContain('Waiting for you · Run pnpm test?');
+    expect(toggle().textContent).not.toContain('starting');
+  });
+
   it('leaves the turn to its working line while that line is in view, and still says it aloud', async () => {
     const view = show(chat([run(TURN), run(ROUND, { prFollowUp: true })]));
     act(() => view.store.showHead(TURN, true));

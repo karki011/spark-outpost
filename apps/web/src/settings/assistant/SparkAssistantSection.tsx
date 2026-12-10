@@ -72,7 +72,7 @@ export function SparkAssistantSection({ setup, onOpenChat }: SparkAssistantSecti
     <>
       <p className="lede">
         Ask Spark answers questions about your chats from the island and, when you ask, acts on
-        them. It keeps one hidden conversation.
+        them.
       </p>
       <QueryWait query={view} what="the Spark assistant settings">
         <Skeleton label="Loading the Spark assistant settings" rows={3} />

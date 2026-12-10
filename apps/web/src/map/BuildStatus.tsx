@@ -16,6 +16,16 @@ export function buildPhase(maps: readonly ProjectMap[]): BuildPhase {
   return 'ready';
 }
 
+export function unmappedNames(
+  projects: readonly { id: string; name: string }[],
+  maps: readonly ProjectMap[],
+): string[] {
+  const unmapped = new Set(
+    maps.filter((map) => map.areas.length === 0).map((map) => map.projectId),
+  );
+  return projects.filter((project) => unmapped.has(project.id)).map((project) => project.name);
+}
+
 export function buildProgress(maps: readonly ProjectMap[]): { done: number; total: number } {
   return maps.reduce(
     (sum, map) => ({
@@ -31,9 +41,10 @@ interface SparkSayProps {
   phase: BuildPhase;
   build: BuildStages;
   revealed: { shown: number; total: number; last: string | null } | null;
+  names: readonly string[];
 }
 
-export function SparkSay({ maps, phase, build, revealed }: SparkSayProps) {
+export function SparkSay({ maps, phase, build, revealed, names }: SparkSayProps) {
   const empty = phase === 'ready' && maps.every((map) => map.areas.length === 0);
   if (empty) {
     return (
@@ -70,5 +81,5 @@ export function SparkSay({ maps, phase, build, revealed }: SparkSayProps) {
     );
   }
   if (phase !== 'first' && phase !== 'waiting') return null;
-  return <BuildCard build={build} />;
+  return <BuildCard build={build} names={names} />;
 }
