@@ -1,7 +1,8 @@
 import type { Project } from '@spark-outpost/contracts';
+import { withTransaction, type Db } from '../persistence/db.ts';
 import { repoSlug } from '../ship/remote.ts';
 import { FolderError } from './folders.ts';
-import { moveChatWorktrees } from './move-chat-worktrees.ts';
+import { applyWorktreeMoves, prepareWorktreeMoves } from './move-chat-worktrees.ts';
 import {
   PROJECT_COLUMNS,
   ProjectNotFoundError,
@@ -13,20 +14,25 @@ import {
   type ProjectRow,
 } from './projects.ts';
 import { folderRepo } from './folder-remote.ts';
-import { linkedRepos, type RepoIdentityDeps, sameRemote } from './repo-identity.ts';
+import { linkedRepos, sameRemote } from './repo-identity.ts';
 
 const UNIQUE_VIOLATION = '23505';
 const TAKEN = 'That folder is already linked as another project';
 
+export interface LocateDeps {
+  db: Db;
+  workspaceId: string;
+}
+
 export async function locateProject(
-  deps: RepoIdentityDeps,
+  deps: LocateDeps,
   projectId: string,
   rootPath: string,
 ): Promise<Project> {
   const project = await getProject(deps.db, deps.workspaceId, projectId);
   const root = await projectRoot(rootPath);
   if (root === project.rootPath) return project;
-  const linked = (await linkedRepos({ ...deps, github: null })).find(
+  const linked = (await linkedRepos({ db: deps.db, workspaceId: deps.workspaceId })).find(
     (entry) => entry.projectId === projectId,
   );
   if (!linked) {
@@ -45,18 +51,22 @@ export async function locateProject(
   }
   const other = await projectRowAt(deps.db, deps.workspaceId, root);
   if (other) throw new FolderError(`${TAKEN}: ${other.name}.`);
-  const { rows } = await deps.db
-    .query<ProjectRow>(
-      `UPDATE projects SET root_path = $3 WHERE id = $1 AND workspace_id = $2
-       RETURNING ${PROJECT_COLUMNS}`,
-      [projectId, deps.workspaceId, root],
-    )
-    .catch((error: unknown) => {
-      if ((error as { code?: string }).code === UNIQUE_VIOLATION)
-        throw new FolderError(`${TAKEN}.`);
-      throw error;
-    });
-  if (!rows[0]) throw new ProjectNotFoundError();
-  await moveChatWorktrees(deps.db, projectId, project.rootPath, root);
-  return toProject(rows[0], await realHome());
+  const moves = await prepareWorktreeMoves(deps.db, projectId, project.rootPath, root);
+  const row = await withTransaction(deps.db, async (client) => {
+    const { rows } = await client
+      .query<ProjectRow>(
+        `UPDATE projects SET root_path = $3 WHERE id = $1 AND workspace_id = $2
+         RETURNING ${PROJECT_COLUMNS}`,
+        [projectId, deps.workspaceId, root],
+      )
+      .catch((error: unknown) => {
+        if ((error as { code?: string }).code === UNIQUE_VIOLATION)
+          throw new FolderError(`${TAKEN}.`);
+        throw error;
+      });
+    if (!rows[0]) throw new ProjectNotFoundError();
+    await applyWorktreeMoves(client, moves);
+    return rows[0];
+  });
+  return toProject(row, await realHome());
 }

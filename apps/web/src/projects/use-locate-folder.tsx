@@ -31,7 +31,7 @@ function focusBack(opener: HTMLElement | null): void {
 }
 
 export function useLocateFolder(
-  onLocated: (project: Project, returnTo: string | null) => void,
+  onLocated: (project: Project, returnTo: string | null, current: () => boolean) => void,
 ): LocateFolder {
   const queryClient = useQueryClient();
   const allowed = useRemoteClient().allows('projects');
@@ -43,7 +43,7 @@ export function useLocateFolder(
     onSuccess: (project, { target: moved }) => {
       void queryClient.invalidateQueries({ queryKey: projectKeys.all });
       setTarget((current) => (current?.attempt === moved.attempt ? null : current));
-      onLocated(project, moved.returnTo);
+      onLocated(project, moved.returnTo, () => attempts.current === moved.attempt);
     },
   });
 

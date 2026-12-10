@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,6 +35,8 @@ async function linkedRepo(): Promise<string> {
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
   execFileSync('git', ['init', '-q', '-b', 'main', repo]);
   await writeFile(join(repo, 'notes.txt'), 'one\n');
+  await mkdir(join(repo, 'apps', 'web'), { recursive: true });
+  await writeFile(join(repo, 'apps', 'web', 'page.txt'), 'page\n');
   git(repo, 'add', '.');
   git(repo, 'commit', '-qm', 'base');
   git(repo, 'remote', 'add', 'origin', REMOTE_URL);
@@ -46,6 +48,22 @@ async function linkedRepo(): Promise<string> {
 async function place(runId: string) {
   return placeChat({ db: t.db, branchPrefix: 'spark' }, await loadRunInput(t.db, runId), true);
 }
+
+async function projectId(): Promise<string> {
+  const { rows } = await t.db.query<{ id: string }>('SELECT id FROM projects');
+  return rows[0]!.id;
+}
+
+async function storedPlaces() {
+  const projects = await t.db.query<{ root_path: string }>('SELECT root_path FROM projects');
+  const worktrees = await t.db.query<{ repo_root: string; path: string }>(
+    'SELECT repo_root, path FROM chat_worktrees WHERE removed_at IS NULL',
+  );
+  return { roots: projects.rows.map((row) => row.root_path), worktrees: worktrees.rows };
+}
+
+const locate = async (root: string) =>
+  locateProject({ db: t.db, workspaceId: t.workspaceId }, await projectId(), root);
 
 describe('locating a moved project folder', () => {
   it('keeps a chat’s worktree, branch and uncommitted edits', async () => {
@@ -74,5 +92,48 @@ describe('locating a moved project folder', () => {
       'SELECT repo_root, path FROM chat_worktrees WHERE removed_at IS NULL',
     );
     expect(stored.rows).toEqual([{ repo_root: moved, path: copyNow }]);
+  });
+
+  it('moves the worktree of a project linked below the repository’s top', async () => {
+    const repo = await linkedRepo();
+    const { runId } = await doRun(t, join(repo, 'apps', 'web'));
+    const copy = (await place(runId)).input.projectRoots[0]!;
+    expect(copy).toMatch(/apps\/web\/\.spark\/worktrees\/[^/]+\/apps\/web$/);
+    await writeFile(join(copy, 'page.txt'), 'edited page\n');
+    await linkedRepos({ db: t.db, workspaceId: t.workspaceId });
+
+    const moved = join(folder, 'moved');
+    await rename(repo, moved);
+    await locate(join(moved, 'apps', 'web'));
+    const copyNow = (await place(runId)).input.projectRoots[0]!;
+
+    expect(copyNow).toBe(join(moved, copy.slice(repo.length + 1)));
+    expect(git(copyNow, 'status', '--porcelain')).toBe('M apps/web/page.txt');
+    expect(await readFile(join(copyNow, 'page.txt'), 'utf8')).toBe('edited page\n');
+  });
+
+  it('changes nothing when a worktree can’t be reconnected, and works when tried again', async () => {
+    const repo = await linkedRepo();
+    const { runId } = await doRun(t, repo);
+    const copy = (await place(runId)).input.projectRoots[0]!;
+    await writeFile(join(copy, 'notes.txt'), 'edited, not committed\n');
+    await linkedRepos({ db: t.db, workspaceId: t.workspaceId });
+    const before = await storedPlaces();
+
+    const moved = join(folder, 'moved');
+    await rename(repo, moved);
+    const copyNow = join(moved, copy.slice(repo.length + 1));
+    const link = await readFile(join(copyNow, '.git'), 'utf8');
+    await writeFile(join(copyNow, '.git'), 'not a git link\n');
+    await expect(locate(moved)).rejects.toThrow(/couldn’t reconnect .* Nothing was changed/);
+    expect(await storedPlaces()).toEqual(before);
+
+    await writeFile(join(copyNow, '.git'), link);
+    await locate(moved);
+    expect(await storedPlaces()).toEqual({
+      roots: [moved],
+      worktrees: [{ repo_root: moved, path: copyNow }],
+    });
+    expect(git(copyNow, 'status', '--porcelain')).toBe('M notes.txt');
   });
 });

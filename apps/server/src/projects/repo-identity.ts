@@ -151,6 +151,37 @@ async function lookUpId(db: Queryable, github: GitHubDeps, row: IdentityRow): Pr
   );
 }
 
+const LOOKUPS_AT_ONCE = 4;
+const lookups = new Map<string, Promise<void>>();
+
+async function lookUpQuietly(db: Queryable, github: GitHubDeps, row: IdentityRow): Promise<void> {
+  await lookUpId(db, github, row).catch((error: unknown) => {
+    console.error('Could not look up a linked project’s repository', error);
+  });
+}
+
+async function lookUpInTurn(db: Queryable, github: GitHubDeps, rows: IdentityRow[]) {
+  const waiting = [...rows];
+  const worker = async () => {
+    for (let row = waiting.shift(); row; row = waiting.shift())
+      await lookUpQuietly(db, github, row);
+  };
+  await Promise.all(Array.from({ length: Math.min(LOOKUPS_AT_ONCE, rows.length) }, worker));
+}
+
+function startLookups(db: Queryable, github: GitHubDeps, due: IdentityRow[]): void {
+  const fresh = due.filter((row) => !lookups.has(row.id));
+  if (fresh.length === 0) return;
+  const batch = lookUpInTurn(db, github, fresh).finally(() => {
+    for (const row of fresh) if (lookups.get(row.id) === batch) lookups.delete(row.id);
+  });
+  for (const row of fresh) lookups.set(row.id, batch);
+}
+
+export async function repoLookupsSettled(): Promise<void> {
+  await Promise.allSettled([...lookups.values()]);
+}
+
 export interface RepoIdentityDeps {
   db: Queryable;
   workspaceId: string;
@@ -178,11 +209,15 @@ export async function linkedRepos(deps: RepoIdentityDeps): Promise<LinkedRepo[]>
     if (found.kind === 'missing') missing.add(project.id);
     await recordFolder(deps.db, project.id, found);
   }
-  let rows = await identityRows(deps.db, deps.workspaceId);
+  const rows = await identityRows(deps.db, deps.workspaceId);
   const now = deps.now?.() ?? Date.now();
-  const due = deps.github ? rows.filter((row) => lookupDue(row, now)) : [];
-  for (const row of due) await lookUpId(deps.db, deps.github!, row);
-  if (due.length > 0) rows = await identityRows(deps.db, deps.workspaceId);
+  if (deps.github) {
+    startLookups(
+      deps.db,
+      deps.github,
+      rows.filter((row) => lookupDue(row, now)),
+    );
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   return projects.flatMap((project) => {
     const row = byId.get(project.id);

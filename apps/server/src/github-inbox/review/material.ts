@@ -92,7 +92,10 @@ export const pullSchema = z.object({
   merged: z.boolean().optional(),
   user: login,
   head: z.object({ ref: z.string(), sha: z.string() }),
-  base: z.object({ ref: z.string() }),
+  base: z.object({
+    ref: z.string(),
+    repo: z.object({ id: z.number().int().positive() }).nullable().optional(),
+  }),
   changed_files: z.number().int().default(0),
 });
 

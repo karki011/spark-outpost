@@ -20,7 +20,7 @@ export function pullJson(pull: FakePull) {
     draft: pull.draft,
     user: { login: pull.openedBy },
     head: { ref: pull.head, sha: fakeSha(pull) },
-    base: { ref: pull.base },
+    base: { ref: pull.base, ...(pull.repoId ? { repo: { id: pull.repoId } } : {}) },
     merged: pull.merged ?? false,
     merged_at: pull.merged ? '2026-09-28T09:00:00Z' : null,
     created_at: pull.created_at ?? '2026-09-25T09:00:00Z',

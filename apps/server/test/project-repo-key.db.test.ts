@@ -8,7 +8,7 @@ import { gitHubDepsOf } from '../src/api/ship-routes.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { setConversationProjects } from '../src/persistence/conversation-projects.ts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
-import { linkedRepos } from '../src/projects/repo-identity.ts';
+import { linkedRepos, repoLookupsSettled } from '../src/projects/repo-identity.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN, testAppOptions } from './app-support.ts';
 import { TOKEN_LOGIN, type FakePull } from './fake-github.ts';
@@ -42,6 +42,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await repoLookupsSettled();
   await github.close();
   await t.cleanup();
   await rm(base, { recursive: true, force: true });
@@ -111,6 +112,7 @@ describe('the stored repository of a linked project', () => {
     pull(1);
     const shown = await inbox();
     expect(shown.items[0]).toMatchObject({ projectId: id, folder: { missing: false, clones: 1 } });
+    await repoLookupsSettled();
     expect((await stored(id)).repo_id).toBe(String(WIDGETS_ID));
   });
 
@@ -131,6 +133,7 @@ describe('the stored repository of a linked project', () => {
     github.github.repoIds.set('acme/widgets', WIDGETS_ID);
     const { id } = await link('widgets');
     await linkedRepos({ db: t.db, workspaceId: t.workspaceId, github: githubDeps() });
+    await repoLookupsSettled();
     github.github.repoIds.delete('acme/widgets');
     github.github.repoIds.set('acme/gadgets', WIDGETS_ID);
     pull(1, {
@@ -175,13 +178,15 @@ describe('the stored repository of a linked project', () => {
     const deps = { db: t.db, workspaceId: t.workspaceId, github: githubDeps() };
     const results = await Promise.all([linkedRepos(deps), linkedRepos(deps), linkedRepos(deps)]);
     for (const repos of results) expect(repos).toHaveLength(1);
+    await repoLookupsSettled();
     expect(await stored(id)).toMatchObject({
       repo: 'acme/widgets',
       repo_id: String(WIDGETS_ID),
     });
     const lookups = github.github.requests.filter((entry) => entry.path === '/repos/acme/widgets');
-    expect(lookups.length).toBeLessThanOrEqual(3);
+    expect(lookups.length).toBe(1);
     await linkedRepos(deps);
+    await repoLookupsSettled();
     const again = github.github.requests.filter((entry) => entry.path === '/repos/acme/widgets');
     expect(again.length).toBe(lookups.length);
   });

@@ -1,8 +1,9 @@
 import { access } from 'node:fs/promises';
 import path from 'node:path';
-import type { Queryable } from '../persistence/db.ts';
+import type { DbClient, Queryable } from '../persistence/db.ts';
+import { FolderError } from './folders.ts';
 import { git } from './snapshot.ts';
-import { repoTop } from './worktrees.ts';
+import { worktreePath } from './worktrees.ts';
 
 export interface StoredWorktree {
   id: string;
@@ -11,20 +12,35 @@ export interface StoredWorktree {
   inPlace: boolean;
 }
 
-const inside = (relative: string) => !relative.startsWith('..') && !path.isAbsolute(relative);
+export interface WorktreeMove {
+  id: string;
+  repoRoot: string;
+  path: string;
+  folder: string | null;
+}
 
-export function movedWorktrees(
+const inside = (relative: string) =>
+  relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+
+export function plannedMoves(
   stored: readonly StoredWorktree[],
   oldRoot: string,
   newRoot: string,
-  newTop: string,
-): StoredWorktree[] {
+): WorktreeMove[] {
   return stored.flatMap((worktree) => {
-    const project = path.relative(worktree.repoRoot, oldRoot);
-    if (!inside(project) || path.relative(newTop, newRoot) !== project) return [];
-    const under = path.relative(worktree.repoRoot, worktree.path);
+    if (worktree.repoRoot !== oldRoot) return [];
+    const under = path.relative(oldRoot, worktree.path);
     if (!inside(under)) return [];
-    return [{ ...worktree, repoRoot: newTop, path: path.join(newTop, under) }];
+    const oldFolder = worktreePath(oldRoot, worktree.id);
+    const linked = !worktree.inPlace && inside(path.relative(oldFolder, worktree.path));
+    return [
+      {
+        id: worktree.id,
+        repoRoot: newRoot,
+        path: path.join(newRoot, under),
+        folder: linked ? worktreePath(newRoot, worktree.id) : null,
+      },
+    ];
   });
 }
 
@@ -53,28 +69,41 @@ const exists = (target: string) =>
     () => false,
   );
 
-export async function moveChatWorktrees(
+function repairFailed(error: unknown): FolderError {
+  const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
+  return new FolderError(
+    `Spark couldn’t reconnect this project’s chat worktrees in that folder (${reason}). Nothing was changed; try Locate again.`,
+  );
+}
+
+export async function prepareWorktreeMoves(
   db: Queryable,
   projectId: string,
   oldRoot: string,
   newRoot: string,
+): Promise<WorktreeMove[]> {
+  const moves = plannedMoves(await storedWorktrees(db, projectId), oldRoot, newRoot);
+  const present: WorktreeMove[] = [];
+  for (const move of moves) if (move.folder && (await exists(move.folder))) present.push(move);
+  if (present.length === 0) return moves;
+  try {
+    await git(newRoot, ['worktree', 'repair', ...present.map((move) => move.folder!)]);
+    for (const move of present) await git(move.path, ['status', '--porcelain']);
+  } catch (error) {
+    throw repairFailed(error);
+  }
+  return moves;
+}
+
+export async function applyWorktreeMoves(
+  client: DbClient,
+  moves: readonly WorktreeMove[],
 ): Promise<void> {
-  const newTop = await repoTop(newRoot).catch(() => null);
-  if (!newTop) return;
-  const moved = movedWorktrees(await storedWorktrees(db, projectId), oldRoot, newRoot, newTop);
-  for (const worktree of moved) {
-    await db.query('UPDATE chat_worktrees SET repo_root = $2, path = $3 WHERE id = $1', [
-      worktree.id,
-      worktree.repoRoot,
-      worktree.path,
+  for (const move of moves) {
+    await client.query('UPDATE chat_worktrees SET repo_root = $2, path = $3 WHERE id = $1', [
+      move.id,
+      move.repoRoot,
+      move.path,
     ]);
   }
-  const linked: string[] = [];
-  for (const worktree of moved) {
-    if (!worktree.inPlace && (await exists(worktree.path))) linked.push(worktree.path);
-  }
-  if (linked.length === 0) return;
-  await git(newTop, ['worktree', 'repair', ...linked]).catch((error: unknown) => {
-    console.error('Could not repair the moved chat worktrees', error);
-  });
 }

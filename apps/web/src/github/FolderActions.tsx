@@ -30,9 +30,10 @@ function focusRow(pullId: string): void {
 export function FolderActionsProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: githubKeys.inbox });
-  const locator = useLocateFolder((_project, pullId) => {
+  const locator = useLocateFolder((_project, pullId, current) => {
+    if (!pullId || !current()) return void refresh();
     void refresh().then(() => {
-      if (pullId) focusRow(pullId);
+      if (current()) focusRow(pullId);
     });
   });
   const adder = useAddFolder({ onAdded: () => void refresh() });

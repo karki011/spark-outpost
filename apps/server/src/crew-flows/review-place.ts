@@ -24,21 +24,33 @@ export function missingNote(path: string): string {
   return `Linked at ${shortPath(path)} · folder missing, so the review had no checkout. Locate the folder from the pull request.`;
 }
 
+export function unfetchedNote(path: string): string {
+  return `Spark couldn’t fetch this pull request into ${shortPath(path)}, so the review had no checkout and read the description and diff instead. Check that folder’s remote and network access, then review again.`;
+}
+
 export function folderNote(match: RepoMatch | null, place: PullPlace): string | null {
   if (!match) return NOT_LINKED_NOTE;
   if (place.kind === 'missing') return missingNote(place.path);
+  if (place.kind === 'unfetched') return unfetchedNote(match.linked.displayPath);
   if (place.kind === 'checkout' && match.clones > 1) {
     return `Checked out from ${shortPath(match.linked.displayPath)}, one of ${match.clones} linked folders of this repository.`;
   }
   return null;
 }
 
-async function pullHost(db: Queryable, workflowRunId: string): Promise<string> {
-  const { rows } = await db.query<{ pull_host: string | null }>(
-    'SELECT pull_host FROM github_reviews WHERE workflow_run_id = $1',
+async function pullRepo(
+  db: Queryable,
+  workflowRunId: string,
+): Promise<{ host: string; repoId: number | null }> {
+  const { rows } = await db.query<{ pull_host: string | null; pull_repo_id: string | null }>(
+    'SELECT pull_host, pull_repo_id FROM github_reviews WHERE workflow_run_id = $1',
     [workflowRunId],
   );
-  return rows[0]?.pull_host ?? DEFAULT_GITHUB_HOST;
+  const row = rows[0];
+  return {
+    host: row?.pull_host ?? DEFAULT_GITHUB_HOST,
+    repoId: row?.pull_repo_id ? Number(row.pull_repo_id) : null,
+  };
 }
 
 async function recordNote(db: Queryable, workflowRunId: string, note: string | null) {
@@ -73,8 +85,8 @@ export async function placeReview(ask: ReviewPlaceAsk): Promise<PullPlace> {
   const pull = parsePullId(ask.pullId);
   if (!pull) return { kind: 'none' };
   const linked = await linkedRepos({ db: ask.db, workspaceId: ask.workspaceId }).catch(() => []);
-  const host = await pullHost(ask.db, ask.workflowRunId);
-  const match = matchRepo(linked, { host, slug: `${pull.owner}/${pull.repo}` });
+  const { host, repoId } = await pullRepo(ask.db, ask.workflowRunId);
+  const match = matchRepo(linked, { host, slug: `${pull.owner}/${pull.repo}`, repoId });
   const place = await placeMatched(ask, pull, match);
   await recordNote(ask.db, ask.workflowRunId, folderNote(match, place));
   return place.kind === 'checkout' || place.kind === 'missing' ? place : { kind: 'none' };

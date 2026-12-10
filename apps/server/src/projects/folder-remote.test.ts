@@ -67,16 +67,19 @@ describe('reading a folder’s repository', () => {
     expect(await folderRepo(join(root, 'gone'), fakeGit({}))).toEqual({ kind: 'missing' });
   });
 
-  const runsAsRoot = process.getuid?.() === 0;
+  const permissionsIgnored = process.platform === 'win32' || process.getuid?.() === 0;
 
-  it.skipIf(runsAsRoot)('is unknown, not missing, when the folder can’t be reached', async () => {
-    const locked = join(root, 'locked');
-    await mkdir(join(locked, 'api'), { recursive: true });
-    await chmod(locked, 0o000);
-    try {
-      expect(await folderRepo(join(locked, 'api'), fakeGit({}))).toEqual({ kind: 'unknown' });
-    } finally {
-      await chmod(locked, 0o755);
-    }
-  });
+  it.skipIf(permissionsIgnored)(
+    'is unknown, not missing, when the folder can’t be reached',
+    async () => {
+      const locked = join(root, 'locked');
+      await mkdir(join(locked, 'api'), { recursive: true });
+      await chmod(locked, 0o000);
+      try {
+        expect(await folderRepo(join(locked, 'api'), fakeGit({}))).toEqual({ kind: 'unknown' });
+      } finally {
+        await chmod(locked, 0o755);
+      }
+    },
+  );
 });
