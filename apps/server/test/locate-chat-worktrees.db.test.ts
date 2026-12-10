@@ -62,6 +62,17 @@ async function storedPlaces() {
   return { roots: projects.rows.map((row) => row.root_path), worktrees: worktrees.rows };
 }
 
+async function waitForLockWaiters(id: string, count: number): Promise<void> {
+  for (;;) {
+    const { rows } = await t.db.query<{ waiting: number }>(
+      `SELECT count(*)::int AS waiting FROM pg_stat_activity
+       WHERE wait_event_type = 'Lock' AND query LIKE '%FROM projects WHERE id = $1 AND workspace_id = $2 FOR UPDATE%'`,
+    );
+    if (rows[0]!.waiting >= count) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
 const locate = async (root: string) =>
   locateProject({ db: t.db, workspaceId: t.workspaceId }, await projectId(), root);
 
@@ -150,7 +161,15 @@ describe('locating a moved project folder', () => {
     const moved = join(folder, 'moved');
     await rename(repo, moved);
 
-    const results = await Promise.all([locate(moved), locate(moved)]);
+    const id = await projectId();
+    const holder = await t.db.connect();
+    await holder.query('BEGIN');
+    await holder.query('SELECT id FROM projects WHERE id = $1 FOR UPDATE', [id]);
+    const racing = [locate(moved), locate(moved)];
+    await waitForLockWaiters(id, 2);
+    await holder.query('COMMIT');
+    holder.release();
+    const results = await Promise.all(racing);
 
     expect(results.map((project) => project.rootPath)).toEqual([moved, moved]);
     const copyNow = join(moved, copy.slice(repo.length + 1));
@@ -159,5 +178,6 @@ describe('locating a moved project folder', () => {
       worktrees: [{ repo_root: moved, path: copyNow }],
     });
     expect(git(moved, 'worktree', 'list')).toContain(copyNow);
+    expect((await locate(moved)).rootPath).toBe(moved);
   });
 });

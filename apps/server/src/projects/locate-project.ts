@@ -49,8 +49,6 @@ export async function locateProject(
       `That folder is a clone of ${repoSlug(found.repo)}, not ${linked.slug}. Choose the folder where ${linked.slug} is now.`,
     );
   }
-  const other = await projectRowAt(deps.db, deps.workspaceId, root);
-  if (other) throw new FolderError(`${TAKEN}: ${other.name}.`);
   const row = await withTransaction(deps.db, async (client) => {
     const locked = await client.query<ProjectRow>(
       `SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = $1 AND workspace_id = $2 FOR UPDATE`,
@@ -59,6 +57,8 @@ export async function locateProject(
     const current = locked.rows[0];
     if (!current) throw new ProjectNotFoundError();
     if (current.root_path === root) return current;
+    const other = await projectRowAt(client, deps.workspaceId, root);
+    if (other && other.id !== projectId) throw new FolderError(`${TAKEN}: ${other.name}.`);
     const { rows } = await client
       .query<ProjectRow>(
         `UPDATE projects SET root_path = $3 WHERE id = $1 AND workspace_id = $2
