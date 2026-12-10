@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.5-beta.2
+
+- **One band for everything running.** The band above the message box shows what a chat runs that the thread on screen isn't showing: the turn, Sparks, a workflow, a pull request follow-up round and background commands. Open it for one row each, with a Stop that names what it stops. While a card waits, it says **Waiting for you** with the card's question.
+- **Send now never stops a Spark's turn.** While a Spark or workflow step works on your turn, a message you send now waits for the chat's agent or a step that can read it, and the message box says who reads it. While the chat's agent is starting, the message waits until the agent is ready. An agent that can't take messages during a turn still stops the turn to read it first, as before.
+- **Working line fits narrow panes.** The step stays in view: the turn time and tokens hide first and the buttons move to a second line. A turn waiting on a background task shows **Waiting on 1 background task** with a stop.
+- **Clearer workflow runs.** A run with no chat runs its **Default** steps on the model a new chat would use, **Run** says that a run with no project can't read files or run commands, and the chat's agent is told what started a background run.
+- **Calmer GitHub page.** Pull request rows fit any width on two lines, only what needs you is coloured, and people show as their GitHub pictures. The page remembers each linked project's repository, so a moved folder or a renamed repository still matches, with **Locate…** and **Clone and link** when it doesn't.
+- **Plainer wording and calmer looks.** A failed turn shows an icon and **Failed**, empty pages say what's missing and how to add it, and Settings hints say one thing each. Small headings are sentence case, projects in the Chats sidebar are a heading with their chats indented, and setup drops its waving hand and glow.
+
 ## 0.1.5-beta.1
 
 - **More pull requests are tracked.** A chat finds each pull request on a branch of its own that it pushed (not a shared branch such as `main`), however it was opened: with `gh api`, a script, the GitHub website or a sub-agent, and from any folder, including a clone of another repository (shown as **outside**). A parent chat's list also shows its sub-chats' pull requests, marked with the sub-chat; the sub-chat still follows up on them.
