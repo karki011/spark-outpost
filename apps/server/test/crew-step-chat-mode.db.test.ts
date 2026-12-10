@@ -5,7 +5,11 @@ import { resolveRunTarget } from '../src/api/run-target.ts';
 import { startWorkflowRun, type StartRun } from '../src/crew-flows/start-run.ts';
 import { runsInChat } from '../src/crew-flows/step-sparks.ts';
 import { workflowStore } from '../src/crew-flows/workflow-store.ts';
-import { resolveChatSettings, updateChatSettings } from '../src/persistence/chat-settings.ts';
+import {
+  getCapabilities,
+  resolveChatSettings,
+  updateChatSettings,
+} from '../src/persistence/chat-settings.ts';
 import { insertChildRun } from '../src/persistence/orchestrations.ts';
 import { actionFacts, actionPath } from '../src/spark-mcp/actions/action-policy.ts';
 import type { Worker } from '../src/workflow/worker.ts';
@@ -233,11 +237,6 @@ describe('where a step’s inherited settings come from', () => {
       `UPDATE provider_connections SET model = NULL WHERE workspace_id = $1 AND provider = 'claude'`,
       [t.workspaceId],
     );
-    await t.db.query(
-      `UPDATE provider_capabilities SET default_model = 'haiku'
-       WHERE workspace_id = $1 AND provider = 'claude'`,
-      [t.workspaceId],
-    );
     const run = await startWorkflowRun(deps(), start({ source: 'manual' }));
 
     harness = startTurnWorker(t);
@@ -249,8 +248,10 @@ describe('where a step’s inherited settings come from', () => {
       [[run.runId, record!.steps[0]!.runId]],
     );
     const modelOf = (id: string | null | undefined) => rows.find((row) => row.id === id)?.model;
-    expect(modelOf(run.runId)).not.toBeNull();
-    expect(modelOf(record!.steps[0]!.runId)).toBe(modelOf(run.runId));
+    const shown = (await getCapabilities(t.db, t.workspaceId, 'claude'))?.defaultModel;
+    expect(shown).toEqual(expect.any(String));
+    expect(modelOf(run.runId)).toBe(shown);
+    expect(modelOf(record!.steps[0]!.runId)).toBe(shown);
   }, 240_000);
 
   it('uses your default for a run in a new chat, and the chat’s for a run in an existing one', async () => {
