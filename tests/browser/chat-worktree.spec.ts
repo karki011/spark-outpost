@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { git, repoWithRemote } from '../../apps/server/test/ship-support.ts';
 import { pickPermission } from './permissions-kit.ts';
 import { resetTestDatabase } from './database.ts';
@@ -74,6 +74,10 @@ test('a Do chat works on its own branch in a worktree and brings the change in o
   await main.click();
   await expect(main).toHaveAttribute('aria-checked', 'true');
   await expect(place).toHaveText(/New branch from main/);
+  const font = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).fontFamily);
+  const mono = /Geist Mono/;
+  expect(await font(place)).not.toMatch(mono);
+  expect(await font(place.locator('.ctx-mono'))).toMatch(mono);
   await page.keyboard.press('Escape');
   await expect(place).toBeFocused();
 
@@ -82,6 +86,7 @@ test('a Do chat works on its own branch in a worktree and brings the change in o
   const chip = page.getByRole('button', { name: /^This chat’s branch/ });
   await expect(chip).toContainText(/spark\/add-a-line-to-the-notes[a-z-]*-[0-9a-f]{8}/);
   await expect(chip).toHaveAccessibleName(/, worktree$/);
+  expect(await font(chip.locator('.ctx-branch-name'))).toMatch(mono);
   await expect(page.locator('.head .chat-branch')).toHaveCount(0);
   await expect(place).toHaveCount(0);
   await chip.click();

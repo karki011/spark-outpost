@@ -79,7 +79,7 @@ export function WorkPlaceMenu({ conversationId, projectId, checkoutBranch }: Wor
       <button
         ref={anchorRef}
         type="button"
-        className="ctx-branch ctx-place"
+        className="ctx-branch ctx-place work-place"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}

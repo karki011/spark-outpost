@@ -50,10 +50,10 @@
 .ctx-branch {
   font-family: var(--font-mono);
 }
-.ctx-branch.ctx-place {
+.ctx-branch.work-place {
   font-family: var(--font-sans);
 }
-.ctx-place .ctx-mono {
+.work-place .ctx-mono {
   font-family: var(--font-mono);
 }
 
