@@ -119,6 +119,12 @@ describe('checkSource', () => {
     expect(checkSource('apps/web/src/a.css', '.a {\n  text-transform: capitalize;\n}\n')).toEqual(
       [],
     );
+    expect(
+      checkSource(
+        'apps/web/src/a.css',
+        '.a {\n  --uppercase: none;\n  text-transform: var(--uppercase);\n}\n',
+      ),
+    ).toEqual([]);
     expect(checkSource('apps/web/src/calendar/today.css', css('.td-date-tile span'))).toEqual([]);
     expect(checkSource('apps/web/src/island/island-meeting.css', css('.isl-date-month'))).toEqual(
       [],

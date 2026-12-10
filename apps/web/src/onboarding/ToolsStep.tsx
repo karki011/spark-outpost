@@ -218,7 +218,8 @@ export function ToolsStep() {
     <>
       <h2 id="onbTitle">Bring in your tools</h2>
       <p className="lede">
-        Git is required. The rest are optional: connect them now or later in Settings.
+        Git lets chats work on their own branches. The rest are optional: connect them now or later
+        in Settings.
       </p>
       <GitCheck />
       <ConnectorGrid />

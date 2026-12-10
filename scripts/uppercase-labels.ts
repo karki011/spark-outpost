@@ -21,6 +21,6 @@ export function isDateTile(file: string, selector: string): boolean {
 
 export function findUppercase(text: string): UppercaseLabel[] {
   return cssDeclarations(text)
-    .filter(({ property, value }) => property === 'text-transform' && /\buppercase\b/i.test(value))
+    .filter(({ property, value }) => property === 'text-transform' && /(?<![-\w])uppercase(?![-\w])/i.test(value))
     .map(({ line, selector }) => ({ line, selector }));
 }

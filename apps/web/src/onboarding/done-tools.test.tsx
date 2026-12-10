@@ -77,7 +77,7 @@ describe('done step summary', () => {
         { installed: true, version: '2.47.1', canInstall: true },
       ),
     });
-    expect(found.result.current?.detail).toBe("Keeps each chat's changes on its own branch.");
+    expect(found.result.current?.detail).toBe("Lets chats work on their own branch.");
     const missing = renderHook(useGitItem, {
       wrapper: seeded(
         NO_GITHUB,
