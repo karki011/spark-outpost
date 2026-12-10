@@ -104,7 +104,7 @@ test('greets by name and says so when nothing else happened today', async ({ pag
   await newChat(page);
   await expect(page.getByRole('heading', { name: GREETING })).toBeVisible();
   await expect(page.getByText('What should we work on?')).toBeVisible();
-  await expect(today(page)).toContainText('Nothing else on the go today. A fresh start.');
+  await expect(today(page)).toContainText('No other chats today.');
   await expect(today(page).getByRole('list')).toHaveCount(0);
 });
 

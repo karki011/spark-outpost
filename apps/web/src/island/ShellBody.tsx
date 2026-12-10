@@ -167,7 +167,7 @@ export function ViewBody({ props }: { props: IslandShellProps }) {
     case 'note':
       return (
         <div className="isl-body">
-          <div className="isl-card isl-note" data-wash="accent" role="status">
+          <div className="isl-card isl-note" role="status">
             <div className="isl-ttl">{props.note?.title}</div>
             <div className="isl-hint">{props.note?.sub}</div>
             {props.note?.closeMs !== undefined && (

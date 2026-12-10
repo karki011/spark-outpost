@@ -6,13 +6,13 @@ import {
   type CalendarEvent,
 } from '@spark-outpost/contracts';
 import { span } from '../calendar/calendar-format.ts';
-import { joinLabel } from '../calendar/meeting-card.ts';
+import { joinLabel, startsLabel } from '../calendar/meeting-card.ts';
 import { MeetingChoices } from '../calendar/MeetingChoices.tsx';
 import { ClashTag } from '../calendar/ClashTag.tsx';
 import { openJoin } from '../calendar/today-model.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
 import { ExternalLinkIcon, VideoIcon } from '../ui/icons.tsx';
-import { afterMeeting, leadProgress, startsIn } from './home-model.ts';
+import { afterMeeting, leadProgress, leadRanOut, startsIn } from './home-model.ts';
 import { Kbd } from './island-parts.tsx';
 import { JoinAtStartAction } from './JoinAtStartAction.tsx';
 import { hasModifier, shortcutText } from '../ui/shortcuts.ts';
@@ -95,7 +95,7 @@ function OneMeeting({ event, calendar }: { event: CalendarEvent } & MeetingProps
       </div>
       <div className="isl-focus-body">
         <p className="isl-meet-when">
-          <b>{startsIn(event, calendar.at)}</b>
+          <b>{startsLabel(event, calendar.at)}</b>
           <span>{span(start, end)}</span>
         </p>
         <p className="isl-meet-facts">
@@ -108,7 +108,11 @@ function OneMeeting({ event, calendar }: { event: CalendarEvent } & MeetingProps
           {event.attendeeCount > 1 && <span>{event.attendeeCount} people</span>}
           {next && <span>Next: {next.title}</span>}
         </p>
-        <div className="isl-meet-bar" aria-hidden="true">
+        <div
+          className="isl-meet-bar"
+          aria-hidden="true"
+          data-over={leadRanOut(event, calendar.at) || undefined}
+        >
           <i style={{ transform: `scaleX(${leadProgress(event, calendar.at)})` }} />
         </div>
         <div className="isl-focus-acts">

@@ -106,7 +106,7 @@ function Group({ group, ...rest }: GroupProps) {
   const headingId = useId();
   return (
     <section className="scp-group" aria-labelledby={headingId}>
-      <h3 id={headingId}>
+      <h3 id={headingId} className="section-label">
         {group.label} <span aria-hidden="true">· </span>
         {group.rows.length}
       </h3>

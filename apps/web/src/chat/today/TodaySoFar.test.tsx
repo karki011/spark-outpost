@@ -114,9 +114,7 @@ describe('Today so far', () => {
   it('says something friendly on a quiet day instead of an empty list', async () => {
     serve(QUIET).reply();
     show();
-    expect(
-      await screen.findByText('Nothing else on the go today. A fresh start.', {}, SETTLE),
-    ).toBeTruthy();
+    expect(await screen.findByText('No other chats today.', {}, SETTLE)).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Chats from today' })).toBeNull();
   });
 

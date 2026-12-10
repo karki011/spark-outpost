@@ -28,18 +28,41 @@ export function startsNewBranch(name: string, defaultBranch: string | null): boo
   return name === 'main' || name === 'master' || name === defaultBranch;
 }
 
+export interface PlacePart {
+  text: string;
+  branch: boolean;
+}
+
+const words = (text: string): PlacePart => ({ text, branch: false });
+const branchName = (text: string): PlacePart => ({ text, branch: true });
+
+export function placeParts(
+  workspace: ChatWorkspace,
+  checkoutBranch: string | null,
+  defaultBranch: string | null = null,
+): PlacePart[] {
+  const requested = workspace.requestedBranch;
+  if (requested && workspace.place === 'worktree' && startsNewBranch(requested, defaultBranch)) {
+    return [words('New branch from '), branchName(requested)];
+  }
+  if (requested) return [branchName(requested)];
+  if (workspace.place === 'checkout') {
+    return [
+      checkoutBranch ? branchName(checkoutBranch) : words('Your branch'),
+      words(' · my files'),
+    ];
+  }
+  return [words('New branch')];
+}
+
 export function placeLabel(
   workspace: ChatWorkspace,
   checkoutBranch: string | null,
   defaultBranch: string | null = null,
 ): string {
-  const requested = workspace.requestedBranch;
-  if (requested && workspace.place === 'worktree' && startsNewBranch(requested, defaultBranch)) {
-    return `New branch from ${requested}`;
-  }
-  if (requested) return requested;
-  if (workspace.place === 'checkout') return `${checkoutBranch ?? 'Your branch'} · my files`;
-  return 'New branch';
+  return placeParts(workspace, checkoutBranch, defaultBranch)
+    .map((part) => part.text)
+    .join('');
 }
 
 export function branchRows(

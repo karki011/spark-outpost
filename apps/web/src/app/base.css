@@ -76,6 +76,13 @@ svg {
   white-space: nowrap;
 }
 
+.section-label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
 .app {
   height: 100%;
   display: flex;

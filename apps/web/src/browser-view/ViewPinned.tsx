@@ -210,7 +210,7 @@ export function ViewPinned({ profile, tabs, layout, split }: ViewPinnedProps) {
         className={looseDrop.over ? 'bv-pinned-head over' : 'bv-pinned-head'}
         {...looseDrop.props}
       >
-        <h2 id="bv-pinned" className="bv-heading">
+        <h2 id="bv-pinned" className="bv-heading section-label">
           Pinned
         </h2>
         <button

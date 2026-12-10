@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import { CONTROL_SIZE_FILES, findControlSizeOverrides } from './control-sizes.ts';
 import { FONT_FLOOR_PX, findSmallFonts, isDecorative } from './font-floor.ts';
+import { findUppercase, isDateTile } from './uppercase-labels.ts';
 
 export const MAX_LINES = 500;
 
@@ -111,6 +112,16 @@ export function findFontsBelowFloor(file: string, text: string): SourceViolation
     }));
 }
 
+export function findUppercaseLabels(file: string, text: string): SourceViolation[] {
+  return findUppercase(text)
+    .filter((found) => !isDateTile(file, found.selector))
+    .map((found) => ({
+      file,
+      line: found.line,
+      message: `Uppercase label (${found.selector}); use .section-label in sentence case, see scripts/uppercase-labels.ts`,
+    }));
+}
+
 export function findControlSizes(file: string, text: string): SourceViolation[] {
   if (CONTROL_SIZE_FILES.includes(file)) return [];
   return findControlSizeOverrides(text).map((found) => ({
@@ -137,6 +148,7 @@ export function checkSource(file: string, text: string): SourceViolation[] {
     violations.push(...findStrayPhoneQueries(file, text));
     violations.push(...findFontsBelowFloor(file, text));
     violations.push(...findControlSizes(file, text));
+    violations.push(...findUppercaseLabels(file, text));
   }
   if (file.endsWith('.sql')) violations.push(...findBlockComments(file, text, /^\s*--.*$/gm));
   if (file.endsWith('.sh')) violations.push(...findBlockComments(file, text, /^\s*#(?!!).*$/gm));

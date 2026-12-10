@@ -63,3 +63,23 @@
   background: color-mix(in srgb, var(--warn) 14%, transparent);
   color: var(--warn);
 }
+.fda-hint {
+  margin: 2px 0 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.fda-row-more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.fda-row .fda-facts {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.fda-row .fda-note {
+  margin: 0;
+}

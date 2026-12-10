@@ -48,7 +48,13 @@
   white-space: nowrap;
 }
 .ctx-branch {
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: var(--font-mono);
+}
+.ctx-branch.ctx-place {
+  font-family: var(--font-sans);
+}
+.ctx-place .ctx-mono {
+  font-family: var(--font-mono);
 }
 
 .ctx-unlinked {

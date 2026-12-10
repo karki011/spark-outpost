@@ -150,7 +150,7 @@ export function ViewTabs({ profile, tabs, layout, split, onNewTab }: ViewTabsPro
     <>
       <ViewPinned profile={profile} tabs={tabs} layout={layout} split={split} />
       <section className="bv-section" aria-labelledby="bv-today">
-        <h2 id="bv-today" className="bv-heading">
+        <h2 id="bv-today" className="bv-heading section-label">
           Today
         </h2>
         <button

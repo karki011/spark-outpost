@@ -11,7 +11,7 @@ import {
 } from '../../ui/icons.tsx';
 import { BlobScout } from '../../brand/BlobScout.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
-import { branchRows, placeLabel, showsPlaceMenu } from './place-picker-model.ts';
+import { branchRows, placeLabel, placeParts, showsPlaceMenu } from './place-picker-model.ts';
 import {
   useChatWorkspace,
   useFetchBranches,
@@ -58,6 +58,7 @@ export function WorkPlaceMenu({ conversationId, projectId, checkoutBranch }: Wor
   const total = list ? list.local.length + list.remote.length : 0;
   const busy = update.isPending;
   const startsFrom = list ? (list.defaultBranch ?? checkoutBranch) : null;
+  const parts = placeParts(data, checkoutBranch, list?.defaultBranch ?? null);
   const label = placeLabel(data, checkoutBranch, list?.defaultBranch ?? null);
   const placeKey =
     data.requestedBranch ?? (inCheckout ? (checkoutBranch ?? 'my files') : 'new branch');
@@ -91,7 +92,13 @@ export function WorkPlaceMenu({ conversationId, projectId, checkoutBranch }: Wor
         }}
       >
         {inCheckout ? <FolderIcon /> : <BranchIcon />}
-        <span className="ctx-branch-name">{label}</span>
+        <span className="ctx-branch-name">
+          {parts.map((part, index) => (
+            <span key={index} className={part.branch ? 'ctx-mono' : undefined}>
+              {part.text}
+            </span>
+          ))}
+        </span>
         <ChevronIcon />
       </button>
       <div

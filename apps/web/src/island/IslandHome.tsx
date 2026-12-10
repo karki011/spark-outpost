@@ -102,7 +102,7 @@ function AsideList({
   if (cards.length === 0) return null;
   return (
     <section className="isl-aside-list" aria-labelledby="isl-aside-h">
-      <h3 id="isl-aside-h">
+      <h3 id="isl-aside-h" className="section-label">
         Set aside <span aria-hidden="true">· {cards.length}</span>
       </h3>
       <ul>

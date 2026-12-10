@@ -218,9 +218,7 @@ export function ToolsStep() {
     <>
       <h2 id="onbTitle">Bring in your tools</h2>
       <p className="lede">
-        Spark checks for Git first, since every Do chat works in its own git worktree. GitHub lets
-        Ship open pull requests. Atlassian, Linear and ServiceNow bring your tickets into Spark.
-        Slack notifies you and shares threads.
+        Git is required. The rest are optional: connect them now or later in Settings.
       </p>
       <GitCheck />
       <ConnectorGrid />

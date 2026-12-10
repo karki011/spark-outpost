@@ -1,9 +1,8 @@
 import type { Pair, PairKind } from './pair-types.ts';
 
-const SKY = ['var(--map-sky-1)'];
-const SKY_CENTRE = ['var(--map-sky-0)'];
-const GLASS = ['var(--map-sky-1)', 'var(--map-glass)'];
-const PILL = ['var(--map-sky-1)', 'var(--map-pill)'];
+const SKY = ['var(--bg)'];
+const GLASS = ['var(--bg)', 'var(--map-glass)'];
+const PILL = ['var(--bg)', 'var(--map-pill)'];
 const CANVAS = ['var(--bg)'];
 const CARD = ['var(--panel)'];
 const CHANGED_CHIP = ['color-mix(in srgb, var(--map-warm) 14%, var(--panel))'];
@@ -14,7 +13,6 @@ function pair(id: string, label: string, fg: string, bg: string[], kind: PairKin
 
 export const MAP: Pair[] = [
   pair('gold-on-sky', 'area name on the sky edge', 'var(--map-gold)', SKY, 'text'),
-  pair('gold-on-centre', 'area name on the sky centre', 'var(--map-gold)', SKY_CENTRE, 'text'),
   pair('text-on-sky', 'file name in an area network', 'var(--text)', SKY, 'text'),
   pair('muted-on-sky', 'star name on the sky', 'var(--muted)', SKY, 'text'),
   pair('star-on-sky', 'star', 'var(--map-star)', SKY, 'ui'),

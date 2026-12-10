@@ -203,7 +203,9 @@ export function FocusView({ scene, target, versions, onFocus, onDetails }: Focus
       {data && summary && (
         <>
           <section className="map-focus-impact" aria-labelledby="map-focus-impact">
-            <h3 id="map-focus-impact">What breaks if I change this?</h3>
+            <h3 id="map-focus-impact" className="section-label">
+              What breaks if I change this?
+            </h3>
             <p className="map-focus-headline">{summary.headline}</p>
             {summary.detail && <p>{summary.detail}</p>}
             {summary.core && <p className="map-focus-core">{summary.core}</p>}

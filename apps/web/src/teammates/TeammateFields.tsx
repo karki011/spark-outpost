@@ -59,7 +59,7 @@ export function TeammateFields(props: TeammateFieldsProps) {
   return (
     <>
       <TeammateIdentityFields {...props} />
-      <h3 className="tm-sub">Defaults for its chats</h3>
+      <h3 className="tm-sub section-label">Defaults for its chats</h3>
       <TeammateDefaults
         draft={draft}
         providers={setup.data?.providers ?? []}

@@ -58,7 +58,11 @@ export function MeetingCardBody(props: MeetingCardBodyProps) {
   ];
   return (
     <>
-      <p id={props.kickerId} className="mc-kicker" data-ended={props.ended || undefined}>
+      <p
+        id={props.kickerId}
+        className="mc-kicker section-label"
+        data-ended={props.ended || undefined}
+      >
         {props.kicker}
       </p>
       <p id={props.titleId} className="mc-title" title={props.title}>

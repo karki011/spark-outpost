@@ -77,7 +77,7 @@ describe('done step summary', () => {
         { installed: true, version: '2.47.1', canInstall: true },
       ),
     });
-    expect(found.result.current?.detail).toBe('Each Do chat gets its own worktree');
+    expect(found.result.current?.detail).toBe("Keeps each chat's changes on its own branch.");
     const missing = renderHook(useGitItem, {
       wrapper: seeded(
         NO_GITHUB,
