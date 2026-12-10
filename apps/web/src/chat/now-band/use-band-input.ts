@@ -54,6 +54,12 @@ function leadLabel(leads: LeadSteps, runId: string): string | undefined {
   return hideSecrets(label);
 }
 
+function turnDoing(lead: string | undefined, work: LiveReport | null): string {
+  if (lead === undefined) return liveDoing(work) ?? 'starting';
+  const todo = work?.working ? work.todo : undefined;
+  return todo ? `${lead} · ${hideSecrets(todo)}` : lead;
+}
+
 function quietOf(leads: LeadSteps, runId: string, work: LiveReport | null | undefined) {
   const lead = leads.get(runId);
   return lead ? (lead.quietSince ?? null) : liveQuiet(work);
@@ -158,7 +164,7 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
   const turn: TurnFact | null = turnRun
     ? {
         runId: turnRun.id,
-        doing: leadLabel(leads, turnRun.id) ?? liveDoing(work) ?? 'starting',
+        doing: turnDoing(leadLabel(leads, turnRun.id), work),
         since: startedAt(turnRun),
         quietSince: quietOf(leads, turnRun.id, work),
       }
