@@ -1,10 +1,9 @@
-import { access } from 'node:fs/promises';
 import { z } from 'zod';
 import type { Queryable } from '../persistence/db.ts';
-import { pickRemote, runGit } from '../ship/git.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath } from '../ship/github/connection.ts';
-import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../ship/remote.ts';
+import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
+import { folderRepo, type FolderRepo } from './folder-remote.ts';
 import { listProjects } from './projects.ts';
 
 const UNKNOWN_RECHECK_MS = 60 * 60_000;
@@ -72,26 +71,6 @@ export function distinctRepos(repos: readonly LinkedRepo[]): LinkedRepo[] {
     if (!chosen.has(key)) chosen.set(key, linked);
   }
   return [...chosen.values()];
-}
-
-type FolderRepo =
-  | { kind: 'missing' }
-  | { kind: 'unknown' }
-  | { kind: 'none' }
-  | { kind: 'repo'; repo: RemoteRepo; remote: string };
-
-export async function folderRepo(root: string): Promise<FolderRepo> {
-  const present = await access(root).then(
-    () => true,
-    () => false,
-  );
-  if (!present) return { kind: 'missing' };
-  const listed = await runGit(root, ['remote']).catch(() => null);
-  if (listed?.code !== 0) return { kind: 'unknown' };
-  const remote = await pickRemote(root, null).catch(() => undefined);
-  if (remote === undefined) return { kind: 'unknown' };
-  const repo = remote ? parseRemoteUrl(remote.url) : null;
-  return repo && remote ? { kind: 'repo', repo, remote: remote.name } : { kind: 'none' };
 }
 
 async function recordFolder(db: Queryable, projectId: string, found: FolderRepo): Promise<void> {

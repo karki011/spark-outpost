@@ -1,6 +1,7 @@
 import type { Queryable } from '../persistence/db.ts';
 import { DEFAULT_GITHUB_HOST } from '../ship/github/access.ts';
-import { folderRepo, linkedRepos, matchRepo, type RepoMatch } from '../projects/repo-identity.ts';
+import { folderRepo } from '../projects/folder-remote.ts';
+import { linkedRepos, matchRepo, type RepoMatch } from '../projects/repo-identity.ts';
 import { parsePullId, placeRunPull, type PullPlace, type PullRef } from './pr-checkout.ts';
 
 export interface ReviewPlaceAsk {

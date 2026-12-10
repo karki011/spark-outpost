@@ -12,7 +12,8 @@ import {
   toProject,
   type ProjectRow,
 } from './projects.ts';
-import { folderRepo, linkedRepos, type RepoIdentityDeps, sameRemote } from './repo-identity.ts';
+import { folderRepo } from './folder-remote.ts';
+import { linkedRepos, type RepoIdentityDeps, sameRemote } from './repo-identity.ts';
 
 const UNIQUE_VIOLATION = '23505';
 const TAKEN = 'That folder is already linked as another project';
