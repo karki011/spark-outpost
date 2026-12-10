@@ -70,7 +70,7 @@ test('no meetings shows one splash, and a new meeting opens on its live transcri
   await openToday(page);
   const main = today(page);
   await main.getByRole('tab', { name: 'Transcripts' }).click();
-  await expect(main.getByRole('heading', { name: 'Scout’s all ears' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'No meetings yet' })).toBeVisible();
   await expect(main.getByText('Audio never leaves this Mac and is never saved.')).toBeVisible();
   await expect(main.getByRole('searchbox')).toHaveCount(0);
   await expect(main.getByText('Pick a meeting to see its notes and transcript.')).toHaveCount(0);
@@ -189,7 +189,7 @@ test('notes being written show a loading state, and Delete asks in a dialog', as
   await open.click();
   await dialog.getByRole('button', { name: 'Delete meeting' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'Scout’s all ears' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'No meetings yet' })).toBeVisible();
   expect((await page.request.get(`/api/meetings/${id}`)).status()).toBe(404);
 });
 

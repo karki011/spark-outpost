@@ -22,62 +22,29 @@ async function openEmptyMap(page: Page, theme = 'graphite') {
     localStorage.setItem('spark-outpost.theme', skin);
   }, theme);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
 }
 
 const skin = (page: Page, name: string) =>
   page.evaluate((value) => (document.documentElement.dataset.skin = value), name);
 
-test('with no projects the Map explains itself and Add a project opens the folder picker', async ({
+test('with no projects the Map names itself and Add a project opens the folder picker', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openEmptyMap(page);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'See the shape of a repo',
-    'Know what’s Core',
-    'See what a chat changed',
-    'Link frontend and backend',
-  ]);
-  await expect(page.getByText(/never slow down chats/)).toBeVisible();
-  const fits = await page
-    .locator('.map-hello')
-    .evaluate((element) => element.scrollHeight <= element.clientHeight);
-  expect(fits).toBe(true);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(page.locator('.map-hello').getByRole('button')).toHaveText(['Add a project']);
+  await expect(page.getByText(/never sent/)).toBeVisible();
   await screenshot(page, 'map-empty-dark');
   await skin(page, 'light');
   await screenshot(page, 'map-empty-light');
 
-  await page.getByRole('button', { name: 'More about what Jev reads' }).click();
-  await expect(page.getByRole('tooltip')).toContainText('never sent');
   await page.getByRole('button', { name: 'Add a project' }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-});
-
-test('with reduced motion the empty sky holds still with the constellation drawn', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openEmptyMap(page);
-  const scout = page.locator('.mh-scout');
-  const before = await scout.getAttribute('style');
-  await expect(page.locator('.mh-edge.on')).toHaveCount(3);
-  await page.waitForTimeout(3000);
-  expect(await scout.getAttribute('style')).toBe(before);
-  const running = await page.evaluate(
-    () =>
-      document
-        .getAnimations()
-        .filter((animation) =>
-          ((animation.effect as KeyframeEffect | null)?.target as Element | null)?.matches(
-            '.mh-star, .mh-dust, .mh-edge, .mh-scout',
-          ),
-        ).length,
-  );
-  expect(running).toBe(0);
 });
 
 test('a failed projects request offers a retry instead of the empty state', async ({ page }) => {
@@ -95,7 +62,7 @@ test('a failed projects request offers a retry instead of the empty state', asyn
   await page.unroute(/\/api\/projects$/);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(tree(page)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0);
 });
 
 function building(fixture: MapFixture, projectId: string, status: Partial<MapStatus>) {

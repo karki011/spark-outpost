@@ -18,21 +18,6 @@ interface CrewTabProps {
   onOpen: (sparkId: string) => void;
 }
 
-const CREW_POINTS = [
-  {
-    title: 'Its own instructions',
-    detail: 'Standing rules it follows on every job, in a SPARK.md you can edit.',
-  },
-  {
-    title: 'Skills and scripts',
-    detail: 'Files it reads only when a job needs them.',
-  },
-  {
-    title: 'Your defaults',
-    detail: 'Provider, model and mode, set once for every run.',
-  },
-];
-
 function NoSparks({
   starters,
   locked,
@@ -42,13 +27,12 @@ function NoSparks({
 }) {
   return (
     <CrewEmpty
-      title="Build your crew"
-      lede="A Spark is an agent with a name, a face, its own instructions and skills. Hand it a job from any chat, or chain several into a workflow."
-      points={CREW_POINTS}
+      title="No Sparks yet"
+      lede="A Spark is an agent with its own instructions, skills and model. Hand it a job from any chat."
       after={!locked && <StarterSuggestions starters={starters} />}
     >
       {locked ? (
-        <p className="spk-hint">No Sparks yet. {phoneSwitchOff()}: Change settings.</p>
+        <p className="spk-hint">{phoneSwitchOff()}: Change settings.</p>
       ) : (
         <>
           <button

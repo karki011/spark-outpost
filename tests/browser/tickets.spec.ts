@@ -21,11 +21,14 @@ test.beforeEach(async () => {
   await resetTicketFakes();
 });
 
-test('the empty state connects Atlassian first, then checks a Linear key', async ({ page }) => {
+test('the empty state connects Atlassian first, offers ServiceNow, then checks a Linear key', async ({
+  page,
+}) => {
   await openTickets(page);
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
+  await expect(main(page).getByRole('searchbox')).toHaveCount(0);
   const cta = page.locator('.tk-cta .btn');
-  await expect(cta.first()).toHaveText('Connect Atlassian');
+  await expect(cta).toHaveText(['Connect Atlassian', 'Connect Linear', 'Connect ServiceNow']);
   await expect(cta.first()).toHaveClass(/primary/);
 
   await page.getByRole('button', { name: 'Connect Atlassian' }).click();
@@ -37,6 +40,12 @@ test('the empty state connects Atlassian first, then checks a Linear key', async
   );
   await jira.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Connect Atlassian' })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Connect ServiceNow' }).click();
+  const servicenow = page.getByRole('form', { name: 'Connect ServiceNow' });
+  await expect(servicenow.getByLabel('Instance')).toBeFocused();
+  await servicenow.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Connect ServiceNow' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Connect Linear' }).click();
   const form = page.getByRole('form', { name: 'Connect Linear' });

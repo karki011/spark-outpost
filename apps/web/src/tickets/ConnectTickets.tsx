@@ -1,9 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATLASSIAN_NAME, ticketSourceNames, type TicketSourceId } from '@spark-outpost/contracts';
+import {
+  ATLASSIAN_NAME,
+  SERVICENOW_NAME,
+  ticketSourceNames,
+  type TicketSourceId,
+} from '@spark-outpost/contracts';
 import { useExpandReveal } from '../ui/transitions.tsx';
 import { TicketConnectForm } from './TicketConnectForm.tsx';
-import { LinearMark, TicketGlyph } from './ticket-icons.tsx';
+import { LinearMark, ServiceNowMark, TicketGlyph } from './ticket-icons.tsx';
+
+interface ConnectChoice {
+  source: TicketSourceId;
+  label: string;
+  icon: ReactNode;
+}
+
+const CHOICES: ConnectChoice[] = [
+  { source: 'jira', label: `Connect ${ATLASSIAN_NAME}`, icon: <TicketGlyph /> },
+  { source: 'linear', label: 'Connect Linear', icon: <LinearMark /> },
+  { source: 'servicenow', label: `Connect ${SERVICENOW_NAME}`, icon: <ServiceNowMark /> },
+];
+
+function ConnectButton({
+  choice,
+  primary,
+  focused,
+  onPick,
+}: {
+  choice: ConnectChoice;
+  primary: boolean;
+  focused: boolean;
+  onPick: (source: TicketSourceId) => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (focused) ref.current?.focus();
+  }, [focused]);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={primary ? 'btn primary' : 'btn line'}
+      onClick={() => onPick(choice.source)}
+    >
+      {choice.icon}
+      {choice.label}
+    </button>
+  );
+}
 
 function ConnectButtons({
   focus,
@@ -12,26 +59,15 @@ function ConnectButtons({
   focus: TicketSourceId | null;
   onPick: (source: TicketSourceId) => void;
 }) {
-  const jiraRef = useRef<HTMLButtonElement>(null);
-  const linearRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (focus === 'jira') jiraRef.current?.focus();
-    if (focus === 'linear') linearRef.current?.focus();
-  }, [focus]);
-
-  return (
-    <>
-      <button ref={jiraRef} type="button" className="btn primary" onClick={() => onPick('jira')}>
-        <TicketGlyph />
-        Connect {ATLASSIAN_NAME}
-      </button>
-      <button ref={linearRef} type="button" className="btn line" onClick={() => onPick('linear')}>
-        <LinearMark />
-        Connect Linear
-      </button>
-    </>
-  );
+  return CHOICES.map((choice, index) => (
+    <ConnectButton
+      key={choice.source}
+      choice={choice}
+      primary={index === 0}
+      focused={focus === choice.source}
+      onPick={onPick}
+    />
+  ));
 }
 
 const nameOf = (source: TicketSourceId) =>
@@ -52,11 +88,7 @@ export function ConnectTickets() {
           <TicketGlyph size={26} />
         </span>
         <h2>See your tickets here</h2>
-        <p>
-          Connect Atlassian (for Jira) or Linear and Spark sorts the tickets assigned to you into
-          what needs you, what&rsquo;s in flight and what&rsquo;s next. Search covers every ticket
-          you can see, and you can assign one to yourself.
-        </p>
+        <p>Connect a tracker to sort your tickets by what needs you.</p>
         <AnimatePresence initial={false} mode="wait">
           {source ? (
             <motion.div key={source} className="tk-connect-wrap" {...expand}>

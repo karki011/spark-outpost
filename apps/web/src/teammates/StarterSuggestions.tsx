@@ -44,7 +44,7 @@ function StarterCard({ starter }: { starter: TeammateStarter }) {
       <span className="tm-starter-acts">
         <button
           type="button"
-          className="btn primary sm"
+          className="btn line sm"
           disabled={busy}
           aria-label={`Add ${starter.name}, ${starter.role}`}
           onClick={() => add.mutate()}
@@ -70,9 +70,9 @@ export function StarterSuggestions({ starters }: StarterSuggestionsProps) {
   const offered = TEAMMATE_STARTERS.filter((starter) => starters.includes(starter.id));
   if (offered.length === 0) return null;
   return (
-    <div className="tm-empty">
-      <h3 className="tm-starters-title">Or start from one of these</h3>
-      <ul className="tm-starters" aria-label="Suggested Sparks">
+    <div className="crew-empty-starters">
+      <h3>Starters</h3>
+      <ul aria-label="Suggested Sparks">
         {offered.map((starter) => (
           <StarterCard key={starter.id} starter={starter} />
         ))}

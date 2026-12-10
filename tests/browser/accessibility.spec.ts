@@ -471,7 +471,7 @@ test('the empty Map and the build card have no serious issues in any theme', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'map'));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
   const found = [];
   for (const theme of [...THEMES, 'dark']) {
     await useTheme(page, theme);

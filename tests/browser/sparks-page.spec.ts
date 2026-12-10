@@ -72,7 +72,7 @@ test('an empty crew offers starters, counts its tabs and holds a place for workf
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSparksPage(page);
   const main = pageMain(page);
-  await expect(main.getByRole('heading', { name: 'Build your crew' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'No Sparks yet' })).toBeVisible();
   await expect(main.getByRole('tab', { name: 'Crew 0' })).toHaveAttribute('aria-selected', 'true');
   const starters = main.getByRole('list', { name: 'Suggested Sparks' });
   await expect(starters.getByRole('listitem')).toHaveCount(3);

@@ -308,7 +308,7 @@ test('keeps keyboard focus inside the dialog and offers cloning from the empty M
   }
   await expect(dialog.getByRole('button', { name: 'Clone', exact: true })).toBeEnabled();
   await address.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Your code, as a night sky' })).toHaveCount(0, {
+  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0, {
     timeout: 20_000,
   });
   expect(existsSync(path.join(DOCUMENTS, 'widgets', '.git'))).toBe(true);

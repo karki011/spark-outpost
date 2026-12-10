@@ -14,21 +14,6 @@ interface WorkflowsEmptyProps {
   onUse: (suggestion: WorkflowSuggestion) => void;
 }
 
-const WORKFLOW_POINTS = [
-  {
-    title: 'Together or in order',
-    detail: 'Steps run side by side, or wait for the ones before them.',
-  },
-  {
-    title: 'Start it your way',
-    detail: 'Run, @name in a chat, on a schedule or on a trigger.',
-  },
-  {
-    title: 'Try it first',
-    detail: 'A test run uses real agents on a throw-away copy.',
-  },
-];
-
 export function WorkflowsEmpty({
   sparkCount,
   suggestions,
@@ -38,15 +23,12 @@ export function WorkflowsEmpty({
 }: WorkflowsEmptyProps) {
   return (
     <CrewEmpty
-      title="Combine your crew into a workflow"
-      lede="Pick the Sparks, say which run together and which wait. Preview the order before anything runs."
-      points={WORKFLOW_POINTS}
+      title="No workflows yet"
+      lede="A workflow runs your Sparks together or in order. Try it on a throw-away copy before it runs for real."
       after={<Suggestions suggestions={suggestions} sparkById={sparkById} onUse={onUse} />}
     >
       {sparkCount === 0 ? (
-        <p className="wf-hint">
-          A workflow runs the Sparks you already have. Add a Spark on the Crew tab first.
-        </p>
+        <p className="wf-hint">Add a Spark on the Crew tab first.</p>
       ) : (
         <button type="button" className="btn primary sm" onClick={onNew}>
           <PlusIcon />
@@ -65,14 +47,16 @@ function Suggestions({
 }: Pick<WorkflowsEmptyProps, 'suggestions' | 'sparkById' | 'onUse'>) {
   if (suggestions.length === 0) return null;
   return (
-    <div className="wf-suggest">
-      <h3>Suggested from your crew</h3>
-      <ul className="wf-suggestions" aria-label="Suggested workflows">
+    <div className="crew-empty-starters">
+      <h3>Starters</h3>
+      <ul aria-label="Suggested workflows">
         {suggestions.map((suggestion) => (
-          <li key={suggestion.id} className="wf-card">
-            <b>{suggestion.name}</b>
-            <small>{suggestion.detail}</small>
-            <StagePreview stages={stagePreview(suggestion.steps)} sparks={sparkById} />
+          <li key={suggestion.id} className="wf-starter">
+            <div className="wf-starter-main">
+              <b>{suggestion.name}</b>
+              <small>{suggestion.detail}</small>
+              <StagePreview stages={stagePreview(suggestion.steps)} sparks={sparkById} />
+            </div>
             <button
               type="button"
               className="btn line sm"

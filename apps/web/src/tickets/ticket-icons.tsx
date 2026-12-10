@@ -2,6 +2,7 @@ const PATHS = {
   ticket:
     'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM10 9v6',
   linear: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6',
+  servicenow: 'M4 18h16M6 18a6 6 0 0 1 12 0M12 12V9M10 7h4',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5',
   redo: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
@@ -55,6 +56,7 @@ export const TicketGlyph = ({ size = 16 }: { size?: number }) => (
   <Glyph name="ticket" size={size} />
 );
 export const LinearMark = () => <Glyph name="linear" size={16} />;
+export const ServiceNowMark = () => <Glyph name="servicenow" size={16} />;
 
 const PRIORITY_NAMES = ['No priority', 'Urgent', 'High', 'Medium', 'Low'];
 

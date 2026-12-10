@@ -273,8 +273,8 @@ It has:
   (`MapStatusPill.tsx`) and, on a first build, a card with one blob per stage (Reader, Tracer,
   Jev, Linker in combined maps), a segmented bar and a rough time left (`build-stages.ts`,
   `BuildStages.tsx`); "paused while agents run" puts every blob to sleep;
-- an empty state that explains the map and adds a project through the folder dialog, and a
-  retry state when the projects list cannot be loaded (`MapEmpty.tsx`, `SkyDoodle.tsx`);
+- an empty state with one lede, **Add a project** (the folder dialog) and one privacy line, and
+  a retry state when the projects list cannot be loaded (`MapEmpty.tsx`);
 - an area review with the per-area category override (`ReviewAreas.tsx`, `use-area-review.ts`);
 - a file detail sheet that can open the file in a chat, and highlights for files changed in the
   latest chat and their dependents (`FileDetailSheet.tsx`, `use-chat-changes.ts`,

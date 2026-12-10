@@ -42,7 +42,7 @@ describe('Meetings tab', () => {
       if (path.startsWith('/meetings?')) return { items: [], nextBefore: null };
     });
     show();
-    expect(await screen.findByRole('heading', { name: 'Scout’s all ears' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No meetings yet' })).toBeTruthy();
     expect(screen.getByText('Take notes')).toBeTruthy();
     expect(screen.getByText(/Audio never leaves this Mac/)).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'New meeting' })).toBeTruthy();

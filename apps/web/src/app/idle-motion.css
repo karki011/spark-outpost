@@ -14,8 +14,6 @@
     .scout:not(.working, .alert, .sad, .sleep) .sc-spark,
     .scout.alert :is(.sc-ant, .sc-spark),
     .cmp-float,
-    .mh-dust,
-    .mh-star,
     .isl-sstatus .shim,
     .hdot.running,
     .tm-dot.working,

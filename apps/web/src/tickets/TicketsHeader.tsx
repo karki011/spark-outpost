@@ -11,6 +11,7 @@ interface TicketsHeaderProps {
   onClear: () => void;
   sourcesLabel: string;
   connected: boolean;
+  noSource: boolean;
   syncedAt: string | null;
   failed: TicketSourceId[];
   refreshing: boolean;
@@ -60,6 +61,7 @@ export function TicketsHeader({
   onClear,
   sourcesLabel,
   connected,
+  noSource,
   syncedAt,
   failed,
   refreshing,
@@ -68,33 +70,35 @@ export function TicketsHeader({
   return (
     <header className="tk-head">
       <h2 id="tk-title">Tickets</h2>
-      <div className="tk-find">
-        <Glyph name="search" size={15} />
-        <input
-          ref={searchRef}
-          type="search"
-          value={text}
-          disabled={!connected}
-          aria-label={`Search all tickets in ${sourcesLabel}`}
-          placeholder={`Search all tickets in ${sourcesLabel}`}
-          onChange={(event) => onText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && text) {
-              event.preventDefault();
-              onClear();
-            }
-          }}
-        />
-        {text ? (
-          <button type="button" className="icon-btn" aria-label="Clear search" onClick={onClear}>
-            <XIcon />
-          </button>
-        ) : (
-          <kbd className="kbd" aria-hidden="true">
-            /
-          </kbd>
-        )}
-      </div>
+      {!noSource && (
+        <div className="tk-find">
+          <Glyph name="search" size={15} />
+          <input
+            ref={searchRef}
+            type="search"
+            value={text}
+            disabled={!connected}
+            aria-label={`Search all tickets in ${sourcesLabel}`}
+            placeholder={`Search all tickets in ${sourcesLabel}`}
+            onChange={(event) => onText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && text) {
+                event.preventDefault();
+                onClear();
+              }
+            }}
+          />
+          {text ? (
+            <button type="button" className="icon-btn" aria-label="Clear search" onClick={onClear}>
+              <XIcon />
+            </button>
+          ) : (
+            <kbd className="kbd" aria-hidden="true">
+              /
+            </kbd>
+          )}
+        </div>
+      )}
       {connected && (
         <div className="tk-right">
           <SyncLine syncedAt={syncedAt} failed={failed} refreshing={refreshing} />

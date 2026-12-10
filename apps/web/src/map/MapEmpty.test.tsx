@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapEmpty, MapUnreachable, projectListView } from './MapEmpty.tsx';
 
-vi.mock('../brand/ProviderBlob.tsx', () => ({ ProviderBlob: () => null }));
 vi.mock('../api/projects.ts', () => ({
   projectKeys: { all: ['projects'], folders: (path: string | null) => ['folders', path] },
   projectsApi: {
@@ -39,18 +38,14 @@ describe('projectListView', () => {
 });
 
 describe('MapEmpty', () => {
-  it('explains the map and asks to add a project from Add a project', () => {
+  it('names the empty map and asks to add a project from Add a project', () => {
     const onAdd = vi.fn();
     renderWithClient(<MapEmpty canAdd onAdd={onAdd} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Your code, as a night sky' }));
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'See the shape of a repo',
-      'Know what’s Core',
-      'See what a chat changed',
-      'Link frontend and backend',
-    ]);
-    expect(screen.getByText(/never slow down chats/)).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'No projects on the map yet' }));
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+    expect(screen.getByText(/what depends on what/)).toBeTruthy();
+    expect(screen.getByText(/never sent/)).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Add a project' }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
