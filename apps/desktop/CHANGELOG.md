@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.5-beta.1
+
+- **More pull requests are tracked.** A chat finds each pull request on a branch of its own that it pushed (not a shared branch such as `main`), however it was opened: with `gh api`, a script, the GitHub website or a sub-agent, and from any folder, including a clone of another repository (shown as **outside**). A parent chat's list also shows its sub-chats' pull requests, marked with the sub-chat; the sub-chat still follows up on them.
+- **Plan tab follows edits.** When the agent rewrites its plan document, the **Plan** tab shows the new text as a draft.
+- **Reviews never wait on a card.** A review step that needs something a review can't do is refused at once, and each step says **Done**, **Partial** or **Blocked** with what it couldn't check.
+- **Readable tables and GitHub settings.** Tables in a reply use the chat's font size. GitHub settings open as an overlay you can resize, with compact rows that keep long repository names readable.
+
 ## 0.1.4
 
 - **Plans you read as a document.** A chat says **Planning**, then **Plan ready**, and the **Plan** tab opens in a wider Work panel with the plan's answer buttons on top. The chat keeps one quiet **Plan ready · Review** line. Type a change to revise a waiting plan, or queue one while the agent is still planning.
