@@ -63,8 +63,8 @@ export function leadProgress(event: CalendarEvent, at: number): number {
   return Math.min(1, Math.max(0, 1 - ahead / MEETING_STRIP_MS));
 }
 
-export function leadRanOut(event: CalendarEvent, at: number): boolean {
-  return at > startOf(event);
+export function meetingOverran(event: CalendarEvent, at: number): boolean {
+  return at > spanOf(event).end;
 }
 
 export function pageOf(index: number, total: number): number {

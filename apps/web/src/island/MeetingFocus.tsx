@@ -12,7 +12,7 @@ import { ClashTag } from '../calendar/ClashTag.tsx';
 import { openJoin } from '../calendar/today-model.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
 import { ExternalLinkIcon, VideoIcon } from '../ui/icons.tsx';
-import { afterMeeting, leadProgress, leadRanOut, startsIn } from './home-model.ts';
+import { afterMeeting, leadProgress, meetingOverran, startsIn } from './home-model.ts';
 import { Kbd } from './island-parts.tsx';
 import { JoinAtStartAction } from './JoinAtStartAction.tsx';
 import { hasModifier, shortcutText } from '../ui/shortcuts.ts';
@@ -111,7 +111,7 @@ function OneMeeting({ event, calendar }: { event: CalendarEvent } & MeetingProps
         <div
           className="isl-meet-bar"
           aria-hidden="true"
-          data-over={leadRanOut(event, calendar.at) || undefined}
+          data-over={meetingOverran(event, calendar.at) || undefined}
         >
           <i style={{ transform: `scaleX(${leadProgress(event, calendar.at)})` }} />
         </div>
