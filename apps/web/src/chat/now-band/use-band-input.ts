@@ -1,0 +1,160 @@
+import { useSyncExternalStore } from 'react';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import {
+  isTerminalRunStatus,
+  type ConversationDetail,
+  type Run,
+  type WorkflowRun,
+} from '@spark-outpost/contracts';
+import { workingSparkMembers } from '../../crew/conversation-crew.ts';
+import { useLeadSteps, type LeadSteps } from '../../crew/lead-steps.ts';
+import { runAgent } from '../../crew/crew-projection.ts';
+import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
+import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
+import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { hideSecrets } from '../status/status-text.ts';
+import { latestWork, type LiveReport, type StatusStore } from '../status/status-store.ts';
+import { activeRun, topLevelRuns } from '../turns.ts';
+import { currentStep, isWorkflowTurn, stepMembers } from '../workflow-card/workflow-card-model.ts';
+import type {
+  BandInput,
+  RoundFact,
+  SparkFact,
+  TaskFact,
+  TurnFact,
+  WorkflowFact,
+} from './band-model.ts';
+import { quietSince, workDoing } from './band-text.ts';
+
+const WORKFLOW_POLL_MS = 5_000;
+
+function isLive(run: Run): boolean {
+  return run.status === 'queued' || run.status === 'running' || run.status === 'awaiting_approval';
+}
+
+export function outsideRuns(detail: ConversationDetail): Run[] {
+  return topLevelRuns(detail).filter(
+    (run) => isLive(run) && (run.prFollowUp === true || run.workflowLane === true),
+  );
+}
+
+function liveDoing(work: LiveReport | null | undefined): string | null {
+  return work?.working ? workDoing(work) : null;
+}
+
+function liveQuiet(work: LiveReport | null | undefined): number | null {
+  return work?.working ? quietSince(work) : null;
+}
+
+function leadLabel(leads: LeadSteps, runId: string): string | undefined {
+  const label = leads.get(runId)?.label;
+  return label === undefined ? undefined : hideSecrets(label);
+}
+
+function startedAt(run: Run): number | null {
+  const at = Date.parse(run.startedAt ?? run.createdAt);
+  return Number.isFinite(at) ? at : null;
+}
+
+function sparksOf(detail: ConversationDetail, runs: readonly Run[]): SparkFact[] {
+  return runs.flatMap((run) => {
+    const orchestration = detail.orchestrations?.[run.id];
+    return workingSparkMembers(orchestration)
+      .filter((member) => member.runId !== run.id)
+      .map((member) => ({
+        runId: member.runId,
+        name: member.name,
+        doing: orchestration
+          ? hideSecrets(
+              runAgent(member, orchestration, detail.activity[member.runId] ?? []).line,
+            ) || null
+          : null,
+      }));
+  });
+}
+
+function tasksOf(detail: ConversationDetail, runs: readonly Run[]): TaskFact[] {
+  return runs.flatMap((run) =>
+    (detail.backgroundTasks?.[run.id] ?? [])
+      .filter((task) => task.state === 'running')
+      .map((task) => ({
+        runId: run.id,
+        taskId: task.id,
+        title: hideSecrets(task.command ?? task.title),
+        canStop: task.canStop,
+        since: task.startedAt,
+      })),
+  );
+}
+
+function workflowFact(
+  detail: ConversationDetail,
+  turnRunId: string,
+  run: WorkflowRun | undefined,
+): WorkflowFact[] {
+  if (!run || run.kind !== 'run' || isTerminalRunStatus(run.status)) return [];
+  return [
+    {
+      turnRunId,
+      workflowRunId: run.id,
+      name: run.workflowName,
+      step: currentStep(run, stepMembers(detail, turnRunId)),
+    },
+  ];
+}
+
+export function useBandInput(detail: ConversationDetail, store: StatusStore): BandInput {
+  const live = useSyncExternalStore(store.subscribe, () => store.snapshot().live);
+  const leads = useLeadSteps();
+  const reportOf = (runId: string) => live.find((report) => report.id === runId);
+  const turnRun = activeRun(detail);
+  const outside = outsideRuns(detail);
+  const rounds = outside.filter((run) => run.prFollowUp === true);
+  const running = turnRun ? [turnRun, ...outside] : outside;
+  const workflowRunIds = running
+    .filter((run) => run.workflowLane === true || isWorkflowTurn(detail, run))
+    .map((run) => run.id);
+  const workflowRuns = useQueries({
+    queries: workflowRunIds.map((turnRunId) => ({
+      ...workflowRunOfTurnQuery(turnRunId),
+      refetchInterval: WORKFLOW_POLL_MS,
+    })),
+  });
+  const watches = useQuery({
+    ...prWatchesQuery(detail.conversation.id),
+    enabled: rounds.length > 0,
+  }).data?.watches;
+  const sparks = sparksOf(detail, running);
+  const elsewhere = new Set([
+    ...outside.map((run) => run.id),
+    ...sparks.map((spark) => spark.runId),
+  ]);
+  const work = turnRun ? latestWork(live.filter((report) => !elsewhere.has(report.id))) : null;
+  const turn: TurnFact | null = turnRun
+    ? {
+        runId: turnRun.id,
+        doing: leadLabel(leads, turnRun.id) ?? liveDoing(work) ?? 'starting',
+        since: startedAt(turnRun),
+        quietSince: leads.get(turnRun.id)?.quietSince ?? liveQuiet(work),
+      }
+    : null;
+  const roundFacts: RoundFact[] = rounds.map((run) => ({
+    runId: run.id,
+    title: roundTitle(watches ? roundOfTurn(watches, run.id) : null),
+    doing: leadLabel(leads, run.id) ?? liveDoing(reportOf(run.id)),
+    since: startedAt(run),
+    quietSince: leads.get(run.id)?.quietSince ?? liveQuiet(reportOf(run.id)),
+  }));
+  return {
+    turn,
+    rounds: roundFacts,
+    sparks,
+    workflows: workflowRunIds.flatMap((turnRunId, index) =>
+      workflowFact(detail, turnRunId, workflowRuns[index]?.data),
+    ),
+    tasks: tasksOf(
+      detail,
+      running.filter((run) => run.workflowLane !== true),
+    ),
+  };
+}

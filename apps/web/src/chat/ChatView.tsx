@@ -40,7 +40,7 @@ import { useFileDrop } from './attachments/use-file-drop.ts';
 import { ChatHeadTools } from './ChatHeadTools.tsx';
 import { Composer } from './Composer.tsx';
 import { useAgentCommands } from './composer/use-agent-commands.ts';
-import { ComposerStatus } from './status/ComposerStatus.tsx';
+import { ComposerTop } from './now-band/ComposerTop.tsx';
 import { ChatContexts } from './ChatContexts.tsx';
 import { useChatAgents } from './subagents/use-chat-agents.ts';
 import { createStatusStore } from './status/status-store.ts';
@@ -352,11 +352,11 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
           {assistantChat && <AssistantReadOnly />}
           {!terminalSession && !terminalDraft && !assistantChat && (
             <>
-              <ComposerStatus
+              <ComposerTop
                 store={status}
-                runs={detail.data?.runs ?? NO_RUNS}
+                detail={detail.data}
                 activeRunId={running?.id ?? null}
-                provider={detail.data?.settings.provider ?? ''}
+                stop={stop}
                 queued={queue.items.length}
               />
               <QueueStrip

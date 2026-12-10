@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ConversationDetail, Run, WorkflowRun } from '@spark-outpost/contracts';
+import { workflowRunKeys } from '../../crew-flows/runs-api.ts';
+import { prWatchesKey } from '../pull-request/pr-follow-up-api.ts';
+import { createStatusStore, type StatusStore } from '../status/status-store.ts';
+import type { StopControl } from '../use-stop.ts';
+import { NowBand } from './NowBand.tsx';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const CHAT = '00000000-0000-4000-8000-0000000000c1';
+const TURN = '00000000-0000-4000-8000-000000000001';
+const ROUND = '00000000-0000-4000-8000-000000000002';
+const LANE = '00000000-0000-4000-8000-000000000003';
+const WORKFLOW = '00000000-0000-4000-8000-000000000004';
+
+function run(id: string, fields: Partial<Run> = {}): Run {
+  return {
+    id,
+    status: 'running',
+    parentRunId: null,
+    cancelRequested: false,
+    createdAt: new Date(Date.now() - 65_000).toISOString(),
+    startedAt: new Date(Date.now() - 65_000).toISOString(),
+    ...fields,
+  } as Run;
+}
+
+function chat(runs: Run[]): ConversationDetail {
+  return {
+    conversation: { id: CHAT },
+    runs,
+    orchestrations: {},
+    activity: {},
+    approvals: [],
+    backgroundTasks: {},
+  } as unknown as ConversationDetail;
+}
+
+const workflowRun = {
+  id: WORKFLOW,
+  workflowName: 'The Gauntlet',
+  kind: 'run',
+  status: 'running',
+  steps: [
+    {
+      stepId: 'triage',
+      sparkId: '00000000-0000-4000-8000-0000000000a1',
+      dependsOn: [],
+      state: 'running',
+      runId: null,
+      note: null,
+      startedAt: null,
+      finishedAt: null,
+    },
+  ],
+} as unknown as WorkflowRun;
+
+interface Shown {
+  store: StatusStore;
+  stop: StopControl;
+}
+
+function show(detail: ConversationDetail): Shown {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(prWatchesKey(CHAT), {
+    watches: [{ number: 7, rounds: 2, roundRunId: ROUND, roundOutcomes: [], items: [] }],
+  });
+  client.setQueryData(workflowRunKeys.ofTurn(LANE), workflowRun);
+  const store = createStatusStore();
+  const stop: StopControl = { stopping: false, error: null, stop: vi.fn() };
+  render(
+    <QueryClientProvider client={client}>
+      <NowBand detail={detail} store={store} stop={stop} />
+    </QueryClientProvider>,
+  );
+  return { store, stop };
+}
+
+const band = () => screen.getByRole('region', { name: 'Running in this chat' });
+const toggle = () => within(band()).getByRole('button', { expanded: false });
+
+describe('the band above the message box', () => {
+  it('shows nothing while nothing runs', () => {
+    show(chat([run(TURN, { status: 'succeeded' })]));
+    expect(screen.queryByRole('region', { name: 'Running in this chat' })).toBeNull();
+  });
+
+  it('names what the turn is doing and stops it with Esc', () => {
+    const view = show(chat([run(TURN)]));
+    expect(toggle().textContent).toContain('Turn · starting');
+    act(() =>
+      view.store.report({
+        id: TURN,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: true,
+        step: 'Edit `table.tsx`',
+      }),
+    );
+    expect(toggle().textContent).toContain('Turn · Editing table.tsx');
+    const stop = within(band()).getByRole('button', { name: 'Stop turn' });
+    expect(stop.getAttribute('aria-keyshortcuts')).toBe('Escape');
+    expect(stop.textContent).toContain('Esc');
+    fireEvent.click(stop);
+    expect(view.stop.stop).toHaveBeenCalledOnce();
+  });
+
+  it('shows a PR follow-up round with no turn and stops only the round', () => {
+    show(chat([run(TURN, { status: 'succeeded' }), run(ROUND, { prFollowUp: true })]));
+    expect(toggle().textContent).toContain('PR #7 · round 2');
+    const stop = within(band()).getByRole('button', { name: 'Stop round' });
+    expect(stop.getAttribute('aria-keyshortcuts')).toBeNull();
+  });
+
+  it('names the step of a workflow run outside the turn', () => {
+    show(chat([run(LANE, { workflowLane: true, workflowStarted: true })]));
+    expect(toggle().textContent).toContain('The Gauntlet · step 1 of 1');
+    expect(within(band()).getByRole('button', { name: 'Stop workflow' })).toBeTruthy();
+  });
+
+  it('opens to one row per running thing, each Stop naming its target, and Esc closes it', () => {
+    show(
+      chat([
+        run(TURN),
+        run(ROUND, { prFollowUp: true }),
+        run(LANE, { workflowLane: true, workflowStarted: true }),
+      ]),
+    );
+    expect(toggle().textContent).toContain('3');
+    expect(within(band()).getByRole('button', { name: 'Stop turn' })).toBeTruthy();
+    fireEvent.click(toggle());
+    const opened = within(band()).getByRole('button', { expanded: true });
+    expect(opened.textContent).toContain('3 running');
+    const rows = within(band()).getByRole('list', { name: 'Running now' });
+    expect(
+      within(rows)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Stop turnEsc', 'Stop round', 'Stop workflow']);
+    expect(within(rows).getByText('Turn').closest('li')?.textContent).toMatch(/· 1m \ds/);
+    fireEvent.keyDown(within(rows).getByRole('button', { name: 'Stop round' }), {
+      key: 'Escape',
+    });
+    expect(within(band()).queryByRole('list', { name: 'Running now' })).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('says how long the turn has been quiet', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
+    const view = show(chat([run(TURN)]));
+    act(() =>
+      view.store.report({
+        id: TURN,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: true,
+        step: null,
+        outputSeq: 4,
+      }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
+    fireEvent.click(toggle());
+    expect(within(band()).getByText(/No output for 3m/)).toBeTruthy();
+  });
+
+  it('announces what runs politely, at most once every few seconds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    const view = show(chat([run(TURN)]));
+    const said = () => screen.getByRole('status').textContent;
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(said()).toBe('Turn · starting');
+    for (const file of ['a.ts', 'b.ts', 'c.ts']) {
+      act(() =>
+        view.store.report({
+          id: TURN,
+          name: 'Claude',
+          provider: 'claude',
+          kind: 'agent',
+          working: true,
+          step: `Read \`${file}\``,
+        }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(500));
+    }
+    expect(said()).toBe('Turn · starting');
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    expect(said()).toBe('Turn · Reading c.ts');
+  });
+});

@@ -226,145 +226,7 @@ describe('waiting for you', () => {
   });
 });
 
-const CLAUDE = { id: 'r', name: 'Claude', provider: 'claude', kind: 'agent' } as const;
-const BOLT = { id: 'b', name: 'Bolt', provider: 'claude', kind: 'crew' } as const;
-const JEV = { id: 'lead', name: 'Jev', provider: 'jev', kind: 'lead' } as const;
-const shown = () => status().querySelector('.cs-wrap')?.textContent;
-
-describe('while the agent works', () => {
-  it('updates one line in place with who works and on what', () => {
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    expect(shown()).toBe('Claude is thinking…');
-    act(() => view.store.report({ ...CLAUDE, working: true, step: 'Thinking' }));
-    expect(shown()).toBe('Claude is thinking…');
-    act(() => view.store.report({ ...CLAUDE, working: true, step: `\`${GREP}\`` }));
-    expect(shown()).toBe("Claude is working · Running git grep -l -i 'AI_USER' -- apps/web/src …");
-    act(() => view.store.report({ ...CLAUDE, working: true, step: 'Edit `table.tsx`' }));
-    expect(shown()).toBe('Claude is working · Editing table.tsx');
-    expect(status().querySelectorAll('.cs-line')).toHaveLength(1);
-  });
-
-  it('leaves the status to the turn header while it is in view, and still announces it', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() =>
-      view.store.report({ ...CLAUDE, id: RUN_ID, working: true, step: 'Edit `table.tsx`' }),
-    );
-    expect(shown()).toBe('Claude is working · Editing table.tsx');
-    act(() => view.store.showHead(RUN_ID, true));
-    await act(() => vi.advanceTimersByTimeAsync(5_000));
-    expect(status().dataset.state).toBe('idle');
-    expect(screen.getByRole('status').textContent).toBe('Claude is working: Editing table.tsx');
-    act(() => view.store.showHead(RUN_ID, false));
-    expect(status().dataset.state).toBe('running');
-  });
-
-  it('hides only while the header of the crew member it names is in view', () => {
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...JEV, working: true, step: null }));
-    act(() => view.store.report({ ...BOLT, working: true, step: 'Edit `table.tsx`' }));
-    expect(shown()).toBe('Bolt is working · Editing table.tsx');
-    act(() => view.store.showHead(JEV.id, true));
-    expect(shown()).toBe('Bolt is working · Editing table.tsx');
-    act(() => view.store.showHead(BOLT.id, true));
-    expect(status().dataset.state).toBe('idle');
-    act(() => view.store.report({ ...BOLT, working: false, step: null }));
-    expect(status().dataset.state).toBe('idle');
-    act(() => view.store.showHead(JEV.id, false));
-    expect(shown()).toBe('Jev is choosing the next step…');
-  });
-
-  it('names the crew member at work, and the lead only while nobody else works', () => {
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...JEV, working: true, step: null }));
-    expect(shown()).toBe('Jev is choosing the next step…');
-    act(() => view.store.report({ ...JEV, working: true, step: null, doing: 'checking P1' }));
-    expect(shown()).toBe('Jev is checking P1…');
-    act(() => view.store.report({ ...BOLT, working: true, step: null }));
-    expect(shown()).toBe('Bolt is thinking…');
-    act(() => view.store.report({ ...BOLT, working: true, step: 'Read `CLAUDE.md`' }));
-    expect(shown()).toBe('Bolt is working · Reading CLAUDE.md');
-    act(() => view.store.report({ ...BOLT, working: false, step: null }));
-    expect(shown()).toBe('Jev is checking P1…');
-  });
-
-  it('says the Coordinator is planning the pieces until it runs a step', () => {
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    const atlas = { ...BOLT, name: 'Atlas', doing: 'planning the pieces' };
-    act(() => view.store.report({ ...atlas, working: true, step: null }));
-    expect(shown()).toBe('Atlas is planning the pieces…');
-    act(() => view.store.report({ ...atlas, working: true, step: 'Read `CLAUDE.md`' }));
-    expect(shown()).toBe('Atlas is working · Reading CLAUDE.md');
-  });
-
-  it('adds the elapsed time once a step runs long', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...CLAUDE, working: true, step: '`pnpm test`' }));
-    expect(status().querySelector('.cs-time')).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(12_000));
-    expect(status().querySelector('.cs-time')?.textContent).toBe('12s');
-  });
-
-  it('says how long a turn has been starting without output', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    const starting = { ...CLAUDE, doing: 'starting', working: true, step: null, outputSeq: 1 };
-    act(() => view.store.report(starting));
-    expect(shown()).toBe('Claude is starting…');
-    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
-    expect(shown()).toBe('Claude is starting… · No output for 3m');
-  });
-
-  it('says how long the agent has been quiet, and drops it when output arrives', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...CLAUDE, working: true, step: null, outputSeq: 4 }));
-    await act(() => vi.advanceTimersByTimeAsync(59_000));
-    expect(status().querySelector('.cs-time')).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
-    expect(shown()).toBe('Claude is thinking… · No output for 2m');
-    act(() => view.store.report({ ...CLAUDE, working: true, step: null, outputSeq: 5 }));
-    expect(status().querySelector('.cs-time')).toBeNull();
-  });
-
-  it('calls a stalled Thinking step quiet', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...CLAUDE, working: true, step: 'Thinking', outputSeq: 4 }));
-    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
-    expect(status().querySelector('.cs-time')?.textContent).toBe('No output for 3m');
-  });
-
-  it('announces once that the agent has gone quiet', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...CLAUDE, working: true, step: null, outputSeq: 4 }));
-    const region = () => document.querySelector('.cstatus [role="status"]')?.textContent;
-    await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(region()).not.toContain('No output');
-    await act(() => vi.advanceTimersByTimeAsync(40_000));
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(region()).toContain('No output for over a minute.');
-  });
-
-  it('keeps the step clock while a long command runs without output', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    act(() => view.store.report({ ...CLAUDE, working: true, step: '`pnpm test`', outputSeq: 4 }));
-    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
-    expect(status().querySelector('.cs-time')?.textContent).toBe('3m 0s');
-  });
-
-  it('never calls a waiting or sleeping agent quiet', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] });
-    const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    const sleeping = { ...CLAUDE, doing: 'sleeping until 14:05', outputSeq: 4 };
-    act(() => view.store.report({ ...sleeping, working: true, step: null }));
-    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
-    expect(status().querySelector('.cs-time')).toBeNull();
-  });
-
+describe('when a turn ends', () => {
   it('announces Done with the run time without showing a line', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
     const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
@@ -374,20 +236,21 @@ describe('while the agent works', () => {
     expect(within(status()).getByRole('status').textContent).toBe('Done after 2m 14s');
   });
 
-  it('announces politely, at most once every few seconds', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+  it('leaves running work to the band and shows no line while a turn runs', () => {
     const view = show({ approvals: [], runs: [run('running')], active: RUN_ID });
-    const said = () => within(status()).getByRole('status').textContent;
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(said()).toBe('Claude is thinking…');
-    for (const file of ['a.ts', 'b.ts', 'c.ts']) {
-      act(() => view.store.report({ ...CLAUDE, working: true, step: `Read \`${file}\`` }));
-      await act(() => vi.advanceTimersByTimeAsync(500));
-    }
-    expect(said()).toBe('Claude is thinking…');
-    expect(shown()).toContain('Reading c.ts');
-    await act(() => vi.advanceTimersByTimeAsync(3_000));
-    expect(said()).toBe('Claude is working: Reading c.ts');
+    act(() =>
+      view.store.report({
+        id: RUN_ID,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: true,
+        step: 'Edit `table.tsx`',
+      }),
+    );
+    expect(status().dataset.state).toBe('idle');
+    expect(status().querySelector('.cs-wrap')).toBeNull();
+    expect(within(status()).getByRole('status').textContent).toBe('');
   });
 });
 

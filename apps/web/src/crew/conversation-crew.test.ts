@@ -64,6 +64,21 @@ describe('who Agent TV shows', () => {
     expect(tvCast(detail())!.subagents).toEqual([]);
   });
 
+  it('keeps the chat agent idle while only a workflow runs outside its turns', () => {
+    const lane = run({
+      id: '00000000-0000-4000-8000-0000000000b3',
+      status: 'running',
+      finishedAt: null,
+      workflowLane: true,
+    });
+    const chat = {
+      ...detail(),
+      runs: [run({ status: 'succeeded' }), lane],
+    } as unknown as ConversationDetail;
+    expect(tvCast(chat)!.run.id).toBe(RUN_ID);
+    expect(tvCrew(chat).map((agent) => agent.state)).not.toContain('thinking');
+  });
+
   it('adds a Spark that was handed a job, after the agent', () => {
     const cast = tvCast(detail({ [RUN_ID]: sparkJob }))!;
     expect(cast.lead.id).toBe(RUN_ID);

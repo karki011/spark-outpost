@@ -158,7 +158,7 @@ test.describe('waiting for you', () => {
   });
 });
 
-test('while the agent works the line says what it is doing, then says Done only aloud', async ({
+test('while the agent works the band says what it is doing, and the line says Done only aloud', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -170,37 +170,20 @@ test('while the agent works the line says what it is doing, then says Done only 
   const runId = run!.id;
   await emit(runId, { type: 'RUN_STARTED', runId, threadId: chatId });
   await openChats(page);
+  const band = page.getByRole('region', { name: 'Running in this chat' });
+  const now = band.getByRole('button', { expanded: false });
   const turnHead = page.locator('.thread .turn-working');
-  await expect(page.locator('.thread .msg.ai .mood')).toHaveText('starting');
   await expect(turnHead).toBeInViewport();
+  await expect(now).toContainText('Turn');
   await expect(shown(page)).toHaveCount(0);
-  await expect(page.locator('.thread .dots')).toHaveCount(0);
-  await expect(line(page).getByRole('status')).toHaveText('Fake provider is starting…');
-  await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
-  await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
-  await expect(turnHead).not.toBeInViewport();
-  await expect(shown(page)).toHaveText('Fake provider is starting…');
 
   await emit(runId, stepStarted(`\`${GREP}\``));
-  await expect(shown(page)).toHaveText(
-    "Fake provider is working · Running git grep -l -i 'AI_USER' -- apps/web/src …",
-  );
-  await expect(line(page).locator('code')).toHaveText("git grep -l -i 'AI_USER' -- apps/web/src …");
-  const axe = await new AxeBuilder({ page }).include('.cstatus').analyze();
-  expect(axe.violations).toEqual([]);
-  await shots(page, 'running');
-
+  await expect(now).toContainText("Turn · git grep -l -i 'AI_USER'");
   await emit(runId, stepFinished(`\`${GREP}\``));
-  await emit(runId, stepStarted('Edit `monitors-table.tsx`'));
-  await expect(shown(page)).toHaveText('Fake provider is working · Editing monitors-table.tsx');
-  await expect(line(page).locator('.cs-line')).toHaveCount(1);
-
-  await emit(runId, stepFinished('Edit `monitors-table.tsx`'));
   await emit(runId, stepStarted('`GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123 gh pr list`'));
-  await expect(shown(page)).toHaveText('Fake provider is working · Running gh pr list');
-  await expect(shown(page)).not.toContainText('ghp_');
-  await expect(line(page).locator('.cs-time')).toHaveText(/^1\ds$/, { timeout: 15_000 });
-  await expect(line(page).getByRole('status')).not.toHaveText('');
+  await expect(now).toContainText('gh pr list');
+  await expect(band).not.toContainText('ghp_');
+  await shots(page, 'running');
 
   await sql(
     `UPDATE runs SET status = 'succeeded', started_at = now() - interval '134 seconds',
@@ -209,11 +192,12 @@ test('while the agent works the line says what it is doing, then says Done only 
   );
   await emit(runId, { type: 'RUN_FINISHED', runId, threadId: chatId });
   await expect(line(page).getByRole('status')).toHaveText('Done after 2m 14s');
+  await expect(band).toHaveCount(0);
   await expect(line(page).locator('.cs-line')).toHaveCount(0);
   await shots(page, 'done');
 });
 
-test('the line stays away while the Working line is in view, and shows when it scrolls away', async ({
+test('the band stays on the message box whether the Working line is in view or not', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -227,25 +211,23 @@ test('the line stays away while the Working line is in view, and shows when it s
     await expect(page.locator('.thread .msg.ai .mood').last()).toHaveText('working', {
       timeout: 30_000,
     });
+    const band = page.getByRole('region', { name: 'Running in this chat' });
     await expect(working).toBeInViewport();
-    await expect(shown(page)).toHaveCount(0);
-    await expect(line(page).getByRole('status')).toHaveText(/^Claude is /);
+    await expect(band).toBeVisible();
     await shots(page, 'working-in-view');
 
     await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
     const thread = page.locator('.thread');
     await thread.evaluate((element) => (element.scrollTop = element.scrollHeight));
     await expect(working).not.toBeInViewport();
-    await expect(shown(page)).toHaveText(/^Claude is (working|thinking)/);
+    await expect(band).toBeInViewport();
     await shots(page, 'working-out-of-view');
 
-    await working.scrollIntoViewIfNeeded();
-    await expect(working).toBeInViewport();
-    await expect(shown(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    await band.getByRole('button', { name: 'Stop turn' }).click();
     await expect(page.locator('.thread .msg.ai .mood').last()).toHaveText('stopped', {
       timeout: 30_000,
     });
+    await expect(band).toHaveCount(0);
   } finally {
     repo.remove();
   }

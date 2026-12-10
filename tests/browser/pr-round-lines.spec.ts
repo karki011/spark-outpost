@@ -47,7 +47,7 @@ test('a follow-up round is one folded row that opens to what it did', async ({ p
   const toggle = turn.getByRole('button', { name: /PR #7 · round 1/ });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toContainText('Replied to 3 comments, pushed a fix, re-requested review');
-  await expect(turn.getByRole('button', { name: 'Stop turn' })).toHaveCount(0);
+  await expect(turn.getByRole('button', { name: 'Stop round' })).toHaveCount(0);
   await expect(turn.getByText('Show what Spark sent')).toBeHidden();
 
   await toggle.focus();
@@ -141,7 +141,7 @@ test('rounds in a row for one pull request fold into one card that opens to each
   await expect(page.getByRole('button', { name: /PR #7 · round 2/ })).toBeHidden();
 });
 
-test('a round in progress is an open card with its items and Stop turn', async ({ page }) => {
+test('a round in progress is an open card with its items and Stop round', async ({ page }) => {
   const seeded = await seedPrFollowUp();
   const db = openTestDb();
   try {
@@ -163,7 +163,7 @@ test('a round in progress is an open card with its items and Stop turn', async (
   const toggle = turn.getByRole('button', { name: /PR #7 · round 1/ });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(toggle).toContainText(/review items? arrived · sent by Spark/);
-  await expect(turn.getByRole('button', { name: 'Stop turn' })).toBeVisible();
+  await expect(turn.getByRole('button', { name: 'Stop round' })).toBeVisible();
   await expect(
     turn.getByRole('list', { name: 'Review items in this round' }).getByRole('listitem'),
   ).not.toHaveCount(0);

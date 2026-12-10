@@ -7,7 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import { RunState } from '../../crew-flows/RunState.tsx';
 import { NEEDS_YOU } from '../../crew-flows/run-model.ts';
-import { workflowRunOfTurnQuery, useStopWorkflowRun } from '../../crew-flows/use-workflow-runs.ts';
+import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { BellIcon, WorkflowIcon, XIcon } from '../../ui/icons.tsx';
 import { DockItem } from '../dock/DockItem.tsx';
 import type { QuotesState } from '../quotes/use-quotes.ts';
@@ -75,12 +75,10 @@ function Facts({
 
 function WorkflowEntry({ entry, detail, nested = false, onFix, onDismiss }: EntryProps) {
   const focus = useWorkflowCardFocus();
-  const stop = useStopWorkflowRun();
   const { run, turnRunId } = entry;
   const members = stepMembers(detail, turnRunId);
   const approvals = pendingApprovals(detail.approvals, members);
   const waiting = approvals.length > 0;
-  const running = !isTerminalRunStatus(run.status);
   const name = `Workflow ${run.workflowName}`;
   return (
     <DockItem
@@ -98,16 +96,7 @@ function WorkflowEntry({ entry, detail, nested = false, onFix, onDismiss }: Entr
         </>
       }
       trailing={
-        running ? (
-          <button
-            type="button"
-            className="btn ghost sm"
-            disabled={stop.isPending}
-            onClick={() => stop.mutate(run.id)}
-          >
-            Stop
-          </button>
-        ) : waiting ? null : (
+        waiting ? null : (
           <button
             type="button"
             className="prc-x"
@@ -137,10 +126,8 @@ function WorkflowEntry({ entry, detail, nested = false, onFix, onDismiss }: Entr
 }
 
 function groupLine(entries: readonly CardEntry[]): string {
-  const running = entries.filter((entry) => !isTerminalRunStatus(entry.run.status)).length;
   const failed = entries.filter((entry) => entry.run.status === 'failed').length;
   const parts = [`${entries.length} workflow runs`];
-  if (running > 0) parts.push(`${running} running`);
   if (failed > 0) parts.push(`${failed} failed`);
   return parts.join(' · ');
 }
@@ -168,7 +155,7 @@ export function WorkflowCard({ detail, quotes }: WorkflowCardProps) {
   });
   const entries = turnIds.flatMap((turnRunId, index): CardEntry[] => {
     const run = runs[index]?.data;
-    if (!run || run.kind !== 'run') return [];
+    if (!run || run.kind !== 'run' || !isTerminalRunStatus(run.status)) return [];
     const waiting = pendingApprovals(detail.approvals, stepMembers(detail, turnRunId)).length > 0;
     return shownOnCard(run, turnRunId, detail, waiting) ? [{ turnRunId, run }] : [];
   });

@@ -64,7 +64,7 @@ import { turnCards, type TurnCard } from './turn/turn-cards.ts';
 import { useShowAgents } from './subagents/agent-board.ts';
 import { shownSubagents } from './subagents/subagent-view.ts';
 import { runSeconds } from './turns.ts';
-import { clockText } from './status/status-text.ts';
+import { capitalized, clockText } from './status/status-text.ts';
 import { modelOf } from '../crew/chat-agent.ts';
 import { useRunStream } from './use-run-stream.ts';
 import { currentTodo, shownTodo, turnTodo } from '../todo/todo-model.ts';
@@ -224,7 +224,8 @@ export function SoloTurn({
     cardFocus && !cardFocus.dismissed.has(run.id) && isWorkflowTurn(detail, run)
       ? () => cardFocus.setOpenTurn(run.id)
       : undefined;
-  useReportLeadStep(run.id, working && !waiting ? lead : null);
+  const reported = waitingText ? { label: capitalized(waitingText), since: lead.since } : lead;
+  useReportLeadStep(run.id, working && !waiting ? reported : null);
   const unstarted = steps.length === 0 && text === '';
   useLiveReport(
     {

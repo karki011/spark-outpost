@@ -1,0 +1,150 @@
+.nowband-wrap {
+  flex-shrink: 0;
+  padding: 0 var(--chat-gutter, 16px);
+}
+
+.main.crail-open .nowband-wrap {
+  padding-right: calc(var(--chat-gutter) + var(--crail-strip));
+}
+
+.nowband {
+  container: nowband / inline-size;
+  max-width: var(--chat-col, 700px);
+  margin: 0 auto 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--raise);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.nb-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
+}
+
+.nb-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-align: left;
+}
+
+.nb-toggle:hover {
+  background: var(--accent-soft);
+}
+
+.nb-toggle:focus-visible,
+.nb-stop:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.nb-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nb-text b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nb-count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.nb-chev {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--faint);
+  transform: rotate(-90deg);
+}
+
+.nowband[data-open='true'] .nb-chev {
+  transform: rotate(90deg);
+}
+
+.nb-stop {
+  flex-shrink: 0;
+  gap: 6px;
+  color: var(--text);
+}
+
+.nb-stop kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--panel);
+  font: 500 12px var(--font-sans);
+  color: var(--muted);
+}
+
+.nb-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-1);
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.nb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+}
+
+.nb-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.nb-error {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--danger);
+}
+
+@container nowband (max-width: 340px) {
+  .nb-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 2px;
+  }
+
+  .nb-row .nb-text {
+    flex-basis: calc(100% - 28px);
+  }
+
+  .nb-row .nb-stop {
+    margin-left: 20px;
+  }
+
+  .nb-time {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .nb-toggle {
+    min-height: 44px;
+  }
+}
