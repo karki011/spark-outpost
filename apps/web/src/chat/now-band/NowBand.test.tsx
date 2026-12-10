@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationDetail, Run, WorkflowRun } from '@spark-outpost/contracts';
+import { api } from '../../api/client.ts';
+import { backgroundTasksApi } from '../../api/background-tasks.ts';
 import { workflowRunKeys } from '../../crew-flows/runs-api.ts';
+import { member, orchestration } from '../../crew/test-orchestration.ts';
+import { WorkflowCardFocusContext, type WorkflowCardFocus } from '../workflow-card/card-focus.ts';
 import { prWatchesKey } from '../pull-request/pr-follow-up-api.ts';
 import { createStatusStore, type StatusStore } from '../status/status-store.ts';
 import type { StopControl } from '../use-stop.ts';
@@ -19,6 +23,7 @@ const TURN = '00000000-0000-4000-8000-000000000001';
 const ROUND = '00000000-0000-4000-8000-000000000002';
 const LANE = '00000000-0000-4000-8000-000000000003';
 const WORKFLOW = '00000000-0000-4000-8000-000000000004';
+const SPARK = '00000000-0000-4000-8000-000000000005';
 
 function run(id: string, fields: Partial<Run> = {}): Run {
   return {
@@ -67,7 +72,7 @@ interface Shown {
   stop: StopControl;
 }
 
-function show(detail: ConversationDetail): Shown {
+function show(detail: ConversationDetail, focus: WorkflowCardFocus | null = null): Shown {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(prWatchesKey(CHAT), {
     watches: [{ number: 7, rounds: 2, roundRunId: ROUND, roundOutcomes: [], items: [] }],
@@ -77,7 +82,9 @@ function show(detail: ConversationDetail): Shown {
   const stop: StopControl = { stopping: false, error: null, stop: vi.fn() };
   render(
     <QueryClientProvider client={client}>
-      <NowBand detail={detail} store={store} stop={stop} />
+      <WorkflowCardFocusContext value={focus}>
+        <NowBand detail={detail} store={store} stop={stop} />
+      </WorkflowCardFocusContext>
     </QueryClientProvider>,
   );
   return { store, stop };
@@ -194,5 +201,54 @@ describe('the band above the message box', () => {
     expect(said()).toBe('Turn · starting');
     await act(() => vi.advanceTimersByTimeAsync(3_000));
     expect(said()).toBe('Turn · Reading c.ts');
+  });
+
+  it('stops one Spark by name and one background command on their own', async () => {
+    const cancel = vi.spyOn(api, 'cancelRun').mockResolvedValue({} as Run);
+    const stopTask = vi.spyOn(backgroundTasksApi, 'stop').mockResolvedValue({ requested: true });
+    const spark = member({
+      runId: SPARK,
+      role: 'spark',
+      name: 'Triage',
+      status: 'running',
+      finishedAt: null,
+    });
+    const detail = {
+      ...chat([run(TURN)]),
+      orchestrations: { [TURN]: orchestration({ runId: TURN, crew: [spark] }) },
+      backgroundTasks: {
+        [TURN]: [
+          {
+            id: 'task-1',
+            title: 'pnpm test:changed',
+            state: 'running',
+            canStop: true,
+            hasOutput: false,
+            startedAt: Date.now(),
+          },
+        ],
+      },
+    } as unknown as ConversationDetail;
+    show(detail);
+    fireEvent.click(toggle());
+    const rows = within(band()).getByRole('list', { name: 'Running now' });
+    fireEvent.click(within(rows).getByRole('button', { name: 'Stop Triage' }));
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(SPARK, expect.anything()));
+    fireEvent.click(within(rows).getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(stopTask).toHaveBeenCalledWith(TURN, 'task-1'));
+    vi.restoreAllMocks();
+  });
+
+  it('opens when the thread asks to show a running workflow', () => {
+    const setOpenTurn = vi.fn();
+    const focus: WorkflowCardFocus = {
+      openTurn: LANE,
+      setOpenTurn,
+      dismissed: new Set(),
+      dismiss: vi.fn(),
+    };
+    show(chat([run(LANE, { workflowLane: true, workflowStarted: true })]), focus);
+    expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
+    expect(setOpenTurn).toHaveBeenCalledWith(null);
   });
 });
