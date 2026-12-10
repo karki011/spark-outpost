@@ -154,12 +154,9 @@ export function DoneStep({ displayName, providers, defaultProvider, level }: Don
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...reveal, delay: 0.12 }}
       >
-        You're all set, {firstName}{' '}
-        <span className="wave" aria-hidden="true">
-          👋
-        </span>
+        You're all set, {firstName}
       </motion.h2>
-      <p className="lede">Here's your outpost. You can change any of it in Settings.</p>
+      <p className="lede">You can change any of this in Settings.</p>
       <ul className="done-list">
         {items.map((item, index) => (
           <motion.li

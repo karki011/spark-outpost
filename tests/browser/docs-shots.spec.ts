@@ -42,7 +42,7 @@ test('Getting started screenshots', async ({ page }) => {
   await expect(onboarding(page).getByRole('heading', { name: 'Meet Spark' })).toBeVisible();
   const name = onboarding(page).getByLabel('What should Spark call you?', { exact: true });
   await name.fill(DEMO_NAME);
-  await expect(onboarding(page)).toContainText('Hi Maya 👋');
+  await expect(onboarding(page).locator('.spark-bubble')).toHaveText('Hi Maya');
   await shoot(page, IMAGES, 'getting-started-meet-spark');
 
   await name.press('Enter');

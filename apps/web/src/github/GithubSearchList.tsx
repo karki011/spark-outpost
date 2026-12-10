@@ -47,7 +47,7 @@ export function GithubSearchList(props: GithubSearchListProps) {
         const headingId = `gh-results-${section.group}`;
         return (
           <section key={section.group} aria-labelledby={headingId}>
-            <h3 id={headingId} className="gh-results-head">
+            <h3 id={headingId} className="gh-results-head section-label">
               {GROUP_LABEL[section.group]} · {section.items.length}
             </h3>
             <ul className="gh-rows" aria-labelledby={headingId}>

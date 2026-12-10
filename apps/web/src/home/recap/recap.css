@@ -28,11 +28,6 @@
   display: flex;
   gap: 6px;
   margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .recap-sec ul {

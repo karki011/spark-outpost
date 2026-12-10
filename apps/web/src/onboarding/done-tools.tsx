@@ -68,6 +68,6 @@ export function useGitItem(): SummaryItem | null {
       </span>
     ),
     title: <b>{gitLabel(git.data)}</b>,
-    detail: installed ? 'Each Do chat gets its own worktree' : 'Needed for Do chats',
+    detail: installed ? 'Lets chats work on their own branch.' : 'Needed for Do chats',
   };
 }

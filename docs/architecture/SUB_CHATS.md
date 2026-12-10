@@ -370,7 +370,7 @@ Everything else rides existing routes: the conversation list and detail carry `p
 - Outposts: `apps/server/src/outposts/`, `apps/server/src/a2a/`, the outpost routes, tables, tools (`spark_outpost`, `spark_outpost_ask`, `spark_outpost_note`, `spark_outpost_draft`, `spark_outpost_start`, Ask Spark's `spark_post_outpost`), `apps/web/src/outposts/`, `apps/web/src/chat/outpost/`, the outpost page, handles, notes, pins, instructions, drafts and the library tab, the browser specs and the five guide pages.
 - A2A: `@a2a-js/sdk`, the two `/api/a2a/` routes and their contract tests. `PROTOCOL_ALIGNMENT.md` no longer claims A2A support.
 - Rules that only outposts had: a request the user typed in an outpost counting as the user's message (the user now types in the chat itself), Spark pause letting such a request through, a queued message starting after a stopped turn because it was posted later, and the standing assigned-work fact on every turn of a story's sub-chat (a sub-chat gets the note on its task turn only).
-- Not the feature, and kept: the product name in every spelling ("Here's your outpost" in onboarding, "Outpost's safety rules" in the trust cards, the `codex-outpost` blob seed), the MCP server name `spark_outpost`, database names, old migrations, `releases/` and the historical changelog line.
+- Not the feature, and kept: the product name in every spelling ("Outpost's safety rules" in the trust cards, the `codex-outpost` blob seed), the MCP server name `spark_outpost`, database names, old migrations, `releases/` and the historical changelog line.
 
 ## 13. Decisions
 

@@ -1,0 +1,1 @@
+change: Calmer looks: small headings are sentence case instead of capitals, projects in the Chats sidebar are a heading with their chats indented instead of a box, **New branch** in the message box no longer looks like code, Full Disk Access in Settings → About is an ordinary setting row, the Map's sky is the plain app background, and setup drops its waving hand and glow

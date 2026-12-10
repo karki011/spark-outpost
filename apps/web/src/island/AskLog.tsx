@@ -182,7 +182,7 @@ export function AskLog(props: AskLogProps) {
       {rows.map((row) => {
         if (row.kind === 'day') {
           return (
-            <p key={row.key} className="isl-ask-day">
+            <p key={row.key} className="isl-ask-day section-label">
               {row.label}
             </p>
           );

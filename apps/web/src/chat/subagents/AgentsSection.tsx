@@ -22,7 +22,7 @@ export function AgentsSection() {
   if (!shown || shown.rows.length === 0) return null;
   return (
     <section className="wsec ac-section" aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="ac-head">
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="ac-head section-label">
         Agents · {shown.rows.length}
       </h2>
       <AgentCards

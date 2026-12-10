@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { branchRows, branchTip, placeLabel, showsPlaceMenu } from './place-picker-model.ts';
+import {
+  branchRows,
+  branchTip,
+  placeLabel,
+  placeParts,
+  showsPlaceMenu,
+} from './place-picker-model.ts';
 
 const branches = {
   current: 'main',
@@ -40,6 +46,20 @@ describe('placeLabel', () => {
 
   it('names any other picked branch as the one the chat continues', () => {
     expect(placeLabel({ ...workspace, requestedBranch: 'fix/typo' }, 'x', 'main')).toBe('fix/typo');
+  });
+
+  it('marks only real branch names, so words like New branch are not set as code', () => {
+    expect(placeParts({ ...workspace, requestedBranch: null }, null)).toEqual([
+      { text: 'New branch', branch: false },
+    ]);
+    expect(placeParts({ ...workspace, requestedBranch: 'main' }, 'x')).toEqual([
+      { text: 'New branch from ', branch: false },
+      { text: 'main', branch: true },
+    ]);
+    expect(placeParts({ ...workspace, place: 'checkout', requestedBranch: null }, 'dev')).toEqual([
+      { text: 'dev', branch: true },
+      { text: ' · my files', branch: false },
+    ]);
   });
 });
 

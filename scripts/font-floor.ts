@@ -101,27 +101,31 @@ function blankOut(match: string): string {
   return match.replace(/[^\n]/g, ' ');
 }
 
-export function findSmallFonts(text: string): SmallFont[] {
+export interface CssDeclaration {
+  line: number;
+  selector: string;
+  property: string;
+  value: string;
+}
+
+export function cssDeclarations(text: string): CssDeclaration[] {
   const uncommented = text.replace(COMMENT, blankOut);
   const masked = uncommented.replace(QUOTED, blankOut);
-  const small: SmallFont[] = [];
+  const found: CssDeclaration[] = [];
   const selectors: string[] = [];
   let segmentStart = 0;
   for (let index = 0; index < text.length; index += 1) {
     const char = masked[index];
     if (char !== '{' && char !== '}') continue;
     const segment = masked.slice(segmentStart, index);
-    const check = (body: string, selector: string) => {
-      for (const declaration of declarations(body, segmentStart)) {
-        const px = declaredFontPx(declaration.property, declaration.value);
-        if (px !== null && px < FONT_FLOOR_PX) {
-          small.push({ line: lineAt(text, declaration.index), selector, px });
-        }
+    const collect = (body: string, selector: string) => {
+      for (const { property, value, index: at } of declarations(body, segmentStart)) {
+        found.push({ line: lineAt(text, at), selector, property, value });
       }
     };
     if (char === '{') {
       const lastBreak = segment.lastIndexOf(';');
-      check(segment.slice(0, lastBreak + 1), selectors.at(-1) ?? '');
+      collect(segment.slice(0, lastBreak + 1), selectors.at(-1) ?? '');
       selectors.push(
         uncommented
           .slice(segmentStart + lastBreak + 1, index)
@@ -129,9 +133,18 @@ export function findSmallFonts(text: string): SmallFont[] {
           .replace(/\s+/g, ' '),
       );
     } else {
-      check(segment, selectors.pop() ?? '');
+      collect(segment, selectors.pop() ?? '');
     }
     segmentStart = index + 1;
+  }
+  return found;
+}
+
+export function findSmallFonts(text: string): SmallFont[] {
+  const small: SmallFont[] = [];
+  for (const { line, selector, property, value } of cssDeclarations(text)) {
+    const px = declaredFontPx(property, value);
+    if (px !== null && px < FONT_FLOOR_PX) small.push({ line, selector, px });
   }
   return small.sort((a, b) => a.line - b.line);
 }

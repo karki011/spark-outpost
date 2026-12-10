@@ -156,7 +156,7 @@ async function inBothThemes(page: Page, name: string, check: boolean): Promise<v
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
 }
 
-test('a project is a filled card with a roll-up of what its chats are doing', async ({ page }) => {
+test('a project is a heading over indented chats with a roll-up of them', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
     ', 1 needs you · 3 working · 1 held · 1 ready for review · 1 stopped',
@@ -170,18 +170,16 @@ test('a project is a filled card with a roll-up of what its chats are doing', as
       fill: style.backgroundColor,
       border: style.borderTopWidth,
       outline: style.outlineStyle,
-      radius: parseFloat(style.borderTopLeftRadius),
+      shadow: style.boxShadow,
     };
   });
-  expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look.fill).toBe('rgba(0, 0, 0, 0)');
   expect(look.border).toBe('0px');
   expect(look.outline).toBe('none');
-  expect(look.radius).toBeGreaterThan(6);
-  const gap = await page.evaluate(() => {
-    const [first, second] = [...document.querySelectorAll('nav .pblock')];
-    return second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom;
-  });
-  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(look.shadow).toBe('none');
+  const name = await storefront.locator('.proj-head .nm').boundingBox();
+  const title = await storefront.locator('.rows > li.row .tt').first().boundingBox();
+  expect(title!.x).toBeGreaterThan(name!.x);
   for (const rail of ['::before', '::after']) {
     const drawn = await storefront
       .locator('.rows > li.row', { hasText: 'Draft release notes' })
@@ -406,7 +404,9 @@ test('rows are reached with Tab, and arrows move between a lead and its sub-chat
   await expect(heading(page)).toHaveText('Payments API v2');
 });
 
-test('Increase Contrast outlines the cards and Reduce Motion stops the pulse', async ({ page }) => {
+test('Increase Contrast outlines sub-chat trays and Reduce Motion stops the pulse', async ({
+  page,
+}) => {
   const storefront = card(page, 'storefront');
   const pulse = () =>
     markOf(rowButton(page, 'Fix flaky login spec'))
@@ -425,7 +425,7 @@ test('Increase Contrast outlines the cards and Reduce Motion stops the pulse', a
       document.documentElement.dataset.skin = value;
     }, skin);
     await page.waitForTimeout(400);
-    expect(await outline(storefront)).toBe('solid');
+    expect(await outline(storefront)).toBe('none');
     expect(await outline(storefront.locator('.sub-tray'))).toBe('solid');
     await expectAccessible(page);
     await page.screenshot({ path: `${SHOTS}/${skin}.png` });

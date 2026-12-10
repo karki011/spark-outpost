@@ -243,11 +243,6 @@
 .isl-working h3,
 .isl-aside-list h3 {
   margin: 4px 6px 8px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .isl-working ul,

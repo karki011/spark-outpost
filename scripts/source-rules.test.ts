@@ -98,4 +98,38 @@ describe('checkSource', () => {
     expect(checkSource('apps/web/src/a.css', style)).toHaveLength(1);
     expect(checkSource('apps/desktop/src/a.test.ts', style)).toEqual([]);
   });
+
+  it('flags uppercase labels in web styles except the two date tiles', () => {
+    const css = (selector: string) =>
+      `${selector} {\n  color: red;\n  text-transform: uppercase;\n}\n`;
+    expect(checkSource('apps/web/src/a.css', css('.head h3'))).toEqual([
+      {
+        file: 'apps/web/src/a.css',
+        line: 3,
+        message:
+          'Uppercase label (.head h3); use .section-label in sentence case, see scripts/uppercase-labels.ts',
+      },
+    ]);
+    expect(
+      checkSource(
+        'apps/web/src/a.css',
+        '@media print {\n  b {\n    text-transform: UPPERCASE;\n  }\n}\n',
+      ),
+    ).toHaveLength(1);
+    expect(checkSource('apps/web/src/a.css', '.a {\n  text-transform: capitalize;\n}\n')).toEqual(
+      [],
+    );
+    expect(
+      checkSource(
+        'apps/web/src/a.css',
+        '.a {\n  --uppercase: none;\n  text-transform: var(--uppercase);\n}\n',
+      ),
+    ).toEqual([]);
+    expect(checkSource('apps/web/src/calendar/today.css', css('.td-date-tile span'))).toEqual([]);
+    expect(checkSource('apps/web/src/island/island-meeting.css', css('.isl-date-month'))).toEqual(
+      [],
+    );
+    expect(checkSource('apps/web/src/island/island-meeting.css', css('.isl-date'))).toHaveLength(1);
+    expect(checkSource('apps/site/src/a.css', css('.eyebrow'))).toEqual([]);
+  });
 });

@@ -219,7 +219,7 @@ describe('the island home', () => {
     const cal = calendar({ at: at(10, 7, 30) });
     show(home(), cal);
     const meeting = screen.getByRole('article', { name: 'Meeting: Standup' });
-    expect(meeting.textContent).toContain('in 1 min');
+    expect(meeting.textContent).toContain('In 1 min');
     expect(screen.getByRole('status').textContent).toContain('orders-web-app');
     fireEvent.click(screen.getByRole('button', { name: 'Snooze 1 min' }));
     expect(cal.onSnoozeAlert).toHaveBeenCalledWith(standup);

@@ -167,14 +167,6 @@
   white-space: nowrap;
 }
 
-.map-path-head small,
-.map-step small {
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .map-step {
   display: flex;
   flex-direction: column;

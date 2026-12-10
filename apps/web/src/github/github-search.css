@@ -75,11 +75,6 @@
 
 .gh-results-head {
   margin: 10px 10px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--faint);
-  text-transform: uppercase;
 }
 
 .gh-dates {

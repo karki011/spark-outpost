@@ -20,7 +20,7 @@ export async function enterName(page: Page, name: string) {
   await expect(continueButton(page)).toBeDisabled();
   await expect(dialog(page)).toContainText('Enter your name to continue.');
   await nameField(page).fill(name);
-  await expect(dialog(page)).toContainText(`Hi ${name.split(' ')[0]} 👋`);
+  await expect(dialog(page).locator('.spark-bubble')).toHaveText(`Hi ${name.split(' ')[0]}`);
   await nameField(page).press('Enter');
   await expect(dialog(page).getByRole('heading', { name: 'Pick a look' })).toBeVisible();
   await continueButton(page).click();

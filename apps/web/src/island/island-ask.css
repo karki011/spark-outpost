@@ -152,11 +152,6 @@
 .isl-ask-day {
   margin: 4px 0 0;
   text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
 }
 
 .isl-ask-log .topic-divider {

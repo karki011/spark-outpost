@@ -17,7 +17,7 @@ const GIT_DOWNLOAD_URL = 'https://git-scm.com/downloads';
 
 function headLine(status: GitStatus | undefined, checking: boolean): string {
   if (checking || !status) return 'Spark is looking for Git…';
-  if (status.installed) return 'Each Do chat gets its own worktree and branch.';
+  if (status.installed) return 'Lets chats work on their own branch.';
   return 'Do chats need Git to work in their own worktree.';
 }
 

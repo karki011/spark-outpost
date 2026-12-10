@@ -58,7 +58,7 @@ export function PathCard({ scene, bridge, path, onStep, onClose }: PathCardProps
   return (
     <nav className="map-pathcard map-glass" aria-label="Likely path" data-map-overlay>
       <span className="map-path-head">
-        <small>
+        <small className="section-label">
           Likely path{' '}
           <InfoTip
             topic="the likely path"
@@ -75,7 +75,7 @@ export function PathCard({ scene, bridge, path, onStep, onClose }: PathCardProps
             </span>
           )}
           <button type="button" className="map-step" onClick={() => onStep(file)}>
-            <small>
+            <small className="section-label">
               {step + 1} · {roles[step] ?? 'Step'}
             </small>
             <span>{scene.files[file]!.name}</span>

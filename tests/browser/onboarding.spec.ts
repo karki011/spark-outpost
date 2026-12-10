@@ -133,7 +133,7 @@ test('Meet Spark sets the personality, and the blob reacts', async ({ page }) =>
   ).toBeVisible();
   await nameField(page).fill('Sam Rivera');
   const preview = dialog(page).locator('.spark-preview');
-  await expect(preview).toContainText('Hi Sam 👋');
+  await expect(preview.locator('.spark-bubble')).toHaveText('Hi Sam');
 
   const personality = dialog(page).getByRole('radiogroup', { name: 'Personality' });
   await expect(personality.getByRole('radio', { name: 'Friendly' })).toBeChecked();

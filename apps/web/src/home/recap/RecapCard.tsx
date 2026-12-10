@@ -36,7 +36,7 @@ function Section({ section, body, voice, onOpenId }: SectionProps) {
   const headingId = `recap-${section}`;
   return (
     <section className="recap-sec" aria-labelledby={headingId}>
-      <h3 id={headingId}>
+      <h3 id={headingId} className="section-label">
         <span aria-hidden="true">{MARKS[section]}</span> {SECTION_LABELS[section]}
       </h3>
       {items.length === 0 ? (

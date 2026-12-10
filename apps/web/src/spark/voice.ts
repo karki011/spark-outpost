@@ -32,7 +32,7 @@ export function hello({ personality, name }: Voice): string {
   const who = name || 'there';
   if (personality === 'playful') return `Hey ${who}! 👋 Ready when you are.`;
   if (personality === 'facts') return `Hi ${who}.`;
-  return `Hi ${who} 👋`;
+  return `Hi ${who}`;
 }
 
 export function quietSummary({ personality }: Voice): string {
@@ -44,7 +44,7 @@ export function quietSummary({ personality }: Voice): string {
 export function quietToday({ personality }: Voice): string {
   if (personality === 'playful') return 'Nothing else on the go today. A blank page, all yours.';
   if (personality === 'facts') return 'No other chats today.';
-  return 'Nothing else on the go today. A fresh start.';
+  return 'No other chats today.';
 }
 
 export function nothingFlagged({ personality, name }: Voice): string {

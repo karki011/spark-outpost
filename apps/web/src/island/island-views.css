@@ -11,7 +11,7 @@
   overflow: hidden;
 }
 
-.isl-card::before {
+.isl-card[data-wash]::before {
   content: '';
   position: absolute;
   inset: 0;

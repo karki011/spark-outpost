@@ -47,7 +47,7 @@ Decided where Apple and the kit differ (the owner's Apple review, October 2026):
 - The app themes become tints over light and dark, and **Automatic** (follow the system) is the default.
 - Inter is the shared content and interface font; Geist Mono stays for code. Both ship locally with the app. Use regular weight for reading, medium for labels and semibold for headings.
 - The 12px floor stays, above Apple's own 10pt minimum.
-- Sentence case in the web UI; title case in native menus.
+- Sentence case in the web UI; title case in native menus. A small heading over a group of rows uses the shared `.section-label` (12.5px, semibold, `--muted`, no tracking). `pnpm check` refuses `text-transform: uppercase` except on the two calendar date tiles' month (`scripts/uppercase-labels.ts`).
 
 ## Tips
 

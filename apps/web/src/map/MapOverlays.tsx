@@ -163,7 +163,7 @@ export function MapLegend({
 }) {
   return (
     <section className="map-legend map-glass" aria-labelledby="map-legend-title" data-map-overlay>
-      <h3 id="map-legend-title">
+      <h3 id="map-legend-title" className="section-label">
         {area ? 'Area' : 'How to read the sky'}
         <button type="button" aria-label="Hide legend" onClick={onHide}>
           <XIcon />

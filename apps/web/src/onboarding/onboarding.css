@@ -6,13 +6,6 @@
   display: flex;
   padding: 8px;
 }
-.onb::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(50% 40% at 50% 12%, var(--accent-soft), transparent 70%);
-  pointer-events: none;
-}
 .onb.leave {
   animation: onbout 0.25s var(--out) forwards;
 }
@@ -211,36 +204,6 @@
 }
 .greet.in {
   animation: rise 0.25s var(--out);
-}
-.spark-hero {
-  display: block;
-  animation: sparkin 0.25s var(--out) both;
-}
-@keyframes sparkin {
-  from {
-    transform: scale(0) rotate(-120deg);
-    opacity: 0;
-  }
-}
-.spark-hero .glow {
-  animation: glow 3.2s ease-in-out infinite;
-  transform-origin: 32px 32px;
-}
-@keyframes glow {
-  50% {
-    opacity: 0.4;
-    transform: scale(1.18);
-  }
-}
-.spark-hero .mini {
-  transform-origin: 46px 18px;
-  animation: twinkle 2.4s ease-in-out infinite;
-}
-@keyframes twinkle {
-  50% {
-    transform: scale(0.6) rotate(45deg);
-    opacity: 0.6;
-  }
 }
 .drifts {
   position: absolute;

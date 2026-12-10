@@ -59,7 +59,7 @@ export function ViewFavorites({ profile, favorites, tab }: ViewFavoritesProps) {
   };
   return (
     <section className="bv-section" aria-labelledby="bv-favorites">
-      <h2 id="bv-favorites" className="bv-heading">
+      <h2 id="bv-favorites" className="bv-heading section-label">
         Favorites
       </h2>
       <ul className="bv-favs" aria-label="Favorites">

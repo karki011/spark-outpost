@@ -11,6 +11,7 @@ import { CheckIcon } from '../ui/icons.tsx';
 import { fullDiskAccessQuery } from './full-disk-access-status.ts';
 import { useOpenFullDiskAccess } from './use-open-full-disk-access.ts';
 import '../providers/providers.css';
+import './setting-row.css';
 import './full-disk-access.css';
 
 function StatusPill({ status }: { status: FullDiskAccessStatusValue }) {
@@ -39,24 +40,21 @@ export function FullDiskAccess() {
   const granted = status === 'granted';
 
   return (
-    <section className="pcard fda-card" aria-label="Full Disk Access">
-      <div className="pc-head">
-        <span className="nm">
-          <b>Full Disk Access</b>
-          <small>Optional. Spark works without it.</small>
-        </span>
+    <section className="set-row fda-row" aria-label="Full Disk Access">
+      <div className="set-row-head">
+        <span className="set-row-label">Full Disk Access</span>
         <DocLink
           topic="Full Disk Access"
           doc={{ page: 'mac-privacy', heading: 'full-disk-access' }}
         />
-        {status && <StatusPill status={status} />}
       </div>
-      <div className="pc-body">
-        <p className="fda-lead">
-          {granted
-            ? 'Agents can read protected folders without macOS asking.'
-            : 'Stops macOS asking each time an agent reads a protected folder.'}
-        </p>
+      <div className="set-row-control">{status && <StatusPill status={status} />}</div>
+      <p className="set-row-hint fda-hint">
+        {granted
+          ? 'Agents can read protected folders without macOS asking.'
+          : 'Optional. Stops macOS asking each time an agent reads a protected folder.'}
+      </p>
+      <div className="fda-row-more">
         <dl className="fda-facts">
           <div>
             <dt>With it</dt>

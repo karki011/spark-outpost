@@ -13,7 +13,7 @@ export function WorkingTiles({ rows, now, onOpenChat }: WorkingTilesProps) {
   if (rows.length === 0) return null;
   return (
     <section className="isl-working" aria-labelledby="isl-working-h">
-      <h3 id="isl-working-h">
+      <h3 id="isl-working-h" className="section-label">
         Working <span aria-hidden="true">· {rows.length}</span>
       </h3>
       <ul>

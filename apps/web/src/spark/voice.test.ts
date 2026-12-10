@@ -42,10 +42,10 @@ describe('greeting', () => {
 
 describe('hello', () => {
   it('waves by name in each personality', () => {
-    expect(hello({ personality: 'friendly', name: 'Sam' })).toBe('Hi Sam 👋');
+    expect(hello({ personality: 'friendly', name: 'Sam' })).toBe('Hi Sam');
     expect(hello({ personality: 'playful', name: 'Sam' })).toBe('Hey Sam! 👋 Ready when you are.');
     expect(hello({ personality: 'facts', name: 'Sam' })).toBe('Hi Sam.');
-    expect(hello({ personality: 'friendly', name: '' })).toBe('Hi there 👋');
+    expect(hello({ personality: 'friendly', name: '' })).toBe('Hi there');
   });
 });
 
@@ -60,7 +60,7 @@ describe('quiet lines', () => {
     );
     expect(nothingFlagged({ personality: 'playful', name: '' })).toBe('Nothing is flagged. Nice.');
     expect(nothingFlagged({ personality: 'facts', name: 'Sam' })).toBe('Nothing flagged');
-    expect(quietToday(friendly)).toBe('Nothing else on the go today. A fresh start.');
+    expect(quietToday(friendly)).toBe('No other chats today.');
     expect(quietToday({ personality: 'facts', name: 'Sam' })).toBe('No other chats today.');
   });
 });

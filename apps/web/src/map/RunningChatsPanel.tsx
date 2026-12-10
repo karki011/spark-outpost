@@ -36,7 +36,7 @@ export function RunningChatsPanel({ overlay, inset, onGoTo, onOpenChat }: Runnin
       style={{ '--map-running-inset': `${inset}px` } as CSSProperties}
       data-map-overlay
     >
-      <h3 id="map-running-title">
+      <h3 id="map-running-title" className="section-label">
         Running chats
         <button type="button" aria-label="Hide running chats" onClick={() => overlay.setOn(false)}>
           <XIcon />

@@ -1,17 +1,10 @@
 .map-stage {
+  --map-sky-0: var(--bg);
+  --map-sky-1: var(--bg);
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: clip;
-  background: radial-gradient(
-    circle farthest-corner at 50% 42%,
-    var(--map-sky-0),
-    var(--map-sky-1) 119%
-  );
-}
-
-.map-stage[data-view='tree'],
-.map-stage[data-view='focus'] {
   background: var(--bg);
 }
 
@@ -148,11 +141,6 @@
   display: flex;
   align-items: center;
   margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--map-gold);
 }
 
 .map-legend h3 button {
@@ -244,8 +232,6 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--map-gold);
   white-space: nowrap;
 }
