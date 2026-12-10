@@ -7,6 +7,7 @@ import { adoptApi } from '../chat/project/adopt-api.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { githubKeys } from './github-api.ts';
+import { branchProjectOf } from './linked-folder.ts';
 import { chatOpening } from './review/review-share.ts';
 
 const TITLE_LIMIT = 100;
@@ -74,7 +75,7 @@ export function StartChat({ item, onOpenChat }: StartChatProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   if (remote || item.conversationId) return null;
-  const projectId = item.projectId;
+  const projectId = branchProjectOf(item);
 
   const start = async () => {
     if (!projectId) {
@@ -117,8 +118,9 @@ export function StartChat({ item, onOpenChat }: StartChatProps) {
       </button>
       {!projectId && (
         <p id="gh-start-note" className="gh-start-note">
-          This repository isn&apos;t a linked project, so the chat won&apos;t have the pull
-          request&apos;s branch.
+          {item.projectId
+            ? 'The linked folder is missing, so the chat won’t have the pull request’s branch. Locate the folder first to work on the branch.'
+            : 'This repository isn’t a linked project, so the chat won’t have the pull request’s branch.'}
         </p>
       )}
       {problem && (

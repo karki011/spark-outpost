@@ -58,6 +58,13 @@ export const githubInboxReadySchema = z.object({
 });
 export type GithubInboxReady = z.infer<typeof githubInboxReadySchema>;
 
+export const githubLinkedFolderSchema = z.object({
+  path: z.string(),
+  missing: z.boolean(),
+  clones: z.number().int().positive(),
+});
+export type GithubLinkedFolder = z.infer<typeof githubLinkedFolderSchema>;
+
 export const githubInboxItemSchema = z.object({
   id: z.string(),
   url: z.string(),
@@ -90,6 +97,7 @@ export const githubInboxItemSchema = z.object({
   deletions: z.number().int().nonnegative().nullable(),
   changedFiles: z.number().int().nonnegative().nullable(),
   projectId: z.string().nullable(),
+  folder: githubLinkedFolderSchema.nullable().default(null),
   conversationId: z.string().nullable(),
   ticket: githubInboxTicketSchema.nullable(),
   unseen: z.boolean(),

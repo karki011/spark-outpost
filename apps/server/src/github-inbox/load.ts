@@ -16,7 +16,16 @@ import {
   openChatPulls,
   watchKey,
 } from '../persistence/github-inbox.ts';
-import { listProjects } from '../projects/projects.ts';
+import {
+  distinctRepos,
+  linkedRemote,
+  linkedRepos,
+  matchRepo,
+  noteRepoNames,
+  repoKey,
+  type LinkedRepo,
+  type SeenRepo,
+} from '../projects/repo-identity.ts';
 import {
   accountConnection,
   connectionFor,
@@ -25,8 +34,7 @@ import {
   type GitHubDeps,
 } from '../ship/github/access.ts';
 import type { GitHubConnection } from '../ship/github/connection.ts';
-import { repoSlug } from '../ship/remote.ts';
-import { projectRepos, repoKey, type ProjectRepo } from '../tickets/github-pulls.ts';
+import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import { keysIn } from '../tickets/pull-ticket-keys.ts';
 import { firstAnswer } from './fallback.ts';
 import { inboxPulls, seenFlags, strongest, type InboxPull } from './group.ts';
@@ -57,12 +65,13 @@ interface Snapshot {
   fetchedAt: string;
   pulls: HostedPull[];
   avatars: Map<string, string>;
+  repoIds: Map<string, number>;
   problems: GithubInboxProblem[];
 }
 
 interface ConnectionGroup {
   connection: GitHubConnection;
-  repos: ProjectRepo[];
+  repos: RemoteRepo[];
 }
 
 const snapshots = new WeakMap<Db, Map<GithubInboxWindowDays, Snapshot>>();
@@ -86,21 +95,20 @@ function cacheFor(db: Db): Map<GithubInboxWindowDays, Snapshot> {
   return created;
 }
 
-const slugOf = (entry: ProjectRepo) => repoSlug(entry.repo);
 const problemText = (error: unknown) =>
   (error instanceof Error ? error.message : 'GitHub could not be reached.').slice(0, MESSAGE_LIMIT);
 
 async function groupByConnection(
   deps: GitHubDeps,
-  repos: readonly ProjectRepo[],
+  repos: readonly RemoteRepo[],
   problems: GithubInboxProblem[],
 ): Promise<ConnectionGroup[]> {
   const groups = new Map<string, ConnectionGroup>();
   for (const entry of repos) {
-    const connection = await connectionFor(deps, entry.repo).catch(() => null);
+    const connection = await connectionFor(deps, entry).catch(() => null);
     if (!connection) {
       problems.push({
-        repo: slugOf(entry),
+        repo: repoSlug(entry),
         message: 'No GitHub connection reaches this repository.',
       });
       continue;
@@ -119,6 +127,7 @@ interface Fetched {
   failed: Set<string>;
   reviewFailed: Set<string>;
   avatars: Map<string, string>;
+  repoIds: Map<string, number>;
   problems: GithubInboxProblem[];
 }
 
@@ -158,6 +167,7 @@ function takePage(page: InboxPage, host: string, scope: string | null, into: Fet
   into.login ??= page.viewer;
   for (const found of page.pulls) {
     if (found.authorAvatar) into.avatars.set(avatarKey(host, found.author), found.authorAvatar);
+    if (found.repoId) into.repoIds.set(repoKey(host, found.repo), found.repoId);
   }
   const pulls = inboxPulls(page.pulls, page.viewer);
   into.pulls.push(...pulls.map((pull) => ({ ...pull, host })));
@@ -166,7 +176,7 @@ function takePage(page: InboxPage, host: string, scope: string | null, into: Fet
 
 async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched): Promise<void> {
   const host = group.connection.host;
-  const repos = group.repos.map((entry) => ({ owner: entry.repo.owner, name: entry.repo.name }));
+  const repos = group.repos.map((entry) => ({ owner: entry.owner, name: entry.name }));
   for (const chunk of repoChunks(repos, since)) {
     const keys = chunk.map((repo) => repoKey(host, `${repo.owner}/${repo.name}`));
     const scope = chunk.length === 1 ? `${chunk[0]!.owner}/${chunk[0]!.name}` : null;
@@ -186,17 +196,17 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
 
 async function reviewConnections(
   deps: GitHubDeps,
-  repos: readonly ProjectRepo[],
+  repos: readonly RemoteRepo[],
 ): Promise<GitHubConnection[][]> {
   const byHost = new Map<string, GitHubConnection[]>();
   for (const entry of repos) {
-    if (byHost.has(entry.repo.host)) continue;
-    const found = await connectionsFor(deps, entry.repo).catch(() => []);
+    if (byHost.has(entry.host)) continue;
+    const found = await connectionsFor(deps, entry).catch(() => []);
     const widestFirst = [
       ...found.filter((connection) => connection.method !== 'app'),
       ...found.filter((connection) => connection.method === 'app'),
     ];
-    if (widestFirst.length > 0) byHost.set(entry.repo.host, widestFirst);
+    if (widestFirst.length > 0) byHost.set(entry.host, widestFirst);
   }
   const account = await accountConnection(deps).catch(() => null);
   if (account && !byHost.has(account.host)) byHost.set(account.host, [account]);
@@ -246,7 +256,7 @@ function sinceDate(now: number, days: GithubInboxWindowDays): string {
 
 async function fetchSnapshot(
   deps: GitHubDeps,
-  repos: readonly ProjectRepo[],
+  repos: readonly RemoteRepo[],
   days: GithubInboxWindowDays,
   key: string,
   previous: Snapshot | undefined,
@@ -258,6 +268,7 @@ async function fetchSnapshot(
     failed: new Set(),
     reviewFailed: new Set(),
     avatars: new Map(),
+    repoIds: new Map(),
     problems: [],
   };
   const groups = await groupByConnection(deps, repos, into.problems);
@@ -281,6 +292,7 @@ async function fetchSnapshot(
     fetchedAt: stale ? previous.fetchedAt : new Date(now).toISOString(),
     pulls: [...fresh, ...kept.filter((pull) => !freshIds.has(pull.id))],
     avatars: new Map([...(previous?.avatars ?? []), ...into.avatars]),
+    repoIds: new Map([...(previous?.repoIds ?? []), ...into.repoIds]),
     problems: into.problems,
   };
 }
@@ -293,11 +305,8 @@ const pullAddress = (pull: Pick<HostedPull, 'host' | 'repo' | 'number'>) => {
 async function decorate(
   deps: GitHubDeps,
   snapshot: Snapshot,
-  repos: readonly ProjectRepo[],
+  linked: readonly LinkedRepo[],
 ): Promise<GithubInboxItem[]> {
-  const projectOf = new Map(
-    repos.map((entry) => [repoKey(entry.repo.host, slugOf(entry)), entry.projectId]),
-  );
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
   const ids = snapshot.pulls.map((pull) => pull.id);
   const [marks, chats, tickets, reviews, owned] = await Promise.all([
@@ -331,10 +340,16 @@ async function decorate(
           })
         : null;
       const group = ready ? groupWhenJudged(ready, pull.group) : pull.group;
+      const match = matchRepo(linked, {
+        host,
+        slug: pull.repo,
+        repoId: snapshot.repoIds.get(repoKey(host, pull.repo)) ?? null,
+      });
       return {
         ...pull,
         group,
-        projectId: projectOf.get(repoKey(host, pull.repo)) ?? null,
+        projectId: match?.linked.projectId ?? null,
+        folder: match ? linkedFolder(match.linked, match.clones) : null,
         conversationId: chats.get(key) ?? null,
         ticket: ticketKey ? (tickets.get(ticketKey.toUpperCase()) ?? null) : null,
         ...seenFlags(group, pull.headSha, marks.get(pull.id)),
@@ -345,14 +360,37 @@ async function decorate(
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+function linkedFolder(linked: LinkedRepo, clones: number) {
+  return { path: linked.displayPath, missing: linked.missing, clones };
+}
+
+function renamed(snapshot: Snapshot, linked: readonly LinkedRepo[]): SeenRepo[] {
+  const seen = new Map<string, SeenRepo>();
+  for (const pull of snapshot.pulls) {
+    const repoId = snapshot.repoIds.get(repoKey(pull.host, pull.repo));
+    if (repoId)
+      seen.set(repoKey(pull.host, pull.repo), { host: pull.host, slug: pull.repo, repoId });
+  }
+  return [...seen.values()].filter((repo) =>
+    linked.some(
+      (entry) =>
+        entry.repoId === repo.repoId && entry.host === repo.host && entry.slug !== repo.slug,
+    ),
+  );
+}
+
 async function inboxScope(deps: GitHubDeps) {
-  const projects = await listProjects(deps.db, deps.workspaceId).catch(() => []);
-  const repos = await projectRepos(projects);
+  const linked = await linkedRepos({
+    db: deps.db,
+    workspaceId: deps.workspaceId,
+    github: deps,
+  }).catch(() => []);
+  const chosen = distinctRepos(linked);
   const key = [
     deps.workspaceId,
-    ...repos.map((entry) => `${repoKey(entry.repo.host, slugOf(entry))}=${entry.projectId}`),
+    ...chosen.map((entry) => `${repoKey(entry.host, entry.slug)}=${entry.projectId}`),
   ].join(',');
-  return { repos, key };
+  return { linked, repos: chosen.map(linkedRemote), key };
 }
 
 const avatarKey = (host: string, login: string) => `${host.toLowerCase()} ${login.toLowerCase()}`;
@@ -385,7 +423,7 @@ export async function loadGithubInbox(
   if (!reach.saved && reach.ghLogin === null) {
     return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
   }
-  const { repos, key } = await inboxScope(deps);
+  const { linked, repos, key } = await inboxScope(deps);
   const cache = cacheFor(deps.db);
   const now = deps.now?.() ?? Date.now();
   const hit = cache.get(windowDays);
@@ -396,13 +434,14 @@ export async function loadGithubInbox(
         fetchSnapshot(deps, repos, windowDays, key, hit?.key === key ? hit : undefined),
       );
   cache.set(windowDays, snapshot);
+  await noteRepoNames(deps.db, deps.workspaceId, renamed(snapshot, linked));
   return {
     connected: true,
     login: snapshot.login,
     windowDays,
     fetchedAt: snapshot.fetchedAt,
-    items: await decorate(deps, snapshot, repos),
-    repos: [...new Set(repos.map(slugOf))],
+    items: await decorate(deps, snapshot, linked),
+    repos: [...new Set(repos.map(repoSlug))],
     problems: snapshot.problems,
   };
 }

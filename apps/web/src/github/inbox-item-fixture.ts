@@ -33,6 +33,7 @@ export function inboxItem(overrides: Partial<GithubInboxItem> = {}): GithubInbox
     deletions: 2,
     changedFiles: 3,
     projectId: null,
+    folder: null,
     conversationId: null,
     ticket: null,
     unseen: false,

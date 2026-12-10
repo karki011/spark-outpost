@@ -76,6 +76,16 @@
   text-overflow: ellipsis;
 }
 
+.gh-folder-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--warn);
+}
+
 .gh-hits {
   grid-area: hits;
   min-width: 0;

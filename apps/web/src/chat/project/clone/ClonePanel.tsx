@@ -25,6 +25,7 @@ interface ClonePanelProps {
   onPickParent: (current: string) => void;
   onCloned: (project: Project) => void;
   onClose: () => void;
+  initialUrl?: string | null;
 }
 
 export function ClonePanel({
@@ -34,11 +35,14 @@ export function ClonePanel({
   onPickParent,
   onCloned,
   onClose,
+  initialUrl = null,
 }: ClonePanelProps) {
   const ids = useId();
   const options = useQuery({ queryKey: cloneKeys.options, queryFn: cloneApi.options });
   const { job, start, cancel, dismiss } = useCloneJobs(true);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(() =>
+    initialUrl ? withUrl(EMPTY_FORM, initialUrl) : EMPTY_FORM,
+  );
   const [cancelled, setCancelled] = useState(false);
   const announced = useRef(new Set<string>());
   const parent = pickedParent ?? options.data?.defaultParent ?? null;

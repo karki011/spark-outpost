@@ -8,6 +8,7 @@ import { XIcon } from '../ui/icons.tsx';
 import { dayLabel, fullDate, sizeLine, updatedLabel } from './github-model.ts';
 import { ReadyBlock } from './GithubReady.tsx';
 import { ChecksMark, LabelChip } from './GithubRow.tsx';
+import { LinkedFolder } from './LinkedFolder.tsx';
 import { PullDetails } from './PullDetails.tsx';
 import { ReviewBlock } from './review/ReviewBlock.tsx';
 import { shortNames } from './row-status.ts';
@@ -179,6 +180,7 @@ export function GithubDetail({ item, now, onClose, onOpenChat }: GithubDetailPro
         </p>
       )}
       <ReviewBlock key={`${item.id}:review`} item={item} onOpenChat={onOpenChat} />
+      <LinkedFolder key={`${item.id}:folder`} item={item} />
       <Actions item={item} onOpenChat={onOpenChat} />
       <ReadyBlock item={item} now={now} />
       <dl className="gh-facts">

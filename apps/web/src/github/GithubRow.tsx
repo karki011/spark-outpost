@@ -154,6 +154,12 @@ export function GithubRow({
               <Highlight text={item.repo} terms={terms} />
             </span>
           )}
+          {item.folder?.missing && (
+            <span className="gh-folder-tag">
+              <Glyph name="warn" size={12} />
+              Folder missing
+            </span>
+          )}
         </span>
         {terms.length > 0 && (
           <span className="gh-hits">

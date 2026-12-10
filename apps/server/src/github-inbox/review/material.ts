@@ -2,12 +2,11 @@ import { z } from 'zod';
 import type { GithubInboxTicket } from '@spark-outpost/contracts';
 import { knownTicketsNamed } from '../../persistence/github-inbox.ts';
 import { currentInboxPull } from '../load.ts';
-import { listProjects } from '../../projects/projects.ts';
+import { linkedRepos, matchRepo } from '../../projects/repo-identity.ts';
 import { DEFAULT_GITHUB_HOST, connectionFor, type GitHubDeps } from '../../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../../ship/github/connection.ts';
 import { GITHUB_PAGE_SIZE } from '../../ship/github/pull-reads.ts';
-import { repoSlug, type RemoteRepo } from '../../ship/remote.ts';
-import { projectRepos } from '../../tickets/github-pulls.ts';
+import type { RemoteRepo } from '../../ship/remote.ts';
 import { keysIn } from '../../tickets/pull-ticket-keys.ts';
 
 const DIFF_LIMIT = 200_000;
@@ -33,11 +32,13 @@ export function parsePullId(pull: string): { slug: string; number: number } | nu
 export async function linkedPull(deps: GitHubDeps, pull: string): Promise<LinkedPull | null> {
   const parsed = parsePullId(pull);
   if (!parsed) return null;
-  const projects = await listProjects(deps.db, deps.workspaceId).catch(() => []);
-  const found = (await projectRepos(projects)).find(
-    (entry) => repoSlug(entry.repo).toLowerCase() === parsed.slug.toLowerCase(),
-  );
-  return found ? { repo: found.repo, number: parsed.number } : null;
+  const linked = await linkedRepos({
+    db: deps.db,
+    workspaceId: deps.workspaceId,
+    github: deps,
+  }).catch(() => []);
+  const found = matchRepo(linked, { slug: parsed.slug });
+  return found ? unlinkedPull(parsed, found.linked.host) : null;
 }
 
 export async function connectionForPull(

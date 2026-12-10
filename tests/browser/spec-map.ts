@@ -172,6 +172,7 @@ export const SPEC_GROUPS = {
     'github-review-pane',
     'github-review-steps',
     'github-auto-review',
+    'github-linked-folder',
   ],
   tickets: [
     'atlassian-connector',

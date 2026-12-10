@@ -1,0 +1,60 @@
+import type { Project } from '@spark-outpost/contracts';
+import type { Queryable } from '../persistence/db.ts';
+import { repoSlug } from '../ship/remote.ts';
+import { FolderError } from './folders.ts';
+import {
+  PROJECT_COLUMNS,
+  ProjectNotFoundError,
+  getProject,
+  projectRoot,
+  projectRowAt,
+  realHome,
+  toProject,
+  type ProjectRow,
+} from './projects.ts';
+import { folderRepo, linkedRepos, type RepoIdentityDeps, sameRemote } from './repo-identity.ts';
+
+const UNIQUE_VIOLATION = '23505';
+const TAKEN = 'That folder is already linked as another project';
+
+export async function locateProject(
+  deps: RepoIdentityDeps,
+  projectId: string,
+  rootPath: string,
+): Promise<Project> {
+  const project = await getProject(deps.db, deps.workspaceId, projectId);
+  const root = await projectRoot(rootPath);
+  if (root === project.rootPath) return project;
+  const linked = (await linkedRepos({ ...deps, github: null })).find(
+    (entry) => entry.projectId === projectId,
+  );
+  if (!linked) {
+    throw new FolderError(
+      `Spark doesn’t know which repository ${project.name} was, so it can’t check that folder. Link the folder as a new project.`,
+    );
+  }
+  const found = await folderRepo(root);
+  if (found.kind !== 'repo') {
+    throw new FolderError(`That folder isn’t a clone of ${linked.slug}: it has no GitHub remote.`);
+  }
+  if (!sameRemote(linked, found.repo)) {
+    throw new FolderError(
+      `That folder is a clone of ${repoSlug(found.repo)}, not ${linked.slug}. Choose the folder where ${linked.slug} is now.`,
+    );
+  }
+  const other = await projectRowAt(deps.db, deps.workspaceId, root);
+  if (other) throw new FolderError(`${TAKEN}: ${other.name}.`);
+  const { rows } = await deps.db
+    .query<ProjectRow>(
+      `UPDATE projects SET root_path = $3 WHERE id = $1 AND workspace_id = $2
+       RETURNING ${PROJECT_COLUMNS}`,
+      [projectId, deps.workspaceId, root],
+    )
+    .catch((error: unknown) => {
+      if ((error as { code?: string }).code === UNIQUE_VIOLATION)
+        throw new FolderError(`${TAKEN}.`);
+      throw error;
+    });
+  if (!rows[0]) throw new ProjectNotFoundError();
+  return toProject(rows[0], await realHome());
+}
