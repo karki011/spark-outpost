@@ -42,7 +42,7 @@ export interface StatusStore {
   unregister(id: string): void;
   report(input: LiveInput): void;
   forget(id: string): void;
-  showHead(id: string, inView: boolean): void;
+  showHead(id: string, inView: boolean, element?: object | string): void;
 }
 
 function byAge(a: PendingEntry, b: PendingEntry): number {
@@ -84,6 +84,7 @@ function outputTime(
 
 export function createStatusStore(now: () => number = Date.now): StatusStore {
   let state: StatusSnapshot = { pending: [], live: [], headsInView: [] };
+  const heads = new Map<object | string, string>();
   const listeners = new Set<() => void>();
   const publish = (next: StatusSnapshot) => {
     state = next;
@@ -117,10 +118,14 @@ export function createStatusStore(now: () => number = Date.now): StatusStore {
       if (!state.live.some((report) => report.id === id)) return;
       publish({ ...state, live: state.live.filter((report) => report.id !== id) });
     },
-    showHead(id, inView) {
-      if (state.headsInView.includes(id) === inView) return;
-      const others = state.headsInView.filter((known) => known !== id);
-      publish({ ...state, headsInView: inView ? [...others, id] : others });
+    showHead(id, inView, element = id) {
+      if (inView) heads.set(element, id);
+      else heads.delete(element);
+      const shown = [...new Set(heads.values())];
+      const same =
+        shown.length === state.headsInView.length &&
+        shown.every((known) => state.headsInView.includes(known));
+      if (!same) publish({ ...state, headsInView: shown });
     },
   };
 }

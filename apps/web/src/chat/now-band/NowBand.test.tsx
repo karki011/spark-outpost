@@ -303,6 +303,25 @@ describe('the band above the message box', () => {
     };
     show(chat([run(LANE, { workflowLane: true, workflowStarted: true })]), focus);
     expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
-    expect(setOpenTurn).not.toHaveBeenCalled();
+    expect(setOpenTurn).toHaveBeenCalledWith(null);
+  });
+
+  it('answers a request to show a workflow once, so a remount stays closed', () => {
+    let openTurn: string | null = LANE;
+    const focus = (): WorkflowCardFocus => ({
+      openTurn,
+      setOpenTurn: (next) => {
+        openTurn = next;
+      },
+      dismissed: new Set(),
+      dismiss: vi.fn(),
+    });
+    const lane = chat([run(LANE, { workflowLane: true, workflowStarted: true })]);
+    show(lane, focus());
+    expect(within(band()).getByRole('list', { name: 'Running now' })).toBeTruthy();
+    expect(openTurn).toBeNull();
+    cleanup();
+    show(lane, focus());
+    expect(within(band()).queryByRole('list', { name: 'Running now' })).toBeNull();
   });
 });

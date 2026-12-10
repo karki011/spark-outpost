@@ -87,13 +87,13 @@ export function useLiveHead(id: string | null) {
     (element: HTMLElement | null) => {
       if (!element || !store || !id || typeof IntersectionObserver !== 'function') return;
       const view = new IntersectionObserver(
-        (entries) => store.showHead(id, entries.at(-1)?.isIntersecting ?? false),
+        (entries) => store.showHead(id, entries.at(-1)?.isIntersecting ?? false, element),
         { root: element.closest('.thread') },
       );
       view.observe(element);
       return () => {
         view.disconnect();
-        store.showHead(id, false);
+        store.showHead(id, false, element);
       };
     },
     [store, id],

@@ -100,9 +100,12 @@ function useOpenForWorkflow(workflows: readonly WorkflowFact[], open: () => void
   const focus = useWorkflowCardFocus();
   const wanted = focus?.openTurn ?? null;
   const match = wanted !== null && workflows.some((workflow) => workflow.turnRunId === wanted);
+  const consume = focus?.setOpenTurn;
   useEffect(() => {
-    if (match) open();
-  }, [match, open]);
+    if (!match) return;
+    open();
+    consume?.(null);
+  }, [match, open, consume]);
 }
 
 interface NowBandProps {

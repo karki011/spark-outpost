@@ -23,3 +23,23 @@ it('keeps the time of the last output until the output moves on', () => {
   store.report({ ...report, working: false, step: null });
   expect(store.snapshot().live[0]?.outputAt).toBeNull();
 });
+
+it('keeps a run in view while any of its heads is, and clears it once none is', () => {
+  const store = createStatusStore(() => 100);
+  const line = {};
+  const strip = {};
+  store.showHead('run-1', true, line);
+  store.showHead('run-1', true, strip);
+  store.showHead('run-1', false, strip);
+  expect(store.snapshot().headsInView).toEqual(['run-1']);
+  store.showHead('run-1', false, line);
+  expect(store.snapshot().headsInView).toEqual([]);
+});
+
+it('leaves the snapshot alone when a second head of a shown run arrives', () => {
+  const store = createStatusStore(() => 100);
+  store.showHead('run-1', true, {});
+  const before = store.snapshot();
+  store.showHead('run-1', true, {});
+  expect(store.snapshot()).toBe(before);
+});
