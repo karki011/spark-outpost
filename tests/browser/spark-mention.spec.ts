@@ -219,6 +219,11 @@ test('while the turn waits on a Spark, the composer says who reads a message', a
   await expect(items.nth(1)).toContainText(
     'Pip reads it at its next step · goes ahead of 1 queued message',
   );
+  await page
+    .locator('.send-menu')
+    .evaluate((menu) =>
+      Promise.all(menu.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+    );
   await page.screenshot({ path: shot('composer-waiting-on-spark') });
   await page.keyboard.press('Escape');
 });
