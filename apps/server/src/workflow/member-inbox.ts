@@ -19,6 +19,7 @@ import { runEvents } from './run-events.ts';
 export const MESSAGE_HEADING = '## Message from the user';
 
 export interface MemberInbox extends SteerRequests, TurnInbox {
+  cannotSteer(): void;
   dispose(stopped?: boolean): Promise<void>;
 }
 
@@ -48,6 +49,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     return reply ? shotAnchor(reply.shown, reply.held) : null;
   };
   let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
+  let unsteerable = false;
+  const leadsTurn = runId === topRunId;
   let polling: Promise<void> | null = null;
   let inFlight: string[] = [];
   let done = false;
@@ -96,7 +99,17 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     }
     await announce(messages, 'queued');
   };
+  const putBack = async (messages: readonly MemberMessage[]) => {
+    await inbox.setMessageStatus(
+      messages.map((message) => message.id),
+      'queued',
+    );
+  };
   const sendUnsteered = async (messages: readonly MemberMessage[]) => {
+    if (!leadsTurn) {
+      await putBack(messages);
+      return;
+    }
     const waits = (message: MemberMessage) =>
       handedOver.has(message.id) || fromChats.has(message.id);
     const queued = messages.filter(waits);
@@ -147,6 +160,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const poll = async () => {
     if (done) return;
     await handQueue().catch(() => undefined);
+    if (send === null && !(leadsTurn && unsteerable)) return;
     const claimed = await claim(send === null);
     if (claimed.length === 0) return;
     if (send) {
@@ -185,6 +199,9 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       });
   }, options.pollMs);
   return {
+    cannotSteer() {
+      unsteerable = true;
+    },
     attach(sender) {
       send = sender;
       return () => {

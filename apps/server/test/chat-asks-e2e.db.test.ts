@@ -48,7 +48,10 @@ function scriptedProvider(held: Promise<void>): Provider {
         yield { kind: 'text_delta', delta: AFTER_STEER };
         return;
       }
-      if (turn.prompt.includes(HOLD)) await Promise.race([held, stopped]);
+      if (turn.prompt.includes(HOLD)) {
+        turn.steering?.cannotSteer?.();
+        await Promise.race([held, stopped]);
+      }
       yield* fake.run(turn);
     },
   };

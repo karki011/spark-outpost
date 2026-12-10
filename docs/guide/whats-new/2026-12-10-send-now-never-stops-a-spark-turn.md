@@ -1,0 +1,1 @@
+change: **Send now** no longer stops your turn while a Spark or workflow step works on it, or while the agent is still starting: the message waits until the agent (or a step that can read it) takes it, or goes as your next message

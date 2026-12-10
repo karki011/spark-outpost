@@ -58,7 +58,11 @@ export function attachSteering(
   steering: SteerRequests | undefined,
   prompt: PromptFiles,
 ): () => void {
-  if (!steering || !steeringSupported(init)) return () => undefined;
+  if (!steering) return () => undefined;
+  if (!steeringSupported(init)) {
+    steering.cannotSteer?.();
+    return () => undefined;
+  }
   return steering.attach((text) => steer(ctx, sessionId, text, prompt));
 }
 

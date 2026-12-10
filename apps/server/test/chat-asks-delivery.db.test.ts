@@ -147,6 +147,7 @@ describe('delivering a message from another chat', () => {
     await deliverAsk(t.db, id, fakeTarget);
 
     const inbox = inboxFor(runId);
+    inbox.cannotSteer();
     try {
       await expect.poll(async () => (await queueOf(receiver)).map((item) => item.id)).toEqual([id]);
     } finally {

@@ -306,6 +306,7 @@ export function createFakeProvider(timing: FakeProviderTiming = defaultTiming): 
   return {
     name: FAKE_PROVIDER_NAME,
     async *run(turn: ProviderTurn) {
+      turn.steering?.cannotSteer?.();
       for await (const output of fakeTurn(turn, timing)) {
         turn.observe?.(output);
         yield output;

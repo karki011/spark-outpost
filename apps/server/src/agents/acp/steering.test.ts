@@ -51,6 +51,24 @@ describe('ACP steering', () => {
     attachSteering(ctx, init(undefined), 's1', steering, prompt());
     expect(send).toBeNull();
   });
+
+  it('tells the inbox when the adapter cannot steer, so it may stop the turn to send', () => {
+    const ctx = { request: () => Promise.resolve({}) } as unknown as Pick<
+      acp.ClientContext,
+      'request'
+    >;
+    let told = 0;
+    const steering = {
+      attach: () => () => undefined,
+      cannotSteer: () => {
+        told += 1;
+      },
+    };
+    attachSteering(ctx, init({ steering: { supported: true } }), 's1', steering, prompt());
+    expect(told).toBe(0);
+    attachSteering(ctx, init(undefined), 's1', steering, prompt());
+    expect(told).toBe(1);
+  });
   it('includes screenshot bytes and file context when steering', async () => {
     const calls: unknown[] = [];
     const ctx = {
