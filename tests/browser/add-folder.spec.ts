@@ -178,7 +178,7 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(sidebar.locator('.pblock', { hasText: 'billing' }).getByRole('listitem')).toHaveText(
+  await expect(sidebar.locator('.pblock', { hasText: 'billing' }).locator('li.row .tt')).toHaveText(
     ['Loose chat'],
   );
 });

@@ -147,12 +147,7 @@ test('Edit my files changes the checked-out branch and is remembered for the pro
   expect(git(repo.root, 'worktree', 'list')).not.toContain('.spark');
 
   await page.getByRole('button', { name: 'New thread' }).first().click();
-  await page.locator('.ctx-repo').click();
-  await page
-    .getByRole('dialog', { name: 'Project folders' })
-    .getByRole('button', { name: /^inplace/ })
-    .click();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('.ctx-repo')).toContainText('inplace');
   await showChatDetails(page);
   await expect(page.getByRole('button', { name: /^Where this chat works/ })).toHaveText(
     /main · my files/,

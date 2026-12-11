@@ -43,7 +43,7 @@ const question: SeedApproval = {
 const PIECES: readonly Piece[] = [
   { title: 'Cart totals service', run: { status: 'awaiting_approval' }, approval: question },
   { title: 'Checkout UI', run: { status: 'running' } },
-  { title: 'E2E checkout tests', started: false },
+  { title: 'E2E checkout tests', started: false, startsAfter: ['Checkout UI'] },
   { title: 'Payments API v2', run: { status: 'succeeded' }, pullRequest: 412 },
   { title: 'Tax tables', run: { status: 'succeeded' } },
   { title: 'Currency rounding', run: { status: 'succeeded' } },

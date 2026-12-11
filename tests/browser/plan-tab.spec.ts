@@ -158,7 +158,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
     timeout: 30_000,
   });
   await expect(headStatus(page)).toHaveText('Plan ready');
-  await expect(rowStatus(page)).toHaveAccessibleDescription(/Plan ready · needs you/);
+  await expect(rowStatus(page)).toHaveAccessibleDescription(/Needs you · Plan ready/);
   await expect(page.locator('.row.active')).toHaveClass(/st-asking/);
   await expect(planningLine(page)).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Proposed plan' })).toHaveCount(0);

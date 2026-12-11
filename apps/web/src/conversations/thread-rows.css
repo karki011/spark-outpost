@@ -40,12 +40,15 @@
 .row-word {
   flex: none;
   margin-left: 4px;
-  transition: opacity 0.15s;
+}
+
+.row.active .row-word .sub-status > span {
+  color: var(--text);
 }
 
 @media (hover: hover) {
   .row:hover .row-word,
   .row:focus-within .row-word {
-    opacity: 0;
+    visibility: hidden;
   }
 }

@@ -161,7 +161,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'analytics-custom-range');
     await page.keyboard.press('Escape');
 
-    await navButton(page, 'Chats').click();
+    await navButton(page, 'Camps').click();
     if (phone) {
       await page.getByRole('button', { name: 'Chat actions' }).click();
       const menu = page.locator('.head-menu-pop');
@@ -312,7 +312,7 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const other = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }, 'mac', 'spark'),
   );
-  await expect(navButton(other, 'Chats')).toBeVisible();
+  await expect(navButton(other, 'Camps')).toBeVisible();
   await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
   await other.close();
 });
