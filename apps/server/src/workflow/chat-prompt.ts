@@ -92,6 +92,7 @@ export interface ChatTurnFacts {
   taskTurn: boolean;
   roundRunning?: text.RunningRound | null;
   workflowRunning?: text.RunningWorkflow | null;
+  openThreads?: readonly string[];
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {
@@ -104,5 +105,11 @@ export function chatTurnNote(facts: ChatTurnFacts): string | null {
   }
   if (facts.roundRunning) lines.push(text.roundRunningNote(facts.roundRunning));
   if (facts.workflowRunning) lines.push(text.workflowRunningNote(facts.workflowRunning));
+  if (facts.openThreads && facts.openThreads.length > 0) {
+    lines.push(
+      text.TURN_NOTE_OPEN_THREADS,
+      ...facts.openThreads.map((line) => `- ${text.oneLine(line)}`),
+    );
+  }
   return lines.length === 0 ? null : [text.TURN_NOTE_INTRO, ...lines].join('\n');
 }

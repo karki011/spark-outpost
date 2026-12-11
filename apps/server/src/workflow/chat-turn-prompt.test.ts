@@ -57,4 +57,12 @@ describe('chat delegation context', () => {
     expect(isTaskTurn(message)).toBe(false);
     expect(chatTurnNoteFor(message, facts)).toBeNull();
   });
+
+  it('lists the chat’s open threads so it messages one instead of starting a duplicate', async () => {
+    const facts = await chatPromptFacts(db, input);
+    const note = chatTurnNoteFor(input, facts, null, null, ['“Orders API” (id-1): Working']);
+    expect(note).toContain('spark_send_to_chat');
+    expect(note).toContain('- “Orders API” (id-1): Working');
+    expect(chatTurnNoteFor(input, facts, null, null, [])).toBeNull();
+  });
 });

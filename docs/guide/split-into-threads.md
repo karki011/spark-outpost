@@ -6,16 +6,17 @@ order: 620
 summary: Ask the agent to split a job into threads, answer its plan card, and see what each piece starts with.
 ---
 
-One chat's agent splits a job into [threads](threads.md), each with its own worktree, branch and pull request. About 2 minutes.
+A project's camp conversation splits a job into [threads](threads.md), each with its own worktree, branch and pull request. About 2 minutes.
 
-1. In a chat with a project, ask the agent: "split this into threads".
-2. In **Auto**, **Bypass permissions**, **Auto review** or **Full access** it starts them at once. In **Accept edits** it does when your message asked. Otherwise answer its **Start N threads?** card.
-3. Read each row: title, project, **New branch**, **Stacked on 1** or **Starts after 1, 2**, agent, model and effort. **Show each task ›** adds the tasks.
-4. Select **Edit** to pick a piece's model and effort.
-5. Select **Start**, or **Discard** to create nothing.
-6. Open a thread under this chat in **Chats**, or from its **Threads** tab.
+1. In **Chats**, select **···** on the project, then **Open camp conversation** (pinned, one per project).
+2. Ask: "split this into threads".
+3. In **Auto**, **Bypass permissions**, **Auto review** or **Full access** it starts them at once. In **Accept edits** it does when your message asked. Otherwise answer its **Start N threads?** card.
+4. Read each row: title, project, branch, what it waits for, agent, model and effort. **Show each task ›** adds the tasks.
+5. Select **Edit** to pick a piece's model and effort.
+6. Select **Start**, or **Discard** to create nothing.
+7. Open a thread in **Chats** or the **Threads** tab.
 
-The agent can split again later. A piece that can't start is named with why; the others start.
+It can split again, also on a report's suggestion. Other chats don't start threads.
 
 ## What each piece starts with
 

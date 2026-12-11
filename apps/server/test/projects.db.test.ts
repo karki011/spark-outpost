@@ -133,6 +133,7 @@ describe('projects', () => {
       commandAllowlist: [],
       workPlace: 'checkout',
       preview: null,
+      campConversationId: null,
     });
     const again = await post('/api/projects', { rootPath: root }).expect(200);
     expect(again.body).toEqual(project);

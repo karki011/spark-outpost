@@ -279,7 +279,7 @@ describe('a turn a thread’s report started in its parent', () => {
     expect(needs.thread_stop).toBe(true);
   });
 
-  it('may not message any other chat and gets no spark_threads', async () => {
+  it('may not message any other chat, and gets spark_threads only as a camp conversation', async () => {
     const stranger = await emptyChat(t, 'Billing export');
     const runId = await reportTurn();
 
@@ -287,8 +287,10 @@ describe('a turn a thread’s report started in its parent', () => {
       kind: 'refuse',
       reason: SEND_REFUSALS.parentChain,
     });
-    const needs = await threadNeeds(t.db, { conversationId: parent.id, runId });
-    expect(needs.threads).toBe(false);
+    expect((await threadNeeds(t.db, { conversationId: parent.id, runId })).threads).toBe(true);
+
+    await t.db.query('UPDATE projects SET camp_conversation_id = NULL');
+    expect((await threadNeeds(t.db, { conversationId: parent.id, runId })).threads).toBe(false);
   });
 });
 

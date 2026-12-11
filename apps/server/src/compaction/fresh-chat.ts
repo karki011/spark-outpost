@@ -1,11 +1,13 @@
 import { moveReportToTurn } from '../crew-flows/run-records.ts';
 import { RENAMED_TITLE_MAX_LENGTH, clipAtWord } from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../api/run-target.ts';
+import { carryCampConversation } from '../persistence/camp-conversations.ts';
 import { insertCompaction } from '../persistence/compactions.ts';
 import { sendInTransaction } from '../persistence/conversations.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import type { ContextReading } from '../persistence/provider-sessions.ts';
+import { moveOpenThreads } from '../threads/open-threads.ts';
 import type { RunInput } from '../workflow/run-input.ts';
 
 export interface FreshChat {
@@ -42,6 +44,8 @@ export async function startFreshChat(
        SELECT $1, project_id, position FROM conversation_projects WHERE conversation_id = $2`,
       [id, from],
     );
+    await carryCampConversation(client, from, id);
+    await moveOpenThreads(client, from, id);
     const inserted = await insertCompaction(client, {
       conversationId: id,
       runId: null,

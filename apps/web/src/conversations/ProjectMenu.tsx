@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Project } from '@spark-outpost/contracts';
-import { PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
+import { CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
 import { MenuItem, MenuShell, type MenuAnchor } from './MenuShell.tsx';
 
 interface ProjectMenuProps {
@@ -8,6 +8,7 @@ interface ProjectMenuProps {
   anchor: MenuAnchor;
   onClose: () => void;
   onNewChat: () => void;
+  onOpenCamp: () => void;
   onRename: () => void;
   onRemove: () => void;
 }
@@ -17,6 +18,7 @@ export function ProjectMenu({
   anchor,
   onClose,
   onNewChat,
+  onOpenCamp,
   onRename,
   onRemove,
 }: ProjectMenuProps) {
@@ -28,6 +30,7 @@ export function ProjectMenu({
 
   const mainItems = (
     <>
+      <MenuItem icon={<CommentIcon />} label="Open camp conversation" onSelect={run(onOpenCamp)} />
       <MenuItem icon={<PlusIcon />} label="New chat in project" onSelect={run(onNewChat)} />
       <MenuItem icon={<PenIcon />} label="Rename" onSelect={run(onRename)} />
       <hr />

@@ -92,6 +92,11 @@ describe('a chat turn', { timeout: 60_000 }, () => {
     start();
     const plain = await say(await openChat(t), 'Report #session');
     const conversationId = await openChat(t, { root });
+    await t.db.query(
+      `UPDATE projects SET camp_conversation_id = $1
+       WHERE id = (SELECT project_id FROM conversation_projects WHERE conversation_id = $1)`,
+      [conversationId],
+    );
     const linked = await say(conversationId, 'Report #session', 'do');
 
     const without = systemAppend(plain.replies[0]!);

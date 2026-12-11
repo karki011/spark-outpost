@@ -32,7 +32,7 @@ export async function splitsIntoThreads(db: Queryable, conversationId: string): 
   const { rowCount } = await db.query(
     `SELECT 1 FROM conversations c
      WHERE c.id = $1 AND c.kind = 'chat' AND c.session_type <> 'terminal'
-       AND EXISTS (SELECT 1 FROM conversation_projects p WHERE p.conversation_id = c.id)
+       AND EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id)
        AND NOT EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id)`,
     [conversationId],
   );
@@ -41,9 +41,9 @@ export async function splitsIntoThreads(db: Queryable, conversationId: string): 
 
 export async function threadNeeds(db: Queryable, session: ChatSession): Promise<ThreadNeeds> {
   if (session.conversationId === null || session.runId === null) return NEITHER;
-  const { rows } = await db.query<{ project: boolean; thread: boolean; parent: boolean }>(
+  const { rows } = await db.query<{ camp: boolean; thread: boolean; parent: boolean }>(
     `SELECT
-       EXISTS (SELECT 1 FROM conversation_projects p WHERE p.conversation_id = c.id) AS project,
+       EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id) AS camp,
        EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread,
        EXISTS (SELECT 1 FROM threads s WHERE s.parent_conversation_id = c.id) AS parent
      ${OWN_TURN}`,
@@ -52,8 +52,9 @@ export async function threadNeeds(db: Queryable, session: ChatSession): Promise<
   const row = rows[0];
   if (!row) return NEITHER;
   const startedBy = await turnStart(db, session.runId);
+  const ownTurnOrOwnThreads = startedBy === null || coordinatesOwnThreads(startedBy);
   return {
-    threads: row.project && !row.thread && startedBy === null,
-    thread_stop: row.parent && (startedBy === null || coordinatesOwnThreads(startedBy)),
+    threads: row.camp && !row.thread && ownTurnOrOwnThreads,
+    thread_stop: row.parent && ownTurnOrOwnThreads,
   };
 }

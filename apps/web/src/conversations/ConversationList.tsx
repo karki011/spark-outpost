@@ -120,7 +120,7 @@ export const ConversationList = memo(function ConversationList({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [projectMenu, setProjectMenu] = useState<OpenProjectMenu | null>(null);
   const [renamingProjectId, setRenamingProjectId] = useState<string | null>(null);
-  const projectActions = useProjectActions(toaster, folds.open);
+  const projectActions = useProjectActions(toaster, folds.open, onSelect);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -482,6 +482,7 @@ export const ConversationList = memo(function ConversationList({
           anchor={projectMenu.anchor}
           onClose={closeProjectMenu}
           onNewChat={() => onNewInProject(menuProject.id)}
+          onOpenCamp={() => projectActions.openCamp(menuProject)}
           onRename={() => setRenamingProjectId(menuProject.id)}
           onRemove={() => projectActions.remove(menuProject)}
         />

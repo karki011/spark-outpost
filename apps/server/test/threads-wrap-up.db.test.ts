@@ -212,7 +212,7 @@ describe('the wrap-up Spark sends a parent', () => {
     expect(wrapUp!.body).toContain('“Orders API”: Needs you (Its last turn failed.)');
   });
 
-  it('is written once more after threads are added later', async () => {
+  it('is written once more for the threads added later, listing only those', async () => {
     await endTask(t, api);
     await pass();
     expect(await wrapUps()).toHaveLength(1);
@@ -227,7 +227,7 @@ describe('the wrap-up Spark sends a parent', () => {
 
     const all = await wrapUps();
     expect(all).toHaveLength(2);
-    expect(all[1]!.body).toContain('“Orders API”');
+    expect(all[1]!.body).not.toContain('“Orders API”');
     expect(all[1]!.body).toContain('“Docs”');
   });
 

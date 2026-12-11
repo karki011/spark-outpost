@@ -5,6 +5,7 @@ import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
+import { openThreadLines } from '../threads/open-threads.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { currentBranch } from '../projects/chat-worktrees.ts';
 import { isGitWorkTree } from '../projects/snapshot.ts';
@@ -92,11 +93,17 @@ async function workflowRunning(
   return workflowRunningInLane(db, input.identity.threadId);
 }
 
+async function openThreads(db: Queryable, input: RunInput): Promise<string[]> {
+  if (input.parentRunId !== null || input.followUpLane) return [];
+  return openThreadLines(db, input.identity.threadId);
+}
+
 export function chatTurnNoteFor(
   input: RunInput,
   facts: ChatPromptFacts,
   round: ChatTurnFacts['roundRunning'] = null,
   workflowRunning: ChatTurnFacts['workflowRunning'] = null,
+  openThreads: readonly string[] = [],
 ): string | null {
   return chatTurnNote({
     project: facts.project,
@@ -104,6 +111,7 @@ export function chatTurnNoteFor(
     taskTurn: isTaskTurn(input),
     roundRunning: round,
     workflowRunning,
+    openThreads,
   });
 }
 
@@ -129,15 +137,20 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
 ): Promise<Deps> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
-  const [facts, round, workflow] = await Promise.all([
+  const [facts, round, workflow, threads] = await Promise.all([
     chatPromptFacts(deps.db, input, prefs),
     roundRunning(deps.db, input),
     workflowRunning(deps.db, input),
+    openThreads(deps.db, input),
   ]);
   const providers = new Map(deps.providers);
   providers.set(
     input.provider,
-    sendingChatPrompt(provider, chatPrompt(facts), chatTurnNoteFor(input, facts, round, workflow)),
+    sendingChatPrompt(
+      provider,
+      chatPrompt(facts),
+      chatTurnNoteFor(input, facts, round, workflow, threads),
+    ),
   );
   return { ...deps, providers };
 }

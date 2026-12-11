@@ -131,7 +131,7 @@ describe('what a Spark tools session can use', () => {
     expect((await sparkAvailability(deps(), turn)).chat_messages).toBe(false);
   });
 
-  it('offers spark_threads to a project chat’s own turn, never to a thread, a workflow’s turn, a spoken turn or Ask Spark', async () => {
+  it('offers spark_threads to a camp conversation’s own turn, never to another project chat, a thread, a workflow’s turn, a spoken turn or Ask Spark', async () => {
     const plain = await startChat(t, 'Split the work');
     const plainTurn = { ...scopeOf(plain.conversationId), runId: plain.runId };
     expect(await sparkAvailability(deps(), plainTurn)).toMatchObject({
@@ -140,6 +140,12 @@ describe('what a Spark tools session can use', () => {
     });
     const parent = await chatWithProject();
     const turn = { ...scopeOf(parent), runId: await turnIn(t, parent, 'running') };
+    expect((await sparkAvailability(deps(), turn)).threads).toBe(false);
+    await t.db.query(
+      `UPDATE projects SET camp_conversation_id = $1
+       WHERE id = (SELECT project_id FROM conversation_projects WHERE conversation_id = $1)`,
+      [parent],
+    );
     expect((await sparkAvailability(deps(), turn)).threads).toBe(true);
     expect(await sparkAvailability(deps(), { ...turn, assistant: true })).toMatchObject({
       threads: false,
