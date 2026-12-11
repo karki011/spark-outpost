@@ -97,6 +97,7 @@ export * from './hosted-app.ts';
 export * from './hosted-sparks.ts';
 export * from './cloud-chats.ts';
 export * from './hosted-runs.ts';
+export * from './hosted-agent.ts';
 export * from './hosted-providers.ts';
 export * from './content-security-policy.ts';
 export * from './ship.ts';

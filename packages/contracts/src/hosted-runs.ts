@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { hostedAgentChoiceSchema, hostedProviderIdSchema } from './hosted-providers.ts';
 import { sparkRunStatusSchema } from './spark-run-status.ts';
+import { threadPullStateSchema } from './thread-status.ts';
 
 export const HOSTED_TASK_MAX_LENGTH = 20_000;
 export const HOSTED_STEPS_SHOWN = 40;
@@ -22,6 +23,11 @@ export type NewRunOptions = z.infer<typeof newRunOptionsSchema>;
 export const hostedPublishChoiceSchema = z.enum(['pull_request', 'keep']);
 export type HostedPublishChoice = z.infer<typeof hostedPublishChoiceSchema>;
 
+const BRANCH =
+  /^(?![-/.])(?!.*\.\.)(?!.*\/\/)(?!.*\/\.)(?!.*@\{)(?!.*\.lock$)(?!.*\/$)(?!.*\.$)[A-Za-z0-9._/-]{1,200}$/;
+
+export const baseBranchSchema = z.string().regex(BRANCH, 'That is not a branch name.');
+
 const taskText = z.string().trim().min(1, 'Write a task.').max(HOSTED_TASK_MAX_LENGTH);
 
 export const startHostedRunRequestSchema = z.strictObject({
@@ -32,6 +38,7 @@ export const startHostedRunRequestSchema = z.strictObject({
   publish: hostedPublishChoiceSchema.default('keep'),
   agent: hostedProviderIdSchema.optional(),
   model: z.string().min(1).max(100).optional(),
+  baseBranch: baseBranchSchema.optional(),
 });
 export type StartHostedRunRequest = z.infer<typeof startHostedRunRequestSchema>;
 
@@ -86,6 +93,13 @@ export const hostedEntrySchema = z.discriminatedUnion('kind', [
 ]);
 export type HostedEntry = z.infer<typeof hostedEntrySchema>;
 
+export const hostedPullSchema = z.object({
+  number: z.number().int().positive(),
+  url: z.string(),
+  state: threadPullStateSchema,
+});
+export type HostedPull = z.infer<typeof hostedPullSchema>;
+
 export const hostedCardSchema = z.object({
   id: z.uuid(),
   title: z.string(),
@@ -104,6 +118,8 @@ export const hostedRunViewSchema = z.object({
   status: sparkRunStatusSchema,
   working: z.boolean(),
   publish: hostedPublishChoiceSchema.nullable(),
+  branch: z.string().nullable().default(null),
+  pull: hostedPullSchema.nullable().default(null),
   entries: z.array(hostedEntrySchema),
   cards: z.array(hostedCardSchema),
 });

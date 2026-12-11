@@ -4,7 +4,7 @@ nav: Spark Run
 section: Projects and shipping
 type: how-to
 order: 785
-summary: See every run, filter them, track a chat as a work item, tag chats, and on a hosted Spark start and steer runs from the Spark Run page.
+summary: See and filter every run, track work items, tag chats, and start and steer runs on a hosted Spark.
 ---
 
 About 3 minutes. Mac app, or a hosted Spark after sign-in.

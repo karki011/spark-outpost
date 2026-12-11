@@ -344,6 +344,7 @@ export type SendMessageInput = Omit<
     | 'workflow'
     | 'chat'
     | 'hosted'
+    | 'hosted_agent'
     | undefined;
   startAs?: StartAs;
   continuesRunId?: string;

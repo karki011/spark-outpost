@@ -20,6 +20,7 @@ export interface HostedPublishRow {
   commit: string | null;
   pullNumber: number | null;
   pullUrl: string | null;
+  pullState: string | null;
   line: string;
 }
 
@@ -127,9 +128,10 @@ export async function publishesOf(
     commit_sha: string | null;
     pull_number: number | null;
     pull_url: string | null;
+    pull_state: string | null;
     line: string;
   }>(
-    `SELECT run_id, status, branch, commit_sha, pull_number, pull_url, line
+    `SELECT run_id, status, branch, commit_sha, pull_number, pull_url, pull_state, line
      FROM hosted_publishes WHERE conversation_id = $1 ORDER BY created_at`,
     [conversationId],
   );
@@ -140,6 +142,7 @@ export async function publishesOf(
     commit: row.commit_sha,
     pullNumber: row.pull_number,
     pullUrl: row.pull_url,
+    pullState: row.pull_state,
     line: row.line,
   }));
 }

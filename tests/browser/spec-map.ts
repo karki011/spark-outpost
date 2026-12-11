@@ -329,6 +329,7 @@ export const SPEC_GROUPS = {
     'hosted-shell',
     'hosted-new-run',
     'hosted-providers',
+    'hosted-agent-access',
     'hosted-publish',
     'cloud-chats',
     'cloud-chats-ui',

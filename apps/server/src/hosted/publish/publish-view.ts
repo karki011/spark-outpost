@@ -5,7 +5,7 @@ export const PUBLISHING_LINE = 'Publishing…';
 export const UNFINISHED_LINE =
   'Not published: publishing did not finish. The next turn tries again.';
 
-function safePull(row: HostedPublishRow): HostedPublishResult['pull'] {
+export function safePull(row: HostedPublishRow): HostedPublishResult['pull'] {
   if (row.pullNumber === null || row.pullUrl === null) return null;
   try {
     const url = new URL(row.pullUrl);
