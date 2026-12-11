@@ -17,10 +17,8 @@ import {
   type ConversationDetail,
   type InvolvementLevel,
   type Project,
-  type ProviderId,
   type TaskOverview,
 } from '@spark-outpost/contracts';
-import { capabilitiesQuery } from '../../api/client.ts';
 import { desktopBrowser } from '../../desktop/desktop-bridge.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { storedCrew } from '../../crew/conversation-crew.ts';
@@ -29,6 +27,7 @@ import type { WorkTab } from '../../tasks/work-tabs.ts';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { contextPercent, latestContext } from '../../usage/format.ts';
 import { currentModel } from '../composer/model-options.ts';
+import { useChatAgent } from '../composer/use-chat-agent.ts';
 import { unlistedPinName } from '../composer/shown-model.ts';
 import { permissionState } from '../composer/mode-summary.ts';
 import { requestProjectMenu } from '../project/project-menu-request.ts';
@@ -187,7 +186,7 @@ function OpenRail({
   }, [overlay]);
   const { settings } = detail;
   const provider = settings.provider ?? '';
-  const capabilities = useQuery(capabilitiesQuery((provider || 'claude') as ProviderId));
+  const agent = useChatAgent(settings);
   const changes = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),
@@ -200,14 +199,14 @@ function OpenRail({
   const watch = primaryPull(list);
   const branch = workspace.data?.current ?? null;
   const reading = latestContext(detail.runs, settings.provider);
-  const picked = currentModel(settings, capabilities.data);
+  const picked = currentModel(settings, agent.capabilities);
   const listed = picked ? shownModelName(picked) : null;
-  const unlisted = unlistedPinName(settings, capabilities.data, detail.runs);
-  const mode = permissionState(settings, capabilities.data).label;
+  const unlisted = unlistedPinName(settings, agent.capabilities, detail.runs);
+  const mode = permissionState(settings, agent.capabilities).label;
   const rows = railRows({
     repoNames: repos.map((repo) => repo.name),
     branch: branch ? { name: branch.branch, worktree: branch.worktree } : null,
-    provider: providerName(provider),
+    provider: agent.name ?? providerName(provider),
     model: unlisted ?? listed,
     mode,
     autonomy,

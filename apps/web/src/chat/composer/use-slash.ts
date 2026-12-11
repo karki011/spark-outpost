@@ -156,6 +156,7 @@ interface SlashContextFacts {
   efforts: Parameters<typeof effortHint>[0] | undefined;
   canStartFresh: boolean;
   hasSettings: boolean;
+  noPlan?: boolean;
 }
 
 export function useSlashContext({
@@ -165,6 +166,7 @@ export function useSlashContext({
   efforts,
   canStartFresh,
   hasSettings,
+  noPlan = false,
 }: SlashContextFacts): SlashContext {
   return useMemo(
     () => ({
@@ -175,8 +177,9 @@ export function useSlashContext({
       hidden: new Set<ClientCommandName>([
         ...(canStartFresh ? [] : (['fresh'] as const)),
         ...(hasSettings ? [] : (['model', 'effort'] as const)),
+        ...(noPlan ? (['plan'] as const) : []),
       ]),
     }),
-    [agentName, skills, pluginCommands, efforts, canStartFresh, hasSettings],
+    [agentName, skills, pluginCommands, efforts, canStartFresh, hasSettings, noPlan],
   );
 }

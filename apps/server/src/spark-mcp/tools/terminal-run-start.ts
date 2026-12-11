@@ -1,4 +1,3 @@
-import { pgRunStore } from '../../run-store/pg-run-store.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   AGENT_TERMINAL_TOOL,
@@ -12,11 +11,14 @@ import {
   startAgentTerminal,
   type AgentTerminalRow,
 } from '../../persistence/agent-terminals.ts';
-import { getApproval } from '../../persistence/approvals.ts';
+import { getApproval, type NewApproval } from '../../persistence/approvals.ts';
 import { shotAnchor } from '../../persistence/browser-screenshots.ts';
 import type { Db } from '../../persistence/db.ts';
-import { LeaseLostError, isCancelRequested } from '../../persistence/run-events.ts';
+import { pgRunStore } from '../../run-store/pg-run-store.ts';
 import { createApprovalGate } from '../../workflow/approval-gate.ts';
+import type { ApprovalRequest } from '../../approvals/decide.ts';
+import type { GateAnswer } from '../../providers/provider.ts';
+import { LeaseLostError, isCancelRequested } from '../../persistence/run-events.ts';
 import {
   reviewSparkCommand,
   sparkCommandAsked,
@@ -44,13 +46,37 @@ export interface TerminalStart {
 export type StartOutcome =
   { started: true; row: AgentTerminalRow } | { started: false; reason: string };
 
-interface StartRun {
+export interface CardRun {
   db: Db;
   runId: string;
-  conversationId: string;
   hooks: SparkActionHooks;
   scope: SparkCommandScope;
   signal: AbortSignal;
+}
+
+interface StartRun extends CardRun {
+  conversationId: string;
+}
+
+export function raiseCommandCard(
+  run: CardRun,
+  card: NewApproval,
+  request: ApprovalRequest,
+  asked: (approvalId: string) => void,
+): Promise<GateAnswer> {
+  const gate = createApprovalGate({
+    runStore: pgRunStore(run.db),
+    runId: run.runId,
+    provider: run.scope.provider,
+    mode: run.scope.agentMode,
+    append: run.hooks.append,
+    waiters: run.hooks.waiters,
+    pollMs: run.hooks.pollMs,
+    timeoutMs: run.hooks.timeoutMs,
+    onTimeout: run.hooks.onTimeout ?? (() => undefined),
+    backup: async () => undefined,
+  });
+  return gate.raise(card, request, run.signal, asked);
 }
 
 type Passed = Extract<SparkCommandReview, { verdict: 'allow' | 'ask' }>;
@@ -107,19 +133,7 @@ async function earlierCalls(run: StartRun, toolCallId: string): Promise<Earlier>
 
 async function decided(run: StartRun, review: Passed): Promise<Decided> {
   if (review.verdict === 'allow') return { allowed: true, approvalId: null };
-  const gate = createApprovalGate({
-    runStore: pgRunStore(run.db),
-    runId: run.runId,
-    provider: run.scope.provider,
-    mode: run.scope.agentMode,
-    append: run.hooks.append,
-    waiters: run.hooks.waiters,
-    pollMs: run.hooks.pollMs,
-    timeoutMs: run.hooks.timeoutMs,
-    onTimeout: run.hooks.onTimeout ?? (() => undefined),
-    backup: async () => undefined,
-  });
-  const answer = await gate.raise(review.card, review.request, run.signal, (approvalId) =>
+  const answer = await raiseCommandCard(run, review.card, review.request, (approvalId) =>
     sparkCommandAsked(run.scope, review, approvalId),
   );
   if (answer.outcome === 'selected' && answer.allowed && answer.approvalId) {

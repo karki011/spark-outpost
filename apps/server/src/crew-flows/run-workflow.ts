@@ -16,12 +16,15 @@ import {
   settingsFor,
   settingsRoute,
   type Handoff,
-  type SettingsPlace,
 } from '../orchestration/spark-child.ts';
+import {
+  sparkInherits,
+  SPARKS_NEED_GATED,
+  type InheritedFrom,
+} from '../orchestration/spark-inherits.ts';
 import type { SparkRunSettings } from '../orchestration/spark-settings.ts';
 import { sparkWorkMark } from '../orchestration/spark-work.ts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
-import { defaultRunTarget } from '../api/run-target.ts';
 import type { TurnResult } from '../workflow/agent-turn.ts';
 import { reviewStepPrompt, type ReviewPermission } from '../github-inbox/review/prompt.ts';
 import {
@@ -76,8 +79,7 @@ interface Running {
   turn: TurnWorkflowRun;
   options: RunOptions;
   sparks: ReadonlyMap<string, StepSpark>;
-  inChat: boolean;
-  defaults: SettingsPlace | null;
+  inherits: InheritedFrom | null;
   place: string | null;
   states: Record<string, WorkflowStepState>;
   prompted: Set<string>;
@@ -114,7 +116,8 @@ function passedOn(run: Running, step: WorkflowStep, workflow: Workflow): StepNot
 }
 
 export function stepEditsOffered(provider: string): boolean {
-  const definitions: Readonly<Record<string, { cli?: string } | undefined>> = agentDefinitions;
+  const definitions: Readonly<Record<string, { cli?: string | null } | undefined>> =
+    agentDefinitions;
   return definitions[provider]?.cli === 'claude';
 }
 
@@ -197,11 +200,13 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
   if (turn.run.kind === 'review' && !run.options.review) {
     return { id: step.id, state: 'failed', note: REVIEW_GONE };
   }
+  if (!run.inherits) return { id: step.id, state: 'failed', note: SPARKS_NEED_GATED };
   const reviewRun = turn.run.kind === 'review';
+  const { inChat, place } = run.inherits;
   const { settings, assigned } = await assignedSettings(
     run,
     spark.id,
-    settingsFor(h, spark, { inChat: run.inChat, appliesOwnMode: !reviewRun, place: run.defaults }),
+    settingsFor(h, spark, { inChat, appliesOwnMode: !reviewRun, place }),
   );
   const testRun = turn.run.kind === 'test';
   const access = await stepAccess(run, settings.provider);
@@ -282,17 +287,6 @@ function startingStates(turn: TurnWorkflowRun): Running['states'] {
   return Object.fromEntries(turn.run.steps.map((step) => [step.stepId, step.state]));
 }
 
-async function yourDefaults(h: Handoff): Promise<SettingsPlace | null> {
-  const defaults = await defaultRunTarget(h.deps.db, h.input.workspaceId);
-  if (!defaults || !h.deps.providers.has(defaults.provider)) return null;
-  return {
-    provider: defaults.provider,
-    model: defaults.model ?? null,
-    effort: defaults.effort ?? null,
-    agentMode: defaults.agentMode ?? null,
-  };
-}
-
 function inputOn(h: Handoff, pull: PullPlace): Handoff['input'] {
   if (pull.kind !== 'checkout') return h.input;
   const others = h.input.projectRoots.filter((root) => root !== pull.replaces);
@@ -321,8 +315,7 @@ export async function runWorkflow(
       h.input.workspaceId,
       steps.map((step) => step.sparkId),
     ),
-    inChat,
-    defaults: inChat ? null : await yourDefaults(h),
+    inherits: await sparkInherits(h, inChat),
     place: await placeOf(h, turn, options.pull ?? { kind: 'none' }, Boolean(options.pullMaterial)),
     states: startingStates(turn),
     prompted: new Set(turn.run.steps.flatMap((step) => (step.runId ? [step.stepId] : []))),

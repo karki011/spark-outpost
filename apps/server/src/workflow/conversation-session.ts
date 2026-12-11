@@ -21,8 +21,9 @@ export function usesConversationSession(input: ConversationCandidate): boolean {
   return input.parentRunId === null && input.followUpLane !== true && input.workflowLane !== true;
 }
 
-export function conversationKey(provider: string): string {
-  return `${CONVERSATION_KEY_PREFIX}${provider}`;
+export function conversationKey(provider: string, acpAgentId?: string | null): string {
+  const key = `${CONVERSATION_KEY_PREFIX}${provider}`;
+  return acpAgentId ? `${key}:${acpAgentId}` : key;
 }
 
 export interface ConversationStored {

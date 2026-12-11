@@ -32,12 +32,14 @@ export async function turnResume(
   const resumeKey = input.resumeKey ?? null;
   const conversation = usesConversationSession(input);
   const key = conversation
-    ? conversationKey(input.provider)
+    ? conversationKey(input.provider, input.acpAgentId)
     : agentKey(input.mode, chatTurn ? null : resumeKey);
+  const agent = input.acpAgentId ? { acpAgentId: input.acpAgentId } : {};
   const hash = settingsHash(
     conversation
-      ? { provider: input.provider, ...UNKEYED_SETTINGS }
+      ? { provider: input.provider, ...UNKEYED_SETTINGS, ...agent }
       : {
+          ...agent,
           provider: input.provider,
           model: input.settings.model,
           effort: input.settings.effort,

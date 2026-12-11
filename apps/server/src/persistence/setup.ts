@@ -32,10 +32,12 @@ import {
 } from '../setup/agent-instructions.ts';
 import { listAdvisors } from './advisors.ts';
 import type { Queryable } from './db.ts';
+import { defaultProblem, profileDefault, saveDefaultAgent } from './default-agent.ts';
 
 interface ProfileRow {
   display_name: string;
   default_provider: ProviderId | null;
+  default_acp_agent_id: string | null;
   onboarding_completed_at: Date | null;
   auto_continue_seconds: number | null;
   pr_ready_for_review: boolean;
@@ -109,7 +111,7 @@ async function ensureProfile(db: Queryable, workspaceId: string): Promise<Profil
     workspaceId,
   ]);
   const { rows } = await db.query<ProfileRow>(
-    `SELECT display_name, default_provider, onboarding_completed_at, auto_continue_seconds,
+    `SELECT display_name, default_provider, default_acp_agent_id, onboarding_completed_at, auto_continue_seconds,
        pr_ready_for_review, pr_follow_up, pr_follow_up_checks,
        pr_follow_up_reviews, pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots, personality, agent_instructions, agent_instructions_file, default_level,
        default_level_notice,
@@ -167,10 +169,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     listAdvisors(db, workspaceId),
   ]);
   const connected = connectedIds(rows);
-  const defaultProvider =
-    profile.default_provider && connected.includes(profile.default_provider)
-      ? profile.default_provider
-      : (connected[0] ?? null);
+  const { defaultProvider, defaultAcpAgentId } = profileDefault(profile, connected);
   const providers: ProviderSetup[] = catalog.map((entry) => ({
     id: entry.id,
     name: entry.name,
@@ -190,6 +189,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
   const result: Profile = {
     displayName: profile.display_name,
     defaultProvider,
+    ...(defaultAcpAgentId ? { defaultAcpAgentId } : {}),
     onboardingCompleted: profile.onboarding_completed_at !== null && connected.length > 0,
     autoContinueSeconds: profile.auto_continue_seconds,
     prReadyForReview: profile.pr_ready_for_review,
@@ -247,12 +247,10 @@ export async function updateProfile(
   assertThresholds(await ensureProfile(db, workspaceId), update);
   if (update.agentInstructionsFile?.trim())
     await readAgentInstructions(update.agentInstructions ?? '', update.agentInstructionsFile);
-  if (update.defaultProvider) {
-    const connected = connectedIds(await connectionRows(db, workspaceId));
-    if (!connected.includes(update.defaultProvider)) {
-      throw new InvalidDefaultError('Connect this provider before making it the default.');
-    }
-  }
+  const connected = async () => connectedIds(await connectionRows(db, workspaceId));
+  const problem = await defaultProblem(db, workspaceId, update, connected);
+  if (problem) throw new InvalidDefaultError(problem);
+  await saveDefaultAgent(db, workspaceId, update);
   if (update.onboardingCompleted) {
     const connected = connectedIds(await connectionRows(db, workspaceId));
     if (connected.length === 0)

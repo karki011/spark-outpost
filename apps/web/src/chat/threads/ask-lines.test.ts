@@ -25,6 +25,7 @@ function ask(overrides: Partial<ChatAsk>): ChatAsk {
     runId: null,
     noReplyReason: null,
     report: null,
+    suggestions: [],
     createdAt: '2026-11-20T10:00:00.000Z',
     settledAt: null,
     ...overrides,
@@ -43,6 +44,30 @@ describe('lines for messages between chats', () => {
     expect(texts([ask({ state: null, body: 'The API is on 4000.' })])).toEqual([
       'Sent to Web: The API is on 4000.',
     ]);
+  });
+
+  it('tells the chat that suggested threads how many the camp conversation started', () => {
+    const suggestion = {
+      id: OTHER_RUN,
+      title: 'Docs',
+      line: 'Describe totals.',
+      startedBy: 'user' as const,
+      thread: null,
+    };
+    const sent = ask({
+      kind: 'suggestion',
+      state: null,
+      suggestions: [
+        { ...suggestion, startedAt: '2026-12-11T10:00:00.000Z' },
+        { ...suggestion, id: API, startedAt: null, startedBy: null },
+      ],
+    });
+    const [group] = turnAskLines([sent], PARENT, [RUN]);
+    expect(group?.lines[0]).toMatchObject({
+      side: 'sent',
+      text: 'Sent suggested threads to Web',
+      note: 'Camp conversation started 1 thread from this suggestion',
+    });
   });
 
   it('adds why there was no reply', () => {

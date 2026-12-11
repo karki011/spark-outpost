@@ -6,6 +6,7 @@ export const FAST_TIER: Readonly<Record<ProviderId, string | null>> = {
   codex: 'gpt-6-luna',
   zai: 'glm-5.3-flash',
   custom: null,
+  acp: null,
 };
 
 const FAST_EFFORTS = ['medium', 'low'];

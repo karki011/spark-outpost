@@ -15,6 +15,7 @@ export function carriedSettings(
   const carried: UpdateChatSettingsRequest = {};
   if (conversation.projectIds.length > 0) carried.projectIds = [...conversation.projectIds];
   if (settings.provider) carried.provider = settings.provider;
+  if (settings.provider === 'acp' && settings.acpAgentId) carried.acpAgentId = settings.acpAgentId;
   if (settings.model && settings.model !== defaultModel) carried.model = settings.model;
   if (settings.effort) carried.effort = settings.effort;
   if (settings.agentMode) carried.agentMode = settings.agentMode;

@@ -20,7 +20,7 @@ import {
   suggestionsEnabled,
 } from '../persistence/chat-suggestions.ts';
 import type { Db } from '../persistence/db.ts';
-import { getSetupState } from '../persistence/setup.ts';
+import { hiddenRunProvider } from '../persistence/hidden-run-provider.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import { localDay, weekStart } from '../recap/week.ts';
 import { buildReviewPrompt, REVIEW_MESSAGES_PER_CHAT, type ReviewChat } from './review-prompt.ts';
@@ -109,7 +109,7 @@ export async function advanceSuggestions(
 ): Promise<void> {
   if (!(await suggestionsEnabled(db, workspaceId))) return;
   if (!refresh && (await sparkPaused(db, workspaceId))) return;
-  const provider = (await getSetupState(db, workspaceId)).profile.defaultProvider;
+  const provider = await hiddenRunProvider(db, workspaceId);
   if (!provider) return;
   const latest = await latestSuggestionRun(db, workspaceId, now);
   if (latest?.running) return;

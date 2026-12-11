@@ -26,6 +26,7 @@ const REPORT: ThreadReport = {
   risks: 'None stated',
   blockers: 'None stated',
   said: '',
+  suggested: [],
   branch: 'spark/orders-api-1a2b',
   committed: true,
   pushed: true,
@@ -73,6 +74,7 @@ const TASK_ASK: ChatAsk = {
   runId: null,
   noReplyReason: null,
   report: null,
+  suggestions: [],
   createdAt: '2026-11-20T10:00:00.000Z',
   settledAt: null,
 };

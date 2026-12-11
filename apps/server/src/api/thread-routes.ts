@@ -4,6 +4,7 @@ import { ConversationNotFoundError } from '../persistence/conversations.ts';
 import { getThread, ThreadError, threadRows } from '../persistence/threads.ts';
 import { stackedOnWorkCommitted } from '../threads/stacked-parent-work.ts';
 import { NOT_THIS_CHATS_THREAD, startHeldThread } from '../threads/start.ts';
+import { startSuggestion } from '../threads/suggestion-start.ts';
 import { resolveRunTarget } from './run-target.ts';
 import { shipDepsOf, type ShipRouteDeps } from './ship-routes.ts';
 import { paramId } from './validation.ts';
@@ -68,6 +69,22 @@ export function threadRoutes(deps: ThreadRouteDeps): Router {
       STARTED_BY_USER,
     );
     const body: ThreadsResponse = { threads: await threadRows(db, id) };
+    res.json(body);
+  });
+
+  router.post('/conversations/:id/thread-suggestions/:suggestionId/start', async (req, res) => {
+    const id = paramId(req);
+    await known(id);
+    const body = await startSuggestion(
+      {
+        db,
+        workspaceId,
+        resolveTarget: (conversationId) =>
+          resolveRunTarget({ db, workspaceId, fixedRunProvider }, conversationId),
+      },
+      id,
+      paramId(req, 'suggestionId'),
+    );
     res.json(body);
   });
 

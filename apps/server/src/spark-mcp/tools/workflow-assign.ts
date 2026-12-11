@@ -8,7 +8,7 @@ import {
 import { assignFacts, pickModel, type AssignFacts } from '../../crew-flows/assigned-settings.ts';
 import { runnableWorkflow } from '../../crew-flows/runnable.ts';
 import { workflowStore } from '../../crew-flows/workflow-store.ts';
-import { resolveChatSettings } from '../../persistence/chat-settings.ts';
+import { gatedChatSettings } from '../../persistence/chat-settings.ts';
 import { SparkToolError, type SparkToolContext } from '../tool.ts';
 
 export const assignInput = z
@@ -64,7 +64,7 @@ function sparkNamed(used: readonly Teammate[], wanted: string): Teammate {
 async function chatProvider(context: SparkToolContext): Promise<string | null> {
   const { conversationId } = context.scope;
   if (!conversationId) return null;
-  return (await resolveChatSettings(context.deps.db, conversationId)).provider;
+  return (await gatedChatSettings(context.deps.db, conversationId)).provider;
 }
 
 async function connectedProviders(context: SparkToolContext): Promise<Set<string>> {

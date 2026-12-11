@@ -114,6 +114,7 @@ GET /api/conversations/:id/queue
 PATCH /api/conversations/:id/queue/:itemId
 POST /api/conversations/:id/queue
 POST /api/conversations/:id/threads/:threadChatId/start
+POST /api/conversations/:id/thread-suggestions/:suggestionId/start
 POST /api/conversations/:id/queue/:itemId/send-now
 POST /api/conversations/:id/queue/send-now
 PUT /api/conversations/:id/queue/order

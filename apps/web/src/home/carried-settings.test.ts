@@ -4,6 +4,7 @@ import { api, newDraftId } from '../api/client.ts';
 import { carriedSettings, isStartedChat } from './carried-settings.ts';
 
 const PROJECT = '0b8e7f4c-1d2a-4e5b-8c9d-0a1b2c3d4e5f';
+const AGENT = '00000000-0000-4000-8000-0000000000a1';
 const DEFAULTS = {
   provider: 'claude',
   model: null,
@@ -48,6 +49,12 @@ describe('settings carried into the next Home draft', () => {
   it('leaves the project out when none was picked', async () => {
     const detail = await draftDetail();
     expect(carriedSettings(detail, providers)).toEqual({ provider: 'claude' });
+  });
+
+  it('carries the custom agent the user picked', async () => {
+    const detail = await draftDetail();
+    detail.settings = { ...detail.settings, provider: 'acp', acpAgentId: AGENT };
+    expect(carriedSettings(detail, providers)).toEqual({ provider: 'acp', acpAgentId: AGENT });
   });
 
   it('carries nothing from a teammate chat', async () => {

@@ -252,6 +252,22 @@ export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
   'spark_send_to_chat',
 ]);
 
+export const WITHHELD_FROM_CUSTOM_AGENTS: ReadonlySet<string> = new Set([
+  'spark_threads',
+  'spark_stop_chat',
+  'spark_rules_edit',
+  'spark_plugins_edit',
+  'spark_crew_edit',
+  'spark_create_spark',
+  'spark_update_spark',
+  'spark_workflow',
+  'spark_browser_sign_in',
+]);
+
+function withheldFromCustomAgent(tool: SparkTool): boolean {
+  return WITHHELD_FROM_CUSTOM_AGENTS.has(tool.name) || tool.needs === 'mac';
+}
+
 const NO_VISIBLE_PLACE_IN_REVIEW: ReadonlySet<SparkTool['needs']> = new Set(['browser', 'mac']);
 
 function offeredInReview(tool: SparkTool): boolean {
@@ -261,6 +277,7 @@ function offeredInReview(tool: SparkTool): boolean {
 
 function offeredTo(tool: SparkTool, scope: Partial<SparkScope>): boolean {
   if (agentUser() && WITHHELD_FROM_HOSTED_AGENTS.has(tool.name)) return false;
+  if (scope.customAgent && withheldFromCustomAgent(tool)) return false;
   if (tool.name === 'spark_execute') return codeModeOffered(scope);
   if (tool.assistantOnly) return scope.assistant === true;
   if (scope.assistant) return !CHAT_TURN_ONLY.has(tool.name);

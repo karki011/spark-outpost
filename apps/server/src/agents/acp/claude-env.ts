@@ -10,7 +10,7 @@ export const FOREGROUND_COMMAND_ENV = {
 };
 
 export function withBackgroundedCommands(
-  definition: { cli: string },
+  definition: { cli: string | null },
   env: Record<string, string>,
 ): Record<string, string> {
   const own = Object.keys(FOREGROUND_COMMAND_ENV).some((name) => env[name]);

@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { threadsResponseSchema, type ThreadsResponse } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import {
+  startSuggestionResponseSchema,
+  threadsResponseSchema,
+  type StartSuggestionResponse,
+  type ThreadsResponse,
+} from '@spark-outpost/contracts';
+import { queryKeys, request } from '../api/client.ts';
 
 export const threadKeys = {
   all: ['threads'] as const,
@@ -14,6 +19,15 @@ const threadsApi = {
     request(
       threadsResponseSchema,
       `/conversations/${conversationId}/threads/${threadChatId}/start`,
+      { method: 'POST', body: '{}' },
+    ),
+  startSuggestion: (
+    conversationId: string,
+    suggestionId: string,
+  ): Promise<StartSuggestionResponse> =>
+    request(
+      startSuggestionResponseSchema,
+      `/conversations/${conversationId}/thread-suggestions/${suggestionId}/start`,
       { method: 'POST', body: '{}' },
     ),
 };
@@ -32,5 +46,18 @@ export function useStartAnyway(parentId: string) {
   return useMutation({
     mutationFn: (threadChatId: string) => threadsApi.start(parentId, threadChatId),
     onSuccess: (response) => client.setQueryData(threadKeys.of(parentId), response),
+  });
+}
+
+export function useStartSuggestion(campChatId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (suggestionId: string) => threadsApi.startSuggestion(campChatId, suggestionId),
+    onSettled: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.conversation(campChatId), exact: true }),
+        client.invalidateQueries({ queryKey: threadKeys.of(campChatId) }),
+      ]);
+    },
   });
 }

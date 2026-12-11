@@ -66,7 +66,7 @@ export interface PublishContext {
   task: TaskBranch | null;
 }
 
-export type PublishBasis = 'requested' | 'full_auto' | 'follow_up' | 'mode';
+export type PublishBasis = 'requested' | 'full_auto' | 'follow_up' | 'mode' | 'card';
 
 export interface PublishBrief {
   basis: PublishBasis;

@@ -25,6 +25,7 @@ import { agentCalendarHosts } from '../calendar/agent/access.ts';
 import { googleClientConfig } from '../calendar/google/config.ts';
 import { microsoftClientConfig } from '../calendar/microsoft/config.ts';
 import { connectDesktopCalendar } from '../calendar/host-client.ts';
+import { customAgentLauncher } from '../custom-agents/launch.ts';
 
 export interface ExecutorContext {
   config: Config;
@@ -111,6 +112,7 @@ export function executorOptions(context: ExecutorContext, runtime: ExecutorRunti
       loginShellLocator(loginShell),
       loginShellEnv(runCommand, loginShell),
       createMcpOAuth({ db, secrets }).bearer,
+      customAgentLauncher(db, secrets),
     ),
     leaseSeconds: config.LEASE_SECONDS,
     pollMs: WORKER_IDLE_POLL_MS,

@@ -6,13 +6,16 @@ import {
   REPORT_FOOTER,
   REPORT_FOR,
   shownChatTitle,
+  SUGGESTED_THREADS,
   type ThreadReport,
+  type ThreadSuggestion,
 } from '@spark-outpost/contracts';
 import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { pullRequestFact } from '../../tasks/threads-pane.ts';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { ReviewMarkdown } from '../markdown/ReviewMarkdown.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
+import { SuggestedThreads } from './SuggestedThreads.tsx';
 
 function BranchRecord({ report }: { report: ThreadReport }) {
   const pull = report.pullRequest;
@@ -57,15 +60,52 @@ function Section({ label, text }: { label: string; text: string }) {
 interface ReportBlockProps {
   from: { id: string | null; title: string };
   report: ThreadReport;
+  suggestions?: readonly ThreadSuggestion[] | undefined;
+  campChatId?: string | null | undefined;
   onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-export function ReportBlock({ from, report, onOpenChat }: ReportBlockProps) {
+function SuggestionsPart({
+  report,
+  suggestions,
+  campChatId,
+  onOpenChat,
+}: Omit<ReportBlockProps, 'from'>) {
+  const rows = suggestions ?? [];
+  if (rows.length === 0 && report.suggested.length === 0) return null;
+  return (
+    <>
+      <dt>{SUGGESTED_THREADS}</dt>
+      <dd>
+        {rows.length > 0 ? (
+          <SuggestedThreads
+            suggestions={rows}
+            campChatId={campChatId ?? null}
+            onOpenChat={onOpenChat}
+          />
+        ) : (
+          <ReviewMarkdown
+            text={report.suggested.map((item) => `- ${item.title}: ${item.line}`).join('\n')}
+          />
+        )}
+      </dd>
+    </>
+  );
+}
+
+export function ReportBlock({
+  from,
+  report,
+  suggestions,
+  campChatId,
+  onOpenChat,
+}: ReportBlockProps) {
   const title = shownChatTitle(from.title);
   const fromId = from.id;
   const bodyId = usePaneId(useId());
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? report.status === 'needs_you';
+  const waiting = Boolean(campChatId) && (suggestions ?? []).some((item) => !item.startedAt);
+  const open = chosen ?? (report.status === 'needs_you' || waiting);
   return (
     <section className="sc-card sc-report" data-open={open} aria-label={`Report from ${title}`}>
       <header className="sc-card-h">
@@ -102,6 +142,12 @@ export function ReportBlock({ from, report, onOpenChat }: ReportBlockProps) {
           </dd>
           <Section label="Risks" text={report.risks} />
           <Section label="Blockers" text={report.blockers} />
+          <SuggestionsPart
+            report={report}
+            suggestions={suggestions}
+            campChatId={campChatId}
+            onOpenChat={onOpenChat}
+          />
           {report.said.trim() && <Section label={ALSO_SAID} text={report.said} />}
         </dl>
         <p className="sc-card-f">{REPORT_FOOTER}</p>

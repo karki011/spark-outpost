@@ -35,6 +35,7 @@ export interface SessionSettings {
   planning: boolean;
   roots: readonly string[];
   keyed?: boolean;
+  acpAgentId?: string | null;
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
@@ -53,6 +54,7 @@ export function settingsHash(settings: SessionSettings): string {
       settings.mode,
       settings.planning,
       [...settings.roots],
+      ...(settings.acpAgentId ? [settings.acpAgentId] : []),
     ]),
   );
 }

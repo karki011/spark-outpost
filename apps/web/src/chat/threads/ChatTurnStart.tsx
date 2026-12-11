@@ -3,6 +3,7 @@ import { useThreads } from '../../tasks/use-threads.ts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLabel, turnStartAsk } from './ask-lines.ts';
 import { ReportBlock } from './ReportBlock.tsx';
+import { SuggestionCard } from './SuggestedThreads.tsx';
 import { TaskCard } from './TaskCard.tsx';
 
 interface ThreadTaskProps {
@@ -37,7 +38,25 @@ export function ChatTurnStart({ detail, fromChat, message, onOpenChat }: ChatTur
     return <ThreadTask detail={detail} parentTitle={ask.from.title} task={message.content} />;
   }
   if (ask?.kind === 'report' && ask.report) {
-    return <ReportBlock from={ask.from} report={ask.report} onOpenChat={onOpenChat} />;
+    return (
+      <ReportBlock
+        from={ask.from}
+        report={ask.report}
+        suggestions={ask.suggestions}
+        campChatId={ask.to.id}
+        onOpenChat={onOpenChat}
+      />
+    );
+  }
+  if (ask?.kind === 'suggestion' && ask.suggestions.length > 0) {
+    return (
+      <SuggestionCard
+        from={ask.from}
+        suggestions={ask.suggestions}
+        campChatId={ask.to.id}
+        onOpenChat={onOpenChat}
+      />
+    );
   }
   const label = ask
     ? receivedLabel(ask, detail.asks ?? [])

@@ -32,6 +32,7 @@ export function modeAllowed(
   changing: boolean,
 ): (mode: string) => boolean {
   if (!inProject) return (mode) => mode === definition.conversationMode;
+  if (!changing && definition.id === 'acp') return () => false;
   if (!changing) {
     return (mode) => {
       const posture = modePosture(definition.id, mode);

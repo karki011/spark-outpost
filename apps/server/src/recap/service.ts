@@ -2,7 +2,7 @@ import type { RecapRefineRequest, RecapState } from '@spark-outpost/contracts';
 import { digestModelFor } from '../digest/service.ts';
 import type { Db } from '../persistence/db.ts';
 import { recapRows } from '../persistence/recap-facts.ts';
-import { getSetupState } from '../persistence/setup.ts';
+import { hiddenRunProvider } from '../persistence/hidden-run-provider.ts';
 import {
   latestRecap,
   recapForRefine,
@@ -28,13 +28,13 @@ function weekLabel(since: Date, now: Date): string {
 }
 
 export async function recapState(db: Db, workspaceId: string, now = new Date()) {
-  const [setup, setting] = await Promise.all([
-    getSetupState(db, workspaceId),
+  const [provider, setting] = await Promise.all([
+    hiddenRunProvider(db, workspaceId),
     recapSetting(db, workspaceId),
   ]);
   const recap = await latestRecap(db, workspaceId, localDay(weekStart(now)), now);
   const state: RecapState = {
-    available: setup.profile.defaultProvider !== null,
+    available: provider !== null,
     enabled: setting.enabled,
     due: recapDue(now, setting.day, setting.time),
     recap,
@@ -48,7 +48,7 @@ export async function requestRecap(
   workspaceId: string,
   now = new Date(),
 ): Promise<RecapState> {
-  const provider = (await getSetupState(db, workspaceId)).profile.defaultProvider;
+  const provider = await hiddenRunProvider(db, workspaceId);
   if (!provider) return recapState(db, workspaceId, now);
   const since = weekStart(now);
   const week = weekLabel(since, now);

@@ -161,6 +161,11 @@ POST /api/cloud-chats/:id/stop
 POST /api/cloud-chats/:id/cards/:cardId
 PATCH /api/cloud-chats/:id
 DELETE /api/cloud-chats/:id
+GET /api/custom-agents
+POST /api/custom-agents
+PATCH /api/custom-agents/:id
+DELETE /api/custom-agents/:id
+POST /api/custom-agents/:id/test
 GET /api/remote-sparks
 POST /api/remote-sparks
 PATCH /api/remote-sparks/:id

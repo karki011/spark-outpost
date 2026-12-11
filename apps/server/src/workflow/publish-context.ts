@@ -143,7 +143,7 @@ export function publishGrant(input: GrantFacts): PublishGrant {
 type StartFacts = GrantFacts & Pick<RunInput, 'provider' | 'agentMode'>;
 
 export function startBasis(input: StartFacts): PublishBasis | null {
-  if (isWrapUp(input)) return null;
+  if (isWrapUp(input) || input.provider === 'acp') return null;
   return publishBasis(modePosture(input.provider, input.agentMode), publishGrant(input));
 }
 
@@ -167,11 +167,13 @@ export async function publishScope(
   const task = await taskBranch(db, root).catch(() => null);
   if (!root || !task) return null;
   const grant = await effectiveGrant(db, publishGrant(input), task);
+  const pushOnly = asksPushOnly(grant);
+  if (input.provider === 'acp') return { basis: 'card', task, root, opensPull: true, pushOnly };
   const posture = modePosture(input.provider, input.agentMode);
   const basis = publishBasis(posture, grant, ['push']);
   if (!basis) return null;
   const opensPull = publishBasis(posture, grant, ['pull']) !== null;
-  return { basis, task, root, opensPull, pushOnly: asksPushOnly(grant) };
+  return { basis, task, root, opensPull, pushOnly };
 }
 
 export async function publishBrief(

@@ -17,6 +17,7 @@ export interface ChatPromptProject {
 export interface ChatPromptFacts {
   project: ChatPromptProject | null;
   threadsTool?: boolean;
+  suggestsThreads?: boolean;
   level: InvolvementLevel;
   asksWithTool?: boolean;
   builderChat?: { spark: { id: string; name: string } | null };
@@ -45,6 +46,7 @@ function splitSection(facts: ChatPromptFacts): string {
     text.SPLIT_HEADING,
     delegationPolicy(facts.delegationModels),
     ...(facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
+    ...(facts.suggestsThreads ? [text.SPLIT_SUGGEST] : []),
     facts.asksWithTool ? text.SPLIT_ASK_WITH_TOOL : text.SPLIT_UNCLEAR,
   ].join('\n');
 }

@@ -1,7 +1,7 @@
 import {
   modeKind,
-  modePosture,
   redactText,
+  sparkToolPosture,
   type AgentModeOption,
   type RunMode,
 } from '@spark-outpost/contracts';
@@ -92,7 +92,7 @@ const UNDECIDED: Weighed = { decision: { verdict: 'ask', reason: null }, secretR
 function turnOf(scope: SparkCommandScope): SparkCommandTurn {
   return {
     runMode: scope.runMode,
-    posture: modePosture(
+    posture: sparkToolPosture(
       scope.provider,
       scope.agentMode,
       modeKind(scope.modes ?? [], scope.agentMode),

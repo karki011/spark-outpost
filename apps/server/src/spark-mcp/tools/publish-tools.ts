@@ -12,6 +12,7 @@ import { GitHubApiError, type GitHubConnection } from '../../ship/github/connect
 import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../../ship/remote.ts';
 import { gitHubDepsFor } from '../deps.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
+import { asksOnCard, refusalOnCard, type PublishStep } from './publish-card.ts';
 
 export const NOT_AUTHORIZED =
   "Publishing isn't authorized in this turn. It needs the user's message to ask for a push or pull request, the chat at Full auto → PR, or an Auto or Bypass permissions (Full access) mode, in a chat working on its own spark/ branch or the pull request branch the user adopted for it. Leave the change in the working tree and tell the user.";
@@ -22,6 +23,14 @@ export const PUSH_ONLY =
 function authorized(context: SparkToolContext): PublishScope {
   const publish = context.scope.publish;
   if (!publish) throw new SparkToolError(NOT_AUTHORIZED);
+  return publish;
+}
+
+async function allowed(context: SparkToolContext, step: PublishStep): Promise<PublishScope> {
+  const publish = authorized(context);
+  if (!asksOnCard(publish)) return publish;
+  const refusal = await refusalOnCard(context, publish, step);
+  if (refusal) throw new SparkToolError(refusal);
   return publish;
 }
 
@@ -39,7 +48,7 @@ async function secretSendEffect(context: SparkToolContext) {
 }
 
 async function push(context: SparkToolContext) {
-  const publish = authorized(context);
+  const publish = await allowed(context, 'push');
   const result = await pushForAgent(gitHubDepsFor(context.deps, context.scope), publish, {
     signal: context.signal,
     audit: context.scope.actions?.audit,
@@ -127,6 +136,7 @@ async function pullRequest(
   if (!publish.opensPull) throw new SparkToolError(PUSH_ONLY);
   const deps = gitHubDepsFor(context.deps, context.scope);
   const at = await target(context, publish);
+  await allowed(context, 'pull');
   const draft = args.draft ?? (await opensDraftPullRequests(deps.db, deps.workspaceId));
   const text = { title: args.title, body: args.body, draft };
   let refused: unknown = null;

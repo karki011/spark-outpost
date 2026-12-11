@@ -25,6 +25,7 @@ import {
   settingsRoute,
   type Handoff,
 } from './spark-child.ts';
+import { sparkInherits, SPARKS_NEED_GATED } from './spark-inherits.ts';
 import { mentionOrigin } from './typed-on-mac.ts';
 import { sparkWorkMark } from './spark-work.ts';
 import { handoffNote, sparkJobPrompt, withHandoffNote, type SparkResult } from './spark-job.ts';
@@ -55,7 +56,9 @@ interface SparkJobRun {
 
 async function runSpark(h: Handoff, job: SparkJobRun): Promise<SparkResult> {
   const { spark, index, prompt, only, origin } = job;
-  const settings = settingsFor(h, spark, { inChat: true, appliesOwnMode: true });
+  const inherits = await sparkInherits(h, true);
+  if (!inherits) return { spark, outcome: 'failed', text: '', error: SPARKS_NEED_GATED };
+  const settings = settingsFor(h, spark, { ...inherits, appliesOwnMode: true });
   const work = await sparkWorkMark(h.deps.db, h.input, {
     kind: 'mention',
     origin,

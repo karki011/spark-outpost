@@ -7,6 +7,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   codex: 'Codex',
   zai: 'Z.ai (GLM)',
   custom: 'Custom endpoint',
+  acp: 'Custom agent',
 };
 
 export function providerName(provider: string): string {

@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  isRetiring,
-  type ProviderCapabilities,
-  type ProviderSetup,
-} from '@spark-outpost/contracts';
+import { isRetiring, type ProviderCapabilities } from '@spark-outpost/contracts';
 import { ClockIcon, TickIcon } from '../../ui/icons.tsx';
 import {
   availabilityTag,
@@ -17,14 +13,20 @@ import { UnusableModelNotice } from './UnusableModelNotice.tsx';
 import { SwitchFace } from '../../ui/Switch.tsx';
 
 interface ModelListProps {
-  provider: ProviderSetup;
+  agentName: string;
   capabilities: ProviderCapabilities | undefined;
   loading: boolean;
   selected: string | null;
   onSelect: (model: string) => void;
 }
 
-export function ModelList({ provider, capabilities, loading, selected, onSelect }: ModelListProps) {
+export function ModelList({
+  agentName,
+  capabilities,
+  loading,
+  selected,
+  onSelect,
+}: ModelListProps) {
   const [showRetiring, setShowRetiring] = useState(false);
   const now = new Date();
   const models = capabilities?.models ?? [];
@@ -34,10 +36,10 @@ export function ModelList({ provider, capabilities, loading, selected, onSelect 
   return (
     <>
       {unusable && <UnusableModelNotice issue={unusable} onSwitch={onSelect} />}
-      <div role="radiogroup" aria-label={`${provider.name} model`}>
+      <div role="radiogroup" aria-label={`${agentName} model`}>
         {models.length === 0 && (
           <p className="mempty">
-            {loading ? `Asking ${provider.name} for its models…` : 'No models reported yet.'}
+            {loading ? `Asking ${agentName} for its models…` : 'No models reported yet.'}
           </p>
         )}
         {options.map((option) => {

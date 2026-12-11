@@ -3,7 +3,7 @@ title: Split a job
 section: Threads
 type: how-to
 order: 620
-summary: Ask the agent to split a job into threads, answer its plan card, and see what each piece starts with.
+summary: Ask for threads, answer the plan card, and see what each piece starts with.
 ---
 
 A project's camp conversation splits a job into [threads](threads.md), each with its own worktree, branch and pull request. About 2 minutes.
@@ -16,7 +16,7 @@ A project's camp conversation splits a job into [threads](threads.md), each with
 6. Select **Start**, or **Discard** to create nothing.
 7. Open a thread in **Camps** or the **Threads** tab.
 
-It can split again, also on a report's suggestion. Other chats don't start threads.
+It can split again, also on a [suggested thread](suggested-threads.md). Other chats don't start threads; they suggest them.
 
 ## What each piece starts with
 

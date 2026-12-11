@@ -9,8 +9,7 @@ import {
   type BusyEnterAction,
   type RepoDefinition,
 } from '@spark-outpost/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { useChatAgent } from './composer/use-chat-agent.ts';
 import { usePopover } from '../ui/use-popover.ts';
 import { AttachmentChips } from './attachments/AttachmentChips.tsx';
 import { pasteContext } from './attachments/paste-context.ts';
@@ -136,25 +135,21 @@ export function Composer({
   });
   const [toolsOpen, setToolsOpen] = useState(false);
   const provider = settings?.provider ?? null;
-  const providerLabel = providers.find((entry) => entry.id === provider)?.name;
-  const agentName = givenAgentName ?? providerLabel ?? 'Agent';
+  const chatAgent = useChatAgent(settings, providers);
+  const providerLabel = chatAgent.name ?? undefined;
+  const agentName = (chatAgent.custom ? providerLabel : givenAgentName) ?? providerLabel ?? 'Agent';
   const busyNow = useComposerBusy(conversationId, waitingOn, background, agentName, givenNotice);
   const { facts: busyFacts, notice } = busyNow;
-  const capabilities = useQuery({
-    ...capabilitiesQuery(provider ?? 'claude'),
-    staleTime: CAPABILITIES_STALE_MS,
-    enabled: provider !== null,
-  });
   const picker = usePickerCommand({
     conversationId,
-    capabilities: capabilities.data,
+    capabilities: chatAgent.capabilities,
     model: settings?.model ?? null,
     agentName: providerLabel ?? 'This agent',
     notify: attachments.notify,
   });
   const canStartFresh = onStartFresh !== undefined;
   const hasSettings = settings !== null;
-  const efforts = capabilities.data?.efforts;
+  const efforts = chatAgent.capabilities?.efforts;
   const agentConfig = useAgentConfig(repos[0]?.id ?? null);
   const skills = agentConfig.data?.settings.skills ? agentConfig.data.skills : NO_SKILLS;
   const pluginCommands = usePluginCommands(provider);
@@ -165,6 +160,7 @@ export function Composer({
     efforts,
     canStartFresh,
     hasSettings,
+    noPlan: chatAgent.custom,
   });
   const runCommand = (command: ClientCommandName, args = '') =>
     runClientCommand(
