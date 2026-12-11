@@ -127,13 +127,14 @@ async function claimChat(
     [request.id, deps.workspaceId, UNTITLED_CONVERSATION],
   );
   if (!fresh.rows[0]) {
-    const { rows } = await client.query<{ owner: string | null }>(
-      `SELECT o.user_id AS owner FROM conversations c
+    const { rows } = await client.query<{ owner: string | null; token: string | null }>(
+      `SELECT o.user_id AS owner, o.agent_token_id AS token FROM conversations c
        LEFT JOIN hosted_chat_owners o ON o.conversation_id = c.id
        WHERE c.id = $1 FOR UPDATE OF c`,
       [request.id],
     );
-    if (rows[0]?.owner !== ownerIdOf(actor)) {
+    const token = actor.kind === 'agent' ? actor.grant.tokenId : null;
+    if (rows[0]?.owner !== ownerIdOf(actor) || (rows[0]?.token ?? null) !== token) {
       throw new HostedRunConflictError('That run id is taken.');
     }
     return;

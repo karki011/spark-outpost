@@ -245,6 +245,22 @@ describe('agent runs', () => {
     expect(again.body.runId).toBe(first.body.runId);
     expect(await runsOf(first.body.runId)).toHaveLength(1);
   });
+
+  it('can’t reuse the id of a run another token or its person started', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const first = await createToken(cookie);
+    const second = await createToken(cookie);
+    const requestId = randomUUID();
+    await startRun(first.secret, { requestId }).expect(201);
+    await startRun(second.secret, { requestId }).expect(409);
+    expect(await runsOf(requestId)).toHaveLength(1);
+    const own = randomUUID();
+    await hostedRequest(app, 'post', '/api/spark-run/new-run', cookie)
+      .send({ id: own, messageId: randomUUID(), task: 'Mine', repositoryId: REPO.id })
+      .expect(201);
+    await startRun(first.secret, { requestId: own }).expect(409);
+    expect(await runsOf(own)).toHaveLength(1);
+  });
 });
 
 function textOf(body: { result: { content: { text: string }[] } }): unknown {
