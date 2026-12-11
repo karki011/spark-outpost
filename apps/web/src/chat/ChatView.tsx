@@ -169,10 +169,10 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   const wideLayout = setup.data?.profile.wideWindow ?? DEFAULT_WIDE_WINDOW;
   const agents = useChatAgents();
   const terminalChat = detail.data?.conversation.sessionType === 'terminal';
-  const hasSubChats = (detail.data?.conversation.subChatCount ?? 0) > 0;
+  const hasThreads = (detail.data?.conversation.threadCount ?? 0) > 0;
   const panel = useTaskPanel(
     detail.data?.tasks ?? NO_TASKS,
-    autonomyLevel !== null || terminalChat || agents.has || hasSubChats,
+    autonomyLevel !== null || terminalChat || agents.has || hasThreads,
     panelOpensByDefault(roomy, wideLayout),
     browserPane,
     artifactPane,
@@ -459,7 +459,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
             roots={panelRoots}
             runs={detail.data?.runs ?? []}
             terminal={terminalSession}
-            subChats={hasSubChats}
+            threads={hasThreads}
             onOpenChat={openChat}
             width={panel.width}
             onWidth={panel.setWidth}

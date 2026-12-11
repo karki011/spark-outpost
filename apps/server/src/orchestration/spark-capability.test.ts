@@ -9,7 +9,7 @@ const working: SparkJobFacts = {
   testRun: false,
   hasProject: true,
   chatWorktree: true,
-  isSubChat: false,
+  isThread: false,
   origin: 'typed_mac',
   posture: 'edits',
   level: null,
@@ -86,20 +86,20 @@ describe('what a Spark handed a job may do', () => {
   });
 
   it.each(['typed_mac', 'tool'] as const)(
-    'gives a Full auto → PR Spark its own sub-chat for a %s job',
+    'gives a Full auto → PR Spark its own thread for a %s job',
     (origin) => {
       expect(decide({ origin }, fullAuto)).toEqual({
-        capability: 'sub_chat',
+        capability: 'thread',
         reason: CAPABILITY_REASONS.ownChat,
       });
       expect(decide({ origin, kind: 'tool', chatWorktree: false }, fullAuto).capability).toBe(
-        'sub_chat',
+        'thread',
       );
     },
   );
 
-  it('never starts a sub-chat from a sub-chat, a test run, a step or a step’s origin', () => {
-    expect(decide({ isSubChat: true }, fullAuto).capability).toBe('work');
+  it('never starts a thread from a thread, a test run, a step or a step’s origin', () => {
+    expect(decide({ isThread: true }, fullAuto).capability).toBe('work');
     expect(decide({ testRun: true }, fullAuto).capability).toBe('work');
     expect(decide({ kind: 'step' }, fullAuto).capability).toBe('work');
     expect(decide({ origin: 'step' }, fullAuto).capability).toBe('work');
@@ -113,7 +113,7 @@ describe('what a Spark handed a job may do', () => {
     expect(decide({ chatWorktree: false, kind: 'step' }, fullAuto).capability).toBe('read');
   });
 
-  it('never works or starts a sub-chat while unconfirmed, in every combination', () => {
+  it('never works or starts a thread while unconfirmed, in every combination', () => {
     for (const kind of KINDS) {
       for (const origin of ORIGINS) {
         for (const level of LEVELS) {

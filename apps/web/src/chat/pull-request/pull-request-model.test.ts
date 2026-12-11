@@ -11,8 +11,8 @@ import {
   refreshProblemLine,
   repoLabels,
   reviewLabel,
-  subChatMark,
-  withSubChatPulls,
+  threadMark,
+  withThreadPulls,
   worstCi,
 } from './pull-request-model.ts';
 import { RUN, watch } from './watch-fixture.ts';
@@ -135,20 +135,20 @@ describe('what the row says about a pull request', () => {
   });
 });
 
-describe('pull requests of sub-chats', () => {
-  it('marks a sub-chat’s pull request with its sub-chat and leaves the chat’s own unmarked', () => {
-    expect(subChatMark(watch({ subChat: { id: RUN, title: 'Build the API' } }))).toBe(
+describe('pull requests of threads', () => {
+  it('marks a thread’s pull request with its thread and leaves the chat’s own unmarked', () => {
+    expect(threadMark(watch({ thread: { id: RUN, title: 'Build the API' } }))).toBe(
       '↳ Build the API',
     );
-    expect(subChatMark(watch())).toBeNull();
-    expect(subChatMark(watch({ subChat: null }))).toBeNull();
+    expect(threadMark(watch())).toBeNull();
+    expect(threadMark(watch({ thread: null }))).toBeNull();
   });
 
-  it('lists the chat’s own pull requests before its sub-chats’', () => {
+  it('lists the chat’s own pull requests before its threads’', () => {
     const own = watch({ number: 1 });
-    const theirs = watch({ number: 2, subChat: { id: RUN, title: 'API' } });
-    expect(withSubChatPulls({ watches: [own], subChatWatches: [theirs] })).toEqual([own, theirs]);
-    expect(withSubChatPulls({ watches: [own] })).toEqual([own]);
-    expect(withSubChatPulls(undefined)).toEqual([]);
+    const theirs = watch({ number: 2, thread: { id: RUN, title: 'API' } });
+    expect(withThreadPulls({ watches: [own], threadWatches: [theirs] })).toEqual([own, theirs]);
+    expect(withThreadPulls({ watches: [own] })).toEqual([own]);
+    expect(withThreadPulls(undefined)).toEqual([]);
   });
 });

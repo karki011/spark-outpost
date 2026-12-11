@@ -28,12 +28,12 @@ import { AtlassianFacts, atlassianByline, atlassianNote } from './AtlassianFacts
 import { ServiceNowFacts, serviceNowByline, serviceNowNote } from './ServiceNowFacts.tsx';
 import { SiteFacts } from './SiteFacts.tsx';
 import {
-  SubChatsPlanFacts,
-  subChatsByline,
-  subChatsNote,
-  subChatsPlanEdits,
-  useSubChatsPlanDraft,
-} from './SubChatsPlanFacts.tsx';
+  ThreadsPlanFacts,
+  threadsByline,
+  threadsNote,
+  threadsPlanEdits,
+  useThreadsPlanDraft,
+} from './ThreadsPlanFacts.tsx';
 import { siteByline, siteNote } from './site-card-text.ts';
 import { PrFollowUpFacts, PrRoundFacts } from './PrFollowUpFacts.tsx';
 import { McpActionFacts } from '../../settings/mcp/McpActionFacts.tsx';
@@ -181,10 +181,10 @@ function Facts({ action }: { action: SparkAction }) {
           </Fact>
         </dl>
       );
-    case 'stop_sub_chat':
+    case 'stop_thread':
       return (
         <dl className="sac-facts">
-          <Fact label="Sub-chat">{action.subChat.title}</Fact>
+          <Fact label="Thread">{action.thread.title}</Fact>
         </dl>
       );
     case 'send_to_chat':
@@ -253,7 +253,7 @@ function Facts({ action }: { action: SparkAction }) {
       );
     case 'open_pr':
     case 'pr_follow_up':
-    case 'start_sub_chats':
+    case 'start_threads':
     case 'ask_spark':
       return null;
   }
@@ -267,7 +267,7 @@ function byline(action: SparkAction, agent: string, secretFiles?: readonly strin
     calendarByline(action, agent) ??
     atlassianByline(action, agent) ??
     serviceNowByline(action, agent) ??
-    subChatsByline(action, agent) ??
+    threadsByline(action, agent) ??
     rulesByline(action) ??
     crewByline(action) ??
     pluginsByline(action);
@@ -286,7 +286,7 @@ function confirmNote(action: SparkAction, secretFiles?: readonly string[]): stri
     calendarNote(action) ??
     atlassianNote(action) ??
     serviceNowNote(action) ??
-    subChatsNote(action) ??
+    threadsNote(action) ??
     rulesNote(action) ??
     crewNote(action) ??
     pluginsNote(action);
@@ -337,7 +337,7 @@ export function SparkActionCard({
   const action = approval.payload.sparkAction!;
   const headingId = useId();
   const [draft, setDraft] = useState(() => draftOf(action));
-  const plan = useSubChatsPlanDraft();
+  const plan = useThreadsPlanDraft();
   const place = useCardPlace(approval);
   const decide = useMutation({
     mutationFn: async (optionId: string) => {
@@ -345,7 +345,7 @@ export function SparkActionCard({
         (option) => option.optionId === optionId && isAllow(option),
       );
       const edits = allowing
-        ? { ...editsOf(action, draft), ...subChatsPlanEdits(action, plan.edits) }
+        ? { ...editsOf(action, draft), ...threadsPlanEdits(action, plan.edits) }
         : {};
       await place.confirm();
       return approvalsApi.decide(approval.id, {
@@ -387,7 +387,7 @@ export function SparkActionCard({
       {option.name}
     </Button>
   ));
-  if (action.action === 'start_sub_chats') {
+  if (action.action === 'start_threads') {
     answerButtons.splice(
       primary ? 1 : 0,
       0,
@@ -420,8 +420,8 @@ export function SparkActionCard({
         </span>
       </div>
       <Facts action={action} />
-      {action.action === 'start_sub_chats' && (
-        <SubChatsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
+      {action.action === 'start_threads' && (
+        <ThreadsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
       )}
       {action.action === 'pr_follow_up' && (
         <PrFollowUpFacts

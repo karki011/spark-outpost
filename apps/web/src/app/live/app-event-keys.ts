@@ -28,7 +28,7 @@ import { attentionKey } from '../../attention/attention-api.ts';
 import { sparkPauseKey } from '../pause/spark-pause-api.ts';
 import { workflowRunKeys } from '../../crew-flows/runs-api.ts';
 import { sparkRunKeys } from '../../spark-run/spark-run-api.ts';
-import { subChatKeys } from '../../tasks/use-sub-chats.ts';
+import { threadKeys } from '../../tasks/use-threads.ts';
 
 type RunStreamed = (runId: string, conversationId: string) => boolean;
 
@@ -57,7 +57,7 @@ export const LIVE_ROOTS: readonly string[] = [
   islandRequestsKey[0],
   attentionKey[0],
   workflowRunKeys.all[0],
-  subChatKeys.all[0],
+  threadKeys.all[0],
   sparkRunKeys.all[0],
 ];
 
@@ -67,7 +67,7 @@ export function isLiveQueryKey(key: QueryKey): boolean {
 
 const list: Invalidation = { queryKey: queryKeys.conversations, exact: true };
 const attention: Invalidation = { queryKey: attentionKey, exact: true };
-const subChats: Invalidation = { queryKey: subChatKeys.all };
+const threads: Invalidation = { queryKey: threadKeys.all };
 const sparkRun: Invalidation = { queryKey: sparkRunKeys.all };
 const healthChats: Invalidation = { queryKey: queryKeys.healthConversations, exact: true };
 const search: Invalidation = { queryKey: queryKeys.conversationSearches };
@@ -195,7 +195,7 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
       return [ticketInbox, ticketConnections, agentConnectors];
     case 'preview':
       return [{ queryKey: previewKeys.all }];
-    case 'sub_chats_changed':
+    case 'threads_changed':
       return [list, ...conversationScoped(event, false)];
     case 'agent_terminal':
       return event.conversationId
@@ -233,7 +233,7 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
 
 function withListFollowers(invalidations: Invalidation[]): Invalidation[] {
   return invalidations.includes(list)
-    ? [...invalidations, attention, healthChats, subChats, sparkRun]
+    ? [...invalidations, attention, healthChats, threads, sparkRun]
     : invalidations;
 }
 

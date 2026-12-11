@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
-import { insertSubChat } from '../src/persistence/sub-chats.ts';
+import { insertThread } from '../src/persistence/threads.ts';
 import { createProject } from '../src/projects/projects.ts';
-import { emptyChat, STARTED_WITH } from './sub-chat-fixtures.ts';
+import { emptyChat, STARTED_WITH } from './thread-fixtures.ts';
 import type { TestDb } from './support.ts';
 
 export const STACK_PARENT_TITLE = 'Orders endpoint';
@@ -20,9 +20,9 @@ export async function projectChat(t: TestDb, projectId: string): Promise<string>
   return id;
 }
 
-async function subChatOf(t: TestDb, parent: string, chat: string, stackedOn: string | null) {
+async function threadOf(t: TestDb, parent: string, chat: string, stackedOn: string | null) {
   await withTransaction(t.db, (client) =>
-    insertSubChat(client, {
+    insertThread(client, {
       conversationId: chat,
       parentConversationId: parent,
       task: 'Build it.',
@@ -37,8 +37,8 @@ async function subChatOf(t: TestDb, parent: string, chat: string, stackedOn: str
 export async function dependOn(t: TestDb, api: string, web: string): Promise<void> {
   const parent = await emptyChat(t, 'Orders launch');
   await t.db.query('UPDATE conversations SET title = $2 WHERE id = $1', [api, STACK_PARENT_TITLE]);
-  await subChatOf(t, parent, api, null);
-  await subChatOf(t, parent, web, api);
+  await threadOf(t, parent, api, null);
+  await threadOf(t, parent, web, api);
 }
 
 export async function stackedPair(t: TestDb, root: string, webRoot = root): Promise<StackedPair> {

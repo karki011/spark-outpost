@@ -8,9 +8,9 @@ import {
   archiveInactive,
   startArchiveSweep,
 } from '../src/workflow/archive-inactive.ts';
-import { markSubChatStarted } from '../src/persistence/sub-chats.ts';
+import { markThreadStarted } from '../src/persistence/threads.ts';
 import { createTestApp, localClient } from './app-support.ts';
-import { addSubChat, turnIn } from './sub-chat-fixtures.ts';
+import { addThread, turnIn } from './thread-fixtures.ts';
 import { createTestDb, eventually, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -152,27 +152,27 @@ describe('archiving inactive chats', () => {
     expect(await archiveInactive(t.db, t.workspaceId)).toEqual([idle]);
   });
 
-  it('keeps a parent while a sub-chat is Held or Working, and archives it once they settle', async () => {
+  it('keeps a parent while a thread is Held or Working, and archives it once they settle', async () => {
     const heldParent = await idleChat(9, 'Parent of a held piece');
-    await addSubChat(t, heldParent, 'Held piece');
+    await addThread(t, heldParent, 'Held piece');
     const workingParent = await idleChat(9, 'Parent of a working piece');
-    const working = await addSubChat(t, workingParent, 'Working piece');
-    await markSubChatStarted(t.db, working, randomUUID());
+    const working = await addThread(t, workingParent, 'Working piece');
+    await markThreadStarted(t.db, working, randomUUID());
     await turnIn(t, working, 'running');
     const settledParent = await idleChat(9, 'Parent of a finished piece');
-    const finished = await addSubChat(t, settledParent, 'Finished piece');
-    await markSubChatStarted(t.db, finished, randomUUID());
+    const finished = await addThread(t, settledParent, 'Finished piece');
+    await markThreadStarted(t.db, finished, randomUUID());
     await turnIn(t, finished, 'succeeded');
 
     expect(await archiveInactive(t.db, t.workspaceId)).toEqual([settledParent]);
   });
 
-  it('never archives a Held sub-chat, however long it has waited', async () => {
+  it('never archives a Held thread, however long it has waited', async () => {
     const parent = await idleChat(9, 'Parent of an old held piece');
-    const held = await addSubChat(t, parent, 'Old held piece');
+    const held = await addThread(t, parent, 'Old held piece');
     await backdate(held, 9);
-    const finished = await addSubChat(t, parent, 'Old finished piece');
-    await markSubChatStarted(t.db, finished, randomUUID());
+    const finished = await addThread(t, parent, 'Old finished piece');
+    await markThreadStarted(t.db, finished, randomUUID());
     await turnIn(t, finished, 'succeeded');
     await backdate(finished, 9);
 

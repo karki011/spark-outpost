@@ -16,7 +16,7 @@ export interface ChatPromptProject {
 
 export interface ChatPromptFacts {
   project: ChatPromptProject | null;
-  subChatsTool?: boolean;
+  threadsTool?: boolean;
   level: InvolvementLevel;
   asksWithTool?: boolean;
   builderChat?: { spark: { id: string; name: string } | null };
@@ -44,7 +44,7 @@ function splitSection(facts: ChatPromptFacts): string {
   return [
     text.SPLIT_HEADING,
     delegationPolicy(facts.delegationModels),
-    ...(facts.subChatsTool ? [text.SPLIT_SUB_CHATS_TOOL] : []),
+    ...(facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
     facts.asksWithTool ? text.SPLIT_ASK_WITH_TOOL : text.SPLIT_UNCLEAR,
   ].join('\n');
 }
@@ -92,17 +92,24 @@ export interface ChatTurnFacts {
   taskTurn: boolean;
   roundRunning?: text.RunningRound | null;
   workflowRunning?: text.RunningWorkflow | null;
+  openThreads?: readonly string[];
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {
   const lines: string[] = [];
   if (facts.taskTurn) {
-    lines.push(text.TURN_NOTE_ASSIGNED, ASSIGNED_WORK_LINE, text.TURN_NOTE_NO_SUB_CHATS);
+    lines.push(text.TURN_NOTE_ASSIGNED, ASSIGNED_WORK_LINE, text.TURN_NOTE_NO_THREADS);
   }
   if (facts.followUpRound && facts.project && canPushTo(facts.project)) {
     lines.push(text.TURN_NOTE_PUBLISHING, `- ${text.PUBLISH_FOLLOW_UP}`);
   }
   if (facts.roundRunning) lines.push(text.roundRunningNote(facts.roundRunning));
   if (facts.workflowRunning) lines.push(text.workflowRunningNote(facts.workflowRunning));
+  if (facts.openThreads && facts.openThreads.length > 0) {
+    lines.push(
+      text.TURN_NOTE_OPEN_THREADS,
+      ...facts.openThreads.map((line) => `- ${text.oneLine(line)}`),
+    );
+  }
   return lines.length === 0 ? null : [text.TURN_NOTE_INTRO, ...lines].join('\n');
 }

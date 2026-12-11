@@ -23,9 +23,9 @@ import { InterruptedCard } from './interruption/InterruptedCard.tsx';
 import { InterruptedNote } from './interruption/InterruptedNote.tsx';
 import { isWorkflowTurn } from './workflow-card/workflow-card-model.ts';
 import { WorkflowLine } from './workflow-card/WorkflowLine.tsx';
-import { AskLines } from './sub-chats/AskLines.tsx';
-import { ChatTurnStart } from './sub-chats/ChatTurnStart.tsx';
-import { StartedLines } from './sub-chats/StartedLine.tsx';
+import { AskLines } from './threads/AskLines.tsx';
+import { ChatTurnStart } from './threads/ChatTurnStart.tsx';
+import { StartedLines } from './threads/StartedLine.tsx';
 
 interface TurnBodyProps {
   run: Run;
@@ -116,7 +116,7 @@ function TurnBody({
         />
       )}
       {soloHidden && <TurnSteers detail={detail} run={run} placedIn={steersPlacedIn} />}
-      <StartedLines starts={detail.subChatStarts} runIds={runIds} />
+      <StartedLines starts={detail.threadStarts} runIds={runIds} />
       <AboutMeNote note={storedAboutMeNote(detail.aboutMeNotes, runIds)} />
       <AskLines
         asks={detail.asks}

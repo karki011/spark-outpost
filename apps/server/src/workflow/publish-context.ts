@@ -19,9 +19,9 @@ import { watchesForConversation } from '../persistence/pr-watches.ts';
 import { defaultBranch } from '../projects/chat-worktrees.ts';
 import { mainAgentPublishNote } from '../orchestration/context.ts';
 import type { PublishScope } from '../ship/agent-push.ts';
-import { stackGit } from '../sub-chats/stack-git.ts';
-import { publishStackOf } from '../sub-chats/stack-publish.ts';
-import { isWrapUp, userText } from '../sub-chats/user-asked.ts';
+import { stackGit } from '../threads/stack-git.ts';
+import { publishStackOf } from '../threads/stack-publish.ts';
+import { isWrapUp, userText } from '../threads/user-asked.ts';
 import type { RunInput } from './run-input.ts';
 
 const ALWAYS_PROTECTED = ['main', 'master'];

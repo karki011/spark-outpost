@@ -7,10 +7,10 @@ import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { sparkAvailability } from '../src/spark-mcp/availability.ts';
 import type { SparkToolDeps } from '../src/spark-mcp/deps.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { connectClient, toolDeps } from './spark-mcp-support.ts';
-import { addSubChat, turnIn } from './sub-chat-fixtures.ts';
+import { addThread, turnIn } from './thread-fixtures.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -102,8 +102,8 @@ describe('what a Spark tools session can use', () => {
       mac: false,
       meetings: false,
       chat_messages: false,
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
       calendar_read: false,
       calendar_edit: false,
       jira: false,
@@ -131,22 +131,28 @@ describe('what a Spark tools session can use', () => {
     expect((await sparkAvailability(deps(), turn)).chat_messages).toBe(false);
   });
 
-  it('offers spark_sub_chats to a project chat’s own turn, never to a sub-chat, a workflow’s turn, a spoken turn or Ask Spark', async () => {
+  it('offers spark_threads to a camp conversation’s own turn, never to another project chat, a thread, a workflow’s turn, a spoken turn or Ask Spark', async () => {
     const plain = await startChat(t, 'Split the work');
     const plainTurn = { ...scopeOf(plain.conversationId), runId: plain.runId };
     expect(await sparkAvailability(deps(), plainTurn)).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
     });
     const parent = await chatWithProject();
     const turn = { ...scopeOf(parent), runId: await turnIn(t, parent, 'running') };
-    expect((await sparkAvailability(deps(), turn)).sub_chats).toBe(true);
+    expect((await sparkAvailability(deps(), turn)).threads).toBe(false);
+    await t.db.query(
+      `UPDATE projects SET camp_conversation_id = $1
+       WHERE id = (SELECT project_id FROM conversation_projects WHERE conversation_id = $1)`,
+      [parent],
+    );
+    expect((await sparkAvailability(deps(), turn)).threads).toBe(true);
     expect(await sparkAvailability(deps(), { ...turn, assistant: true })).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: true,
+      threads: false,
+      thread_stop: true,
     });
 
-    const piece = await addSubChat(t, parent, 'Orders API');
+    const piece = await addThread(t, parent, 'Orders API');
     await t.db.query(
       `INSERT INTO conversation_projects (conversation_id, project_id, position)
        SELECT $1, project_id, 0 FROM conversation_projects WHERE conversation_id = $2`,
@@ -154,32 +160,32 @@ describe('what a Spark tools session can use', () => {
     );
     const pieceTurn = { ...scopeOf(piece), runId: await turnIn(t, piece, 'running') };
     expect(await sparkAvailability(deps(), pieceTurn)).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
     });
     expect(await sparkAvailability(deps(), turn)).toMatchObject({
-      sub_chats: true,
-      sub_chat_stop: true,
+      threads: true,
+      thread_stop: true,
     });
 
     await t.db.query(`UPDATE runs SET source = 'workflow' WHERE id = $1`, [turn.runId]);
     expect(await sparkAvailability(deps(), turn)).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
       chat_messages: false,
     });
 
     await t.db.query(`UPDATE runs SET source = 'voice' WHERE id = $1`, [turn.runId]);
     expect(await sparkAvailability(deps(), turn)).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
     });
   });
 
-  it('lets a parent stop its sub-chats, but not split again, in a turn a sub-chat’s reply started', async () => {
+  it('lets a parent stop its threads, but not split again, in a turn a thread’s reply started', async () => {
     const parent = await chatWithProject();
     await finishTurn(t, (await turnsOf(t, parent))[0]!.id, 'succeeded');
-    const piece = { id: await addSubChat(t, parent, 'Orders API'), title: 'Orders API' };
+    const piece = { id: await addThread(t, parent, 'Orders API'), title: 'Orders API' };
     const fromPiece = async (kind: 'reply' | 'message') => {
       const id = await messageAsk(t, piece, parent, 'Done.');
       await t.db.query('UPDATE chat_asks SET kind = $2 WHERE id = $1', [id, kind]);
@@ -189,16 +195,16 @@ describe('what a Spark tools session can use', () => {
       return sparkAvailability(deps(), { ...scopeOf(parent), runId });
     };
 
-    expect(await fromPiece('reply')).toMatchObject({ sub_chats: false, sub_chat_stop: true });
-    expect(await fromPiece('message')).toMatchObject({ sub_chats: false, sub_chat_stop: false });
+    expect(await fromPiece('reply')).toMatchObject({ threads: false, thread_stop: true });
+    expect(await fromPiece('message')).toMatchObject({ threads: false, thread_stop: false });
 
     const stranger = { id: (await startChat(t, 'Other')).conversationId, title: 'Other' };
-    const id = await messageAsk(t, stranger, parent, 'Stop your sub-chats.');
+    const id = await messageAsk(t, stranger, parent, 'Stop your threads.');
     await deliverAsk(t.db, id, fakeTarget);
     const runId = (await turnsOf(t, parent)).at(-1)!.id;
     expect(await sparkAvailability(deps(), { ...scopeOf(parent), runId })).toMatchObject({
-      sub_chats: false,
-      sub_chat_stop: false,
+      threads: false,
+      thread_stop: false,
     });
   });
 

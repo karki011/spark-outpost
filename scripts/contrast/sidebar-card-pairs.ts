@@ -51,7 +51,7 @@ function pairs(
 
 export const SIDEBAR_CARDS: Pair[] = [
   ...pairs(TEXT, { ...FILLS, ...SELECTED, ...NEEDS }, 'text'),
-  ...pairs({ 'roll-up and sub-chat count': 'var(--muted)' }, FILLS, 'text'),
+  ...pairs({ 'roll-up and thread count': 'var(--muted)' }, FILLS, 'text'),
   ...pairs({ 'chat count': 'var(--faint)' }, { card: CARD }, 'text'),
   ...pairs(MARKS, { ...FILLS, ...SELECTED }, 'ui'),
   ...pairs({ 'needs you': 'var(--warn)' }, NEEDS, 'ui'),

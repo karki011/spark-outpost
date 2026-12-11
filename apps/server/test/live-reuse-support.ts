@@ -12,7 +12,7 @@ import { updateChatSettings } from '../src/persistence/chat-settings.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { chatTarget } from '../src/workflow/queue-drain.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { linkedConversation } from './approval-support.ts';
@@ -21,7 +21,7 @@ import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
 import { methodLog, type MethodLog } from './live-session-support.ts';
 import { messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { toolDeps } from './spark-mcp-support.ts';
-import { emptyChat } from './sub-chat-fixtures.ts';
+import { emptyChat } from './thread-fixtures.ts';
 import { eventually, type TestDb } from './support.ts';
 import { gitRepo } from './turn-support.ts';
 import { AGENT_MODELS } from './turn-worker.ts';
@@ -92,6 +92,10 @@ export async function startReuseHarness(t: TestDb, store: string): Promise<Reuse
     git(root, 'remote', 'add', 'origin', remote);
     git(root, 'checkout', '-qb', BRANCH);
     const { conversationId, projectId } = await linkedConversation(t, root);
+    await t.db.query('UPDATE projects SET camp_conversation_id = $1 WHERE id = $2', [
+      conversationId,
+      projectId,
+    ]);
     await insertChatWorktree(t.db, {
       id: randomUUID(),
       conversationId,

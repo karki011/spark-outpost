@@ -3,7 +3,7 @@ import { QueryClient, type InfiniteData } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
 import { dropDeletedChat } from './deleted-chat-cache.ts';
-import { parentMarkText } from './sub-chat-tree.ts';
+import { parentMarkText } from './thread-tree.ts';
 
 type Pages = InfiniteData<ConversationSummary[], string>;
 
@@ -31,11 +31,11 @@ const chat = (id: string, extra: Partial<ConversationSummary> = {}): Conversatio
 });
 
 const sub = (id: string, position: number): ConversationSummary =>
-  Object.freeze(chat(id, { parent: PARENT, subChat: { position, status: 'working' } }));
+  Object.freeze(chat(id, { parent: PARENT, thread: { position, status: 'working' } }));
 
 function seeded() {
   const client = new QueryClient();
-  const parent = chat(PARENT.id, { title: PARENT.title, subChatCount: 3 });
+  const parent = chat(PARENT.id, { title: PARENT.title, threadCount: 3 });
   const other = chat('other');
   const [api, page, spike] = [sub('api', 0), sub('page', 1), sub('spike', 2)];
   client.setQueryData<ConversationSummary[]>(queryKeys.conversations, [parent, api, other]);
@@ -49,7 +49,7 @@ const marks = (chats: readonly ConversationSummary[] | undefined) =>
   chats?.map((each) => [each.id, parentMarkText(each), each.parent]);
 
 describe('the chat caches after a delete finishes', () => {
-  it('drop the chat and keep its sub-chats saying what they were part of', () => {
+  it('drop the chat and keep its threads saying what they were part of', () => {
     const { client } = seeded();
 
     dropDeletedChat(client, PARENT.id);
@@ -82,7 +82,7 @@ describe('the chat caches after a delete finishes', () => {
     expect(client.getQueryData(queryKeys.conversations)).not.toBe(before);
   });
 
-  it('leave the sub-chats of other parents under their parent', () => {
+  it('leave the threads of other parents under their parent', () => {
     const { client } = seeded();
 
     dropDeletedChat(client, 'other');

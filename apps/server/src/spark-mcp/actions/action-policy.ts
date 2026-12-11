@@ -4,7 +4,7 @@ import {
   type ModePosture,
   type SparkActionName,
 } from '@spark-outpost/contracts';
-import { userText, type UserTextInput } from '../../sub-chats/user-asked.ts';
+import { userText, type UserTextInput } from '../../threads/user-asked.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import { commandNames, namesChat, replaceMentions } from './ask-spark-limits.ts';
 
@@ -43,7 +43,7 @@ const CREW_CHANGE_VERB =
 
 const SPLIT_REQUEST = asked(
   'start|split|spin up|kick off|launch|create',
-  'sub-?chats?|sub-?tasks?|parallel chats?|separate chats?',
+  'threads?|sub-?tasks?|parallel chats?|separate chats?',
 );
 const SEND_VERB = 'send|tell|ask|message|forward|pass|relay|share|notify|ping|reply';
 
@@ -127,9 +127,9 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
     'change|update|edit|set|note|comment|reply|tell|move|resolve|close|cancel|reprioriti[sz]e',
     `${RECORD_NOUN}|callers?|work notes?`,
   ),
-  send_to_chat: asked(SEND_VERB, 'chats?|sub-?chats?'),
-  start_sub_chats: SPLIT_REQUEST,
-  stop_sub_chat: asked('stop|cancel|halt|kill|end', 'sub-?chats?|chats?'),
+  send_to_chat: asked(SEND_VERB, 'chats?|threads?'),
+  start_threads: SPLIT_REQUEST,
+  stop_thread: asked('stop|cancel|halt|kill|end', 'threads?|chats?'),
   rules_edit: null,
   plugins_edit: null,
   workflow_control: asked(

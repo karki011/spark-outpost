@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ConversationSummary, SubChatStatus } from '@spark-outpost/contracts';
+import type { ConversationSummary, ThreadStatus } from '@spark-outpost/contracts';
 import { busyChats, markOf, rollUp, rowStatusText, tuckDone } from './row-mark.ts';
 
 const NOW = Date.parse('2026-11-18T10:00:00.000Z');
@@ -43,8 +43,8 @@ const terminal = (state: string) =>
     terminal: { state, updatedAt: '2026-11-18T09:57:00.000Z' },
   } as Partial<ConversationSummary>);
 
-const sub = (id: string, status: SubChatStatus, extra: Partial<ConversationSummary> = {}) =>
-  chat(id, { parent: { id: 'lead', title: 'Lead' }, subChat: { position: 0, status }, ...extra });
+const sub = (id: string, status: ThreadStatus, extra: Partial<ConversationSummary> = {}) =>
+  chat(id, { parent: { id: 'lead', title: 'Lead' }, thread: { position: 0, status }, ...extra });
 
 const working = chat('working', { latestRun: run('running', { step: 'Reading files' }) });
 const waiting = chat('waiting', {
@@ -119,7 +119,7 @@ describe('markOf', () => {
     expect(markOf(chat('old', { archivedAt: '2026-11-01T00:00:00.000Z' }), false)).toBe('quiet');
   });
 
-  it('gives a sub-chat the mark of its status', () => {
+  it('gives a thread the mark of its status', () => {
     const marks = (['needs_you', 'working', 'held', 'ready_for_review', 'done'] as const).map(
       (status) => markOf(sub(status, status), false),
     );
@@ -131,7 +131,7 @@ describe('markOf', () => {
 });
 
 describe('rollUp', () => {
-  it('counts chats and sub-chats by what they are doing, in a fixed order', () => {
+  it('counts chats and threads by what they are doing, in a fixed order', () => {
     const chats = [
       failed,
       working,
@@ -201,7 +201,7 @@ describe('rowStatusText', () => {
     expect(rowStatusText(planning, false, NOW)).toMatch(/^Planning · [^·]+$/);
   });
 
-  it('leads a sub-chat with its status word', () => {
+  it('leads a thread with its status word', () => {
     expect(rowStatusText(sub('held', 'held'), false, NOW)).toBe('Held');
     expect(rowStatusText(sub('done', 'done'), false, NOW)).toBe('Done');
     const busy = sub('busy', 'working', { latestRun: run('running', { step: 'Reading files' }) });
@@ -221,7 +221,7 @@ describe('tuckDone', () => {
   const done = [sub('x', 'done'), sub('y', 'done'), sub('z', 'done')];
   const ids = (chats: readonly ConversationSummary[]) => chats.map((entry) => entry.id);
 
-  it('tucks finished sub-chats behind a count and keeps plan order', () => {
+  it('tucks finished threads behind a count and keeps plan order', () => {
     const subs = [done[0]!, live[0]!, done[1]!, live[1]!, done[2]!];
     const tucked = tuckDone(subs, [], false);
     expect(ids(tucked.shown)).toEqual(['a', 'b']);
@@ -231,7 +231,7 @@ describe('tuckDone', () => {
     expect(expanded.done).toBe(3);
   });
 
-  it('keeps a finished sub-chat that is open, unread or needs you', () => {
+  it('keeps a finished thread that is open, unread or needs you', () => {
     const subs = [
       ...live,
       done[0]!,
@@ -246,7 +246,7 @@ describe('tuckDone', () => {
     expect(tucked.done).toBe(2);
   });
 
-  it('shows everything when only finished sub-chats are left, or just one would tuck', () => {
+  it('shows everything when only finished threads are left, or just one would tuck', () => {
     expect(tuckDone(done, [], false)).toEqual({ shown: done, done: 0 });
     const single = [...live, done[0]!];
     expect(tuckDone(single, [], false)).toEqual({ shown: single, done: 0 });

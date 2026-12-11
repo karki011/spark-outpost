@@ -113,7 +113,7 @@ DELETE /api/conversations/:id/queue/:itemId
 GET /api/conversations/:id/queue
 PATCH /api/conversations/:id/queue/:itemId
 POST /api/conversations/:id/queue
-POST /api/conversations/:id/sub-chats/:subChatId/start
+POST /api/conversations/:id/threads/:threadChatId/start
 POST /api/conversations/:id/queue/:itemId/send-now
 POST /api/conversations/:id/queue/send-now
 PUT /api/conversations/:id/queue/order
@@ -123,7 +123,7 @@ GET /api/conversations
 GET /api/conversations/:id
 GET /api/conversations/:id/annotations
 GET /api/conversations/:id/runs
-GET /api/conversations/:id/sub-chats
+GET /api/conversations/:id/threads
 GET /api/runs/:id
 GET /api/run-events
 GET /api/runs/:id/reasoning/:messageId
@@ -131,6 +131,7 @@ GET /api/runs/:id/commands/:commandId/output
 GET /api/runs/:id/orchestration
 GET /api/runs/active
 POST /api/conversations
+POST /api/projects/:id/camp-conversation
 POST /api/conversations/:id/messages
 POST /api/runs/:id/cancel
 GET /api/setup

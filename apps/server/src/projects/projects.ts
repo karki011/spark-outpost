@@ -21,11 +21,12 @@ export interface ProjectRow {
   command_allowlist: string[];
   work_place: string;
   preview: unknown;
+  camp_conversation_id: string | null;
   last_used_at?: Date;
 }
 
 export const PROJECT_COLUMNS =
-  'id, name, root_path, created_at, command_allowlist, work_place, preview';
+  'id, name, root_path, created_at, command_allowlist, work_place, preview, camp_conversation_id';
 
 export class ProjectNotFoundError extends Error {
   constructor() {
@@ -55,6 +56,7 @@ export function toProject(row: ProjectRow, home: string): Project {
     commandAllowlist: row.command_allowlist,
     workPlace: workPlaceSchema.catch(DEFAULT_WORK_PLACE).parse(row.work_place),
     preview: storedPreview(row.preview),
+    campConversationId: row.camp_conversation_id,
   };
 }
 

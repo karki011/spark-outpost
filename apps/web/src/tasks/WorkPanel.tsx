@@ -11,7 +11,7 @@ import { AdoptPullSection } from './AdoptPullSection.tsx';
 import { AutonomySection } from './AutonomySection.tsx';
 import { AgentsSection } from '../chat/subagents/AgentsSection.tsx';
 import { TerminalWork } from '../terminal/usage/TerminalWork.tsx';
-import { SubChatsPane } from './SubChatsPane.tsx';
+import { ThreadsPane } from './ThreadsPane.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
 import {
   sidebarRoom,
@@ -62,7 +62,7 @@ interface WorkPanelProps {
   browser?: ((chrome: PanelChrome) => ReactNode) | null;
   artifact?: { title: string; render: (chrome: PanelChrome) => ReactNode } | null;
   terminal?: boolean;
-  subChats?: boolean;
+  threads?: boolean;
   onOpenChat?: (conversationId: string) => void;
 }
 
@@ -168,13 +168,13 @@ export function WorkPanel({
   browser = null,
   artifact = null,
   terminal = false,
-  subChats = false,
+  threads = false,
   onOpenChat,
 }: WorkPanelProps) {
   const panelId = usePaneId(WORK_PANEL_ID);
-  const subChatsHeading = usePaneId('sub-chats-heading');
-  const listsSubChats = subChats && onOpenChat !== undefined;
-  const hasWork = task !== null || autonomy !== null || terminal || listsSubChats;
+  const threadsHeading = usePaneId('threads-heading');
+  const listsThreads = threads && onOpenChat !== undefined;
+  const hasWork = task !== null || autonomy !== null || terminal || listsThreads;
   const browsing = browser !== null && view === 'browser';
   const reading = artifact !== null && view === 'artifact';
   const wideView = browsing || reading;
@@ -185,7 +185,7 @@ export function WorkPanel({
     ? workTabs({
         todo: hasTodo(task) || task.recorded.some((item) => item.state !== 'waiting'),
         steps: terminal,
-        subChats: listsSubChats,
+        threads: listsThreads,
         plan: planTabShows(task, phase),
         crew: orchestration !== null && agents.length > 0,
       })
@@ -329,10 +329,10 @@ export function WorkPanel({
             ) : (
               <>
                 {autonomySection}
-                {listsSubChats && (
-                  <section className="wsub" aria-labelledby={subChatsHeading}>
-                    <h3 id={subChatsHeading}>Sub-chats</h3>
-                    <SubChatsPane
+                {listsThreads && (
+                  <section className="wsub" aria-labelledby={threadsHeading}>
+                    <h3 id={threadsHeading}>Threads</h3>
+                    <ThreadsPane
                       conversationId={conversationId}
                       open={open}
                       onOpenChat={onOpenChat}

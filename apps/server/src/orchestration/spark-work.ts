@@ -14,9 +14,9 @@ export interface SparkJobPlace {
   testRun?: boolean;
 }
 
-async function isSubChat(db: Queryable, conversationId: string): Promise<boolean> {
+async function isThread(db: Queryable, conversationId: string): Promise<boolean> {
   const { rows } = await db.query<{ found: boolean }>(
-    'SELECT EXISTS (SELECT 1 FROM sub_chats WHERE conversation_id = $1) AS found',
+    'SELECT EXISTS (SELECT 1 FROM threads WHERE conversation_id = $1) AS found',
     [conversationId],
   );
   return rows[0]?.found === true;
@@ -34,7 +34,7 @@ export async function sparkWorkMark(
     testRun: job.testRun === true,
     hasProject: input.projectRoots.length > 0 && !input.chatFolder,
     chatWorktree: input.chatWorktree === true,
-    isSubChat: await isSubChat(db, input.identity.threadId),
+    isThread: await isThread(db, input.identity.threadId),
     origin: job.origin,
     posture: modePosture(job.settings.provider, job.settings.agentMode),
     level: involvementLevelSchema.nullable().catch(null).parse(job.spark.level),

@@ -24,7 +24,8 @@ import { getConversationDetail, listConversations } from '../../persistence/conv
 import type { Queryable } from '../../persistence/db.ts';
 import { snippetText } from '../../persistence/search-snippet.ts';
 import { replyText } from '../../persistence/spark-mentions.ts';
-import { subChatRows } from '../../persistence/sub-chats.ts';
+import { shownThreads } from '../../threads/open-threads.ts';
+import { threadRows } from '../../persistence/threads.ts';
 import { listProjects } from '../../projects/projects.ts';
 import { nowOf, type SparkScope } from '../deps.ts';
 import { page, round } from '../format.ts';
@@ -62,7 +63,7 @@ async function chats(
     query?: string | undefined;
     project?: string | undefined;
     state?: ChatState | undefined;
-    filter?: 'my_sub_chats' | undefined;
+    filter?: 'my_threads' | undefined;
     includeArchived: boolean;
     limit: number;
     offset: number;
@@ -101,8 +102,8 @@ async function chats(
         category: chat.category,
         ...(chat.branch ? { branch: chat.branch } : {}),
         parent: chat.parent ?? null,
-        subChats: chat.subChatCount ?? 0,
-        ...(chat.subChat ? { subChatStatus: chat.subChat.status } : {}),
+        threads: chat.threadCount ?? 0,
+        ...(chat.thread ? { threadStatus: chat.thread.status } : {}),
         ...(chat.pinnedAt ? { pinned: true } : {}),
         ...(chat.archivedAt ? { archived: true } : {}),
         ...(chat.id === scope.conversationId ? { thisChat: true } : {}),
@@ -238,7 +239,7 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
     },
     costUsd: round(detail.usageTotals.costUsd),
     parent: conversation.parent ?? null,
-    ...(conversation.subChatCount ? { subChats: await subChatLines(deps.db, id) } : {}),
+    ...(conversation.threadCount ? await threadLines(deps.db, id, nowOf(deps)) : {}),
     workspace: tree
       ? {
           branch: tree.branch,
@@ -283,20 +284,25 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
   };
 }
 
-async function subChatLines(db: Queryable, parentId: string) {
-  const rows = await subChatRows(db, parentId);
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    status: row.status,
-    branch: row.branch,
-    pullRequest: row.pullRequest,
-    model: row.startedWith.model,
-    effort: row.startedWith.effort,
-    stackedOn: row.stackedOn,
-    startsAfter: row.startsAfter,
-    waitingOn: row.why,
-  }));
+async function threadLines(db: Queryable, parentId: string, now: Date) {
+  const all = await threadRows(db, parentId);
+  const rows = shownThreads(all, now);
+  const leftOut = all.length - rows.length;
+  return {
+    threads: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      branch: row.branch,
+      pullRequest: row.pullRequest,
+      model: row.startedWith.model,
+      effort: row.startedWith.effort,
+      stackedOn: row.stackedOn,
+      startsAfter: row.startsAfter,
+      waitingOn: row.why,
+    })),
+    ...(leftOut > 0 ? { doneThreadsLeftOut: leftOut } : {}),
+  };
 }
 
 async function inWorkspace(
@@ -332,7 +338,7 @@ export const chatTools = [
         .describe('Text to find in titles or messages.'),
       project: z.string().max(200).optional().describe('Only chats in this project (name or id).'),
       state: z.enum(CHAT_SHARE_STATES).optional(),
-      filter: z.enum(['my_sub_chats']).optional(),
+      filter: z.enum(['my_threads']).optional(),
       includeArchived: z.boolean().default(false),
       limit: limitInput(20, 50),
       offset: offsetInput,

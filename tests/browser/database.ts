@@ -90,7 +90,7 @@ const RESET_TABLES = [
   'map_repos',
   'map_overrides',
   'teammates',
-  'sub_chats',
+  'threads',
   'chat_asks',
   'calendar_connection',
   'calendar_calendars',

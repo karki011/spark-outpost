@@ -1,8 +1,8 @@
 import {
   PLANNING_NO_CHANGES,
-  SUB_CHAT_STATUS_WORDS,
+  THREAD_STATUS_WORDS,
   type ConversationSummary,
-  type SubChatStatus,
+  type ThreadStatus,
 } from '@spark-outpost/contracts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
 import { finishedAt, rowLine, waitingAge } from './row-line.ts';
@@ -10,7 +10,7 @@ import { rowState, type RowState, type RowTone } from './row-state.ts';
 
 export type RowMark = StatusMarkKind;
 
-const SUB_CHAT_MARKS: Record<SubChatStatus, RowMark> = {
+const THREAD_MARKS: Record<ThreadStatus, RowMark> = {
   needs_you: 'needs',
   working: 'working',
   held: 'held',
@@ -27,7 +27,7 @@ const TONE_MARKS: Record<Exclude<RowTone, 'done'>, RowMark> = {
 };
 
 export function rowMark(chat: ConversationSummary, state: RowState): RowMark {
-  if (chat.subChat) return SUB_CHAT_MARKS[chat.subChat.status];
+  if (chat.thread) return THREAD_MARKS[chat.thread.status];
   if (state.tone !== 'done') return TONE_MARKS[state.tone];
   if (state.flag) return 'flag';
   return chat.latestRun?.needsYou ? 'needs' : 'review';
@@ -106,7 +106,7 @@ function withoutRepeats(parts: readonly (string | null)[]): string[] {
 
 export function rowStatusText(chat: ConversationSummary, open: boolean, now: number): string {
   const state = rowState(chat, open);
-  const word = chat.subChat ? SUB_CHAT_STATUS_WORDS[chat.subChat.status] : null;
+  const word = chat.thread ? THREAD_STATUS_WORDS[chat.thread.status] : null;
   const words = withoutRepeats([word, ...stateWords(state), lineWords(chat, state, now)]);
   const [lead, ...rest] = words;
   if (lead === undefined) return 'Quiet';
@@ -121,7 +121,7 @@ export interface Tuck {
 const TUCK_FROM = 2;
 
 function staysShown(chat: ConversationSummary, openIds: readonly string[]): boolean {
-  if (chat.subChat?.status !== 'done') return true;
+  if (chat.thread?.status !== 'done') return true;
   return openIds.includes(chat.id) || chat.unread || chat.needsInput || chat.attention !== null;
 }
 

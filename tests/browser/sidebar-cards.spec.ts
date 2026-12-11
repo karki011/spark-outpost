@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
+import { expectAccessible, expectInsideCard } from './sidebar-cards-kit.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
@@ -14,7 +14,7 @@ import {
   type SeedPullState,
 } from './sidebar-seed.ts';
 import { APP_ORIGIN } from './stub-config.ts';
-import { linkPieces, type Piece } from './sub-chats-seed.ts';
+import { linkPieces, type Piece } from './threads-seed.ts';
 
 const SHOTS = 'test-results/sidebar-cards';
 const LEAD = 'Checkout rewrite';
@@ -109,7 +109,7 @@ test.beforeEach(async ({ page }) => {
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
 const card = (page: Page, name: string) =>
   sidebar(page).locator('.pblock[data-project]', { hasText: name });
-const tray = (page: Page) => sidebar(page).getByRole('list', { name: `Sub-chats of ${LEAD}` });
+const tray = (page: Page) => sidebar(page).getByRole('list', { name: `Threads of ${LEAD}` });
 const rowButton = (page: Page, title: string) =>
   sidebar(page)
     .locator('.row-open')
@@ -133,19 +133,6 @@ async function seedPulls(page: Page): Promise<void> {
   await openChats(page);
 }
 
-async function expectAccessible(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .include('nav.side')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .analyze();
-  const found = results.violations.flatMap((violation) =>
-    violation.nodes.map(
-      (node) => `${violation.id}: ${node.target.join(' ')} (${node.any[0]?.message ?? ''})`,
-    ),
-  );
-  expect(found).toEqual([]);
-}
-
 async function inBothThemes(page: Page, name: string, check: boolean): Promise<void> {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -156,7 +143,7 @@ async function inBothThemes(page: Page, name: string, check: boolean): Promise<v
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
 }
 
-test('a project is a heading over indented chats with a roll-up of them', async ({ page }) => {
+test('a project is a filled card with a roll-up of what its chats are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
     ', 1 needs you · 3 working · 1 held · 1 ready for review · 1 stopped',
@@ -170,16 +157,23 @@ test('a project is a heading over indented chats with a roll-up of them', async 
       fill: style.backgroundColor,
       border: style.borderTopWidth,
       outline: style.outlineStyle,
-      shadow: style.boxShadow,
+      radius: parseFloat(style.borderTopLeftRadius),
     };
   });
-  expect(look.fill).toBe('rgba(0, 0, 0, 0)');
+  expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
   expect(look.border).toBe('0px');
   expect(look.outline).toBe('none');
-  expect(look.shadow).toBe('none');
-  const name = await storefront.locator('.proj-head .nm').boundingBox();
-  const title = await storefront.locator('.rows > li.row .tt').first().boundingBox();
-  expect(title!.x).toBeGreaterThan(name!.x);
+  expect(look.radius).toBeGreaterThan(6);
+  await expectInsideCard(storefront, [
+    storefront.locator('.proj-head'),
+    storefront.locator('.rows > li.row').first(),
+    tray(page),
+  ]);
+  const gap = await page.evaluate(() => {
+    const [first, second] = [...document.querySelectorAll('nav .pblock')];
+    return second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
   for (const rail of ['::before', '::after']) {
     const drawn = await storefront
       .locator('.rows > li.row', { hasText: 'Draft release notes' })
@@ -201,15 +195,13 @@ test('a project is a heading over indented chats with a roll-up of them', async 
   await inBothThemes(page, 'cards', true);
 });
 
-test('the lead chat is a tab on a tray of its sub-chats, with no fold control', async ({
-  page,
-}) => {
+test('the lead chat is a tab on a tray of its threads, with no fold control', async ({ page }) => {
   const storefront = card(page, 'storefront');
   const tab = storefront.locator('.row-tree > .row.has-subs');
   await expect(tab.locator('.row-roll')).toHaveText(
-    ', sub-chats: 1 needs you · 1 working · 1 held · 1 ready for review',
+    ', threads: 1 needs you · 1 working · 1 held · 1 ready for review',
   );
-  await expect(tab.locator('.sub-count')).toHaveText('7, 7 sub-chats');
+  await expect(tab.locator('.sub-count')).toHaveText('7, 7 threads');
   await expect(tab.locator('[aria-expanded]')).toHaveCount(0);
   await expect(sidebar(page).locator('.sub-fold')).toHaveCount(0);
   const [tabBox, trayBox] = [
@@ -240,6 +232,8 @@ test('a folded project still lists its busy chats, and one opens from there', as
   await infra.locator('.proj-head').click();
   await expect(infra.locator('.proj-head')).toHaveAttribute('aria-expanded', 'false');
   const busy = infra.getByRole('list', { name: 'Busy chats in infra' });
+  await expect(infra).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expectInsideCard(infra, [infra.locator('.proj-head'), busy]);
   await expect(busy.getByRole('button')).toHaveText([
     'Rotate deploy keys, Needs you',
     'Terraform plan, Working',
@@ -279,7 +273,7 @@ test('busy chats of a folded project take a chat number in the order they show',
   await expect(heading(page)).toHaveText('Terraform plan');
 });
 
-test('finished sub-chats tuck into one row, and Show is remembered', async ({ page }) => {
+test('finished threads tuck into one row, and Show is remembered', async ({ page }) => {
   const done = sidebar(page).getByRole('button', { name: /^3 done/ });
   await expect(done).toHaveText('3 doneShow');
   await expect(done).toHaveAttribute('aria-expanded', 'false');
@@ -322,7 +316,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(quiet).toHaveAccessibleName('Draft release notes');
   await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
-  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/sub-chats: 1 needs you.*7 sub-chats/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/threads: 1 needs you.*7 threads/);
   await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/Running/);
   const shapes = await sidebar(page)
     .locator('.status-mark')
@@ -377,7 +371,7 @@ test('a chat with a pull request shows its state after the title', async ({ page
   await inBothThemes(page, 'pull-requests', true);
 });
 
-test('rows are reached with Tab, and arrows move between a lead and its sub-chats', async ({
+test('rows are reached with Tab, and arrows move between a lead and its threads', async ({
   page,
 }) => {
   await rowButton(page, LEAD).focus();
@@ -404,9 +398,7 @@ test('rows are reached with Tab, and arrows move between a lead and its sub-chat
   await expect(heading(page)).toHaveText('Payments API v2');
 });
 
-test('Increase Contrast outlines sub-chat trays and Reduce Motion stops the pulse', async ({
-  page,
-}) => {
+test('Increase Contrast outlines the cards and Reduce Motion stops the pulse', async ({ page }) => {
   const storefront = card(page, 'storefront');
   const pulse = () =>
     markOf(rowButton(page, 'Fix flaky login spec'))
@@ -425,7 +417,7 @@ test('Increase Contrast outlines sub-chat trays and Reduce Motion stops the puls
       document.documentElement.dataset.skin = value;
     }, skin);
     await page.waitForTimeout(400);
-    expect(await outline(storefront)).toBe('none');
+    expect(await outline(storefront)).toBe('solid');
     expect(await outline(storefront.locator('.sub-tray'))).toBe('solid');
     await expectAccessible(page);
     await page.screenshot({ path: `${SHOTS}/${skin}.png` });

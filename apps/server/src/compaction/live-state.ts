@@ -1,6 +1,7 @@
 import { section, type ChangedFile } from '../orchestration/context.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { currentBranch } from '../projects/git.ts';
+import { openThreadLines } from '../threads/open-threads.ts';
 
 export const LIVE_STATE_HEADING = 'Live state, checked by Spark';
 
@@ -20,6 +21,7 @@ export interface LiveState {
   branch: string | null;
   pulls: readonly OwnPullRequest[];
   changes: readonly ChangedFile[];
+  threads?: readonly string[];
 }
 
 function minute(date: Date): string {
@@ -48,6 +50,7 @@ export function liveStateText(state: LiveState): string {
     ...(state.branch ? [`Branch: ${state.branch}`] : []),
     ...state.pulls.map(pullLine),
     ...(state.changes.length > 0 ? [changesLine(state.changes)] : []),
+    ...(state.threads ?? []).map((thread) => `Open thread ${thread}`),
   ];
   if (lines.length === 0) return '';
   return section(
@@ -86,11 +89,12 @@ export async function loadLiveState(
   changes: readonly ChangedFile[],
 ): Promise<string> {
   try {
-    const [branch, pulls] = await Promise.all([
+    const [branch, pulls, threads] = await Promise.all([
       root ? currentBranch(root) : Promise.resolve(null),
       ownPullRequests(db, conversationId),
+      openThreadLines(db, conversationId),
     ]);
-    return liveStateText({ checkedAt: new Date(), branch, pulls, changes });
+    return liveStateText({ checkedAt: new Date(), branch, pulls, changes, threads });
   } catch (error) {
     console.error('Could not read the live state of the chat', error);
     return '';

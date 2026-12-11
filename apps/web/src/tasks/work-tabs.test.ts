@@ -9,18 +9,18 @@ import {
   workTabs,
 } from './work-tabs.ts';
 
-const NONE = { todo: false, steps: false, subChats: false, plan: false, crew: false };
+const NONE = { todo: false, steps: false, threads: false, plan: false, crew: false };
 
 describe('the Work panel tabs', () => {
   it('always end with Links, Changes and Cost', () => {
     expect(workTabs(NONE)).toEqual(['links', 'changes', 'cost']);
   });
 
-  it('put the Plan tab after To-do, Steps and Sub-chats and before Crew', () => {
-    expect(workTabs({ todo: true, steps: true, subChats: true, plan: true, crew: true })).toEqual([
+  it('put the Plan tab after To-do, Steps and Threads and before Crew', () => {
+    expect(workTabs({ todo: true, steps: true, threads: true, plan: true, crew: true })).toEqual([
       'todo',
       'steps',
-      'sub-chats',
+      'threads',
       'plan',
       'crew',
       'links',

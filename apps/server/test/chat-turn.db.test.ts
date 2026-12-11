@@ -92,6 +92,11 @@ describe('a chat turn', { timeout: 60_000 }, () => {
     start();
     const plain = await say(await openChat(t), 'Report #session');
     const conversationId = await openChat(t, { root });
+    await t.db.query(
+      `UPDATE projects SET camp_conversation_id = $1
+       WHERE id = (SELECT project_id FROM conversation_projects WHERE conversation_id = $1)`,
+      [conversationId],
+    );
     const linked = await say(conversationId, 'Report #session', 'do');
 
     const without = systemAppend(plain.replies[0]!);
@@ -99,14 +104,14 @@ describe('a chat turn', { timeout: 60_000 }, () => {
     expect(without).toContain(
       'You are working for the user in Spark Outpost.\n\nHow to split work',
     );
-    expect(without).not.toContain('spark_sub_chats');
+    expect(without).not.toContain('spark_threads');
     expect(without).not.toContain('Publishing');
     const [worktree] = await chatWorktreesOf(t.db, conversationId);
     const append = systemAppend(linked.replies[0]!);
     expect(append).toContain(
       `Folder: ${worktree!.path} · Branch: ${worktree!.branch} (a worktree of ${basename(root)})\n`,
     );
-    expect(append).toContain('spark_sub_chats');
+    expect(append).toContain('spark_threads');
     expect(append).toContain(
       "Publishing\n- Don't push or open a pull request unless the user asks.",
     );

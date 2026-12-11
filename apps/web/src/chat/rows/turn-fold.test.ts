@@ -43,7 +43,7 @@ describe('turn fold', () => {
 
   it('keeps every reply after a message from another chat out of the fold', () => {
     const joined: TurnRowPart[] = [
-      text('t1', 'Started the sub-chat.'),
+      text('t1', 'Started the thread.'),
       { kind: 'asks', key: 'a1', ids: ['report'] },
       text('t2', 'The report is in.'),
       rows('r1', [done('Read `a.ts`')]),

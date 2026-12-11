@@ -18,6 +18,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import { saveAttachment } from '../persistence/attachments.ts';
+import { openCampConversation } from '../persistence/camp-conversations.ts';
 import { isUtf8Text } from '../persistence/attachment-content.ts';
 import { createFolder, listFolders } from '../projects/folders.ts';
 import { readInstructionsFile } from '../projects/instructions-file.ts';
@@ -187,6 +188,11 @@ export function projectRoutes({
   router.patch('/projects/:id', async (req, res) => {
     const change = parseBody(updateProjectRequestSchema, req);
     res.json(await updateProject(db, workspaceId, paramId(req), change));
+  });
+
+  router.post('/projects/:id/camp-conversation', async (req, res) => {
+    const conversationId = await openCampConversation(db, workspaceId, paramId(req));
+    res.json({ conversationId });
   });
 
   router.delete('/projects/:id', async (req, res) => {

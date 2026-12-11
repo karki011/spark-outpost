@@ -87,7 +87,7 @@ import { locateCli } from '../setup/verify.ts';
 import { startSparkMcpHost } from '../spark-mcp/host.ts';
 import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { createNativeRuntime } from '../terminal/native-runtime.ts';
-import { askDelivery } from '../sub-chats/delivery.ts';
+import { askDelivery } from '../threads/delivery.ts';
 import { hostedAccessOf } from '../hosted/access.ts';
 import { localHostedSparks } from '../hosted-sparks/local.ts';
 import { diagnosticsPlacesOf } from './diagnostics-routes.ts';

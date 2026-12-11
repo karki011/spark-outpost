@@ -12,8 +12,8 @@ import {
 import { handQueueToWaitingTurn } from '../persistence/queue-handoff.ts';
 import { requestCancel } from '../persistence/runs.ts';
 import { runWaitingOn } from '../persistence/subagents.ts';
-import { askPromptFacts } from '../sub-chats/asks.ts';
-import { steeredAskPrompt } from '../sub-chats/message-prompt.ts';
+import { askPromptFacts } from '../threads/asks.ts';
+import { steeredAskPrompt } from '../threads/message-prompt.ts';
 import type { RequeuedMessage, RunInbox } from './run-inbox.ts';
 
 async function requeueMessages(

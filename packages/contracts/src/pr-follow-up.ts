@@ -192,13 +192,13 @@ export const prWatchSchema = z.object({
   ticketSync: z.array(prTicketSyncSchema),
   clean: z.boolean(),
   roundOutcomes: z.array(roundOutcomeSchema).optional(),
-  subChat: chatRefSchema.nullable().optional(),
+  thread: chatRefSchema.nullable().optional(),
 });
 export type PrWatch = z.infer<typeof prWatchSchema>;
 
 export const prWatchListSchema = z.object({
   watches: z.array(prWatchSchema),
-  subChatWatches: z.array(prWatchSchema).optional(),
+  threadWatches: z.array(prWatchSchema).optional(),
 });
 export type PrWatchList = z.infer<typeof prWatchListSchema>;
 

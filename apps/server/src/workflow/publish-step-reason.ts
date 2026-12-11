@@ -1,5 +1,5 @@
 import { asksPushOnly, requestedBy } from '../approvals/publish-policy.ts';
-import { isWrapUp, userText } from '../sub-chats/user-asked.ts';
+import { isWrapUp, userText } from '../threads/user-asked.ts';
 import type { PublishReason } from './publish-prompt.ts';
 import type { RunInput } from './run-input.ts';
 

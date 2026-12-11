@@ -13,16 +13,16 @@ import {
   SEND_REFUSALS,
   recordReply,
   waitingAskFor,
-} from '../src/sub-chats/asks.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
-import { deliveryPass } from '../src/sub-chats/delivery.ts';
-import { TAKEN_FROM_TURN } from '../src/sub-chats/message-prompt.ts';
-import { userText } from '../src/sub-chats/user-asked.ts';
+} from '../src/threads/asks.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
+import { deliveryPass } from '../src/threads/delivery.ts';
+import { TAKEN_FROM_TURN } from '../src/threads/message-prompt.ts';
+import { userText } from '../src/threads/user-asked.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
-import { emptyChat, turnIn } from './sub-chat-fixtures.ts';
+import { emptyChat, turnIn } from './thread-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;

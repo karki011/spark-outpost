@@ -21,7 +21,7 @@ A device's **Actions**: **Rename**, **Send a test notification**, **Remove passk
 
 **Set up** has the address and QR; **Devices**, **Hold to disconnect all**.
 
-Devices read [**Sub-chats**](sub-chats.md#find-a-sub-chat) and run [Sparks](sparks.md); **Change settings** allows edits.
+Devices read [**Threads**](threads.md#find-a-thread) and run [Sparks](sparks.md); **Change settings** allows edits.
 
 **Link a new folder or clone a repo** allows **New folder** and agents' clones.
 

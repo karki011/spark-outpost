@@ -40,7 +40,7 @@ describe('publishReason', () => {
     expect(publishReason(request)).toBeNull();
   });
 
-  it('never publishes from the wrap-up of a chat’s sub-chats', () => {
+  it('never publishes from the wrap-up of a chat’s threads', () => {
     const chatAsk = {
       id: 'ask-1',
       kind: 'wrap_up' as const,

@@ -175,7 +175,7 @@ function whatYouGet(): { label: string; text: string }[] {
   return [
     {
       label: 'From your phone',
-      text: 'Read chats, send messages, answer approval cards, follow sub-chats, and get a notification when a chat needs you.',
+      text: 'Read chats, send messages, answer approval cards, follow threads, and get a notification when a chat needs you.',
     },
     {
       label: 'You choose',
