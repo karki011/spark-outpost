@@ -8,7 +8,7 @@ summary: Ask for threads, answer the plan card, and see what each piece starts w
 
 A project's camp conversation splits a job into [threads](threads.md), each with its own worktree, branch and pull request. About 2 minutes.
 
-1. In **Camps**, select the camp's **Camp conversation** row, or **Open camp conversation** if it has none (pinned, one per camp).
+1. In **Camps**, select the camp's **Camp conversation** row, or **Open camp conversation** (one per camp).
 2. Ask: "split this into threads".
 3. In **Auto**, **Bypass permissions**, **Auto review** or **Full access** it starts them at once. In **Accept edits** it does when your message asked. Otherwise answer its **Start N threads?** card.
 4. Read each row: title, project, branch, what it waits for, agent, model and effort. **Show each task ›** adds the tasks.
