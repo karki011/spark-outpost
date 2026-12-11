@@ -27,9 +27,9 @@ import { openRailMenu } from './rail-menu.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
-const PRIMARY = ['Home', 'Chats', 'Analytics', 'Tickets', 'Docs'];
+const PRIMARY = ['Home', 'Camps', 'Analytics', 'Tickets', 'Docs'];
 const UNDER_MORE = ['Sparks', 'Remote control'];
-const RAIL = ['Home', 'Chats', 'Tickets'];
+const RAIL = ['Home', 'Camps', 'Tickets'];
 const RAIL_MENU = ['Sparks', 'Map', 'Analytics', 'Docs', 'Remote control'];
 const PAGE_NAME: Record<string, string> = { Map: 'Project map' };
 const SECTIONS = [
@@ -330,7 +330,7 @@ test('the desktop rail keeps the places you work in, then More', async ({ page }
   await page.goto('/');
   await expect(mainNav(page).locator('.rail-btn')).toHaveText([
     /^Home/,
-    /^Chats/,
+    /^Camps/,
     /^Today/,
     /^Tickets/,
     /^GitHub/,

@@ -169,7 +169,7 @@ test('a chat’s page tab opens in the Browser view’s Work profile', async ({ 
   await withDesktopBrowser(page);
   await page.goto('/');
   await rail(page)
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await page
     .getByRole('button', { name: /Status check/ })

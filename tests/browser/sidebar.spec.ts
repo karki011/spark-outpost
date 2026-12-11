@@ -257,9 +257,9 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('button', { name: 'Tickets' }).click();
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
-  await main.getByRole('button', { name: /^Chats/ }).click();
+  await main.getByRole('button', { name: /^Camps/ }).click();
   await expect(sidebar(page)).toHaveJSProperty('inert', true);
-  await main.getByRole('button', { name: /^Chats/ }).click();
+  await main.getByRole('button', { name: /^Camps/ }).click();
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
   await expect(sidebar(page)).toHaveJSProperty('inert', true);
@@ -286,7 +286,7 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
 });

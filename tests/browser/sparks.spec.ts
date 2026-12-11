@@ -115,7 +115,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
 
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await sidebar(page).getByRole('button', { name: 'New thread' }).click();
   await page.getByRole('button', { name: 'Talk to…' }).click();
@@ -149,7 +149,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await openHome(page);
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await sidebar(page)
     .getByRole('button', { name: / with Ada$/ })

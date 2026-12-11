@@ -25,7 +25,7 @@ async function openChatsBeforeFontsLoad(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
 }
 

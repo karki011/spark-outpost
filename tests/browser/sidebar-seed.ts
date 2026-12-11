@@ -220,6 +220,19 @@ export async function seedPull(title: string, state: SeedPullState, number: numb
   }
 }
 
+export async function seedCampConversation(projectId: string, chatId: string): Promise<void> {
+  const db = openTestDb();
+  try {
+    await db.query('UPDATE conversations SET pinned_at = now() WHERE id = $1', [chatId]);
+    await db.query('UPDATE projects SET camp_conversation_id = $2 WHERE id = $1', [
+      projectId,
+      chatId,
+    ]);
+  } finally {
+    await db.end();
+  }
+}
+
 export async function notifyChanged(kind: string, conversationId: string): Promise<void> {
   const db = openTestDb();
   try {

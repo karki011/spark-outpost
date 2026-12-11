@@ -25,7 +25,7 @@ async function reopen(page: Page, title: string): Promise<void> {
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await openChat(page, title);
 }

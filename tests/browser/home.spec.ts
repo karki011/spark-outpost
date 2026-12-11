@@ -56,7 +56,7 @@ async function openHome(page: Page) {
 
 async function backHome(page: Page) {
   const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Chats/ }).click();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
   await rail.getByRole('button', { name: /^Home/ }).click();
   await expect(home(page)).toBeVisible();
 }
@@ -81,11 +81,11 @@ test('the app opens on Home and remembers the view the user chose', async ({ pag
   await expect(home(page)).toBeVisible();
   await expect(rail.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page');
 
-  await rail.getByRole('button', { name: /^Chats/ }).click();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await expect(rail.getByRole('button', { name: /^Chats/ })).toHaveAttribute(
+  await expect(rail.getByRole('button', { name: /^Camps/ })).toHaveAttribute(
     'aria-current',
     'page',
   );

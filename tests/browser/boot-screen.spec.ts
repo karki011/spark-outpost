@@ -401,7 +401,7 @@ test.describe('first paint', () => {
 
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('button', { name: /^Chats/ })
+      .getByRole('button', { name: /^Camps/ })
       .click();
     await page.getByRole('button', { name: 'New thread' }).first().click();
     await page.getByRole('button', { name: 'Theme' }).click();

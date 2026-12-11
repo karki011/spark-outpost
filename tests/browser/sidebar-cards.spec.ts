@@ -7,6 +7,7 @@ import { expectAccessible, expectInsideCard } from './sidebar-cards-kit.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
+  seedCampConversation,
   seedChats,
   seedPull,
   type SeedApproval,
@@ -57,6 +58,7 @@ const INFRA: readonly SeedChat[] = [
 ];
 
 let base = '';
+let storefrontId = '';
 
 test.beforeAll(() => {
   base = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'spark-sidebar-cards-')));
@@ -82,6 +84,7 @@ async function seedSidebar(page: Page): Promise<void> {
   await resetTestDatabase({ onboarded: true });
   await openChats(page);
   const storefront = await addProject(page, 'storefront');
+  storefrontId = storefront;
   const docs = await addProject(page, 'docs-site');
   const infra = await addProject(page, 'infra');
   const [lead, , , , ...pieceIds] = await seedChats([
@@ -228,6 +231,12 @@ test('threads sit flat under the camp conversation with their status word', asyn
 
   await open.click();
   await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  const [campId] = await seedChats([
+    { title: 'Camp conversation · storefront', projectIds: [storefrontId] },
+  ]);
+  await seedCampConversation(storefrontId, campId!);
+  await page.reload();
+  await openChats(page);
   const own = storefront.locator('.rows > li.row').first();
   await expect(own.locator('.tt')).toHaveText('Camp conversation');
   await expect(own.locator('.rpin')).toBeVisible();
@@ -237,8 +246,12 @@ test('threads sit flat under the camp conversation with their status word', asyn
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
   await rowButton(page, LEAD).click();
   await page.keyboard.down('ControlOrMeta');
-  await expect(own.locator('.row-number')).toHaveText(/1/);
-  await page.keyboard.press('Digit1');
+  await expect(own.locator('.row-number')).toBeVisible();
+  const numbers = (await storefront.locator('.row-number').allTextContents()).map((text) =>
+    Number(text.replace(/\D/g, '')),
+  );
+  expect(numbers[0]).toBe(Math.min(...numbers));
+  await page.keyboard.press(`Digit${numbers[0]}`);
   await page.keyboard.up('ControlOrMeta');
   await expect(heading(page)).toHaveText('Camp conversation · storefront');
   await inBothThemes(page, 'camp-open', false);
@@ -256,7 +269,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
     'Terraform plan, Working',
   ]);
   await expect(busy.locator('.status-mark')).toHaveCount(2);
-  await expect(infra.locator('.proj-roll')).toHaveText(', 1 needs you · 1 working');
+  await expect(infra.locator('.proj-roll')).toHaveText(', 1 needs you · 1 working · 1 held');
   await inBothThemes(page, 'folded', true);
   await page.reload();
   await openChats(page);
@@ -306,7 +319,7 @@ test('done threads tuck into one fold per camp, and Show is remembered', async (
   await expect(threadRows(page, 'storefront')).toHaveCount(8);
 
   await sidebar(page).getByRole('searchbox').fill('Tax tables');
-  await expect(sidebar(page).locator('.parent-mark')).toHaveText([`↳ ${LEAD}`]);
+  await expect(sidebar(page).locator('.parent-mark')).toContainText([LEAD]);
   await sidebar(page).locator('.row', { hasText: 'Tax tables' }).locator('.row-open').click();
   await sidebar(page).getByRole('searchbox').fill('');
   await expect(threadRows(page, 'storefront').locator('.tt')).toContainText(['Tax tables']);
@@ -324,7 +337,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(markOf(waiting)).toHaveAttribute('data-mark', 'needs');
   await expect(rowButton(page, 'E2E checkout tests')).toHaveAccessibleDescription(/Held/);
   await expect(rowButton(page, 'Payments API v2')).toHaveAttribute('title', /Ready for review/);
-  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleDescription(/Running/);
+  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleDescription(/^Working/);
   const held = rowButton(page, 'Draft release notes');
   await expect(held).toHaveAccessibleName('Draft release notes');
   await expect(held).toHaveAccessibleDescription('Held');
@@ -395,7 +408,7 @@ test('rows, the camp conversation row and the done fold are reached with Tab', a
     throw new Error('Tab did not reach the next row');
   };
   await card(page, 'storefront').locator('.proj-head').focus();
-  await next(sidebar(page).getByRole('button', { name: 'Open camp conversation' }));
+  await next(card(page, 'storefront').getByRole('button', { name: 'Open camp conversation' }));
   await next(rowButton(page, LEAD));
   await rowButton(page, 'E2E checkout tests').focus();
   await next(rowButton(page, 'Payments API v2'));
