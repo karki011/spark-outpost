@@ -51,10 +51,20 @@ async function newChatOn(page: Page, root: string | null) {
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   if (!root) return;
-  await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
-  await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
-  await page.keyboard.press('Escape');
+  const name = path.basename(root);
+  const repo = page.locator('.ctx-repo');
+  const preset = await repo
+    .filter({ hasText: name })
+    .waitFor({ timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!preset) {
+    await repo.click();
+    const menu = page.getByRole('dialog', { name: 'Project folders' });
+    await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await page.keyboard.press('Escape');
+  }
+  await expect(repo).toContainText(name);
   await askBeforeEdits(page);
 }
 
