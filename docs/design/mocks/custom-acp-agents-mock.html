@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>Custom agents in AI providers</title><style>
+:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--raise:#eef0f3;--seg:#e9ebee;--line:#e2e5ea;--line-strong:#cfd4db;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--ok-bg:#e3f2ee;--warn:#8a4a00;--warn-soft:rgba(138,74,0,.09);--success:#007460;--shade:rgba(20,24,30,.08)}
+html.dark{color-scheme:dark;--bg:#0c0f12;--panel:#12161a;--raise:#1a1f25;--seg:#1a1f25;--line:#232a31;--line-strong:#333c45;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--ok-bg:rgba(52,195,163,.13);--warn:#f0bf6c;--warn-soft:rgba(240,191,108,.10);--success:#5fd3a6;--shade:rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1520px}
+svg{flex:none}
+.cap{display:flex;align-items:baseline;gap:12px;margin:0 0 18px}
+.cap h1{font-size:15px;margin:0}.cap p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:690px 1fr;gap:28px;align-items:start}
+.lbl{font-size:12px;font-weight:600;color:var(--faint);margin:0 0 10px}
+.grp{font-weight:600;font-size:13px;margin:18px 0 10px}
+.grp:first-of-type{margin-top:0}
+.grp-h{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px var(--shade);min-height:142px}
+.tile.add{border-style:dashed;box-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;background:transparent}
+.th{display:flex;gap:12px;align-items:flex-start}
+.logo{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.l-claude{background:#fbe1d6;color:#c2410c}.l-codex{background:#d9ecfb;color:#0b2540}.l-kiro{background:#ece4fb;color:#5b21b6}.l-oc{background:#e6e8eb;color:#16191e}.l-plus{background:var(--raise);color:var(--muted)}
+html.dark .l-claude{background:#3a2218;color:#f3a37e}html.dark .l-codex{background:#14283a;color:#9cc9f0}html.dark .l-kiro{background:#2a2140;color:#c4b0f5}html.dark .l-oc{background:#22272d;color:#e7eaee}
+.name{font-weight:600;font-size:15px;display:flex;gap:8px;align-items:center}
+.by{font-size:12px;color:var(--muted)}
+.chev{margin-left:auto;color:var(--muted);margin-top:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 9px;margin:12px 0 8px}
+.pill.ok{background:var(--ok-bg);color:var(--success)}
+.pill.off{background:var(--raise);color:var(--muted)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.ring{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+.badge{font-size:12px;font-weight:500;border:1px solid var(--line-strong);border-radius:999px;padding:0 7px;color:var(--muted)}
+.meta{font-size:13px;color:var(--muted)}.meta b{color:var(--text);font-weight:600}
+.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px var(--shade);overflow:hidden}
+.dh{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.back{color:var(--muted)}
+.sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h4{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:9px;padding:3px;height:38px}
+.seg span{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);border-radius:7px}
+.seg span.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px var(--shade);font-weight:500}
+.find{height:32px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--faint);margin:12px 0 4px}
+.reg{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.reg:first-of-type{border-top:0}
+.reg .logo{width:30px;height:30px;font-size:12px}
+.t{font-weight:600}
+.m{font-size:12px;color:var(--muted)}
+.sp{flex:1}
+.btn{height:28px;border-radius:8px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:12px;border:1px solid var(--line-strong);background:var(--panel);color:var(--text);white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+html.dark .btn.pri{color:#06110e}
+.btn.md{height:32px;font-size:13px}
+.field{margin-top:10px}.field:first-child{margin-top:0}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.inp{height:32px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;padding:0 10px;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;background:var(--panel)}
+.kv{display:grid;grid-template-columns:1fr 1fr 32px;gap:6px}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;font-size:12px;margin:0}
+.facts dt{color:var(--faint)}.facts dd{margin:0;font-family:"SF Mono",ui-monospace,Menlo,monospace;word-break:break-all}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.ok{color:var(--success)}
+.note{display:flex;gap:8px;font-size:12px;color:var(--muted);background:var(--raise);border-radius:10px;padding:9px 11px;margin-top:10px}
+.note.warn{background:var(--warn-soft);color:var(--text)}
+.note svg{margin-top:1px}
+.defs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sel{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.sel small{color:var(--faint);font-size:12px;display:block}
+.stack>*+*{margin-top:22px}
+.confirm{margin-top:12px;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px}
+.confirm h5{margin:0 0 8px;font-size:13px}
+.row-end{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 16 16"><path d="m10 4-4 4 4 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M8 7.2v4M8 4.9v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.2v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 2.5v7.5m-3-3 3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="i-term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="m5 7 2 1.5L5 10M8.5 10.5H11" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-box" viewBox="0 0 16 16"><path d="M2.5 5 8 2.5 13.5 5v6L8 13.5 2.5 11z M2.5 5 8 7.5 13.5 5 M8 7.5v6" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 16 16"><path d="m5 6 3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.3"/></symbol>
+</defs></svg>
+
+<div class="cap"><h1>Custom agents in Settings → AI providers</h1><p>Same tiles and the same detail view as Claude and Codex. A new <b>Agents</b> group holds any ACP agent you add.</p></div>
+
+<div class="grid">
+<div>
+  <p class="lbl">1 · AI providers page (existing tiles, plus an Agents group)</p>
+  <div class="grp">Connected</div>
+  <div class="tiles">
+    <div class="tile"><div class="th"><span class="logo l-claude">✳</span><div><div class="name">Claude <span class="badge">Default</span></div><div class="by">by Anthropic</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill ok"><span class="dot"></span>Connected · Local CLI</span><div class="meta">Model <b>Opus 5.5</b></div><div class="sub">Send a test message to check it</div></div>
+    <div class="tile"><div class="th"><span class="logo l-codex">&gt;_</span><div><div class="name">Codex</div><div class="by">by OpenAI</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill ok"><span class="dot"></span>Connected · Local CLI</span><div class="meta">Model <b>6 Sol</b></div><div class="sub">Send a test message to check it</div></div>
+  </div>
+  <div class="grp">Agents</div>
+  <p class="grp-h">Any agent that speaks ACP. Spark records what it does but can't approve its steps first.</p>
+  <div class="tiles">
+    <div class="tile"><div class="th"><span class="logo l-kiro">K</span><div><div class="name">Kiro</div><div class="by">by AWS · from the ACP registry</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill ok"><span class="dot"></span>Connected · ACP agent</span><div class="meta">Model <b>Amazon Ergo</b></div><div class="sub">kiro-cli 3.10.2 · Not reviewed by Spark</div></div>
+    <div class="tile"><div class="th"><span class="logo l-oc">O</span><div><div class="name">OpenCode</div><div class="by">by your command</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill warn"><span class="ring"></span>Needs sign-in</span><div class="meta">~/.local/bin/opencode acp</div><div class="sub">Open it to sign in</div></div>
+    <div class="tile add"><span class="logo l-plus"><svg width="16" height="16"><use href="#i-plus"/></svg></span><div class="name" style="font-size:14px">Add an agent</div><div class="sub">From the ACP registry or your own command</div></div>
+  </div>
+  <div class="grp">Not connected</div>
+  <div class="tiles">
+    <div class="tile" style="min-height:0"><div class="th"><span class="logo" style="background:#dff0e3;color:#14532d">Z</span><div><div class="name">Z.ai (GLM)</div><div class="by">by Z.ai</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill off"><span class="ring"></span>Not set up</span></div>
+    <div class="tile" style="min-height:0"><div class="th"><span class="logo l-oc" style="background:#ebe6fb;color:#5b21b6">E</span><div><div class="name">Custom endpoint</div><div class="by">by your server</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill off"><span class="ring"></span>Not set up</span></div>
+  </div>
+</div>
+
+<div class="stack">
+  <div>
+    <p class="lbl">2 · Add an agent → How to connect: From the registry (with the install confirm open)</p>
+    <div class="detail">
+      <div class="dh"><svg class="back" width="16" height="16"><use href="#i-back"/></svg><span class="logo l-plus"><svg width="16" height="16"><use href="#i-plus"/></svg></span><div><div class="name">Add an agent</div><div class="by">Any agent that speaks ACP</div></div><span class="sp"></span><span class="pill off" style="margin:0"><span class="ring"></span>Not set up</span></div>
+      <div class="sec">
+        <h4>How to connect</h4>
+        <div class="seg"><span class="on"><svg width="14" height="14"><use href="#i-box"/></svg>From the registry</span><span><svg width="14" height="14"><use href="#i-term"/></svg>Your own command</span></div>
+        <div class="find"><svg width="14" height="14"><use href="#i-search"/></svg>Search 47 agents</div>
+        <div class="reg"><span class="logo l-kiro">K</span><div><div class="t">Kiro</div><div class="m">AWS · 3.10.2 · download, checked by sha256</div></div><span class="sp"></span><span class="btn pri">Install…</span></div>
+        <div class="confirm">
+          <h5>Install Kiro 3.10.2?</h5>
+          <dl class="facts">
+            <dt>Downloads from</dt><dd>prod.download.cli.kiro.dev/…/kirocli-aarch64-apple-darwin.tar.gz</dd>
+            <dt>Size</dt><dd>48.2 MB</dd>
+            <dt>Checked by</dt><dd>sha256 3f9c…a71e</dd>
+            <dt>Runs</dt><dd>kiro-cli acp --agent-engine=v3</dd>
+          </dl>
+          <div class="note"><svg width="14" height="14"><use href="#i-info"/></svg><span>Saved in Spark's data folder. Kiro needs your own Kiro account. Spark keeps this version until you choose <b>Update</b>.</span></div>
+          <div class="row-end"><span class="btn md">Cancel</span><span class="btn md pri"><svg width="14" height="14"><use href="#i-dl"/></svg>Install</span></div>
+        </div>
+        <div class="reg"><span class="logo l-oc">O</span><div><div class="t">OpenCode</div><div class="m">SST · 2.5.1 · MIT · download, checked by sha256</div></div><span class="sp"></span><span class="btn">Install…</span></div>
+        <div class="reg"><span class="logo l-oc">V</span><div><div class="t">Mistral Vibe</div><div class="m">Needs Python (uvx), which Spark can't run yet</div></div><span class="sp"></span><span class="pill off" style="margin:0">Not available</span></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <p class="lbl">3 · Kiro's detail view (same sections as Claude: How to connect, Test, Defaults for new chats)</p>
+    <div class="detail">
+      <div class="dh"><svg class="back" width="16" height="16"><use href="#i-back"/></svg><span class="logo l-kiro">K</span><div><div class="name">Kiro</div><div class="by">by AWS · from the ACP registry</div></div><span class="sp"></span><span class="pill ok" style="margin:0"><span class="dot"></span>Connected · ACP agent</span></div>
+      <div class="sec">
+        <h4>How to connect</h4>
+        <div class="field"><label>Command</label><div class="inp">…/agents/kiro/3.10.2/kiro-cli</div></div>
+        <div class="field"><label>Arguments</label><div class="inp">acp --agent-engine=v3</div></div>
+        <div class="field"><label>Environment</label><div class="kv"><div class="inp">KIRO_LOG_LEVEL</div><div class="inp">info</div><span class="btn md" style="padding:0;justify-content:center"><svg width="12" height="12"><use href="#i-x"/></svg></span></div></div>
+        <div class="note warn"><svg width="14" height="14" style="color:var(--warn)"><use href="#i-warn"/></svg><span>Spark can't see inside this agent's own permissions. Its requests show as cards, every other step is marked <b>ran without review</b>, and Spark doesn't use it for Ask, Plan, reviews, workflows or Ask Spark.</span></div>
+      </div>
+      <div class="sec">
+        <h4>Test</h4>
+        <div class="check"><svg width="14" height="14" class="ok"><use href="#i-check"/></svg>Started and answered ACP · kiro-cli, protocol 1</div>
+        <div class="check"><svg width="14" height="14" class="ok"><use href="#i-check"/></svg>Signed in · Log in to Kiro ran in a Spark terminal tab</div>
+        <div class="check"><svg width="14" height="14" class="ok"><use href="#i-check"/></svg>Offers 27 models, effort and 2 modes</div>
+      </div>
+      <div class="sec">
+        <h4>Defaults for new chats</h4>
+        <div class="defs">
+          <div><small class="m">Model</small><div class="sel">Amazon Ergo<svg width="12" height="12"><use href="#i-down"/></svg></div></div>
+          <div><small class="m">Mode</small><div class="sel">vibe<svg width="12" height="12"><use href="#i-down"/></svg></div></div>
+          <div><small class="m">Effort</small><div class="sel">high<svg width="12" height="12"><use href="#i-down"/></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="grid" style="margin-top:30px;grid-template-columns:1fr 1fr">
+  <div>
+    <p class="lbl">4 · Your own command, with help finding each field</p>
+    <div class="detail">
+      <div class="dh"><svg class="back" width="16" height="16"><use href="#i-back"/></svg><span class="logo l-plus"><svg width="16" height="16"><use href="#i-plus"/></svg></span><div><div class="name">Add an agent</div><div class="by">Any agent that speaks ACP</div></div><span class="sp"></span><span class="pill off" style="margin:0"><span class="ring"></span>Not set up</span></div>
+      <div class="sec">
+        <h4>How to connect</h4>
+        <div class="seg"><span><svg width="14" height="14"><use href="#i-box"/></svg>From the registry</span><span class="on"><svg width="14" height="14"><use href="#i-term"/></svg>Your own command</span></div>
+        <div class="confirm" style="margin-top:12px">
+          <h5>Found on this Mac</h5>
+          <div class="reg"><span class="logo l-kiro">K</span><div><div class="t">Kiro <span class="m">· kiro-cli 3.10.2</span></div><div class="m">/Users/you/.local/bin/kiro-cli</div></div><span class="sp"></span><span class="btn pri">Use</span></div>
+          <div class="reg"><span class="logo l-oc">O</span><div><div class="t">OpenCode <span class="m">· opencode 2.5.1</span></div><div class="m">/opt/homebrew/bin/opencode</div></div><span class="sp"></span><span class="btn">Use</span></div>
+          <p class="m" style="margin:8px 0 0">Spark looked in your PATH, Homebrew, ~/.local/bin, npm and bun for agents the ACP registry knows.</p>
+        </div>
+        <div class="field" style="margin-top:14px"><label>Command</label><div style="display:flex;gap:6px"><div class="inp" style="flex:1">/Users/you/.local/bin/kiro-cli</div><span class="btn md">Choose file…</span></div><div class="check m" style="font-size:12px"><svg width="13" height="13" class="ok"><use href="#i-check"/></svg>Found and can run · this is Kiro</div></div>
+        <div class="field"><label>Arguments</label><div class="inp">acp --agent-engine=v3</div><div class="check m" style="font-size:12px"><svg width="13" height="13" class="ok"><use href="#i-check"/></svg>Filled from the registry's entry for Kiro · <b style="color:var(--accent-text)">&nbsp;Kiro's ACP docs ↗</b></div></div>
+        <div class="field"><label>Environment <span class="m" style="font-weight:400">· optional</span></label><div class="m">Most agents need none. Values that look like keys are kept in your keychain.</div><div style="display:flex;gap:6px;margin-top:6px"><span class="btn">+ Add variable</span><span class="btn">KIRO_LOG_LEVEL</span></div></div>
+      </div>
+      <div class="sec">
+        <h4>Test</h4>
+        <div class="check"><svg width="14" height="14" class="ok"><use href="#i-check"/></svg>Started and answered ACP</div>
+        <div class="check"><svg width="14" height="14" style="color:var(--warn)"><use href="#i-term"/></svg>Needs sign-in&nbsp;<span class="btn" style="margin-left:6px">Log in to Kiro</span></div>
+        <div class="note"><svg width="14" height="14"><use href="#i-info"/></svg><span>If it doesn't answer, Spark says why: not found, can't run, or started but didn't speak ACP (often a missing <code>acp</code> argument).</span></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <p class="lbl">5 · Kept across restarts and app updates; updates only when you choose</p>
+    <div class="tiles">
+      <div class="tile"><div class="th"><span class="logo l-kiro">K</span><div><div class="name">Kiro</div><div class="by">by AWS · from the ACP registry</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill ok"><span class="dot"></span>Connected · ACP agent</span><div class="meta">kiro-cli <b>3.10.2</b></div><div class="sub" style="color:var(--accent-text);font-weight:500">Update to 3.11.0 available</div></div>
+      <div class="tile"><div class="th"><span class="logo l-oc">G</span><div><div class="name">goose</div><div class="by">by Block · from the ACP registry</div></div><svg class="chev" width="14" height="14"><use href="#i-chev"/></svg></div><span class="pill warn"><span class="ring"></span>Missing file</span><div class="meta">The installed copy is gone</div><div class="sub" style="color:var(--accent-text);font-weight:500">Reinstall 1.63.0</div></div>
+    </div>
+    <div class="detail" style="margin-top:14px">
+      <div class="sec">
+        <h4>Version</h4>
+        <div class="reg" style="padding-top:0"><div><div class="t">3.10.2 installed · 3.11.0 in the registry</div><div class="m">Checked today at 9:12. Spark checks once a day and never updates on its own.</div></div><span class="sp"></span><span class="btn pri">Update…</span></div>
+        <div class="confirm">
+          <h5>Update Kiro to 3.11.0?</h5>
+          <dl class="facts">
+            <dt>Downloads from</dt><dd>prod.download.cli.kiro.dev/…/3.11.0/kirocli-aarch64-apple-darwin.tar.gz</dd>
+            <dt>Size</dt><dd>49.0 MB · sha256 8b2d…04c9</dd>
+          </dl>
+          <div class="note"><svg width="14" height="14"><use href="#i-info"/></svg><span>Spark tests the new version first and keeps 3.10.2 until it passes. Chats using Kiro pick it up on their next message.</span></div>
+          <div class="row-end"><span class="btn md">Cancel</span><span class="btn md pri"><svg width="14" height="14"><use href="#i-dl"/></svg>Update</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
