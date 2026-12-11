@@ -325,6 +325,7 @@ export async function runAgentTurn(
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,
+        ...(input.acpAgentId !== undefined ? { acpAgentId: input.acpAgentId } : {}),
         projectRoots: input.projectRoots,
         signal: control.signal,
         observe: (output) => {

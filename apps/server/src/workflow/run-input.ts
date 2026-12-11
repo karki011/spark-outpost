@@ -33,6 +33,7 @@ export interface RunInput {
   prompt: string;
   attachments: TurnAttachment[];
   provider: string;
+  acpAgentId?: string | null;
   history: ConversationTurn[];
   settings: AgentSettings;
   projectRoots: string[];
@@ -99,6 +100,7 @@ interface RunRow {
   run_model: string | null;
   run_effort: string | null;
   provider: string;
+  acp_agent_id: string | null;
   content: string;
   method: 'cli' | 'api_key' | null;
   model: string | null;
@@ -212,6 +214,8 @@ async function loadHistory(
 export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
   const { rows } = await db.query<RunRow>(
     `SELECT r.user_message_id, r.conversation_id, c.workspace_id, r.provider,
+            COALESCE(r.acp_agent_id, (SELECT p.acp_agent_id FROM runs p WHERE p.id = r.parent_run_id),
+              c.acp_agent_id) AS acp_agent_id,
             COALESCE(m.content, '') AS content, r.source = 'agent_cycle' AS agent_cycle,
             COALESCE((SELECT p.source FROM runs p WHERE p.id = r.parent_run_id), r.source)
               = 'pr_follow_up' AS follow_up_round,
@@ -320,6 +324,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
     prompt: row.content,
     attachments: turns.attachments,
     provider: row.provider,
+    ...agentOf(row),
     history: turns.history,
     settings: settingsOf(row),
     projectRoots: stepRoots(row),
@@ -353,6 +358,10 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
   };
   const usable = await withUsableModel(db, input);
   return row.continues_run_id ? withInterruptionNote(db, usable, row.continues_run_id) : usable;
+}
+
+function agentOf(row: RunRow): Pick<RunInput, 'acpAgentId'> {
+  return row.provider === 'acp' ? { acpAgentId: row.acp_agent_id } : {};
 }
 
 function since(rows: HistoryRow[], from: Date | null): HistoryRow[] {
@@ -410,6 +419,7 @@ function agentCycleInput(runId: string, row: RunRow): RunInput {
     prompt: '',
     attachments: [],
     provider: row.provider,
+    ...agentOf(row),
     history: [],
     settings: settingsOf(row),
     projectRoots: row.project_roots,
@@ -451,6 +461,7 @@ function childInput(runId: string, row: RunRow): RunInput {
     prompt: row.run_prompt ?? row.content,
     attachments: [],
     provider: row.provider,
+    ...agentOf(row),
     history: [],
     settings: settingsOf(row),
     projectRoots: stepRoots(row),

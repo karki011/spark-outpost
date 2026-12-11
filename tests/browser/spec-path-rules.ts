@@ -101,6 +101,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
     groups: ['approvals', 'ship-pr', 'settings-providers'],
   },
   { prefix: 'apps/server/src/agent-connectors/', groups: ['chat'] },
+  { prefix: 'apps/server/src/custom-agents/', groups: ['chat', 'settings-providers'] },
   { prefix: 'apps/server/src/background-tasks/', groups: ['chat'] },
   { prefix: 'apps/server/src/audit/', groups: ['analytics-audit', 'approvals'] },
   { prefix: 'apps/server/src/browser/', groups: ['terminal-preview-browser'] },

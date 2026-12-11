@@ -41,6 +41,7 @@ export interface AcpProviderOptions {
   signedIn?: SignInCheck;
   liveIdleMs?: number;
   writeUpMs?: number;
+  customAgentLaunch?: (agentId: string | null) => Promise<AgentLaunch>;
 }
 
 const DEFAULT_CANCEL_GRACE_MS = 5_000;
@@ -62,11 +63,12 @@ async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: Provi
     );
   }
   const channel = new Channel<ProviderOutput>(turn.observe);
+  const turnOptions = await withAgentLaunch(options, turn);
   const abort = new AbortController();
   const forwardAbort = () => abort.abort();
   turn.signal.addEventListener('abort', forwardAbort, { once: true });
   if (turn.signal.aborted) abort.abort();
-  const session = runSession(options, pool, turn, abort.signal, channel, false);
+  const session = runSession(turnOptions, pool, turn, abort.signal, channel, false);
   try {
     yield* channel;
   } finally {
@@ -74,6 +76,16 @@ async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: Provi
     abort.abort();
     await session;
   }
+}
+
+async function withAgentLaunch(
+  options: AcpProviderOptions,
+  turn: ProviderTurn,
+): Promise<AcpProviderOptions> {
+  if (options.definition.id !== 'acp' || options.launch || !options.customAgentLaunch) {
+    return options;
+  }
+  return { ...options, launch: await options.customAgentLaunch(turn.acpAgentId ?? null) };
 }
 
 function finishTurn(

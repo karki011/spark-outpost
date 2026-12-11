@@ -13,6 +13,7 @@ const FAKE_ACP_TRIGGER = '#build';
 
 type Secrets = Pick<SecretStore, 'get'>;
 import type { McpBearer } from '../mcp/launch.ts';
+import type { CustomAgentLauncher } from '../custom-agents/launch.ts';
 
 const FAKE_AGENT_MODELS: Partial<Record<AgentDefinition['id'], [string, string][]>> = {
   zai: ZAI_MODELS.map((model) => [model.slot, model.label]),
@@ -50,6 +51,10 @@ function fakeAcpProvider(
   });
 }
 
+function signedInTo(cli: AgentDefinition['cli'], locateCli?: CliLocator) {
+  return cli === null ? Promise.resolve(null) : cliSignedIn(cli, locateCli);
+}
+
 function usesAcp(turn: ProviderTurn): boolean {
   return turn.prompt.includes(FAKE_ACP_TRIGGER) || turn.live?.continuation === true;
 }
@@ -70,6 +75,7 @@ export function createProviders(
   locateCli?: CliLocator,
   loginEnv?: LoginShellEnv,
   mcpBearer?: McpBearer,
+  customAgentLaunch?: CustomAgentLauncher,
 ): Map<string, Provider> {
   const fake = createFakeProvider();
   const providers = new Map<string, Provider>([[FAKE_PROVIDER_NAME, fake]]);
@@ -79,12 +85,13 @@ export function createProviders(
         definition.id,
         createAcpProvider({
           definition,
-          signedIn: () => cliSignedIn(definition.cli, locateCli),
+          signedIn: () => signedInTo(definition.cli, locateCli),
           ...(locateCli ? { locateCli } : {}),
           ...(loginEnv ? { loginEnv } : {}),
           ...(secrets ? { secrets } : {}),
           ...(sparkTools ? { sparkTools } : {}),
           ...(mcpBearer ? { mcpBearer } : {}),
+          ...(customAgentLaunch ? { customAgentLaunch } : {}),
         }),
       );
     } else if (!fakeAcpAgent) {

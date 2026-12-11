@@ -2,12 +2,13 @@ import {
   type AdvisorId,
   type Choice,
   type ConnectionMethod,
+  type GatedProviderId,
   type KeyLink,
   type ProviderId,
 } from '@spark-outpost/contracts';
 
 export interface CatalogEntry {
-  id: ProviderId;
+  id: GatedProviderId;
   name: string;
   maker: string;
   cli: string;

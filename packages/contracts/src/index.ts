@@ -61,6 +61,7 @@ export * from './background-output-summary.ts';
 export * from './runs.ts';
 export * from './setup.ts';
 export * from './custom-endpoint.ts';
+export * from './custom-agents.ts';
 export * from './spark-rules.ts';
 export * from './spark-rules-edit.ts';
 export * from './spark-plugins-edit.ts';

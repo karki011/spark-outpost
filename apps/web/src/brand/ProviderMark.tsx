@@ -1,17 +1,21 @@
-import { providerIdSchema, type ConnectableId } from '@spark-outpost/contracts';
+import { providerIdSchema, type ConnectableId, type ProviderId } from '@spark-outpost/contracts';
 import type { LogoName } from './logo-paths.ts';
 import { MarkTile } from './MarkTile.tsx';
 
-const PROVIDER_MARK: Record<ConnectableId, { letters: string; hue: number; logo?: LogoName }> = {
+const PROVIDER_MARK: Record<
+  ConnectableId | ProviderId,
+  { letters: string; hue: number; logo?: LogoName }
+> = {
   claude: { letters: 'C', hue: 45, logo: 'claude' },
   codex: { letters: 'X', hue: 240, logo: 'codex' },
   zai: { letters: 'Z', hue: 145, logo: 'zai' },
   custom: { letters: 'E', hue: 300 },
+  acp: { letters: 'A', hue: 180 },
   jev: { letters: 'J', hue: 340 },
 };
 
 interface ProviderMarkProps {
-  providerId: ConnectableId;
+  providerId: ConnectableId | ProviderId;
   size?: number;
 }
 

@@ -21,7 +21,7 @@ export async function installedCli(
   readVersion: CliVersionReader = cliVersion,
 ): Promise<AgentCliView | null> {
   const { cli } = agentDefinitions[provider];
-  if (!EXPECTED[cli]) return null;
+  if (cli === null || !EXPECTED[cli]) return null;
   const path = await installedCliPath(cli, locate).catch(() => null);
   return cliView(cli, path ? await readVersion(path) : null);
 }

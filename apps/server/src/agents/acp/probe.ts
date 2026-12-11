@@ -34,6 +34,8 @@ export interface ProbeOptions {
   env?: Record<string, string>;
   secrets?: Pick<SecretStore, 'get'>;
   timeoutMs?: number;
+  initialized?: (init: acp.InitializeResponse) => void;
+  opened?: (session: acp.NewSessionResponse) => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
@@ -119,6 +121,7 @@ export async function probeCapabilities(
         },
       );
       assertProtocolVersion(definition.name, init);
+      options.initialized?.(init);
       const session = await ctx.request(
         acp.methods.agent.session.new,
         withCliDelivery(
@@ -130,6 +133,7 @@ export async function probeCapabilities(
           delivery,
         ),
       );
+      options.opened?.(session);
       try {
         const [report, facts] = await Promise.all([
           readReport(ctx, session, withAccess, fastOptionOf(definition.id) ?? undefined),

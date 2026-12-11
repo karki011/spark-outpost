@@ -1,4 +1,6 @@
+import { isGatedProvider } from '@spark-outpost/contracts';
 import { ProviderError } from '../../providers/provider.ts';
+import { inheritedEnvironment } from './inherited-env.ts';
 import { childEnvironment } from '../../setup/environment.ts';
 import type { SecretStore } from '../../setup/secrets.ts';
 import type { AgentDefinition } from './agents.ts';
@@ -78,6 +80,9 @@ async function baseEnvironment(
   repo: CodexRepoOptions | null,
 ): Promise<Record<string, string>> {
   const { definition } = options;
+  if (definition.inheritsOnlyEnvironment || !isGatedProvider(definition.id)) {
+    return inheritedEnvironment(await processEnvironment(options));
+  }
   const hosted = agentUser() !== null && isHostedProvider(definition.id);
   if (definition.keyEnvironment && !hosted) {
     const key = await options.secrets?.get(definition.id).catch(() => null);

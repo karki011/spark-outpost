@@ -43,6 +43,7 @@ import { codexUnlistedModels } from './codex-models.ts';
 import { RAW_REQUEST_MESSAGES } from './request-usage.ts';
 import type { ClaudeRepoOptions, CodexRepoOptions, RepoStyle } from './repo-session.ts';
 import { ZAI_EFFORTS, ZAI_MODELS, zaiLaunchEnvironment, zaiModelId } from './zai.ts';
+import { customAgentDefinition } from './custom-agent-definition.ts';
 import {
   CUSTOM_EFFORTS,
   CUSTOM_SLOTS,
@@ -72,7 +73,7 @@ export interface AgentOffers {
 export interface AgentDefinition {
   id: ProviderId;
   name: string;
-  cli: AgentCli;
+  cli: AgentCli | null;
   launch: () => AgentLaunch;
   keyEnvironment?: (apiKey: string) => Promise<Record<string, string>>;
   keyMissing?: string;
@@ -121,6 +122,9 @@ export interface AgentDefinition {
   doMode?: string;
   doPrimaryRootOnly?: boolean;
   resumesAcrossFolders?: boolean;
+  inheritsOnlyEnvironment?: boolean;
+  oneTimeAnswersOnly?: boolean;
+  optionsByCategoryOnly?: boolean;
 }
 
 const CLAUDE_DO_MODE = 'default';
@@ -452,4 +456,5 @@ export const agentDefinitions: Record<ProviderId, AgentDefinition> = {
     offers: { models: CUSTOM_SLOTS, efforts: CUSTOM_EFFORTS },
     estimatesCost: true,
   },
+  acp: customAgentDefinition,
 };

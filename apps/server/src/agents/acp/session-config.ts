@@ -82,6 +82,14 @@ export function findOption<T extends { id: string; category?: string | null }>(
   );
 }
 
+const UNCATEGORIZED = '_spark_outpost_uncategorized';
+
+export function categorizedOnly(options: readonly SessionConfigOption[]): SessionConfigOption[] {
+  return options.map((option) =>
+    option.category ? option : { ...option, category: UNCATEGORIZED },
+  );
+}
+
 export function currentValue(
   options: readonly SessionConfigOption[],
   category: string,

@@ -10,7 +10,7 @@ import type { HooksConfig } from '../../agent-config/settings-files.ts';
 import { childEnvironment } from '../../setup/environment.ts';
 import { RECOMMENDED_FLOOR, type SparkFloor } from '../../spark-rules/floor-flags.ts';
 
-export type RepoStyle = 'claude' | 'codex';
+export type RepoStyle = 'claude' | 'codex' | 'agent';
 
 export interface ClaudeRepoOptions {
   appendPrompt: string | null;

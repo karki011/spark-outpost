@@ -75,6 +75,7 @@ async function targetOf(
     agentMode: settings.agentMode,
     level: settings.level,
     options: withFast(settings),
+    ...(settings.provider === 'acp' ? { acpAgentId: settings.acpAgentId ?? null } : {}),
   };
 }
 

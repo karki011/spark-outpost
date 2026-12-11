@@ -91,6 +91,7 @@ export type ProviderCapabilities = z.infer<typeof providerCapabilitiesSchema>;
 
 export const chatSettingsSchema = z.object({
   provider: providerIdSchema.nullable(),
+  acpAgentId: z.uuid().nullable().optional(),
   model: z.string().nullable(),
   effort: z.string().nullable(),
   savedEffort: z.string().nullable().optional(),
@@ -105,6 +106,7 @@ export type ChatSettings = z.infer<typeof chatSettingsSchema>;
 export const updateChatSettingsRequestSchema = z
   .object({
     provider: providerIdSchema,
+    acpAgentId: z.uuid().nullable(),
     model: z.string().min(1).max(200).nullable(),
     effort: z.string().min(1).max(40).nullable(),
     fast: z.boolean(),

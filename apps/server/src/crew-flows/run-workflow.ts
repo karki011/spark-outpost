@@ -114,7 +114,8 @@ function passedOn(run: Running, step: WorkflowStep, workflow: Workflow): StepNot
 }
 
 export function stepEditsOffered(provider: string): boolean {
-  const definitions: Readonly<Record<string, { cli?: string } | undefined>> = agentDefinitions;
+  const definitions: Readonly<Record<string, { cli?: string | null } | undefined>> =
+    agentDefinitions;
   return definitions[provider]?.cli === 'claude';
 }
 
