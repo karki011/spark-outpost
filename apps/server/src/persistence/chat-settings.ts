@@ -98,8 +98,19 @@ async function settingsRow(db: Queryable, conversationId: string): Promise<Setti
   );
   const row = rows[0];
   if (!row) throw new ConversationMissingError(conversationId);
-  const usesAgent = row.provider === 'acp' || row.default_provider === 'acp';
-  return { ...row, ...(usesAgent ? await agentIds(db, conversationId) : NO_AGENT_IDS) };
+  return { ...row, ...(usesAgent(row) ? await agentIds(db, conversationId) : NO_AGENT_IDS) };
+}
+
+function usesAgent(row: Pick<SettingsRow, 'provider' | 'default_provider'>): boolean {
+  return row.provider === 'acp' || row.default_provider === 'acp';
+}
+
+async function agentsFor(
+  db: Queryable,
+  workspaceId: string,
+  needed: boolean,
+): Promise<AgentDefaultsMap> {
+  return needed ? customAgentDefaults(db, workspaceId) : NO_CUSTOM_AGENTS;
 }
 
 async function agentIds(db: Queryable, conversationId: string): Promise<AgentIds> {
@@ -224,7 +235,7 @@ export async function resolveChatSettings(
   return effectiveSettings(
     row,
     await connectionDefaults(db, row.workspace_id),
-    await customAgentDefaults(db, row.workspace_id),
+    await agentsFor(db, row.workspace_id, usesAgent(row)),
   );
 }
 
@@ -240,28 +251,35 @@ async function draftRow(
   db: Queryable,
   workspaceId: string,
 ): Promise<Omit<SettingsRow, 'workspace_id'>> {
-  const { rows } = await db.query<
-    Pick<SettingsRow, 'default_provider' | 'default_acp_agent_id' | 'default_level'>
-  >(
-    `SELECT default_provider, default_acp_agent_id, default_level FROM profiles
-     WHERE workspace_id = $1`,
+  const { rows } = await db.query<Pick<SettingsRow, 'default_provider' | 'default_level'>>(
+    `SELECT default_provider, default_level FROM profiles WHERE workspace_id = $1`,
     [workspaceId],
   );
+  const defaultProvider = rows[0]?.default_provider ?? null;
   return {
     provider: null,
     acp_agent_id: null,
     overrides: {},
-    default_provider: rows[0]?.default_provider ?? null,
-    default_acp_agent_id: rows[0]?.default_acp_agent_id ?? null,
+    default_provider: defaultProvider,
+    default_acp_agent_id: defaultProvider === 'acp' ? await defaultAgentId(db, workspaceId) : null,
     default_level: rows[0]?.default_level ?? null,
   };
 }
 
+async function defaultAgentId(db: Queryable, workspaceId: string): Promise<string | null> {
+  const { rows } = await db.query<Pick<SettingsRow, 'default_acp_agent_id'>>(
+    'SELECT default_acp_agent_id FROM profiles WHERE workspace_id = $1',
+    [workspaceId],
+  );
+  return rows[0]?.default_acp_agent_id ?? null;
+}
+
 export async function draftChatSettings(db: Queryable, workspaceId: string): Promise<ChatSettings> {
+  const row = await draftRow(db, workspaceId);
   return effectiveSettings(
-    await draftRow(db, workspaceId),
+    row,
     await connectionDefaults(db, workspaceId),
-    await customAgentDefaults(db, workspaceId),
+    await agentsFor(db, workspaceId, usesAgent(row)),
   );
 }
 
@@ -327,7 +345,7 @@ export async function updateChatSettings(
 ): Promise<ChatSettings> {
   const row = await settingsRow(db, conversationId);
   const connections = await connectionDefaults(db, row.workspace_id);
-  const agents = await customAgentDefaults(db, row.workspace_id);
+  const agents = await agentsFor(db, row.workspace_id, usesAgent(row) || update.provider === 'acp');
   const current = effectiveSettings(row, connections, agents);
   const provider = update.provider ?? current.provider;
   const acpAgentId = provider === 'acp' ? (update.acpAgentId ?? current.acpAgentId ?? null) : null;
