@@ -52,7 +52,7 @@ chat (provider acp, agent K) → worker
 ```
 
 - **Optional fields:** `additionalDirectories` is sent only if advertised. Spark's MCP servers are sent only as `mcpCapabilities` allow (stdio with an absolute command; HTTP only if advertised).
-- **Resume:** Spark uses `session/resume` when advertised. Otherwise it uses `session/load` and drops replayed updates it already holds. The full directory and MCP lists are sent again every time.
+- **Resume:** Spark uses `session/resume` when advertised. If not, it uses `session/load` when `loadSession` is advertised, and drops replayed updates it already holds. If neither is advertised, it starts a fresh session with the saved history, as `agents/acp/session-open.ts` does today. The full directory and MCP lists are sent again every time.
 - **Options:** options are found by `category`, never by id (Kiro's `effortLevel`, OpenCode's `effort`), falling back to `modes`.
 - **Sign-in:** `terminal` auth runs the agent's own command with the given arguments and environment in a Spark terminal tab, then reconnects. `agent` auth calls `authenticate`.
 - **Turn kind:** every chat turn is a Do turn. The agent's modes have unknown posture.
@@ -63,15 +63,15 @@ chat (provider acp, agent K) → worker
 Spark can't see inside a custom agent's permissions, so it treats the agent the way it treats Bypass permissions.
 
 - **Recording:** every tool call the agent made without a permission request is recorded as ran without review. Spark raises observed-rail flags where it can read the command from the tool call.
-- **Permission cards:** the agent's permission requests become ordinary cards. Spark answers only `allow_once` or `reject_once`, never `allow_always`, so no grant outlives the card.
+- **Permission cards:** the agent's permission requests become ordinary cards. Spark answers with the original `optionId` of an offered `allow_once` or `reject_once` option. It never turns a persistent option into a one-time grant, and never sends `allow_always`, so no grant outlives the card. A request that offers only `allow_always` or `reject_always` is answered `cancelled`. Its card says the agent only offered to remember the answer, so Spark declined, and the user can allow it in the agent's own settings.
 - **Spark's own tools:** every Spark tool that acts or sends asks with a card, whatever the agent's mode, because Spark can gate these.
   - Withheld entirely: `spark_sub_chats`, `spark_stop_chat`, `spark_rules_edit`, `spark_plugins_edit`, `spark_crew_edit`, `spark_create_spark`, `spark_update_spark`, `spark_workflow`, Mac control and `spark_browser_sign_in`.
 - **Roles that never use a custom agent.** One helper, `isGatedProvider`, decides every one of these. Each falls back to a gated agent, or shows "<role> needs Claude, Codex, Z.ai or a Custom endpoint" with **Open AI providers** when none is connected:
   - Ask turns, Plan, Ask Spark
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
-  - sub-chats, composer polish, suggestions from chats, meeting chats and notes, the digest
+  - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
-- **Publishing:** publish rules are unchanged. Spark's publish prompt, `spark_push` and `spark_pull_request` follow the chat's level and the user's message as for any chat.
+- **Publishing:** in a custom-agent chat, `spark_push` and `spark_pull_request` always ask with a card, whatever the chat's level or the user's message. Full auto → PR acts as Automatic: Spark sends no publish prompt, because it can't gate the agent's own `git push`. A push the agent runs itself is recorded as ran without review and flagged when a rail is set. Publish rules for gated agents are unchanged.
 - **Routes:** every custom-agent route is `never` in `remote/never-routes.ts`, so it is Mac only. The hosted deployment has no custom agents.
 
 ## 6. Registry and installs
@@ -80,7 +80,11 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
 - **Binary entries:** Spark installs only the macOS build that matches the Mac's arch, and only when the entry has a sha256.
   - The download is HTTPS only, written to a `.partial` file and checked by size and sha256 before it is renamed.
   - Unpacking uses `tar` or `unzip` into a temp folder, refusing paths that escape it, then moves the result into place and marks the command executable.
-  - No quarantine mark is set on the executable. The checksum and the user's confirm are the check.
+  - **Trust model:** the sha256 comes from the same index and CDN as the binary. It detects a corrupt or partial download, not a compromised registry or vendor release. Trust rests on the ACP registry and the agent's vendor, as with `npm install` or `brew install`.
+    - Spark records the installed version's sha256 and refuses an index that later lists a different sha256 for that same version, so a rewritten past release is caught.
+    - The confirm shows the full hash with **Copy**, and names the vendor's download host.
+    - When the executable is code-signed, the confirm shows the signing team from `codesign -dv` (information only).
+  - **No quarantine mark:** Spark starts the agent as a child process, not through Finder or LaunchServices, so Gatekeeper's first-open check would not run for it anyway. A quarantined unsigned CLI could instead be blocked with no prompt. The residual risk is the same as a CLI the user installs by hand. A real-Mac test confirms the unquarantined download runs, and that a quarantined copy behaves as described.
 - **npx and uvx entries:** offered only when `npx` or `uvx` is on the login PATH. They are pinned as `pkg@version` and launched with `npx -y` or `uvx`. Their confirm says the package runs from npm's or PyPI's servers each time and is not checked by Spark.
 - **Icons:** fetched once and converted to a 96-pixel PNG by the web app, as for remote Spark icons. A fetched SVG is never rendered inline.
 - **Updates:** a daily check (only while a registry-installed agent exists) marks **Update to X**. **Update…** shows the same confirm, installs the new version beside the old one, runs Test, then switches. The old folder is deleted only after the new version passes. Chats move to it on their next message, with resume.
