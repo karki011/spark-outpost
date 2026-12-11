@@ -71,7 +71,11 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
   - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
-- **Publishing:** in a custom-agent chat, `spark_push` and `spark_pull_request` always ask with a card, whatever the chat's level or the user's message. Full auto → PR acts as Automatic: Spark sends no publish prompt, because it can't gate the agent's own `git push`. A push the agent runs itself is recorded as ran without review and flagged when a rail is set. Publish rules for gated agents are unchanged.
+- **Publishing:** two separate rules, one per mechanism, the same at every level and for every user message:
+  - **Spark's publish tools:** `spark_push` and `spark_pull_request` always ask with a card in a custom-agent chat.
+  - **The publish prompt** (the follow-up message Spark sends the agent after its reply at Full auto → PR or on request, telling it to push and open the pull request) is never sent in a custom-agent chat, because Spark can't gate a push the agent runs with its own `git`. Full auto → PR therefore keeps changes like Automatic. To publish, the user asks, and Spark's tools show their card.
+  - A push the agent runs itself anyway is recorded as ran without review and flagged when a rail is set.
+  - Publish rules for gated agents are unchanged.
 - **Routes:** every custom-agent route is `never` in `remote/never-routes.ts`, so it is Mac only. The hosted deployment has no custom agents.
 
 ## 6. Registry and installs
