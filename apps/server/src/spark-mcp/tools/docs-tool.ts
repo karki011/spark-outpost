@@ -16,6 +16,8 @@ import { limitInput, sparkTool, SparkToolError, type SparkToolContext } from '..
 
 const IMAGE = /!\[([^\]]*)\]\([^)]*\)/g;
 
+export const NO_MATCH_NOTE = 'No guide page matched. Here is every page; read one with `page`.';
+
 export function guideListing(pages: readonly GuidePage[]) {
   return groupGuideSections(pages).map((group) => ({
     section: group.section,
@@ -110,7 +112,7 @@ async function docs(args: {
     return {
       matches: [],
       sections: guideListing(pages),
-      note: 'No guide page matched. Here is every page; read one with `page`.',
+      note: NO_MATCH_NOTE,
     };
   }
   return {
