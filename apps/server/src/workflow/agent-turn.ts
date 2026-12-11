@@ -366,6 +366,7 @@ export async function runAgentTurn(
           conversationId: input.identity.threadId,
           runId: lease.runId,
           ...(input.assistant ? { readOnly: true, assistant: true } : {}),
+          ...(input.provider === 'acp' ? { customAgent: true } : {}),
           ...(input.testRun ? { testRun: true } : {}),
           ...(input.reviewRun ? { reviewRun: true } : {}),
           observations,

@@ -142,6 +142,14 @@ export function modePosture(
   return 'unknown';
 }
 
+export function sparkToolPosture(
+  provider: string | null,
+  mode: string | null,
+  kind: string | null = null,
+): ModePosture {
+  return provider === 'acp' ? 'asks' : modePosture(provider, mode, kind);
+}
+
 export function isReadOnlyPosture(posture: ModePosture): boolean {
   return posture === 'read_only';
 }

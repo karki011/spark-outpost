@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { providerIdSchema } from './provider-ids.ts';
+import { gatedProviderIdSchema, providerIdSchema } from './provider-ids.ts';
 
 export const MEETING_TITLE_MAX = 200;
 export const MEETING_GOAL_MAX = 500;
@@ -111,7 +111,7 @@ export const meetingStatusSchema = z.object({
 export type MeetingStatus = z.infer<typeof meetingStatusSchema>;
 
 export const meetingModelSettingsSchema = z.object({
-  provider: providerIdSchema.nullable(),
+  provider: gatedProviderIdSchema.nullable(),
   model: z.string().min(1).max(200).nullable(),
   effort: z.string().min(1).max(40).nullable(),
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { assistantActsSchema } from './ask-spark-action.ts';
-import { providerIdSchema } from './provider-ids.ts';
+import { gatedProviderIdSchema, providerIdSchema } from './provider-ids.ts';
 
 export const CHAT_UPDATE_MAX_LINES = 3;
 
@@ -19,7 +19,7 @@ export const assistantModelChoiceSchema = z.enum(['fast', 'default', 'pick']);
 export type AssistantModelChoice = z.infer<typeof assistantModelChoiceSchema>;
 
 export const assistantSettingsSchema = z.object({
-  provider: providerIdSchema.nullable(),
+  provider: gatedProviderIdSchema.nullable(),
   modelChoice: assistantModelChoiceSchema,
   model: z.string().min(1).max(200).nullable(),
   effort: z.string().min(1).max(40).nullable(),

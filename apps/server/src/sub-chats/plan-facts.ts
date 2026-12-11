@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import type { ProviderId } from '@spark-outpost/contracts';
-import { getCapabilities, resolveChatSettings } from '../persistence/chat-settings.ts';
+import { gatedChatSettings, getCapabilities } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { listProjects } from '../projects/projects.ts';
@@ -74,7 +74,7 @@ export async function planFacts(
   parentConversationId: string,
   folderExists: FolderExists = isFolder,
 ): Promise<PlanFacts> {
-  const settings = await resolveChatSettings(db, parentConversationId);
+  const settings = await gatedChatSettings(db, parentConversationId);
   if (!settings.provider) throw new PlanFactsError(PARENT_HAS_NO_AGENT);
   const projectId = await primaryProjectId(db, parentConversationId);
   if (!projectId) throw new PlanFactsError(PARENT_HAS_NO_PROJECT);

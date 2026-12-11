@@ -1,5 +1,5 @@
 import type { GithubReview } from '@spark-outpost/contracts';
-import { resolveRunTarget } from '../../api/run-target.ts';
+import { GatedProviderMissingError, gatedRunTarget } from '../../api/run-target.ts';
 import { BadRequestError } from '../../api/validation.ts';
 import { workflowStore, type WorkflowStore } from '../../crew-flows/workflow-store.ts';
 import { loadGithubInbox } from '../load.ts';
@@ -44,14 +44,20 @@ export function reviewRunnerDeps(
     workspaceId,
     store: options.store ?? workflowStore(),
     github,
-    runTarget: (conversationId) =>
-      resolveRunTarget(
+    runTarget: () =>
+      gatedRunTarget(
         { db, workspaceId, fixedRunProvider: options.fixedRunProvider },
-        conversationId,
-      ),
+        REVIEW_ROLE,
+      ).catch((error: unknown) => {
+        throw error instanceof GatedProviderMissingError
+          ? new ReviewSetupError(error.message)
+          : error;
+      }),
     now: () => new Date(),
   };
 }
+
+export const REVIEW_ROLE = 'GitHub reviews';
 
 export const NO_REVIEWER = 'Pick a Spark or workflow to review with first.';
 

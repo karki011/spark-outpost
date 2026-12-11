@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CREW_FILE_MAX_BYTES, type SkillSummary } from './crew-files.ts';
 import { INVOLVEMENT_LEVEL_IDS } from './involvement-levels.ts';
 import { CONVERSATION_PROJECTS_MAX } from './projects.ts';
-import { providerIdSchema } from './provider-ids.ts';
+import { gatedProviderIdSchema } from './provider-ids.ts';
 import type { RunStatus } from './runs.ts';
 
 export const teammateLevelSchema = z.enum(INVOLVEMENT_LEVEL_IDS);
@@ -127,7 +127,7 @@ export type TeammateTag = z.infer<typeof teammateTagSchema>;
 
 export const teammateSchema = teammateTagSchema.extend({
   faceAuto: z.boolean(),
-  provider: providerIdSchema.nullable(),
+  provider: gatedProviderIdSchema.nullable(),
   model: z.string().nullable(),
   effort: z.string().nullable(),
   agentMode: z.string().nullable(),
@@ -167,7 +167,7 @@ export const teammateListSchema = z.object({
 export type TeammateList = z.infer<typeof teammateListSchema>;
 
 const teammateDefaultsShape = {
-  provider: providerIdSchema.nullable(),
+  provider: gatedProviderIdSchema.nullable(),
   model: z.string().trim().min(1).max(200).nullable(),
   effort: z.string().trim().min(1).max(40).nullable(),
   agentMode: z.string().trim().min(1).max(200).nullable(),

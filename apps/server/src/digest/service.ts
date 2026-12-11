@@ -5,6 +5,7 @@ import {
   getAttentionSettings,
 } from '../persistence/attention-settings.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
+import { hiddenRunProvider } from '../persistence/hidden-run-provider.ts';
 import type { Db } from '../persistence/db.ts';
 import {
   asLast,
@@ -14,7 +15,6 @@ import {
   loadActivity,
   startDigest,
 } from '../persistence/digests.ts';
-import { getSetupState } from '../persistence/setup.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { buildDigestPrompt } from './input.ts';
 import { digestModel } from './model.ts';
@@ -34,11 +34,10 @@ interface Snapshot {
 }
 
 async function snapshot(db: Db, workspaceId: string, now: Date): Promise<Snapshot> {
-  const [setup, digests] = await Promise.all([
-    getSetupState(db, workspaceId),
+  const [provider, digests] = await Promise.all([
+    hiddenRunProvider(db, workspaceId),
     latestDigests(db, workspaceId, now),
   ]);
-  const provider = setup.profile.defaultProvider;
   const lastReady = digests.lastReady ? new Date(digests.lastReady.createdAt) : null;
   const since = digestSince(lastReady, now);
   const newActivity = await hasActivitySince(db, workspaceId, since);

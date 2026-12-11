@@ -1,4 +1,5 @@
 import type {
+  GatedProviderId,
   MeetingModelRunsOn,
   MeetingModelSettings,
   MeetingModelView,
@@ -13,7 +14,7 @@ import { reportedEfforts } from '../providers/efforts.ts';
 import { meetingQuestionsOn } from './questions-model.ts';
 
 interface SettingsRow {
-  provider: ProviderId | null;
+  provider: GatedProviderId | null;
   model: string | null;
   effort: string | null;
   default_provider: ProviderId | null;

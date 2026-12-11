@@ -9,3 +9,7 @@ export type GatedProviderId = z.infer<typeof gatedProviderIdSchema>;
 export function isGatedProvider(id: string | null | undefined): id is GatedProviderId {
   return gatedProviderIdSchema.safeParse(id).success;
 }
+
+export function needsGatedProvider(role: string): string {
+  return `${role} needs Claude, Codex, Z.ai or a Custom endpoint`;
+}

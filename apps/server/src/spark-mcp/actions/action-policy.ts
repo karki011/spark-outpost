@@ -1,5 +1,5 @@
 import {
-  modePosture,
+  sparkToolPosture,
   type AssistantActs,
   type ModePosture,
   type SparkActionName,
@@ -331,7 +331,7 @@ export async function actionFacts(
   return {
     posture: run.assistant_acts
       ? assistantPosture(run.assistant_acts)
-      : modePosture(run.provider, mode),
+      : sparkToolPosture(run.provider, mode),
     requested: explicitlyAsked(action, userText(runText(run))),
   };
 }

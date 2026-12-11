@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   gatedProviderIdSchema,
   isGatedProvider,
+  needsGatedProvider,
   providerIdSchema,
   type GatedProviderId,
   type ProviderId,
@@ -31,7 +32,14 @@ import {
   weekRecapDaySchema,
 } from './spark.ts';
 
-export { isGatedProvider, providerIdSchema, type GatedProviderId, type ProviderId };
+export {
+  gatedProviderIdSchema,
+  isGatedProvider,
+  needsGatedProvider,
+  providerIdSchema,
+  type GatedProviderId,
+  type ProviderId,
+};
 
 export const advisorIdSchema = z.enum(['jev']);
 export type AdvisorId = z.infer<typeof advisorIdSchema>;
