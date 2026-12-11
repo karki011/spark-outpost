@@ -10,6 +10,7 @@ export interface DueCallback {
 }
 
 const DUE_BATCH = 50;
+const CHECK_AGAIN_SECONDS = 15;
 
 export async function saveCallback(
   db: Queryable,
@@ -53,8 +54,16 @@ export async function dueCallbacks(db: Queryable, workspaceId: string): Promise<
 export async function markSent(db: Queryable, conversationId: string, key: string): Promise<void> {
   await db.query(
     `UPDATE hosted_agent_callbacks SET sent_key = $2, pending_key = NULL, attempts = 0,
-       next_at = now() WHERE conversation_id = $1`,
-    [conversationId, key],
+       next_at = now() + make_interval(secs => $3) WHERE conversation_id = $1`,
+    [conversationId, key, CHECK_AGAIN_SECONDS],
+  );
+}
+
+export async function markChecked(db: Queryable, conversationId: string): Promise<void> {
+  await db.query(
+    `UPDATE hosted_agent_callbacks SET next_at = now() + make_interval(secs => $2)
+     WHERE conversation_id = $1`,
+    [conversationId, CHECK_AGAIN_SECONDS],
   );
 }
 

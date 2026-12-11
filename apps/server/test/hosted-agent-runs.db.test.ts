@@ -331,12 +331,22 @@ describe('run callbacks', () => {
       return status;
     };
     const deps = { db: t.db, workspaceId: t.workspaceId, secrets, send };
+    const makeDue = () =>
+      t.db.query(`UPDATE hosted_agent_callbacks SET next_at = now() WHERE conversation_id = $1`, [
+        runId,
+      ]);
     await sweepCallbacks(deps);
     expect(sent).toEqual([]);
+    const quiet = await t.db.query<{ later: boolean }>(
+      `SELECT next_at > now() AS later FROM hosted_agent_callbacks WHERE conversation_id = $1`,
+      [runId],
+    );
+    expect(quiet.rows[0]).toEqual({ later: true });
     await t.db.query(
       `UPDATE runs SET status = 'failed', finished_at = now() WHERE conversation_id = $1`,
       [runId],
     );
+    await makeDue();
     status = 500;
     await sweepCallbacks(deps);
     expect(sent).toHaveLength(1);
@@ -345,12 +355,10 @@ describe('run callbacks', () => {
       [runId],
     );
     expect(retry.rows[0]).toEqual({ attempts: 1 });
-    await t.db.query(
-      `UPDATE hosted_agent_callbacks SET next_at = now() WHERE conversation_id = $1`,
-      [runId],
-    );
+    await makeDue();
     status = 204;
     await sweepCallbacks(deps);
+    await makeDue();
     await sweepCallbacks(deps);
     expect(sent).toHaveLength(2);
     const last = sent[1]!;

@@ -10,7 +10,13 @@ import type { Db } from '../../persistence/db.ts';
 import { chatAccess } from '../run-access.ts';
 import { signatureOf, signingKeyFor, type SigningSecrets } from '../agent-tokens/signing.ts';
 import { publicOnlyLookup } from './callback-address.ts';
-import { dueCallbacks, markFailed, markSent, type DueCallback } from './callback-store.ts';
+import {
+  dueCallbacks,
+  markChecked,
+  markFailed,
+  markSent,
+  type DueCallback,
+} from './callback-store.ts';
 import { agentRunView } from './service.ts';
 
 export const CALLBACK_SWEEP_MS = 15_000;
@@ -99,13 +105,13 @@ function retryIn(attempts: number): number {
 
 async function deliver(deps: CallbackDeps, callback: DueCallback): Promise<void> {
   const runId = await latestRunId(deps.db, callback.conversationId);
-  if (!runId) return;
+  if (!runId) return markChecked(deps.db, callback.conversationId);
   const chat = await chatAccess(deps.db, deps.workspaceId, callback.conversationId, {
     kind: 'local',
   });
   const view = await agentRunView(deps.db, chat);
   const due = dueEvent(view, runId, callback.sentKey);
-  if (!due) return;
+  if (!due) return markChecked(deps.db, callback.conversationId);
   const sentAt = (deps.now?.() ?? new Date()).toISOString();
   const payload: AgentCallbackBody = { event: due.event, sentAt, run: view };
   const body = JSON.stringify(payload);
@@ -133,8 +139,9 @@ async function deliver(deps: CallbackDeps, callback: DueCallback): Promise<void>
 
 export async function sweepCallbacks(deps: CallbackDeps): Promise<void> {
   for (const callback of await dueCallbacks(deps.db, deps.workspaceId)) {
-    await deliver(deps, callback).catch((error: unknown) => {
+    await deliver(deps, callback).catch(async (error: unknown) => {
       console.error('Could not send an agent callback', (error as Error).message);
+      await markChecked(deps.db, callback.conversationId).catch(() => undefined);
     });
   }
 }
