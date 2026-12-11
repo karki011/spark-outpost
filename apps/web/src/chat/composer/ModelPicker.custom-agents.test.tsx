@@ -120,7 +120,7 @@ describe('custom agents in the composer picker', () => {
     );
   });
 
-  it('shows the agent’s own models and modes and no effort it lacks', async () => {
+  it('shows the agent’s own models and modes, with no effort, plan or Ask option', async () => {
     server();
     show(ACP_SETTINGS);
     await vi.waitFor(
@@ -141,6 +141,8 @@ describe('custom agents in the composer picker', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Permissions/ }));
     await vi.waitFor(() => expect(screen.getByText('YOLO')).toBeTruthy(), SETTLE);
     expect(screen.getAllByText('Ask first').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Plan')).toBeNull();
+    expect(screen.queryByText(/acts without asking/)).toBeNull();
   });
 
   it('tags a custom-agent chat as not reviewed by Spark', async () => {

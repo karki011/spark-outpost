@@ -11,6 +11,7 @@ const READY_PROBE: CustomAgentProbe = {
   modes: [
     { id: 'default', label: 'Ask first' },
     { id: 'yolo', label: 'YOLO' },
+    { id: 'plan', label: 'Plan' },
   ],
   efforts: [],
   auth: [{ id: 'login', name: 'Log in', type: 'terminal' }],

@@ -1,5 +1,7 @@
 import {
   customAgentReady,
+  isReadOnlyPosture,
+  modePosture,
   providerName,
   type ChatSettings,
   type CustomAgent,
@@ -28,7 +30,9 @@ export function agentCapabilities(agent: CustomAgent): ProviderCapabilities | un
     models: probe.models.map(plain),
     efforts: probe.efforts.map(plain),
     defaultModel: defaults.model ?? probe.current.model,
-    modes: probe.modes.map((mode) => ({ ...plain(mode), kind: null })),
+    modes: probe.modes
+      .filter((mode) => !isReadOnlyPosture(modePosture('acp', mode.id)))
+      .map((mode) => ({ ...plain(mode), kind: null })),
     defaultMode: defaults.mode ?? probe.current.mode,
     options: [],
     capturedAt: probe.capturedAt,

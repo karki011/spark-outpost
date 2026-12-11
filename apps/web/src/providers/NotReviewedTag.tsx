@@ -1,5 +1,5 @@
 import './not-reviewed-tag.css';
-import { ShieldIcon } from '../ui/icons.tsx';
+import { EyeOffIcon } from '../ui/icons.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
 
 const NOT_REVIEWED_LABEL = 'Not reviewed by Spark';
@@ -17,7 +17,7 @@ export function NotReviewedTag() {
         aria-label={`${NOT_REVIEWED_LABEL}. ${NOT_REVIEWED_DETAIL}`}
         {...triggerProps}
       >
-        <ShieldIcon />
+        <EyeOffIcon />
         <span>{NOT_REVIEWED_LABEL}</span>
       </span>
       {tooltip}
