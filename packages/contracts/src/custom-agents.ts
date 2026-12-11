@@ -63,6 +63,14 @@ export const customAgentSchema = z.object({
 });
 export type CustomAgent = z.infer<typeof customAgentSchema>;
 
+export function customAgentReady(agent: Pick<CustomAgent, 'probe'>): boolean {
+  const { probe } = agent;
+  if (!probe) return false;
+  const reportedNothing =
+    probe.models.length === 0 && probe.modes.length === 0 && probe.efforts.length === 0;
+  return !(reportedNothing && probe.current.model === null);
+}
+
 export const customAgentListSchema = z.object({ agents: z.array(customAgentSchema) });
 export type CustomAgentList = z.infer<typeof customAgentListSchema>;
 
