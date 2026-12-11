@@ -1,23 +1,30 @@
 import type { KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
-import type { ProviderId, ProviderSetup } from '@spark-outpost/contracts';
+import type { ProviderId } from '@spark-outpost/contracts';
 import { ProviderMark } from '../../brand/ProviderMark.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { reveal } from '../../ui/transitions.tsx';
+import { agentKey, choiceKey, type PickerAgent } from './custom-agent-picker.ts';
 
-type SwitchProvider = Pick<ProviderSetup, 'id' | 'name'>;
+type SelectAgent = (id: ProviderId, acpAgentId?: string) => void;
 
 interface ProviderSwitchProps {
-  providers: readonly SwitchProvider[];
+  providers: readonly PickerAgent[];
   active: ProviderId | null;
-  onSelect: (id: ProviderId) => void;
+  activeAgentId?: string | null;
+  onSelect: SelectAgent;
 }
 
 interface SwitchTabProps {
-  provider: SwitchProvider;
+  provider: PickerAgent;
   selected: boolean;
   focusable: boolean;
-  onSelect: (id: ProviderId) => void;
+  onSelect: SelectAgent;
+}
+
+function select(onSelect: SelectAgent, entry: PickerAgent) {
+  if (entry.acpAgentId) onSelect(entry.id, entry.acpAgentId);
+  else onSelect(entry.id);
 }
 
 function SwitchTab({ provider, selected, focusable, onSelect }: SwitchTabProps) {
@@ -29,10 +36,11 @@ function SwitchTab({ provider, selected, focusable, onSelect }: SwitchTabProps) 
       type="button"
       role="tab"
       data-provider={provider.id}
+      data-agent={agentKey(provider)}
       aria-label={provider.name}
       aria-selected={selected}
       tabIndex={focusable ? 0 : -1}
-      onClick={() => onSelect(provider.id)}
+      onClick={() => select(onSelect, provider)}
       {...triggerProps}
     >
       {selected && (
@@ -52,10 +60,16 @@ function SwitchTab({ provider, selected, focusable, onSelect }: SwitchTabProps) 
   );
 }
 
-export function ProviderSwitch({ providers, active, onSelect }: ProviderSwitchProps) {
+export function ProviderSwitch({
+  providers,
+  active,
+  activeAgentId = null,
+  onSelect,
+}: ProviderSwitchProps) {
+  const activeKey = choiceKey({ provider: active, acpAgentId: activeAgentId });
   const index = Math.max(
     0,
-    providers.findIndex((provider) => provider.id === active),
+    providers.findIndex((provider) => agentKey(provider) === activeKey),
   );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -63,16 +77,18 @@ export function ProviderSwitch({ providers, active, onSelect }: ProviderSwitchPr
     const step = event.key === 'ArrowRight' ? 1 : -1;
     const next = providers[(index + step + providers.length) % providers.length];
     if (!next) return;
-    onSelect(next.id);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-provider="${next.id}"]`)?.focus();
+    select(onSelect, next);
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-agent="${agentKey(next)}"]`)
+      ?.focus();
   };
   return (
     <div className="pswitch" role="tablist" aria-label="AI provider" onKeyDown={onKeyDown}>
       {providers.map((provider, position) => (
         <SwitchTab
-          key={provider.id}
+          key={agentKey(provider)}
           provider={provider}
-          selected={provider.id === active}
+          selected={agentKey(provider) === activeKey}
           focusable={position === index}
           onSelect={onSelect}
         />

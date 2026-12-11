@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { crewSimilarSchema } from './crew-edit.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
-import { providerIdSchema } from './provider-ids.ts';
+import { gatedProviderIdSchema } from './provider-ids.ts';
 import {
   teammateFaceSchema,
   teammateInstructionsSchema,
@@ -14,7 +14,7 @@ const teammateFieldsShape = {
   role: teammateRoleSchema,
   face: teammateFaceSchema,
   faceAuto: z.boolean().default(false),
-  provider: providerIdSchema.nullable(),
+  provider: gatedProviderIdSchema.nullable(),
   model: z.string().nullable(),
   agentMode: z.string().nullable(),
   level: involvementLevelSchema.nullable(),

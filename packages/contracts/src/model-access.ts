@@ -53,6 +53,7 @@ const ACCOUNT_SIGN_IN: Record<ProviderId, string> = {
   codex: 'ChatGPT',
   zai: 'Z.ai',
   custom: 'Custom endpoint',
+  acp: 'Agent',
 };
 
 export function signInName(

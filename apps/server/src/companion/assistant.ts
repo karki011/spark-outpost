@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { isGatedProvider, needsGatedProvider } from '@spark-outpost/contracts';
+import { resolveChatSettings } from '../persistence/chat-settings.ts';
 import { createConversation } from '../persistence/conversations.ts';
-import { withTransaction, type Db } from '../persistence/db.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { followAssistantSettings } from './assistant-settings.ts';
 
 export const ASSISTANT_TITLE = 'Ask Spark';
@@ -15,6 +17,16 @@ export const ASSISTANT_PREAMBLE = [
 ].join(' ');
 
 export class AssistantUnavailableError extends Error {}
+
+export const ASK_SPARK_NEEDS_GATED = needsGatedProvider('Ask Spark');
+
+async function followGated(db: Queryable, workspaceId: string, id: string): Promise<void> {
+  await followAssistantSettings(db, workspaceId, id);
+  const { provider } = await resolveChatSettings(db, id);
+  if (provider !== null && !isGatedProvider(provider)) {
+    throw new AssistantUnavailableError(ASK_SPARK_NEEDS_GATED);
+  }
+}
 
 export async function followAssistantChat(db: Db, workspaceId: string): Promise<void> {
   await withTransaction(db, async (client) => {
@@ -36,7 +48,7 @@ export async function ensureAssistantChat(db: Db, workspaceId: string): Promise<
     const profile = rows[0];
     if (!profile) throw new AssistantUnavailableError('Finish setting up Spark first.');
     if (profile.id) {
-      await followAssistantSettings(client, workspaceId, profile.id);
+      await followGated(client, workspaceId, profile.id);
       return profile.id;
     }
     const id = randomUUID();
@@ -49,7 +61,7 @@ export async function ensureAssistantChat(db: Db, workspaceId: string): Promise<
       'UPDATE profiles SET assistant_conversation_id = $2 WHERE workspace_id = $1',
       [workspaceId, id],
     );
-    await followAssistantSettings(client, workspaceId, id);
+    await followGated(client, workspaceId, id);
     return id;
   });
 }

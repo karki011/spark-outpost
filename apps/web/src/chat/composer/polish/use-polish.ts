@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pastedSecretKinds, type PolishResult, type ProviderId } from '@spark-outpost/contracts';
+import {
+  isGatedProvider,
+  pastedSecretKinds,
+  type PolishResult,
+  type ProviderId,
+} from '@spark-outpost/contracts';
 import { polishApi } from '../../../api/polish.ts';
 import { applyEdit } from '../markdown/apply-edit.ts';
 
@@ -60,7 +65,7 @@ export function usePolish(
   }, [close, state.phase]);
 
   const start = useCallback(() => {
-    if (!canPolish || provider === null) return;
+    if (!canPolish || !isGatedProvider(provider)) return;
     stop();
     setAgain(false);
     const secrets = pastedSecretKinds(draft);

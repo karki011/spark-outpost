@@ -1,6 +1,6 @@
 import type { Db } from '../persistence/db.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
-import { getSetupState } from '../persistence/setup.ts';
+import { hiddenRunProvider } from '../persistence/hidden-run-provider.ts';
 import {
   claimWeekRecap,
   latestRecap,
@@ -28,7 +28,7 @@ export function startWeekRecap(
     const setting = await recapSetting(db, workspaceId);
     if (!setting.enabled || !recapDue(now, setting.day, setting.time)) return;
     if (await sparkPaused(db, workspaceId)) return;
-    if (!(await getSetupState(db, workspaceId)).profile.defaultProvider) return;
+    if (!(await hiddenRunProvider(db, workspaceId))) return;
     const latest = await latestRecap(db, workspaceId, week, now);
     if (latest?.status === 'running') return;
     const dueAt = recapDueAt(now, setting.day, setting.time);

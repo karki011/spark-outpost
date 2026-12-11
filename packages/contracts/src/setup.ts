@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { providerIdSchema, type ProviderId } from './provider-ids.ts';
+import {
+  gatedProviderIdSchema,
+  isGatedProvider,
+  needsGatedProvider,
+  providerIdSchema,
+  type GatedProviderId,
+  type ProviderId,
+} from './provider-ids.ts';
 import type { TeammateBrief } from './teammates.ts';
 import {
   CUSTOM_ENDPOINT_KEY_MAX,
@@ -25,13 +32,20 @@ import {
   weekRecapDaySchema,
 } from './spark.ts';
 
-export { providerIdSchema, type ProviderId };
+export {
+  gatedProviderIdSchema,
+  isGatedProvider,
+  needsGatedProvider,
+  providerIdSchema,
+  type GatedProviderId,
+  type ProviderId,
+};
 
 export const advisorIdSchema = z.enum(['jev']);
 export type AdvisorId = z.infer<typeof advisorIdSchema>;
 
 export const connectableIdSchema = z.enum([
-  ...providerIdSchema.options,
+  ...gatedProviderIdSchema.options,
   ...advisorIdSchema.options,
 ]);
 export type ConnectableId = z.infer<typeof connectableIdSchema>;
@@ -102,7 +116,7 @@ const connectableSetupSchema = z.object({
 export type ConnectableSetup = z.infer<typeof connectableSetupSchema>;
 
 export const providerSetupSchema = connectableSetupSchema.extend({
-  id: providerIdSchema,
+  id: gatedProviderIdSchema,
   note: z.string().nullable(),
   installCommand: z.string(),
   efforts: z.array(choiceSchema),
@@ -146,6 +160,7 @@ export const DEFAULT_ARCHIVE_INACTIVE_DAYS: ArchiveInactiveDays = 2;
 export const profileSchema = z.object({
   displayName: z.string(),
   defaultProvider: providerIdSchema.nullable(),
+  defaultAcpAgentId: z.uuid().nullable().optional(),
   onboardingCompleted: z.boolean(),
   autoContinueSeconds: autoContinueSecondsSchema.default(DEFAULT_AUTO_CONTINUE_SECONDS),
   prReadyForReview: z.boolean().default(true),
@@ -206,6 +221,7 @@ export const updateProfileRequestSchema = z
   .object({
     displayName: z.string().max(DISPLAY_NAME_MAX_LENGTH),
     defaultProvider: providerIdSchema,
+    defaultAcpAgentId: z.uuid().nullable(),
     onboardingCompleted: z.literal(true),
     autoContinueSeconds: autoContinueSecondsSchema,
     prReadyForReview: z.boolean(),

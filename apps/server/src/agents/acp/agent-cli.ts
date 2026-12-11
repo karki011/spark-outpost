@@ -18,9 +18,10 @@ export function loginShellLocator(shell: string | null): (cli: string) => Promis
 const defaultLocator = loginShellLocator(process.env.SHELL || '/bin/zsh');
 
 export async function cliEnvironment(
-  definition: { name: string; cli: AgentCli },
+  definition: { name: string; cli: AgentCli | null },
   locate: CliLocator = defaultLocator,
 ): Promise<Record<string, string>> {
+  if (definition.cli === null) return {};
   const path = await locate(definition.cli);
   if (!path) {
     throw new ProviderError(

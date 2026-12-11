@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AUTONOMY_LEVELS,
   type InvolvementLevel,
-  type ProviderId,
+  type GatedProviderId,
   type ProviderSetup,
 } from '@spark-outpost/contracts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
@@ -14,7 +14,7 @@ const DEFAULT = '';
 const INHERITED = "Default (the chat's, or your default when there's no chat)";
 
 export interface DefaultsDraft {
-  provider: ProviderId | null;
+  provider: GatedProviderId | null;
   model: string | null;
   effort: string | null;
   agentMode: string | null;

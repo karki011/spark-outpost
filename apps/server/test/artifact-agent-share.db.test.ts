@@ -109,6 +109,17 @@ describe('spark_artifact share', { timeout: 30_000 }, () => {
     expect(worker.fake.posts).toEqual([]);
   });
 
+  it('asks with a card in a custom agent’s chat even when the user asked to share', async () => {
+    await h.start('bypassPermissions', ASKED, { shareOrigin: worker.origin });
+    const id = await shownPage();
+    await t.db.query(`UPDATE runs SET provider = 'acp' WHERE id = $1`, [h.chat.runId]);
+
+    const shared = await h.call({ action: 'share', id });
+
+    expect(shared.facts).toMatchObject({ outcome: 'waiting_for_user' });
+    expect(worker.fake.posts).toEqual([]);
+  });
+
   it('returns the existing link, and refuses when a passcode was asked for an open link', async () => {
     await h.start('default', ASKED, { shareOrigin: worker.origin });
     const id = await shownPage();

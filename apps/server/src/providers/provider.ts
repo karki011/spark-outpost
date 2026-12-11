@@ -106,6 +106,7 @@ export interface ProviderTurn {
   attachments?: readonly TurnAttachment[];
   history: ConversationTurn[];
   settings: AgentSettings;
+  acpAgentId?: string | null;
   projectRoots?: readonly string[];
   chatFolder?: boolean;
   signal: AbortSignal;

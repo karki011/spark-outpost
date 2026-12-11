@@ -82,7 +82,7 @@ export async function readCodexModelFacts(
 }
 
 export async function readAgentModelFacts(
-  definition: { cli: AgentCli },
+  definition: { cli: AgentCli | null },
   locate: CliLocator,
 ): Promise<ModelFactsMap | null> {
   if (definition.cli !== 'codex') return null;

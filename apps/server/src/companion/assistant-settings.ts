@@ -4,12 +4,13 @@ import {
   type AssistantSession,
   type AssistantSettings,
   type AssistantSettingsView,
+  type GatedProviderId,
   type ProviderId,
 } from '@spark-outpost/contracts';
 import { cardFor } from '../model-cards/cards.ts';
 import { usedPercent, readingOf } from '../compaction/policy.ts';
 import {
-  draftChatSettings,
+  gatedDraftSettings,
   getCapabilities,
   resolveChatSettings,
   updateChatSettings,
@@ -28,7 +29,7 @@ import { assistantPick, type AssistantPick } from './assistant-model.ts';
 
 interface PrefsRow {
   conversation_id: string | null;
-  provider: ProviderId | null;
+  provider: GatedProviderId | null;
   model_choice: AssistantSettings['modelChoice'];
   model: string | null;
   effort: string | null;
@@ -92,7 +93,7 @@ async function assistantTarget(
   const provider =
     settings.provider && connected.includes(settings.provider)
       ? settings.provider
-      : (await draftChatSettings(db, workspaceId)).provider;
+      : (await gatedDraftSettings(db, workspaceId)).provider;
   if (!provider) return null;
   const capabilities = await getCapabilities(db, workspaceId, provider);
   const offered = (capabilities?.models ?? []).filter((model) => model.availability !== 'unusable');

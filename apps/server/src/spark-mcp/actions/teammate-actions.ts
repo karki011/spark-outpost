@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   faceFromName,
-  providerIdSchema,
+  gatedProviderIdSchema,
   teammateFaceSchema,
   teammateInstructionsSchema,
   teammateLevelSchema,
@@ -36,7 +36,7 @@ const CARD_NOTE = 'Follows your mode; resend replaces your draft.';
 const fieldsInput = {
   role: teammateRoleSchema.optional(),
   face: teammateFaceSchema.nullable().optional().describe('null = drawn from the name.'),
-  provider: providerIdSchema.nullable().optional().describe('null = default.'),
+  provider: gatedProviderIdSchema.nullable().optional().describe('null = default.'),
   model: z.string().trim().min(1).nullable().optional(),
   agentMode: z.string().trim().min(1).nullable().optional(),
   autonomy: teammateLevelSchema.nullable().optional().describe('Automatic or Full auto → PR.'),
@@ -60,7 +60,7 @@ async function resolveProjects(context: SparkToolContext, references: readonly s
 }
 
 async function assertConnected(context: SparkToolContext, provider: string | null) {
-  const parsed = providerIdSchema.safeParse(provider);
+  const parsed = gatedProviderIdSchema.safeParse(provider);
   if (!parsed.success) return;
   if (await activeConnection(context.deps.db, context.scope.workspaceId, parsed.data)) return;
   throw new SparkToolError(`Connect ${parsed.data} before giving it to a Spark.`);

@@ -22,6 +22,7 @@ function pickedPlanMode(input: RunInput): boolean {
 }
 
 function mayPlan(input: RunInput): boolean {
+  if (input.provider === 'acp') return false;
   return input.parentRunId === null && !input.assistant && input.projectRoots.length > 0;
 }
 

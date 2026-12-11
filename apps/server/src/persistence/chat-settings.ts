@@ -1,13 +1,13 @@
 import {
   DEFAULT_INVOLVEMENT_LEVEL,
   defaultModeFor,
+  isGatedProvider,
   permissionFor,
   type AgentModeOption,
   type CapabilityOption,
   type ConfigOptionInfo,
   type ConfigValues,
   type InvolvementLevel,
-  type ModelFactsMap,
   type ChatSettings,
   type ProviderCapabilities,
   type ProviderId,
@@ -28,12 +28,18 @@ import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
-import { loadAccess, recordSnapshotAccess } from '../model-access/store.ts';
-import type { FastOffer, ReportedModelAccess } from '../providers/provider.ts';
+import { loadAccess } from '../model-access/store.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
 import { firstReportedEffort, reportedEfforts, resolveEffort } from '../providers/efforts.ts';
 import type { Queryable } from './db.ts';
 import { assertModeOffered, InvalidDefaultError } from './setup.ts';
+export { saveCapabilities, type CapabilitySnapshot } from './capability-snapshot.ts';
+import {
+  chosenCustomAgent,
+  customAgentDefaults,
+  customAgentSettings,
+  type AgentDefaultsMap,
+} from './custom-agent-settings.ts';
 
 interface ProviderChoices {
   model?: string;
@@ -49,8 +55,10 @@ type Overrides = Partial<Record<ProviderId, ProviderChoices>>;
 interface SettingsRow {
   workspace_id: string;
   provider: ProviderId | null;
+  acp_agent_id: string | null;
   overrides: Overrides;
   default_provider: ProviderId | null;
+  default_acp_agent_id: string | null;
   default_level: InvolvementLevel | null;
 }
 
@@ -64,6 +72,8 @@ interface ConnectionDefaults {
   lifecycleOf: (model: string | null) => ModelLifecycle | undefined;
 }
 
+const NO_CUSTOM_AGENTS: AgentDefaultsMap = new Map();
+
 const NO_CHAT_SETTINGS: ChatSettings = {
   provider: null,
   model: null,
@@ -76,17 +86,41 @@ const NO_CHAT_SETTINGS: ChatSettings = {
 
 export class ConversationMissingError extends Error {}
 
+type AgentIds = Pick<SettingsRow, 'acp_agent_id' | 'default_acp_agent_id'>;
+const NO_AGENT_IDS: AgentIds = { acp_agent_id: null, default_acp_agent_id: null };
+
 async function settingsRow(db: Queryable, conversationId: string): Promise<SettingsRow> {
-  const { rows } = await db.query<SettingsRow>(
-    `SELECT c.workspace_id, c.provider, c.overrides, p.default_provider,
-       p.default_level
+  const { rows } = await db.query<Omit<SettingsRow, keyof AgentIds>>(
+    `SELECT c.workspace_id, c.provider, c.overrides, p.default_provider, p.default_level
      FROM conversations c LEFT JOIN profiles p ON p.workspace_id = c.workspace_id
      WHERE c.id = $1`,
     [conversationId],
   );
   const row = rows[0];
   if (!row) throw new ConversationMissingError(conversationId);
-  return row;
+  return { ...row, ...(usesAgent(row) ? await agentIds(db, conversationId) : NO_AGENT_IDS) };
+}
+
+function usesAgent(row: Pick<SettingsRow, 'provider' | 'default_provider'>): boolean {
+  return row.provider === 'acp' || row.default_provider === 'acp';
+}
+
+async function agentsFor(
+  db: Queryable,
+  workspaceId: string,
+  needed: boolean,
+): Promise<AgentDefaultsMap> {
+  return needed ? customAgentDefaults(db, workspaceId) : NO_CUSTOM_AGENTS;
+}
+
+async function agentIds(db: Queryable, conversationId: string): Promise<AgentIds> {
+  const { rows } = await db.query<AgentIds>(
+    `SELECT c.acp_agent_id, p.default_acp_agent_id
+     FROM conversations c LEFT JOIN profiles p ON p.workspace_id = c.workspace_id
+     WHERE c.id = $1`,
+    [conversationId],
+  );
+  return rows[0] ?? NO_AGENT_IDS;
 }
 
 async function connectionDefaults(
@@ -155,10 +189,16 @@ function lifecycles(
 function effectiveSettings(
   row: Omit<SettingsRow, 'workspace_id'>,
   connections: ReadonlyMap<ProviderId, ConnectionDefaults>,
+  agents: AgentDefaultsMap,
 ): ChatSettings {
+  const agentId = chosenCustomAgent(row, agents, (id) => connections.has(id));
+  if (agentId) {
+    const chosen = row.overrides.acp ?? {};
+    return customAgentSettings(agentId, agents.get(agentId)!, chosen, row.default_level);
+  }
   const pick = (id: ProviderId | null) => (id && connections.has(id) ? id : null);
-  const provider =
-    pick(row.provider) ?? pick(row.default_provider) ?? connections.keys().next().value ?? null;
+  const firstGated = [...connections.keys()].find(isGatedProvider) ?? null;
+  const provider = pick(row.provider) ?? pick(row.default_provider) ?? firstGated;
   if (!provider) return NO_CHAT_SETTINGS;
   const connection = connections.get(provider)!;
   const chosen = row.overrides[provider] ?? {};
@@ -192,22 +232,65 @@ export async function resolveChatSettings(
   conversationId: string,
 ): Promise<ChatSettings> {
   const row = await settingsRow(db, conversationId);
-  return effectiveSettings(row, await connectionDefaults(db, row.workspace_id));
+  return effectiveSettings(
+    row,
+    await connectionDefaults(db, row.workspace_id),
+    await agentsFor(db, row.workspace_id, usesAgent(row)),
+  );
+}
+
+export async function gatedChatSettings(
+  db: Queryable,
+  conversationId: string,
+): Promise<ChatSettings> {
+  const row = await settingsRow(db, conversationId);
+  return effectiveSettings(row, await connectionDefaults(db, row.workspace_id), NO_CUSTOM_AGENTS);
+}
+
+async function draftRow(
+  db: Queryable,
+  workspaceId: string,
+): Promise<Omit<SettingsRow, 'workspace_id'>> {
+  const { rows } = await db.query<Pick<SettingsRow, 'default_provider' | 'default_level'>>(
+    `SELECT default_provider, default_level FROM profiles WHERE workspace_id = $1`,
+    [workspaceId],
+  );
+  const defaultProvider = rows[0]?.default_provider ?? null;
+  return {
+    provider: null,
+    acp_agent_id: null,
+    overrides: {},
+    default_provider: defaultProvider,
+    default_acp_agent_id: defaultProvider === 'acp' ? await defaultAgentId(db, workspaceId) : null,
+    default_level: rows[0]?.default_level ?? null,
+  };
+}
+
+async function defaultAgentId(db: Queryable, workspaceId: string): Promise<string | null> {
+  const { rows } = await db.query<Pick<SettingsRow, 'default_acp_agent_id'>>(
+    'SELECT default_acp_agent_id FROM profiles WHERE workspace_id = $1',
+    [workspaceId],
+  );
+  return rows[0]?.default_acp_agent_id ?? null;
 }
 
 export async function draftChatSettings(db: Queryable, workspaceId: string): Promise<ChatSettings> {
-  const { rows } = await db.query<Pick<SettingsRow, 'default_provider' | 'default_level'>>(
-    'SELECT default_provider, default_level FROM profiles WHERE workspace_id = $1',
-    [workspaceId],
-  );
+  const row = await draftRow(db, workspaceId);
   return effectiveSettings(
-    {
-      provider: null,
-      overrides: {},
-      default_provider: rows[0]?.default_provider ?? null,
-      default_level: rows[0]?.default_level ?? null,
-    },
+    row,
     await connectionDefaults(db, workspaceId),
+    await agentsFor(db, workspaceId, usesAgent(row)),
+  );
+}
+
+export async function gatedDraftSettings(
+  db: Queryable,
+  workspaceId: string,
+): Promise<ChatSettings> {
+  return effectiveSettings(
+    await draftRow(db, workspaceId),
+    await connectionDefaults(db, workspaceId),
+    NO_CUSTOM_AGENTS,
   );
 }
 
@@ -220,11 +303,10 @@ export async function copyChatAgent(db: Queryable, fromId: string, toId: string)
     ...(from.fast ? { fast: true } : {}),
     ...(from.agentMode ? { agentMode: from.agentMode } : {}),
   };
-  await db.query(`UPDATE conversations SET provider = $2, overrides = $3 WHERE id = $1`, [
-    toId,
-    from.provider,
-    JSON.stringify({ [from.provider]: choices }),
-  ]);
+  await db.query(
+    `UPDATE conversations SET provider = $2, overrides = $3, acp_agent_id = $4 WHERE id = $1`,
+    [toId, from.provider, JSON.stringify({ [from.provider]: choices }), from.acpAgentId ?? null],
+  );
 }
 
 function withoutSavedFast(provider: ProviderId, choices: ProviderChoices): ProviderChoices {
@@ -250,10 +332,10 @@ export async function clearChatAgent(db: Queryable, conversationId: string): Pro
     delete kept.agentMode;
     if (Object.keys(kept).length > 0) overrides[provider] = kept;
   }
-  await db.query(`UPDATE conversations SET provider = NULL, overrides = $2 WHERE id = $1`, [
-    conversationId,
-    JSON.stringify(overrides),
-  ]);
+  await db.query(
+    `UPDATE conversations SET provider = NULL, acp_agent_id = NULL, overrides = $2 WHERE id = $1`,
+    [conversationId, JSON.stringify(overrides)],
+  );
 }
 
 export async function updateChatSettings(
@@ -263,15 +345,23 @@ export async function updateChatSettings(
 ): Promise<ChatSettings> {
   const row = await settingsRow(db, conversationId);
   const connections = await connectionDefaults(db, row.workspace_id);
-  const current = effectiveSettings(row, connections);
+  const agents = await agentsFor(db, row.workspace_id, usesAgent(row) || update.provider === 'acp');
+  const current = effectiveSettings(row, connections, agents);
   const provider = update.provider ?? current.provider;
-  if (!provider || !connections.has(provider)) {
+  const acpAgentId = provider === 'acp' ? (update.acpAgentId ?? current.acpAgentId ?? null) : null;
+  if (provider === 'acp') {
+    if (!acpAgentId || !agents.has(acpAgentId)) {
+      throw new InvalidDefaultError('Pick a custom agent before using it in a chat.');
+    }
+  } else if (!provider || !connections.has(provider)) {
     throw new InvalidDefaultError('Connect this provider before using it in a chat.');
+  } else {
+    const connection = connections.get(provider)!;
+    if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
+    if (update.options) assertOptionsOffered(provider, update.options, connection.options);
   }
-  const connection = connections.get(provider)!;
-  if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
-  if (update.options) assertOptionsOffered(provider, update.options, connection.options);
-  const saved = row.overrides[provider] ?? {};
+  const otherAgent = provider === 'acp' && acpAgentId !== row.acp_agent_id;
+  const saved = otherAgent ? {} : (row.overrides[provider] ?? {});
   const choices: ProviderChoices =
     update.fast === undefined
       ? { ...saved }
@@ -286,19 +376,14 @@ export async function updateChatSettings(
   else if (update.level !== undefined) choices.level = update.level;
   if (update.options) choices.options = { ...choices.options, ...update.options };
   const overrides: Overrides = { ...row.overrides, [provider]: choices };
-  await db.query(`UPDATE conversations SET provider = $2, overrides = $3 WHERE id = $1`, [
-    conversationId,
-    provider,
-    JSON.stringify(overrides),
-  ]);
+  await db.query(
+    `UPDATE conversations SET provider = $2, overrides = $3, acp_agent_id = $4 WHERE id = $1`,
+    [conversationId, provider, JSON.stringify(overrides), acpAgentId],
+  );
   return effectiveSettings(
-    {
-      provider,
-      overrides,
-      default_provider: row.default_provider,
-      default_level: row.default_level,
-    },
+    { ...row, provider, acp_agent_id: acpAgentId, overrides },
     connections,
+    agents,
   );
 }
 
@@ -319,67 +404,6 @@ function assertOptionsOffered(
   }
 }
 
-export interface CapabilitySnapshot {
-  provider: ProviderId;
-  access?: ReportedModelAccess | undefined;
-  models: CapabilityOption[];
-  efforts: CapabilityOption[];
-  defaultModel: string | null;
-  modes?: AgentModeOption[];
-  defaultMode?: string | null;
-  options?: ConfigOptionInfo[];
-  facts?: ModelFactsMap | undefined;
-  fast?: readonly FastOffer[] | undefined;
-}
-
-export async function saveCapabilities(
-  db: Queryable,
-  workspaceId: string,
-  snapshot: CapabilitySnapshot,
-): Promise<void> {
-  await db.query(
-    `INSERT INTO provider_capabilities
-       (workspace_id, provider, models, efforts, default_model, modes, default_mode, config_options,
-        model_facts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::jsonb, '{}'::jsonb))
-     ON CONFLICT (workspace_id, provider) DO UPDATE SET
-       models = EXCLUDED.models, efforts = EXCLUDED.efforts,
-       default_model = EXCLUDED.default_model, modes = EXCLUDED.modes,
-       default_mode = EXCLUDED.default_mode, config_options = EXCLUDED.config_options,
-       model_facts = COALESCE($9::jsonb, provider_capabilities.model_facts),
-       captured_at = now()`,
-    [
-      workspaceId,
-      snapshot.provider,
-      JSON.stringify(snapshot.models),
-      JSON.stringify(snapshot.efforts),
-      snapshot.defaultModel,
-      JSON.stringify(snapshot.modes ?? []),
-      snapshot.defaultMode ?? null,
-      JSON.stringify(snapshot.options ?? []),
-      snapshot.facts ? JSON.stringify(snapshot.facts) : null,
-    ],
-  );
-  for (const seen of snapshot.fast ?? []) {
-    await db.query(
-      `UPDATE provider_capabilities
-       SET model_facts = jsonb_set(model_facts, ARRAY[$3::text],
-         COALESCE(model_facts->$3, '{}'::jsonb) || jsonb_build_object('fast', $4::boolean))
-       WHERE workspace_id = $1 AND provider = $2`,
-      [workspaceId, snapshot.provider, seen.model, seen.offered],
-    );
-  }
-  if (snapshot.access) {
-    await recordSnapshotAccess(
-      db,
-      workspaceId,
-      snapshot.provider,
-      snapshot.models,
-      snapshot.access,
-    );
-  }
-}
-
 function savedDefault(
   provider: ProviderId,
   models: readonly CapabilityOption[],
@@ -394,6 +418,7 @@ export async function getCapabilities(
   workspaceId: string,
   provider: ProviderId,
 ): Promise<ProviderCapabilities | null> {
+  if (!isGatedProvider(provider)) return null;
   const { rows } = await db.query<{
     connection_model: string | null;
     models: CapabilityOption[];

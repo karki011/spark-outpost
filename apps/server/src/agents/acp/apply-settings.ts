@@ -8,6 +8,7 @@ import {
 } from '../../providers/provider.ts';
 import { PLAN_MODE_ID } from '../../plans/plan-mode.ts';
 import type { AgentDefinition } from './agents.ts';
+import { keepsAgentMode } from './custom-agent-definition.ts';
 import {
   capabilitiesFrom,
   currentValues,
@@ -27,6 +28,7 @@ import {
   currentValue,
   findOption,
   planConfig,
+  categorizedOnly,
   type ConfigChange,
   type ConfigWish,
 } from './session-config.ts';
@@ -104,6 +106,25 @@ export function offersMode(options: readonly acp.SessionConfigOption[], mode: st
   return option !== undefined && choices(option).some((choice) => choice.value === mode);
 }
 
+interface AgentModeChoice {
+  mode: string | null;
+  notes: string[];
+}
+
+function agentModeChoice(
+  options: readonly acp.SessionConfigOption[],
+  wish: ModeWish,
+  agentName: string,
+): AgentModeChoice | null {
+  if (keepsAgentMode(wish.wanted)) return { mode: null, notes: [] };
+  if (!keepsAgentMode(wish.fallback)) return null;
+  if (offersMode(options, wish.wanted)) return { mode: wish.wanted, notes: [] };
+  return {
+    mode: null,
+    notes: [`${agentName} doesn't offer ${wish.wanted} here; keeping its current mode`],
+  };
+}
+
 export interface SettingsSession {
   options(): acp.SessionConfigOption[];
   adopt(options: readonly acp.SessionConfigOption[]): void;
@@ -114,11 +135,17 @@ export interface SettingsSession {
   unpinnedModel(): string | null;
 }
 
-function settingsSession(ctx: Requester, session: SessionHandle): SettingsSession {
+function settingsSession(
+  ctx: Requester,
+  session: SessionHandle,
+  byCategoryOnly: boolean,
+): SettingsSession {
   let configOptions = [...(session.newSessionResponse.configOptions ?? [])];
   let legacy = legacyOptions(session.newSessionResponse);
   let unpinned: string | null = null;
-  const all = () => withLegacy(configOptions, legacy);
+  const shown = (options: acp.SessionConfigOption[]) =>
+    byCategoryOnly ? categorizedOnly(options) : options;
+  const all = () => withLegacy(shown(configOptions), legacy);
   const noteLegacyMode = (mode: string) => {
     legacy = legacy.map((option) =>
       option.id === LEGACY_MODE_OPTION && option.type === 'select'
@@ -148,7 +175,7 @@ function settingsSession(ctx: Requester, session: SessionHandle): SettingsSessio
     },
     adoptMode(mode) {
       noteLegacyMode(mode);
-      const modes = findOption(configOptions, 'mode');
+      const modes = findOption(shown(configOptions), 'mode');
       configOptions = configOptions.map((option) =>
         option === modes && option.type === 'select' ? { ...option, currentValue: mode } : option,
       );
@@ -182,35 +209,26 @@ export async function applySessionSettings(
   resumed = false,
   kept: SettingsSession | null = null,
 ): Promise<AppliedSettings> {
+  const offered = session.newSessionResponse.configOptions ?? [];
   const initial = withLegacy(
-    session.newSessionResponse.configOptions ?? [],
+    definition.optionsByCategoryOnly ? categorizedOnly(offered) : offered,
     legacyOptions(session.newSessionResponse),
   );
-  const live = kept ?? settingsSession(ctx, session);
+  const live = kept ?? settingsSession(ctx, session, definition.optionsByCategoryOnly === true);
   const notes: string[] = mode.note ? [mode.note] : [];
   const defaultNote = (wish: ConfigWish, reason: string) =>
     `Using ${definition.name}'s default ${wish.category === 'model' ? 'model' : 'effort'}; ${wish.label ?? wish.value} ${reason}`;
 
-  const chosenMode = offersMode(live.options(), mode.wanted)
-    ? mode.wanted
-    : mode.fallback && offersMode(live.options(), mode.fallback)
-      ? mode.fallback
-      : null;
-  if (chosenMode === null) {
-    throw new ProviderError(
-      `${definition.name} could not switch to the ${mode.wanted} mode, so the run was stopped before it started.`,
-    );
-  }
-  if (chosenMode !== mode.wanted) {
+  const agentMode = agentModeChoice(live.options(), mode, definition.name);
+  if (agentMode) {
+    if (agentMode.mode) await live.setMode(agentMode.mode);
+    notes.push(...agentMode.notes);
+  } else {
+    await applyMode(live, mode, definition.name, notes);
     notes.push(
-      `${definition.name} doesn't offer ${mode.wanted} here; using ${modeName(live.options(), chosenMode)}`,
+      ...(await applyPlanning(live, mode.plan === true, settings.options ?? {}, definition.name)),
     );
   }
-  await live.setMode(chosenMode);
-  assertModeInForce(live.options(), chosenMode, definition.name);
-  notes.push(
-    ...(await applyPlanning(live, mode.plan === true, settings.options ?? {}, definition.name)),
-  );
 
   const wishes: ConfigWish[] = [
     { category: 'model', value: settings.model, label: settings.modelLabel },
@@ -261,6 +279,31 @@ export async function applySessionSettings(
     using: usingLabel(options, definition.name),
     live,
   };
+}
+
+async function applyMode(
+  live: SettingsSession,
+  mode: ModeWish,
+  agentName: string,
+  notes: string[],
+): Promise<void> {
+  const chosenMode = offersMode(live.options(), mode.wanted)
+    ? mode.wanted
+    : mode.fallback && offersMode(live.options(), mode.fallback)
+      ? mode.fallback
+      : null;
+  if (chosenMode === null) {
+    throw new ProviderError(
+      `${agentName} could not switch to the ${mode.wanted} mode, so the run was stopped before it started.`,
+    );
+  }
+  if (chosenMode !== mode.wanted) {
+    notes.push(
+      `${agentName} doesn't offer ${mode.wanted} here; using ${modeName(live.options(), chosenMode)}`,
+    );
+  }
+  await live.setMode(chosenMode);
+  assertModeInForce(live.options(), chosenMode, agentName);
 }
 
 async function applyFast(

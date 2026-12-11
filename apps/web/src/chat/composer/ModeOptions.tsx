@@ -34,7 +34,7 @@ export function ModeOptions({
   const shown = withCurrentMode(modes, selected);
   const kind = shown.find((mode) => mode.id === selected)?.kind ?? null;
   const facts = { provider, mode: selected, kind, level, hasRepos };
-  const warning = combinationWarning(facts);
+  const warning = provider === 'acp' ? null : combinationWarning(facts);
   return (
     <div className="modeopts">
       <p className="mgroup" id={`${prefix}-mode`}>

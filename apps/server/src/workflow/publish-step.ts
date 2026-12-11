@@ -204,6 +204,7 @@ export async function publishStep(
 ): Promise<TurnResult> {
   const { input, reply } = step;
   if (reply.outcome !== 'succeeded' || step.control.signal.aborted) return reply;
+  if (input.provider === 'acp') return reply;
   const reason = publishReason(input);
   if (!reason) return reply;
   const turn: Publishing = { ...step, reason, ship: shipDeps(deps, input.workspaceId) };

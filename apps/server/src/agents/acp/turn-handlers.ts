@@ -26,6 +26,12 @@ import { createRailWatch, type RailWatch } from './rail-watch.ts';
 import { sparkReadDirs } from './spark-instructions.ts';
 import type { RequestLog } from './turn-loop.ts';
 import type { TurnMapper } from './subagent-updates.ts';
+import {
+  CANCELLED,
+  oneTimeRequest,
+  oneTimeResponse,
+  rememberOnlyNote,
+} from './one-time-answers.ts';
 
 export interface TurnGates {
   gated: DoWorkspace | null;
@@ -43,7 +49,7 @@ export function turnGates(
   signal: AbortSignal,
   mapper: TurnMapper,
   push: (outputs: ProviderOutput[]) => void,
-  cli: AgentCli,
+  cli: AgentCli | null,
 ): TurnGates {
   const gated: DoWorkspace | null =
     policy && turn.approvals
@@ -132,20 +138,32 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
     note: (text) => push(mapper.note(text)),
     roots: policy?.roots.map((root) => root.path) ?? [],
   });
+  const answer = async (
+    params: acp.RequestPermissionRequest,
+    requestId: string | number | null | undefined,
+  ): Promise<acp.RequestPermissionResponse> => {
+    if (doing) return reviewPermission(params, requestId, doing, await attached());
+    const plan = policy ? nativePlan(params, definition.id, mapper.shownPlan()) : [];
+    if (gated && plan.length === 0 && readingTurnReviews(params, gated.gate)) {
+      return reviewPermission(params, requestId, gated, await attached());
+    }
+    const decision = declineInConversation(params, policy !== null);
+    if (plan.length === 0) await recordReviewRefusal(facts.gates.refused, decision.refused);
+    push(plan.length > 0 ? plan : mapper.clientAction(decision.note));
+    return decision.response;
+  };
   return {
     audit: facts.audit,
     async permission(params, requestId) {
       rails?.asked(params.toolCall.toolCallId);
-      if (signal.aborted) return { outcome: { outcome: 'cancelled' } };
-      if (doing) return reviewPermission(params, requestId, doing, await attached());
-      const plan = policy ? nativePlan(params, definition.id, mapper.shownPlan()) : [];
-      if (gated && plan.length === 0 && readingTurnReviews(params, gated.gate)) {
-        return reviewPermission(params, requestId, gated, await attached());
+      if (signal.aborted) return CANCELLED;
+      if (!definition.oneTimeAnswersOnly) return answer(params, requestId);
+      const offered = oneTimeRequest(params);
+      if (!offered) {
+        push(mapper.clientAction(rememberOnlyNote(params.toolCall.title?.trim() || 'an action')));
+        return CANCELLED;
       }
-      const decision = declineInConversation(params, policy !== null);
-      if (plan.length === 0) await recordReviewRefusal(facts.gates.refused, decision.refused);
-      push(plan.length > 0 ? plan : mapper.clientAction(decision.note));
-      return decision.response;
+      return oneTimeResponse(offered, await answer(offered, requestId));
     },
     question: (params, requestId, agentCancel) => {
       if (params.mode !== 'url') return askQuestion(params, context(requestId, agentCancel));

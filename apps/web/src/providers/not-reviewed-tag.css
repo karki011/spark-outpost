@@ -1,0 +1,16 @@
+.unreviewed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-inline: var(--space-2);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+.unreviewed-tag svg {
+  flex-shrink: 0;
+  color: var(--warn);
+}

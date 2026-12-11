@@ -13,6 +13,8 @@ import {
   type Run,
 } from '@spark-outpost/contracts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { useCustomAgents } from '../../api/custom-agents.ts';
+import { NotReviewedTag } from '../../providers/NotReviewedTag.tsx';
 import { ProviderMark } from '../../brand/ProviderMark.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { BoltIcon, ChevronIcon } from '../../ui/icons.tsx';
@@ -27,6 +29,14 @@ import { ModeOptions } from './ModeOptions.tsx';
 import { PickerNav, type PickerRow, type PickerSection } from './PickerNav.tsx';
 import { ProviderSwitch } from './ProviderSwitch.tsx';
 import { ExitingInert } from './ExitingInert.tsx';
+import {
+  agentCapabilities,
+  agentKey,
+  choiceKey,
+  chosenAgent,
+  customAgentName,
+  pickerAgents,
+} from './custom-agent-picker.ts';
 import {
   currentModel,
   effortFallback,
@@ -110,10 +120,20 @@ export function ModelPicker({
   const capabilitiesFor = (id: ProviderId) => queryFor(id)?.data;
 
   const update = useChatSettingsUpdate(conversationId);
+  const { agents } = useCustomAgents();
 
   if (!provider) return null;
+  const custom = provider === 'acp';
+  const customAgent = chosenAgent(settings, agents);
+  const switchAgents = pickerAgents(providers, agents, settings);
+  const activeKey = choiceKey(settings);
   const setup = providers.find((entry) => entry.id === provider);
-  const capabilities = capabilitiesFor(provider);
+  const agentName = custom ? customAgentName(customAgent) : (setup?.name ?? provider);
+  const capabilities = custom
+    ? customAgent && agentCapabilities(customAgent)
+    : capabilitiesFor(provider);
+  const loading = custom ? false : (queryFor(provider)?.isFetching ?? false);
+  const modes = capabilities?.modes ?? [];
   const model = currentModel(settings, capabilities);
   const efforts = selectableEfforts(capabilities, model?.id ?? settings.model);
   const level = settings.level ?? DEFAULT_INVOLVEMENT_LEVEL;
@@ -127,7 +147,7 @@ export function ModelPicker({
   });
   const configOptions = capabilities?.options ?? [];
   const unusable = unusableChoice(settings.model, capabilities) !== null;
-  const listedLabel = model ? shownModelName(model) : `${setup?.name ?? provider} default`;
+  const listedLabel = model ? shownModelName(model) : `${agentName} default`;
   const pinnedLabel = unlistedPinName(settings, capabilities, runs) ?? listedLabel;
   const modelName = unusable ? `${pinnedLabel} (unavailable)` : pinnedLabel;
 
@@ -159,7 +179,7 @@ export function ModelPicker({
     setOpen(true);
     setFocusRequest(nextFocus(focusRequest, 'chip'));
   };
-  const rows: PickerRow[] = [
+  const allRows: PickerRow[] = [
     {
       id: 'model',
       label: 'Model',
@@ -181,7 +201,7 @@ export function ModelPicker({
       id: 'permission',
       label: 'Permissions',
       value: permission.label,
-      disabled: !setup,
+      disabled: !setup && !custom,
     },
     ...(configOptions.length > 0
       ? [
@@ -194,7 +214,14 @@ export function ModelPicker({
         ]
       : []),
   ];
-  const activeSection = section === 'options' && configOptions.length === 0 ? 'model' : section;
+  const rows = custom
+    ? allRows.filter(
+        (row) =>
+          (row.id !== 'effort' || efforts.length > 0) &&
+          (row.id !== 'permission' || modes.length > 0),
+      )
+    : allRows;
+  const activeSection = rows.some((row) => row.id === section) ? section : 'model';
 
   const selectSection = (next: PickerSection) => {
     setDirection(SECTIONS.indexOf(next) >= SECTIONS.indexOf(activeSection) ? 1 : -1);
@@ -231,17 +258,22 @@ export function ModelPicker({
           <ChevronIcon />
         </button>
       </div>
-      {setup &&
+      {(setup || custom) &&
         chipSlot &&
         createPortal(
-          <PermissionChip
-            ref={chipRef}
-            state={permission}
-            hint={permissionHint}
-            expanded={open}
-            panelId={panelId}
-            onClick={openPermissions}
-          />,
+          <>
+            {(!custom || modes.length > 0) && (
+              <PermissionChip
+                ref={chipRef}
+                state={permission}
+                hint={permissionHint}
+                expanded={open}
+                panelId={panelId}
+                onClick={openPermissions}
+              />
+            )}
+            {custom && <NotReviewedTag />}
+          </>,
           chipSlot,
         )}
       <div
@@ -255,22 +287,21 @@ export function ModelPicker({
           <LayoutGroup id={panelId}>
             <div className="picker-top">
               <span className="picker-title">
-                {setup?.name}
+                {agentName}
                 <small>{update.isPending ? 'Switching…' : 'Used in this chat'}</small>
               </span>
-              {providers.length > 1 && (
+              {switchAgents.length > 1 && (
                 <ProviderSwitch
-                  providers={providers}
+                  providers={switchAgents}
                   active={provider}
-                  onSelect={(id) => {
-                    if (id === provider) return;
-                    setDirection(
-                      providers.findIndex((entry) => entry.id === id) >
-                        providers.findIndex((entry) => entry.id === provider)
-                        ? 1
-                        : -1,
-                    );
-                    update.mutate({ provider: id });
+                  activeAgentId={settings.acpAgentId ?? null}
+                  onSelect={(id, acpAgentId) => {
+                    const key = agentKey({ id, ...(acpAgentId ? { acpAgentId } : {}) });
+                    if (key === activeKey) return;
+                    const position = (wanted: string | null) =>
+                      switchAgents.findIndex((entry) => agentKey(entry) === wanted);
+                    setDirection(position(key) > position(activeKey) ? 1 : -1);
+                    update.mutate(acpAgentId ? { provider: id, acpAgentId } : { provider: id });
                   }}
                 />
               )}
@@ -285,7 +316,7 @@ export function ModelPicker({
               <div className="picker-pane" id={listId} role="tabpanel">
                 <AnimatePresence mode="popLayout" initial={false} custom={direction}>
                   <motion.div
-                    key={`${provider}:${activeSection}`}
+                    key={`${activeKey}:${activeSection}`}
                     custom={direction}
                     initial={{ opacity: 0, y: 14 * direction }}
                     animate={{ opacity: 1, y: 0 }}
@@ -293,12 +324,12 @@ export function ModelPicker({
                     transition={reveal}
                   >
                     <ExitingInert>
-                      {activeSection === 'model' && setup && (
+                      {activeSection === 'model' && (setup || custom) && (
                         <>
                           <ModelList
-                            provider={setup}
+                            agentName={agentName}
                             capabilities={capabilities}
-                            loading={queryFor(provider)?.isFetching ?? false}
+                            loading={loading}
                             selected={model?.id ?? null}
                             onSelect={(next) => update.mutate({ model: next })}
                           />
@@ -320,15 +351,15 @@ export function ModelPicker({
                           {fastToggle}
                         </>
                       )}
-                      {activeSection === 'permission' && setup && (
+                      {activeSection === 'permission' && (setup || custom) && (
                         <ModeOptions
                           provider={provider}
-                          modes={capabilities?.modes ?? []}
+                          modes={modes}
                           defaultMode={capabilities?.defaultMode ?? null}
                           selected={settings.agentMode}
                           level={level}
                           hasRepos={hasRepos}
-                          loading={queryFor(provider)?.isFetching ?? false}
+                          loading={loading}
                           onMode={(next) => update.mutate({ agentMode: next })}
                         />
                       )}

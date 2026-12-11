@@ -13,6 +13,7 @@ import {
   microsoftCalendarSecret,
   remoteSparkAccessSecret,
   remoteSparkSecret,
+  customAgentSecret,
   type SecretId,
 } from '../setup/secrets.ts';
 
@@ -41,5 +42,8 @@ export async function storedSecretIds(db: Queryable, keepApiKeys: boolean): Prom
       remoteSparkSecret(id),
       remoteSparkAccessSecret(id),
     ]),
+    ...(await db.query<{ id: string }>('SELECT id FROM custom_agents ORDER BY id')).rows.map(
+      (row) => customAgentSecret(row.id),
+    ),
   ];
 }

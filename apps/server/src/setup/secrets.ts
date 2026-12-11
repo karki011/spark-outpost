@@ -30,6 +30,8 @@ export const remoteSparkAccessSecret = (sparkId: string): RemoteSparkSecretId =>
 export type HostedSecretId =
   'hosted:claude' | 'hosted:zai' | 'hosted:git' | 'hosted:claude:key-id' | 'hosted:zai:key-id';
 export type HostedSparkSecretId = `hosted-spark:${string}`;
+export type CustomAgentSecretId = `acp-agent:${string}`;
+export const customAgentSecret = (agentId: string): CustomAgentSecretId => `acp-agent:${agentId}`;
 export const hostedSparkSecret = (connectionId: string): HostedSparkSecretId =>
   `hosted-spark:${connectionId}`;
 export type SecretId =
@@ -51,7 +53,8 @@ export type SecretId =
   | typeof CLOUDFLARE_UPLOAD_KEY_SECRET
   | typeof CLOUDFLARE_TUNNEL_TOKEN_SECRET
   | RemoteSparkSecretId
-  | HostedSparkSecretId;
+  | HostedSparkSecretId
+  | CustomAgentSecretId;
 
 export interface SecretStore {
   set(provider: SecretId, secret: string): Promise<void>;
@@ -65,6 +68,7 @@ export const DEFAULT_KEYCHAIN_SERVICE = 'Spark Outpost';
 
 function account(provider: SecretId): string {
   if (provider.startsWith('mcp:') || provider.startsWith('signin:')) return provider;
+  if (provider.startsWith('acp-agent:')) return provider;
   if (provider.startsWith('remote-spark:') || provider.startsWith('remote-spark-access:')) {
     return provider;
   }

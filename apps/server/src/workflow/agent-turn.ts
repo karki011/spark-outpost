@@ -325,6 +325,7 @@ export async function runAgentTurn(
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,
+        ...(input.acpAgentId !== undefined ? { acpAgentId: input.acpAgentId } : {}),
         projectRoots: input.projectRoots,
         signal: control.signal,
         observe: (output) => {
@@ -365,6 +366,7 @@ export async function runAgentTurn(
           conversationId: input.identity.threadId,
           runId: lease.runId,
           ...(input.assistant ? { readOnly: true, assistant: true } : {}),
+          ...(input.provider === 'acp' ? { customAgent: true } : {}),
           ...(input.testRun ? { testRun: true } : {}),
           ...(input.reviewRun ? { reviewRun: true } : {}),
           observations,

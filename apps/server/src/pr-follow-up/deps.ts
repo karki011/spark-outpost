@@ -1,5 +1,5 @@
 import type { IntakeDeps } from '../advisor/jev-types.ts';
-import { resolveRunTarget } from '../api/run-target.ts';
+import { gatedChatTarget } from '../api/run-target.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
@@ -62,10 +62,13 @@ export async function startRoundWith(
   });
 }
 
+export const FOLLOW_UP_ROLE = 'PR follow-up rounds';
+
 export async function sendRoundMessage(db: Db, watch: Watch, content: string): Promise<string> {
-  const target = await resolveRunTarget(
+  const target = await gatedChatTarget(
     { db, workspaceId: watch.workspaceId },
     watch.conversationId,
+    FOLLOW_UP_ROLE,
   );
   const level = target.level === 'full-auto' ? 'hands-off' : (target.level ?? null);
   return startRoundWith(db, watch, content, { ...target, level });
