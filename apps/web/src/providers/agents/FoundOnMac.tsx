@@ -6,12 +6,13 @@ import { AGENT_HUE } from './AgentTiles.tsx';
 
 interface FoundOnMacProps {
   chosen: string | null;
+  disabled: boolean;
   onUse: (agent: FoundAgent) => void;
 }
 
 const FOUND_STALE_MS = 5 * 60 * 1000;
 
-export function FoundOnMac({ chosen, onUse }: FoundOnMacProps) {
+export function FoundOnMac({ chosen, disabled, onUse }: FoundOnMacProps) {
   const found = useQuery({
     queryKey: foundAgentsKey,
     queryFn: customAgentsApi.found,
@@ -55,6 +56,7 @@ export function FoundOnMac({ chosen, onUse }: FoundOnMacProps) {
                 type="button"
                 className={chosen === agent.path ? 'btn line sm' : 'btn primary sm'}
                 aria-label={`Use ${agent.name}`}
+                disabled={disabled}
                 onClick={() => onUse(agent)}
               >
                 {chosen === agent.path ? 'In use' : 'Use'}

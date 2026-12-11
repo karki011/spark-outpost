@@ -73,7 +73,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
 
   return (
     <form className="mpanel ep-form agent-form" onSubmit={submit} aria-label="Connection details">
-      {!agent && <FoundOnMac chosen={filledFrom?.path ?? null} onUse={use} />}
+      {!agent && <FoundOnMac chosen={filledFrom?.path ?? null} disabled={saving} onUse={use} />}
       <div className="ep-field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
@@ -83,6 +83,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
           maxLength={60}
           placeholder="OpenCode"
           autoComplete="off"
+          disabled={saving}
           onChange={(event) => setName(event.target.value)}
         />
       </div>
@@ -96,12 +97,14 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
             placeholder="/opt/homebrew/bin/opencode"
             spellCheck={false}
             autoComplete="off"
+            disabled={saving}
             onChange={(event) => setCommand(event.target.value)}
           />
           <button
             ref={chooseRef}
             type="button"
             className="btn line sm"
+            disabled={saving}
             onClick={() => setBrowsing(true)}
           >
             Choose file…
@@ -118,6 +121,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
           spellCheck={false}
           autoComplete="off"
           aria-describedby={`${id}-args-note`}
+          disabled={saving}
           onChange={(event) => setArgs(event.target.value)}
         />
         <small className="note" id={`${id}-args-note`}>

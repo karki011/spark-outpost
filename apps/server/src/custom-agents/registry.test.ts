@@ -81,12 +81,33 @@ describe('ACP registry', () => {
     expect(calls).toBe(2);
   });
 
-  it('stops reading an index over 4 MiB', async () => {
-    const big = 'x'.repeat(5 * 1024 * 1024);
+  it('stops reading a valid index once it passes 4 MiB', async () => {
+    const chunk = new TextEncoder().encode('{},'.repeat(64 * 1024));
+    let sent = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"version":"1","agents":['));
+      },
+      pull(controller) {
+        if (sent > 6 * 1024 * 1024) {
+          controller.enqueue(new TextEncoder().encode('{}]}'));
+          controller.close();
+          return;
+        }
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
     const registry = acpRegistry({
-      fetch: () => Promise.resolve(new Response(big, { status: 200 })),
+      fetch: () => Promise.resolve(new Response(body, { status: 200 })),
     });
 
     expect(await registry.entries()).toBeNull();
+    expect(cancelled).toBe(true);
+    expect(sent).toBeLessThan(5 * 1024 * 1024);
   });
 });
