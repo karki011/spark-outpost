@@ -113,6 +113,7 @@ export function projectRoutes({
       await listFolders(queryText(req, 'path') || undefined, {
         home: await folderHome(),
         instructionFiles: queryText(req, 'files') === 'instructions',
+        programs: queryText(req, 'files') === 'executable',
         hidden: queryText(req, 'hidden') === '1',
       }),
     );

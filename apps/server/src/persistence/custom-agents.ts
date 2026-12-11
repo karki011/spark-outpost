@@ -5,6 +5,7 @@ import {
   type CustomAgentProbe,
   type CustomAgentSource,
 } from '@spark-outpost/contracts';
+import { knowsFolderTrust } from '../custom-agents/folder-trust.ts';
 import type { Queryable } from './db.ts';
 import { newId } from './ids.ts';
 
@@ -65,6 +66,7 @@ function toCustomAgent(row: CustomAgentRow): CustomAgent {
     updateAvailable: row.update_available,
     defaults: { model: row.default_model, mode: row.default_mode, effort: row.default_effort },
     trustProjectFolders: row.trust_project_folders,
+    knowsFolderTrust: knowsFolderTrust({ command: row.command, args: row.args, env: {} }),
   };
 }
 

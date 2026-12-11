@@ -1,0 +1,21 @@
+import type { CustomAgentAuthMethod } from '@spark-outpost/contracts';
+import type { AgentLaunch } from '../agents/acp/agents.ts';
+
+export interface SignInLaunch {
+  firstCommand: string;
+  env: Record<string, string>;
+}
+
+const PLAIN = /^[\w@%+=:,./-]+$/;
+
+function quoted(value: string): string {
+  return PLAIN.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+export function signInLaunch(launch: AgentLaunch, method: CustomAgentAuthMethod): SignInLaunch {
+  const words = [launch.command, ...launch.args, ...(method.args ?? [])];
+  return {
+    firstCommand: words.map(quoted).join(' '),
+    env: { ...launch.env, ...method.env },
+  };
+}

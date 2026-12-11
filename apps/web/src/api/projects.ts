@@ -28,7 +28,7 @@ import { request } from './client.ts';
 export type ProjectSettings = Pick<UpdateProjectRequest, 'workPlace'>;
 
 export interface FolderPick {
-  files: 'instructions' | null;
+  files: 'instructions' | 'executable' | null;
   hidden: boolean;
 }
 
