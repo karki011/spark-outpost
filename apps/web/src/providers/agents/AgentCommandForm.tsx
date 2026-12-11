@@ -26,6 +26,15 @@ function folderOf(command: string): string | null {
   return at > 0 ? command.slice(0, at) : null;
 }
 
+function savedDraft(agent: CustomAgent): AgentDraft {
+  return {
+    name: agent.name,
+    command: agent.command,
+    args: [...agent.args],
+    env: envRequest(envRows(agent)),
+  };
+}
+
 export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandFormProps) {
   const id = useId();
   const [name, setName] = useState(agent?.name ?? '');
@@ -46,8 +55,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
     : !draft.command
       ? 'Enter its command.'
       : null;
-  const [baseline] = useState(() => JSON.stringify(draft));
-  const changed = !agent || JSON.stringify(draft) !== baseline;
+  const changed = !agent || JSON.stringify(draft) !== JSON.stringify(savedDraft(agent));
 
   const use = (found: FoundAgent) => {
     setFilledFrom(found);

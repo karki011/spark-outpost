@@ -55,6 +55,11 @@ describe('arguments', () => {
     const args = ['acp', 'two words', "it's", ''];
     expect(parseArgs(formatArgs(args))).toEqual(args);
   });
+
+  it('keeps both kinds of quote and backslashes', () => {
+    const args = [`say "hello" to 'Bob'`, 'C:\\path', `a\\"b'`];
+    expect(parseArgs(formatArgs(args))).toEqual(args);
+  });
 });
 
 describe('environment rows', () => {
