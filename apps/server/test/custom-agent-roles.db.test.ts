@@ -127,6 +127,7 @@ describe('Ask Spark', () => {
       .post('/api/spark-assistant')
       .set(LOCAL_HEADERS)
       .set('Origin', ORIGIN)
+      .send({})
       .expect(409);
 
     expect(response.body).toEqual({ error: ASK_SPARK_NEEDS_GATED });

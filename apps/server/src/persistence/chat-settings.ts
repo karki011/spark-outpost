@@ -86,17 +86,30 @@ const NO_CHAT_SETTINGS: ChatSettings = {
 
 export class ConversationMissingError extends Error {}
 
+type AgentIds = Pick<SettingsRow, 'acp_agent_id' | 'default_acp_agent_id'>;
+const NO_AGENT_IDS: AgentIds = { acp_agent_id: null, default_acp_agent_id: null };
+
 async function settingsRow(db: Queryable, conversationId: string): Promise<SettingsRow> {
-  const { rows } = await db.query<SettingsRow>(
-    `SELECT c.workspace_id, c.provider, c.acp_agent_id, c.overrides, p.default_provider,
-       p.default_acp_agent_id, p.default_level
+  const { rows } = await db.query<Omit<SettingsRow, keyof AgentIds>>(
+    `SELECT c.workspace_id, c.provider, c.overrides, p.default_provider, p.default_level
      FROM conversations c LEFT JOIN profiles p ON p.workspace_id = c.workspace_id
      WHERE c.id = $1`,
     [conversationId],
   );
   const row = rows[0];
   if (!row) throw new ConversationMissingError(conversationId);
-  return row;
+  const usesAgent = row.provider === 'acp' || row.default_provider === 'acp';
+  return { ...row, ...(usesAgent ? await agentIds(db, conversationId) : NO_AGENT_IDS) };
+}
+
+async function agentIds(db: Queryable, conversationId: string): Promise<AgentIds> {
+  const { rows } = await db.query<AgentIds>(
+    `SELECT c.acp_agent_id, p.default_acp_agent_id
+     FROM conversations c LEFT JOIN profiles p ON p.workspace_id = c.workspace_id
+     WHERE c.id = $1`,
+    [conversationId],
+  );
+  return rows[0] ?? NO_AGENT_IDS;
 }
 
 async function connectionDefaults(

@@ -28,7 +28,7 @@ afterEach(async () => {
 
 const send = (method: 'get' | 'patch' | 'post' | 'delete', path: string, body?: object) => {
   const call = request(app)[method](path).set(LOCAL_HEADERS).set('Origin', ORIGIN);
-  return body ? call.send(body) : call;
+  return method === 'get' ? call : call.send(body ?? {});
 };
 
 async function addFixtureAgent(env: Record<string, string | null> = {}) {
