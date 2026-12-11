@@ -3,7 +3,7 @@ title: Messages between chats
 section: Threads
 type: concept
 order: 630
-summary: How one chat's agent messages another, who may message whom, and why the text is never your message.
+summary: How one chat's agent messages another, who may message whom, and why it is never yours.
 ---
 
 A chat's agent can send another chat a message and ask for a reply. The text is never your message there: it can't allow a push, a pull request or a Spark action.

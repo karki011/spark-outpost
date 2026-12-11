@@ -47,16 +47,18 @@ export async function chatPromptFacts(
   known?: SparkPreferences,
 ): Promise<ChatPromptFacts> {
   const conversationId = input.identity.threadId;
-  const [project, prefs, builderChat, threadsTool, delegationModels] = await Promise.all([
+  const [project, prefs, builderChat, threadsTool, suggests, delegationModels] = await Promise.all([
     projectFacts(db, input),
     known ?? sparkPreferences(db, input.workspaceId),
     builderChatScope(db, conversationId),
     splitsIntoThreads(db, conversationId),
+    suggestsThreads(db, conversationId),
     delegationModelsFor(db, input.workspaceId, input.provider),
   ]);
   return {
     project,
     threadsTool: threadsTool && input.workflowStarted !== true,
+    suggestsThreads: suggests && input.workflowStarted !== true,
     level: input.workflowStarted ? 'hands-off' : input.level,
     asksWithTool: input.mode === 'do' && input.plansFirst !== true,
     ...(builderChat ? { builderChat } : {}),
@@ -94,11 +96,6 @@ async function workflowRunning(
   return workflowRunningInLane(db, input.identity.threadId);
 }
 
-async function suggesting(db: Queryable, input: RunInput): Promise<boolean> {
-  if (input.parentRunId !== null || input.followUpLane || input.chatAsk) return false;
-  return suggestsThreads(db, input.identity.threadId);
-}
-
 async function openThreads(db: Queryable, input: RunInput): Promise<string[]> {
   if (input.parentRunId !== null || input.followUpLane) return [];
   return openThreadLines(db, input.identity.threadId);
@@ -110,10 +107,8 @@ export function chatTurnNoteFor(
   round: ChatTurnFacts['roundRunning'] = null,
   workflowRunning: ChatTurnFacts['workflowRunning'] = null,
   openThreads: readonly string[] = [],
-  suggestsThreads = false,
 ): string | null {
   return chatTurnNote({
-    suggestsThreads,
     project: facts.project,
     followUpRound: input.followUpRound === true,
     taskTurn: isTaskTurn(input),
@@ -145,12 +140,11 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
 ): Promise<Deps> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
-  const [facts, round, workflow, threads, suggests] = await Promise.all([
+  const [facts, round, workflow, threads] = await Promise.all([
     chatPromptFacts(deps.db, input, prefs),
     roundRunning(deps.db, input),
     workflowRunning(deps.db, input),
     openThreads(deps.db, input),
-    suggesting(deps.db, input),
   ]);
   const providers = new Map(deps.providers);
   providers.set(
@@ -158,7 +152,7 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
     sendingChatPrompt(
       provider,
       chatPrompt(facts),
-      chatTurnNoteFor(input, facts, round, workflow, threads, suggests),
+      chatTurnNoteFor(input, facts, round, workflow, threads),
     ),
   );
   return { ...deps, providers };

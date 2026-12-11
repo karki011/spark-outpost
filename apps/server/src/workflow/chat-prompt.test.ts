@@ -101,6 +101,14 @@ describe('chatPrompt', () => {
     expect(build({})).not.toContain('threads');
   });
 
+  it('tells a chat in a camp to suggest threads instead of starting them', () => {
+    const prompt = build({ suggestsThreads: true });
+    expect(prompt).toContain(text.SPLIT_SUGGEST);
+    expect(prompt).toContain('"Suggested threads:"');
+    expect(prompt).not.toContain(text.SPLIT_THREADS_TOOL);
+    expect(build({})).not.toContain('Suggested threads');
+  });
+
   it('describes a checkout, a missing repo name and a folder without a branch', () => {
     expect(build({}, { place: 'checkout' })).toContain("(the user's checkout of shop)");
     expect(build({}, { repo: null })).toContain('Branch: spark/add-export (a worktree)\n');
@@ -193,17 +201,6 @@ describe('chatPrompt', () => {
     expect(note).toContain(text.TURN_NOTE_NO_THREADS);
     expect(note).toContain('do not use spark_threads');
     expect(note).not.toContain(text.PUBLISH_FOLLOW_UP);
-  });
-
-  it('tells a chat in a camp to suggest threads instead of starting them', () => {
-    const note = chatTurnNote({
-      project: worktree,
-      followUpRound: false,
-      taskTurn: false,
-      suggestsThreads: true,
-    });
-    expect(note).toContain(text.TURN_NOTE_SUGGEST);
-    expect(note).toContain('"Suggested threads:"');
   });
 
   it('has no turn note for an ordinary turn', () => {

@@ -140,6 +140,9 @@ describe('suggested threads in a thread’s report', () => {
     await expect(suggestionThreadIds(t.db, other, [{ suggestion: refund!.id }])).rejects.toThrow(
       SUGGESTION_NOT_HERE,
     );
+    await expect(suggestionThreadIds(t.db, camp.id, [{ suggestion: 'refund' }])).rejects.toThrow(
+      SUGGESTION_NOT_HERE,
+    );
   });
 
   it('is marked, not made twice, when Spark stopped after making its thread', async () => {

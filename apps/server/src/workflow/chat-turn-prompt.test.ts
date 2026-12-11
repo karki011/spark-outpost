@@ -8,6 +8,7 @@ vi.mock('../persistence/setup.ts', () => ({ sparkPreferences: readPreferences })
 vi.mock('../crew-flows/builder-chat.ts', () => ({ builderChatScope: async () => null }));
 const splits = vi.hoisted(() => vi.fn(async () => false));
 vi.mock('../threads/availability.ts', () => ({ splitsIntoThreads: splits }));
+vi.mock('../threads/camp-suggestions.ts', () => ({ suggestsThreads: async () => false }));
 
 const db = {} as Queryable;
 const input = {

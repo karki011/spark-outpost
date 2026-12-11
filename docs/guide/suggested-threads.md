@@ -3,7 +3,7 @@ title: Suggested threads
 section: Threads
 type: how-to
 order: 645
-summary: Start a piece a thread or chat suggested.
+summary: Start a piece another chat suggested.
 ---
 
 Start a piece that a thread, or a chat you started in a camp, suggested. About 1 minute.

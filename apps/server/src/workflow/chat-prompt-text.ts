@@ -29,6 +29,8 @@ export function builderNote(spark: { id: string; name: string } | null): string 
 export const SPLIT_HEADING = 'How to split work';
 export const SPLIT_THREADS_TOOL =
   '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
+export const SPLIT_SUGGEST =
+  '- You can’t start threads; this camp’s camp conversation does. When a separate piece of the work should ship on its own, end your reply with a "Suggested threads:" section, one line per piece, "- Title: what it does". Spark sends them to the camp conversation.';
 export const SPLIT_UNCLEAR = '- If the request is unclear, ask one question and stop.';
 export const SPLIT_ASK_WITH_TOOL =
   '- When the user should choose, or a detail you need is missing, call AskUserQuestion (Codex: request_user_input) with the options instead of writing them in your reply, and use the answer it returns.';
@@ -74,8 +76,6 @@ export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_OPEN_THREADS =
   'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
-export const TURN_NOTE_SUGGEST =
-  'You can’t start threads; this camp’s camp conversation does. When a separate piece of this work should ship on its own, end your reply with a "Suggested threads:" section, one line per piece, "- Title: what it does". Spark sends them to the camp conversation.';
 export const TURN_NOTE_PUBLISHING =
   'For this turn, instead of the Publishing line in your instructions:';
 
