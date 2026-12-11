@@ -363,6 +363,7 @@ export async function proposeAction(
     observed = [...decided.observed];
     if (observed.length > 0) audit = { ...audit, readBefore: observed };
   }
+  if (facts.customAgent) path = 'confirm';
   const card = await postCard(context.deps.db, run, action, {
     path,
     requested: facts.requested,

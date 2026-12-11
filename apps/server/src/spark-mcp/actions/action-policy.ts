@@ -11,6 +11,7 @@ import { commandNames, namesChat, replaceMentions } from './ask-spark-limits.ts'
 export interface ActionFacts {
   posture: ModePosture;
   requested: boolean;
+  customAgent?: boolean;
 }
 
 export type ActionPath = 'perform' | 'confirm';
@@ -333,5 +334,6 @@ export async function actionFacts(
       ? assistantPosture(run.assistant_acts)
       : sparkToolPosture(run.provider, mode),
     requested: explicitlyAsked(action, userText(runText(run))),
+    customAgent: run.provider === 'acp',
   };
 }

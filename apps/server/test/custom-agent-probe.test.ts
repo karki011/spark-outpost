@@ -40,6 +40,15 @@ describe('testing a custom agent', () => {
     expect(outcome.probe?.modes.map((mode) => mode.id)).toContain('build');
   });
 
+  it('offers no effort the agent did not label as one, as its turns do', async () => {
+    const outcome = await testCustomAgent('Kiro', fixture({ FAKE_CUSTOM_STYLE: 'bare' }), { env });
+
+    expect(outcome.problem).toBeNull();
+    expect(outcome.probe?.efforts).toEqual([]);
+    expect(outcome.probe?.current.effort).toBeNull();
+    expect(outcome.probe?.models.map((model) => model.id)).toEqual(['small', 'large']);
+  });
+
   it('says the agent needs sign-in and keeps its sign-in methods', async () => {
     const outcome = await testCustomAgent('Kiro', fixture({ FAKE_CUSTOM_SIGNED_OUT: '1' }), {
       env,

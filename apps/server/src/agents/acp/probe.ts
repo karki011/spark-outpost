@@ -19,7 +19,7 @@ import {
   sessionCapabilities,
 } from './capabilities.ts';
 import { fastOptionOf } from './fast-option.ts';
-import { findOption } from './session-config.ts';
+import { categorizedOnly, findOption } from './session-config.ts';
 import { readCodexModelFacts } from './codex-model-facts.ts';
 import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
@@ -51,6 +51,7 @@ async function readReport(
   session: acp.NewSessionResponse,
   withAccess: WithAccess,
   fastOption: string | undefined,
+  shown: (options: acp.SessionConfigOption[]) => acp.SessionConfigOption[],
 ): Promise<ProviderCapabilityReport> {
   const report = sessionCapabilities(session, fastOption);
   const initial = session.configOptions ?? [];
@@ -66,7 +67,7 @@ async function readReport(
       configId: modelOption.id,
       value: model.id,
     });
-    const visited = capabilitiesFrom(response.configOptions, undefined, fastOption);
+    const visited = capabilitiesFrom(shown(response.configOptions), undefined, fastOption);
     for (const effort of visited.efforts) {
       if (!efforts.has(effort.id)) efforts.set(effort.id, effort);
     }
@@ -133,10 +134,13 @@ export async function probeCapabilities(
           delivery,
         ),
       );
-      options.opened?.(session);
+      const shown = (offered: acp.SessionConfigOption[]) =>
+        definition.optionsByCategoryOnly ? categorizedOnly(offered) : offered;
+      const seen = { ...session, configOptions: shown(session.configOptions ?? []) };
+      options.opened?.(seen);
       try {
         const [report, facts] = await Promise.all([
-          readReport(ctx, session, withAccess, fastOptionOf(definition.id) ?? undefined),
+          readReport(ctx, seen, withAccess, fastOptionOf(definition.id) ?? undefined, shown),
           catalog,
         ]);
         return facts ? { ...report, facts } : report;
