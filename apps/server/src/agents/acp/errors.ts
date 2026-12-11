@@ -92,7 +92,7 @@ export function toProviderError(agentName: string, error: unknown, stderrTail: s
   if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
     return new ProviderError(`The ${agentName} agent could not start. Reinstall Spark Outpost.`);
   }
-  const message = error instanceof Error ? error.message : String(error);
+  const message = withAgentDetails(error instanceof Error ? error.message : String(error), error);
   return new ProviderError(
     `${agentName} reported an error: ${shown(message)}`,
     rawDetails(message),
@@ -127,4 +127,13 @@ export function assertProtocolVersion(agentName: string, init: InitializeRespons
   throw new ProviderError(
     `${agentName} speaks ACP version ${init.protocolVersion}, but Spark Outpost needs ${PROTOCOL_VERSION}.`,
   );
+}
+
+function withAgentDetails(message: string, error: unknown): string {
+  if (!(error instanceof RequestError)) return message;
+  const data: unknown = error.data;
+  if (typeof data !== 'object' || data === null || !('details' in data)) return message;
+  const { details } = data;
+  if (typeof details !== 'string' || !details.trim() || message.includes(details)) return message;
+  return `${message}: ${details.trim()}`;
 }
