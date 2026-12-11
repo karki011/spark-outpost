@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { CustomAgent } from '@spark-outpost/contracts';
 import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
 import { ChevronIcon, PlusIcon } from '../../ui/icons.tsx';
@@ -55,11 +55,21 @@ function AgentTile({ agent, onOpen }: { agent: CustomAgent; onOpen: () => void }
 
 interface AgentTilesProps {
   agents: readonly CustomAgent[];
+  focusId: string | null;
   onOpen: (agentId: string) => void;
 }
 
-export function AgentTiles({ agents, onOpen }: AgentTilesProps) {
+export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
   const id = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (!focusId) return;
+    listRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-agent="${CSS.escape(focusId)}"]`)
+      ?.focus({ preventScroll: false });
+  }, [focusId]);
+
   return (
     <section className="ptiles-rest" aria-labelledby={id}>
       <h3 className="advisors-title" id={id}>
@@ -68,14 +78,14 @@ export function AgentTiles({ agents, onOpen }: AgentTilesProps) {
       <p className="advisors-note">
         Any agent that speaks ACP. Spark records what it does but can’t approve its steps first.
       </p>
-      <ul className="ptiles" aria-label="Agents">
+      <ul className="ptiles" aria-label="Agents" ref={listRef}>
         {agents.map((agent) => (
           <AgentTile key={agent.id} agent={agent} onOpen={() => onOpen(agent.id)} />
         ))}
         <li>
           <button
             type="button"
-            className="ptile agent-add"
+            className="agent-add"
             data-agent="new"
             onClick={() => onOpen('new')}
           >

@@ -22,6 +22,7 @@ interface ProviderTilesProps {
   advisors: TileItem[];
   agents: readonly CustomAgent[] | null;
   focusId: ConnectableId | null;
+  agentFocusId?: string | null;
   onOpen: (id: ConnectableId) => void;
   onOpenAgent: (agentId: string) => void;
 }
@@ -31,6 +32,7 @@ export function ProviderTiles({
   advisors,
   agents,
   focusId,
+  agentFocusId,
   onOpen,
   onOpenAgent,
 }: ProviderTilesProps) {
@@ -64,7 +66,7 @@ export function ProviderTiles({
       <ul className="ptiles" aria-label="AI providers">
         {(split ? connected : providers).map(renderTile)}
       </ul>
-      {agents && <AgentTiles agents={agents} onOpen={onOpenAgent} />}
+      {agents && <AgentTiles agents={agents} focusId={agentFocusId ?? null} onOpen={onOpenAgent} />}
       {split && (
         <section className="ptiles-rest" aria-labelledby="ptiles-rest-title">
           <h3 className="advisors-title" id="ptiles-rest-title">

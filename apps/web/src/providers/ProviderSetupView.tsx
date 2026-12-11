@@ -81,6 +81,8 @@ export function ProviderSetupView({
 }: ProviderSetupViewProps) {
   const [failures, setFailures] = useState<Partial<Record<ConnectableId, VerifyFailure>>>({});
   const [lastOpened, setLastOpened] = useState<ConnectableId | null>(null);
+  const [lastAgent, setLastAgent] = useState<string | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
   const reduced = useReducedMotion();
   const health = useQuery({
@@ -123,6 +125,11 @@ export function ProviderSetupView({
 
   const showAgentView = (agentId: string | null) => {
     setDirection(agentId ? 1 : -1);
+    if (agentId && openAgentId === 'new') setCreated(agentId);
+    if (!agentId) {
+      setLastAgent(openAgentId);
+      setLastOpened(null);
+    }
     onOpenAgent?.(agentId);
   };
 
@@ -139,7 +146,13 @@ export function ProviderSetupView({
       {health.data?.keychainWaiting && <KeychainNotice />}
       <AnimatePresence mode="popLayout" initial={false} custom={direction}>
         <motion.div
-          key={showAgent ? 'agent' : open ? open.setup.id : 'tiles'}
+          key={
+            showAgent
+              ? `agent-${openAgentId === created ? 'new' : openAgentId}`
+              : open
+                ? open.setup.id
+                : 'tiles'
+          }
           className="psetup-view"
           custom={direction}
           variants={views}
@@ -167,6 +180,7 @@ export function ProviderSetupView({
               onFailure={(failure) => recordFailure(open.setup.id, failure)}
               onClose={() => {
                 setLastOpened(open.setup.id);
+                setLastAgent(null);
                 show(null);
               }}
             />
@@ -176,6 +190,7 @@ export function ProviderSetupView({
               advisors={advisorItems}
               agents={onOpenAgent ? customAgents.agents : null}
               focusId={lastOpened}
+              agentFocusId={lastAgent}
               onOpen={show}
               onOpenAgent={showAgentView}
             />

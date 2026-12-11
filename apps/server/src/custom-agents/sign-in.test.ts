@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { signInLaunch } from './sign-in.ts';
+import { signInLaunch, withoutAuthEnv } from './sign-in.ts';
 
 describe('signing in to a custom agent', () => {
   it('types the agent command with the sign-in arguments and keeps values out of the line', () => {
@@ -12,5 +12,22 @@ describe('signing in to a custom agent', () => {
       firstCommand: "'/Users/me/My Tools/kiro-cli' acp login",
       env: { KIRO_KEY: 'secret', MODE: 'tty' },
     });
+  });
+
+  it('stores sign-in methods without their environment values', () => {
+    const probe = withoutAuthEnv({
+      models: [],
+      modes: [],
+      efforts: [],
+      auth: [
+        { id: 'login', name: 'Log in', type: 'terminal', args: ['login'], env: { TOKEN: 'x' } },
+      ],
+      current: { model: null, mode: null, effort: null },
+      capturedAt: '2026-12-11T00:00:00.000Z',
+    });
+
+    expect(probe.auth).toEqual([
+      { id: 'login', name: 'Log in', type: 'terminal', args: ['login'] },
+    ]);
   });
 });

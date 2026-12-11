@@ -28,7 +28,9 @@ export function EnvEditor({ rows, disabled, onChange }: EnvEditorProps) {
             value={row.name}
             spellCheck={false}
             autoComplete="off"
-            onChange={(event) => set(row.key, { name: event.target.value })}
+            onChange={(event) =>
+              set(row.key, { name: event.target.value, ...(row.stored ? { stored: false } : {}) })
+            }
           />
           <input
             className="inp mono"

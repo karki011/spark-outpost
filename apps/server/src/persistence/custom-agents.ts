@@ -1,5 +1,6 @@
 import {
   customAgentProbeSchema,
+  customAgentReady,
   type CustomAgent,
   type CustomAgentDefaults,
   type CustomAgentProbe,
@@ -76,6 +77,10 @@ export async function listCustomAgents(db: Queryable, workspaceId: string): Prom
     [workspaceId],
   );
   return rows.map(toCustomAgent);
+}
+
+export async function hasReadyCustomAgent(db: Queryable, workspaceId: string): Promise<boolean> {
+  return (await listCustomAgents(db, workspaceId)).some(customAgentReady);
 }
 
 export async function getCustomAgent(

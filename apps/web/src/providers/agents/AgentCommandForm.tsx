@@ -1,10 +1,10 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence } from 'motion/react';
 import type { CustomAgent, FoundAgent } from '@spark-outpost/contracts';
 import { FolderDialog } from '../../chat/project/FolderDialog.tsx';
 import { formatArgs, parseArgs } from './command-line.ts';
 import { EnvEditor } from './EnvEditor.tsx';
-import { envRequest, envRows, newEnvRow, type EnvRow } from './env-draft.ts';
+import { envMissingValue, envRequest, envRows, newEnvRow, type EnvRow } from './env-draft.ts';
 import { FoundOnMac } from './FoundOnMac.tsx';
 
 export interface AgentDraft {
@@ -18,7 +18,7 @@ interface AgentCommandFormProps {
   agent: CustomAgent | null;
   saving: boolean;
   error: string | null;
-  onSave: (draft: AgentDraft) => void;
+  onSave: (draft: AgentDraft, onSaved: (agent: CustomAgent) => void) => void;
 }
 
 function folderOf(command: string): string | null {
@@ -43,6 +43,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
   const [env, setEnv] = useState<EnvRow[]>(() => envRows(agent));
   const [filledFrom, setFilledFrom] = useState<FoundAgent | null>(null);
   const [browsing, setBrowsing] = useState(false);
+  const chooseRef = useRef<HTMLButtonElement>(null);
 
   const draft: AgentDraft = {
     name: name.trim(),
@@ -54,7 +55,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
     ? 'Give the agent a name.'
     : !draft.command
       ? 'Enter its command.'
-      : null;
+      : envMissingValue(env);
   const changed = !agent || JSON.stringify(draft) !== JSON.stringify(savedDraft(agent));
 
   const use = (found: FoundAgent) => {
@@ -67,7 +68,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!missing && changed && !saving) onSave(draft);
+    if (!missing && changed && !saving) onSave(draft, (saved) => setEnv(envRows(saved)));
   };
 
   return (
@@ -97,7 +98,12 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
             autoComplete="off"
             onChange={(event) => setCommand(event.target.value)}
           />
-          <button type="button" className="btn line sm" onClick={() => setBrowsing(true)}>
+          <button
+            ref={chooseRef}
+            type="button"
+            className="btn line sm"
+            onClick={() => setBrowsing(true)}
+          >
             Choose file…
           </button>
         </div>
@@ -159,8 +165,12 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
             onUse={(picked) => {
               setCommand(picked);
               setBrowsing(false);
+              chooseRef.current?.focus();
             }}
-            onClose={() => setBrowsing(false)}
+            onClose={() => {
+              setBrowsing(false);
+              chooseRef.current?.focus();
+            }}
           />
         )}
       </AnimatePresence>

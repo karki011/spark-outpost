@@ -21,6 +21,11 @@ export function envRows(agent: Pick<CustomAgent, 'env' | 'secretEnvKeys'> | null
   return [...plain, ...secret];
 }
 
+export function envMissingValue(rows: readonly EnvRow[]): string | null {
+  const row = rows.find((entry) => entry.name.trim() && !entry.stored && entry.value === '');
+  return row ? `Enter a value for ${row.name.trim()}.` : null;
+}
+
 export function envRequest(rows: readonly EnvRow[]): Record<string, string | null> {
   const env: Record<string, string | null> = {};
   for (const row of rows) {

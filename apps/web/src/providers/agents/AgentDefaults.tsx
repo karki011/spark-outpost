@@ -32,6 +32,7 @@ export function AgentDefaults({ agent, busy, onDefaults, onTrust }: AgentDefault
                   label={`${agent.name} ${kind.title.toLowerCase()}`}
                   choices={probe![kind.list]}
                   value={agent.defaults[kind.key] ?? probe!.current[kind.key] ?? ''}
+                  disabled={busy}
                   onChange={(id) => onDefaults({ ...agent.defaults, [kind.key]: id })}
                 />
               </dd>

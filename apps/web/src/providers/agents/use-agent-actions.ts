@@ -63,5 +63,6 @@ export function useAgentActions(agent: CustomAgent | null, onCreated: (id: strin
     remove,
     saveError: messageOf(save.error),
     testError: messageOf(test.error),
+    updateError: messageOf(update.error),
   };
 }

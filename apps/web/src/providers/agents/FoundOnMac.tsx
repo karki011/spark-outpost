@@ -32,6 +32,13 @@ export function FoundOnMac({ chosen, onUse }: FoundOnMacProps) {
       <h5 id="agent-found-title">Found on this Mac</h5>
       {found.isPending ? (
         <p className="muted">Looking…</p>
+      ) : found.isError ? (
+        <p className="agent-error" role="alert">
+          Spark couldn’t look for agents.{' '}
+          <button type="button" className="btn line xs" onClick={() => void found.refetch()}>
+            Try again
+          </button>
+        </p>
       ) : agents.length === 0 ? (
         <p className="muted">No known agents found.</p>
       ) : (
@@ -56,7 +63,7 @@ export function FoundOnMac({ chosen, onUse }: FoundOnMacProps) {
           ))}
         </ul>
       )}
-      <p className="note">{note}</p>
+      {!found.isError && <p className="note">{note}</p>}
     </section>
   );
 }

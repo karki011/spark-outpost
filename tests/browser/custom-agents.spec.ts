@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { formatArgs } from '../../apps/web/src/providers/agents/command-line.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { clickSettings } from './rail-menu.ts';
@@ -23,13 +24,13 @@ async function openProviders(page: Page) {
 }
 
 async function addAgent(providers: Locator, name: string, env: [string, string] | null = null) {
-  await providers.locator('.ptile[data-agent="new"]').click();
+  await providers.locator('[data-agent="new"]').click();
   const detail = providers.getByRole('region', { name: 'Add an agent' });
   await expect(detail.getByRole('heading', { name: 'Found on this Mac' })).toBeVisible();
   await expect(detail).toContainText('No known agents found.');
   await detail.getByLabel('Name').fill(name);
   await detail.getByLabel('Command').fill(process.execPath);
-  await detail.getByLabel('Arguments').fill(FIXTURE);
+  await detail.getByLabel('Arguments').fill(formatArgs([FIXTURE]));
   if (env) {
     await detail.getByRole('button', { name: 'Add variable' }).click();
     await detail.getByLabel('Variable name').fill(env[0]);
@@ -83,12 +84,13 @@ test('an agent that needs sign-in opens its own login in a terminal', async ({ p
   await detail.getByRole('button', { name: 'Log in to Signed Out' }).click();
   const terminal = detail.getByRole('region', { name: 'Terminal' });
   await expect(terminal).toContainText('Sign in to Signed Out');
-  await expect(terminal.locator('code')).toContainText(`${FIXTURE} login`);
+  await expect(terminal.locator('code')).toContainText(FIXTURE);
+  await expect(terminal.locator('code')).toContainText(/ login$/);
 });
 
 test('a command that does not speak ACP says why', async ({ page }) => {
   const providers = await openProviders(page);
-  await providers.locator('.ptile[data-agent="new"]').click();
+  await providers.locator('[data-agent="new"]').click();
   const detail = providers.getByRole('region', { name: 'Add an agent' });
   await detail.getByLabel('Name').fill('Nothing');
   await detail.getByLabel('Command').fill('/no/such/agent');

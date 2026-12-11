@@ -142,10 +142,21 @@ export function TerminalPanel({
           </GuideStep>
           <GuideStep state={checking ? 'done' : ran ? 'active' : 'todo'}>{waitText}</GuideStep>
           <GuideStep state={checking ? 'active' : 'todo'}>
-            <span>Spark Outpost checks again by itself</span>
-            <button type="button" className="link" onClick={onCheckAgain}>
-              Check now
-            </button>
+            {start ? (
+              <>
+                <span>When it says you’re signed in, test again</span>
+                <button type="button" className="link" onClick={onCheckAgain}>
+                  Test again
+                </button>
+              </>
+            ) : (
+              <>
+                <span>Spark Outpost checks again by itself</span>
+                <button type="button" className="link" onClick={onCheckAgain}>
+                  Check now
+                </button>
+              </>
+            )}
           </GuideStep>
         </ol>
       </div>

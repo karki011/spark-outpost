@@ -64,3 +64,19 @@ describe('signing in to a custom agent', () => {
     expect(response.status).toBe(409);
   });
 });
+
+describe('finishing setup with only a custom agent', () => {
+  const patch = (path: string, body: object) =>
+    request(app).patch(path).set(LOCAL_HEADERS).set('Origin', ORIGIN).send(body);
+
+  it('refuses before the agent passes its test and finishes once it has', async () => {
+    const agent = await addAgent();
+    await patch('/api/profile', { onboardingCompleted: true }).expect(400);
+
+    await post(`/api/custom-agents/${agent.id}/test`).expect(200);
+    await patch('/api/profile', { onboardingCompleted: true }).expect(200);
+
+    const { body } = await request(app).get('/api/setup').set(LOCAL_HEADERS);
+    expect(body.profile.onboardingCompleted).toBe(true);
+  });
+});

@@ -60,4 +60,33 @@ describe('ACP registry', () => {
 
     expect(await registry.entries()).toBeNull();
   });
+
+  it('waits an hour before trying again after a failed refresh', async () => {
+    let now = 0;
+    let calls = 0;
+    const registry = acpRegistry({
+      now: () => now,
+      fetch: () => {
+        calls += 1;
+        return Promise.reject(new Error('offline'));
+      },
+    });
+
+    expect(await registry.entries()).toBeNull();
+    now = 30 * 60 * 1000;
+    expect(await registry.entries()).toBeNull();
+    expect(calls).toBe(1);
+    now = 61 * 60 * 1000;
+    await registry.entries();
+    expect(calls).toBe(2);
+  });
+
+  it('stops reading an index over 4 MiB', async () => {
+    const big = 'x'.repeat(5 * 1024 * 1024);
+    const registry = acpRegistry({
+      fetch: () => Promise.resolve(new Response(big, { status: 200 })),
+    });
+
+    expect(await registry.entries()).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, delimiter, join } from 'node:path';
+import { basename, delimiter, join, resolve } from 'node:path';
 import type { AcpRegistryEntry, FoundAgent } from '@spark-outpost/contracts';
 
 const BUILT_IN = new Set(['claude-acp', 'codex-acp']);
@@ -80,7 +80,7 @@ export async function findAgents(
     for (const [name, candidate] of names) {
       const { entry } = candidate;
       if (found.has(entry.id)) continue;
-      const path = join(folder, name);
+      const path = resolve(folder, name);
       if (!(await isProgram(path))) continue;
       found.set(entry.id, {
         registryId: entry.id,

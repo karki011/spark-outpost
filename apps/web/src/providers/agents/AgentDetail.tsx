@@ -82,7 +82,7 @@ export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
           agent={agent}
           saving={actions.save.isPending}
           error={actions.saveError}
-          onSave={(draft) => actions.save.mutate(draft)}
+          onSave={(draft, onSaved) => actions.save.mutate(draft, { onSuccess: onSaved })}
         />
         <p className="agent-warning" role="note">
           Spark can’t see inside this agent’s own permissions. Its requests show as cards, every
@@ -108,6 +108,11 @@ export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
               onDefaults={(defaults) => actions.update.mutate({ defaults })}
               onTrust={(trustProjectFolders) => actions.update.mutate({ trustProjectFolders })}
             />
+            {actions.updateError && (
+              <p className="agent-error" role="alert">
+                {actions.updateError}
+              </p>
+            )}
           </ConfigSection>
           <ConfigSection title="Danger zone" tone="danger">
             <AgentRemove

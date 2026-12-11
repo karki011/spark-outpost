@@ -1,4 +1,4 @@
-import type { CustomAgentAuthMethod } from '@spark-outpost/contracts';
+import type { CustomAgentAuthMethod, CustomAgentProbe } from '@spark-outpost/contracts';
 import type { AgentLaunch } from '../agents/acp/agents.ts';
 
 export interface SignInLaunch {
@@ -18,4 +18,13 @@ export function signInLaunch(launch: AgentLaunch, method: CustomAgentAuthMethod)
     firstCommand: words.map(quoted).join(' '),
     env: { ...launch.env, ...method.env },
   };
+}
+
+export function withoutAuthEnv(probe: CustomAgentProbe): CustomAgentProbe {
+  const auth = probe.auth.map((method) => {
+    const stored = { ...method };
+    delete stored.env;
+    return stored;
+  });
+  return { ...probe, auth };
 }

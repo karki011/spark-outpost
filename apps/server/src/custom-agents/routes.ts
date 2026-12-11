@@ -28,7 +28,7 @@ import { splitAgentEnv } from './env.ts';
 import { findAgents, searchFolders } from './found-agents.ts';
 import { customAgentLaunch } from './launch.ts';
 import { acpRegistry, type AcpRegistry } from './registry.ts';
-import { signInLaunch } from './sign-in.ts';
+import { signInLaunch, withoutAuthEnv } from './sign-in.ts';
 import { readAgentSecrets, saveAgentSecrets } from './secrets.ts';
 import { testCustomAgent } from './test-agent.ts';
 
@@ -118,7 +118,7 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     if (!agent) return notFound(res);
     const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
     const outcome = await testCustomAgent(agent.name, launch, { loginEnv });
-    const probe = outcome.probe;
+    const probe = outcome.probe ? withoutAuthEnv(outcome.probe) : null;
     const change = probe ? { probe, ...defaultsFrom(agent, probe) } : {};
     const saved = (await updateCustomAgent(db, workspaceId, id, change)) ?? agent;
     const result: CustomAgentTestResult = {
@@ -135,12 +135,17 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     const id = paramId(req);
     const agent = await getCustomAgent(db, workspaceId, id);
     if (!agent) return notFound(res);
-    const method = agent.probe?.auth.find((entry) => entry.id === methodId);
+    const offered = agent.probe?.auth.find((entry) => entry.id === methodId);
+    const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
+    const fresh =
+      offered?.type === 'terminal'
+        ? (await testCustomAgent(agent.name, launch, { loginEnv })).probe
+        : null;
+    const method = fresh?.auth.find((entry) => entry.id === methodId);
     if (method?.type !== 'terminal') {
       res.status(409).json({ error: 'Test the agent again, then sign in.' });
       return;
     }
-    const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
     const started: CreateTerminalResponse = deps.terminals.createSetup({
       entry: null,
       ...signInLaunch(launch, method),

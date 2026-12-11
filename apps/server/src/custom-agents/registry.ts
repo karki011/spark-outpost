@@ -8,6 +8,7 @@ export const ACP_REGISTRY_URL =
   'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
 
 const REFRESH_MS = 24 * 60 * 60 * 1000;
+const RETRY_MS = 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -38,9 +39,25 @@ async function download(fetchImpl: RegistryFetch, url: string): Promise<AcpRegis
     headers: { accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`The ACP registry answered ${response.status}.`);
-  const text = await response.text();
-  if (text.length > MAX_BYTES) throw new Error('The ACP registry index is too large.');
-  return parseRegistry(JSON.parse(text));
+  return parseRegistry(JSON.parse(await boundedText(response)));
+}
+
+async function boundedText(response: Response): Promise<string> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      throw new Error('The ACP registry index is too large.');
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 export function acpRegistry(deps: RegistryDeps = {}): AcpRegistry {
@@ -48,6 +65,7 @@ export function acpRegistry(deps: RegistryDeps = {}): AcpRegistry {
   const now = deps.now ?? Date.now;
   const url = deps.url ?? ACP_REGISTRY_URL;
   let cached: { entries: AcpRegistryEntry[]; at: number } | null = null;
+  let retryAt = 0;
   let pending: Promise<AcpRegistryEntry[] | null> | null = null;
 
   const refresh = async () => {
@@ -56,6 +74,7 @@ export function acpRegistry(deps: RegistryDeps = {}): AcpRegistry {
       cached = { entries, at: now() };
       return entries;
     } catch {
+      retryAt = now() + RETRY_MS;
       return cached?.entries ?? null;
     } finally {
       pending = null;
@@ -64,7 +83,8 @@ export function acpRegistry(deps: RegistryDeps = {}): AcpRegistry {
 
   return {
     entries() {
-      if (cached && now() - cached.at < REFRESH_MS) return Promise.resolve(cached.entries);
+      const fresh = cached !== null && now() - cached.at < REFRESH_MS;
+      if (fresh || now() < retryAt) return Promise.resolve(cached?.entries ?? null);
       pending ??= refresh();
       return pending;
     },
