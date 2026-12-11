@@ -3,7 +3,7 @@ title: Reports and the wrap-up
 section: Threads
 type: concept
 order: 640
-summary: What a thread reports, when a Held thread starts, and the wrap-up.
+summary: What a thread reports, when a waiting one starts, and the wrap-up.
 ---
 
 When a [thread](threads.md) finishes its task, Spark sends its parent a report. When every thread has ended, the parent writes one wrap-up for you.
