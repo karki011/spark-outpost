@@ -92,6 +92,10 @@ export async function startReuseHarness(t: TestDb, store: string): Promise<Reuse
     git(root, 'remote', 'add', 'origin', remote);
     git(root, 'checkout', '-qb', BRANCH);
     const { conversationId, projectId } = await linkedConversation(t, root);
+    await t.db.query('UPDATE projects SET camp_conversation_id = $1 WHERE id = $2', [
+      conversationId,
+      projectId,
+    ]);
     await insertChatWorktree(t.db, {
       id: randomUUID(),
       conversationId,

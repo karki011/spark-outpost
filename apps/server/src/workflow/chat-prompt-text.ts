@@ -72,6 +72,8 @@ export const TURN_NOTE_ASSIGNED =
   'For this turn, instead of the first delegation line in your instructions:';
 export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
+export const TURN_NOTE_OPEN_THREADS =
+  'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
 export const TURN_NOTE_PUBLISHING =
   'For this turn, instead of the Publishing line in your instructions:';
 

@@ -49,8 +49,9 @@ async function writeWrapUp(db: Db, pieces: readonly PlanRow[], read?: ReadBranch
 export async function queueWrapUps(db: Db, read?: ReadBranchWork): Promise<number> {
   let written = 0;
   for (const pieces of await openPlans(db)) {
-    if (pieces.every((piece) => piece.wrappedUp) || !planSettled(pieces)) continue;
-    if (await writeWrapUp(db, pieces, read)) written += 1;
+    const batch = pieces.filter((piece) => !piece.wrappedUp);
+    if (!planSettled(batch, pieces)) continue;
+    if (await writeWrapUp(db, batch, read)) written += 1;
   }
   return written;
 }

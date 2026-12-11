@@ -42,6 +42,10 @@ export async function parentChat(
   await createConversation(t.db, t.workspaceId, id, { projectIds: [project.id] });
   await t.db.query('UPDATE conversations SET title = $2 WHERE id = $1', [id, PARENT_TITLE]);
   await updateChatSettings(t.db, id, { ...PARENT_SETTINGS, agentMode });
+  await t.db.query(
+    'UPDATE projects SET camp_conversation_id = $2 WHERE id = $1 AND camp_conversation_id IS NULL',
+    [project.id, id],
+  );
   return { id, projectId: project.id, root: project.root };
 }
 

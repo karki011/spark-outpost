@@ -38,7 +38,7 @@ If that commit can't be made, it stays **Held**, even after **Start anyway** (on
 
 ## The wrap-up
 
-When no thread is working and none can still start by itself, Spark sends the parent one wrap-up.
+Once no thread works or can start, Spark sends the parent a wrap-up of threads since the last.
 
 | The wrap-up           | Is                                                                       |
 | --------------------- | ------------------------------------------------------------------------ |

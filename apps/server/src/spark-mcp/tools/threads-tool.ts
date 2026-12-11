@@ -6,7 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import { redactText, storableText } from '../../audit/redact.ts';
 import { THREAD_CANNOT_BE_PARENT } from '../../persistence/threads.ts';
-import { turnStart } from '../../threads/asks.ts';
+import { coordinatesOwnThreads, turnStart } from '../../threads/asks.ts';
 import { planFacts, PlanFactsError } from '../../threads/plan-facts.ts';
 import { planThreads } from '../../threads/plan.ts';
 import { deviceRefusal } from '../actions/ask-spark-limits.ts';
@@ -14,7 +14,9 @@ import { actionRun, auditAction, proposeAction } from '../actions/confirm.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
 
 export const NOT_FROM_ANOTHER_CHAT =
-  'This turn was started by a message from another chat, so it cannot start threads. Tell the user if the work needs splitting.';
+  'This turn was started by a message from another chat, so it cannot start threads. Only a report or reply from one of this chat’s own threads can start a turn that does. Tell the user if the work needs splitting.';
+export const ONLY_THE_CAMP_CONVERSATION =
+  'Only a camp’s camp conversation starts threads. Do the work here, with provider sub-agents for parts, or tell the user to ask the camp conversation.';
 export const ONLY_A_CHAT_TURN = 'Only a chat’s own turn can start threads.';
 
 const STARTED_NEXT =
@@ -26,9 +28,10 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
   const { db } = context.deps;
   const { conversationId, runId } = context.scope;
   if (!conversationId || !runId) throw new SparkToolError(ONLY_A_CHAT_TURN);
-  const { rows } = await db.query<{ title: string; thread: boolean; top: boolean }>(
+  const { rows } = await db.query<{ title: string; thread: boolean; top: boolean; camp: boolean }>(
     `SELECT c.title, r.parent_run_id IS NULL AS top,
-       EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread
+       EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread,
+       EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id) AS camp
      FROM conversations c JOIN runs r ON r.conversation_id = c.id
      WHERE c.id = $1 AND r.id = $2`,
     [conversationId, runId],
@@ -36,7 +39,11 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
   const row = rows[0];
   if (!row?.top) throw new SparkToolError(ONLY_A_CHAT_TURN);
   if (row.thread) throw new SparkToolError(THREAD_CANNOT_BE_PARENT);
-  if (await turnStart(db, runId)) throw new SparkToolError(NOT_FROM_ANOTHER_CHAT);
+  if (!row.camp) throw new SparkToolError(ONLY_THE_CAMP_CONVERSATION);
+  const startedBy = await turnStart(db, runId);
+  if (startedBy && !coordinatesOwnThreads(startedBy)) {
+    throw new SparkToolError(NOT_FROM_ANOTHER_CHAT);
+  }
   return { id: conversationId, title: row.title };
 }
 

@@ -47,6 +47,7 @@ test('renames a project from its menu', async ({ page }) => {
   await page.reload();
   const menu = await openProjectMenu(page, 'live-crew');
   await expect(menu.getByRole('menuitem')).toHaveText([
+    'Open camp conversation',
     'New chat in project',
     'Rename',
     'Remove project',

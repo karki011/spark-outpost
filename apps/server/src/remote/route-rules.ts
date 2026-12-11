@@ -131,6 +131,7 @@ GET /api/runs/:id/commands/:commandId/output
 GET /api/runs/:id/orchestration
 GET /api/runs/active
 POST /api/conversations
+POST /api/projects/:id/camp-conversation
 POST /api/conversations/:id/messages
 POST /api/runs/:id/cancel
 GET /api/setup

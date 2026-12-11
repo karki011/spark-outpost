@@ -24,6 +24,7 @@ import { getConversationDetail, listConversations } from '../../persistence/conv
 import type { Queryable } from '../../persistence/db.ts';
 import { snippetText } from '../../persistence/search-snippet.ts';
 import { replyText } from '../../persistence/spark-mentions.ts';
+import { shownThreads } from '../../threads/open-threads.ts';
 import { threadRows } from '../../persistence/threads.ts';
 import { listProjects } from '../../projects/projects.ts';
 import { nowOf, type SparkScope } from '../deps.ts';
@@ -238,7 +239,7 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
     },
     costUsd: round(detail.usageTotals.costUsd),
     parent: conversation.parent ?? null,
-    ...(conversation.threadCount ? { threads: await threadLines(deps.db, id) } : {}),
+    ...(conversation.threadCount ? await threadLines(deps.db, id, nowOf(deps)) : {}),
     workspace: tree
       ? {
           branch: tree.branch,
@@ -283,20 +284,25 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
   };
 }
 
-async function threadLines(db: Queryable, parentId: string) {
-  const rows = await threadRows(db, parentId);
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    status: row.status,
-    branch: row.branch,
-    pullRequest: row.pullRequest,
-    model: row.startedWith.model,
-    effort: row.startedWith.effort,
-    stackedOn: row.stackedOn,
-    startsAfter: row.startsAfter,
-    waitingOn: row.why,
-  }));
+async function threadLines(db: Queryable, parentId: string, now: Date) {
+  const all = await threadRows(db, parentId);
+  const rows = shownThreads(all, now);
+  const leftOut = all.length - rows.length;
+  return {
+    threads: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      branch: row.branch,
+      pullRequest: row.pullRequest,
+      model: row.startedWith.model,
+      effort: row.startedWith.effort,
+      stackedOn: row.stackedOn,
+      startsAfter: row.startsAfter,
+      waitingOn: row.why,
+    })),
+    ...(leftOut > 0 ? { doneThreadsLeftOut: leftOut } : {}),
+  };
 }
 
 async function inWorkspace(

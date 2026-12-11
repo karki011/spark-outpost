@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   attachmentSchema,
+  campConversationResponseSchema,
   createdFolderSchema,
   folderListingSchema,
   instructionsFileSchema,
@@ -67,6 +68,12 @@ function withQuery(path: string, params: Record<string, string | null>): string 
 
 export const projectsApi = {
   list: (): Promise<Project[]> => request(z.array(projectSchema), '/projects'),
+  openCampConversation: async (projectId: string): Promise<string> =>
+    (
+      await request(campConversationResponseSchema, `/projects/${projectId}/camp-conversation`, {
+        method: 'POST',
+      })
+    ).conversationId,
   reposFolders: (): Promise<ReposFolders> => request(reposFoldersSchema, '/repos-folders'),
   saveReposFolders: (folders: string[]): Promise<ReposFolders> =>
     request(reposFoldersSchema, '/repos-folders', {

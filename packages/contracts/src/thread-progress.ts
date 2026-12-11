@@ -48,8 +48,11 @@ export function heldBehind(piece: PlanPiece, plan: Plan): PlanPiece[] {
   );
 }
 
-export function planSettled(pieces: readonly PlanPiece[]): boolean {
-  const plan = new Map(pieces.map((piece) => [piece.id, piece]));
+export function planSettled(
+  pieces: readonly PlanPiece[],
+  among: readonly PlanPiece[] = pieces,
+): boolean {
+  const plan = new Map(among.map((piece) => [piece.id, piece]));
   if (pieces.length === 0) return false;
   return pieces.every(
     (piece) =>

@@ -30,7 +30,11 @@ async function refresh(client: QueryClient): Promise<void> {
   ]);
 }
 
-export function useProjectActions(toaster: Toaster, onRestored: (projectId: string) => void) {
+export function useProjectActions(
+  toaster: Toaster,
+  onRestored: (projectId: string) => void,
+  onOpenChat: (conversationId: string) => void = () => {},
+) {
   const client = useQueryClient();
 
   const rename = async (project: Project, name: string) => {
@@ -84,7 +88,18 @@ export function useProjectActions(toaster: Toaster, onRestored: (projectId: stri
     }
   };
 
+  const openCamp = async (project: Project) => {
+    try {
+      const conversationId = await projectsApi.openCampConversation(project.id);
+      await refresh(client);
+      onOpenChat(conversationId);
+    } catch (error) {
+      toaster.show({ text: message(error) });
+    }
+  };
+
   return {
+    openCamp: (project: Project) => void openCamp(project),
     reorder: (projectIds: readonly string[]) => void reorder(projectIds),
     rename: (project: Project, name: string) => void rename(project, name),
     remove: (project: Project) => void remove(project),

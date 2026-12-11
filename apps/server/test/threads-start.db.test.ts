@@ -409,7 +409,7 @@ describe('who a thread’s settings and mode come from', () => {
       modes: FAKE_CODEX_MODES,
       defaultMode: 'agent',
     });
-    const asking = await parentChat(t, shop, 'default');
+    const asking = await parentChat(t, await projectAt(t, scratch, 'web'), 'default');
     const runId = await userTurn(t, asking.id, 'Split this into threads.', 'acceptEdits');
     const harness = await toolsFor(asking.id, runId);
 
@@ -444,7 +444,7 @@ describe('who a thread’s settings and mode come from', () => {
     expect(nested.text).toBe(THREAD_CANNOT_BE_PARENT);
     await tools?.close();
 
-    const other = await parentChat(t, shop);
+    const other = await parentChat(t, await projectAt(t, scratch, 'billing'));
     const from = { id: await emptyChat(t, 'Billing export'), title: 'Billing export' };
     const askId = await messageAsk(t, from, other.id, 'Split your work in two.');
     await deliverAsk(t.db, askId, fakeTarget);
