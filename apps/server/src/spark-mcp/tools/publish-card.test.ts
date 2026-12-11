@@ -3,7 +3,7 @@ import type { PublishScope } from '../../ship/agent-push.ts';
 import type { SparkToolContext } from '../tool.ts';
 import { startBasis } from '../../workflow/publish-context.ts';
 import { NOT_ALLOWED_ON_CARD } from './publish-card.ts';
-import { pushTool } from './publish-tools.ts';
+import { pullRequestTool, pushTool } from './publish-tools.ts';
 
 const { raise, push } = vi.hoisted(() => ({ raise: vi.fn(), push: vi.fn() }));
 vi.mock('./terminal-run-start.ts', () => ({ raiseCommandCard: raise }));
@@ -12,6 +12,7 @@ vi.mock('../../ship/git.ts', () => ({
   pickRemote: async () => ({ name: 'origin', url: 'git@github.com:o/r.git' }),
   remoteHasBranch: async () => true,
 }));
+vi.mock('../../persistence/chat-worktrees.ts', () => ({ chatWorktreeAt: async () => null }));
 vi.mock('../../persistence/spark-rules.ts', async () => {
   const { NO_SPARK_RULES } = await import('../../spark-rules/resolve.ts');
   return { sparkRulesForRun: async () => ({ rules: NO_SPARK_RULES }) };
@@ -82,6 +83,23 @@ describe('spark_push in a custom agent’s chat', () => {
 
     expect(raise).not.toHaveBeenCalled();
     expect(push).toHaveBeenCalledOnce();
+  });
+});
+
+describe('spark_pull_request in a custom agent’s chat', () => {
+  it('asks on a card and opens nothing when the user does not allow it', async () => {
+    raise.mockResolvedValue({ outcome: 'selected', allowed: false, optionId: 'reject_once' });
+
+    await expect(
+      pullRequestTool.run(
+        { title: 'Add export', body: 'Adds CSV export.' },
+        context(scopeOf('card')),
+      ),
+    ).rejects.toThrow(NOT_ALLOWED_ON_CARD);
+    expect(raise.mock.calls[0]![1]).toMatchObject({
+      kind: 'execute',
+      title: 'gh pr create --head spark/x',
+    });
   });
 });
 
