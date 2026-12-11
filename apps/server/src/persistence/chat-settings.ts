@@ -387,6 +387,7 @@ export async function getCapabilities(
   workspaceId: string,
   provider: ProviderId,
 ): Promise<ProviderCapabilities | null> {
+  if (!isGatedProvider(provider)) return null;
   const { rows } = await db.query<{
     connection_model: string | null;
     models: CapabilityOption[];

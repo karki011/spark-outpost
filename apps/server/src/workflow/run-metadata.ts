@@ -1,4 +1,5 @@
 import {
+  isGatedProvider,
   providerIdSchema,
   type AgentModeOption,
   type Approval,
@@ -21,7 +22,7 @@ export async function recordCapabilities(
   report: ProviderCapabilityReport,
 ): Promise<void> {
   const provider = providerIdSchema.safeParse(input.provider);
-  if (!provider.success || report.models.length === 0) return;
+  if (!provider.success || !isGatedProvider(provider.data) || report.models.length === 0) return;
   const known = await getCapabilities(db, input.workspaceId, provider.data);
   await saveCapabilities(db, input.workspaceId, {
     provider: provider.data,
