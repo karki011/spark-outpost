@@ -83,6 +83,12 @@ export function ProviderSetupView({
   const [lastOpened, setLastOpened] = useState<ConnectableId | null>(null);
   const [lastAgent, setLastAgent] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
+  const [shownAgentId, setShownAgentId] = useState(openAgentId);
+  const [addRound, setAddRound] = useState(0);
+  if (openAgentId !== shownAgentId) {
+    setShownAgentId(openAgentId);
+    if (openAgentId === 'new') setAddRound((round) => round + 1);
+  }
   const [direction, setDirection] = useState<1 | -1>(1);
   const reduced = useReducedMotion();
   const health = useQuery({
@@ -148,7 +154,9 @@ export function ProviderSetupView({
         <motion.div
           key={
             showAgent
-              ? `agent-${openAgentId === created ? 'new' : openAgentId}`
+              ? openAgentId === 'new' || openAgentId === created
+                ? `agent-new-${addRound}`
+                : `agent-${openAgentId}`
               : open
                 ? open.setup.id
                 : 'tiles'
