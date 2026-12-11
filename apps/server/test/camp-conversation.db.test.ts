@@ -14,6 +14,7 @@ import { removeProject, restoreProject } from '../src/projects/project-removal.t
 import { ProjectNotFoundError } from '../src/projects/projects.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { moveOpenThreads, openThreadLines } from '../src/threads/open-threads.ts';
+import { askNow, messageAsk } from './chat-ask-fixtures.ts';
 import { addThread, emptyChat, turnIn } from './thread-fixtures.ts';
 import { projectAt } from './thread-plan-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -178,6 +179,17 @@ describe('a fresh chat continued from the camp conversation', () => {
     expect(await openThreadLines(t.db, fresh)).toEqual([
       expect.stringMatching(new RegExp(`^“Orders API” \\(${open}\\): `)),
     ]);
+  });
+
+  it('readdresses a report still waiting to the fresh chat', async () => {
+    const camp = await openCampConversation(t.db, t.workspaceId, shop.id);
+    const open = await addThread(t, camp, 'Orders API');
+    const askId = await messageAsk(t, { id: open, title: 'Orders API' }, camp, 'Done.');
+    const fresh = await emptyChat(t, 'Camp conversation (continued)');
+
+    await withTransaction(t.db, (client) => moveOpenThreads(client, camp, fresh));
+
+    expect((await askNow(t, askId)).to.id).toBe(fresh);
   });
 
   it('leaves an ordinary chat’s pin and threads alone', async () => {

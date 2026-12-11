@@ -292,6 +292,15 @@ describe('a turn a thread’s report started in its parent', () => {
     await t.db.query('UPDATE projects SET camp_conversation_id = NULL');
     expect((await threadNeeds(t.db, { conversationId: parent.id, runId })).threads).toBe(false);
   });
+
+  it('gets no spark_threads in a turn a plain message from its own thread started', async () => {
+    const askId = await messageAsk(t, { id: api.id, title: 'Orders API' }, parent.id, 'FYI.');
+    expect(await deliverAsk(t.db, askId, fakeTarget)).toBe('started');
+    const runId = (await turnsOf(t, parent.id)).at(-1)!.id;
+
+    expect(await turnStart(t.db, runId)).toMatchObject({ kind: 'message', fromOwnThread: true });
+    expect((await threadNeeds(t.db, { conversationId: parent.id, runId })).threads).toBe(false);
+  });
 });
 
 describe('deleting a chat that an ask waits on', () => {
