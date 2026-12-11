@@ -26,11 +26,12 @@ interface CustomAgentRow {
   default_model: string | null;
   default_mode: string | null;
   default_effort: string | null;
+  trust_project_folders: boolean;
 }
 
 const COLUMNS = `id, name, source, registry_id, version, sha256, command, args, env,
   secret_env_keys, left(encode(sha256(icon), 'hex'), 12) AS icon_version, install_folder, probe,
-  update_available, default_model, default_mode, default_effort`;
+  update_available, default_model, default_mode, default_effort, trust_project_folders`;
 
 function storedProbe(value: unknown): CustomAgentProbe | null {
   const parsed = customAgentProbeSchema.safeParse(value);
@@ -63,6 +64,7 @@ function toCustomAgent(row: CustomAgentRow): CustomAgent {
     probe: storedProbe(row.probe),
     updateAvailable: row.update_available,
     defaults: { model: row.default_model, mode: row.default_mode, effort: row.default_effort },
+    trustProjectFolders: row.trust_project_folders,
   };
 }
 
@@ -143,6 +145,7 @@ export interface CustomAgentChange {
   secretEnvKeys?: readonly string[] | undefined;
   probe?: CustomAgentProbe | null | undefined;
   defaults?: CustomAgentDefaults | undefined;
+  trustProjectFolders?: boolean | undefined;
 }
 
 function changeColumns(change: CustomAgentChange): [string, unknown][] {
@@ -156,6 +159,9 @@ function changeColumns(change: CustomAgentChange): [string, unknown][] {
   }
   if (change.probe !== undefined) {
     columns.push(['probe', change.probe ? JSON.stringify(change.probe) : null]);
+  }
+  if (change.trustProjectFolders !== undefined) {
+    columns.push(['trust_project_folders', change.trustProjectFolders]);
   }
   if (change.defaults) {
     columns.push(['default_model', change.defaults.model]);

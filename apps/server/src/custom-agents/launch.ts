@@ -4,12 +4,13 @@ import { findCustomAgent } from '../persistence/custom-agents.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { ProviderError } from '../providers/provider.ts';
 import type { SecretStore } from '../setup/secrets.ts';
+import { withFolderTrust } from './folder-trust.ts';
 import { readAgentSecrets } from './secrets.ts';
 
 export const REMOVED_AGENT = 'This chat’s agent was removed. Pick another agent.';
 
 export function customAgentLaunch(
-  agent: Pick<CustomAgent, 'command' | 'args' | 'env' | 'secretEnvKeys'>,
+  agent: Pick<CustomAgent, 'command' | 'args' | 'env' | 'secretEnvKeys' | 'trustProjectFolders'>,
   secretValues: Readonly<Record<string, string>>,
 ): AgentLaunch {
   const secrets = Object.fromEntries(
@@ -18,7 +19,11 @@ export function customAgentLaunch(
       return value === undefined ? [] : [[name, value] as const];
     }),
   );
-  return { command: agent.command, args: [...agent.args], env: { ...agent.env, ...secrets } };
+  return withFolderTrust(agent, {
+    command: agent.command,
+    args: [...agent.args],
+    env: { ...agent.env, ...secrets },
+  });
 }
 
 export type CustomAgentLauncher = (agentId: string | null) => Promise<AgentLaunch>;

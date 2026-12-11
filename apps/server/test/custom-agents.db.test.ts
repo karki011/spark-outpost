@@ -84,6 +84,19 @@ describe('custom agent routes', () => {
     );
   });
 
+  it('trusts project folders for a new agent until the user turns it off', async () => {
+    const agent = await addFixtureAgent();
+    expect(agent.trustProjectFolders).toBe(true);
+
+    const edited = await send('patch', `/api/custom-agents/${agent.id}`, {
+      trustProjectFolders: false,
+    }).expect(200);
+
+    expect(edited.body).toMatchObject({ trustProjectFolders: false });
+    const list = customAgentListSchema.parse((await send('get', '/api/custom-agents')).body);
+    expect(list.agents[0]?.trustProjectFolders).toBe(false);
+  });
+
   it('tests an agent, saves what it reported and fills the defaults', async () => {
     const agent = await addFixtureAgent();
 

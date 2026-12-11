@@ -60,6 +60,7 @@ export const customAgentSchema = z.object({
   probe: customAgentProbeSchema.nullable(),
   updateAvailable: z.string().nullable(),
   defaults: customAgentDefaultsSchema,
+  trustProjectFolders: z.boolean(),
 });
 export type CustomAgent = z.infer<typeof customAgentSchema>;
 
@@ -93,7 +94,11 @@ export const createCustomAgentRequestSchema = z.object({
 export type CreateCustomAgentRequest = z.infer<typeof createCustomAgentRequestSchema>;
 
 export const updateCustomAgentRequestSchema = z
-  .object({ ...commandFields, defaults: customAgentDefaultsSchema })
+  .object({
+    ...commandFields,
+    defaults: customAgentDefaultsSchema,
+    trustProjectFolders: z.boolean(),
+  })
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Send at least one field to change.');
 export type UpdateCustomAgentRequest = z.infer<typeof updateCustomAgentRequestSchema>;

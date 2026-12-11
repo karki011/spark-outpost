@@ -11,6 +11,7 @@ const AGENT = {
   args: ['acp'],
   env: { KIRO_REGION: 'eu' },
   secretEnvKeys: ['KIRO_API_KEY'],
+  trustProjectFolders: true,
 };
 
 describe('custom agent environment', () => {
