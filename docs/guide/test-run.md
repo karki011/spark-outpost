@@ -3,7 +3,7 @@ title: Do a test run
 section: Sparks and workflows
 type: how-to
 order: 540
-summary: Try a workflow or one Spark with real agents on a throw-away copy of a project. Nothing is pushed, posted or saved, and the copy is deleted when you close it.
+summary: Try a workflow or one Spark with real agents on a throw-away copy. Nothing is pushed, posted or kept.
 ---
 
 See what a workflow or one Spark would do before it can send anything. About 2 minutes.

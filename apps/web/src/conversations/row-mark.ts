@@ -4,9 +4,11 @@ import {
   threadStatus,
   type ChatPullRequestState,
   type ConversationSummary,
+  type RunStatus,
   type ThreadPullState,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
+import { terminalMood } from '../terminal/native-state.ts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
 import { finishedAt, rowLine, waitingAge } from './row-line.ts';
 import { rowState, type RowState, type RowTone } from './row-state.ts';
@@ -36,13 +38,31 @@ const PULL_STATES: Record<ChatPullRequestState, ThreadPullState> = {
   closed: 'closed',
 };
 
+const TERMINAL_RUN: Record<ReturnType<typeof terminalMood>, RunStatus> = {
+  working: 'running',
+  waiting: 'running',
+  failed: 'failed',
+  idle: 'succeeded',
+  done: 'succeeded',
+};
+
+function runFacts(chat: ConversationSummary) {
+  if (chat.sessionType === 'terminal' && chat.terminal) {
+    const mood = terminalMood(chat.terminal.state);
+    return { started: true, needsInput: mood === 'waiting', runStatus: TERMINAL_RUN[mood] };
+  }
+  return {
+    started: chat.latestRun !== null,
+    needsInput: chat.needsInput || Boolean(chat.latestRun?.needsYou),
+    runStatus: chat.latestRun?.status ?? null,
+  };
+}
+
 export function campThreadStatus(chat: ConversationSummary): ThreadStatus {
   if (chat.thread) return chat.thread.status;
   return threadStatus({
-    started: chat.latestRun !== null,
+    ...runFacts(chat),
     archived: chat.archivedAt !== null,
-    needsInput: chat.needsInput || Boolean(chat.latestRun?.needsYou),
-    runStatus: chat.latestRun?.status ?? null,
     taskQueued: false,
     pullRequest: chat.pullRequest ? PULL_STATES[chat.pullRequest] : null,
     keptChanges: false,

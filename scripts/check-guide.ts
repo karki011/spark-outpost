@@ -3,7 +3,11 @@ import path from 'node:path';
 import { redactValue } from '../apps/server/src/audit/redact.ts';
 import { renderResult } from '../apps/server/src/spark-mcp/format.ts';
 import { SPARK_TOOLS } from '../apps/server/src/spark-mcp/server.ts';
-import { guideListing, readGuidePage } from '../apps/server/src/spark-mcp/tools/docs-tool.ts';
+import {
+  guideListing,
+  noGuideMatch,
+  readGuidePage,
+} from '../apps/server/src/spark-mcp/tools/docs-tool.ts';
 import { loadGuidePages, type GuidePage } from '../packages/contracts/src/guide.ts';
 import {
   checkCoverage,
@@ -48,6 +52,7 @@ function fitsSparkDocs(page: string, value: unknown): GuideViolation[] {
 function checkSparkDocs(pages: readonly GuidePage[]): GuideViolation[] {
   return [
     ...fitsSparkDocs('page list', { sections: guideListing(pages) }),
+    ...fitsSparkDocs('page list with no match', noGuideMatch(pages)),
     ...pages.flatMap((page) => fitsSparkDocs(page.slug, readGuidePage({ page, anchor: null }))),
   ];
 }

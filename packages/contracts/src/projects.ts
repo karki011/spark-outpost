@@ -28,6 +28,10 @@ export function campConversationTitle(campName: string): string {
   return `${CAMP_CONVERSATION_TITLE} · ${campName}`.slice(0, 100);
 }
 
+export function isDefaultCampTitle(title: string): boolean {
+  return title === CAMP_CONVERSATION_TITLE || title.startsWith(campConversationTitle(''));
+}
+
 export const createProjectRequestSchema = z.object({
   rootPath: z.string().trim().min(1).max(4096),
 });

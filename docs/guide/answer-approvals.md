@@ -3,7 +3,7 @@ title: Answer an approval card
 section: Approve and review
 type: how-to
 order: 310
-summary: Allow or deny a command or file change an agent asks about, hold to confirm the risky ones, and let trusted commands run without asking.
+summary: Allow or deny what an agent asks about, hold to confirm risky ones, and let trusted commands run.
 ---
 
 Answer an agent waiting for your permission. About 1 minute.

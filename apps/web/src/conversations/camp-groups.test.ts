@@ -3,6 +3,7 @@ import type { ConversationSummary, Project } from '@spark-outpost/contracts';
 import { campRows, campView } from './camp-groups.ts';
 import { campThreadStatus } from './row-mark.ts';
 import { activeGroups } from './sidebar-groups.ts';
+import type { NativeTerminalSession } from '@spark-outpost/contracts';
 
 const CAMP_ID = 'c0000000-0000-4000-8000-000000000001';
 
@@ -65,6 +66,42 @@ describe('campThreadStatus', () => {
   });
 });
 
+describe('campThreadStatus for a Terminal session', () => {
+  const session = (state: NativeTerminalSession['state']) =>
+    chat('t', {
+      sessionType: 'terminal',
+      latestRun: null,
+      terminal: {
+        id: '00000000-0000-4000-8000-000000000004',
+        conversationId: 't',
+        provider: 'claude',
+        state,
+        cwd: '/work',
+        label: 'Claude Code',
+        updatedAt: '2026-11-20T10:00:00.000Z',
+        resumeAvailable: true,
+        runId: null,
+        observation: 'hooks',
+        reason: null,
+        agentMode: null,
+      },
+    });
+
+  it('takes its status from the session state, not from a run', () => {
+    expect(campThreadStatus(session('working'))).toBe('working');
+    expect(campThreadStatus(session('waiting_for_permission'))).toBe('needs_you');
+    expect(campThreadStatus(session('waiting_for_input'))).toBe('needs_you');
+    expect(campThreadStatus(session('error'))).toBe('needs_you');
+    expect(campThreadStatus(session('exited'))).toBe('done');
+  });
+
+  it('is ready for review once its pull request is open', () => {
+    expect(campThreadStatus({ ...session('exited'), pullRequest: 'open' })).toBe(
+      'ready_for_review',
+    );
+  });
+});
+
 describe('campView', () => {
   it('takes the camp conversation out of the threads and shortens its title', () => {
     const own = chat(CAMP_ID, { title: 'Camp conversation · storefront', pinnedAt: 'x' });
@@ -73,6 +110,13 @@ describe('campView', () => {
     expect(shown?.conversation?.title).toBe('Camp conversation');
     expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
     expect(listed(result)).toEqual(['a']);
+  });
+
+  it('keeps the short label after the camp is renamed', () => {
+    const own = chat(CAMP_ID, { title: 'Camp conversation · old-storefront' });
+    const shown = view([own, chat('a')]).camps.get('web');
+    expect(shown?.conversation?.title).toBe('Camp conversation');
+    expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
   });
 
   it('keeps a camp conversation the user renamed as it is', () => {

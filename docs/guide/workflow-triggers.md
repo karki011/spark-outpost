@@ -4,7 +4,7 @@ nav: Start on an event
 section: Sparks and workflows
 type: how-to
 order: 580
-summary: Have a workflow run in a chat when it starts, when a turn changes files, before publish, on a new commit or when Spark's pull request updates.
+summary: Run a workflow in a chat when it starts, changes files, gets a commit, before publish or on a pull request update.
 ---
 
 A triggered workflow runs in the chat that set it off, on its branch. About 2 minutes.

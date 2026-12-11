@@ -4,7 +4,7 @@ nav: GitHub and ticket trackers
 section: Connections
 type: how-to
 order: 810
-summary: Connect GitHub so Spark can open pull requests, connect Atlassian (Jira, Confluence), Linear or ServiceNow, and keep tickets in step with pull requests.
+summary: Connect GitHub, Atlassian, Linear or ServiceNow, and keep tickets in step with pull requests.
 ---
 
 Each connection is optional. About 3 minutes.

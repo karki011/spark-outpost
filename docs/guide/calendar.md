@@ -3,7 +3,7 @@ title: See your day
 section: Mac app
 type: how-to
 order: 940
-summary: Connect Mac Calendar, Google Calendar or Microsoft 365 to see Today beside your chats, join meetings in one click and keep focus time quiet.
+summary: Connect Mac, Google or Microsoft 365 calendars to see Today, join meetings in one click and keep focus time quiet.
 ---
 
 About 2 minutes.

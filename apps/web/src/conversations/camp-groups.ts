@@ -1,8 +1,7 @@
 import {
   CAMP_CONVERSATION_TITLE,
-  campConversationTitle,
+  isDefaultCampTitle,
   type ConversationSummary,
-  type Project,
 } from '@spark-outpost/contracts';
 import { asCampThread, tuckDone } from './row-mark.ts';
 import type { ActiveGroups } from './sidebar-groups.ts';
@@ -21,8 +20,8 @@ export interface CampView {
 
 export const campDoneKey = (projectId: string): string => `camp-done-shown:${projectId}`;
 
-function shownConversation(chat: ConversationSummary, project: Project): ConversationSummary {
-  if (chat.title !== campConversationTitle(project.name)) return chat;
+function shownConversation(chat: ConversationSummary): ConversationSummary {
+  if (!isDefaultCampTitle(chat.title)) return chat;
   return { ...chat, title: CAMP_CONVERSATION_TITLE };
 }
 
@@ -46,7 +45,7 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
       shown,
     );
     camps.set(project.id, {
-      conversation: own && shownConversation(own, project),
+      conversation: own && shownConversation(own),
       threads,
       tucked: tuck.done,
       doneShown: shown,
