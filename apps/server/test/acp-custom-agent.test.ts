@@ -109,6 +109,22 @@ describe('custom agent launch', () => {
     expect(text).toContain('token=kept');
   });
 
+  it('names the user’s agent, not "Custom agent", when it fails', async () => {
+    const provider = createAcpProvider({
+      definition: agentDefinitions.acp,
+      customAgentLaunch: async () => ({
+        ...fixtureLaunch({ FAKE_CUSTOM_SIGNED_OUT: '1' }),
+        agentName: 'Gemini',
+      }),
+      cancelGraceMs: 2_000,
+    });
+
+    const { error } = await run(provider, 'hi');
+
+    expect((error as Error).message).toMatch(/^Gemini /);
+    expect((error as Error).message).not.toContain('Custom agent');
+  });
+
   it('fails the turn with the launcher’s reason when the agent is gone', async () => {
     const provider = createAcpProvider({
       definition: agentDefinitions.acp,

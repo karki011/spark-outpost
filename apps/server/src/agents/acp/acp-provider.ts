@@ -41,7 +41,7 @@ export interface AcpProviderOptions {
   signedIn?: SignInCheck;
   liveIdleMs?: number;
   writeUpMs?: number;
-  customAgentLaunch?: (agentId: string | null) => Promise<AgentLaunch>;
+  customAgentLaunch?: (agentId: string | null) => Promise<AgentLaunch & { agentName?: string }>;
 }
 
 const DEFAULT_CANCEL_GRACE_MS = 5_000;
@@ -85,7 +85,9 @@ async function withAgentLaunch(
   if (options.definition.id !== 'acp' || options.launch || !options.customAgentLaunch) {
     return options;
   }
-  return { ...options, launch: await options.customAgentLaunch(turn.acpAgentId ?? null) };
+  const { agentName, ...launch } = await options.customAgentLaunch(turn.acpAgentId ?? null);
+  const definition = agentName ? { ...options.definition, name: agentName } : options.definition;
+  return { ...options, definition, launch };
 }
 
 function finishTurn(

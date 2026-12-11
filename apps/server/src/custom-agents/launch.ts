@@ -26,7 +26,9 @@ export function customAgentLaunch(
   });
 }
 
-export type CustomAgentLauncher = (agentId: string | null) => Promise<AgentLaunch>;
+export type NamedLaunch = AgentLaunch & { agentName?: string };
+
+export type CustomAgentLauncher = (agentId: string | null) => Promise<NamedLaunch>;
 
 export function customAgentLauncher(
   db: Queryable,
@@ -39,8 +41,9 @@ async function loadCustomAgentLaunch(
   db: Queryable,
   secrets: Pick<SecretStore, 'get'>,
   agentId: string | null,
-): Promise<AgentLaunch> {
+): Promise<NamedLaunch> {
   const agent = agentId ? await findCustomAgent(db, agentId) : null;
   if (!agent) throw new ProviderError(REMOVED_AGENT);
-  return customAgentLaunch(agent, await readAgentSecrets(secrets, agent.id));
+  const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, agent.id));
+  return { ...launch, agentName: agent.name };
 }
