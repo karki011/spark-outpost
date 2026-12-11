@@ -6,7 +6,7 @@ import { queryKeys } from '../api/client.ts';
 import { FileIcon } from '../chat/attachments/attachment-icons.tsx';
 import { prWatchesQuery } from '../chat/pull-request/pr-follow-up-api.ts';
 import { PullRequestList } from '../chat/pull-request/PullRequestList.tsx';
-import { withSubChatPulls } from '../chat/pull-request/pull-request-model.ts';
+import { withThreadPulls } from '../chat/pull-request/pull-request-model.ts';
 import { useAdoptPull } from '../chat/project/adopt-api.ts';
 import { useChatWorkspace } from '../chat/project/use-chat-workspace.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -105,7 +105,7 @@ interface LinksPaneProps {
 export function LinksPane({ taskId, conversationId, links, onOpenChat }: LinksPaneProps) {
   const queryClient = useQueryClient();
   const list = useQuery(prWatchesQuery(conversationId)).data;
-  const shown = withSubChatPulls(list);
+  const shown = withThreadPulls(list);
   const tracked = new Set(shown.map((watch) => watch.url));
   const others = links.filter((link) => !(link.kind === 'pr' && tracked.has(link.url)));
   const workspace = useChatWorkspace(conversationId).data;

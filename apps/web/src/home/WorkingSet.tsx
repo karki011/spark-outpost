@@ -1,5 +1,5 @@
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { markedTitle } from '../conversations/sub-chat-tree.ts';
+import { markedTitle } from '../conversations/thread-tree.ts';
 import { AgentMark } from '../brand/ProviderMark.tsx';
 import {
   HomeCard,

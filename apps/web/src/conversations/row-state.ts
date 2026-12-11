@@ -11,7 +11,7 @@ import {
 import { terminalMood } from '../terminal/native-state.ts';
 import type { ChatFaceState } from '../brand/chat-face.ts';
 import { runStep } from '../chat/wait-label.ts';
-import { nameInParent } from './sub-chat-tree.ts';
+import { nameInParent } from './thread-tree.ts';
 
 export type RowTone = 'running' | 'permission' | 'asking' | 'done' | 'error' | 'idle';
 

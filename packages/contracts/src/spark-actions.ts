@@ -51,13 +51,13 @@ import {
   sendToChatQuestion,
 } from './send-to-chat-action.ts';
 import {
-  applySubChatEdits,
-  startSubChatsActionSchema,
-  stopSubChatActionSchema,
-  subChatActionLabels,
-  subChatActionQuestion,
-  subChatEditSchema,
-} from './start-sub-chats-action.ts';
+  applyThreadEdits,
+  startThreadsActionSchema,
+  stopThreadActionSchema,
+  threadActionLabels,
+  threadActionQuestion,
+  threadEditSchema,
+} from './start-threads-action.ts';
 import { askSparkActionSchema, askSparkLabels } from './ask-spark-action.ts';
 import { artifactActionLabels, artifactActionSchemas } from './artifact-pages.ts';
 import { linkRepoActionSchema, linkRepoLabels, linkRepoQuestion } from './repos-folders.ts';
@@ -256,8 +256,8 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   ...atlassianActionSchemas,
   ...serviceNowActionSchemas,
   sendToChatActionSchema,
-  startSubChatsActionSchema,
-  stopSubChatActionSchema,
+  startThreadsActionSchema,
+  stopThreadActionSchema,
   askSparkActionSchema,
   ...artifactActionSchemas,
   rulesEditActionSchema,
@@ -281,7 +281,7 @@ export const sparkActionEditsSchema = z
     status: ticketStatusSchema,
     to: z.string().trim().min(1).max(100),
     skip: z.array(z.string().max(60)).max(101),
-    subChats: z.array(subChatEditSchema),
+    threads: z.array(threadEditSchema),
   })
   .partial()
   .strict();
@@ -321,8 +321,8 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   servicenow_read: [],
   servicenow_edit: [],
   send_to_chat: [],
-  start_sub_chats: ['subChats'],
-  stop_sub_chat: [],
+  start_threads: ['threads'],
+  stop_thread: [],
   ask_spark: [],
   publish_artifact: [],
   share_artifact: [],
@@ -341,7 +341,7 @@ export function editableFields(action: SparkActionName): readonly (keyof SparkAc
 
 export function applySparkEdits(action: SparkAction, edits: SparkActionEdits | null): SparkAction {
   if (!edits) return action;
-  if (action.action === 'start_sub_chats') return applySubChatEdits(action, edits.subChats ?? []);
+  if (action.action === 'start_threads') return applyThreadEdits(action, edits.threads ?? []);
   const allowed = EDITABLE[action.action];
   const picked = Object.fromEntries(
     Object.entries(edits).filter(([field]) => allowed.includes(field as keyof SparkActionEdits)),
@@ -456,7 +456,7 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
   ...serviceNowActionLabels,
   ...browserActionLabels,
   ...sendToChatLabels,
-  ...subChatActionLabels,
+  ...threadActionLabels,
   ...askSparkLabels,
   ...artifactActionLabels,
   ...rulesEditLabels,
@@ -485,8 +485,8 @@ export function sparkActionQuestion(action: SparkAction): string {
   if (teammate) return teammate;
   if (action.action === 'link_repo') return linkRepoQuestion(action);
   if (action.action === 'send_to_chat') return sendToChatQuestion(action);
-  if (action.action === 'start_sub_chats' || action.action === 'stop_sub_chat') {
-    return subChatActionQuestion(action);
+  if (action.action === 'start_threads' || action.action === 'stop_thread') {
+    return threadActionQuestion(action);
   }
   return (
     atlassianQuestion(action) ??

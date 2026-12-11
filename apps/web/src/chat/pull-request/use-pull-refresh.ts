@@ -18,7 +18,7 @@ export function usePullRefresh(watch: Pick<PrWatch, 'id' | 'conversationId'>): P
       await queryClient.cancelQueries({ queryKey: prWatchesKey(conversationId), exact: true });
       queryClient.setQueryData(prWatchesKey(conversationId), {
         watches: result.watches,
-        subChatWatches: result.subChatWatches,
+        threadWatches: result.threadWatches,
       });
     },
   });

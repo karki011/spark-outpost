@@ -288,19 +288,19 @@ export async function trackedPullsOf(
   return rows.map(toTrackedPull);
 }
 
-export interface SubChatPull {
+export interface ThreadPull {
   pull: TrackedPull;
-  subChat: { id: string; title: string };
+  thread: { id: string; title: string };
 }
 
-export async function subChatPullsOf(
+export async function threadPullsOf(
   db: Queryable,
   workspaceId: string,
   parentConversationId: string,
-): Promise<SubChatPull[]> {
-  const { rows } = await db.query<PullRow & { sub_chat_title: string }>(
-    `SELECT w.*, c.title AS sub_chat_title FROM pr_watches w
-     JOIN sub_chats s ON s.conversation_id = w.conversation_id
+): Promise<ThreadPull[]> {
+  const { rows } = await db.query<PullRow & { thread_title: string }>(
+    `SELECT w.*, c.title AS thread_title FROM pr_watches w
+     JOIN threads s ON s.conversation_id = w.conversation_id
      JOIN conversations c ON c.id = w.conversation_id
      WHERE w.workspace_id = $1 AND s.parent_conversation_id = $2
      ORDER BY s.position, w.created_at DESC, w.number DESC`,
@@ -308,7 +308,7 @@ export async function subChatPullsOf(
   );
   return rows.map((row) => ({
     pull: toTrackedPull(row),
-    subChat: { id: row.conversation_id, title: row.sub_chat_title },
+    thread: { id: row.conversation_id, title: row.thread_title },
   }));
 }
 

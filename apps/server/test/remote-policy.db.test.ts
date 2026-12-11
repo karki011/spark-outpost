@@ -112,15 +112,15 @@ describe('never from a phone', () => {
     await phone.send('post', '/API/Terminal/Sessions/').expect(403);
   });
 
-  it('lets a phone read a chat’s sub-chats, and nothing else under that path', async () => {
+  it('lets a phone read a chat’s threads, and nothing else under that path', async () => {
     const id = crypto.randomUUID();
-    await phone.get(`/api/conversations/${id}/sub-chats`).expect(404);
-    await phone.send('post', `/api/conversations/${id}/sub-chats`).expect(403);
+    await phone.get(`/api/conversations/${id}/threads`).expect(404);
+    await phone.send('post', `/api/conversations/${id}/threads`).expect(403);
   });
 
-  it('lets a phone start a Held sub-chat anyway, as it may send a message', async () => {
+  it('lets a phone start a Held thread anyway, as it may send a message', async () => {
     const id = crypto.randomUUID();
-    await phone.send('post', `/api/conversations/${id}/sub-chats/${id}/start`).expect(404);
+    await phone.send('post', `/api/conversations/${id}/threads/${id}/start`).expect(404);
   });
 
   it('refuses terminal creation through shared conversation and ticket routes', async () => {

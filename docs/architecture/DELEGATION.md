@@ -1,10 +1,10 @@
 # Delegation
 
-How a chat's agent splits work across models today, what Spark adds and what it leaves to the agent. This file describes `main`; the history of how Spark got here is in [SIMPLE_ORCHESTRATION.md](SIMPLE_ORCHESTRATION.md), model sizes and the Models screen in [MODEL_CARDS.md](MODEL_CARDS.md), and sub-chats in [SUB_CHATS.md](SUB_CHATS.md). Paths without a prefix are under `apps/server/src/`.
+How a chat's agent splits work across models today, what Spark adds and what it leaves to the agent. This file describes `main`; the history of how Spark got here is in [SIMPLE_ORCHESTRATION.md](SIMPLE_ORCHESTRATION.md), model sizes and the Models screen in [MODEL_CARDS.md](MODEL_CARDS.md), and threads in [THREADS.md](THREADS.md). Paths without a prefix are under `apps/server/src/`.
 
 ## The rule in one paragraph
 
-One chat is one agent session, and the user's message goes to it as typed. Spark adds standing instructions to that session; it does not split the turn, route it, check it or cap it. The agent is the **lead**: for implementation work it hands bounded **slices** to its provider's own sub-agents (Claude's Task tool, Codex `spawn_agent`), on the models the user chose for **Light**, **Medium** and **Heavy** work, and it owns the plan, the integration and the final report. Questions and planning need no workers. Parts of a job that ship separately on their own branch or repository become **sub-chats** instead.
+One chat is one agent session, and the user's message goes to it as typed. Spark adds standing instructions to that session; it does not split the turn, route it, check it or cap it. The agent is the **lead**: for implementation work it hands bounded **slices** to its provider's own sub-agents (Claude's Task tool, Codex `spawn_agent`), on the models the user chose for **Light**, **Medium** and **Heavy** work, and it owns the plan, the integration and the final report. Questions and planning need no workers. Parts of a job that ship separately on their own branch or repository become **threads** instead.
 
 ## Who does what
 
@@ -62,12 +62,12 @@ Settings → AI providers → **Models** → **Delegated work** holds one Light,
 ```mermaid
 flowchart LR
   C[Chat turn] -->|in-turn slices| SA[Provider sub-agents<br/>same worktree]
-  C -->|parts that ship separately| SC[Sub-chats<br/>own worktree, branch, PR]
+  C -->|parts that ship separately| SC[Threads<br/>own worktree, branch, PR]
   C -.->|outside the turn| WF[Workflows<br/>Spark steps, schedules, triggers]
   C -.->|outside the turn| PR[PR follow-up rounds<br/>own session]
 ```
 
-- **Sub-chats** (`spark_sub_chats`): one ordinary chat per piece, each with its own worktree, `spark/*` branch and pull request, optionally stacked. Only the agent starts them, one level deep. See [SUB_CHATS.md](SUB_CHATS.md).
+- **Threads** (`spark_threads`): one ordinary chat per piece, each with its own worktree, `spark/*` branch and pull request, optionally stacked. Only the agent starts them, one level deep. See [THREADS.md](THREADS.md).
 - **Workflows**: user-built step graphs of Sparks that run beside the chat's turns, never on the chat's session. A Spark keeps its own model; the lead may hand a Spark one job (`spark_workflow` `spark`) and set a tier or model per Spark for one run with `assign`, and the tier line tells it so. See [CREW_WORKFLOWS_PLAN.md](CREW_WORKFLOWS_PLAN.md).
 - **PR follow-up rounds**: fix failing checks and answer review on the chat's own pull request, on their own session. See [PR_FOLLOW_UP.md](PR_FOLLOW_UP.md).
 

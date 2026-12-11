@@ -22,9 +22,9 @@ import { chatRefSchema } from './chat-ref.ts';
 import {
   chatAskSchema,
   formerParentSchema,
-  subChatLinkSchema,
-  subChatsStartSchema,
-} from './sub-chats.ts';
+  threadLinkSchema,
+  threadsStartSchema,
+} from './threads.ts';
 import {
   interruptionChoiceSchema,
   interruptionSchema,
@@ -150,8 +150,8 @@ export const conversationSummarySchema = z.object({
   pullRequest: chatPullRequestStateSchema.nullable().optional(),
   parent: chatRefSchema.optional(),
   formerParent: formerParentSchema.optional(),
-  subChat: subChatLinkSchema.optional(),
-  subChatCount: z.number().int().positive().optional(),
+  thread: threadLinkSchema.optional(),
+  threadCount: z.number().int().positive().optional(),
   match: searchMatchSchema.optional(),
 });
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
@@ -225,7 +225,7 @@ export const conversationDetailSchema = z.object({
   backgroundTasks: z.record(z.string(), z.array(backgroundTaskSchema)).optional(),
   promptCache: promptCacheSchema.optional(),
   asks: z.array(chatAskSchema).optional(),
-  subChatStarts: z.array(subChatsStartSchema).optional(),
+  threadStarts: z.array(threadsStartSchema).optional(),
   aboutMeNotes: z.array(aboutMeNoteSchema).optional(),
 });
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;

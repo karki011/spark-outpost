@@ -42,7 +42,7 @@ import { summaryQuery } from './summary-query.ts';
 import { taskForNewRun } from './tasks.ts';
 import { listQueue } from './chat-queue.ts';
 import { listChatAsks } from './chat-asks.ts';
-import { listSubChatStarts } from './sub-chats.ts';
+import { listThreadStarts } from './threads.ts';
 import { listAboutMeNotes } from '../about-me/notes.ts';
 import { listMemberMessages } from './member-messages.ts';
 import { taskOverviews } from './task-views.ts';
@@ -161,7 +161,7 @@ export async function pruneEmptyConversations(db: Queryable, workspaceId: string
        AND c.updated_at < now() - interval '1 day'
        AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)
        AND NOT EXISTS (SELECT 1 FROM native_terminal_sessions t WHERE t.conversation_id = c.id)
-       AND NOT EXISTS (SELECT 1 FROM sub_chats sc WHERE sc.conversation_id = c.id)`,
+       AND NOT EXISTS (SELECT 1 FROM threads sc WHERE sc.conversation_id = c.id)`,
     [workspaceId],
   );
 }
@@ -202,7 +202,7 @@ export async function getConversationDetail(
     nativeActivity,
     promptCache,
     asks,
-    subChatStarts,
+    threadStarts,
     aboutMeNotes,
   ] = await bounded(DETAIL_QUERIES_AT_ONCE, [
     () =>
@@ -254,7 +254,7 @@ export async function getConversationDetail(
     () => nativeStepActivity(db, id),
     () => promptCacheFor(db, id),
     () => listChatAsks(db, id),
-    () => listSubChatStarts(db, id),
+    () => listThreadStarts(db, id),
     () => listAboutMeNotes(db, id),
   ]);
   const attachments = await attachmentsForMessages(
@@ -290,7 +290,7 @@ export async function getConversationDetail(
     ...(Object.keys(backgroundTasks).length > 0 ? { backgroundTasks } : {}),
     ...(promptCache.last ? { promptCache } : {}),
     ...(asks.length > 0 ? { asks } : {}),
-    ...(subChatStarts.length > 0 ? { subChatStarts } : {}),
+    ...(threadStarts.length > 0 ? { threadStarts } : {}),
     ...(aboutMeNotes.length > 0 ? { aboutMeNotes } : {}),
   };
 }

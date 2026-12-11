@@ -43,7 +43,7 @@ async function apiWithWork(): Promise<{ record: ChatWorktree; tip: string }> {
   return { record, tip: git(record.path, 'rev-parse', 'HEAD') };
 }
 
-describe("a stacked sub-chat's worktree", { timeout: 60_000 }, () => {
+describe("a stacked thread's worktree", { timeout: 60_000 }, () => {
   it("starts its own branch from the parent chat's branch", async () => {
     const api = await apiWithWork();
     const { placed, record } = await place(pair.web);

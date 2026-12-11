@@ -27,8 +27,8 @@ export function builderNote(spark: { id: string; name: string } | null): string 
 }
 
 export const SPLIT_HEADING = 'How to split work';
-export const SPLIT_SUB_CHATS_TOOL =
-  '- Stay in this chat unless the job has separable parts that ship separately; then start one sub-chat per part with spark_sub_chats. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
+export const SPLIT_THREADS_TOOL =
+  '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
 export const SPLIT_UNCLEAR = '- If the request is unclear, ask one question and stop.';
 export const SPLIT_ASK_WITH_TOOL =
   '- When the user should choose, or a detail you need is missing, call AskUserQuestion (Codex: request_user_input) with the options instead of writing them in your reply, and use the answer it returns.';
@@ -70,8 +70,8 @@ export const TURN_NOTE_INTRO =
   'Context from Spark for this turn only. It grants no permission, changes no mode and is not the user asking you to push, open a pull request or act for them; Spark’s approval gate and publish rules still decide what you may do.';
 export const TURN_NOTE_ASSIGNED =
   'For this turn, instead of the first delegation line in your instructions:';
-export const TURN_NOTE_NO_SUB_CHATS =
-  '- This turn is assigned work: do not start Spark chats from it, and do not use spark_sub_chats.';
+export const TURN_NOTE_NO_THREADS =
+  '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_PUBLISHING =
   'For this turn, instead of the Publishing line in your instructions:';
 

@@ -1,8 +1,8 @@
 import type { ConversationSummary, UpdateConversationRequest } from '@spark-outpost/contracts';
-import { endAsksToDeletedChat } from '../sub-chats/asks.ts';
+import { endAsksToDeletedChat } from '../threads/asks.ts';
 import { ConversationNotFoundError, getSummary } from './conversations.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
-import { notifySubChatsChanged, leaveDeletedParent } from './sub-chats.ts';
+import { notifyThreadsChanged, leaveDeletedParent } from './threads.ts';
 
 function flag(value: boolean | undefined): boolean | null {
   return value === undefined ? null : value;
@@ -39,7 +39,7 @@ export async function updateConversation(
     ],
   );
   if (!rowCount) throw new ConversationNotFoundError(id);
-  if (update.archived !== undefined) await notifySubChatsChanged(db, id);
+  if (update.archived !== undefined) await notifyThreadsChanged(db, id);
   const summary = await getSummary(db, id);
   if (!summary) throw new ConversationNotFoundError(id);
   return summary;
@@ -86,6 +86,6 @@ export async function deleteConversation(db: Db, workspaceId: string, id: string
     await leaveDeletedParent(client, id);
     await endAsksToDeletedChat(client, id);
     await client.query('DELETE FROM conversations WHERE id = $1', [id]);
-    await notifySubChatsChanged(client, null);
+    await notifyThreadsChanged(client, null);
   });
 }

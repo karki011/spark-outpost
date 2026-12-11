@@ -1,5 +1,5 @@
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { markedTitle } from '../conversations/sub-chat-tree.ts';
+import { markedTitle } from '../conversations/thread-tree.ts';
 import { HomeRow, HomeRows, StatusLabel, type StatusTone } from './HomeCards.tsx';
 import { RowButtons, RowError } from './RowButtons.tsx';
 import type { FeedRow, FeedSeverity } from './needs-model.ts';

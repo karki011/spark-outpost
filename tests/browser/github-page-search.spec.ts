@@ -13,7 +13,7 @@ const DESCRIBED: Json[] = [
   pull('2', {
     title: 'Add audit log table',
     headRef: 'spark/audit-trail',
-    bodyPreview: 'Adds a table that keeps the sub-chat tree for later.',
+    bodyPreview: 'Adds a table that keeps the thread tree for later.',
     updatedAt: ago(5),
   }),
   ...ITEMS.slice(2),
@@ -79,7 +79,7 @@ test('GitHub page searches titles, branches and descriptions across every group'
   await expect(results.locator('.gh-main')).toHaveCount(1);
   await expect(results.locator('mark').first()).toHaveText('audit');
 
-  await search.fill('sub-chat');
+  await search.fill('thread');
   await expect(results.locator('.gh-found')).toContainText('In description:');
   await search.fill('retry');
   await expect(main.getByRole('list', { name: /Needs fixes · 1/ })).toContainText('Retry webhooks');

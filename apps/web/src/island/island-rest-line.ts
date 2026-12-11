@@ -1,4 +1,4 @@
-import { nameInParent } from '../conversations/sub-chat-tree.ts';
+import { nameInParent } from '../conversations/thread-tree.ts';
 import type { Card } from './island-model.ts';
 
 function lastPart(path: string): string {

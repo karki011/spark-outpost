@@ -99,12 +99,12 @@ export function branchLine(watch: Pick<PrWatch, 'branch' | 'base'>): string | nu
   return watch.base ? `${watch.branch} → ${watch.base}` : watch.branch;
 }
 
-export function subChatMark(watch: Pick<PrWatch, 'subChat'>): string | null {
-  return watch.subChat ? `↳ ${watch.subChat.title}` : null;
+export function threadMark(watch: Pick<PrWatch, 'thread'>): string | null {
+  return watch.thread ? `↳ ${watch.thread.title}` : null;
 }
 
-export function withSubChatPulls(list: PrWatchList | undefined): PrWatch[] {
-  return [...(list?.watches ?? []), ...(list?.subChatWatches ?? [])];
+export function withThreadPulls(list: PrWatchList | undefined): PrWatch[] {
+  return [...(list?.watches ?? []), ...(list?.threadWatches ?? [])];
 }
 
 export function openedIn(watches: readonly PrWatch[], runIds: readonly string[]): PrWatch[] {

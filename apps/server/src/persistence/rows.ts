@@ -35,7 +35,7 @@ import {
 import { planPhase } from '../plans/plan-phase.ts';
 import { WORKFLOW_LANE } from './chat-turns.ts';
 import { toAttention, type PendingApprovalRow } from './attention.ts';
-import { subChatFields, type SubChatSummaryRow } from './sub-chat-facts.ts';
+import { threadFields, type ThreadSummaryRow } from './thread-facts.ts';
 
 export const MESSAGE_COLUMNS = 'id, conversation_id, role, content, run_id, created_at';
 
@@ -103,7 +103,7 @@ export interface RunRow {
   error_details?: string | null;
 }
 
-export interface ConversationSummaryRow extends PendingApprovalRow, SubChatSummaryRow {
+export interface ConversationSummaryRow extends PendingApprovalRow, ThreadSummaryRow {
   id: string;
   shell_alert?: string | null;
   title: string;
@@ -325,7 +325,7 @@ export function toConversationSummary(row: ConversationSummaryRow): Conversation
     category: categorySchema.safeParse(row.category).data ?? null,
     teammate: toTeammateTag(row),
     pullRequest: chatPullRequestStateSchema.safeParse(row.pull_request).data ?? null,
-    ...subChatFields(row, {
+    ...threadFields(row, {
       archived: row.archived_at !== null,
       needsInput: row.needs_input,
       runStatus: row.latest_run_status,

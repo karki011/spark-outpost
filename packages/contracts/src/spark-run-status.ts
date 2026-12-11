@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import {
-  SUB_CHAT_STATUS_WORDS,
-  subChatStatus,
-  subChatStatusSchema,
-  type SubChatFacts,
-} from './sub-chat-status.ts';
+  THREAD_STATUS_WORDS,
+  threadStatus,
+  threadStatusSchema,
+  type ThreadFacts,
+} from './thread-status.ts';
 
 export const sparkRunStatusSchema = z.enum([
-  ...subChatStatusSchema.options,
+  ...threadStatusSchema.options,
   'queued',
   'failed',
   'stopped',
@@ -15,7 +15,7 @@ export const sparkRunStatusSchema = z.enum([
 export type SparkRunStatus = z.infer<typeof sparkRunStatusSchema>;
 
 export const SPARK_RUN_STATUS_WORDS: Record<SparkRunStatus, string> = {
-  ...SUB_CHAT_STATUS_WORDS,
+  ...THREAD_STATUS_WORDS,
   queued: 'Queued',
   failed: 'Failed',
   stopped: 'Stopped',
@@ -32,12 +32,12 @@ export const SPARK_RUN_STATUS_ORDER: readonly SparkRunStatus[] = [
   'stopped',
 ];
 
-function waitingOnUser(facts: SubChatFacts): boolean {
+function waitingOnUser(facts: ThreadFacts): boolean {
   return facts.needsInput || facts.runStatus === 'awaiting_approval';
 }
 
-export function sparkRunStatus(facts: SubChatFacts): SparkRunStatus {
-  const word = subChatStatus(facts);
+export function sparkRunStatus(facts: ThreadFacts): SparkRunStatus {
+  const word = threadStatus(facts);
   if (word === 'needs_you' && !waitingOnUser(facts)) {
     return facts.runStatus === 'cancelled' ? 'stopped' : 'failed';
   }

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
-import { chatMessagesNeed } from '../src/sub-chats/availability.ts';
-import { SEND_REFUSALS } from '../src/sub-chats/asks.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
+import { chatMessagesNeed } from '../src/threads/availability.ts';
+import { SEND_REFUSALS } from '../src/threads/asks.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { askNow, fakeTarget, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import {
   confirmCard,
@@ -13,7 +13,7 @@ import {
   type RecordedHooks,
   type SparkToolsHarness,
 } from './spark-mcp-support.ts';
-import { addSubChat, emptyChat } from './sub-chat-fixtures.ts';
+import { addThread, emptyChat } from './thread-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -67,14 +67,14 @@ interface Sent {
 const audited = () => JSON.stringify(recorded.audited);
 
 describe('spark_send_to_chat from a chat', () => {
-  it('sends to the chat’s own sub-chat at once in Auto, and audits it without the text', async () => {
-    const subChat = await addSubChat(t, own, 'Totals');
+  it('sends to the chat’s own thread at once in Auto, and audits it without the text', async () => {
+    const thread = await addThread(t, own, 'Totals');
     const runId = await turn(own, 'Split the work.', 'auto');
     const harness = await toolsFor(own, runId);
 
     const sent = (
       await harness.call('spark_send_to_chat', {
-        chat: subChat,
+        chat: thread,
         message: 'Use total_cents, not total.',
         reply: true,
       })
@@ -87,34 +87,34 @@ describe('spark_send_to_chat from a chat', () => {
       kind: 'message',
       from: { id: own, title: 'Orders API' },
       fromRunId: runId,
-      to: { id: subChat, title: 'Totals' },
+      to: { id: thread, title: 'Totals' },
       state: 'waiting',
       deliveredAs: 'turn',
     });
-    expect((await turnsOf(t, subChat))[0]?.source).toBe('chat');
+    expect((await turnsOf(t, thread))[0]?.source).toBe('chat');
     expect(audited()).toContain('spark/send_to_chat');
     expect(audited()).toContain('"allowedBy":"mode"');
     expect(audited()).toContain('"title":"Totals"');
     expect(audited()).not.toContain('total_cents');
   });
 
-  it('shows a card for a sub-chat in a mode that asks, and sends when the user confirms', async () => {
-    const subChat = await addSubChat(t, own, 'Totals');
+  it('shows a card for a thread in a mode that asks, and sends when the user confirms', async () => {
+    const thread = await addThread(t, own, 'Totals');
     const runId = await turn(own, 'Split the work.', 'default');
     const harness = await toolsFor(own, runId);
 
     const asked = (
-      await harness.call('spark_send_to_chat', { chat: subChat, message: 'Use total_cents.' })
+      await harness.call('spark_send_to_chat', { chat: thread, message: 'Use total_cents.' })
     ).json<Sent>();
     expect(asked.outcome).toBe('waiting_for_user');
     const card = await pendingCard(t);
     expect(card.title).toBe('Send this to “Totals”?');
-    expect(await turnsOf(t, subChat)).toEqual([]);
+    expect(await turnsOf(t, thread)).toEqual([]);
 
     const done = await confirmCard(t);
 
     expect(done.payload.sparkResult?.message).toContain('Sent to “Totals”.');
-    expect((await turnsOf(t, subChat))[0]?.source).toBe('chat');
+    expect((await turnsOf(t, thread))[0]?.source).toBe('chat');
   });
 
   it('asks on a card for any other chat in every mode when the user did not ask for it', async () => {
@@ -178,11 +178,11 @@ describe('spark_send_to_chat from a chat', () => {
   });
 
   it('does not mark a send the mode allowed as asked for', async () => {
-    const subChat = await addSubChat(t, own, 'Totals');
+    const thread = await addThread(t, own, 'Totals');
     const runId = await turn(own, 'Split the work.', 'auto');
     const harness = await toolsFor(own, runId);
 
-    await harness.call('spark_send_to_chat', { chat: subChat, message: 'Use total_cents.' });
+    await harness.call('spark_send_to_chat', { chat: thread, message: 'Use total_cents.' });
 
     const { rows } = await t.db.query<{ asked: string | null }>(
       `SELECT payload->>'sparkAskedFor' AS asked FROM approvals WHERE run_id = $1`,

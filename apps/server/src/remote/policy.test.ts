@@ -121,22 +121,20 @@ describe('remote policy', () => {
     );
   });
 
-  it('lets a paired device read a chat’s sub-chats wherever it may read chats', () => {
-    expect(remoteDecision('GET', `/api/conversations/${ID}/sub-chats`, ALL_OFF).kind).toBe('allow');
-    expect(remoteDecision('POST', `/api/conversations/${ID}/sub-chats`, ALL_ON).kind).toBe(
-      'refuse',
-    );
+  it('lets a paired device read a chat’s threads wherever it may read chats', () => {
+    expect(remoteDecision('GET', `/api/conversations/${ID}/threads`, ALL_OFF).kind).toBe('allow');
+    expect(remoteDecision('POST', `/api/conversations/${ID}/threads`, ALL_ON).kind).toBe('refuse');
   });
 
-  it('lets a paired device start a Held sub-chat anyway, with every switch off', () => {
-    const start = `/api/conversations/${ID}/sub-chats/${ID}/start`;
+  it('lets a paired device start a Held thread anyway, with every switch off', () => {
+    const start = `/api/conversations/${ID}/threads/${ID}/start`;
     expect(remoteDecision('POST', start, ALL_OFF).kind).toBe('allow');
     expect(remoteDecision('DELETE', start, ALL_ON).kind).toBe('refuse');
   });
 
-  it('lets a paired device answer a start-sub-chats card like other Spark action cards', () => {
+  it('lets a paired device answer a start-threads card like other Spark action cards', () => {
     const action = {
-      action: 'start_sub_chats',
+      action: 'start_threads',
       parent: { id: ID, title: 'Docs split' },
       pieces: [
         {

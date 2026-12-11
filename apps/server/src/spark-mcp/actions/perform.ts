@@ -32,13 +32,13 @@ import { performAskSpark } from './ask-spark-perform.ts';
 import { performPublishArtifact } from './artifact-actions.ts';
 import { performShareArtifact } from './artifact-share-action.ts';
 import { performSendToChat } from './send-to-chat-perform.ts';
-import { performStartSubChats, performStopSubChat } from './sub-chats-perform.ts';
+import { performStartThreads, performStopThread } from './threads-perform.ts';
 import { performRulesEdit } from './rules-edit-perform.ts';
 import { performPluginsEdit } from './plugins-edit-perform.ts';
 import { performCrewEdit } from './crew-edit-perform.ts';
 import { performLinkRepo } from './link-repo-perform.ts';
 import { performCloneRepo } from './clone-repo-perform.ts';
-import type { StartedBy } from '../../sub-chats/start.ts';
+import type { StartedBy } from '../../threads/start.ts';
 import { performSaveMapNote } from './map-note-actions.ts';
 import { performPrepareSetup } from './setup-actions.ts';
 
@@ -140,10 +140,10 @@ export function performSparkAction(
       return performServiceNowEdit(context, action);
     case 'send_to_chat':
       return performSendToChat(context, action);
-    case 'start_sub_chats':
-      return performStartSubChats(context, action, startedBy, approvalId);
-    case 'stop_sub_chat':
-      return performStopSubChat(context, action);
+    case 'start_threads':
+      return performStartThreads(context, action, startedBy, approvalId);
+    case 'stop_thread':
+      return performStopThread(context, action);
     case 'pr_follow_up':
       return Promise.reject(new Error('PR feedback is pushed by the follow-up round.'));
     case 'ask_spark':

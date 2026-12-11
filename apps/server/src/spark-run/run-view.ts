@@ -1,14 +1,14 @@
 import {
   runStatusSchema,
   sparkRunStatus,
-  subChatPullStateSchema,
+  threadPullStateSchema,
   tagSchema,
   type SparkRun,
   type SparkRunPullRequest,
   type SparkRunStatus,
   type SparkRunTag,
   type SparkRunWay,
-  type SubChatFacts,
+  type ThreadFacts,
   type Tag,
 } from '@spark-outpost/contracts';
 
@@ -77,13 +77,13 @@ export function userTagsOf(value: unknown): Tag[] {
 }
 
 export function statusOf(runStatus: string | null, chat: ChatState): SparkRunStatus {
-  const facts: SubChatFacts = {
+  const facts: ThreadFacts = {
     started: chat.started,
     archived: chat.archived,
     needsInput: chat.needsInput,
     runStatus: runStatusSchema.safeParse(runStatus).data ?? null,
     taskQueued: chat.taskQueued,
-    pullRequest: subChatPullStateSchema.safeParse(chat.pullState).data ?? null,
+    pullRequest: threadPullStateSchema.safeParse(chat.pullState).data ?? null,
     keptChanges: chat.keptChanges,
   };
   return sparkRunStatus(facts);
@@ -116,7 +116,7 @@ export function runTags(userTags: Tag[], derived: DerivedFacts): SparkRunTag[] {
 }
 
 function pullRequestOf(row: RunRow): SparkRunPullRequest | null {
-  const state = subChatPullStateSchema.safeParse(row.pull_state).data;
+  const state = threadPullStateSchema.safeParse(row.pull_state).data;
   if (row.pull_url === null || row.pull_number === null || !state) return null;
   return { url: row.pull_url, number: row.pull_number, state };
 }

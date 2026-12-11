@@ -203,7 +203,7 @@ dt{color:var(--faint)} dd{margin:0}
       <h2>What changes</h2>
       <ul>
         <li><b>Breadcrumb</b> above the title: every ancestor (type, key, title), nearest last. Hidden when there's no parent.</li>
-        <li><b>Hierarchy</b> moves up under the properties and replaces Linked → Parent and Subtasks. Ancestors, this ticket (highlighted), its subtasks, drawn as a tree with connector lines like sub-chat rows (chevron folds, └ on the last child, “3 of 5” done counts). “N more under &lt;parent&gt;” loads siblings on click. Other relations (Blocks, Relates to) stay in Linked.</li>
+        <li><b>Hierarchy</b> moves up under the properties and replaces Linked → Parent and Subtasks. Ancestors, this ticket (highlighted), its subtasks, drawn as a tree with connector lines like thread rows (chevron folds, └ on the last child, “3 of 5” done counts). “N more under &lt;parent&gt;” loads siblings on click. Other relations (Blocks, Relates to) stay in Linked.</li>
         <li><b>Open in Spark:</b> crumbs and rows open the ticket in this pane through <code>GET /tickets/:source/:key</code>, even when it's not in your inbox, with Back. ↗ still goes to Jira or Linear.</li>
         <li><b>Contract:</b> <code>ancestors: TicketRelated[]</code> (with an issue type) on <code>ticketDetailSchema</code>; siblings from a new lazy <code>GET /tickets/:source/:key/children</code>.</li>
         <li><b>Jira:</b> <code>parent</code> gives one level, so one more issue fetch per level (Epic › Story › Sub-task is two). <b>Linear:</b> nested <code>parent { parent { … } }</code> in the one query. <b>ServiceNow:</b> no parent mapped today, so no hierarchy (incident → parent incident could come later).</li>

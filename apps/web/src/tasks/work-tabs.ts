@@ -1,12 +1,11 @@
 import type { PanelWidthLimits } from '../ui/panel-width.ts';
 
-export type WorkTab =
-  'todo' | 'steps' | 'sub-chats' | 'plan' | 'crew' | 'links' | 'changes' | 'cost';
+export type WorkTab = 'todo' | 'steps' | 'threads' | 'plan' | 'crew' | 'links' | 'changes' | 'cost';
 
 export interface WorkTabFacts {
   todo: boolean;
   steps: boolean;
-  subChats: boolean;
+  threads: boolean;
   plan: boolean;
   crew: boolean;
 }
@@ -15,7 +14,7 @@ export function workTabs(facts: WorkTabFacts): WorkTab[] {
   return [
     ...(facts.todo ? (['todo'] as const) : []),
     ...(facts.steps ? (['steps'] as const) : []),
-    ...(facts.subChats ? (['sub-chats'] as const) : []),
+    ...(facts.threads ? (['threads'] as const) : []),
     ...(facts.plan ? (['plan'] as const) : []),
     ...(facts.crew ? (['crew'] as const) : []),
     'links',

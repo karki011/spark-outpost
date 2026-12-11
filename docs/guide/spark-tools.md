@@ -58,13 +58,13 @@ summary: What agents can look up about Spark, the confirm card they show before 
 
 `spark_link_repo` and `spark_clone_repo` always ask ([repos](link-a-repo.md)).
 
-[Messages](chat-messages.md) (`spark_send_to_chat`) and [splits](split-into-sub-chats.md) (`spark_sub_chats`) are never your message.
+[Messages](chat-messages.md) (`spark_send_to_chat`) and [splits](split-into-threads.md) (`spark_threads`) are never your message.
 
 MCP server cards show the command; fill values in **Settings → Connectors → MCP servers**.
 
 ## Ask Spark tools
 
-[Ask Spark](companion-quick-chat.md#let-ask-spark-act) gets these too, minus publishing, follow-up, terminal runs, sign-ins, splitting into sub-chats, artifacts, Spark rules, plugins and repo tools. Its own:
+[Ask Spark](companion-quick-chat.md#let-ask-spark-act) gets these too, minus publishing, follow-up, terminal runs, sign-ins, splitting into threads, artifacts, Spark rules, plugins and repo tools. Its own:
 
 | It can                                        | Tool                                                                                             |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |

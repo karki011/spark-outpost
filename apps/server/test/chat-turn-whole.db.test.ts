@@ -10,7 +10,7 @@ import { requestCancel } from '../src/persistence/runs.ts';
 import { runCommand } from '../src/setup/command.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
 import { KEPT_RECORD_TITLE } from '../src/workflow/kept-record-writer.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { chatTarget } from '../src/workflow/queue-drain.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { plansOf } from './chat-plan-support.ts';

@@ -67,10 +67,10 @@ describe('projected', () => {
     expect(projected(input('w2'), 'in')).toBeNull();
   });
 
-  it('never shifts a nested sub-chat, which has no place in the layout', () => {
-    expect(tailProject(layout, 'nested-sub-chat')).toBeNull();
-    expect(projected(input('nested-sub-chat'), 'out')).toBeNull();
-    expect(projected(input('nested-sub-chat'), 'in')).toBeNull();
+  it('never shifts a nested thread, which has no place in the layout', () => {
+    expect(tailProject(layout, 'nested-thread')).toBeNull();
+    expect(projected(input('nested-thread'), 'out')).toBeNull();
+    expect(projected(input('nested-thread'), 'in')).toBeNull();
   });
 
   it('keeps a pinned loose chat among the pinned chats of the project', () => {

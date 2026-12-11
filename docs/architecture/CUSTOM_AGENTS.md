@@ -65,11 +65,11 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
 - **Recording:** every tool call the agent made without a permission request is recorded as ran without review. Spark raises observed-rail flags where it can read the command from the tool call.
 - **Permission cards:** the agent's permission requests become ordinary cards. Spark answers with the original `optionId` of an offered `allow_once` or `reject_once` option. It never turns a persistent option into a one-time grant, and never sends `allow_always`, so no grant outlives the card. A request that offers only `allow_always` or `reject_always` is answered `cancelled`. Its card says the agent only offered to remember the answer, so Spark declined, and the user can allow it in the agent's own settings.
 - **Spark's own tools:** every Spark tool that acts or sends asks with a card, whatever the agent's mode, because Spark can gate these.
-  - Withheld entirely: `spark_sub_chats`, `spark_stop_chat`, `spark_rules_edit`, `spark_plugins_edit`, `spark_crew_edit`, `spark_create_spark`, `spark_update_spark`, `spark_workflow`, Mac control and `spark_browser_sign_in`.
+  - Withheld entirely: `spark_threads`, `spark_stop_chat`, `spark_rules_edit`, `spark_plugins_edit`, `spark_crew_edit`, `spark_create_spark`, `spark_update_spark`, `spark_workflow`, Mac control and `spark_browser_sign_in`.
 - **Roles that never use a custom agent.** One helper, `isGatedProvider`, decides every one of these. Each falls back to a gated agent, or shows "<role> needs Claude, Codex, Z.ai or a Custom endpoint" with **Open AI providers** when none is connected:
   - Ask turns, Plan, Ask Spark
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
-  - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
+  - threads, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
 - **Publishing:** two separate rules, one per mechanism, the same at every level and for every user message:
   - **Spark's publish tools:** `spark_push` and `spark_pull_request` always ask with a card in a custom-agent chat.
