@@ -126,3 +126,10 @@
   gap: var(--space-1);
   margin-top: var(--space-3);
 }
+
+.agent-trust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

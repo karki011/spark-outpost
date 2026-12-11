@@ -41,13 +41,16 @@ export function AgentDefaults({ agent, busy, onDefaults, onTrust }: AgentDefault
       )}
       {agent.knowsFolderTrust && (
         <div className="agent-trust">
-          <Switch
-            label={`Trust project folders in ${agent.name}`}
-            checked={agent.trustProjectFolders}
-            disabled={busy}
-            describedBy={`agent-trust-${agent.id}`}
-            onChange={onTrust}
-          />
+          <div className="agent-trust-row">
+            <span aria-hidden="true">Trust project folders in {agent.name}</span>
+            <Switch
+              label={`Trust project folders in ${agent.name}`}
+              checked={agent.trustProjectFolders}
+              disabled={busy}
+              describedBy={`agent-trust-${agent.id}`}
+              onChange={onTrust}
+            />
+          </div>
           <small className="note" id={`agent-trust-${agent.id}`}>
             Lets {agent.name} use all its modes and tools in your projects. It then also loads each
             project’s own settings.
