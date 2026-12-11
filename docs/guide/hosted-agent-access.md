@@ -28,7 +28,7 @@ It sends `Authorization: Bearer <token>` to the Spark's address:
 | `POST /api/agent/runs/<id>/stop`     | Stops the current turn                                                                         |
 | `POST /api/agent/mcp`                | The same as MCP tools                                                                          |
 
-A `callbackUrl` gets a `POST` when a run needs you, opens a pull request, finishes, fails or stops. Check its `X-Spark-Signature` (`t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`) with the signing key.
+A `callbackUrl` gets a `POST` when a run needs you, opens a pull request, finishes, fails or stops. It needs **Read runs**. Check its `X-Spark-Signature` (`t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`) with the signing key.
 
 ## What stays with people
 

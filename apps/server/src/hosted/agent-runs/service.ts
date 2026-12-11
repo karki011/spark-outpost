@@ -85,6 +85,7 @@ export async function startAgentRun(
   if (request.publish === 'pr' && !actor.grant.pullRequests) {
     throw new HostedRunForbiddenError('This agent token can’t open pull requests.');
   }
+  if (request.callbackUrl) requireScope(actor, 'run:read');
   const callback = request.callbackUrl ? callbackUrlOf(request.callbackUrl, deps.publicHost) : null;
   const id = request.requestId ?? newId();
   const messageId = request.requestId ? derivedId(request.requestId, 'task') : newId();

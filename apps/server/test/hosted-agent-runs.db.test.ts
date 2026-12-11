@@ -319,6 +319,15 @@ describe('run callbacks', () => {
     }
   });
 
+  it('needs Read runs to take a callback', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const { secret } = await createToken(cookie, { scopes: ['run:create'] });
+    const refused = await startRun(secret, { callbackUrl: 'https://hooks.example.net/spark' });
+    expect(refused.status).toBe(403);
+    const { rows } = await t.db.query(`SELECT 1 FROM hosted_agent_callbacks`);
+    expect(rows).toEqual([]);
+  });
+
   it('send one signed event when a run ends and retry a refused one', async () => {
     const { cookie } = await signIn(app, issuer);
     const { secret, signingKey } = await createToken(cookie);
