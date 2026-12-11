@@ -7,7 +7,7 @@ const readPreferences = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock('../persistence/setup.ts', () => ({ sparkPreferences: readPreferences }));
 vi.mock('../crew-flows/builder-chat.ts', () => ({ builderChatScope: async () => null }));
 const splits = vi.hoisted(() => vi.fn(async () => false));
-vi.mock('../sub-chats/availability.ts', () => ({ splitsIntoSubChats: splits }));
+vi.mock('../threads/availability.ts', () => ({ splitsIntoThreads: splits }));
 
 const db = {} as Queryable;
 const input = {
@@ -40,20 +40,20 @@ describe('chat delegation context', () => {
     expect(user.project).toBeNull();
   });
 
-  it('gives the split guidance only to a chat that is offered spark_sub_chats', async () => {
-    expect((await chatPromptFacts(db, input)).subChatsTool).toBe(false);
+  it('gives the split guidance only to a chat that is offered spark_threads', async () => {
+    expect((await chatPromptFacts(db, input)).threadsTool).toBe(false);
     splits.mockResolvedValueOnce(true);
-    expect((await chatPromptFacts(db, input)).subChatsTool).toBe(true);
+    expect((await chatPromptFacts(db, input)).threadsTool).toBe(true);
     expect(splits).toHaveBeenCalledWith(db, 'chat');
   });
 
-  it('notes a sub-chat’s task turn as assigned work, and no other message from a chat', async () => {
+  it('notes a thread’s task turn as assigned work, and no other message from a chat', async () => {
     const ask = { id: 'ask', fromTitle: 'Checkout rework', wantsReply: true };
     const task = { ...input, chatAsk: { ...ask, kind: 'task' } } as RunInput;
     const message = { ...input, chatAsk: { ...ask, kind: 'message' } } as RunInput;
     const facts = await chatPromptFacts(db, task);
     expect(isTaskTurn(task)).toBe(true);
-    expect(chatTurnNoteFor(task, facts)).toContain('do not use spark_sub_chats');
+    expect(chatTurnNoteFor(task, facts)).toContain('do not use spark_threads');
     expect(isTaskTurn(message)).toBe(false);
     expect(chatTurnNoteFor(message, facts)).toBeNull();
   });

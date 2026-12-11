@@ -1,0 +1,162 @@
+import { z } from 'zod';
+import { chatRefSchema } from './chat-ref.ts';
+import { involvementLevelSchema } from './involvement-levels.ts';
+import { prChecksSchema } from './pr-follow-up.ts';
+import {
+  THREAD_TASK_MAX,
+  THREAD_TITLE_MAX,
+  threadsStartedActivitySchema,
+} from './start-threads-action.ts';
+import { threadPullStateSchema, threadStatusSchema } from './thread-status.ts';
+
+const pieceTitle = z.string().trim().min(1).max(THREAD_TITLE_MAX);
+const pieceChoice = z.string().trim().min(1).max(200);
+
+export const threadPieceSchema = z.object({
+  title: pieceTitle,
+  task: z.string().trim().min(1).max(THREAD_TASK_MAX),
+  project: pieceChoice.optional(),
+  agent: pieceChoice.optional(),
+  model: pieceChoice.optional(),
+  effort: pieceChoice.optional(),
+  mode: pieceChoice.optional(),
+  autonomy: involvementLevelSchema.optional(),
+  stackedOn: pieceTitle.optional(),
+  startsAfter: z.array(pieceTitle).default([]),
+});
+export type ThreadPiece = z.infer<typeof threadPieceSchema>;
+
+export const threadStartedWithSchema = z.object({
+  provider: z.string(),
+  model: z.string().nullable(),
+  effort: z.string().nullable(),
+  agentMode: z.string().nullable(),
+  level: involvementLevelSchema.nullable(),
+});
+export type ThreadStartedWith = z.infer<typeof threadStartedWithSchema>;
+
+export const threadPullRequestSchema = z.object({
+  number: z.number().int().positive(),
+  url: z.string(),
+  state: threadPullStateSchema,
+  checks: prChecksSchema,
+});
+export type ThreadPullRequest = z.infer<typeof threadPullRequestSchema>;
+
+export const threadReportSchema = z.object({
+  status: threadStatusSchema,
+  reason: z.string().nullable(),
+  changed: z.string(),
+  risks: z.string(),
+  blockers: z.string(),
+  said: z.string().default(''),
+  branch: z.string().nullable(),
+  committed: z.boolean(),
+  pushed: z.boolean(),
+  pullRequest: threadPullRequestSchema.nullable(),
+});
+export type ThreadReport = z.infer<typeof threadReportSchema>;
+
+export const NONE_STATED = 'None stated';
+export const ALSO_SAID = 'Also said';
+export const REPORT_FOR = "For this chat's agent · not your message";
+export const REPORT_FOOTER =
+  "Written by the thread's agent, not checked by Spark. The branch and pull request line is Spark's own record.";
+
+export const threadRowSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  position: z.number().int().nonnegative(),
+  status: threadStatusSchema,
+  why: z.string().nullable(),
+  task: z.string(),
+  branch: z.string().nullable(),
+  pullRequest: threadPullRequestSchema.nullable(),
+  startedWith: threadStartedWithSchema,
+  stackedOn: chatRefSchema.nullable(),
+  startsAfter: z.array(chatRefSchema),
+  startedAt: z.string().nullable(),
+  report: threadReportSchema.nullable(),
+  reportedAt: z.string().nullable(),
+});
+export type ThreadRow = z.infer<typeof threadRowSchema>;
+
+export const threadsResponseSchema = z.object({ threads: z.array(threadRowSchema) });
+export type ThreadsResponse = z.infer<typeof threadsResponseSchema>;
+
+export const threadsStartSchema = threadsStartedActivitySchema.extend({ runId: z.uuid() });
+export type ThreadsStart = z.infer<typeof threadsStartSchema>;
+
+export const threadLinkSchema = z.object({
+  position: z.number().int().nonnegative(),
+  status: threadStatusSchema,
+});
+
+export const formerParentSchema = z.object({ title: z.string() });
+
+export const chatAskKindSchema = z.enum(['task', 'message', 'reply', 'report', 'wrap_up']);
+export type ChatAskKind = z.infer<typeof chatAskKindSchema>;
+
+export const chatAskStateSchema = z.enum(['waiting', 'replied', 'no_reply']);
+export type ChatAskState = z.infer<typeof chatAskStateSchema>;
+
+export const chatAskDeliverySchema = z.enum(['turn', 'steer']);
+export type ChatAskDelivery = z.infer<typeof chatAskDeliverySchema>;
+
+export const chatAskSteerSchema = z.object({
+  time: z.string(),
+  textOffset: z.number().int().nonnegative().nullable(),
+  textBefore: z.string().nullable(),
+  textHeld: z.number().int().nonnegative().nullable(),
+});
+export type ChatAskSteer = z.infer<typeof chatAskSteerSchema>;
+
+export const chatAskSchema = z.object({
+  id: z.uuid(),
+  kind: chatAskKindSchema,
+  from: z.object({ id: z.uuid().nullable(), title: z.string() }),
+  fromRunId: z.uuid().nullable(),
+  to: chatRefSchema,
+  body: z.string(),
+  replyTo: z.uuid().nullable(),
+  state: chatAskStateSchema.nullable(),
+  deliveredAs: chatAskDeliverySchema.nullable(),
+  runId: z.uuid().nullable(),
+  noReplyReason: z.string().nullable(),
+  report: threadReportSchema.nullable(),
+  steeredAt: chatAskSteerSchema.nullable().optional(),
+  createdAt: z.string(),
+  settledAt: z.string().nullable(),
+});
+export type ChatAsk = z.infer<typeof chatAskSchema>;
+
+const ASK_STATE_WORDS: Record<ChatAskState, string> = {
+  waiting: 'Waiting',
+  replied: 'Replied',
+  no_reply: 'No reply',
+};
+
+const FIRST_LINE_MAX = 120;
+
+function firstLine(text: string): string {
+  const line = (text.trim().split('\n')[0] ?? '').trim();
+  return line.length <= FIRST_LINE_MAX ? line : `${line.slice(0, FIRST_LINE_MAX - 1).trimEnd()}…`;
+}
+
+export function startedThreadsLine(titles: readonly string[]): string {
+  const noun = titles.length === 1 ? 'thread' : 'threads';
+  return `Started ${titles.length} ${noun}: ${titles.join(', ')}`;
+}
+
+export function sentToChatLine(chat: string, body: string, state: ChatAskState | null): string {
+  if (state === null) return `Sent to ${chat}: ${firstLine(body)}`;
+  return `Asked ${chat}: ${firstLine(body)} · ${ASK_STATE_WORDS[state]}`;
+}
+
+export function fromChatLine(chat: string, body: string): string {
+  return `From ${chat}: ${firstLine(body)}`;
+}
+
+export function exchangesLine(count: number, chat: string): string {
+  return `${count} ${count === 1 ? 'exchange' : 'exchanges'} with ${chat}`;
+}

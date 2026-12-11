@@ -30,8 +30,8 @@ const RUNNING_TERMINAL = `EXISTS (
   WHERE t.conversation_id = c.id AND t.state NOT IN ('exited', 'error', 'interrupted')
 )`;
 
-const UNSETTLED_SUB_CHAT = `EXISTS (
-  SELECT 1 FROM sub_chats piece
+const UNSETTLED_THREAD = `EXISTS (
+  SELECT 1 FROM threads piece
   WHERE piece.parent_conversation_id = c.id AND (
     piece.started_at IS NULL
     OR EXISTS (
@@ -46,8 +46,8 @@ const UNSETTLED_SUB_CHAT = `EXISTS (
   )
 )`;
 
-const HELD_SUB_CHAT = `EXISTS (
-  SELECT 1 FROM sub_chats held WHERE held.conversation_id = c.id AND held.started_at IS NULL
+const HELD_THREAD = `EXISTS (
+  SELECT 1 FROM threads held WHERE held.conversation_id = c.id AND held.started_at IS NULL
 )`;
 
 const ENABLED_SCHEDULE = `EXISTS (
@@ -60,8 +60,8 @@ const INACTIVE = `${LISTED_CHAT} AND c.archived_at IS NULL AND c.pinned_at IS NU
   AND NOT ${QUEUED_MESSAGE}
   AND NOT ${WAITING_CARD}
   AND NOT ${RUNNING_TERMINAL}
-  AND NOT ${UNSETTLED_SUB_CHAT}
-  AND NOT ${HELD_SUB_CHAT}
+  AND NOT ${UNSETTLED_THREAD}
+  AND NOT ${HELD_THREAD}
   AND NOT ${ENABLED_SCHEDULE}`;
 
 export type Days = NonNullable<ArchiveInactiveDays>;

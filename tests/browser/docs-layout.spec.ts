@@ -7,7 +7,7 @@ test.beforeEach(async () => {
 
 const docs = (page: Page) => page.getByRole('main', { name: 'Docs' });
 const article = (page: Page) => docs(page).getByRole('article');
-const PAGES = ['welcome', 'sub-chats', 'answer-approvals', 'glossary', 'connect-cloudflare'];
+const PAGES = ['welcome', 'threads', 'answer-approvals', 'glossary', 'connect-cloudflare'];
 
 async function open(page: Page, slug: string) {
   await page.evaluate((target) => (window.location.hash = `#/docs/${target}`), slug);
@@ -107,13 +107,13 @@ test('the open page stays in view in the sidebar and the list does not jump', as
   await expect(article(page)).toHaveAttribute('data-page', 'start-a-chat');
   const nav = docs(page).getByRole('navigation', { name: 'Guide pages' });
   const projects = nav.getByRole('button', { name: /^Projects and shipping/ });
-  await open(page, 'sub-chat-reports');
+  await open(page, 'thread-reports');
   await expect(nav.getByRole('link', { name: 'Reports and the wrap-up' })).toBeInViewport({
     ratio: 1,
   });
   const scrolled = await nav.evaluate((list) => list.scrollTop);
   expect(scrolled).toBeGreaterThan(0);
-  await open(page, 'sub-chats');
+  await open(page, 'threads');
   expect(await nav.evaluate((list) => list.scrollTop)).toBe(scrolled);
 
   await nav.evaluate((list) => list.scrollTo(0, 0));

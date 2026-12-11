@@ -24,7 +24,7 @@ A chat with a turn running, and an archived chat, keep what they had. **Spark au
 2. Start a new chat. The message box shows **Talking to** and the Spark's name.
 3. To change one chat, select that chip before the first message and pick **No Spark** or another Spark.
 
-One Spark at a time. Sub-chats, workflow chats, meeting chats, Ask Spark and Terminal sessions never use it.
+One Spark at a time. Threads, workflow chats, meeting chats, Ask Spark and Terminal sessions never use it.
 
 ## See where it is used
 

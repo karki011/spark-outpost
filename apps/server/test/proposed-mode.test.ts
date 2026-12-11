@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  modeChoices,
-  proposedModeId,
-  unknownProposedMode,
-} from '../src/sub-chats/proposed-mode.ts';
+import { modeChoices, proposedModeId, unknownProposedMode } from '../src/threads/proposed-mode.ts';
 import { FAKE_CLAUDE_MODES, FAKE_CODEX_MODES } from '../src/providers/fake.ts';
 
 describe('the mode a draft names for a chat', () => {

@@ -320,7 +320,7 @@ One page lists every run, whichever way it started (section 4), so a run with no
 
 - **View:** **Runs**, a list, newest first. A **Board** view (work items in columns by status) was built and then removed: nobody creates work items by hand, so every chat sat in its **No work item** column, the empty columns collapsed into strips, it showed less than the list and it did not work on a phone.
 - **A row shows:** status as an icon plus a word, what started it (person, thread, schedule, webhook), the way it runs, environment, Spark or workflow, agent and model, where it runs (cloud sandbox or whose computer), elapsed time, tokens and cost, branch and pull request, and a waiting card if there is one.
-- **Status words:** the sub-chat vocabulary (Needs you, Working, Held, Ready for review, Done) plus **Queued**, **Failed** and **Stopped**.
+- **Status words:** the thread vocabulary (Needs you, Working, Held, Ready for review, Done) plus **Queued**, **Failed** and **Stopped**.
 - **Top of the page:** counts for Needs you, Working and Queued, and standing agents with how long each has been up.
 - **Filters:** status, environment, channel, person, Spark, source, date; a saved filter per person.
 - **Opening a run:** the chat with its steps live (the same AG-UI stream as a local chat), the Work panel, the history from `work_events`, and **Stop**, **Run again** and **Open in Slack**.
@@ -334,7 +334,7 @@ Mock: `docs/design/mocks/spark-run-detail-mock.png` (the list is `spark-run-mock
 
 - **While it works:** the chat with its steps live, a strip of the work item's jobs, and a message box. A message from a signed-in member is steered into the running turn where the agent supports it and queued otherwise; when the sandbox has ended it starts the next job. Replies in the Slack thread arrive in the same chat. Text from a review, an alert or a ticket is shown as data and labelled so.
 - **Beside it:** live elapsed time, tokens, model cost, sandbox cost and tool calls; the branch, pull request and changed files; tags; the history from `work_events`.
-- **When it is done:** the result (Changed, Risks, Blockers, as a sub-chat's report has them), the job's and the work item's totals, where the time went (queued, setup, agent working, waiting on people and checks), what is kept, and what was sent out.
+- **When it is done:** the result (Changed, Risks, Blockers, as a thread's report has them), the job's and the work item's totals, where the time went (queued, setup, agent working, waiting on people and checks), what is kept, and what was sent out.
 
 ### What a finished job leaves
 

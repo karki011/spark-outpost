@@ -166,7 +166,7 @@ So a second Mac can control the first one today, from Safari. Spark to Spark is 
 - The local server would hold remote content. Agents on the controlling Mac sit much closer to it.
 - Large, and it touches most of the app. Not now. Revisit after (a) has real use.
 
-**(c) Agents on one Mac talking to agents on the other.** An agent protocol such as A2A across Macs. A later step. Today Spark uses no agent protocol between chats and serves no A2A route (outposts and their loopback A2A endpoint were replaced by sub-chats on November 20, 2026; see [SUB_CHATS.md](SUB_CHATS.md)). Not designed here.
+**(c) Agents on one Mac talking to agents on the other.** An agent protocol such as A2A across Macs. A later step. Today Spark uses no agent protocol between chats and serves no A2A route (outposts and their loopback A2A endpoint were replaced by threads on November 20, 2026; see [THREADS.md](THREADS.md)). Not designed here.
 
 **Recommendation: (a).**
 
@@ -387,7 +387,7 @@ A new sentence after it, when Spark to Spark is built:
 
 > - A Spark Outpost can control another one only as a paired device of that Mac: it shows the other Mac's remote web UI in its own window, in its own in-memory session partition, never the app session, with Spark's ports blocked, no node integration and no preload, locked to the saved Serve address. The device cookie is kept only in the keychain; no table, event, log or tool result holds it. Agents cannot see or drive that window, and what it shows is untrusted data. Saved Sparks are managed on the Mac only.
 
-The outpost paragraph this section also edited is gone: outposts were replaced by sub-chats on November 20, 2026. What a paired device may do with sub-chats is in [PHONE_REMOTE.md](PHONE_REMOTE.md) and the sub-chats paragraph in `AGENTS.md`.
+The outpost paragraph this section also edited is gone: outposts were replaced by threads on November 20, 2026. What a paired device may do with threads is in [PHONE_REMOTE.md](PHONE_REMOTE.md) and the threads paragraph in `AGENTS.md`.
 
 ### Decisions
 

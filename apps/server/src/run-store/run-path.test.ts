@@ -18,7 +18,7 @@ const RUN_PATH = [
   'workflow/background-task-bridge.ts',
   'workflow/turn-session.ts',
   'workflow/member-inbox.ts',
-  'sub-chats/steered-ask.ts',
+  'threads/steered-ask.ts',
   'orchestration/spark-child.ts',
 ];
 

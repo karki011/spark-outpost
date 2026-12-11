@@ -53,10 +53,10 @@ describe('searching the GitHub page', () => {
   });
 
   it('shows a short piece of the description around a match found only there', () => {
-    const body = `${'a '.repeat(60)}the sub-chat tree\nmoves ${'b '.repeat(60)}`;
-    const hidden = matchItem(inboxItem({ bodyPreview: body }), searchTerms('sub-chat'))?.hidden;
+    const body = `${'a '.repeat(60)}the thread tree\nmoves ${'b '.repeat(60)}`;
+    const hidden = matchItem(inboxItem({ bodyPreview: body }), searchTerms('thread'))?.hidden;
     expect(hidden?.where).toBe('body');
-    expect(hidden?.text).toContain('the sub-chat tree moves');
+    expect(hidden?.text).toContain('the thread tree moves');
     expect(hidden?.text.startsWith('…')).toBe(true);
     expect(hidden?.text.endsWith('…')).toBe(true);
   });

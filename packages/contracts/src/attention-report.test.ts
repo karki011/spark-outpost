@@ -52,7 +52,7 @@ describe('attentionReport', () => {
     });
   });
 
-  it('names a sub-chat with its parent', () => {
+  it('names a thread with its parent', () => {
     const parent = { id: CARD, title: 'Checkout rework' };
     const report = attentionReport([chat({ needsInput: true, parent })], [item()]);
     expect(report.requests[0]?.title).toBe('Fix login in Checkout rework needs you');

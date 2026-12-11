@@ -28,7 +28,7 @@ import { prepareAskRun, prepareDoRun, prepareQuestions, prepareSparkWorkRun } fr
 import { watchModeRequests } from './mode-requests.ts';
 import { publishGrant, publishScope, startBasis } from './publish-context.ts';
 import { openMemberInbox } from './member-inbox.ts';
-import { turnNotes } from '../sub-chats/message-prompt.ts';
+import { turnNotes } from '../threads/message-prompt.ts';
 import { createOutputQuiet } from './output-quiet.ts';
 import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';

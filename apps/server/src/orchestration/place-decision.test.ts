@@ -79,7 +79,7 @@ describe('where a Do chat works', () => {
   });
 });
 
-describe('where a stacked sub-chat works', () => {
+describe('where a stacked thread works', () => {
   const stackOn = { branch: 'spark/api-1a2b3c4d', owner: '@api' };
   const local = ['main', 'spark/api-1a2b3c4d'];
 

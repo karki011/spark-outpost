@@ -20,7 +20,7 @@ const LIST_KINDS: readonly AppEventKind[] = [
   'run',
   'approval',
   'task',
-  'sub_chats_changed',
+  'threads_changed',
   'attention',
 ];
 const chatListSchema = z.array(conversationSummarySchema);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sparkRunStatus } from './spark-run-status.ts';
-import type { SubChatFacts } from './sub-chat-status.ts';
+import type { ThreadFacts } from './thread-status.ts';
 
-const base: SubChatFacts = {
+const base: ThreadFacts = {
   started: true,
   archived: false,
   needsInput: false,

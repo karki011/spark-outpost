@@ -1,4 +1,4 @@
-import './sub-chat-rows.css';
+import './thread-rows.css';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 
 type Marked = Pick<ConversationSummary, 'parent' | 'formerParent'>;
@@ -8,7 +8,7 @@ export function ParentMark({ chat }: { chat: Marked }) {
     return (
       <span className="parent-mark" data-mark="parent">
         <span aria-hidden="true">↳ </span>
-        <span className="sr-only">, sub-chat of </span>
+        <span className="sr-only">, thread of </span>
         {chat.parent.title}
       </span>
     );

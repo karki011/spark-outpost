@@ -9,7 +9,7 @@
       </p>
       <p>
         Each chat keeps its agent running between messages. Its sub-agents show as cards with what
-        each one is doing, and the agent can start sub-chats when the work splits into pieces.
+        each one is doing, and the agent can start threads when the work splits into pieces.
       </p>
       <p>
         Spark's recommended rules guard secret files, git hooks and config, and publishing: only the
@@ -45,16 +45,11 @@
     <div class="demo" data-demo="delegation"></div>
   </section>
 
-  <section
-    class="chapter wrap"
-    data-chapter="Sub-chats"
-    id="sub-chats"
-    aria-labelledby="sub-chats-title"
-  >
+  <section class="chapter wrap" data-chapter="Threads" id="threads" aria-labelledby="threads-title">
     <div class="chapter-copy">
-      <h2 id="sub-chats-title">One job, several pull requests.</h2>
+      <h2 id="threads-title">One job, several pull requests.</h2>
       <p>
-        When a job ships in pieces, the agent starts a sub-chat for each, nested under the chat you
+        When a job ships in pieces, the agent starts a thread for each, nested under the chat you
         started. Each gets its own worktree, <code>spark/</code> branch and pull request.
       </p>
       <p>
@@ -62,9 +57,9 @@
         shows only its own change. When every piece reports, the parent sums up what to merge and in
         what order.
       </p>
-      <a class="text-link" href="/docs/sub-chats.html">Read the guide</a>
+      <a class="text-link" href="/docs/threads.html">Read the guide</a>
     </div>
-    <div class="demo" data-demo="sub-chats"></div>
+    <div class="demo" data-demo="threads"></div>
   </section>
 
   <section class="chapter wrap" data-chapter="Branches" id="ship" aria-labelledby="ship-title">

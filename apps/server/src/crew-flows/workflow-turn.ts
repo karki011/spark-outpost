@@ -1,7 +1,7 @@
 import { findSparkMentions } from '@spark-outpost/contracts';
 import { hasProject, publishOrchestration, type Handoff } from '../orchestration/spark-child.ts';
 import { typedOnTheMac } from '../orchestration/typed-on-mac.ts';
-import { userText } from '../sub-chats/user-asked.ts';
+import { userText } from '../threads/user-asked.ts';
 import { addToQueue } from '../persistence/chat-queue.ts';
 import { withTransaction } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';

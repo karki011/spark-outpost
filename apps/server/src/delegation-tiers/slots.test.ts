@@ -89,7 +89,7 @@ describe('the delegation wording', () => {
     const models = spawnModels('claude', providerDelegation('claude', CLAUDE, {}, NOW));
     const policy = delegationPolicy(models);
     expect(policy).toContain(
-      'Set the worker’s model to its tier’s model. The models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a sub-chat). A tier not listed',
+      'Set the worker’s model to its tier’s model. The models for delegated work: light = Haiku 5.5 (model "haiku"), medium = Sonnet 5.5 (model "sonnet"), heavy = Opus 5.5 (model "opus", "opus[1m]" for a thread). A tier not listed',
     );
     expect(policy).not.toContain('explicitly chose');
   });

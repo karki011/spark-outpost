@@ -6,7 +6,7 @@ import { rulesRunRefusal, type RulesRefusedRun } from './actions/rules-edit-sess
 import { CREW_HOW_TO, crewEditRefusal, crewReadRefusal } from '../crew/tool-offer.ts';
 import { postGrant } from '../github-inbox/review/post.ts';
 import { listProjects } from '../projects/projects.ts';
-import { chatMessagesNeed, subChatNeeds } from '../sub-chats/availability.ts';
+import { chatMessagesNeed, threadNeeds } from '../threads/availability.ts';
 import { gitHubReachability } from '../ship/github/access.ts';
 import { openSlack } from '../slack/connection.ts';
 import { productLive } from '../atlassian/session.ts';
@@ -35,8 +35,8 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   browser: true,
   mac: true,
   chat_messages: true,
-  sub_chats: true,
-  sub_chat_stop: true,
+  threads: true,
+  thread_stop: true,
   calendar_read: true,
   calendar_edit: true,
   meetings: true,
@@ -52,7 +52,7 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   github_review_post: true,
 };
 
-const ASK_SPARK_SUB_CHATS = { sub_chats: false, sub_chat_stop: true };
+const ASK_SPARK_THREADS = { threads: false, thread_stop: true };
 
 async function hasWorkflowOrSpark(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
   if ((await workflowStore().ids()).length > 0) return true;
@@ -124,7 +124,7 @@ export async function sparkAvailability(
     crewRefused,
     anyCrew,
     chatMessages,
-    subChats,
+    threads,
   ] = await Promise.all([
     connectedSources(tickets),
     openSlack(slackDepsFor(deps, scope)),
@@ -140,7 +140,7 @@ export async function sparkAvailability(
     crewReadRefusal(deps.db, scope),
     hasWorkflowOrSpark(deps, scope),
     scope.assistant ? true : chatMessagesNeed(deps.db, scope),
-    scope.assistant ? ASK_SPARK_SUB_CHATS : subChatNeeds(deps.db, scope),
+    scope.assistant ? ASK_SPARK_THREADS : threadNeeds(deps.db, scope),
   ]);
   const reviewPost = scope.assistant ? null : await postGrant(deps.db, scope.runId);
   const gitHub = await gitHubReach(deps, scope);
@@ -173,7 +173,7 @@ export async function sparkAvailability(
     crew_flows: crewEditRefused === null && anyCrew,
     github_review_post: reviewPost?.grant.mayPost === true,
     chat_messages: chatMessages,
-    ...subChats,
+    ...threads,
     howTo: {
       ...(calendar.howTo.read ? { calendar_read: calendar.howTo.read } : {}),
       ...(calendar.howTo.edit ? { calendar_edit: calendar.howTo.edit } : {}),
@@ -196,8 +196,8 @@ const HOW_TO_GET: Record<
     | 'publish'
     | 'pull_request_create'
     | 'chat_messages'
-    | 'sub_chats'
-    | 'sub_chat_stop'
+    | 'threads'
+    | 'thread_stop'
     | 'calendar_read'
     | 'calendar_edit'
     | 'meetings'

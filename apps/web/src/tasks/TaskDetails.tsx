@@ -15,7 +15,7 @@ import { CrewPane } from './CrewPane.tsx';
 import { LinksPane } from './LinksPane.tsx';
 import { PlanPane } from './PlanPane.tsx';
 import { cardPlanAsked, usePlanAsked } from './plan-shown.ts';
-import { SubChatsPane } from './SubChatsPane.tsx';
+import { ThreadsPane } from './ThreadsPane.tsx';
 import { TodoPane } from './TodoPane.tsx';
 import { taskApi, taskKeys } from './task-api.ts';
 import { TerminalCost } from '../terminal/usage/TerminalCost.tsx';
@@ -33,7 +33,7 @@ import { useChatPane } from '../chat/split/chat-pane.ts';
 const PANE_SHAPES: Record<WorkTab, SkeletonShape> = {
   todo: 'list',
   steps: 'list',
-  'sub-chats': 'cards',
+  threads: 'cards',
   plan: 'lines',
   crew: 'list',
   links: 'list',
@@ -41,12 +41,12 @@ const PANE_SHAPES: Record<WorkTab, SkeletonShape> = {
   cost: 'cards',
 };
 
-const NO_DETAIL: ReadonlySet<WorkTab> = new Set(['todo', 'steps', 'sub-chats', 'changes', 'crew']);
+const NO_DETAIL: ReadonlySet<WorkTab> = new Set(['todo', 'steps', 'threads', 'changes', 'crew']);
 
 const tabNames: Record<WorkTab, string> = {
   todo: 'To-do',
   steps: 'Steps',
-  'sub-chats': 'Sub-chats',
+  threads: 'Threads',
   plan: 'Plan',
   crew: 'Crew',
   links: 'Links',
@@ -231,8 +231,8 @@ export function TaskDetails({
         {current === 'crew' && orchestration && (
           <CrewPane agents={agents} labels={pieceLabels(orchestration)} />
         )}
-        {current === 'sub-chats' && (
-          <SubChatsPane conversationId={conversationId} open={open} onOpenChat={onOpenChat} />
+        {current === 'threads' && (
+          <ThreadsPane conversationId={conversationId} open={open} onOpenChat={onOpenChat} />
         )}
         {current === 'steps' && <TerminalSteps conversationId={conversationId} />}
         {current === 'cost' && terminal && <TerminalCost conversationId={conversationId} />}

@@ -35,8 +35,8 @@ const STATUS_LINE =
 
 function namedModel(model: SpawnModel): string {
   const tier = DELEGATION_TIER_LABELS[model.tier].toLowerCase();
-  const subChat = model.id === model.name ? '' : `, "${model.id}" for a sub-chat`;
-  return `${tier} = ${model.label} (model "${model.name}"${subChat})`;
+  const thread = model.id === model.name ? '' : `, "${model.id}" for a thread`;
+  return `${tier} = ${model.label} (model "${model.name}"${thread})`;
 }
 
 function chosenNote(models: readonly SpawnModel[]): string {

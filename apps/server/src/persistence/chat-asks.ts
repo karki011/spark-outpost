@@ -1,14 +1,14 @@
 import {
-  subChatReportSchema,
+  threadReportSchema,
   type ChatAsk,
   type ChatAskDelivery,
   type ChatAskKind,
   type ChatAskState,
-  type SubChatReport,
+  type ThreadReport,
   type TerminalRunStatus,
 } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
-import { notifySubChatsChanged } from './sub-chats.ts';
+import { notifyThreadsChanged } from './threads.ts';
 
 export interface NewChatAsk {
   id: string;
@@ -21,7 +21,7 @@ export interface NewChatAsk {
   body: string;
   replyTo: string | null;
   wantsReply: boolean;
-  report?: SubChatReport | null;
+  report?: ThreadReport | null;
 }
 
 export type AskOutcome = { state: 'replied' } | { state: 'no_reply'; reason: string };
@@ -73,7 +73,7 @@ function toChatAsk(row: ChatAskRow): ChatAsk {
     deliveredAs: row.delivered_as,
     runId: row.run_id,
     noReplyReason: row.no_reply_reason,
-    report: subChatReportSchema.safeParse(row.report).data ?? null,
+    report: threadReportSchema.safeParse(row.report).data ?? null,
     steeredAt: row.steered_at
       ? {
           time: row.steered_at.toISOString(),
@@ -93,8 +93,8 @@ interface AskEnds {
 }
 
 async function notifyBothChats(db: Queryable, ask: AskEnds): Promise<void> {
-  await notifySubChatsChanged(db, ask.to_conversation_id);
-  if (ask.from_conversation_id) await notifySubChatsChanged(db, ask.from_conversation_id);
+  await notifyThreadsChanged(db, ask.to_conversation_id);
+  if (ask.from_conversation_id) await notifyThreadsChanged(db, ask.from_conversation_id);
 }
 
 async function changed(db: Queryable, update: string, values: readonly unknown[]) {
@@ -215,8 +215,8 @@ export async function latestReportAskFrom(
 export async function rewriteReportAsk(
   db: Queryable,
   id: string,
-  read: SubChatReport,
-  report: SubChatReport,
+  read: ThreadReport,
+  report: ThreadReport,
   body: string,
 ): Promise<boolean> {
   return changed(

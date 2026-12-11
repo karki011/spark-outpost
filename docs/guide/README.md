@@ -8,13 +8,13 @@ This folder is the single source for the user guide. The app bundles these pages
 
 `welcome.md`, the Docs landing page, lists at most 12 tasks in four groups. Every other page is reached from the sidebar, search or a link.
 
-| Reader                                     | Top tasks                                                                       | Starts in                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------- |
-| New user setting up                        | Connect a provider, send a first message, connect GitHub or a tracker           | Get started, Connections        |
-| Daily user working in chats                | Start a chat, set the mode, answer cards, review changes, open a PR             | Chats, Approve and review       |
-| Power user running sub-chats and Full auto | Set autonomy, plan first, sub-chats and stacks, PR feedback, Sparks, the island | Sub-chats, Sparks and workflows |
-| Someone worried about safety or privacy    | See what always asks, what leaves the computer, what Jev reads                  | Understand Spark, Reference     |
-| Someone fixing a problem                   | Match a symptom to a fix, send diagnostics, start over                          | Help                            |
+| Reader                                   | Top tasks                                                                     | Starts in                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------- |
+| New user setting up                      | Connect a provider, send a first message, connect GitHub or a tracker         | Get started, Connections      |
+| Daily user working in chats              | Start a chat, set the mode, answer cards, review changes, open a PR           | Chats, Approve and review     |
+| Power user running threads and Full auto | Set autonomy, plan first, threads and stacks, PR feedback, Sparks, the island | Threads, Sparks and workflows |
+| Someone worried about safety or privacy  | See what always asks, what leaves the computer, what Jev reads                | Understand Spark, Reference   |
+| Someone fixing a problem                 | Match a symptom to a fix, send diagnostics, start over                        | Help                          |
 
 ## Page types
 
@@ -42,7 +42,7 @@ Sections are the groups in the Docs sidebar, declared once in `GUIDE_SECTIONS` (
 | Approve and review    | 300s   | Approval cards, plans, reviewing changes, sharing an artifact   |
 | Browser               | 400s   | The Browser pane and the Browser view                           |
 | Sparks and workflows  | 500s   | Making Sparks, test runs, workflows, schedules and triggers     |
-| Sub-chats             | 600s   | Splitting a job, messages between chats, reports                |
+| Threads               | 600s   | Splitting a job, messages between chats, reports                |
 | Projects and shipping | 700s   | Worktrees, `.sparkignore`, the Map, Ship, PR follow-up, tickets |
 | Connections           | 800s   | GitHub and trackers, Slack, Zoom, MCP, Cloudflare, providers    |
 | Mac app               | 900s   | Spark Island, voice, calendar, meetings, Mac control, privacy   |

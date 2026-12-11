@@ -5,7 +5,7 @@ import {
   type ConversationSummary,
   type Project,
 } from '@spark-outpost/contracts';
-import { SubChatStatusWord } from '../../conversations/SubChatStatusWord.tsx';
+import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { PlanPhaseWord } from '../plans/PlanPhaseWord.tsx';
 import { repoSummary } from './repo-list.ts';
 
@@ -44,7 +44,7 @@ export function ChatCrumb({ chat, repos, onOpenChat }: ChatCrumbProps) {
 }
 
 export function ChatHeadStatus({ chat }: { chat: ConversationSummary | undefined }) {
-  if (chat?.subChat) return <SubChatStatusWord status={chat.subChat.status} />;
+  if (chat?.thread) return <ThreadStatusWord status={chat.thread.status} />;
   const phase = chat?.planPhase ?? null;
   return (
     <>

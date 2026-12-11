@@ -65,9 +65,9 @@ import {
   doneShownKey,
   flatTree,
   leavingDeletedParents,
-  subChatTree,
+  threadTree,
   treePlacement,
-} from './sub-chat-tree.ts';
+} from './thread-tree.ts';
 import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-number-keys.ts';
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
@@ -180,13 +180,13 @@ export const ConversationList = memo(function ConversationList({
     layout?.closeDrawer();
   };
 
-  const tree = searching ? flatTree(visible) : subChatTree(visible);
+  const tree = searching ? flatTree(visible) : threadTree(visible);
   const grouped = activeGroups(tree.roots, projectList);
   useRowFocus(listRef, treePlacement(tree));
   const focusedChat = useFocusedChat(listRef);
   const projectById = new Map(projectList.map((project) => [project.id, project]));
   const allProjectIds = projectList.map((project) => project.id);
-  const withChats = projectsWithChats(activeGroups(subChatTree(chats).roots, projectList).groups);
+  const withChats = projectsWithChats(activeGroups(threadTree(chats).roots, projectList).groups);
   const dnd = useSidebarDnd({
     layout: chatLayout(grouped),
     projectIds: allProjectIds.filter((id) => withChats.has(id)),

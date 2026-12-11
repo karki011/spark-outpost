@@ -14,7 +14,7 @@ import {
   type SeedPullState,
 } from './sidebar-seed.ts';
 import { APP_ORIGIN } from './stub-config.ts';
-import { linkPieces, type Piece } from './sub-chats-seed.ts';
+import { linkPieces, type Piece } from './threads-seed.ts';
 
 const SHOTS = 'test-results/sidebar-cards';
 const LEAD = 'Checkout rewrite';
@@ -109,7 +109,7 @@ test.beforeEach(async ({ page }) => {
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
 const card = (page: Page, name: string) =>
   sidebar(page).locator('.pblock[data-project]', { hasText: name });
-const tray = (page: Page) => sidebar(page).getByRole('list', { name: `Sub-chats of ${LEAD}` });
+const tray = (page: Page) => sidebar(page).getByRole('list', { name: `Threads of ${LEAD}` });
 const rowButton = (page: Page, title: string) =>
   sidebar(page)
     .locator('.row-open')
@@ -195,15 +195,13 @@ test('a project is a filled card with a roll-up of what its chats are doing', as
   await inBothThemes(page, 'cards', true);
 });
 
-test('the lead chat is a tab on a tray of its sub-chats, with no fold control', async ({
-  page,
-}) => {
+test('the lead chat is a tab on a tray of its threads, with no fold control', async ({ page }) => {
   const storefront = card(page, 'storefront');
   const tab = storefront.locator('.row-tree > .row.has-subs');
   await expect(tab.locator('.row-roll')).toHaveText(
-    ', sub-chats: 1 needs you · 1 working · 1 held · 1 ready for review',
+    ', threads: 1 needs you · 1 working · 1 held · 1 ready for review',
   );
-  await expect(tab.locator('.sub-count')).toHaveText('7, 7 sub-chats');
+  await expect(tab.locator('.sub-count')).toHaveText('7, 7 threads');
   await expect(tab.locator('[aria-expanded]')).toHaveCount(0);
   await expect(sidebar(page).locator('.sub-fold')).toHaveCount(0);
   const [tabBox, trayBox] = [
@@ -275,7 +273,7 @@ test('busy chats of a folded project take a chat number in the order they show',
   await expect(heading(page)).toHaveText('Terraform plan');
 });
 
-test('finished sub-chats tuck into one row, and Show is remembered', async ({ page }) => {
+test('finished threads tuck into one row, and Show is remembered', async ({ page }) => {
   const done = sidebar(page).getByRole('button', { name: /^3 done/ });
   await expect(done).toHaveText('3 doneShow');
   await expect(done).toHaveAttribute('aria-expanded', 'false');
@@ -318,7 +316,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(quiet).toHaveAccessibleName('Draft release notes');
   await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
-  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/sub-chats: 1 needs you.*7 sub-chats/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/threads: 1 needs you.*7 threads/);
   await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/Running/);
   const shapes = await sidebar(page)
     .locator('.status-mark')
@@ -373,7 +371,7 @@ test('a chat with a pull request shows its state after the title', async ({ page
   await inBothThemes(page, 'pull-requests', true);
 });
 
-test('rows are reached with Tab, and arrows move between a lead and its sub-chats', async ({
+test('rows are reached with Tab, and arrows move between a lead and its threads', async ({
   page,
 }) => {
   await rowButton(page, LEAD).focus();

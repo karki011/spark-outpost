@@ -1,6 +1,6 @@
 import { keepAboutMe } from '../about-me/keep.ts';
 import { gateBeforePublish } from '../crew-flows/before-publish.ts';
-import { userText } from '../sub-chats/user-asked.ts';
+import { userText } from '../threads/user-asked.ts';
 import { chatPlanInput } from '../plans/chat-plan-turn.ts';
 import { linkTicketForChanges } from '../tickets/chat-link.ts';
 import type { ChatTurnHooks } from './chat-turn-hooks.ts';

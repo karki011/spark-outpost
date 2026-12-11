@@ -14,7 +14,7 @@ import {
   PULL_STATE_LABELS,
   pullState,
   reviewLabel,
-  subChatMark,
+  threadMark,
   type Tone,
 } from './pull-request-model.ts';
 import { PullDetails } from './PullDetails.tsx';
@@ -38,7 +38,7 @@ interface PullRequestRowProps {
 }
 
 function PullRequestRow({ watch, context, onOpenChat }: PullRequestRowProps) {
-  if (watch.subChat) return <SubChatPullRow watch={watch} onOpenChat={onOpenChat} />;
+  if (watch.thread) return <ThreadPullRow watch={watch} onOpenChat={onOpenChat} />;
   return <OwnPullRow watch={watch} context={context} />;
 }
 
@@ -78,16 +78,16 @@ function BranchLine({ watch }: { watch: PrWatch }) {
   );
 }
 
-interface SubChatPullRowProps {
+interface ThreadPullRowProps {
   watch: PrWatch;
   onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-function SubChatPullRow({ watch, onOpenChat }: SubChatPullRowProps) {
-  const subChat = watch.subChat!;
-  const mark = subChatMark(watch);
+function ThreadPullRow({ watch, onOpenChat }: ThreadPullRowProps) {
+  const thread = watch.thread!;
+  const mark = threadMark(watch);
   return (
-    <li className="prl-item" data-sub-chat={subChat.id}>
+    <li className="prl-item" data-thread={thread.id}>
       <PullTitle watch={watch} />
       <PullFacts watch={watch} />
       <p className="prl-meta">
@@ -95,8 +95,8 @@ function SubChatPullRow({ watch, onOpenChat }: SubChatPullRowProps) {
           <button
             type="button"
             className="btn ghost xs"
-            aria-label={`Open sub-chat ${subChat.title}`}
-            onClick={() => onOpenChat(subChat.id)}
+            aria-label={`Open thread ${thread.title}`}
+            onClick={() => onOpenChat(thread.id)}
           >
             {mark}
           </button>

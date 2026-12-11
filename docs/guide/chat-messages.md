@@ -1,6 +1,6 @@
 ---
 title: Messages between chats
-section: Sub-chats
+section: Threads
 type: concept
 order: 630
 summary: How one chat's agent messages another, who may message whom, and why the text is never your message.
@@ -12,7 +12,7 @@ A chat's agent can send another chat a message and ask for a reply. The text is 
 
 | From → to                                          | Spark                                         |
 | -------------------------------------------------- | --------------------------------------------- |
-| A chat → its own [sub-chat](sub-chats.md)          | Follows the agent's mode.                     |
+| A chat → its own [thread](threads.md)              | Follows the agent's mode.                     |
 | A turn another chat's message started → the sender | Follows the agent's mode.                     |
 | Such a turn → any other chat                       | Refused.                                      |
 | A chat → any other chat                            | Sends if you asked by name; otherwise a card. |

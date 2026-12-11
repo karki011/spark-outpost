@@ -39,8 +39,8 @@ import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { ParentMark } from './ParentMark.tsx';
 import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
-import { SubChatCount, SubChatRows, treeKeyDown, type SubChatSlot } from './SubChatRows.tsx';
-import { parentMarkText } from './sub-chat-tree.ts';
+import { ThreadCount, ThreadRows, treeKeyDown, type ThreadSlot } from './ThreadRows.tsx';
+import { parentMarkText } from './thread-tree.ts';
 
 interface ChatRowProps {
   chat: ConversationSummary;
@@ -51,7 +51,7 @@ interface ChatRowProps {
   flash: boolean;
   index: number;
   nested?: boolean;
-  tree?: SubChatSlot | undefined;
+  tree?: ThreadSlot | undefined;
   onOpen: (id: string) => void;
   onOpenBeside?: ((id: string) => void) | undefined;
   onPrepare?: (id: string) => void;
@@ -91,7 +91,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const state = rowState(chat, selected);
   const status = useRowStatus(chat, selected);
   const onScreen = useChatOnScreen(chat.id);
-  const blob = chat.subChat ? null : chatBlob(chat, onScreen);
+  const blob = chat.thread ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
   const markKind = rowMark(chat, state);
@@ -187,7 +187,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       {chat.match && <MatchSnippet match={chat.match} />}
       {tree?.rollUp && (
         <span className="row-roll">
-          <span className="sr-only">, sub-chats: </span>
+          <span className="sr-only">, threads: </span>
           {tree.rollUp}
         </span>
       )}
@@ -241,7 +241,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           {mark}
           {face}
           {text}
-          {tree && <SubChatCount count={tree.subs.length} />}
+          {tree && <ThreadCount count={tree.subs.length} />}
           {number !== undefined && (
             <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />
           )}
@@ -314,7 +314,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       {tree ? (
         <>
           <div {...rowProps}>{content}</div>
-          <SubChatRows parent={chat} slot={tree} />
+          <ThreadRows parent={chat} slot={tree} />
         </>
       ) : (
         content

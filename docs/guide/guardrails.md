@@ -23,7 +23,7 @@ A run's protocol log is kept 14 days by default, then deleted for good when Spar
 
 To keep protocol logs, set `AUDIT_RETENTION_DAYS=90` before you update, or export the chat's audit as JSONL first.
 
-Sub-chats add their own: [stacked pull requests](stacked-pull-requests.md).
+Threads add their own: [stacked pull requests](stacked-pull-requests.md).
 
 ## What Spark leaves to the agent
 

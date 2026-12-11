@@ -17,7 +17,7 @@ export const appEventKindSchema = z.enum([
   'teammate',
   'ticket',
   'preview',
-  'sub_chats_changed',
+  'threads_changed',
   'agent_terminal',
   'terminal_start',
   'spark_pause',
