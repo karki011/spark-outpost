@@ -39,7 +39,7 @@ export const GUIDE_SECTIONS = [
   'Approve and review',
   'Browser',
   'Sparks and workflows',
-  'Sub-chats',
+  'Threads',
   'Projects and shipping',
   'Connections',
   'Mac app',

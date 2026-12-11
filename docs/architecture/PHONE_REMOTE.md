@@ -145,12 +145,12 @@ Decided by the owner on 2026-10-06: a phone does everything the Mac app does exc
 - Never from a phone: starting a Terminal session, shell tabs, preview routes, opening a folder in Finder, the diagnostics export, the git installer, updates and native dialogs, and `GET /api/instructions-file`. That last one reads any `.md`, `.markdown`, `.mdc` or `.txt` file on the Mac by absolute path with no project confinement, so it stays on the Mac.
 - Every switch but the Mac-only one defaults on, saved sign-ins and reset included (migration `0137_phone_defaults.sql`).
 
-Added with sub-chats ([SUB_CHATS.md](SUB_CHATS.md), November 20, 2026), with no new switch. The outpost and A2A routes they replace (October 9 to November 20, 2026) are gone:
+Added with threads ([THREADS.md](THREADS.md), November 20, 2026), with no new switch. The outpost and A2A routes they replace (October 9 to November 20, 2026) are gone:
 
-- Always allowed: `GET /api/conversations/:id/sub-chats` (the rows of the **Sub-chats** tab, with reading chats) and `POST /api/conversations/:id/sub-chats/:subChatId/start` (**Start anyway** on a Held sub-chat, with sending a message).
-- The agent's **Start N sub-chats?** card is answered through `POST /api/approvals/:id/decision` like other Spark action cards. It does only what a phone could already do one chat at a time (create a chat, send it a message), and each new chat's mode is held to the parent chat's.
-- A run started from a phone may use `spark_sub_chats`, the chat path of `spark_send_to_chat` and a parent's `spark_stop_chat` only where the route rules let that device start a chat, send a message and stop a turn (`deviceRefusal` in `spark-mcp/actions/ask-spark-limits.ts`).
-- There is nothing to create, delete or edit by hand: only an agent starts sub-chats, and a sub-chat is an ordinary chat on the routes above.
+- Always allowed: `GET /api/conversations/:id/threads` (the rows of the **Threads** tab, with reading chats) and `POST /api/conversations/:id/threads/:threadChatId/start` (**Start anyway** on a Held thread, with sending a message).
+- The agent's **Start N threads?** card is answered through `POST /api/approvals/:id/decision` like other Spark action cards. It does only what a phone could already do one chat at a time (create a chat, send it a message), and each new chat's mode is held to the parent chat's.
+- A run started from a phone may use `spark_threads`, the chat path of `spark_send_to_chat` and a parent's `spark_stop_chat` only where the route rules let that device start a chat, send a message and stop a turn (`deviceRefusal` in `spark-mcp/actions/ask-spark-limits.ts`).
+- There is nothing to create, delete or edit by hand: only an agent starts threads, and a thread is an ordinary chat on the routes above.
 - Added with Pause Spark (October 14, 2026), always allowed: `GET` and `PUT /api/spark-pause`. Pausing only holds work that would start by itself, so a device may pause and resume like the Mac.
 
 What a phone is shown differently (`apps/server/src/remote/redaction.ts`):

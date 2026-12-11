@@ -4,7 +4,7 @@ import { builderChatScope } from '../crew-flows/builder-chat.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
-import { splitsIntoSubChats } from '../sub-chats/availability.ts';
+import { splitsIntoThreads } from '../threads/availability.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { currentBranch } from '../projects/chat-worktrees.ts';
 import { isGitWorkTree } from '../projects/snapshot.ts';
@@ -45,16 +45,16 @@ export async function chatPromptFacts(
   known?: SparkPreferences,
 ): Promise<ChatPromptFacts> {
   const conversationId = input.identity.threadId;
-  const [project, prefs, builderChat, subChatsTool, delegationModels] = await Promise.all([
+  const [project, prefs, builderChat, threadsTool, delegationModels] = await Promise.all([
     projectFacts(db, input),
     known ?? sparkPreferences(db, input.workspaceId),
     builderChatScope(db, conversationId),
-    splitsIntoSubChats(db, conversationId),
+    splitsIntoThreads(db, conversationId),
     delegationModelsFor(db, input.workspaceId, input.provider),
   ]);
   return {
     project,
-    subChatsTool: subChatsTool && input.workflowStarted !== true,
+    threadsTool: threadsTool && input.workflowStarted !== true,
     level: input.workflowStarted ? 'hands-off' : input.level,
     asksWithTool: input.mode === 'do' && input.plansFirst !== true,
     ...(builderChat ? { builderChat } : {}),

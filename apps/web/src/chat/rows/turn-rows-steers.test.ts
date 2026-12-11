@@ -165,7 +165,7 @@ describe('messages sent during a turn', () => {
 
 describe('a message from another chat that joined the turn', () => {
   it('sits where it arrived, before what the agent wrote and the user sent afterwards', () => {
-    const before = 'Started the sub-chat and the long wait.';
+    const before = 'Started the thread and the long wait.';
     const answer = 'The report is in.';
     const text = `${before}\n\n${answer}\n\nFour.`;
     const parts = turnRowParts({

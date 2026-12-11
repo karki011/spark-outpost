@@ -64,7 +64,7 @@ import { teammateErrorStatus } from './teammate-routes.ts';
 import { workflowErrorStatus } from '../crew-flows/routes.ts';
 import { githubReviewErrorStatus } from './github-review-routes.ts';
 import { queueErrorStatus } from './queue-routes.ts';
-import { subChatErrorStatus } from './sub-chat-routes.ts';
+import { threadErrorStatus } from './thread-routes.ts';
 import { sparkRunErrorStatus } from './spark-run-routes.ts';
 import { hostedRunErrorStatus } from './hosted-run-routes.ts';
 import { adoptErrorStatus } from './adopt-pull-routes.ts';
@@ -249,7 +249,7 @@ export function statusForError(error: unknown): { status: number; message: strin
     teammateErrorStatus(error) ??
     workflowErrorStatus(error) ??
     queueErrorStatus(error) ??
-    subChatErrorStatus(error) ??
+    threadErrorStatus(error) ??
     sparkRunErrorStatus(error) ??
     hostedRunErrorStatus(error) ??
     hostedSparkErrorStatus(error) ??

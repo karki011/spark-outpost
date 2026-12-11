@@ -92,13 +92,13 @@ describe('chatPrompt', () => {
     expect(build({})).not.toContain('AskUserQuestion');
   });
 
-  it('gives the one split rule only when spark_sub_chats is offered', () => {
-    const prompt = build({ subChatsTool: true });
-    expect(prompt).toContain(text.SPLIT_SUB_CHATS_TOOL);
+  it('gives the one split rule only when spark_threads is offered', () => {
+    const prompt = build({ threadsTool: true });
+    expect(prompt).toContain(text.SPLIT_THREADS_TOOL);
     expect(prompt).toContain('separable parts that ship separately');
     expect(prompt).toContain('When the user says to split, split');
-    expect(build({})).not.toContain('spark_sub_chats');
-    expect(build({})).not.toContain('sub-chats');
+    expect(build({})).not.toContain('spark_threads');
+    expect(build({})).not.toContain('threads');
   });
 
   it('describes a checkout, a missing repo name and a folder without a branch', () => {
@@ -186,12 +186,12 @@ describe('chatPrompt', () => {
     expect(chatTurnNote({ project: null, followUpRound: true, taskTurn: false })).toBeNull();
   });
 
-  it('puts the assigned-work lines in the turn note for a sub-chat’s task turn', () => {
+  it('puts the assigned-work lines in the turn note for a thread’s task turn', () => {
     const note = chatTurnNote({ project: worktree, followUpRound: false, taskTurn: true });
     expect(note).toContain(text.TURN_NOTE_INTRO);
     expect(note).toContain(ASSIGNED_WORK_LINE);
-    expect(note).toContain(text.TURN_NOTE_NO_SUB_CHATS);
-    expect(note).toContain('do not use spark_sub_chats');
+    expect(note).toContain(text.TURN_NOTE_NO_THREADS);
+    expect(note).toContain('do not use spark_threads');
     expect(note).not.toContain(text.PUBLISH_FOLLOW_UP);
   });
 

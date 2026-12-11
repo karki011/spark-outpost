@@ -3,8 +3,8 @@ import { branchesStackedOn, chatWorktreeAt } from '../persistence/chat-worktrees
 import type { Queryable } from '../persistence/db.ts';
 import { defaultBranch } from '../projects/chat-worktrees.ts';
 import { git } from '../projects/snapshot.ts';
-import { stackGit } from '../sub-chats/stack-git.ts';
-import { publishStackOf } from '../sub-chats/stack-publish.ts';
+import { stackGit } from '../threads/stack-git.ts';
+import { publishStackOf } from '../threads/stack-publish.ts';
 import { taskBranch } from './publish-context.ts';
 
 async function onRemote(root: string, branch: string): Promise<boolean> {

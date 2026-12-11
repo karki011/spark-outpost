@@ -15,8 +15,8 @@ const NOTHING_AVAILABLE: SparkAvailability = {
   browser: false,
   mac: false,
   chat_messages: true,
-  sub_chats: false,
-  sub_chat_stop: false,
+  threads: false,
+  thread_stop: false,
   calendar_read: false,
   calendar_edit: false,
   meetings: false,
@@ -40,7 +40,7 @@ export const SESSION_CASES = {
     publish: true,
     pull_requests: true,
     github: true,
-    sub_chats: true,
+    threads: true,
   },
   'plain chat with workflows': { ...NOTHING_AVAILABLE, crew_flows: true },
   'plain chat, calendar read and edit on': {
@@ -92,7 +92,7 @@ export async function advertisedSize(
   available: SparkAvailability,
   scope: SparkScope = SCOPE,
 ): Promise<AdvertisedSize> {
-  const offered = scope.assistant ? { ...available, sub_chat_stop: true } : available;
+  const offered = scope.assistant ? { ...available, thread_stop: true } : available;
   const server = sparkMcpServer({} as SparkToolDeps, scope, offered);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'spark-tool-sizes', version: '1.0.0' });

@@ -57,10 +57,10 @@ describe('toAttention', () => {
   });
 
   it('states a Spark action card’s question without its question mark', () => {
-    const card = pending({ pending_kind: 'spark_action', pending_title: 'Start 3 sub-chats?' });
+    const card = pending({ pending_kind: 'spark_action', pending_title: 'Start 3 threads?' });
     const attention = toAttention(card);
-    expect(attention?.title).toBe('start 3 sub-chats');
-    expect(attentionLine(attention)).toBe('Claude wants to start 3 sub-chats');
+    expect(attention?.title).toBe('start 3 threads');
+    expect(attentionLine(attention)).toBe('Claude wants to start 3 threads');
     expect(
       toAttention(
         pending({ pending_kind: 'spark_action', pending_title: 'Create a ticket? Fix login' }),

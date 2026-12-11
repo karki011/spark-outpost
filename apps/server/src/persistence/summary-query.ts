@@ -1,5 +1,5 @@
 import { NEEDS_YOU_PREFIX } from '@spark-outpost/contracts';
-import { SUB_CHAT_COLUMNS, SUB_CHAT_JOINS } from './sub-chat-facts.ts';
+import { THREAD_COLUMNS, THREAD_JOINS } from './thread-facts.ts';
 import { workReply } from './work-reply.ts';
 
 export const summaryQuery = `
@@ -78,7 +78,7 @@ export const summaryQuery = `
     p.pending_payload_full_paths, p.pending_payload_truncated, p.pending_diffs,
     p.pending_options, p.pending_hash,
     p.pending_provider, p.pending_pr_feedback,
-    ${SUB_CHAT_COLUMNS},
+    ${THREAD_COLUMNS},
     ARRAY(
       SELECT cp.project_id::text FROM conversation_projects cp
       WHERE cp.conversation_id = c.id ORDER BY cp.position, cp.created_at
@@ -87,7 +87,7 @@ export const summaryQuery = `
      WHERE cp.conversation_id = c.id ORDER BY cp.position, cp.created_at LIMIT 1) AS project_order
   FROM conversations c
   LEFT JOIN teammates tm ON tm.id = c.teammate_id
-  ${SUB_CHAT_JOINS}
+  ${THREAD_JOINS}
   LEFT JOIN LATERAL (
     SELECT id, status, error, finished_at, provider, task_id, interruption_choice,
       COALESCE(used_mode, agent_mode) AS agent_mode, mode,

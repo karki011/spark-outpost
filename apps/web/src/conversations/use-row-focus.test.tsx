@@ -25,7 +25,7 @@ function List({ nested }: { nested: boolean }) {
   return (
     <>
       <div ref={listRef}>
-        <ul aria-label="Sub-chats">{nested && <Row id="api" />}</ul>
+        <ul aria-label="Threads">{nested && <Row id="api" />}</ul>
         <ul aria-label="Project">
           {!nested && <Row id="api" />}
           <Row id="docs" />
@@ -42,7 +42,7 @@ describe('useRowFocus', () => {
     screen.getByRole('button', { name: 'Options for api' }).focus();
     view.rerender(<List nested />);
     const moved = screen.getByRole('button', { name: 'Options for api' });
-    expect(moved.closest('ul')?.getAttribute('aria-label')).toBe('Sub-chats');
+    expect(moved.closest('ul')?.getAttribute('aria-label')).toBe('Threads');
     expect(document.activeElement).toBe(moved);
   });
 

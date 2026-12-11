@@ -3,7 +3,7 @@ import {
   CHAT_KEPT_CHANGES,
   CHAT_PULL_STATE,
   CHAT_TASK_QUEUED,
-} from '../persistence/sub-chat-facts.ts';
+} from '../persistence/thread-facts.ts';
 
 const TERMINAL_WAITING = `EXISTS (
     SELECT 1 FROM native_terminal_sessions waiting_terminal
@@ -107,11 +107,11 @@ export const LISTED_RUN = `${LISTED_CHAT} AND r.parent_run_id IS NULL`;
 export const CHAT_COLUMNS = `c.id AS chat_id, c.title AS chat_title,
     c.archived_at IS NOT NULL AS chat_archived,
     latest.id AS latest_run_id,
-    CASE WHEN sc.conversation_id IS NOT NULL THEN sc.started_at IS NOT NULL END AS sub_chat_started,
+    CASE WHEN sc.conversation_id IS NOT NULL THEN sc.started_at IS NOT NULL END AS thread_started,
     ${CHAT_TASK_QUEUED} AS task_queued, ${TERMINAL_WAITING} AS terminal_waiting,
     ${CHAT_PULL_STATE} AS pull_state, ${CHAT_KEPT_CHANGES} AS kept_changes,
     ${USER_TAGS} AS user_tags`;
 
 export const CHAT_FROM = `FROM conversations c
-  LEFT JOIN sub_chats sc ON sc.conversation_id = c.id
+  LEFT JOIN threads sc ON sc.conversation_id = c.id
   ${LATEST_RUN}`;

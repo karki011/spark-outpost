@@ -8,7 +8,7 @@ export interface ChatRow {
   chat_title: string;
   chat_archived: boolean;
   latest_run_id: string | null;
-  sub_chat_started: boolean | null;
+  thread_started: boolean | null;
   task_queued: boolean;
   terminal_waiting: boolean;
   pull_state: string | null;
@@ -18,7 +18,7 @@ export interface ChatRow {
 
 function boardChat(row: ChatRow, latestRun: SparkRun | null, workItemId: string | null): BoardChat {
   const status = statusOf(latestRun?.runStatus ?? null, {
-    started: row.sub_chat_started ?? (latestRun !== null || row.task_queued),
+    started: row.thread_started ?? (latestRun !== null || row.task_queued),
     archived: row.chat_archived,
     needsInput: (latestRun?.waitingCard ?? null) !== null || row.terminal_waiting,
     taskQueued: row.task_queued,

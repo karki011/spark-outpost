@@ -5,12 +5,12 @@ import { listQueue } from '../src/persistence/chat-queue.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { createFakeProvider } from '../src/providers/fake.ts';
 import type { Provider } from '../src/providers/provider.ts';
-import { askDelivery, type AskDelivery } from '../src/sub-chats/delivery.ts';
-import { TAKEN_FROM_TURN } from '../src/sub-chats/message-prompt.ts';
-import { STEERED_ASK_OBSERVATION } from '../src/sub-chats/steered-ask.ts';
+import { askDelivery, type AskDelivery } from '../src/threads/delivery.ts';
+import { TAKEN_FROM_TURN } from '../src/threads/message-prompt.ts';
+import { STEERED_ASK_OBSERVATION } from '../src/threads/steered-ask.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { askNow, fakeTarget, messageAsk, turnsOf, type TurnRow } from './chat-ask-fixtures.ts';
-import { emptyChat } from './sub-chat-fixtures.ts';
+import { emptyChat } from './thread-fixtures.ts';
 import { createTestDb, eventually, testDatabaseUrl, type TestDb } from './support.ts';
 
 const HOLD = '#hold';

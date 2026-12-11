@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getChatAsk } from '../src/persistence/chat-asks.ts';
-import { createMessageAsk } from '../src/sub-chats/asks.ts';
+import { createMessageAsk } from '../src/threads/asks.ts';
 import type { TestDb } from './support.ts';
 
 export const fakeTarget = async () => ({ provider: 'fake' });

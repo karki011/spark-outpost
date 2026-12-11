@@ -12,7 +12,7 @@ import type {
   SteerRequests,
   TurnInbox,
 } from '../providers/provider.ts';
-import { steeredAsks, type RecordObservation } from '../sub-chats/steered-ask.ts';
+import { steeredAsks, type RecordObservation } from '../threads/steered-ask.ts';
 import type { Append } from './agent-turn.ts';
 import { runEvents } from './run-events.ts';
 

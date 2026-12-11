@@ -84,8 +84,8 @@ import {
   steersReadByNone,
   turnSteers,
 } from './steer/steer-model.ts';
-import { SteeredAskLines } from './sub-chats/AskLines.tsx';
-import { steeredAsks } from './sub-chats/ask-lines.ts';
+import { SteeredAskLines } from './threads/AskLines.tsx';
+import { steeredAsks } from './threads/ask-lines.ts';
 
 interface SoloTurnProps {
   run: Run;

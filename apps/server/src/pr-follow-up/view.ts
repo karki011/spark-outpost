@@ -6,7 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import { feedbackFor, feedbackView, type StoredFeedback } from '../persistence/pr-watches.ts';
-import { subChatPullsOf, trackedPullsOf, type TrackedPull } from '../persistence/tracked-pulls.ts';
+import { threadPullsOf, trackedPullsOf, type TrackedPull } from '../persistence/tracked-pulls.ts';
 import { shownClean } from '../pr-tracking/clean.ts';
 
 import { noteKind, type NoteKind } from './prompt.ts';
@@ -97,15 +97,15 @@ export async function chatPullList(
   workspaceId: string,
   conversationId: string,
 ): Promise<Required<PrWatchList>> {
-  const [watches, subChatPulls] = await Promise.all([
+  const [watches, threadPulls] = await Promise.all([
     conversationWatches(db, workspaceId, conversationId),
-    subChatPullsOf(db, workspaceId, conversationId),
+    threadPullsOf(db, workspaceId, conversationId),
   ]);
-  const subChatWatches = await Promise.all(
-    subChatPulls.map(async ({ pull, subChat }) => ({
+  const threadWatches = await Promise.all(
+    threadPulls.map(async ({ pull, thread }) => ({
       ...(await watchView(db, pull)),
-      subChat: { id: subChat.id, title: shownChatTitle(subChat.title) },
+      thread: { id: thread.id, title: shownChatTitle(thread.title) },
     })),
   );
-  return { watches, subChatWatches };
+  return { watches, threadWatches };
 }

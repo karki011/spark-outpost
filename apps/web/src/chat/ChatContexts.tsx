@@ -13,7 +13,7 @@ import { StatusContext } from './status/status-context.ts';
 import type { StatusStore } from './status/status-store.ts';
 import { AgentBoardContext, type AgentBoard } from './subagents/agent-board.ts';
 import { OpenAgentsContext } from './subagents/SubagentsLine.tsx';
-import { OpenSubChatsContext } from './sub-chats/StartedLine.tsx';
+import { OpenThreadsContext } from './threads/StartedLine.tsx';
 import { useWorkflowCardState, WorkflowCardFocusContext } from './workflow-card/card-focus.ts';
 
 const NO_PLAN_CARDS: readonly PlanOnCard[] = [];
@@ -71,11 +71,11 @@ export function ChatContexts({
     }),
     [planPhase, approvals, remote, panelTaken, turnStartedAt, revisedTurns],
   );
-  const openSubChats = useCallback(() => openTab('sub-chats'), [openTab]);
+  const openThreads = useCallback(() => openTab('threads'), [openTab]);
   return (
     <ViewChangesContext value={viewChanges}>
       <OpenPlanContext value={canOpenPlan ? openPlan : null}>
-        <OpenSubChatsContext value={openSubChats}>
+        <OpenThreadsContext value={openThreads}>
           <StatusContext value={status}>
             <AgentBoardContext value={board}>
               <OpenAgentsContext value={openAgents}>
@@ -87,7 +87,7 @@ export function ChatContexts({
               </OpenAgentsContext>
             </AgentBoardContext>
           </StatusContext>
-        </OpenSubChatsContext>
+        </OpenThreadsContext>
       </OpenPlanContext>
     </ViewChangesContext>
   );

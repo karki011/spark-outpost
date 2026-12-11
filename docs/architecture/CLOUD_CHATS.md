@@ -49,7 +49,7 @@ Rules:
 
 ### Why a table of its own
 
-A cloud chat is not a `conversations` row. Everything that acts on a local chat reads `conversations`, `runs`, `messages`, `approvals` and `chat_queue`: the worker, the archive sweep, attention and pushes, agent tools that list chats, Ask Spark, sub-chats and workflows. A separate table keeps all of them blind to cloud chats by construction, with nothing to filter. `apps/server/test/cloud-chats.db.test.ts` checks that a started, followed-up, stopped cloud chat leaves no local conversation, run, message, approval or queue row, is not in `/api/conversations` or `/api/attention`, and survives `archiveInactive`. On the web side the open cloud chat is its own selection (`cloud-chats/cloud-selection.ts`), never a conversation id, so it never reaches `ChatView`.
+A cloud chat is not a `conversations` row. Everything that acts on a local chat reads `conversations`, `runs`, `messages`, `approvals` and `chat_queue`: the worker, the archive sweep, attention and pushes, agent tools that list chats, Ask Spark, threads and workflows. A separate table keeps all of them blind to cloud chats by construction, with nothing to filter. `apps/server/test/cloud-chats.db.test.ts` checks that a started, followed-up, stopped cloud chat leaves no local conversation, run, message, approval or queue row, is not in `/api/conversations` or `/api/attention`, and survives `archiveInactive`. On the web side the open cloud chat is its own selection (`cloud-chats/cloud-selection.ts`), never a conversation id, so it never reaches `ChatView`.
 
 ### Routes (Mac only, every one `never` in `remote/never-routes.ts`)
 

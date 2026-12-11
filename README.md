@@ -45,7 +45,7 @@ Windows 10 and 11 (x64) is an unsigned alpha for testing: Windows SmartScreen wa
 
 ### Your agents, your modes
 
-Claude Code and Codex with their own permission modes, shown with their own names, or a local model through any server that speaks the Anthropic Messages API, such as Ollama or LM Studio. Spark’s recommended rules guard secret files, git hooks and config, and publishing; with no rules, the agent’s mode decides. Each chat keeps its agent running between messages; its sub-agents appear as cards in the Work panel, and the agent can start sub-chats when the work splits into pieces.
+Claude Code and Codex with their own permission modes, shown with their own names, or a local model through any server that speaks the Anthropic Messages API, such as Ollama or LM Studio. Spark’s recommended rules guard secret files, git hooks and config, and publishing; with no rules, the agent’s mode decides. Each chat keeps its agent running between messages; its sub-agents appear as cards in the Work panel, and the agent can start threads when the work splits into pieces.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/chats-and-modes-permissions-dark.png">
@@ -241,7 +241,7 @@ The user guide ships inside the app and lives in [`docs/guide`](docs/guide).
 | [Ship and pull requests](docs/guide/ship-and-pull-requests.md) | [Stacked pull requests](docs/guide/stacked-pull-requests.md) |
 | [The desktop companion](docs/guide/desktop-companion.md)       | [Privacy and secrets](docs/guide/privacy-and-secrets.md)     |
 | [What's new](docs/guide/whats-new.md)                          | [Keyboard shortcuts](docs/guide/keyboard-shortcuts.md)       |
-| [Sub-chats](docs/guide/sub-chats.md)                           | [Split a job](docs/guide/split-into-sub-chats.md)            |
+| [Threads](docs/guide/threads.md)                               | [Split a job](docs/guide/split-into-threads.md)              |
 
 Architecture notes are in [`docs/architecture`](docs/architecture). The full docs index is [docs/README.md](docs/README.md).
 

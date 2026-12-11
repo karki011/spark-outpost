@@ -25,8 +25,8 @@ A mark before each title shows the chat's state. Point at it for its step, **Wai
 | **!**               | Needs you: a card, question or Terminal session waits.        |
 | Filled dot, pulsing | Working: a turn, background agents or a Terminal session run. |
 | Ringed dot          | Ready for review: a turn finished; not opened yet.            |
-| Two bars            | Held: a sub-chat that hasn't started.                         |
-| Check               | Done: a finished sub-chat.                                    |
+| Two bars            | Held: a thread that hasn't started.                           |
+| Check               | Done: a finished thread.                                      |
 | Cross               | A turn failed or was interrupted.                             |
 | Flag                | Flagged by Spark, or a shell tab alert.                       |
 | Empty ring          | Quiet.                                                        |
@@ -38,7 +38,7 @@ A project's card counts what its chats are doing (**1 needs you · 2 working**);
 
 **History** holds archived chats; **Unarchive** brings one back.
 
-**Archive inactive chats** ([Settings](settings.md), 2 days by default) archives a chat idle that long. Pinned, working and waiting chats, running Terminal sessions and parents with a **Working** or **Held** sub-chat stay.
+**Archive inactive chats** ([Settings](settings.md), 2 days by default) archives a chat idle that long. Pinned, working and waiting chats, running Terminal sessions and parents with a **Working** or **Held** thread stay.
 
 **Projects** lists projects with an active chat; others are under **Choose project**.
 
@@ -52,7 +52,7 @@ A project's card counts what its chats are doing (**1 needs you · 2 working**);
 | **Needs you**         | A card in one of its chats waits.                                  |
 | **Done** / **Failed** | Latest request finished in the last hour / failed in the last day. |
 
-Sub-chats: [five statuses](sub-chats.md#statuses).
+Threads: [five statuses](threads.md#statuses).
 
 ## Ticket groups
 

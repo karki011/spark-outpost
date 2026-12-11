@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import {
   SPARK_RUN_STATUS_WORDS,
-  subChatStatusSchema,
+  threadStatusSchema,
   type SparkRunStatus,
 } from '@spark-outpost/contracts';
-import { SubChatStatusWord } from '../conversations/SubChatStatusWord.tsx';
+import { ThreadStatusWord } from '../conversations/ThreadStatusWord.tsx';
 import { ClockIcon, StrokeIcon, WarnIcon } from '../ui/icons.tsx';
 
 const EXTRA_ICONS: Partial<Record<SparkRunStatus, ReactNode>> = {
@@ -14,8 +14,8 @@ const EXTRA_ICONS: Partial<Record<SparkRunStatus, ReactNode>> = {
 };
 
 export function StatusWord({ status }: { status: SparkRunStatus }) {
-  const shared = subChatStatusSchema.safeParse(status);
-  if (shared.success) return <SubChatStatusWord status={shared.data} />;
+  const shared = threadStatusSchema.safeParse(status);
+  if (shared.success) return <ThreadStatusWord status={shared.data} />;
   return (
     <span className="sub-status" data-status={status}>
       {EXTRA_ICONS[status]}

@@ -11,7 +11,7 @@ import {
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import { newId } from '../persistence/ids.ts';
-import { stackParentOf, type StackParent } from '../sub-chats/stack-base.ts';
+import { stackParentOf, type StackParent } from '../threads/stack-base.ts';
 import {
   addChatWorktree,
   branchCheckedOut,

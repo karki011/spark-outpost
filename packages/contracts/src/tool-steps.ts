@@ -89,7 +89,7 @@ export const SPARK_TOOL_STEPS: Readonly<Record<string, string>> = {
   spark_slack: 'Reading Slack',
   spark_slack_post: 'Posting to Slack',
   spark_artifact: 'Making an artifact',
-  spark_sub_chats: 'Starting sub-chats',
+  spark_threads: 'Starting threads',
 };
 
 const AGENT_TOOL_STEPS: Readonly<Record<string, string>> = {

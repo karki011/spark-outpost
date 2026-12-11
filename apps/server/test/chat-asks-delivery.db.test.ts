@@ -11,15 +11,15 @@ import {
 } from '../src/persistence/member-messages.ts';
 import { turnObservations } from '../src/persistence/observations.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
-import { deliverAsk } from '../src/sub-chats/deliver-ask.ts';
-import { deliveryPass } from '../src/sub-chats/delivery.ts';
-import { STEERED_ASK_OBSERVATION } from '../src/sub-chats/steered-ask.ts';
-import { userText } from '../src/sub-chats/user-asked.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
+import { deliveryPass } from '../src/threads/delivery.ts';
+import { STEERED_ASK_OBSERVATION } from '../src/threads/steered-ask.ts';
+import { userText } from '../src/threads/user-asked.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { drainQueue, drainWaiting, sendNow } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
-import { emptyChat, turnIn } from './sub-chat-fixtures.ts';
+import { emptyChat, turnIn } from './thread-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;

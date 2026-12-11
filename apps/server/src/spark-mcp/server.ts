@@ -52,7 +52,7 @@ import { projectTools } from './tools/project-tools.ts';
 import { publishTools } from './tools/publish-tools.ts';
 import { runTool } from './tools/run-tool.ts';
 import { mcpServersTool } from './tools/mcp-tool.ts';
-import { subChatsTool } from './tools/sub-chats-tool.ts';
+import { threadsTool } from './tools/threads-tool.ts';
 import { setupTools } from './tools/setup-tools.ts';
 import { taskTool } from './tools/task-tool.ts';
 import { teammatesTool } from './tools/teammates-tool.ts';
@@ -110,7 +110,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   ...mcpActionTools,
   prepareSetupTool,
   slackPostTool,
-  subChatsTool,
+  threadsTool,
   ...browserTools,
   macAppsTool,
   macReadTool,
@@ -222,7 +222,7 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_pr_follow_up',
   'spark_pr_follow_up_round',
   'spark_terminal_run',
-  'spark_sub_chats',
+  'spark_threads',
   'spark_browser_sign_in',
   'spark_artifact',
   'spark_map_note',
@@ -248,7 +248,7 @@ export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
   'spark_link_repo',
   'spark_clone_repo',
   'spark_research_repo',
-  'spark_sub_chats',
+  'spark_threads',
   'spark_send_to_chat',
 ]);
 
