@@ -17,6 +17,7 @@ function recordingDb() {
 const report = {
   models: [{ id: 'sonnet', label: 'Sonnet', description: null }],
   efforts: [],
+  defaultModel: null,
 };
 
 describe('capabilities of a custom agent', () => {
