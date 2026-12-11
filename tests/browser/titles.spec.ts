@@ -4,7 +4,7 @@ import { openChats } from './navigation.ts';
 
 const FAKE_TITLE = 'Tidy the fake reply';
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
 const rowTitles = (page: Page) => sidebar(page).locator('.row .tt');
@@ -20,7 +20,7 @@ async function send(page: Page, text: string) {
 }
 
 async function newChat(page: Page, text: string) {
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await send(page, text);
 }
 

@@ -13,7 +13,7 @@ test.beforeEach(async () => {
 
 test('the web app and paired devices have no Browser view', async ({ page }) => {
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: 'Chats' })).toBeVisible();
+  await expect(rail(page).getByRole('button', { name: 'Camps' })).toBeVisible();
   await expect(rail(page).getByRole('button', { name: 'Browser' })).toHaveCount(0);
 });
 

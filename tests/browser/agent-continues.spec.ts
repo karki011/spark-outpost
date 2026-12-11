@@ -12,7 +12,7 @@ test.describe('a chat whose agent continues on its own', () => {
   }) => {
     test.setTimeout(60_000);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, '#build #later');
 
     const turns = page.locator('section[data-turn]');

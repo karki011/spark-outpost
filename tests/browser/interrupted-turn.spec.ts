@@ -37,7 +37,7 @@ async function interruptedChat(): Promise<{ chatId: string; runId: string }> {
 
 const card = (page: Page) => page.getByRole('group', { name: 'This turn was interrupted' });
 const row = (page: Page) =>
-  page.getByRole('navigation', { name: 'Chats' }).getByRole('listitem').filter({ hasText: TITLE });
+  page.getByRole('navigation', { name: 'Camps' }).getByRole('listitem').filter({ hasText: TITLE });
 const continuedRuns = (runId: string) =>
   sql<{ id: string }>('SELECT id FROM runs WHERE continues_run_id = $1', [runId]);
 

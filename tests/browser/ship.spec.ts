@@ -34,7 +34,7 @@ async function keptChange(page: Page, root: string) {
   const response = await page.request.post('/api/projects', { data: { rootPath: root } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
@@ -171,7 +171,7 @@ test('Full auto runs to a PR: the reply and the result line show the PR link', a
   const response = await page.request.post('/api/projects', { data: { rootPath: repo.root } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: /^fullauto/ }).click();

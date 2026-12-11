@@ -152,7 +152,7 @@ test('opening the chat in the app reads it everywhere, and the card stays pinned
   await expectCounts(app, isl, 1);
 
   await app
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('listitem')
     .filter({ hasText: 'Deploy the site' })
     .first()

@@ -20,7 +20,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const chatsBlock = (page: Page) => sidebar(page).locator('.cblock');
 const buckets = (page: Page) => chatsBlock(page).locator('.fold.bucket');
 const row = (page: Page, title: string) =>
@@ -201,7 +201,7 @@ test('⌃⌘S, the sidebar button and the Chats rail button collapse and reopen'
   await expect(show).toBeFocused();
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'Chats' })
+    .getByRole('button', { name: 'Camps' })
     .click();
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(300);

@@ -46,7 +46,7 @@ test('a link the Mac app hands to Spark opens a tab in the profile last shown', 
   await rail(page).getByRole('button', { name: 'Browser' }).click();
   const side = page.getByRole('navigation', { name: 'Browser' });
   await side.getByRole('radiogroup', { name: 'Browser profile' }).getByText('Work').click();
-  await rail(page).getByRole('button', { name: 'Chats' }).click();
+  await rail(page).getByRole('button', { name: 'Camps' }).click();
   await expect(side).toBeHidden();
 
   await handLink(page, SITE);
@@ -72,7 +72,7 @@ test('with Default browser chosen, a chat link leaves Spark and the pane stays c
   await chooseLinksIn(page, 'Default browser');
   expect(await calls(page, 'view-links-in')).toEqual(['browser']);
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByLabel('Message');
   await input.fill(`See [the site](${SITE})`);
   await input.press('Enter');

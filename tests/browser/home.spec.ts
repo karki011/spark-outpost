@@ -82,9 +82,9 @@ test('the app opens on Home and remembers the view the user chose', async ({ pag
   await expect(rail.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page');
 
   await rail.getByRole('button', { name: /^Chats/ }).click();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await expect(rail.getByRole('button', { name: /^Chats/ })).toHaveAttribute(
     'aria-current',
     'page',
@@ -111,7 +111,7 @@ test('the quiet Home greets by name, says nothing needs you and links to all cha
   await expect(section(page, 'Working set')).toContainText('Nothing is running.');
   await expect(home(page).locator('.hrow', { hasText: 'Explain the checklist' })).toHaveCount(0);
   await home(page).getByRole('button', { name: 'All chats' }).click();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
 });
 
 test('the Home composer starts a chat in the background, keeps its model and starts without a project', async ({

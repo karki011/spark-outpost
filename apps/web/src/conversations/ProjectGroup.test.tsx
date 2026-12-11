@@ -50,10 +50,9 @@ function Group({
         over={false}
         landed={false}
         sortable={false}
-        searching={false}
         renaming={false}
         onToggle={noop}
-        onNewChat={noop}
+        onNewThread={noop}
         onOpenChat={noop}
         onMenu={noop}
         onRename={noop}

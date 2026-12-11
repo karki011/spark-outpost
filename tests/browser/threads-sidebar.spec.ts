@@ -72,7 +72,7 @@ test.beforeEach(async ({ page }) => {
   await expect(subRows(page)).toHaveCount(4);
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const project = (page: Page) =>
   sidebar(page).locator('.pblock[data-project]', { hasText: PROJECT });
 const tree = (page: Page) => sidebar(page).getByRole('list', { name: `Threads of ${PARENT}` });

@@ -104,7 +104,7 @@ async function storedCrewTurn(): Promise<void> {
   }
 }
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude', 'codex'], catalog: true });

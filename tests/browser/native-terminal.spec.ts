@@ -22,7 +22,7 @@ test('terminal uses the chat folder browser and preserves linked folders at laun
   mkdirSync(folder);
   try {
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await chooseSessionType(page, 'Terminal');
     const input = page.getByRole('textbox', { name: 'What would you like to work on?' });
     await input.fill('Inspect the selected folder.');
@@ -123,7 +123,7 @@ test('native terminal keeps its process across reconnects, fills the pane in foc
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'dark'));
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await pickTerminalAgent(page, 'Codex');
   await page
@@ -319,7 +319,7 @@ test('an exited terminal session starts again in the same chat @packaged', async
   test.skip(process.platform !== 'darwin', 'Control+D reaches the terminal only on macOS');
   test.setTimeout(60_000);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await pickTerminalAgent(page, 'Codex');
   await page

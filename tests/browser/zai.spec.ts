@@ -91,7 +91,7 @@ test('Z.ai connects with an API key, says who bills it, and runs a chat', async 
   expect(tiles.violations).toEqual([]);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.getByRole('button', { name: /Model and effort/ }).click();
   await page.getByRole('tab', { name: 'Z.ai (GLM)' }).click();
   await expect(page.getByRole('tab', { name: 'Z.ai (GLM)' })).toHaveAttribute(

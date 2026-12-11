@@ -12,7 +12,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -74,7 +74,7 @@ test('an accepted message shows as a turn while conversation history is delayed'
   const [chat] = await seedChats([{ title: 'Delayed conversation refresh' }]);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByText('Delayed conversation refresh')
     .click();
   const input = page.getByRole('textbox', { name: 'Message' });

@@ -185,7 +185,7 @@ test('shared controls are finger-sized and inputs do not zoom on touch', async (
     expect(await smallTextInputs(page)).toEqual([]);
     const show = page.getByRole('button', { name: /^(Open|Show) sidebar/ });
     if (isPhone(size) || (await show.isVisible())) await show.click();
-    await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
     expect(await smallTapTargets(page)).toEqual([]);
     expect(await smallTextInputs(page)).toEqual([]);
     await page.close();

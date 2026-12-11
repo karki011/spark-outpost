@@ -36,18 +36,18 @@ export function isNewChatShortcut(event: globalThis.KeyboardEvent): boolean {
   return hasModifier(event) && event.shiftKey && event.key.toLowerCase() === 'o';
 }
 
-export function NewChatButton({ onNew }: { onNew: () => void }) {
+export function NewThreadButton({ onNew }: { onNew: () => void }) {
   return (
     <button
       type="button"
       className="side-new"
-      aria-label="New chat"
+      aria-label="New thread"
       aria-keyshortcuts={MAC ? 'Meta+Shift+O' : 'Control+Shift+O'}
-      title={`New chat (${NEW_CHAT_HINT})`}
+      title={`New thread (${NEW_CHAT_HINT})`}
       onClick={onNew}
     >
       <NewChatIcon />
-      <span>New chat</span>
+      <span>New thread</span>
       <Keys keys={NEW_CHAT_KEYS} className="key-hint" />
     </button>
   );

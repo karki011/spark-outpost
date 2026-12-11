@@ -40,7 +40,7 @@ test('shows the chord in each button title', async ({ page }) => {
 
 test('works from the composer without typing into it', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.click();
   await input.pressSequentially('keep');

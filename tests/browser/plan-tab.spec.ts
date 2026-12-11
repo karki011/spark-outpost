@@ -330,7 +330,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => panelWidth(page)).toBe(528);
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.setViewportSize({ width: 1600, height: 460 });
   await expect.poll(() => panelWidth(page)).toBe(640);
   await expect(chatBlock).toBeHidden();

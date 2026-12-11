@@ -26,7 +26,7 @@ interface Box {
 
 async function openPane(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();
@@ -40,7 +40,7 @@ async function chatId(page: Page): Promise<string> {
 
 test('the web app has no Browser item in the chat menu', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const menu = await openChatMenu(page);
   await expect(menu.getByRole('menuitemcheckbox')).toHaveText([/^Terminal/]);
   await expect(menu.getByRole('separator')).toHaveCount(1);
@@ -54,7 +54,7 @@ test('the Mac app lists Browser and Terminal in the chat menu with their shortcu
 }) => {
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chatMenuButton(page).focus();
   await page.keyboard.press('ArrowDown');
   const browser = headerPaneItem(page, 'Browser');
@@ -393,7 +393,7 @@ test('a chat starts with the pane closed and each chat remembers its own', async
 
   const show = page.getByRole('button', { name: 'Show sidebar' });
   if (await show.isVisible()) await show.click();
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue('');
   await expect(pane).toBeHidden();
   await expectHeaderPane(page, 'Browser', false);
@@ -401,7 +401,7 @@ test('a chat starts with the pane closed and each chat remembers its own', async
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   if (await show.isVisible()) await show.click();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('First chat').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('First chat').click();
   await expect(pane).toBeVisible();
 });
 

@@ -8,13 +8,13 @@ summary: Ask the agent to split a job into threads, answer its plan card, and se
 
 A project's camp conversation splits a job into [threads](threads.md), each with its own worktree, branch and pull request. About 2 minutes.
 
-1. In **Chats**, select **···** on the project, then **Open camp conversation** (pinned, one per project).
+1. In **Camps**, select the camp's **Camp conversation** row, or **Open camp conversation** if it has none (pinned, one per camp).
 2. Ask: "split this into threads".
 3. In **Auto**, **Bypass permissions**, **Auto review** or **Full access** it starts them at once. In **Accept edits** it does when your message asked. Otherwise answer its **Start N threads?** card.
 4. Read each row: title, project, branch, what it waits for, agent, model and effort. **Show each task ›** adds the tasks.
 5. Select **Edit** to pick a piece's model and effort.
 6. Select **Start**, or **Discard** to create nothing.
-7. Open a thread in **Chats** or the **Threads** tab.
+7. Open a thread in **Camps** or the **Threads** tab.
 
 It can split again, also on a report's suggestion. Other chats don't start threads.
 

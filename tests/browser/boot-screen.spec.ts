@@ -403,7 +403,7 @@ test.describe('first paint', () => {
       .getByRole('navigation', { name: 'Main' })
       .getByRole('button', { name: /^Chats/ })
       .click();
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await page.getByRole('button', { name: 'Theme' }).click();
     await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');

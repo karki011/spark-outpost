@@ -24,7 +24,7 @@ async function chatOn(page: Page, root: string) {
   const response = await page.request.post('/api/projects', { data: { rootPath: root } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
@@ -146,7 +146,7 @@ test('Edit my files changes the checked-out branch and is remembered for the pro
   expect(readFileSync(path.join(repo.root, 'notes.txt'), 'utf8')).not.toBe('one\n');
   expect(git(repo.root, 'worktree', 'list')).not.toContain('.spark');
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   await page
     .getByRole('dialog', { name: 'Project folders' })

@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import type { ConversationSummary, Project } from '@spark-outpost/contracts';
+import { campRows, campView } from './camp-groups.ts';
+import { campThreadStatus } from './row-mark.ts';
+import { activeGroups } from './sidebar-groups.ts';
+
+const CAMP_ID = 'c0000000-0000-4000-8000-000000000001';
+
+const camp: Project = {
+  id: 'web',
+  name: 'storefront',
+  rootPath: '/code/storefront',
+  displayPath: '~/code/storefront',
+  createdAt: '2026-11-01T00:00:00.000Z',
+  commandAllowlist: [],
+  campConversationId: CAMP_ID,
+};
+
+const run = (status: 'running' | 'succeeded' | 'failed') => ({
+  id: 'r0000000-0000-4000-8000-000000000001',
+  status,
+  error: null,
+  step: null,
+  provider: null,
+  progress: null,
+});
+
+const chat = (id: string, extra: Partial<ConversationSummary> = {}): ConversationSummary => ({
+  id,
+  title: id,
+  updatedAt: '2026-11-20T10:00:00.000Z',
+  projectIds: ['web'],
+  latestRun: run('succeeded'),
+  archivedAt: null,
+  pinnedAt: null,
+  pinnedOrder: null,
+  projectOrder: null,
+  unread: false,
+  needsInput: false,
+  attention: null,
+  titleSource: 'message',
+  category: null,
+  ...extra,
+});
+
+const view = (chats: ConversationSummary[], doneShown = false, openIds: string[] = []) =>
+  campView(activeGroups(chats, [camp]), { openIds, doneShown: () => doneShown });
+
+const listed = (result: ReturnType<typeof view>) =>
+  result.groups.groups[0]?.chats.map((each) => each.id);
+
+describe('campThreadStatus', () => {
+  it('keeps the status Spark gave a thread', () => {
+    const thread = chat('a', { thread: { position: 0, status: 'held' } });
+    expect(campThreadStatus(thread)).toBe('held');
+  });
+
+  it('words a chat the user started from its own run', () => {
+    expect(campThreadStatus(chat('a', { latestRun: run('running') }))).toBe('working');
+    expect(campThreadStatus(chat('a', { latestRun: run('failed') }))).toBe('needs_you');
+    expect(campThreadStatus(chat('a', { needsInput: true }))).toBe('needs_you');
+    expect(campThreadStatus(chat('a', { pullRequest: 'draft' }))).toBe('ready_for_review');
+    expect(campThreadStatus(chat('a', { pullRequest: 'merged' }))).toBe('done');
+    expect(campThreadStatus(chat('a', { latestRun: null }))).toBe('held');
+  });
+});
+
+describe('campView', () => {
+  it('takes the camp conversation out of the threads and shortens its title', () => {
+    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront', pinnedAt: 'x' });
+    const result = view([own, chat('a')]);
+    const shown = result.camps.get('web');
+    expect(shown?.conversation?.title).toBe('Camp conversation');
+    expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
+    expect(listed(result)).toEqual(['a']);
+  });
+
+  it('keeps a camp conversation the user renamed as it is', () => {
+    const own = chat(CAMP_ID, { title: 'Release train' });
+    expect(view([own]).camps.get('web')?.conversation?.title).toBe('Release train');
+  });
+
+  it('gives every other chat in the camp a status word', () => {
+    const result = view([chat('a', { latestRun: run('running') })]);
+    expect(result.camps.get('web')?.threads[0]?.thread?.status).toBe('working');
+  });
+
+  it('tucks done threads from the second one until the fold is opened', () => {
+    const chats = [chat('a'), chat('b'), chat('c', { latestRun: run('running') })];
+    const tucked = view(chats);
+    expect(listed(tucked)).toEqual(['c']);
+    expect(tucked.camps.get('web')?.tucked).toBe(2);
+    expect(listed(view(chats, true))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps an open, unread or pinned done thread out of the fold', () => {
+    const chats = [
+      chat('a'),
+      chat('b'),
+      chat('open'),
+      chat('new', { unread: true }),
+      chat('pin', { pinnedAt: '2026-11-20T10:00:00.000Z' }),
+      chat('busy', { latestRun: run('running') }),
+    ];
+    expect(listed(view(chats, false, ['open']))).toEqual(['pin', 'open', 'new', 'busy']);
+  });
+
+  it('serves the shown rows by id for the list', () => {
+    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront' });
+    const rows = campRows(view([own, chat('a')]).camps);
+    expect([...rows.keys()]).toEqual([CAMP_ID, 'a']);
+    expect(rows.get('a')?.thread?.status).toBe('done');
+  });
+});

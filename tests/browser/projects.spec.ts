@@ -33,7 +33,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -137,7 +137,7 @@ test('links two repos, reorders them, removes one, and goes chat-only', async ({
 
 test('a new chat starts with no project', async ({ page }) => {
   await linkBoth(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByRole('button', { name: 'Choose project' })).toBeVisible();
 });
 

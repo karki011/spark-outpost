@@ -234,7 +234,7 @@ test('Agent TV keeps following its chat while you look at another one', async ({
   const row = tv.getByRole('list', { name: 'Running' }).getByRole('listitem');
   await expect(row).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveAttribute(
     'placeholder',
     /^Ask anything/,

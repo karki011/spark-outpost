@@ -22,7 +22,7 @@ const roster = (page: Page) => sparksMain(page).getByRole('list', { name: 'Your 
 const sparkCard = (page: Page, name: string) =>
   roster(page).getByRole('button', { name: new RegExp(`^Open ${name}\\.`) });
 const sheet = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 async function openHome(page: Page) {
   await page.goto('/');
@@ -117,7 +117,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Chats/ })
     .click();
-  await sidebar(page).getByRole('button', { name: 'New chat' }).click();
+  await sidebar(page).getByRole('button', { name: 'New thread' }).click();
   await page.getByRole('button', { name: 'Talk to…' }).click();
   await page
     .getByRole('menu', { name: 'Talk to' })

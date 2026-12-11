@@ -39,7 +39,7 @@ async function demoProjectId(page: Page): Promise<string> {
 
 async function newDemoChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
@@ -114,7 +114,7 @@ test('Spark tools screenshots', async ({ page }) => {
   await resetTicketFakes();
   await connectTickets(page, ['linear']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Manual');
   await page.keyboard.press('Escape');
@@ -143,7 +143,7 @@ test('Claude plugins screenshots', async ({ page }) => {
   await shoot(page, IMAGES, 'use-claude-plugins-list', group);
 
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.getByRole('textbox', { name: 'Message' }).fill('/egm');
   const menu = page.getByRole('listbox', { name: 'Commands' });
   await expect(menu.getByRole('option')).toHaveCount(3);

@@ -8,7 +8,7 @@ test.beforeEach(async () => {
   await seedChats([{ title: 'Open chat' }, { title: 'Other chat' }]);
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const header = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
 const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 const toast = (page: Page, title: string) =>

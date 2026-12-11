@@ -21,7 +21,7 @@ test.beforeEach(async ({ context }) => {
 
 async function replyWithLinks(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByLabel('Message');
   await input.fill(`See [the site](${SITE}), [the docs](${DOCS}) and [mail](mailto:a@example.com)`);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -138,7 +138,7 @@ test('the pane toolbar opens the page that is showing in the default browser', a
 }) => {
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   const outside = pane.getByRole('button', { name: 'Open in default browser' });

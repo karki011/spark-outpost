@@ -1,8 +1,7 @@
+import { campConversationTitle } from '@spark-outpost/contracts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { newId } from './ids.ts';
-
-export const CAMP_CONVERSATION_TITLE = 'Camp conversation';
 
 async function reopen(db: Queryable, conversationId: string): Promise<void> {
   await db.query(
@@ -26,7 +25,7 @@ async function create(
   await db.query(
     `INSERT INTO conversations (id, workspace_id, title, title_source, pinned_at)
      VALUES ($1, $2, $3, 'user', now())`,
-    [id, workspaceId, `${CAMP_CONVERSATION_TITLE} · ${campName}`.slice(0, 100)],
+    [id, workspaceId, campConversationTitle(campName)],
   );
   await db.query(
     `INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)`,

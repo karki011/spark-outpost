@@ -27,7 +27,7 @@ async function wideSubagent(page: Page) {
   await withDesktopBrowser(page);
   await page.setViewportSize(WIDE);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Pull the settings spec #build #subagentswide');
   await input.press('Enter');

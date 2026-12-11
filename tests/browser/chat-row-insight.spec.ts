@@ -148,7 +148,7 @@ test('picking another model with a warm cache says what the next message re-send
 
 test('the Cost tab counts calls and time by tool, MCP server and skill', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Fix the date divider #plan');
   await input.press('Enter');

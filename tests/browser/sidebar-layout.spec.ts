@@ -7,7 +7,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const titles = (page: Page) => sidebar(page).locator('.cblock .row .tt');
 
 async function openMenu(page: Page, title: string) {
@@ -43,15 +43,15 @@ test('scrolling the sidebar reaches a chat past the first 500', async ({ page })
     .toBeGreaterThan(500);
 });
 
-test('New chat sits at the bottom of the sidebar and has a shortcut', async ({ page }) => {
+test('New thread sits at the bottom of the sidebar and has a shortcut', async ({ page }) => {
   await seedChats([{ title: 'Old chat' }]);
   await openChats(page);
   await expect(page.locator('.chat-title')).toHaveText('Old chat');
-  const button = sidebar(page).getByRole('button', { name: 'New chat', exact: true });
+  const button = sidebar(page).getByRole('button', { name: 'New thread', exact: true });
   const list = await sidebar(page).locator('.list').boundingBox();
   const box = await button.boundingBox();
   expect(box!.y).toBeGreaterThan(list!.y + list!.height - 1);
-  await expect(button).toHaveAttribute('title', /New chat \((⌘⇧O|Ctrl Shift O)\)/);
+  await expect(button).toHaveAttribute('title', /New thread \((⌘⇧O|Ctrl Shift O)\)/);
 
   await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, /⇧|Shift/, 'O']);
 

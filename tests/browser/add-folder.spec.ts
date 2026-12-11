@@ -166,7 +166,7 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await seedChats([{ title: 'Loose chat' }]);
   const repo = gitRepo('billing');
   await openChats(page);
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   await sidebar.getByRole('listitem').filter({ hasText: 'Loose chat' }).hover();
   await sidebar.getByRole('button', { name: 'Options for Loose chat' }).click();
   const menu = page.getByRole('menu', { name: 'Options for Loose chat' });

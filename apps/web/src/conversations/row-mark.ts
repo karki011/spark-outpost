@@ -1,7 +1,10 @@
 import {
   PLANNING_NO_CHANGES,
   THREAD_STATUS_WORDS,
+  threadStatus,
+  type ChatPullRequestState,
   type ConversationSummary,
+  type ThreadPullState,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
@@ -25,6 +28,31 @@ const TONE_MARKS: Record<Exclude<RowTone, 'done'>, RowMark> = {
   error: 'stopped',
   idle: 'quiet',
 };
+
+const PULL_STATES: Record<ChatPullRequestState, ThreadPullState> = {
+  open: 'open',
+  draft: 'open',
+  merged: 'merged',
+  closed: 'closed',
+};
+
+export function campThreadStatus(chat: ConversationSummary): ThreadStatus {
+  if (chat.thread) return chat.thread.status;
+  return threadStatus({
+    started: chat.latestRun !== null,
+    archived: chat.archivedAt !== null,
+    needsInput: chat.needsInput || Boolean(chat.latestRun?.needsYou),
+    runStatus: chat.latestRun?.status ?? null,
+    taskQueued: false,
+    pullRequest: chat.pullRequest ? PULL_STATES[chat.pullRequest] : null,
+    keptChanges: false,
+  });
+}
+
+export function asCampThread(chat: ConversationSummary, position: number): ConversationSummary {
+  if (chat.thread) return chat;
+  return { ...chat, thread: { position, status: campThreadStatus(chat) } };
+}
 
 export function rowMark(chat: ConversationSummary, state: RowState): RowMark {
   if (chat.thread) return THREAD_MARKS[chat.thread.status];

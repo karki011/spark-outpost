@@ -20,7 +20,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const group = (page: Page, name: string) => sidebar(page).locator('.pblock', { hasText: name });
 const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
@@ -48,7 +48,7 @@ test('renames a project from its menu', async ({ page }) => {
   const menu = await openProjectMenu(page, 'live-crew');
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Open camp conversation',
-    'New chat in project',
+    'New thread',
     'Rename',
     'Remove project',
   ]);

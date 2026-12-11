@@ -11,6 +11,7 @@ import { ChatNumbers } from './chat-number-keys.ts';
 import type { BusyChat } from './row-mark.ts';
 import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
+import { threadCountLabel } from './thread-tree.ts';
 import { pointerStart, projectDragId } from './sidebar-dnd-geometry.ts';
 
 interface ProjectGroupProps {
@@ -22,10 +23,9 @@ interface ProjectGroupProps {
   over: boolean;
   landed: boolean;
   sortable: boolean;
-  searching: boolean;
   renaming: boolean;
   onToggle: () => void;
-  onNewChat: () => void;
+  onNewThread: () => void;
   onOpenChat: (id: string) => void;
   onMenu: (element: HTMLElement) => void;
   onRename: (name: string | null) => void;
@@ -43,10 +43,9 @@ export function ProjectGroup({
   over,
   landed,
   sortable,
-  searching,
   renaming,
   onToggle,
-  onNewChat,
+  onNewThread,
   onOpenChat,
   onMenu,
   onRename,
@@ -115,7 +114,7 @@ export function ProjectGroup({
                 </span>
               )}
             </span>
-            <span className="c" aria-label={`${count} ${count === 1 ? 'chat' : 'chats'}`}>
+            <span className="c" aria-label={threadCountLabel(count)}>
               {count || ''}
             </span>
           </button>
@@ -138,9 +137,9 @@ export function ProjectGroup({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`New chat in ${project.name}`}
-              title={`New chat in ${project.name}`}
-              onClick={onNewChat}
+              aria-label={`New thread in ${project.name}`}
+              title={`New thread in ${project.name}`}
+              onClick={onNewThread}
             >
               <PlusIcon />
             </button>
@@ -160,7 +159,7 @@ export function ProjectGroup({
         <ul
           ref={listRef}
           className="pbusy"
-          aria-label={`Busy chats in ${project.name}`}
+          aria-label={`Busy threads in ${project.name}`}
           onFocus={onFocus}
           onBlur={onBlur}
         >
@@ -184,18 +183,7 @@ export function ProjectGroup({
       )}
       <div className="pbody" id={bodyId} inert={!open}>
         <div>
-          {count > 0 ? (
-            <ChatNumbers.Provider value={open ? numbers : null}>{children}</ChatNumbers.Provider>
-          ) : (
-            !searching && (
-              <p className="pempty">
-                <button type="button" className="pnew" onClick={onNewChat}>
-                  <PlusIcon />
-                  New chat
-                </button>
-              </p>
-            )
-          )}
+          <ChatNumbers.Provider value={open ? numbers : null}>{children}</ChatNumbers.Provider>
         </div>
       </div>
     </div>

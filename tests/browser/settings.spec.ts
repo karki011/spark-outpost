@@ -154,13 +154,13 @@ test('personality and the wait save, each in its own section', async ({ page }) 
 
   await page.getByRole('button', { name: 'Close settings' }).click();
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByRole('button', { name: 'Spark off' })).toHaveCount(0);
 });
 
 test('settings shows usage per provider', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Count my tokens');
   await input.press('Enter');

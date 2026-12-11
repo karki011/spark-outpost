@@ -22,6 +22,12 @@ export type Project = z.infer<typeof projectSchema>;
 export const campConversationResponseSchema = z.object({ conversationId: z.uuid() });
 export type CampConversationResponse = z.infer<typeof campConversationResponseSchema>;
 
+export const CAMP_CONVERSATION_TITLE = 'Camp conversation';
+
+export function campConversationTitle(campName: string): string {
+  return `${CAMP_CONVERSATION_TITLE} · ${campName}`.slice(0, 100);
+}
+
 export const createProjectRequestSchema = z.object({
   rootPath: z.string().trim().min(1).max(4096),
 });
