@@ -156,7 +156,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     blockedPorts: () => blocked,
     stateChanged: (state) => send(IPC.browserStateChanged, state),
     snapshot: (chatId, image) => send(IPC.browserSnapshot, { chatId, image }),
-    localOriginSeen: (projectId, origin) => origins.note(projectId, origin),
+    localOriginSeen: (chatId, origin) => origins.note(chatId, origin),
     visited: (tab, url, same) => {
       watchIcon(tab, 'work');
       history.visited(tab, url, same ? tab.currentTitle() : '');
@@ -293,7 +293,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
       const placement = browserPlacementSchema.parse(raw);
       panes.touch(placement.chatId, placement, placement.sendsTo);
       if (panes.tabsOf(placement.chatId).length > 0) return panes.state(placement.chatId);
-      const recent = placement.projectId ? origins.get(placement.projectId) : null;
+      const recent = origins.get(placement.chatId);
       await command(placement.chatId, { command: 'new_tab', url: recent });
       return panes.state(placement.chatId);
     }),

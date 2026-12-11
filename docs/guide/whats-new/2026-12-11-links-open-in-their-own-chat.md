@@ -1,0 +1,1 @@
+change: A link you click in a chat opens in that chat's own Browser pane, also in the builder chat on the Sparks page and the Browser view's chat. A chat's pane no longer opens on a local page that another chat loaded.
