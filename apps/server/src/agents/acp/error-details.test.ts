@@ -10,7 +10,7 @@ describe('an agent error with details', () => {
       details: 'Cannot enable privileged approval modes in an untrusted folder.',
     });
     expect(message(refused)).toBe(
-      "Gemini reported an error: Internal error: Cannot enable privileged approval modes in an untrusted folder. Trust this project's folder in Gemini itself, then try again.",
+      "Gemini reported an error: Internal error: Cannot enable privileged approval modes in an untrusted folder. Trust this project's folder in Gemini, then try again.",
     );
   });
 

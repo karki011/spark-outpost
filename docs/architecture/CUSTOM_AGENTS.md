@@ -71,7 +71,10 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
   - Ask Spark
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
   - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
-- **Agents' own folder trust:** Spark never trusts a folder on an agent's behalf. For Gemini it never sets `GEMINI_CLI_TRUST_WORKSPACE` or `--skip-trust` and never edits `~/.gemini/trustedFolders.json`; there is no switch for it and no registry or **Found on this Mac** prefill. When an agent refuses a mode in an untrusted folder, Spark shows the agent's own reason and one line saying to trust the folder in that agent itself. (The user's decision, 2026-12-11.)
+- **Agents' own folder trust:** Gemini refuses Auto Edit and YOLO in a folder it doesn't trust. Spark trusts project folders for Gemini by default (the user's decision, 2026-12-11):
+  - When Gemini is added from the registry or **Found on this Mac**, Spark fills the env line `GEMINI_CLI_TRUST_WORKSPACE=true`. It lasts only while Spark's Gemini runs. Spark never edits `~/.gemini/trustedFolders.json`, so the user's own `gemini` is unchanged.
+  - The detail view shows it as **Trust project folders in Gemini**, on, with one line: "Lets Gemini use Auto Edit and YOLO in your projects. Gemini then also loads each project's own Gemini settings." Turning it off removes the env line.
+  - When an agent still refuses a mode in an untrusted folder, Spark shows the agent's own reason and one line saying to trust the folder in that agent.
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
 - **Publishing:** two separate rules, one per mechanism, the same at every level and for every user message:
   - **Spark's publish tools:** `spark_push` and `spark_pull_request` always ask with a card in a custom-agent chat.

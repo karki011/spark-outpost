@@ -140,6 +140,6 @@ function withAgentDetails(message: string, error: unknown): string {
 
 function trustHint(agentName: string, message: string): string {
   return /untrusted folder/i.test(message)
-    ? ` Trust this project's folder in ${agentName} itself, then try again.`
+    ? ` Trust this project's folder in ${agentName}, then try again.`
     : '';
 }
