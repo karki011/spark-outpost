@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ProviderId, TerminalHint, TerminalStep } from '@spark-outpost/contracts';
+import type {
+  CreateTerminalResponse,
+  ProviderId,
+  TerminalHint,
+  TerminalStep,
+} from '@spark-outpost/contracts';
 import { LabelText } from '../providers/LabelText.tsx';
 import { CheckIcon, XIcon } from '../ui/icons.tsx';
 import { createTerminalSession } from './terminal-api.ts';
@@ -19,6 +24,7 @@ interface TerminalPanelProps {
   onCheckAgain: () => void;
   onDismiss: () => void;
   compact?: boolean;
+  start?: () => Promise<CreateTerminalResponse>;
 }
 
 type GuideState = 'todo' | 'active' | 'done';
@@ -42,6 +48,7 @@ export function TerminalPanel({
   onCheckAgain,
   onDismiss,
   compact = false,
+  start,
 }: TerminalPanelProps) {
   const screen = useRef<HTMLDivElement>(null);
   const connection = useRef<TerminalConnection | null>(null);
@@ -52,6 +59,7 @@ export function TerminalPanel({
   const [hint, setHint] = useState<TerminalHint | null>(null);
   const [tall, setTall] = useState(false);
   const checkAgainRef = useRef(onCheckAgain);
+  const startRef = useRef(start);
 
   useEffect(() => {
     checkAgainRef.current = onCheckAgain;
@@ -65,7 +73,8 @@ export function TerminalPanel({
 
   useEffect(() => {
     if (!screen.current) return;
-    const opened = openTerminal(() => createTerminalSession(provider, step), screen.current, {
+    const begin = startRef.current ?? (() => createTerminalSession(provider, step));
+    const opened = openTerminal(begin, screen.current, {
       onOpen: (created) => {
         setStatus('open');
         setCommand(created.command);

@@ -41,6 +41,7 @@ export function ProviderStep({
   onVerifyOutcome,
 }: ProviderStepProps) {
   const [openId, setOpenId] = useState<ConnectableId | null>(null);
+  const [openAgentId, setOpenAgentId] = useState<string | null>(null);
   return (
     <>
       <h2 id="onbTitle">Connect your AI providers</h2>
@@ -57,6 +58,8 @@ export function ProviderStep({
         providers={providers}
         openId={openId}
         onOpenChange={setOpenId}
+        openAgentId={openAgentId}
+        onOpenAgent={setOpenAgentId}
         advisors={advisors}
         defaultProvider={defaultProvider}
         onVerifyStart={onVerifyStart}

@@ -41,11 +41,11 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ## Agents
 
-| Section                      | Holds                                                                | More                                                   |
-| ---------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
-| **AI providers**             | Claude, Codex, Z.ai, **Custom endpoint**; Jev under **Advisor**.     | [Providers](providers-and-models.md)                   |
-| **AI providers**: **Models** | Cost and benchmarks per model.                                       | [Models](providers-and-models.md#read-the-model-cards) |
-| **Usage**                    | Tokens and cost per reply, by provider; **~** marks Codex estimates. | [Jev](jev.md#what-it-costs)                            |
+| Section                      | Holds                                                                        | More                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **AI providers**             | Claude, Codex, Z.ai, **Custom endpoint**, **Agents**; Jev under **Advisor**. | [Providers](providers-and-models.md)                   |
+| **AI providers**: **Models** | Cost and benchmarks per model.                                               | [Models](providers-and-models.md#read-the-model-cards) |
+| **Usage**                    | Tokens and cost per reply, by provider; **~** marks Codex estimates.         | [Jev](jev.md#what-it-costs)                            |
 
 ## Work
 

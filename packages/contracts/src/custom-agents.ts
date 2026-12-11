@@ -124,10 +124,3 @@ export const customAgentTestResultSchema = z.object({
 export type CustomAgentTestResult = z.infer<typeof customAgentTestResultSchema>;
 
 export const customAgentSignInRequestSchema = z.object({ methodId: z.string().min(1).max(200) });
-
-export const customAgentSignInResponseSchema = z.object({
-  id: z.string(),
-  token: z.string(),
-  command: z.string(),
-});
-export type CustomAgentSignInResponse = z.infer<typeof customAgentSignInResponseSchema>;

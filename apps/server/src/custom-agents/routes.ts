@@ -4,7 +4,7 @@ import {
   customAgentSignInRequestSchema,
   updateCustomAgentRequestSchema,
   type CustomAgent,
-  type CustomAgentSignInResponse,
+  type CreateTerminalResponse,
   type FoundAgentList,
   type CustomAgentList,
   type CustomAgentProbe,
@@ -141,7 +141,7 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
       return;
     }
     const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
-    const started: CustomAgentSignInResponse = deps.terminals.createSetup({
+    const started: CreateTerminalResponse = deps.terminals.createSetup({
       entry: null,
       ...signInLaunch(launch, method),
     });
