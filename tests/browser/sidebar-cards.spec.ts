@@ -3,21 +3,32 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { expectAccessible, expectInsideCard } from './sidebar-cards-kit.ts';
+import {
+  card,
+  inBothThemes,
+  PULLS,
+  seedPulls,
+  SHOTS,
+  expectAccessible,
+  expectInsideCard,
+  heading,
+  markOf,
+  markX,
+  rowButton,
+  sidebar,
+  threadRows,
+} from './sidebar-cards-kit.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
   seedCampConversation,
   seedChats,
-  seedPull,
   type SeedApproval,
   type SeedChat,
-  type SeedPullState,
 } from './sidebar-seed.ts';
 import { APP_ORIGIN } from './stub-config.ts';
 import { linkPieces, type Piece } from './threads-seed.ts';
 
-const SHOTS = 'test-results/sidebar-cards';
 const LEAD = 'Checkout rewrite';
 const question: SeedApproval = {
   kind: 'clarify',
@@ -108,43 +119,6 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await seedSidebar(page);
 });
-
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
-const card = (page: Page, name: string) =>
-  sidebar(page).locator('.pblock[data-project]', { hasText: name });
-const threadRows = (page: Page, name: string) => card(page, name).locator('.rows > li.row');
-const rowButton = (page: Page, title: string) =>
-  sidebar(page)
-    .locator('.row-open')
-    .and(page.getByRole('button', { name: new RegExp(`^${title}`) }));
-const heading = (page: Page) => page.locator('header.chat-head').getByRole('heading', { level: 1 });
-const markOf = (row: Locator) => row.locator('.status-mark').first();
-const markX = async (row: Locator) => (await markOf(row).boundingBox())!.x;
-
-const PULLS: readonly [string, SeedPullState, string, string][] = [
-  ['Payments API v2', 'open', 'Pull request open', '--success'],
-  ['Old runbook', 'draft', 'Draft pull request', '--faint'],
-  ['Model card retirement', 'merged', 'Pull request merged', '--merged'],
-  ['Billing migration', 'closed', 'Pull request closed', '--danger'],
-];
-
-async function seedPulls(page: Page): Promise<void> {
-  for (const [index, [title, state]] of PULLS.entries()) {
-    if (state !== 'open') await seedPull(title, state, 500 + index);
-  }
-  await page.reload();
-  await openChats(page);
-}
-
-async function inBothThemes(page: Page, name: string, check: boolean): Promise<void> {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    await page.waitForTimeout(500);
-    if (check) await expectAccessible(page);
-    await page.screenshot({ path: `${SHOTS}/${name}-${colorScheme}.png` });
-  }
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
-}
 
 test('a camp is a filled card with a roll-up of what its threads are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
