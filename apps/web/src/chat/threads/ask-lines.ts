@@ -2,8 +2,10 @@ import {
   exchangesLine,
   fromChatLine,
   sentToChatLine,
+  suggestionsStartedLine,
   type ChatAsk,
   type ThreadReport,
+  type ThreadSuggestion,
 } from '@spark-outpost/contracts';
 
 export interface AskLine {
@@ -13,6 +15,8 @@ export interface AskLine {
   body: string;
   note: string | null;
   report: ThreadReport | null;
+  suggestions: readonly ThreadSuggestion[];
+  campChatId: string | null;
 }
 
 export interface AskLineGroup {
@@ -36,6 +40,7 @@ function receivedText(ask: ChatAsk, asks: readonly ChatAsk[]): string {
   if (isNotice(ask, asks)) return `No reply from ${chat}: ${ask.body.slice(NOTICE_PREFIX.length)}`;
   if (ask.kind === 'wrap_up') return 'Wrap-up from Spark';
   if (ask.kind === 'report') return `Report from ${chat}`;
+  if (ask.kind === 'suggestion') return `Suggested threads from ${chat}`;
   const line = fromChatLine(chat, ask.body);
   return ask.kind === 'reply' ? `Reply ${line.replace(/^From/, 'from')}` : line;
 }
@@ -53,14 +58,27 @@ export function turnStartAsk(
   return asks?.find((ask) => ask.id === userMessageId && ask.to.id === chatId) ?? null;
 }
 
+function sentNote(ask: ChatAsk): string | null {
+  if (ask.state === 'no_reply') return ask.noReplyReason;
+  const started = (ask.suggestions ?? []).filter((item) => item.startedAt).length;
+  return started > 0 ? suggestionsStartedLine(started) : null;
+}
+
+function sentText(ask: ChatAsk): string {
+  if (ask.kind === 'suggestion') return `Sent suggested threads to ${ask.to.title}`;
+  return sentToChatLine(ask.to.title, ask.body, ask.state);
+}
+
 function sentLine(ask: ChatAsk): AskLine {
   return {
     id: ask.id,
     side: 'sent',
-    text: sentToChatLine(ask.to.title, ask.body, ask.state),
+    text: sentText(ask),
     body: ask.body,
-    note: ask.state === 'no_reply' ? ask.noReplyReason : null,
+    note: sentNote(ask),
     report: null,
+    suggestions: [],
+    campChatId: null,
   };
 }
 
@@ -72,6 +90,8 @@ export function receivedLine(ask: ChatAsk, asks: readonly ChatAsk[]): AskLine {
     body: ask.body,
     note: null,
     report: ask.kind === 'report' ? ask.report : null,
+    suggestions: ask.suggestions ?? [],
+    campChatId: ask.to.id,
   };
 }
 
@@ -88,7 +108,7 @@ function placedIn(
   chatId: string,
   runIds: ReadonlySet<string>,
 ): Placed | null {
-  const sent = ask.from.id === chatId && ask.kind === 'message';
+  const sent = ask.from.id === chatId && (ask.kind === 'message' || ask.kind === 'suggestion');
   if (sent && ask.fromRunId !== null && runIds.has(ask.fromRunId)) {
     return { key: ask.to.id, chat: ask.to.title, round: true, line: sentLine(ask) };
   }

@@ -2,15 +2,22 @@ import {
   ALSO_SAID,
   NONE_STATED,
   REPORT_FOOTER,
+  SUGGESTED_THREADS,
+  SUGGESTION_LINE_MAX,
+  SUGGESTION_TITLE_MAX,
+  THREAD_SUGGESTIONS_MAX,
   THREAD_STATUS_WORDS,
+  type SuggestedThread,
   type ThreadPullRequest,
   type ThreadReport,
   type ThreadStatus,
   type TerminalRunStatus,
 } from '@spark-outpost/contracts';
 
-export const REPORT_SHAPE =
-  'End your reply with three labelled sections, each on its own line: "Changed:" (what you changed), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. Do not report the branch or pull request: Spark adds its own record of them.';
+export const SUGGEST_SHAPE =
+  'You can\'t start threads. When a separate piece of work should ship on its own, add a "Suggested threads:" section with one line per piece, "- Title: what it does".';
+
+export const REPORT_SHAPE = `End your reply with three labelled sections, each on its own line: "Changed:" (what you changed), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch or pull request: Spark adds its own record of them.`;
 
 export const TURN_REASONS = {
   failed: 'Its turn failed.',
@@ -22,12 +29,17 @@ const SECTION_MAX = 4000;
 const SAID_MAX = 6000;
 const REASON_MAX = 300;
 const OPENING_LINES = 6;
-const LABEL_LINE = /^[\s>*_#-]*(changed|risks|blockers)[*_]*\s*:[*_]*\s*(.*)$/i;
+const LABEL_LINE = /^[\s>*_#-]*(changed|risks|blockers|suggested threads)[*_]*\s*:[*_]*\s*(.*)$/i;
 const BULLET = /^\s*[-*+]\s+/;
 const OTHER_LABEL_LINE =
   /^\s*(?:#{1,6}\s+\S|(?:>\s*)?(?:\*\*|__)?[A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}(?:\*\*|__)?\s*:(?:\*\*|__)?(?:\s|$))/;
 
-type Section = 'changed' | 'risks' | 'blockers';
+type Section = 'changed' | 'risks' | 'blockers' | 'suggested';
+
+function sectionOf(label: string): Section {
+  const lower = label.toLowerCase();
+  return lower === 'suggested threads' ? 'suggested' : (lower as Section);
+}
 
 export interface ReportTurn {
   status: TerminalRunStatus | 'gone';
@@ -52,11 +64,13 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
   const lines = new Map<Section, string[]>();
   const rest: string[] = [];
   let current: string[] = rest;
+  let inSection: Section | null = null;
   let bulletList = false;
   for (const line of reply.split('\n')) {
     const label = LABEL_LINE.exec(line);
     if (label) {
-      const section = label[1]!.toLowerCase() as Section;
+      const section = sectionOf(label[1]!);
+      inSection = section;
       current = lines.get(section) ?? [];
       lines.set(section, current);
       current.push(label[2] ?? '');
@@ -64,8 +78,11 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
       continue;
     }
     const bulleted = BULLET.test(line);
-    const item = bulleted && bulletList;
-    if (!item && OTHER_LABEL_LINE.test(line.replace(BULLET, ''))) current = rest;
+    const item = bulleted && (bulletList || inSection === 'suggested');
+    if (!item && OTHER_LABEL_LINE.test(line.replace(BULLET, ''))) {
+      current = rest;
+      inSection = null;
+    }
     if (!bulleted && line.trim() !== '') bulletList = false;
     current.push(line);
   }
@@ -75,6 +92,39 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
     if (body) found.set(section, body);
   }
   return { found, rest };
+}
+
+const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
+const EMPHASIS = /^(?:\*\*|__)(.+?)(?:\*\*|__)\s*/;
+const SPLIT = /\s*(?::|\s[—–-])\s+/;
+const NONE = /^none\.?$/i;
+
+function suggestionOf(text: string): SuggestedThread | null {
+  const plain = text.trim();
+  if (plain === '' || NONE.test(plain)) return null;
+  const bold = EMPHASIS.exec(plain);
+  const head = bold ? bold[1]!.replace(/:$/, '') : null;
+  const after = bold ? plain.slice(bold[0].length).replace(/^[:—–-]\s*/, '') : null;
+  const split = bold ? -1 : plain.search(SPLIT);
+  const title = head ?? (split > 0 ? plain.slice(0, split) : plain);
+  const line = after ?? (split > 0 ? plain.slice(split).replace(SPLIT, '') : '');
+  const shownTitle = clipped(title, SUGGESTION_TITLE_MAX);
+  if (!shownTitle) return null;
+  return { title: shownTitle, line: clipped(line.replace(/\s+/g, ' '), SUGGESTION_LINE_MAX) };
+}
+
+export function suggestedThreads(section: string): SuggestedThread[] {
+  const lines = section.split('\n').filter((line) => line.trim() !== '');
+  const items = lines.filter((line) => ITEM.test(line)).map((line) => line.replace(ITEM, ''));
+  const first = lines[0];
+  const texts = [...(first !== undefined && !ITEM.test(first) ? [first] : []), ...items];
+  const found: SuggestedThread[] = [];
+  for (const text of texts) {
+    const suggestion = suggestionOf(text);
+    if (suggestion) found.push(suggestion);
+    if (found.length === THREAD_SUGGESTIONS_MAX) break;
+  }
+  return found;
 }
 
 function unlabelled(rest: readonly string[]): { changed: string; said: string } {
@@ -98,6 +148,10 @@ function turnReason(turn: Pick<ReportTurn, 'status' | 'error'>): string | null {
   return error ? `Its turn failed: ${error}` : TURN_REASONS.failed;
 }
 
+export function replySuggestions(reply: string): SuggestedThread[] {
+  return suggestedThreads(sectionsOf(reply).found.get('suggested') ?? '');
+}
+
 export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport {
   const { found, rest } = sectionsOf(turn.reply);
   const reason = turnReason(turn);
@@ -109,6 +163,7 @@ export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport 
     changed: found.get('changed') ?? (loose.changed || NONE_STATED),
     risks: found.get('risks') ?? NONE_STATED,
     blockers: found.get('blockers') ?? NONE_STATED,
+    suggested: suggestedThreads(found.get('suggested') ?? ''),
     said: loose.said,
     branch: facts.branch,
     committed: facts.committed,
@@ -138,13 +193,28 @@ export function statusWords(report: Pick<ThreadReport, 'status' | 'reason'>): st
   return report.reason ? `${word} (${report.reason})` : word;
 }
 
-export function reportText(report: ThreadReport): string {
+export function suggestionLines(
+  suggested: readonly SuggestedThread[],
+  ids: readonly string[],
+): string[] {
+  return suggested.map((item, index) => {
+    const line = item.line ? `: ${item.line}` : '';
+    const id = ids[index] ? ` (suggestion ${ids[index]})` : '';
+    return `- ${item.title}${line}${id}`;
+  });
+}
+
+export function reportText(report: ThreadReport, suggestionIds: readonly string[] = []): string {
+  const suggested = report.suggested ?? [];
   return [
     `Status: ${statusWords(report)}`,
     `Changed: ${report.changed}`,
     `Branch and pull request: ${recordLine(report)}`,
     `Risks: ${report.risks}`,
     `Blockers: ${report.blockers}`,
+    ...(suggested.length > 0
+      ? [`${SUGGESTED_THREADS}:`, ...suggestionLines(suggested, suggestionIds)]
+      : []),
     ...(report.said ? [`${ALSO_SAID}: ${report.said}`] : []),
     REPORT_FOOTER,
   ].join('\n');

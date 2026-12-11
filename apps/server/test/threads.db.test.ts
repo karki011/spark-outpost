@@ -45,6 +45,7 @@ const REPORT: ThreadReport = {
   risks: 'None stated',
   blockers: 'None stated',
   said: '',
+  suggested: [],
   branch: 'spark/piece',
   committed: true,
   pushed: true,

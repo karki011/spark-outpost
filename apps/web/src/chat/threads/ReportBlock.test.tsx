@@ -20,6 +20,7 @@ const REPORT: ThreadReport = {
   risks: 'Refund path is untested.',
   blockers: '',
   said: '',
+  suggested: [],
   branch: 'spark/payments-api-v2',
   committed: true,
   pushed: true,

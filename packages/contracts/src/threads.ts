@@ -8,6 +8,7 @@ import {
   threadsStartedActivitySchema,
 } from './start-threads-action.ts';
 import { threadPullStateSchema, threadStatusSchema } from './thread-status.ts';
+import { suggestedThreadSchema, threadSuggestionSchema } from './thread-suggestions.ts';
 
 const pieceTitle = z.string().trim().min(1).max(THREAD_TITLE_MAX);
 const pieceChoice = z.string().trim().min(1).max(200);
@@ -23,6 +24,7 @@ export const threadPieceSchema = z.object({
   autonomy: involvementLevelSchema.optional(),
   stackedOn: pieceTitle.optional(),
   startsAfter: z.array(pieceTitle).default([]),
+  suggestion: z.uuid().optional(),
 });
 export type ThreadPiece = z.infer<typeof threadPieceSchema>;
 
@@ -49,6 +51,7 @@ export const threadReportSchema = z.object({
   changed: z.string(),
   risks: z.string(),
   blockers: z.string(),
+  suggested: z.array(suggestedThreadSchema).default([]),
   said: z.string().default(''),
   branch: z.string().nullable(),
   committed: z.boolean(),
@@ -94,7 +97,14 @@ export const threadLinkSchema = z.object({
 
 export const formerParentSchema = z.object({ title: z.string() });
 
-export const chatAskKindSchema = z.enum(['task', 'message', 'reply', 'report', 'wrap_up']);
+export const chatAskKindSchema = z.enum([
+  'task',
+  'message',
+  'reply',
+  'report',
+  'wrap_up',
+  'suggestion',
+]);
 export type ChatAskKind = z.infer<typeof chatAskKindSchema>;
 
 export const chatAskStateSchema = z.enum(['waiting', 'replied', 'no_reply']);
@@ -124,6 +134,7 @@ export const chatAskSchema = z.object({
   runId: z.uuid().nullable(),
   noReplyReason: z.string().nullable(),
   report: threadReportSchema.nullable(),
+  suggestions: z.array(threadSuggestionSchema).default([]),
   steeredAt: chatAskSteerSchema.nullable().optional(),
   createdAt: z.string(),
   settledAt: z.string().nullable(),

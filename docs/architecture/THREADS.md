@@ -358,10 +358,11 @@ Delivery runs in the API process (`api/main.ts`); the worker needs only `stackGi
 
 ### Routes
 
-| Route                                                     | Use                             | Paired device                                                                   |
-| --------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------- |
-| `GET /api/conversations/:id/threads`                      | Thread rows for the Threads tab | Allowed with reading chats                                                      |
-| `POST /api/conversations/:id/threads/:threadChatId/start` | Start anyway                    | Allowed with sending messages (the rule of `POST /api/conversations/:id/queue`) |
+| Route                                                                | Use                             | Paired device                                                                   |
+| -------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /api/conversations/:id/threads`                                 | Thread rows for the Threads tab | Allowed with reading chats                                                      |
+| `POST /api/conversations/:id/threads/:threadChatId/start`            | Start anyway                    | Allowed with sending messages (the rule of `POST /api/conversations/:id/queue`) |
+| `POST /api/conversations/:id/thread-suggestions/:suggestionId/start` | Start thread on a suggestion    | Same rule as Start anyway                                                       |
 
 Everything else rides existing routes: the conversation list and detail carry `parent`, `formerParent`, `thread`, `threadCount`, `asks` and `threadStarts`; the plan card is answered through the approvals route; the queue routes remove a queued message. Both routes have their line in `apps/server/src/remote/route-rules.ts`.
 
@@ -405,6 +406,12 @@ Taken in planning and while building, in the order they came up. "Owner" marks a
 25. **The wrap-up is always queued, never steered**, and Start anyway after a wrap-up allows one more. It covers one batch: the threads not yet wrapped up, once they have all reported or are held behind one that can't finish (`queueWrapUps`), so a long-lived camp conversation is not retold about threads it already heard about.
 26. **The split guidance is a fact of the chat, not of the turn**, so the session prompt stays the same across turns. `spark_threads` itself is offered to the camp conversation's own turns and to a turn a report or reply from one of its own threads started; it is not offered to any other turn another chat's message started, so such a turn reopens the session. Each turn's note from Spark lists the chat's open threads (title, id, status) so the agent messages one instead of starting a duplicate; `spark_chat` lists open threads and those done in the last 7 days; the live state kept across a compaction has one line per open thread; and a fresh chat continued from the camp conversation takes the camp link, the pin and the open threads (with their undelivered reports).
 27. **Steering text the user did not type is new.** The steered text sits inside a turn the user started, so the backend's "the user's message asks for it" checks still read the turn's first message; the wrapper labels the text as another chat's and it sets the send flag.
+
+### Suggested threads
+
+**Suggested threads** (Camps Phase 2, Dec 11, 2026). A thread can't start threads; its report has a **Suggested threads** part (at most 5 pieces, title 100 and line 300 characters, parsed in `report.ts` beside Risks and Blockers and kept in `chat_asks.report.suggested`). Each piece is a `thread_suggestions` row (migration `0339`) keyed to the ask that carried it, never to `threads.report`, which later turns overwrite. The row fixes the thread's conversation id when it is made, so every start path (the user's **Start thread**, the camp conversation's `spark_threads` with `suggestion`, a plan card approved after a click) makes the same chat: a compare-and-swap claim (`claimed_at`, stale after 2 minutes) lets one start run at a time, and `isThreadOf` turns a retry after a crash into "already" and marks the row started. No row lock is held while a thread starts, since `startThreads` works on the pool and may wait on a card. A started piece stays started even after its thread is deleted, and a piece still starts after the thread that suggested it is deleted.
+
+**A chat the user started in a camp suggests through a new ask kind, `suggestion`** (D3). Spark adds the Suggested threads instruction to the split guidance of a chat whose first project is a camp, that is not the camp conversation and not a thread with a parent. Like the split guidance (26) it is a fact of the chat, in the session instructions and not a turn note, since every chat in a project is in a camp and a per-turn note would add Spark's context block to every typed turn. The delivery pass reads succeeded top-level turns of such chats from the last day (never before migration `0339`) and sends one `suggestion` ask per turn to the camp conversation, opening it when the camp has none (unique on `from_run_id`). A turn a `suggestion` ask starts counts as coordinating, like an own thread's report: it may start threads and message only the sender and its own threads. Widening `message` instead would undo "no chains". Turns typed later in a thread that has a parent suggest nothing: they report to no one.
 
 ### Data and migration
 

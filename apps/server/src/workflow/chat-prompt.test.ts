@@ -101,6 +101,14 @@ describe('chatPrompt', () => {
     expect(build({})).not.toContain('threads');
   });
 
+  it('tells a chat in a camp to suggest threads instead of starting them', () => {
+    const prompt = build({ suggestsThreads: true });
+    expect(prompt).toContain(text.SPLIT_SUGGEST);
+    expect(prompt).toContain('"Suggested threads:"');
+    expect(prompt).not.toContain(text.SPLIT_THREADS_TOOL);
+    expect(build({})).not.toContain('Suggested threads');
+  });
+
   it('describes a checkout, a missing repo name and a folder without a branch', () => {
     expect(build({}, { place: 'checkout' })).toContain("(the user's checkout of shop)");
     expect(build({}, { repo: null })).toContain('Branch: spark/add-export (a worktree)\n');

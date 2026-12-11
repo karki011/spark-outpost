@@ -3,6 +3,7 @@ import type { ChatAsk } from '@spark-outpost/contracts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLine, turnAskLines, type AskLine } from './ask-lines.ts';
 import { ReportBlock } from './ReportBlock.tsx';
+import { SuggestionCard } from './SuggestedThreads.tsx';
 
 interface LineProps {
   line: AskLine;
@@ -12,7 +13,25 @@ interface LineProps {
 
 function Line({ line, from, onOpenChat }: LineProps) {
   if (line.report && from) {
-    return <ReportBlock from={from} report={line.report} onOpenChat={onOpenChat} />;
+    return (
+      <ReportBlock
+        from={from}
+        report={line.report}
+        suggestions={line.suggestions}
+        campChatId={line.campChatId}
+        onOpenChat={onOpenChat}
+      />
+    );
+  }
+  if (line.side === 'received' && line.suggestions.length > 0 && from) {
+    return (
+      <SuggestionCard
+        from={from}
+        suggestions={line.suggestions}
+        campChatId={line.campChatId}
+        onOpenChat={onOpenChat}
+      />
+    );
   }
   return (
     <div className="sc-ask" data-side={line.side}>

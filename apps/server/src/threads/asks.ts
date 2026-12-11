@@ -79,6 +79,7 @@ export type SendRule =
 const COORDINATING: ReadonlySet<ChatAskKind> = new Set(['report', 'reply']);
 
 export function coordinatesOwnThreads(started: TurnStart): boolean {
+  if (started.kind === 'suggestion') return true;
   return started.fromOwnThread && COORDINATING.has(started.kind);
 }
 
@@ -296,7 +297,7 @@ export async function endAsksToDeletedChat(db: Queryable, conversationId: string
   }
 }
 
-export type AskAudit = 'reply' | 'no_reply' | 'report';
+export type AskAudit = 'reply' | 'no_reply' | 'report' | 'suggestion';
 
 export async function auditAskEnd(
   db: Db,

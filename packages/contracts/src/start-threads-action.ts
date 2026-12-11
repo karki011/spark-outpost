@@ -23,6 +23,7 @@ export const plannedThreadSchema = z.object({
   sameAsParent: z.boolean(),
   stackedOn: z.uuid().nullable(),
   startsAfter: z.array(z.uuid()),
+  suggestion: z.uuid().optional(),
 });
 export type PlannedThread = z.infer<typeof plannedThreadSchema>;
 

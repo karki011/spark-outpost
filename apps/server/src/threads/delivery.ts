@@ -13,6 +13,7 @@ import { removeMemberMessages } from '../persistence/member-messages.ts';
 import type { ShipDeps } from '../ship/prepare.ts';
 import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { auditAskEnd, endNoReply, NO_REPLY_REASONS, recordReply } from './asks.ts';
+import { sendCampSuggestions } from './camp-suggestions.ts';
 import { deliverAsk, errorName } from './deliver-ask.ts';
 import { TAKEN_FROM_TURN } from './message-prompt.ts';
 import { releaseHeld } from './release.ts';
@@ -99,6 +100,7 @@ export async function deliveryPass(
     (ended) => settleOrReport(db, ended, options),
   );
   await step('Thread reports were not refreshed', () => refreshReports(db, options.readWork));
+  await step('Suggested threads were not sent', () => sendCampSuggestions(db));
   await step('Held threads were not released', () =>
     releaseHeld({ db, resolveTarget, ship: options.ship }),
   );

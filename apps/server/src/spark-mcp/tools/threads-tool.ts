@@ -9,6 +9,7 @@ import { THREAD_CANNOT_BE_PARENT } from '../../persistence/threads.ts';
 import { coordinatesOwnThreads, turnStart } from '../../threads/asks.ts';
 import { planFacts, PlanFactsError } from '../../threads/plan-facts.ts';
 import { planThreads } from '../../threads/plan.ts';
+import { SuggestionError, suggestionThreadIds } from '../../threads/suggestions.ts';
 import { deviceRefusal } from '../actions/ask-spark-limits.ts';
 import { actionRun, auditAction, proposeAction } from '../actions/confirm.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
@@ -55,9 +56,15 @@ async function planned(context: SparkToolContext, pieces: Pieces): Promise<Start
       throw error;
     },
   );
+  const suggestionThreads = await suggestionThreadIds(context.deps.db, parent.id, pieces).catch(
+    (error: unknown) => {
+      if (error instanceof SuggestionError) throw new SparkToolError(error.message);
+      throw error;
+    },
+  );
   const plan = planThreads(
     pieces.map((piece) => ({ ...piece, task: storableText(redactText(piece.task)) })),
-    facts,
+    { ...facts, suggestionThreads },
   );
   if (plan.kind === 'refusal') throw new SparkToolError(plan.message);
   return { action: 'start_threads', parent, pieces: plan.pieces };
@@ -99,7 +106,7 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Split this job into threads: each is its own chat with its own worktree, branch and pull request, nested under this one. Use it only for parts that ship separately, or when the user says to split. Each copies this chat’s agent, model, effort, mode and autonomy unless you set them; a mode never above yours. The task is your text, never the user’s. Runs at once or after one card, by this session’s mode. Reports and a wrap-up come back as messages; don’t poll.',
+    'Split this job into threads: each a chat with its own worktree, branch and pull request, nested under this one. Use it only for parts that ship separately, or when the user says so. Each copies this chat’s agent, model, effort, mode and autonomy unless you set them; never a higher mode. The task is your text, never the user’s. Runs at once or after a card, by your mode. Reports and a wrap-up come back as messages; don’t poll.',
   input: {
     pieces: z
       .array(
@@ -110,6 +117,7 @@ export const threadsTool = sparkTool({
           startsAfter: threadPieceSchema.shape.startsAfter.describe(
             'Titles of pieces to wait for.',
           ),
+          suggestion: z.string().optional().describe('Suggested thread id.'),
         }),
       )
       .min(1),
