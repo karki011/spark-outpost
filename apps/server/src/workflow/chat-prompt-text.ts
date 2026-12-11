@@ -74,6 +74,8 @@ export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_OPEN_THREADS =
   'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
+export const TURN_NOTE_SUGGEST =
+  'You can’t start threads; this camp’s camp conversation does. When a separate piece of this work should ship on its own, end your reply with a "Suggested threads:" section, one line per piece, "- Title: what it does". Spark sends them to the camp conversation.';
 export const TURN_NOTE_PUBLISHING =
   'For this turn, instead of the Publishing line in your instructions:';
 

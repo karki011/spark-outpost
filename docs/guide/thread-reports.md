@@ -10,15 +10,16 @@ When a [thread](threads.md) finishes its task, Spark sends its parent a report. 
 
 ## The report
 
-| Part                        | Comes from                                                   |
-| --------------------------- | ------------------------------------------------------------ |
-| **Status**                  | Spark. A failed or stopped turn reads **Needs you** with why |
-| **Changed**                 | The thread's reply                                           |
-| **Branch and pull request** | Spark's own record: branch, committed, pushed, pull request  |
-| **Risks**, **Blockers**     | The thread's reply; **None stated** when it named none       |
-| **Also said**               | The rest of its reply                                        |
+| Part                                          | Comes from                                                   |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| **Status**                                    | Spark. A failed or stopped turn reads **Needs you** with why |
+| **Changed**                                   | The thread's reply                                           |
+| **Branch and pull request**                   | Spark's own record: branch, committed, pushed, pull request  |
+| **Risks**, **Blockers**                       | The thread's reply; **None stated** when it named none       |
+| [**Suggested threads**](suggested-threads.md) | The thread's reply                                           |
+| **Also said**                                 | The rest of its reply                                        |
 
-The parent shows a folded **Report** block; **Needs you** starts unfolded. The agent's words are unchecked.
+The parent shows a folded **Report**; **Needs you** starts unfolded. Its words are unchecked.
 
 A report is for the parent's agent and [never your message](chat-messages.md): it starts a turn there, or joins the running one, and allows no push or pull request. There the agent may message and stop only its own threads.
 

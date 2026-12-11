@@ -46,6 +46,7 @@ export interface PlanFacts {
   agents: readonly PlanAgent[];
   existingTitles: readonly string[];
   newId: () => string;
+  suggestionThreads?: ReadonlyMap<string, string>;
 }
 
 export type ThreadPlan =
@@ -213,7 +214,9 @@ function planned(facts: PlanFacts, pieces: readonly ThreadPiece[]): PlannedThrea
   refuseDuplicateTitles(pieces, facts.existingTitles);
   const waits = pieces.map((piece) => waitsOn(pieces, piece));
   refuseCycles(pieces, waits);
-  const ids = pieces.map(() => facts.newId());
+  const fixed = (piece: ThreadPiece) =>
+    piece.suggestion ? facts.suggestionThreads?.get(piece.suggestion) : undefined;
+  const ids = pieces.map((piece) => fixed(piece) ?? facts.newId());
   const projects = pieces.map((piece) => projectOf(facts, piece));
   return pieces.map((piece, index) => {
     const project = projects[index]!;
@@ -239,6 +242,7 @@ function planned(facts: PlanFacts, pieces: readonly ThreadPiece[]): PlannedThrea
       sameAsParent: inheritsAll(piece),
       stackedOn: stackedOn === -1 ? null : ids[stackedOn]!,
       startsAfter: [...new Set(after.filter((at) => at !== stackedOn))].map((at) => ids[at]!),
+      ...(fixed(piece) ? { suggestion: piece.suggestion } : {}),
     };
   });
 }

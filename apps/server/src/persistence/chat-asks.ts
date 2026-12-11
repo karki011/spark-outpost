@@ -1,5 +1,7 @@
+import { z } from 'zod';
 import {
   threadReportSchema,
+  threadSuggestionSchema,
   type ChatAsk,
   type ChatAskDelivery,
   type ChatAskKind,
@@ -8,6 +10,7 @@ import {
   type TerminalRunStatus,
 } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
+import { ASK_SUGGESTIONS } from './thread-suggestions.ts';
 import { notifyThreadsChanged } from './threads.ts';
 
 export interface NewChatAsk {
@@ -41,6 +44,7 @@ interface ChatAskRow {
   run_id: string | null;
   no_reply_reason: string | null;
   report: unknown;
+  suggestions: unknown;
   created_at: Date;
   settled_at: Date | null;
   steered_at: Date | null;
@@ -53,6 +57,7 @@ const SELECT_ASK = `SELECT a.id, a.kind, a.from_conversation_id, a.from_run_id,
     COALESCE(sender.title, a.from_title) AS from_title, a.to_conversation_id,
     receiver.title AS to_title, a.body, a.reply_to, a.state, a.delivered_as, a.run_id,
     a.no_reply_reason, a.report, a.created_at, a.settled_at,
+    ${ASK_SUGGESTIONS} AS suggestions,
     steer.delivered_at AS steered_at, steer.delivered_text_offset AS steer_text_offset,
     steer.delivered_text_before AS steer_text_before, steer.delivered_text_held AS steer_text_held
   FROM chat_asks a
@@ -74,6 +79,7 @@ function toChatAsk(row: ChatAskRow): ChatAsk {
     runId: row.run_id,
     noReplyReason: row.no_reply_reason,
     report: threadReportSchema.safeParse(row.report).data ?? null,
+    suggestions: z.array(threadSuggestionSchema).safeParse(row.suggestions).data ?? [],
     steeredAt: row.steered_at
       ? {
           time: row.steered_at.toISOString(),

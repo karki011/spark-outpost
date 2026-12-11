@@ -195,6 +195,17 @@ describe('chatPrompt', () => {
     expect(note).not.toContain(text.PUBLISH_FOLLOW_UP);
   });
 
+  it('tells a chat in a camp to suggest threads instead of starting them', () => {
+    const note = chatTurnNote({
+      project: worktree,
+      followUpRound: false,
+      taskTurn: false,
+      suggestsThreads: true,
+    });
+    expect(note).toContain(text.TURN_NOTE_SUGGEST);
+    expect(note).toContain('"Suggested threads:"');
+  });
+
   it('has no turn note for an ordinary turn', () => {
     expect(chatTurnNote({ project: worktree, followUpRound: false, taskTurn: false })).toBeNull();
   });

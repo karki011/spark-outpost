@@ -16,7 +16,7 @@ A project's camp conversation splits a job into [threads](threads.md), each with
 6. Select **Start**, or **Discard** to create nothing.
 7. Open a thread in **Chats** or the **Threads** tab.
 
-It can split again, also on a report's suggestion. Other chats don't start threads.
+It can split again, also on a [suggested thread](suggested-threads.md). Other chats don't start threads; they suggest them.
 
 ## What each piece starts with
 

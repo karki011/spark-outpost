@@ -12,6 +12,11 @@ import {
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import {
+  insertSuggestions,
+  newSuggestionIds,
+  suggestionIdsOf,
+} from '../persistence/thread-suggestions.ts';
+import {
   getThread,
   saveThreadReport,
   saveThreadReportRecord,
@@ -96,6 +101,7 @@ export async function sendReport(
     const workspaceId = await workspaceOf(client, ask.from.id);
     if (workspaceId === null) return null;
     const id = newId();
+    const suggestionIds = newSuggestionIds(report.suggested.length);
     await insertChatAsk(client, {
       id,
       workspaceId,
@@ -104,11 +110,12 @@ export async function sendReport(
       fromRunId: ask.runId,
       fromTitle: ask.to.title,
       toConversationId: ask.from.id!,
-      body: storedMessage(reportText(report)),
+      body: storedMessage(reportText(report, suggestionIds)),
       replyTo: ask.id,
       wantsReply: false,
       report,
     });
+    await insertSuggestions(client, id, report.suggested, suggestionIds);
     return id;
   });
   if (reportId) {
@@ -153,7 +160,7 @@ async function refreshRecordOnce(
   const sent = await latestReportAskFrom(db, conversationId);
   if (sent?.report && recordLine(sent.report) !== now) {
     const report = withRecord(sent.report, facts);
-    const body = storedMessage(reportText(report));
+    const body = storedMessage(reportText(report, await suggestionIdsOf(db, sent.id)));
     writes.push(await rewriteReportAsk(db, sent.id, sent.report, report, body));
   }
   return { refreshed: writes.includes(true), outrun: writes.includes(false) };

@@ -93,6 +93,7 @@ export interface ChatTurnFacts {
   roundRunning?: text.RunningRound | null;
   workflowRunning?: text.RunningWorkflow | null;
   openThreads?: readonly string[];
+  suggestsThreads?: boolean;
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {
@@ -100,6 +101,7 @@ export function chatTurnNote(facts: ChatTurnFacts): string | null {
   if (facts.taskTurn) {
     lines.push(text.TURN_NOTE_ASSIGNED, ASSIGNED_WORK_LINE, text.TURN_NOTE_NO_THREADS);
   }
+  if (facts.suggestsThreads) lines.push(text.TURN_NOTE_SUGGEST);
   if (facts.followUpRound && facts.project && canPushTo(facts.project)) {
     lines.push(text.TURN_NOTE_PUBLISHING, `- ${text.PUBLISH_FOLLOW_UP}`);
   }

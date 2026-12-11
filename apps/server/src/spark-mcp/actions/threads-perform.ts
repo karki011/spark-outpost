@@ -1,11 +1,7 @@
 import type { StartThreadsAction, StopThreadAction } from '@spark-outpost/contracts';
 import { insertFinishedRunEntries } from '../../persistence/audit-log.ts';
-import {
-  NOT_THIS_CHATS_THREAD,
-  startedMessage,
-  startThreads,
-  type StartedBy,
-} from '../../threads/start.ts';
+import { NOT_THIS_CHATS_THREAD, startedMessage, type StartedBy } from '../../threads/start.ts';
+import { startThreadsWithSuggestions } from '../../threads/suggestions.ts';
 import { stopRun } from '../../workflow/stop-run.ts';
 import type { SparkToolContext } from '../tool.ts';
 import type { Performed } from './performed.ts';
@@ -17,7 +13,7 @@ export async function performStartThreads(
   startedBy: StartedBy,
   approvalId: string | null,
 ): Promise<Performed> {
-  const started = await startThreads(
+  const started = await startThreadsWithSuggestions(
     { db: deps.db, workspaceId: scope.workspaceId },
     { action, approvalId, runId: scope.runId, startedBy },
   );
