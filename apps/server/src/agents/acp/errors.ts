@@ -94,7 +94,7 @@ export function toProviderError(agentName: string, error: unknown, stderrTail: s
   }
   const message = withAgentDetails(error instanceof Error ? error.message : String(error), error);
   return new ProviderError(
-    `${agentName} reported an error: ${shown(message)}`,
+    `${agentName} reported an error: ${shown(message)}${trustHint(agentName, message)}`,
     rawDetails(message),
   );
 }
@@ -136,4 +136,10 @@ function withAgentDetails(message: string, error: unknown): string {
   const { details } = data;
   if (typeof details !== 'string' || !details.trim() || message.includes(details)) return message;
   return `${message}: ${details.trim()}`;
+}
+
+function trustHint(agentName: string, message: string): string {
+  return /untrusted folder/i.test(message)
+    ? ` Trust this project's folder in ${agentName} itself, then try again.`
+    : '';
 }

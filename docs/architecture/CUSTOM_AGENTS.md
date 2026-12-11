@@ -71,6 +71,7 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
   - Ask Spark
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
   - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
+- **Agents' own folder trust:** Spark never trusts a folder on an agent's behalf. For Gemini it never sets `GEMINI_CLI_TRUST_WORKSPACE` or `--skip-trust` and never edits `~/.gemini/trustedFolders.json`; there is no switch for it and no registry or **Found on this Mac** prefill. When an agent refuses a mode in an untrusted folder, Spark shows the agent's own reason and one line saying to trust the folder in that agent itself. (The user's decision, 2026-12-11.)
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
 - **Publishing:** two separate rules, one per mechanism, the same at every level and for every user message:
   - **Spark's publish tools:** `spark_push` and `spark_pull_request` always ask with a card in a custom-agent chat.
