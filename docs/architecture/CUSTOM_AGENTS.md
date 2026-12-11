@@ -66,8 +66,9 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
 - **Permission cards:** the agent's permission requests become ordinary cards. Spark answers with the original `optionId` of an offered `allow_once` or `reject_once` option. It never turns a persistent option into a one-time grant, and never sends `allow_always`, so no grant outlives the card. A request that offers only `allow_always` or `reject_always` is answered `cancelled`. Its card says the agent only offered to remember the answer, so Spark declined, and the user can allow it in the agent's own settings.
 - **Spark's own tools:** every Spark tool that acts or sends asks with a card, whatever the agent's mode, because Spark can gate these.
   - Withheld entirely: `spark_sub_chats`, `spark_stop_chat`, `spark_rules_edit`, `spark_plugins_edit`, `spark_crew_edit`, `spark_create_spark`, `spark_update_spark`, `spark_workflow`, Mac control and `spark_browser_sign_in`.
-- **Roles that never use a custom agent.** One helper, `isGatedProvider`, decides every one of these. Each falls back to a gated agent, or shows "<role> needs Claude, Codex, Z.ai or a Custom endpoint" with **Open AI providers** when none is connected:
-  - Ask turns, Plan, Ask Spark
+- **No Ask or Plan:** a custom-agent chat has no Ask or Plan. Every turn is Do, Spark never switches the agent into a read-only or Plan mode, and `/plan` starts no plan turn. A read-only answer comes from a gated agent's chat or Ask Spark.
+- **Roles that never use a custom agent.** One helper, `isGatedProvider`, decides every one of these. Each falls back to a gated agent. When none is connected, a role the user started shows "<role> needs Claude, Codex, Z.ai or a Custom endpoint" with **Open AI providers**, and a background run (suggestions, the digest, the recap) doesn't run:
+  - Ask Spark
   - GitHub page reviews, workflow and Spark steps, Before publish, Spark "Default" inheritance
   - sub-chats, PR follow-up rounds (a custom-agent chat's round runs on a gated agent; `pr-follow-up/deps.ts` `sendRoundMessage` resolves through the helper), composer polish, suggestions from chats, meeting chats and notes, the digest
 - **Defaults:** a custom agent may be the default for new chats, and onboarding accepts one as the first provider.
