@@ -109,7 +109,7 @@ export function useChatActions({
   };
 
   const projectName = (id: string | undefined) =>
-    projects.find((project) => project.id === id)?.name ?? 'the project';
+    projects.find((project) => project.id === id)?.name ?? 'the camp';
 
   const setProjects = async (chat: ConversationSummary, projectIds: string[]) => {
     const previous = chat.projectIds;

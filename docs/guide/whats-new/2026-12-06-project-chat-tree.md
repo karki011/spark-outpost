@@ -1,1 +1,1 @@
-change: In the Chats side panel a line joins each project to its chats, as sub-chats are joined to their parent; chats in a project no longer show a chat icon, and hovering a row colours its title instead of filling it
+change: In the Chats side panel a line joins each project to its chats, as threads are joined to their parent; chats in a project no longer show a chat icon, and hovering a row colours its title instead of filling it

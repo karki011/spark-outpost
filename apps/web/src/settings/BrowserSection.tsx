@@ -68,9 +68,9 @@ export function BrowserSection() {
   return (
     <>
       <p className="lede">
-        One browser profile for every chat and project, kept on this {hostWords().computer}. A site
-        you or an agent sign in to in the Browser pane stays signed in everywhere, and agent tabs
-        use it too. <DocLink topic="Browser pane" doc={{ page: 'use-the-browser' }} />
+        One browser profile for every chat and camp, kept on this {hostWords().computer}. A site you
+        or an agent sign in to in the Browser pane stays signed in everywhere, and agent tabs use it
+        too. <DocLink topic="Browser pane" doc={{ page: 'use-the-browser' }} />
       </p>
       <BrowserLinksSetting />
       <SignedInSites />

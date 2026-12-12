@@ -31,4 +31,4 @@ Ollama's default context window is too small for an agent: a chat fails with "Pr
 | Tools  | The model must support tool calls to read, write or run anything     |
 | Where  | Messages go to the server address you entered, here on this computer |
 
-**Next:** [Start a chat and link a project](start-a-chat.md)
+**Next:** [Start a chat and link a camp](start-a-chat.md)

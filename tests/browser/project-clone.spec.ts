@@ -71,8 +71,8 @@ const cloneDialog = (page: Page) => page.getByRole('dialog', { name: 'Clone a re
 
 async function openClone(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'Add project' }).click();
-  const chooser = page.getByRole('dialog', { name: 'Choose a project folder' });
+  await page.getByRole('button', { name: 'Add camp' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await chooser.getByRole('radio', { name: 'Clone a repository' }).click();
   await expect(cloneDialog(page)).toBeVisible();
   return cloneDialog(page);
@@ -164,10 +164,10 @@ test('pastes an address, clones it and adds the project from the sidebar', async
   await shots(page, 'paste');
 
   await address.press('Enter');
-  await expect(page.getByText('Added project widgets')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Added camp widgets')).toBeVisible({ timeout: 20_000 });
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole('main').getByRole('button', { name: 'Project folders: widgets' }),
+    page.getByRole('main').getByRole('button', { name: 'Camp folders: widgets' }),
   ).toBeVisible();
   expect(readFileSync(path.join(DOCUMENTS, 'widgets', 'README.md'), 'utf8')).toBe('# Widgets\n');
   const projects = (await (await page.request.get('/api/projects')).json()) as {
@@ -214,7 +214,7 @@ test('picks a repository from the GitHub list, changes the folder and clones', a
   const target = path.join(DOCUMENTS, 'Code', 'my-widgets');
   await expect(dialog.locator('.fdlg-path')).toHaveText(target);
   await dialog.getByRole('button', { name: 'Clone', exact: true }).click();
-  await expect(page.getByText('Added project my-widgets')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Added camp my-widgets')).toBeVisible({ timeout: 20_000 });
   expect(existsSync(path.join(target, '.git'))).toBe(true);
   expect(readFileSync(path.join(target, '.git', 'config'), 'utf8')).not.toContain(PAT);
 });
@@ -234,7 +234,7 @@ test('shows progress, survives closing the dialog, and cancels', async ({ page }
   const current = { job: job({}) as CloneJob | null };
   await serveJob(page, current);
   await openChats(page);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await page.getByRole('button', { name: 'Add camp' }).click();
   const dialog = cloneDialog(page);
   const bar = dialog.getByRole('progressbar', { name: 'Clone progress' });
   await expect(bar).toHaveAttribute('aria-valuenow', '41');
@@ -249,7 +249,7 @@ test('shows progress, survives closing the dialog, and cancels', async ({ page }
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await page.getByRole('button', { name: 'Add camp' }).click();
   await expect(bar).toHaveAttribute('aria-valuenow', '88');
 
   await dialog.getByRole('button', { name: 'Cancel clone' }).focus();
@@ -274,12 +274,12 @@ test('shows a failed clone with a plain reason and lets you try again', async ({
   };
   await serveJob(page, current);
   await openChats(page);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await page.getByRole('button', { name: 'Add camp' }).click();
   const dialog = cloneDialog(page);
   const alert = dialog.getByRole('alert');
   await expect(alert).toContainText('Sign-in failed.');
   await expect(alert).toContainText('[redacted:url_password]');
-  await expect(dialog.getByText('Nothing was added to your projects.')).toBeVisible();
+  await expect(dialog.getByText('Nothing was added to your camps.')).toBeVisible();
   await axeClean(page);
   await shots(page, 'error');
 
@@ -294,8 +294,8 @@ test('keeps keyboard focus inside the dialog and offers cloning from the empty M
 }) => {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'map'));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Add a project' }).click();
-  const chooser = page.getByRole('dialog', { name: 'Choose a project folder' });
+  await page.getByRole('button', { name: 'Add a camp' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await chooser.getByRole('radio', { name: 'Choose a folder' }).focus();
   await page.keyboard.press('ArrowRight');
   const dialog = cloneDialog(page);
@@ -308,7 +308,7 @@ test('keeps keyboard focus inside the dialog and offers cloning from the empty M
   }
   await expect(dialog.getByRole('button', { name: 'Clone', exact: true })).toBeEnabled();
   await address.press('Enter');
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0, {
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toHaveCount(0, {
     timeout: 20_000,
   });
   expect(existsSync(path.join(DOCUMENTS, 'widgets', '.git'))).toBe(true);

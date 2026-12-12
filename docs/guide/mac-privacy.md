@@ -17,7 +17,7 @@ About 30 seconds after starting, then daily, the app sends this to the Spark Out
 
 | Sent                                                  | Never sent                         |
 | ----------------------------------------------------- | ---------------------------------- |
-| A random install ID, stored as a hash                 | Chats, code, file or project names |
+| A random install ID, stored as a hash                 | Chats, code, file or camp names    |
 | App version, operating system, Intel or Apple silicon | Your name or keys                  |
 | Stable, Beta or Dev build                             | Your IP address, not stored either |
 

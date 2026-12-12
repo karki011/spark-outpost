@@ -94,7 +94,7 @@ test('signing in shows a code, survives closing Settings, and lists covered repo
   await expect(reopened).toContainText('Signed in as @octo-app', { timeout: 15_000 });
   await expect(connectorStatus(reopened)).toHaveText('Signed in to GitHub as octo-app');
   await expect(reopened.locator('.pill-ok')).toHaveText('Connected');
-  const projects = reopened.getByRole('list', { name: 'Your projects' });
+  const projects = reopened.getByRole('list', { name: 'Your camps' });
   await expect(projects).toContainText('widgets');
   await expect(projects).toContainText('covered');
   await expect(reopened.getByRole('region', { name: 'Pull request route' })).toContainText(
@@ -127,7 +127,7 @@ test('a project the app does not cover offers access and re-checks on return', a
   await linkProject(page, 'widgets');
   await setApp(page.request, { repos: ['acme/other'] });
   const card = await signIn(page);
-  const projects = card.getByRole('list', { name: 'Your projects' });
+  const projects = card.getByRole('list', { name: 'Your camps' });
   await expect(projects).toContainText('not covered');
   const give = projects.getByRole('link', { name: 'Give Spark access to this repo' });
   await expect(give).toHaveAttribute('href', INSTALL_URL);

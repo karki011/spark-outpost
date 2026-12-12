@@ -20,7 +20,7 @@ const NOTICES: Record<Notice, string> = {
 function heading(command: Command, count: number): string {
   switch (command.intent) {
     case 'start_chat':
-      return count === 0 ? `No project called “${command.project.heard}”.` : 'Which project?';
+      return count === 0 ? `No camp called “${command.project.heard}”.` : 'Which camp?';
     case 'reply':
       return count === 0 ? `No chat called “${command.chat.heard}”.` : 'Which chat?';
     case 'open':

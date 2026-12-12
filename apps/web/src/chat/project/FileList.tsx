@@ -33,7 +33,7 @@ export function FileList({ id, search, attached, onPick }: FileListProps) {
 
   return (
     <>
-      <div ref={listRef} id={id} className="flist" role="listbox" aria-label="Project files">
+      <div ref={listRef} id={id} className="flist" role="listbox" aria-label="Camp files">
         {files.map((file, index) => {
           const { name, folder } = splitPath(file.path);
           const key = repoFileKey(file);

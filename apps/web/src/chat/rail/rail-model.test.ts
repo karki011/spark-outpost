@@ -37,12 +37,12 @@ const base: RailFacts = {
 const ids = (facts: RailFacts) => railRows(facts).map((row) => row.id);
 
 describe('railRows', () => {
-  it('offers Choose project for an unlinked chat and stays quiet about what is unknown', () => {
+  it('offers Choose camp for an unlinked chat and stays quiet about what is unknown', () => {
     const rows = railRows(base);
     expect(rows.map((row) => row.id)).toEqual(['project', 'agent']);
     expect(rows[0]).toMatchObject({
       text: 'Not linked',
-      detail: 'Choose project',
+      detail: 'Choose camp',
       action: { kind: 'project' },
     });
     expect(rows[1]).toMatchObject({ text: 'Opus 5.5', detail: 'Plan', action: null });
@@ -73,7 +73,7 @@ describe('railRows', () => {
     expect(project).toMatchObject({
       text: 'acme-web +1',
       detail: 'spark/fix-dates',
-      label: 'Project acme-web +1, spark/fix-dates · worktree',
+      label: 'Camp acme-web +1, spark/fix-dates · worktree',
     });
   });
 

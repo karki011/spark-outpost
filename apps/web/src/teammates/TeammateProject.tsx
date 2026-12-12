@@ -14,7 +14,7 @@ export function TeammateProject({ projectIds, onChange }: TeammateProjectProps) 
   const projects = useProjects();
   const adder = useAddFolder({ onAdded: (project) => onChange([project.id]) });
   const choices = [
-    { id: NO_PROJECT, label: 'No project', description: 'Chats start without a linked folder.' },
+    { id: NO_PROJECT, label: 'No camp', description: 'Chats start without a linked folder.' },
     ...(projects.data ?? []).map((project) => ({
       id: project.id,
       label: project.name,
@@ -24,14 +24,14 @@ export function TeammateProject({ projectIds, onChange }: TeammateProjectProps) 
   return (
     <div className="field">
       <span>
-        Default project{' '}
+        Default camp{' '}
         <InfoTip
-          topic="Default project"
-          text="Where this Spark's chats start. No project starts them without a linked folder."
+          topic="Default camp"
+          text="Where this Spark's chats start. No camp starts them without a linked folder."
         />
       </span>
       <ChoicePicker
-        label="Default project"
+        label="Default camp"
         choices={choices}
         showNote={false}
         value={projectIds[0] ?? NO_PROJECT}

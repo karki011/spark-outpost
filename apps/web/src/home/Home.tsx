@@ -91,7 +91,7 @@ export function Home(props: HomeProps) {
   const projectById = new Map(projects.data?.map((project) => [project.id, project.name]));
   const projectName = (chat: ConversationSummary) => {
     const first = chat.projectIds[0];
-    return (first && projectById.get(first)) ?? 'No project';
+    return (first && projectById.get(first)) ?? 'No camp';
   };
 
   const meetingStart = meeting.event ? Date.parse(meeting.event.start) : now;

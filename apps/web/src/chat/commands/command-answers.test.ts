@@ -41,7 +41,7 @@ describe('commandAnswers', () => {
       ['a', 'You allowed it once · 16:58'],
       ['b', 'You allowed it for this run · 16:58'],
       ['c', 'You allowed it for this chat · 16:58'],
-      ['d', 'You always allow it in this project · 16:58'],
+      ['d', 'You always allow it in this camp · 16:58'],
       ['e', 'Ask Spark allowed it once · 16:58'],
     ]);
     expect(commandAnswers([approval('a')], 'h12').get('a')?.line).toBe(

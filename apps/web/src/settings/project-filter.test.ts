@@ -29,7 +29,7 @@ describe('project filter', () => {
   });
 
   it('counts what the filter shows', () => {
-    expect(countLabel(15, 15)).toBe('15 projects');
-    expect(countLabel(2, 15)).toBe('2 of 15 projects');
+    expect(countLabel(15, 15)).toBe('15 camps');
+    expect(countLabel(2, 15)).toBe('2 of 15 camps');
   });
 });

@@ -125,7 +125,7 @@ test('the Home composer starts a chat in the background, keeps its model and sta
 
   const composer = home(page).getByRole('region', { name: 'Start a new chat' });
   await expect(home(page).locator('select')).toHaveCount(0);
-  await expect(composer.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   const input = composer.getByRole('textbox', { name: 'Message' });
   await expect(input).not.toBeFocused();
   await expect(composer.getByRole('button', { name: 'Send' })).toBeDisabled();
@@ -151,7 +151,7 @@ test('the Home composer starts a chat in the background, keeps its model and sta
       .first(),
   ).toContainText('Summarise the home brief');
   await expect(picker).toHaveAccessibleName('Model and effort: Fake Deep');
-  await expect(composer.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Choose camp' })).toBeVisible();
 
   await started.getByRole('button', { name: 'Open' }).click();
   await expect(page.locator('.chat-title')).toHaveText('Summarise the home brief');

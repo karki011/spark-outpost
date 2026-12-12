@@ -11,7 +11,7 @@ Choose what Spark does with finished work. About 1 minute.
 
 ## For one chat
 
-1. Link a project.
+1. Link a camp.
 2. Open the **Work** panel.
 3. Pick a level under **Spark autonomy**.
 

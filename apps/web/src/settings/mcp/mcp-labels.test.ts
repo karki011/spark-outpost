@@ -46,11 +46,11 @@ describe('scopeLine', () => {
   it('summarises where the server is on', () => {
     expect(scopeLine(server())).toBe('Off');
     expect(scopeLine(server({ global: enabled }))).toBe('All chats');
-    expect(scopeLine(server({ projects: [{ ...enabled, projectId: PROJECT }] }))).toBe('1 project');
+    expect(scopeLine(server({ projects: [{ ...enabled, projectId: PROJECT }] }))).toBe('1 camp');
     expect(
       scopeLine(
         server({ global: enabled, projects: [{ ...enabled, enabled: false, projectId: PROJECT }] }),
       ),
-    ).toBe('All chats · off in 1 project');
+    ).toBe('All chats · off in 1 camp');
   });
 });

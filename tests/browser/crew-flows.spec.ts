@@ -138,7 +138,7 @@ test('a suggestion opens in the editor as a draft that nothing has saved', async
   await open.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('menu', { name: 'Run' }).getByRole('menuitem')).toHaveText([
     'Save and run now',
-    'Save and run with a message and project…',
+    'Save and run with a message and camp…',
     'Save and run in chats…',
   ]);
   await page.keyboard.press('Escape');

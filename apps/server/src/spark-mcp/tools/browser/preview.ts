@@ -118,7 +118,7 @@ export async function ensurePreview(
         text: renderResult({
           ...summary,
           message:
-            'The preview did not start. The command is set by the user in Settings, Projects, Preview; you cannot change it. The last output follows.',
+            'The preview did not start. The command is set by the user in Settings, Camps, Preview; you cannot change it. The last output follows.',
         }),
       },
       { type: 'text', text: outputBlock(row?.detail ?? 'No output.') },

@@ -126,7 +126,7 @@ describe('the preview of a chat', () => {
       `/api/conversations/${chat.conversationId}/preview/start`,
     );
     expect(early.status).toBe(400);
-    expect(early.body.error).toContain('Settings, Projects');
+    expect(early.body.error).toContain('Settings, Camps');
 
     await save({ command: 'node server.js', url: 'http://localhost:4100' });
     fake.answering.add('http://localhost:4100/');

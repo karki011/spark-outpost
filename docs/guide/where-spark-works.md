@@ -1,6 +1,6 @@
 ---
 title: Choose where a chat works
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 710
 summary: Let each chat work in its own git worktree, start it from another branch, or have it edit your files directly.
@@ -25,9 +25,9 @@ Hovering the chip shows where the branch started.
 - A fork needs maintainer edits allowed. Otherwise, or for a protected branch, the chat gets a `spark/` branch from it.
 - A chat with its own branch switches in its worktree; commit first. **Work on it here** in **Links** and [**Start chat**](reviews-page.md#open-a-pull-request) adopt too.
 
-## For every chat in a project
+## For every chat in a camp
 
-1. In **Settings → Projects**, select the project.
+1. In **Settings → Camps**, select the camp.
 2. Under **Where Spark works**, pick **Each chat in its own worktree (recommended)** or **In my files**.
 
 ## What to expect

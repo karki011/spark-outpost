@@ -44,7 +44,7 @@ async function linkFromApi(page: Page, root: string) {
   expect(response.ok()).toBe(true);
 }
 
-const repoMenu = (page: Page) => page.getByRole('dialog', { name: 'Project folders' });
+const repoMenu = (page: Page) => page.getByRole('dialog', { name: 'Camp folders' });
 const linkedRepos = (page: Page) => repoMenu(page).getByRole('list', { name: 'Linked repos' });
 
 async function openRepoMenu(page: Page) {
@@ -67,19 +67,17 @@ async function linkBoth(page: Page) {
   const input = await newChat(page);
   await addRecent(page, 'app');
   await addRecent(page, 'lib');
-  await expect(page.getByRole('button', { name: 'Project folders: app, lib' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Camp folders: app, lib' })).toBeVisible();
   return input;
 }
 
 test('picks a folder from the context bar and shows it in the bar and header', async ({ page }) => {
   await newChat(page);
-  await expect(
-    page.getByText('Choose a project to let your AI read and change files.'),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(page.getByText('Choose a camp to let your AI read and change files.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose camp' })).toBeVisible();
 
   await openRepoMenu(page);
-  const projectButton = (await page.getByRole('button', { name: 'Choose project' }).boundingBox())!;
+  const projectButton = (await page.getByRole('button', { name: 'Choose camp' }).boundingBox())!;
   await expect
     .poll(async () => {
       const menu = (await repoMenu(page).boundingBox())!;
@@ -87,7 +85,7 @@ test('picks a folder from the context bar and shows it in the bar and header', a
     })
     .toBeLessThanOrEqual(projectButton.y);
   await repoMenu(page).getByRole('button', { name: ADD_FOLDER }).click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('navigation', { name: 'Folder path' }).getByRole('button').first().click();
   await expect(dialog.getByRole('button', { name: 'Parent folder' })).toBeDisabled();
@@ -102,7 +100,7 @@ test('picks a folder from the context bar and shows it in the bar and header', a
   await expect(dialog).toBeHidden();
   await keepPlainFolder(page, 'app');
 
-  const bar = page.getByRole('button', { name: 'Project folders: app' });
+  const bar = page.getByRole('button', { name: 'Camp folders: app' });
   await expect(bar).toBeVisible();
   await bar.hover();
   await expect(page.getByRole('tooltip')).toHaveText(appRoot);
@@ -128,17 +126,17 @@ test('links two repos, reorders them, removes one, and goes chat-only', async ({
 
   await repoMenu(page).getByRole('button', { name: 'Remove app' }).click();
   await expect(rows).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Project folders: lib' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Camp folders: lib' })).toBeVisible();
 
-  await repoMenu(page).getByRole('button', { name: 'No project folder' }).click();
-  await expect(page.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await repoMenu(page).getByRole('button', { name: 'No camp folder' }).click();
+  await expect(page.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   await expect(page.locator('.head .crumb')).toHaveCount(0);
 });
 
 test('a new chat starts with no project', async ({ page }) => {
   await linkBoth(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
-  await expect(page.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose camp' })).toBeVisible();
 });
 
 test('Add from repo searches every linked repo and sends the picked files', async ({ page }) => {
@@ -159,11 +157,11 @@ test('Add from repo searches every linked repo and sends the picked files', asyn
 
   await page.getByRole('button', { name: 'Add files and context' }).click();
   await page.getByRole('menuitem', { name: 'Add from repo' }).click();
-  const search = page.getByRole('combobox', { name: 'Search project files' });
+  const search = page.getByRole('combobox', { name: 'Search camp files' });
   await expect(search).toBeFocused();
   await expect(search).toHaveAttribute('placeholder', 'Search linked repos');
   await search.fill('readme');
-  const options = page.getByRole('listbox', { name: 'Project files' }).getByRole('option');
+  const options = page.getByRole('listbox', { name: 'Camp files' }).getByRole('option');
   await expect(options).toHaveCount(2);
   await expect(options.nth(0)).toContainText('app');
   await expect(options.nth(1)).toContainText('lib');
@@ -189,7 +187,7 @@ test('Add from repo searches every linked repo and sends the picked files', asyn
       hasText: 'Attachments: README.md, README.md, lib.txt. Repos: app, lib.',
     }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('button', { name: 'Project folders: app, lib' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Camp folders: app, lib' })).toBeVisible();
   await expect(page.locator('.composer .att-chip')).toHaveCount(0);
 });
 
@@ -200,20 +198,20 @@ test('typing @ opens the file picker at the caret and adds the chosen file', asy
 
   await input.focus();
   await input.pressSequentially('Summarize @pla');
-  const options = page.getByRole('listbox', { name: 'Project files' }).getByRole('option');
+  const options = page.getByRole('listbox', { name: 'Camp files' }).getByRole('option');
   await expect(options).toHaveCount(1);
   await expect(options.first()).toContainText('app/src');
   await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
   await input.press('Enter');
 
-  await expect(page.getByRole('listbox', { name: 'Project files' })).toBeHidden();
+  await expect(page.getByRole('listbox', { name: 'Camp files' })).toBeHidden();
   await expect(input).toHaveValue('Summarize ');
   await expect(page.getByRole('group', { name: 'Attachments' })).toContainText('plan.md');
 
   await input.pressSequentially('@zzz');
   await expect(page.getByText('No matching files.')).toBeVisible();
   await input.press('Escape');
-  await expect(page.getByRole('listbox', { name: 'Project files' })).toBeHidden();
+  await expect(page.getByRole('listbox', { name: 'Camp files' })).toBeHidden();
   await expect(input).toHaveValue('Summarize @zzz');
 });
 
@@ -227,7 +225,7 @@ test('shows a server refusal on the file chip', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Add files and context' }).click();
   await page.getByRole('menuitem', { name: 'Add from repo' }).click();
-  await page.getByRole('combobox', { name: 'Search project files' }).fill('readme');
+  await page.getByRole('combobox', { name: 'Search camp files' }).fill('readme');
   await page.getByRole('option', { name: /README\.md/ }).click();
 
   const chips = page.getByRole('group', { name: 'Attachments' });

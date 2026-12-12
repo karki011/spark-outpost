@@ -182,11 +182,11 @@ test('the chip shows each state, and a deleted chat or this chat gives a clear m
 
   for (const id of [running, waiting, done, failed, archived]) await paste(page, linkTo(id!));
 
-  await expect(chip(page, 'Running chat')).toContainText('No project · Running');
-  await expect(chip(page, 'Waiting chat')).toContainText('No project · Waiting for you');
-  await expect(chip(page, 'Done chat')).toContainText('No project · Done');
-  await expect(chip(page, 'Failed chat')).toContainText('No project · Stopped with an error');
-  await expect(chip(page, 'Archived chat')).toContainText('No project · Archived');
+  await expect(chip(page, 'Running chat')).toContainText('No camp · Running');
+  await expect(chip(page, 'Waiting chat')).toContainText('No camp · Waiting for you');
+  await expect(chip(page, 'Done chat')).toContainText('No camp · Done');
+  await expect(chip(page, 'Failed chat')).toContainText('No camp · Stopped with an error');
+  await expect(chip(page, 'Archived chat')).toContainText('No camp · Archived');
   await shot(page, 'chip-states');
 
   await paste(page, linkTo(running!));

@@ -24,7 +24,7 @@ const FIELD_NAMES: Record<string, string> = {
   agentMode: 'mode',
   level: 'autonomy',
   instructions: 'instructions',
-  projectIds: 'projects',
+  projectIds: 'camps',
 };
 
 function lines(text: string): string {

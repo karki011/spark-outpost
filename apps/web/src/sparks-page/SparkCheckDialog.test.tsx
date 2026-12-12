@@ -100,7 +100,7 @@ describe('SparkCheckDialog', () => {
     expect(dialog.textContent).toContain('Checks run only while Spark is open on your');
     expect(dialog.textContent).toContain('Missed checks are skipped');
     expect(screen.getByRole('group', { name: 'How often' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Project' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Camp' })).toBeTruthy();
   });
 
   it('closes on Esc and on Cancel', () => {
@@ -113,11 +113,11 @@ describe('SparkCheckDialog', () => {
 
   it('closes only the project menu on Esc while it is open', () => {
     const { onClose } = show();
-    const picker = screen.getByRole('button', { name: 'Project' });
+    const picker = screen.getByRole('button', { name: 'Camp' });
     fireEvent.click(picker);
     expect(picker.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('menuitem', { name: 'Add folder…' })).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('menu', { name: 'Project' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('menu', { name: 'Camp' }), { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
     expect(picker.getAttribute('aria-expanded')).toBe('false');
   });

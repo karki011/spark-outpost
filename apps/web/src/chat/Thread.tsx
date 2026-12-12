@@ -128,7 +128,7 @@ export const Thread = memo(function Thread({
                 )}
               </p>
             ) : (
-              <p>Choose a project to let your AI read and change files.</p>
+              <p>Choose a camp to let your AI read and change files.</p>
             )}
             {!intro && <TodaySoFar voice={voice} onOpenChat={onOpenChat} />}
             {!intro && repos[0] && <RepoKit project={repos[0]} />}

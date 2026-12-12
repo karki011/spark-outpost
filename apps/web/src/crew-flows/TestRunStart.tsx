@@ -27,7 +27,7 @@ export function TestRunStart(props: TestRunStartProps) {
   const projects = useProjects();
   const adder = useAddFolder({ onAdded: (project) => setProjectId(project.id) });
   const choices = [
-    { id: NO_PROJECT, label: 'No project', description: 'Steps work from text alone.' },
+    { id: NO_PROJECT, label: 'No camp', description: 'Steps work from text alone.' },
     ...(projects.data ?? []).map((project) => ({
       id: project.id,
       label: project.name,
@@ -43,9 +43,9 @@ export function TestRunStart(props: TestRunStartProps) {
       <h3>{props.title}</h3>
       <p className="wf-hint">{props.hint}</p>
       <div className="field">
-        <span>Project to copy</span>
+        <span>Camp to copy</span>
         <ChoicePicker
-          label="Project to copy"
+          label="Camp to copy"
           choices={choices}
           value={projectId}
           actions={adder.actions}
@@ -65,7 +65,7 @@ export function TestRunStart(props: TestRunStartProps) {
           onChange={(event) => setMessage(event.target.value)}
         />
       </div>
-      <p className="wf-hint">The copy is made from the project’s last commit. {TEST_RUN_LIMITS}</p>
+      <p className="wf-hint">The copy is made from the camp’s last commit. {TEST_RUN_LIMITS}</p>
       {props.error && (
         <p className="wf-problem" role="alert">
           <WarnIcon />

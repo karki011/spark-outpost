@@ -8,7 +8,7 @@ export function treemapSummary(data: AnalyticsSpend): string {
   const top = data.leaves[0]!;
   const projects = new Set(data.leaves.map((leaf) => leaf.project)).size;
   const unpriced = data.unpricedRuns > 0 ? ` ${plural(data.unpricedRuns, 'run')} had no cost.` : '';
-  return `${usd(total)} across ${plural(projects, 'project')}. The largest share is ${top.modelLabel} on ${providerName(top.provider)} in ${top.project}: ${usd(top.costUsd)}, ${percent(top.costUsd, total)} of agent spend. Jev added ${usd(data.jev.costUsd)}.${unpriced}`;
+  return `${usd(total)} across ${plural(projects, 'camp')}. The largest share is ${top.modelLabel} on ${providerName(top.provider)} in ${top.project}: ${usd(top.costUsd)}, ${percent(top.costUsd, total)} of agent spend. Jev added ${usd(data.jev.costUsd)}.${unpriced}`;
 }
 
 export function taskCostSummary(data: AnalyticsSpend): string {

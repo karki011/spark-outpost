@@ -44,7 +44,7 @@ export function progressLine(test: WorkflowTestRun, now: number): string {
 export function copyLine(test: Pick<WorkflowTestRun, 'projectName'>): string {
   return test.projectName
     ? `Real agents on a throw-away copy of ${test.projectName}. Nothing is pushed, posted or saved.`
-    : 'Real agents with no project. Nothing is pushed, posted or saved.';
+    : 'Real agents with no camp. Nothing is pushed, posted or saved.';
 }
 
 export function stepTime(step: WorkflowRunStep, now: number): string | null {

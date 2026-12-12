@@ -185,5 +185,5 @@ export function RunsOnChip({ conversationId, projectId }: RunsOnChipProps) {
 }
 
 function projectName(target: CloudTarget): string {
-  return target.repository?.split('/').slice(-1)[0] ?? 'this project';
+  return target.repository?.split('/').slice(-1)[0] ?? 'this camp';
 }

@@ -44,6 +44,7 @@ import {
   AddProjectButton,
   LIST_PANEL_ID,
   NewThreadButton,
+  PANEL_LABELS,
   SEARCH_DELAY_MS,
   SearchBox,
   SessionsButton,
@@ -70,11 +71,6 @@ import { requestMessageJump } from '../chat/message-jump.ts';
 import { CampFilter } from '../threads/CampFilter.tsx';
 
 const HOVER_OPEN_MS = 550;
-const PANEL_LABELS: Record<SidebarTab, string> = {
-  active: 'Active chats',
-  history: 'Archived chats',
-  threads: 'Camp filter',
-};
 
 interface ConversationListProps {
   selectedIds: readonly string[];
@@ -167,7 +163,7 @@ export const ConversationList = memo(function ConversationList({
 
   const projectAdded = async (project: Project) => {
     folds.open(project.id);
-    toaster.show({ text: `Added project ${project.name}. Start a chat in it.` });
+    toaster.show({ text: `Added camp ${project.name}. Start a chat in it.` });
     onNewInProject(project.id);
     await client.invalidateQueries({ queryKey: projectKeys.all });
   };
@@ -210,7 +206,7 @@ export const ConversationList = memo(function ConversationList({
     projectIds: allProjectIds.filter((id) => withChats.has(id)),
     chatTitle: (id) => byId.get(id)?.title ?? 'Chat',
     updatedAt: (id) => byId.get(id)?.updatedAt ?? '',
-    projectName: (id) => projectById.get(id)?.name ?? 'the project',
+    projectName: (id) => projectById.get(id)?.name ?? 'the camp',
     onChatDrop: (drop) => {
       const chat = byId.get(drop.chatId);
       const group = groupOf(drop.to);

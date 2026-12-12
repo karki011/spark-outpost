@@ -119,8 +119,8 @@ function projectRow(facts: RailFacts): RailRow {
     return {
       id: 'project',
       text: 'Not linked',
-      detail: 'Choose project',
-      label: 'Not linked. Choose project',
+      detail: 'Choose camp',
+      label: 'Not linked. Choose camp',
       action: { kind: 'project' },
     };
   }
@@ -131,7 +131,7 @@ function projectRow(facts: RailFacts): RailRow {
     id: 'project',
     text: name,
     detail: branch?.name ?? null,
-    label: place ? `Project ${name}, ${place}` : `Project ${name}`,
+    label: place ? `Camp ${name}, ${place}` : `Camp ${name}`,
     action: { kind: 'project' },
   };
 }

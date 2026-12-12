@@ -78,7 +78,7 @@ test('Add context takes a note, links, files and folders, and the chat gets a sh
   await attachments.getByRole('button', { name: 'Remove .env' }).click();
   await expect(attachments).not.toContainText('.env');
 
-  await dialog.getByRole('button', { name: 'Project folder' }).click();
+  await dialog.getByRole('button', { name: 'Camp folder' }).click();
   await page.getByRole('menuitemradio', { name: 'web' }).click();
   await dialog.getByRole('button', { name: 'Add folder' }).click();
   const folders = page.getByRole('dialog', { name: 'Add a folder' });

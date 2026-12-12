@@ -66,7 +66,7 @@ async function doChat(page: Page) {
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /^app/ }).click();
   await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText('app');
   await page.keyboard.press('Escape');
@@ -101,9 +101,9 @@ test('asks before a command and runs it after Allow, from the keyboard', async (
   const approval = card(page, /^Run .+\?$/);
   await expect(approval).toBeVisible({ timeout: 15_000 });
   await expect(approval.locator('pre')).toHaveText('pnpm lint -- groupMessages');
-  await expect(approval).not.toContainText("It isn't on the project's allowlist yet");
+  await expect(approval).not.toContainText("It isn't on the camp's allowlist yet");
   await approval.getByRole('button', { name: 'Details' }).click();
-  await expect(approval).toContainText("It isn't on the project's allowlist yet");
+  await expect(approval).toContainText("It isn't on the camp's allowlist yet");
   await expect(turnMood(page)).toHaveText('waiting for you');
   await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await shot(page, 'approval-command');
@@ -152,9 +152,7 @@ test('shows the diff for an edit and leaves the file alone after Deny', async ({
   await wrap.click();
   await expect(wrap).toHaveAttribute('aria-pressed', 'true');
   await expect(figure.getByRole('region', { name: 'Changes to notes.txt' })).toHaveClass(/wrap/);
-  await expect(approval.getByRole('button', { name: 'Always allow in this project' })).toHaveCount(
-    0,
-  );
+  await expect(approval.getByRole('button', { name: 'Always allow in this camp' })).toHaveCount(0);
   await shot(page, 'approval-edit');
   await approval.getByRole('button', { name: 'Deny' }).click();
   await expect(page.locator('.md', { hasText: 'fake-edit=denied' })).toBeVisible({
@@ -178,19 +176,19 @@ test('marks a new file in the diff', async ({ page }) => {
   });
 });
 
-test('"Always allow in this project" adds the command to the allowlist', async ({ page }) => {
+test('"Always allow in this camp" adds the command to the allowlist', async ({ page }) => {
   await doChat(page);
   await send(page, 'Run the tests #approve');
   await card(page, /^Run .+\?$/)
     .getByRole('button', { name: 'Always allow' })
     .click();
-  await page.getByRole('menuitem', { name: 'Always allow in this project' }).click();
+  await page.getByRole('menuitem', { name: 'Always allow in this camp' }).click();
   await expect(page.locator('.md', { hasText: 'fake-run=allowed' })).toBeVisible({
     timeout: 15_000,
   });
 
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /Commands that run without asking/ }).click();
   const list = menu.getByRole('list', { name: 'Allowed commands in app' });
   await expect(list).toContainText('pnpm lint -- groupMessages');
@@ -203,7 +201,7 @@ test('"Always allow in this project" adds the command to the allowlist', async (
   });
   await expect(card(page, /^Run .+\?$/)).toHaveCount(1);
   await expect(card(page, /^Run .+\?$/).getByRole('status')).toContainText(
-    'Always allowed in this project.',
+    'Always allowed in this camp.',
   );
 
   await page.locator('.ctx-repo').click();
@@ -428,7 +426,7 @@ async function askChat(page: Page) {
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /^app/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Model and effort/ }).click();

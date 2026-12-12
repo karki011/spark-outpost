@@ -163,7 +163,7 @@ test('every row in the context rail is one line, and tool groups open in place',
   await expect(rows.locator('[data-row="following"] .crail-main')).toHaveText('Following 2');
   await expect(rows.locator('[data-row="following"] .crail-detail')).toHaveText('CLAUDE.md');
   await expect(rows.locator('[data-row="agent"] .crail-main')).not.toContainText('Claude');
-  await expect(rows.getByRole('button', { name: /^Project .+ · worktree$/ })).toBeVisible();
+  await expect(rows.getByRole('button', { name: /^Camp .+ · worktree$/ })).toBeVisible();
   await expect(rows.locator('[data-row="project"] .crail-detail')).not.toContainText('worktree');
   const lines = await rows.locator('[data-row]').evaluateAll((items) =>
     items.map((item) => {

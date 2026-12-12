@@ -352,7 +352,7 @@ export function CardView({
               disabled={!armed || decide.isPending}
               onClick={() => send(always, 'project')}
             >
-              Always in this project
+              Always in this camp
             </button>
           )}
           <button type="button" className="isl-btn link" onClick={() => onOpenChat(card.chat.id)}>

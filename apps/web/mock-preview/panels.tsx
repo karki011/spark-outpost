@@ -306,7 +306,7 @@ export function SignInPanel({ signedIn, onSignIn }: { signedIn: boolean; onSignI
             <dd>https://auth-dev.acme.example</dd>
           </dl>
           <p className="preview-muted">
-            Credentials stay in Keychain. Manage approved sites in Settings → Projects → Saved
+            Credentials stay in Keychain. Manage approved sites in Settings → Camps → Saved
             sign-ins.
           </p>
           <button

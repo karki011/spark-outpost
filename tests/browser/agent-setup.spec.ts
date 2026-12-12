@@ -34,10 +34,10 @@ async function chatWithRepo(page: Page) {
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   await page.locator('.ctx-repo').click();
-  const repos = page.getByRole('dialog', { name: 'Project folders' });
+  const repos = page.getByRole('dialog', { name: 'Camp folders' });
   await repos.getByRole('button', { name: /^app/ }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Project folders: app' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Camp folders: app' })).toBeVisible();
   await page.getByRole('button', { name: /^Chat details/ }).click();
   return input;
 }
@@ -331,7 +331,7 @@ test('asks again with the list of changes after the folder’s setup changes', a
   }
 });
 
-test('Settings, Projects lists trust and can stop trusting a folder', async ({ page }) => {
+test('Settings, Camps lists trust and can stop trusting a folder', async ({ page }) => {
   await chatWithRepo(page);
   await trustChip(page).click();
   await card(page, 'Trust this folder?')
@@ -341,11 +341,8 @@ test('Settings, Projects lists trust and can stop trusting a folder', async ({ p
   await page.keyboard.press('Escape');
 
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Projects' })
-    .click();
-  const projects = page.getByRole('dialog', { name: 'Projects' });
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
+  const projects = page.getByRole('dialog', { name: 'Camps' });
   const row = projects.getByRole('listitem').filter({ hasText: 'app' });
   await expect(row).toContainText('Trusted');
   await row.getByRole('button', { name: 'Stop trusting app' }).click();

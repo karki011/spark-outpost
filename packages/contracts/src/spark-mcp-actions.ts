@@ -62,7 +62,7 @@ export type McpServerAction =
 export const MCP_SWITCH_PLACE_LABELS: Record<McpSwitchPlace, string> = {
   all_chats: 'All chats',
   this_chat: 'This chat',
-  project: 'One project',
+  project: 'One camp',
 };
 
 export const MCP_NEW_SESSIONS_NOTE =

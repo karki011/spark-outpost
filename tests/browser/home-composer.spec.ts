@@ -54,7 +54,7 @@ test('the Home composer keeps its mode and project across a reload and after a s
 
   const failed = failedApiCalls(page);
   await page.reload();
-  await expect(box.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(box.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   await expect(permissionChip(page)).toHaveAccessibleName('Permissions: Plan');
   expect(failed).toEqual([]);
 
@@ -65,15 +65,15 @@ test('the Home composer keeps its mode and project across a reload and after a s
   );
   await page.keyboard.press('Escape');
 
-  await box.getByRole('button', { name: 'Choose project' }).click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await box.getByRole('button', { name: 'Choose camp' }).click();
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText(name);
   await page.keyboard.press('Escape');
   await expect(permissionChip(page)).toHaveAccessibleName('Permissions: Manual');
 
   await page.reload();
-  await expect(box.getByRole('button', { name: 'Choose project' })).toHaveCount(0);
+  await expect(box.getByRole('button', { name: 'Choose camp' })).toHaveCount(0);
   await expect(box.locator('.ctx-repo')).toContainText(name);
   await expect(permissionChip(page)).toHaveAccessibleName('Permissions: Manual');
 
@@ -106,7 +106,7 @@ test('a chat with no project shows the picked mode and points to projects', asyn
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(
-    page.locator('.comp-foot').getByRole('button', { name: 'Choose project' }),
+    page.locator('.comp-foot').getByRole('button', { name: 'Choose camp' }),
   ).toBeVisible();
   const chip = permissionChip(page);
   await expect(chip).not.toHaveText(/No file tools/);

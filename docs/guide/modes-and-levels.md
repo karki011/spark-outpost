@@ -71,7 +71,7 @@ With **Steps may update the branch from its base**, a step on Claude in a chat's
 - It merges, and rebases only while the branch isn't pushed, since that would need a force push.
 - It may edit files to resolve conflicts, or abort. Pushes stay refused. Only you set this switch.
 
-A step in a project is told what started the run, the repository, the branch and its base, the changed files and the chat's open pull request. A scheduled step also gets commits that landed since the last scheduled run.
+A step in a camp is told what started the run, the repository, the branch and its base, the changed files and the chat's open pull request. A scheduled step also gets commits that landed since the last scheduled run.
 
 A run about another pull request, such as one linked in your message, runs its steps on a temporary copy of that pull request's code. Your chat's folder and branch stay as they are.
 

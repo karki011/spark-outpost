@@ -8,12 +8,12 @@ summary: Agent mode and Spark autonomy, why a card appears, what never goes on w
 
 The **agent's mode** decides what the agent may do without asking; **Spark autonomy**, what Spark does with the result. Spark adds only a few hard rails.
 
-| Layer              | Decides                                | Details                                                                  |
-| ------------------ | -------------------------------------- | ------------------------------------------------------------------------ |
-| The agent's mode   | Whether edits and commands ask         | [Agent modes](modes-and-levels.md#agent-modes)                           |
-| Spark autonomy     | Plans, keeping, shipping, PR follow-up | [Autonomy levels](modes-and-levels.md#autonomy-levels)                   |
-| Hard rails         | What asks or is refused in every mode  | [Protected paths](protected-paths.md)                                    |
-| The project's list | Commands that skip the card            | [Allowed commands](answer-approvals.md#let-a-command-run-without-asking) |
+| Layer            | Decides                                | Details                                                                  |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------------ |
+| The agent's mode | Whether edits and commands ask         | [Agent modes](modes-and-levels.md#agent-modes)                           |
+| Spark autonomy   | Plans, keeping, shipping, PR follow-up | [Autonomy levels](modes-and-levels.md#autonomy-levels)                   |
+| Hard rails       | What asks or is refused in every mode  | [Protected paths](protected-paths.md)                                    |
+| The camp's list  | Commands that skip the card            | [Allowed commands](answer-approvals.md#let-a-command-run-without-asking) |
 
 Spark, not the model, runs the checks, so no agent can approve its own request.
 

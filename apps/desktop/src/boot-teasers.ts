@@ -31,7 +31,7 @@ const AWAY_MAX = 3;
 const HEADLINE_MAX = 60;
 const AWAY = 'While you were away';
 const TIPS = [
-  'Try the Sky view on a project’s Map: the whole repo as stars',
+  'Try the Sky view on a camp’s Map: the whole repo as stars',
   'The context ring in the message box shows how full a chat is',
   'Answer Spark Island cards with Y and N',
   'Sparks are named teammates with a face, a role and their own chat',

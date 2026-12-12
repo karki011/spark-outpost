@@ -158,7 +158,7 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
     },
     {
       id: 'with',
-      label: `${prefix} with a message and project…`,
+      label: `${prefix} with a message and camp…`,
       onSelect: () => void saveThen(() => setMode('run')),
     },
     {
@@ -180,7 +180,7 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
           sparkById={sparkById}
           form={{
             title: `Test run of ${name}`,
-            hint: 'Real agents run every step on a throw-away copy of a project. Nothing is pushed, posted or saved.',
+            hint: 'Real agents run every step on a throw-away copy of a camp. Nothing is pushed, posted or saved.',
             placeholder: 'Review the last commit.',
             submitLabel: 'Start test run',
           }}

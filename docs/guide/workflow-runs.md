@@ -11,10 +11,10 @@ Run a workflow and watch its steps finish. About 2 minutes.
 ## Run one
 
 1. Open **Sparks**, then **Workflows**. A workflow's name opens a read-only view of its steps, schedule, triggers and recent runs.
-2. Select **Run**. With no project, steps can’t read files or run commands; **Run in chats…** picks a project chat.
+2. Select **Run**. With no camp, steps can’t read files or run commands; **Run in chats…** picks a camp chat.
 3. Read the line under the title: the run's state, steps done, time, tokens and cost.
 
-In the editor, **Run** takes a message and project. Or type `@` and a workflow [in a chat](workflow-in-chat.md).
+In the editor, **Run** takes a message and camp. Or type `@` and a workflow [in a chat](workflow-in-chat.md).
 
 ## Read a step
 

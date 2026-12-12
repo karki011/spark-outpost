@@ -84,7 +84,7 @@ test('Settings saves a preview per project, from a suggestion or typed, and chec
   await page.goto('/');
   await clickSettings(page);
   const dialog = page.getByRole('dialog', { name: 'General' });
-  await dialog.getByRole('tab', { name: 'Projects' }).click();
+  await dialog.getByRole('tab', { name: 'Camps' }).click();
   const group = page.getByRole('group', { name: `Preview in ${name}` });
   await expect(group).toHaveCount(0);
   await page
@@ -158,7 +158,7 @@ test('the Browser pane starts the preview, shows it as a Preview terminal and st
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
-  const folders = page.getByRole('dialog', { name: 'Project folders' });
+  const folders = page.getByRole('dialog', { name: 'Camp folders' });
   await folders.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await page.keyboard.press('Escape');
   await toggleHeaderPane(page, 'Browser');

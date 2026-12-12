@@ -27,7 +27,7 @@ describe('answerChoices', () => {
         scope: 'once',
         unavailableReason: undefined,
       },
-      { label: 'Always allow in this project', optionId: 'allow', scope: 'project' },
+      { label: 'Always allow in this camp', optionId: 'allow', scope: 'project' },
     ]);
   });
 

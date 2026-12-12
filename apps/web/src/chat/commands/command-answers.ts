@@ -21,7 +21,7 @@ function answeredHow(approval: Approval): string {
   const askSpark = approval.note === ANSWERED_BY_ASK_SPARK;
   if (approval.status === 'denied') return askSpark ? 'Ask Spark denied it' : 'You denied it';
   if (askSpark) return 'Ask Spark allowed it once';
-  if (approval.scope === 'project') return 'You always allow it in this project';
+  if (approval.scope === 'project') return 'You always allow it in this camp';
   if (approval.scope === 'chat') return 'You allowed it for this chat';
   if (approval.scope === 'run') return 'You allowed it for this run';
   return 'You allowed it once';

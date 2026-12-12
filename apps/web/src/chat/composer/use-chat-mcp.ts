@@ -8,7 +8,7 @@ export type ChatMcpProjectServer = Extract<ChatMcpServer, { kind: 'project' }>;
 
 const VIA_LABELS: Record<ChatMcpUserServer['via'], string> = {
   chat: 'set for this chat',
-  project: 'from the project setting',
+  project: 'from the camp setting',
   global: 'from the all-chats setting',
   off: 'off by default',
 };

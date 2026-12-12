@@ -47,7 +47,7 @@ export function useDecide(
       if (said) {
         onDecided(said);
       } else if (scope === 'project') {
-        onDecided({ title: 'Allowed in this project', sub: 'It won’t ask again here.' });
+        onDecided({ title: 'Allowed in this camp', sub: 'It won’t ask again here.' });
       } else if (allowed) {
         onDecided({ title: 'Allowed once', sub: `${who} carries on.` });
       } else {

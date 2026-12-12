@@ -10,7 +10,7 @@ Six words cover the feature:
 
 | Word    | Meaning                                                                                            |
 | ------- | -------------------------------------------------------------------------------------------------- |
-| Parent  | A chat that started threads. Any chat with a project can become one; a thread cannot.              |
+| Parent  | A chat that started threads: a camp's camp conversation. A thread cannot be one.                   |
 | Thread  | An ordinary chat a parent's agent started. One level only.                                         |
 | Plan    | The set of threads of one parent, shown in the **Threads** tab of the parent's Work panel.         |
 | Task    | The first message a thread gets. The parent's agent wrote it; it is never the user's message.      |
@@ -22,7 +22,7 @@ One status vocabulary is used in the sidebar (a mark on each row, the word in it
 ### Owner decisions
 
 - Outposts are deleted with no deprecation. Former member chats stay as plain chats.
-- Only the agent of a camp's camp conversation starts threads that report back (Dec 11, 2026; `CAMPS_PLAN.md`). There is no menu item, no manual add and no way to pull an existing chat in. The user steers with their own words ("split this", "don't split"). A chat the user starts in a camp reports to no one (D3, Camps Phase 3).
+- Only the camp conversation's agent starts threads that report back (Dec 11, 2026; `CAMPS_PLAN.md`). There is no menu item, no manual add and no way to pull an existing chat in. The user steers with their own words ("split this", "don't split") or starts a suggested thread with **Start thread**. A chat the user starts in a camp with **New thread** is a thread for display and reports to no one (D3, Camps Phase 3).
 - One level: a thread cannot start threads. No cap on how many threads a parent starts, and no budgets or timers anywhere.
 - Each thread opens its own pull request. Spark never merges. There is no "one pull request" mode.
 - Text the user did not type is never the user's message.
@@ -398,13 +398,13 @@ Taken in planning and while building, in the order they came up. "Owner" marks a
 17. **The plan card edits model and effort only.** Mode is not editable there; the user raises a mode in the thread.
 18. **A proposed mode above the parent's refuses the whole call**; an inherited mode is mapped down for another agent.
 19. **One run source, `chat`**, for every turn started by a task, message, reply, report or wrap-up. It counts wherever `assistant` and `workflow` count as not the user's.
-20. **Every chat in a camp shows a five-word status** (D2, Camps Phase 3), while only threads the camp conversation started report to it. The camp conversation and chats with no camp keep the ordinary sidebar states.
+20. **Every chat in a camp is a thread for display and shows a five-word status** (D2, Camps Phase 3), while only threads the camp conversation started report to it. The camp conversation and chats with no camp keep the ordinary sidebar states.
 21. **A failed or stopped turn reads Needs you** with the reason.
 22. **An archived thread reads Done before Ready for review** (found while building, owner to confirm): one with an open pull request or kept changes reads Done; one whose last turn failed still reads Needs you.
 23. **A parent is not auto-archived** while a thread is Held, working or has a message waiting; a Held thread is not auto-archived.
 24. **A receiver deleted while an ask waits** gives the sender a "No reply: That chat was deleted." notice.
 25. **The wrap-up is always queued, never steered**, and Start anyway after a wrap-up allows one more. It covers one batch: the threads not yet wrapped up, once they have all reported or are held behind one that can't finish (`queueWrapUps`), so a long-lived camp conversation is not retold about threads it already heard about.
-26. **The split guidance is a fact of the chat, not of the turn**, so the session prompt stays the same across turns. `spark_threads` itself is offered to the camp conversation's own turns and to a turn a report or reply from one of its own threads started; it is not offered to any other turn another chat's message started, so such a turn reopens the session. Each turn's note from Spark lists the chat's open threads (title, id, status) so the agent messages one instead of starting a duplicate; `spark_chat` lists open threads and those done in the last 7 days; the live state kept across a compaction has one line per open thread; and a fresh chat continued from the camp conversation takes the camp link, the pin and the open threads (with their undelivered reports).
+26. **The split guidance is a fact of the chat, not of the turn**, so the session prompt stays the same across turns. `spark_threads` itself is offered to the camp conversation's own turns and to a turn a report or reply from one of its own threads started; it is not offered to any other turn another chat's message started, so such a turn reopens the session. Each turn's note from Spark lists the chat's open threads (title, id, status, and whether the user started it from a suggestion) so the agent messages one instead of starting a duplicate; `spark_chat` lists open threads and those done in the last 7 days; the live state kept across a compaction has one line per open thread; and a fresh chat continued from the camp conversation takes the camp link, the pin and the open threads (with their undelivered reports).
 27. **Steering text the user did not type is new.** The steered text sits inside a turn the user started, so the backend's "the user's message asks for it" checks still read the turn's first message; the wrapper labels the text as another chat's and it sets the send flag.
 
 ### Suggested threads

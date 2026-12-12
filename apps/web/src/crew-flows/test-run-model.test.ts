@@ -87,7 +87,7 @@ describe('the test run line', () => {
 
   it('names the project the copy was made from', () => {
     expect(copyLine({ projectName: 'spark-outpost' })).toContain('copy of spark-outpost');
-    expect(copyLine({ projectName: null })).toContain('no project');
+    expect(copyLine({ projectName: null })).toContain('no camp');
   });
 });
 

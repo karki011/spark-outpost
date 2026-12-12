@@ -215,7 +215,7 @@ async function cloneTarget(context: SparkToolContext, slug: string) {
   const [folder] = await effectiveReposFolders(db, workspaceId, sparkReposRules());
   if (!folder) {
     throw new SparkToolError(
-      'There is no repos folder to clone into. Ask the user to add one in Settings → Projects → Repos folders.',
+      'There is no repos folder to clone into. Ask the user to add one in Settings → Camps → Repos folders.',
     );
   }
   const home = await realHome();

@@ -71,7 +71,7 @@ export function RepoKit({ project }: { project: Project }) {
           <>
             {!shelf.on && (
               <p className="kit-note">
-                Off for this project. Turn it on from Agent setup, next to the model picker.
+                Off for this camp. Turn it on from Agent setup, next to the model picker.
               </p>
             )}
             <SetupList

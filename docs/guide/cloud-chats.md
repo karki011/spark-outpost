@@ -1,7 +1,7 @@
 ---
 title: Run a chat on a hosted Spark
 nav: Cloud chats
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 786
 summary: Connect your team's hosted Spark, then start a chat that runs there and keeps going when this Mac sleeps.
@@ -21,11 +21,11 @@ Spark keeps the sign-in in your keychain. It ends after 30 days unused, 90 days 
 
 ## Start a cloud chat
 
-1. Start a new chat and pick a project (or none).
+1. Start a new chat and pick a camp (or none).
 2. Select **Runs on This Mac** in the bar under the message box, then **Cloud · <name>**.
 3. Write the task and send it.
 
-A project needs an origin remote the hosted Spark lists; otherwise the menu says why.
+A camp needs an origin remote the hosted Spark lists; otherwise the menu says why.
 
 It shows **Starting on <name>…** while the repository clones. If it doesn't start, **Retry** sends it again. Attachments stay on this Mac.
 

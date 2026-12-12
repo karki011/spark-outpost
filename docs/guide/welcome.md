@@ -14,7 +14,7 @@ summary: Pick a task to jump to its page, or search the guide for a button, card
 
 ## Work in a chat
 
-- [Start a chat and link a project](start-a-chat.md)
+- [Start a chat and link a camp](start-a-chat.md)
 - [Answer an approval card](answer-approvals.md)
 - [Review, keep or revert changes](review-changes.md)
 - [Open a pull request](ship-and-pull-requests.md)

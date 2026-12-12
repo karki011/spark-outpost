@@ -34,13 +34,13 @@ A mark before each title shows the chat's state. Point at it for its step, **Wai
 
 A chat that needs you has a tinted row.
 
-A project's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists those needing you or working.
+A camp's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists those needing you or working.
 
 **History** holds archived chats; **Unarchive** brings one back.
 
 **Archive inactive chats** ([Settings](settings.md), 2 days by default) archives a chat idle that long. Pinned, working and waiting chats, running Terminal sessions and parents with a **Working** or **Held** thread stay.
 
-**Projects** lists projects with an active chat; others are under **Choose project**.
+**Camps** lists camps with an active chat; others are under **Choose camp**.
 
 **Flagged by Spark**: an unreviewed action crossed a protected path; it never counts.
 

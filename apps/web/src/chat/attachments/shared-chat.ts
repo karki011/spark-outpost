@@ -16,7 +16,7 @@ export interface SharedChatView {
   state: string;
 }
 
-export const NO_PROJECT_LABEL = 'No project';
+export const NO_PROJECT_LABEL = 'No camp';
 
 export function projectLabel(names: readonly string[]): string {
   return names.join(', ') || NO_PROJECT_LABEL;

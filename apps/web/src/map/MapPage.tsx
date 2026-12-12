@@ -250,8 +250,8 @@ export function MapPage({ onOpenInChat, onOpenChat }: MapPageProps) {
   const names = data.projects.map((p) => p.name).join(' and ');
   const skyLabel = combined
     ? `Combined map of ${names}: ${scene.areas.length} areas, ${data.bridges.length} links.`
-    : `Project map of ${data.projects[0]?.name ?? 'your project'}: ${scene.areas.length} areas as constellations.`;
-  const treeLabel = `Tree of ${names || 'your project'}: ${groups.length} groups, ${scene.areas.length} areas.`;
+    : `Camp map of ${data.projects[0]?.name ?? 'your camp'}: ${scene.areas.length} areas as constellations.`;
+  const treeLabel = `Tree of ${names || 'your camp'}: ${groups.length} groups, ${scene.areas.length} areas.`;
   const treeSource = useViewSource({
     data,
     groups,
@@ -335,7 +335,7 @@ export function MapPage({ onOpenInChat, onOpenChat }: MapPageProps) {
       return (
         <OutlineView
           source={treeSource}
-          label={`Outline of ${names || 'your project'}`}
+          label={`Outline of ${names || 'your camp'}`}
           reveal={outlineReveal}
           require={require}
           onFile={openFile}
@@ -361,7 +361,7 @@ export function MapPage({ onOpenInChat, onOpenChat }: MapPageProps) {
   };
 
   return (
-    <main className="page map" aria-label="Project map">
+    <main className="page map" aria-label="Camp map">
       <MapHeader
         projects={projects}
         selected={selected}

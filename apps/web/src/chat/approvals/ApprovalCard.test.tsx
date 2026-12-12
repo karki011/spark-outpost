@@ -23,7 +23,7 @@ describe('ApprovalCard', () => {
     expect(within(card).getByText('pnpm test', { selector: 'code' })).toBeTruthy();
     expect(within(card).getByText('pnpm test', { selector: 'pre' })).toBeTruthy();
     expect(card.textContent).not.toContain('wants to run');
-    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this project', 'No', 'Details']);
+    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this camp', 'No', 'Details']);
     expect(within(card).queryByRole('status')).toBeNull();
   });
 
@@ -34,7 +34,7 @@ describe('ApprovalCard', () => {
     expect(card.textContent).not.toContain('Runs in');
     fireEvent.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('true');
-    expect(card.textContent).toContain("Runs in /work. It isn't on the project's allowlist yet.");
+    expect(card.textContent).toContain("Runs in /work. It isn't on the camp's allowlist yet.");
   });
 
   it('puts the agent’s own reason under Details', () => {

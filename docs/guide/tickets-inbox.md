@@ -1,7 +1,7 @@
 ---
 title: Work from the Tickets inbox
 nav: The Tickets inbox
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 800
 summary: Find what needs you in the Tickets inbox, start a chat from a ticket, and follow it through to a pull request.
@@ -34,7 +34,7 @@ On a Jira or Linear ticket, pick **Move to…** for a status, or type under the 
 1. Point at a ticket's row and select **Start**.
 2. Pick **Chat**, or **Terminal** with **Claude Code** or **Codex**.
 3. Under **How to start**, pick **Plan first** or **Build**.
-4. Pick the **Project folder**.
+4. Pick the **Camp folder**.
 5. Leave **Move** _KEY_ **to In progress** on to update your tracker.
 6. Open **Add context** for a **Note**, **Add link**, **Add files** or **Add folder**.
 7. Select **Start with a plan** or **Start building**.

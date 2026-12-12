@@ -7,7 +7,7 @@ export function SuggestSetting({ enabled }: { enabled: boolean }) {
     <ProfileSwitchSetting
       enabled={enabled}
       label={SUGGEST_LABEL}
-      info="Shows dimmed text after the caret from your project's file paths and lines you typed in its chats. Tab takes it. Nothing leaves the Mac."
+      info="Shows dimmed text after the caret from your camp's file paths and lines you typed in its chats. Tab takes it. Nothing leaves the Mac."
       doc={{ page: 'suggestions-as-you-type' }}
       hint={(on) =>
         on
