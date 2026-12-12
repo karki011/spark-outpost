@@ -51,11 +51,7 @@ for (const width of [420, 1280]) {
     await openQuickChat(page, width);
     await island(page).getByRole('button', { name: 'Choose camp' }).click();
     const menu = island(page).getByRole('menu', { name: 'Choose camp' });
-    await expect(menu.getByRole('menuitemradio')).toHaveText([
-      /docs-site/,
-      /shop-app/,
-      /No camp/,
-    ]);
+    await expect(menu.getByRole('menuitemradio')).toHaveText([/docs-site/, /shop-app/, /No camp/]);
     await expect(menu.getByRole('menuitem', { name: 'Add folder…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Clone a repository…' })).toBeVisible();
     await expectInside(page, '.isl-menu');
