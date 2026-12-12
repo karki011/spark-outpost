@@ -77,7 +77,7 @@ test.beforeEach(async ({ page }) => {
 async function openCard(page: Page) {
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Outcomes\b/ })
     .click();
   return page.getByRole('group', { name: /Turn on “tools” for Claude chats\?/ });

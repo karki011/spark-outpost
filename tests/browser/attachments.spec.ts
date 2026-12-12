@@ -11,7 +11,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -70,7 +70,7 @@ test('uploads from the file chooser, sends with the message, and survives a relo
   await expect(reply).toBeVisible({ timeout: 15_000 });
 
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('What is in these?').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('What is in these?').click();
   const image = page.locator('.msg.me').getByRole('img', { name: 'a.png' });
   await expect(image).toBeVisible();
   await expect
@@ -153,7 +153,7 @@ test('sends files without a message and titles the chat from their names', async
   await expect(page.locator('.md', { hasText: 'Attachments: solo.txt.' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toContainText('solo.txt');
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toContainText('solo.txt');
 });
 
 test('attaches a PDF and a spreadsheet and downloads them from the sent message', async ({

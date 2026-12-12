@@ -149,7 +149,8 @@ async function plannedSource(
   }
   const title = await branchTitle(deps.db, target.conversationId, request);
   const branch = shipBranchName(deps.branchPrefix, title, target.conversationId);
-  const baseBranch = decision.from ?? (await defaultBranch(target.root)) ?? branches.current;
+  const baseBranch =
+    decision.base ?? decision.from ?? (await defaultBranch(target.root)) ?? branches.current;
   if (branches.local.includes(branch)) {
     return { source: { kind: 'existing', branch }, owned: true, baseBranch, baseRef: null };
   }
@@ -261,12 +262,11 @@ function notStackedNote(parent: StackParent | null, decision: PlaceDecision): st
   return `${parent.owner} has no branch to build on, so this chat's branch does not start from ${parent.owner}'s work.`;
 }
 
-async function protectedNames(root: string): Promise<string[]> {
+async function protectedNames(root: string, base: string | null): Promise<string[]> {
   const fallback = await defaultBranch(root).catch(() => null);
   const remoteHead = await remoteHeadName(root);
-  return [
-    ...new Set(['main', 'master', fallback, remoteHead].filter((name): name is string => !!name)),
-  ];
+  const names = ['main', 'master', fallback, remoteHead, base];
+  return [...new Set(names.filter((name): name is string => !!name))];
 }
 
 async function decide(deps: ChatPlaceDeps, target: Target, request: string) {
@@ -275,6 +275,9 @@ async function decide(deps: ChatPlaceDeps, target: Target, request: string) {
   const branches = await listBranches(target.root);
   const known = new Set([...branches.local, ...branches.remote.keys()]);
   const requested = choice.branch ?? namedBranch(request, known);
+  if (hostedCheckouts() && choice.branch && !known.has(choice.branch)) {
+    throw new Error(`The base branch ${choice.branch} is no longer in the repository.`);
+  }
   const clean = (await changedFiles(target.root)).length === 0;
   const decision = decidePlace({
     preference: choice.place,
@@ -285,7 +288,7 @@ async function decide(deps: ChatPlaceDeps, target: Target, request: string) {
     remote: branches.remote,
     checkedOutElsewhere: requested ? await branchCheckedOut(target.root, requested) : false,
     stackOn: stackOnOf(parent),
-    protectedBranches: await protectedNames(target.root),
+    protectedBranches: await protectedNames(target.root, hostedCheckouts() ? choice.branch : null),
   });
   return { decision, branches, clean, notStacked: notStackedNote(parent, decision) };
 }

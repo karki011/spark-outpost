@@ -164,7 +164,7 @@ test('/mcp lists the chat’s servers, switches one for this chat and links to S
 }) => {
   await addEcho(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('/mcp');
   await input.press('Enter');

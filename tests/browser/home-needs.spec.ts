@@ -22,7 +22,7 @@ async function seedMix() {
 
 async function backHome(page: Page) {
   const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Chats/ }).click();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
   await rail.getByRole('button', { name: /^Home/ }).click();
   await expect(home(page)).toBeVisible();
 }

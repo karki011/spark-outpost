@@ -79,7 +79,7 @@ async function measure(
 async function realChat(page: Page): Promise<void> {
   await page.goto('/');
   await rail(page, 'Chats').click();
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Audit the date helpers #plan');
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -113,9 +113,9 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
   steps.home = await measure(page, rail(page, 'Home'), page.locator('main:visible').first(), () =>
     scrollAll(page, 'main, main *'),
   );
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   steps.chats = await measure(page, rail(page, 'Chats'), sidebar, async () => {
-    await scrollAll(page, 'nav[aria-label="Chats"] *');
+    await scrollAll(page, 'nav[aria-label="Camps"] *');
     await typeSlowly(sidebar.getByRole('searchbox', { name: 'Search chats' }), 'image');
   });
   const work = page.getByRole('complementary', { name: 'Work panel' });

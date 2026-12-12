@@ -4,14 +4,14 @@ nav: Hosted provider keys
 section: Projects and shipping
 type: how-to
 order: 787
-summary: As an admin of a hosted Spark, add, replace or remove the Claude and Z.ai keys its runs use.
+summary: Add, replace or remove a hosted Spark's Claude and Z.ai keys.
 ---
 
 About 1 minute. A hosted Spark, signed in as an admin.
 
 ## Add or replace a key
 
-1. In the section list, select **AI providers**. Members see only **Runs**.
+1. In the section list, select **AI providers**. Members see only **Runs** and **Agent access**.
 2. Select **Add key** on **Claude** or **Z.ai**. A Claude key is an Anthropic API key or a token from `claude setup-token`; a Z.ai key comes from the Z.ai console.
 3. Paste it, then **Save key**. **Replace** swaps a saved key.
 

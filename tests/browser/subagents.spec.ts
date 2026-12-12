@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 async function ask(page: Page, text: string) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(text);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -206,7 +206,7 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
   await expect(cards.nth(0)).toContainText('Now: Read routes.ts');
   await expect(cards.nth(1)).toContainText('Tests');
 
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   await expect(sidebar.locator('.row.st-running.active')).toHaveCount(1);
 
   await input.fill('still typing');
@@ -305,7 +305,7 @@ test('a Claude turn that ends with background work running waits on it instead o
   );
   await expect(turn.getByRole('list', { name: 'Background work' })).toHaveText('Schema');
   await expect(turn.locator('.md').last()).toContainText("I'll send the write-up once it reports.");
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   await expect(sidebar.locator('.row.st-running.active')).toHaveCount(1);
   await input.fill('Any news?');
   await expect(page.locator('.hint').first()).toHaveAttribute(

@@ -18,7 +18,7 @@ test('an agent asks to create a ticket and the user edits and confirms it on a c
   test.setTimeout(90_000);
   await connectTickets(page, ['linear']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 
   await send(
     page,
@@ -44,7 +44,7 @@ test('an agent asks to add an MCP server and the card shows the exact command', 
 }) => {
   test.setTimeout(90_000);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 
   await send(
     page,
@@ -109,7 +109,7 @@ test('a confirmed action says what Spark is doing, then fails plainly, then succ
   await connectTickets(page, ['linear']);
   await slowTicketCreates(4_000, 1);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await send(page, '#build #spark spark_create_ticket {"project":"ENG","title":"Crash on save"}');
 
   const card = page.getByRole('group', { name: /Create this ticket\?/ });

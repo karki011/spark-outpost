@@ -1,5 +1,7 @@
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project } from '@spark-outpost/contracts';
+import type { Camp } from './camp-groups.ts';
+import { CampDoneFold, OpenCampRow } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
 import { busyChats, rollUp } from './row-mark.ts';
@@ -20,10 +22,12 @@ interface ActiveChatsProps {
   folds: SidebarFolds;
   renamingProjectId: string | null;
   rowsIn: (container: string) => ConversationSummary[];
-  subsOf: (chatId: string) => readonly ConversationSummary[];
+  camps: ReadonlyMap<string, Camp>;
   openIds: readonly string[];
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
+  onOpenCamp: (project: Project) => void;
+  onToggleDone: (projectId: string) => void;
   onNewInProject: (projectId: string) => void;
   onProjectMenu: (projectId: string, element: HTMLElement) => void;
   onProjectRename: (project: Project, name: string | null) => void;
@@ -41,10 +45,12 @@ export function ActiveChats({
   folds,
   renamingProjectId,
   rowsIn,
-  subsOf,
+  camps,
   openIds,
   renderRows,
   onOpenChat,
+  onOpenCamp,
+  onToggleDone,
   onNewInProject,
   onProjectMenu,
   onProjectRename,
@@ -53,12 +59,13 @@ export function ActiveChats({
   const blocks = dnd.projectIds.flatMap((id) => {
     const project = projectById.get(id);
     if (!project) return [];
+    const camp = camps.get(id) ?? { conversation: null, threads: [], tucked: 0, doneShown: true };
     const pinned = rowsIn(pinnedIn(id));
     const rest = rowsIn(listIn(id));
-    const chats = [...pinned, ...rest].flatMap((chat) => [chat, ...subsOf(chat.id)]);
-    return [{ project, pinned, rest, chats, count: chats.length }];
+    const chats = camp.conversation ? [camp.conversation, ...camp.threads] : camp.threads;
+    return [{ project, camp, pinned, rest, chats, count: camp.threads.length }];
   });
-  const shownBlocks = searching ? blocks.filter((block) => block.count > 0) : blocks;
+  const shownBlocks = searching ? blocks.filter((block) => block.chats.length > 0) : blocks;
   const loosePinned = rowsIn(pinnedIn(NO_PROJECT));
   const looseRest = rowsIn(LOOSE);
   const looseCount = loosePinned.length + looseRest.length;
@@ -70,29 +77,41 @@ export function ActiveChats({
         items={shownBlocks.map((block) => projectDragId(block.project.id))}
         strategy={listSorting}
       >
-        {shownBlocks.map(({ project, pinned, rest, chats, count }) => {
+        {shownBlocks.map(({ project, camp, pinned, rest, chats, count }) => {
           const open = searching || folds.isOpen(project.id) || over === project.id;
           return (
             <ProjectGroup
               key={project.id}
               project={project}
               count={count}
-              rollUp={rollUp(chats, openIds)}
+              rollUp={rollUp(camp.threads, openIds)}
               busy={open ? [] : busyChats(chats, openIds)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}
               sortable={canDrag}
-              searching={searching}
               renaming={renamingProjectId === project.id}
               onToggle={() => folds.toggle(project.id)}
-              onNewChat={() => onNewInProject(project.id)}
+              onNewThread={() => onNewInProject(project.id)}
               onOpenChat={onOpenChat}
               onMenu={(element) => onProjectMenu(project.id, element)}
               onRename={(name) => onProjectRename(project, name)}
             >
+              {camp.conversation
+                ? renderRows(`camp:${project.id}`, [camp.conversation], {
+                    sortable: false,
+                    enabled: false,
+                  })
+                : !searching && <OpenCampRow onOpen={() => onOpenCamp(project)} />}
               {renderRows(pinnedIn(project.id), pinned, { sortable: true, enabled: open })}
               {renderRows(listIn(project.id), rest, { sortable: true, enabled: open })}
+              {camp.tucked > 0 && (
+                <CampDoneFold
+                  count={camp.tucked}
+                  shown={camp.doneShown}
+                  onToggle={() => onToggleDone(project.id)}
+                />
+              )}
             </ProjectGroup>
           );
         })}
@@ -105,8 +124,8 @@ export function ActiveChats({
             blocks.length > 0 || hasCloudChats
               ? null
               : hasChats
-                ? 'No active chats. Start one with New chat.'
-                : 'No chats yet. Start one with New chat.'
+                ? 'No active chats. Start one with New thread.'
+                : 'No chats yet. Start one with New thread.'
           }
           divided={shownBlocks.length > 0}
           dropHint={blocks.length > 0}

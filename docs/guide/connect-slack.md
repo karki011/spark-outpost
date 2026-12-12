@@ -3,7 +3,7 @@ title: Connect Slack
 section: Connections
 type: how-to
 order: 820
-summary: Sign in with Slack or your own Slack app, pick the channels Spark may use, and see what it reads, stores and sends.
+summary: Sign in with Slack or your own Slack app, pick the channels Spark may use, and see what it reads and sends.
 ---
 
 Sign in, or use your own app. About 5 minutes.

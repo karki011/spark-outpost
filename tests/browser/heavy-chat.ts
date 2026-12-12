@@ -93,7 +93,7 @@ function inflateKeepingLive(detail: ConversationDetail): ConversationDetail {
 
 export async function openHeavyChat(page: Page, keepLive = false): Promise<void> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Fix the date divider #plan');
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

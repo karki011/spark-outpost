@@ -21,7 +21,7 @@ test('terminal launch selection preserves chat and lets the user pick a native a
   page,
 }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByRole('button', { name: 'Session type: Chat' })).toBeVisible();
   await chooseSessionType(page, 'Terminal');
   await expect(page.getByRole('heading', { name: 'Work in your terminal' })).toBeVisible();
@@ -87,7 +87,7 @@ test('ticket launch keeps Terminal separate from Plan first and Build @packaged'
 
 test('failed terminal creation unlocks session and agent choices @packaged', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await page
     .getByRole('textbox', { name: 'What would you like to work on?' })
@@ -114,7 +114,7 @@ test('a failed first terminal launch unlocks the choices and leaves no dead sess
   page,
 }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   const prompt = page.getByRole('textbox', { name: 'What would you like to work on?' });
   await prompt.fill('Inspect the project.');
@@ -151,7 +151,7 @@ test('a starting terminal names the phase it is in and clears it when the termin
     expect(linked.ok()).toBe(true);
     await db.query(`UPDATE projects SET work_place = 'worktree' WHERE root_path = $1`, [repo.root]);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await chooseSessionType(page, 'Terminal');
     await pickTerminalAgent(page, 'Codex');
     await page.getByRole('button', { name: 'Choose project', exact: true }).click();
@@ -195,7 +195,7 @@ test('a terminal opens in its worktree and is usable while dependencies are stil
     expect(linked.ok()).toBe(true);
     await db.query(`UPDATE projects SET work_place = 'worktree' WHERE root_path = $1`, [repo.root]);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await chooseSessionType(page, 'Terminal');
     await pickTerminalAgent(page, 'Codex');
     await page.getByRole('button', { name: 'Choose project', exact: true }).click();

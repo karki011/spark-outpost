@@ -12,7 +12,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
   test('says when the agent wakes, and Stop waiting ends the sleep', async ({ page }) => {
     test.setTimeout(60_000);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, 'Check the build later #build #sleeplong');
 
     const turn = page.locator('.msg.ai').last();
@@ -20,7 +20,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
     await expect(line).toHaveText(SLEEPING, { timeout: 30_000 });
     await expect(page.locator('.msg.ai .mood').last()).toHaveText(/^sleeping until /);
     await expect(turn.locator('.md').last()).toContainText('Sleeping until the build is done.');
-    const sidebar = page.getByRole('navigation', { name: 'Chats' });
+    const sidebar = page.getByRole('navigation', { name: 'Camps' });
     await expect(sidebar.locator('.row.st-running.active')).toHaveCount(1);
 
     const input = page.getByRole('textbox', { name: 'Message' });
@@ -42,7 +42,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
   test('picks up in the same turn when the wakeup comes', async ({ page }) => {
     test.setTimeout(60_000);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, 'Check the build soon #build #sleep');
 
     const turns = page.locator('section[data-turn]');

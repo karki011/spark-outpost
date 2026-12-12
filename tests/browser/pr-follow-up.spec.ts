@@ -139,7 +139,7 @@ test('the chat shows what Spark is doing with its PR and one card confirms the p
   await page.keyboard.press('Escape');
 
   const row = page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('listitem')
     .filter({ hasText: 'Fix the cents parser' });
   await expect(row.locator('.row-open')).toHaveAttribute('title', /PR feedback/);

@@ -410,7 +410,7 @@ test('live dictation keeps the composer steady and stopping it sends nothing', a
   await installFakeVoice(page);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByText('Write the release notes')
     .click();
   const before = await userMessages();

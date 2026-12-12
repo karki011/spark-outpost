@@ -1,21 +1,31 @@
 import type { ReactNode } from 'react';
-import { CloudIcon, KeyIcon } from '../ui/icons.tsx';
+import { CloudIcon, KeyIcon, LockIcon } from '../ui/icons.tsx';
 
-export type ManageSection = 'runs' | 'providers';
+export type ManageSection = 'runs' | 'providers' | 'agents';
+export type ManageRole = 'admin' | 'member';
 
-const SECTIONS: readonly { id: ManageSection; label: string; icon: ReactNode }[] = [
-  { id: 'runs', label: 'Runs', icon: <CloudIcon /> },
-  { id: 'providers', label: 'AI providers', icon: <KeyIcon /> },
+interface Section {
+  id: ManageSection;
+  label: string;
+  icon: ReactNode;
+  adminOnly: boolean;
+}
+
+const SECTIONS: readonly Section[] = [
+  { id: 'runs', label: 'Runs', icon: <CloudIcon />, adminOnly: false },
+  { id: 'providers', label: 'AI providers', icon: <KeyIcon />, adminOnly: true },
+  { id: 'agents', label: 'Agent access', icon: <LockIcon />, adminOnly: false },
 ];
 
 interface ManageNavProps {
   sparkName: string;
-  role: string;
+  role: ManageRole;
   value: ManageSection;
   onChange: (section: ManageSection) => void;
 }
 
 export function ManageNav({ sparkName, role, value, onChange }: ManageNavProps) {
+  const shown = SECTIONS.filter((section) => role === 'admin' || !section.adminOnly);
   return (
     <nav className="hm-nav" aria-label={`Manage ${sparkName}`}>
       <div className="hm-who">
@@ -23,7 +33,7 @@ export function ManageNav({ sparkName, role, value, onChange }: ManageNavProps) 
         <span className="hm-role">{role}</span>
       </div>
       <ul className="hm-items">
-        {SECTIONS.map((section) => (
+        {shown.map((section) => (
           <li key={section.id}>
             <button
               type="button"

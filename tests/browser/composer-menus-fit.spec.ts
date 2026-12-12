@@ -48,7 +48,10 @@ async function seed(page: Page): Promise<void> {
 }
 
 async function openPicker(page: Page) {
-  await page.getByRole('button', { name: 'New chat', exact: true }).first().dispatchEvent('click');
+  await page
+    .getByRole('button', { name: 'New thread', exact: true })
+    .first()
+    .dispatchEvent('click');
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.getByRole('button', { name: 'Add files and context' }).click();
   await page.getByRole('menuitem', { name: 'Add another chat…' }).click();

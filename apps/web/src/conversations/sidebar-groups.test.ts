@@ -11,7 +11,6 @@ import {
   pinnedSiblings,
   projectsWithChats,
 } from './sidebar-groups.ts';
-import { threadTree } from './thread-tree.ts';
 
 const project = (id: string, name: string): Project => ({
   id,
@@ -41,7 +40,7 @@ const chat = (id: string, extra: Partial<ConversationSummary> = {}): Conversatio
 });
 
 describe('activeGroups', () => {
-  it('does not list a nested thread under its project a second time', () => {
+  it('lists every thread in its camp beside the chat that started it', () => {
     const web = project('web', 'web-apps');
     const parent = chat('parent', { projectIds: ['web'], threadCount: 1 });
     const piece = chat('piece', {
@@ -54,9 +53,8 @@ describe('activeGroups', () => {
       formerParent: { title: 'gone' },
       thread: { position: 0, status: 'done' },
     });
-    const { roots } = threadTree([parent, piece, orphan]);
-    const result = activeGroups(roots, [web]);
-    expect(result.groups[0]?.chats.map((c) => c.id)).toEqual(['parent', 'orphan']);
+    const result = activeGroups([parent, piece, orphan], [web]);
+    expect(result.groups[0]?.chats.map((c) => c.id)).toEqual(['parent', 'piece', 'orphan']);
   });
 
   it('groups chats under their primary repo and keeps empty projects', () => {

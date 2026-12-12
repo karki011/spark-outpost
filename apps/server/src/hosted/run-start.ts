@@ -26,10 +26,11 @@ import {
   offersModel,
   pinnedModel,
 } from './providers.ts';
-import { repositoryProject, type CloneRepository } from './repo-projects.ts';
+import { repositoryProject, requireBranch, type CloneRepository } from './repo-projects.ts';
 import type { HostedRunSettings } from './run-settings.ts';
 
 export const HOSTED_RUN_SOURCE = 'hosted';
+export const HOSTED_AGENT_RUN_SOURCE = 'hosted_agent';
 const DEFAULT_PROVIDER: HostedProviderId = 'claude';
 const HOSTED_LEVEL = 'hands-off';
 const HOSTED_MODES: Partial<Record<HostedProviderId, string>> = { zai: 'acceptEdits' };
@@ -103,6 +104,10 @@ async function ensureConnection(
   });
 }
 
+function sourceOf(actor: RunActor): 'hosted' | 'hosted_agent' {
+  return actor.kind === 'agent' ? HOSTED_AGENT_RUN_SOURCE : HOSTED_RUN_SOURCE;
+}
+
 interface RunAgent {
   provider: HostedProviderId;
   model: string | null;
@@ -122,13 +127,14 @@ async function claimChat(
     [request.id, deps.workspaceId, UNTITLED_CONVERSATION],
   );
   if (!fresh.rows[0]) {
-    const { rows } = await client.query<{ owner: string | null }>(
-      `SELECT o.user_id AS owner FROM conversations c
+    const { rows } = await client.query<{ owner: string | null; token: string | null }>(
+      `SELECT o.user_id AS owner, o.agent_token_id AS token FROM conversations c
        LEFT JOIN hosted_chat_owners o ON o.conversation_id = c.id
        WHERE c.id = $1 FOR UPDATE OF c`,
       [request.id],
     );
-    if (rows[0]?.owner !== ownerIdOf(actor)) {
+    const token = actor.kind === 'agent' ? actor.grant.tokenId : null;
+    if (rows[0]?.owner !== ownerIdOf(actor) || (rows[0]?.token ?? null) !== token) {
       throw new HostedRunConflictError('That run id is taken.');
     }
     return;
@@ -136,6 +142,12 @@ async function claimChat(
   await createConversation(client, deps.workspaceId, request.id, {
     ...(projectId ? { projectIds: [projectId] } : {}),
   });
+  if (projectId && request.baseBranch) {
+    await client.query('UPDATE conversations SET work_branch = $2 WHERE id = $1', [
+      request.id,
+      request.baseBranch,
+    ]);
+  }
   if (deps.hostedMode) {
     const mode = HOSTED_MODES[agent.provider];
     const choices = {
@@ -152,9 +164,15 @@ async function claimChat(
   const owner = ownerIdOf(actor);
   if (owner) {
     await client.query(
-      `INSERT INTO hosted_chat_owners (conversation_id, user_id, repository, publish)
-       VALUES ($1, $2, $3, $4)`,
-      [request.id, owner, request.repositoryId, request.repositoryId ? request.publish : 'keep'],
+      `INSERT INTO hosted_chat_owners (conversation_id, user_id, repository, publish, agent_token_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        request.id,
+        owner,
+        request.repositoryId,
+        request.repositoryId ? request.publish : 'keep',
+        actor.kind === 'agent' ? actor.grant.tokenId : null,
+      ],
     );
   }
 }
@@ -170,13 +188,20 @@ export async function startHostedRun(
     ? deps.settings.repositories.find((candidate) => candidate.id === request.repositoryId)
     : null;
   if (repository === undefined) throw new BadRequestError('Pick one of this Spark’s repositories.');
+  if (request.baseBranch && !repository) {
+    throw new BadRequestError('Pick a repository to choose its branch.');
+  }
   const provider = await chosenProvider(deps, request.agent);
   if (!offersModel(provider, request.model)) {
     throw new BadRequestError('Pick one of this agent’s models.');
   }
   const agent = { provider, model: pinnedModel(provider, request.model) };
   if (deps.hostedMode) await ensureConnection(deps.db, deps.workspaceId, provider);
-  const projectId = repository ? await repositoryProject(deps, repository) : null;
+  const project = repository ? await repositoryProject(deps, repository) : null;
+  if (project && repository && request.baseBranch) {
+    await requireBranch(project, repository, request.baseBranch);
+  }
+  const projectId = project?.projectId ?? null;
   await withTransaction(deps.db, (client) =>
     claimChat(client, deps, actor, request, projectId, agent),
   );
@@ -184,7 +209,7 @@ export async function startHostedRun(
   const sent = await sendUserMessage(
     deps.db,
     request.id,
-    { id: request.messageId, content: request.task, source: HOSTED_RUN_SOURCE },
+    { id: request.messageId, content: request.task, source: sourceOf(actor) },
     target,
     deps.workspaceId,
   );
@@ -207,7 +232,7 @@ export async function sendHostedMessage(
   const sent = await sendUserMessage(
     deps.db,
     conversationId,
-    { id: messageId, content: text, source: HOSTED_RUN_SOURCE },
+    { id: messageId, content: text, source: sourceOf(actor) },
     target,
     deps.workspaceId,
   );

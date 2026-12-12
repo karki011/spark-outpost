@@ -198,7 +198,7 @@ test.beforeEach(async ({ page }) => {
   parentId = parent;
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const rowButton = (page: Page, title: string) =>
   sidebar(page)
     .locator('.row-open')

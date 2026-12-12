@@ -83,7 +83,7 @@
   min-width: 0;
 }
 
-.row-title-line:has(.row-pr, .parent-mark) .tt {
+.row-title-line:has(.row-pr) .tt {
   flex: 0 1 auto;
 }
 

@@ -64,7 +64,7 @@ test('highlighted page text lands on the chat composer as a Selected text chip',
 }) => {
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const { pane, chatId } = await openBrowser(page);
   await expect(
     pane.getByRole('button', { name: 'Select an element for the chat', exact: true }),

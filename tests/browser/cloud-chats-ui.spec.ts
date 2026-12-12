@@ -12,7 +12,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const cloudRow = (page: Page, title: string) =>
   page.getByRole('list', { name: 'Cloud chats' }).getByRole('button', { name: new RegExp(title) });
 

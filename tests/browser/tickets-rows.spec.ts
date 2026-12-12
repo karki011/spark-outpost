@@ -70,7 +70,7 @@ test.beforeEach(async ({ page, request }) => {
 test('every view in the side column is one line: icon, label, count', async ({ page }) => {
   await openVolume(page);
   const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Chats/ }).click();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
   await rail.getByRole('button', { name: /^Tickets/ }).click();
   await expect(views(page).locator(':scope > .ib-item')).toHaveCount(8);
   const created = views(page).getByRole('button', { name: 'Created by me', exact: true });

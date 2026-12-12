@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { HostedMe } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
 import { SparkRunView, type NewRunProps } from '../spark-run/SparkRunPage.tsx';
 import type { Target } from '../spark-run/targets.ts';
+import { AgentAccessPage } from './AgentAccessPage.tsx';
 import { AppConnectPage } from './AppConnectPage.tsx';
 import { appConnectRequestId, hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
 import { HostedRunBody, useHostedCanAct } from './HostedRunBody.tsx';
@@ -52,6 +54,12 @@ function SignedOut() {
   );
 }
 
+function visibleSection(section: ManageSection, role: HostedMe['role']): ManageSection {
+  if (!role) return 'runs';
+  if (section === 'providers' && role !== 'admin') return 'runs';
+  return section;
+}
+
 export function HostedApp() {
   const connectRequest = appConnectRequestId(window.location.pathname);
   if (connectRequest) return <AppConnectPage requestId={connectRequest} />;
@@ -75,6 +83,8 @@ function HostedRuns() {
 
   if (signedOut) return <SignedOut />;
   const name = me.data?.name ?? me.data?.email ?? null;
+  const role = me.data?.role ?? null;
+  const shownSection = visibleSection(section, role);
   const email = me.data?.name ? me.data.email : null;
   return (
     <div className="hosted">
@@ -108,17 +118,17 @@ function HostedRuns() {
         </p>
       )}
       <div className="hm">
-        {me.data?.role === 'admin' && (
+        {role && me.data && (
           <ManageNav
             sparkName={me.data.sparkName}
-            role="admin"
-            value={section}
+            role={role}
+            value={shownSection}
             onChange={setSection}
           />
         )}
-        {section === 'providers' && me.data?.role === 'admin' ? (
-          <ProvidersPage />
-        ) : (
+        {shownSection === 'providers' && <ProvidersPage />}
+        {shownSection === 'agents' && <AgentAccessPage />}
+        {shownSection === 'runs' && (
           <SparkRunView
             projects={NO_PROJECTS}
             clockRunning={focused}

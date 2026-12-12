@@ -6,10 +6,8 @@ import { docsPlugin } from './src/docs/plugin.ts';
 
 const CHANGELOG = resolve(import.meta.dirname, '../desktop/CHANGELOG.md');
 const RELEASES_SLOT = '<ol class="releases" data-releases></ol>';
-const SPRITE = resolve(import.meta.dirname, 'src/scout-sprite.svg');
 const PARTIALS = resolve(import.meta.dirname, 'src/partials');
 const PARTIAL_SLOT = /<div data-partial="([a-z-]+)"><\/div>/g;
-const SPRITE_SLOT = '<svg class="sprite" data-sprite></svg>';
 const STABLE_SLOT = /\{\{stable\}\}/g;
 
 function stablePlugin(): Plugin {
@@ -19,22 +17,6 @@ function stablePlugin(): Plugin {
       order: 'pre',
       handler: (html) =>
         html.replace(STABLE_SLOT, stableVersion(parseChangelog(readFileSync(CHANGELOG, 'utf8')))),
-    },
-  };
-}
-
-function spritePlugin(): Plugin {
-  return {
-    name: 'spark-sprite',
-    transformIndexHtml: {
-      order: 'pre',
-      handler: (html) => html.replace(SPRITE_SLOT, readFileSync(SPRITE, 'utf8').trim()),
-    },
-    configureServer(server) {
-      server.watcher.add(SPRITE);
-      server.watcher.on('change', (file) => {
-        if (file === SPRITE) server.ws.send({ type: 'full-reload' });
-      });
     },
   };
 }
@@ -76,11 +58,12 @@ function changelogPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [partialsPlugin(), stablePlugin(), spritePlugin(), changelogPlugin(), docsPlugin()],
+  plugins: [partialsPlugin(), stablePlugin(), changelogPlugin(), docsPlugin()],
   build: {
     rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
+        features: resolve(import.meta.dirname, 'features.html'),
         changelog: resolve(import.meta.dirname, 'changelog.html'),
         docs: resolve(import.meta.dirname, 'docs/index.html'),
       },

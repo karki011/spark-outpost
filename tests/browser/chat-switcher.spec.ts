@@ -8,11 +8,11 @@ const rows = (page: Page) => switcher(page).getByRole('option');
 const titles = (page: Page) => switcher(page).locator('.sp-title');
 const chosen = (page: Page) => switcher(page).locator('[aria-selected="true"] .sp-title');
 const openChat = (page: Page) =>
-  page.getByRole('navigation', { name: 'Chats' }).locator('[aria-current="page"]');
+  page.getByRole('navigation', { name: 'Camps' }).locator('[aria-current="page"]');
 const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 async function show(page: Page, title: string) {
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(title, { exact: true }).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(title, { exact: true }).click();
   await expect(openChat(page)).toContainText(title);
 }
 

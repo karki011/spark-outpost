@@ -60,7 +60,7 @@ async function capture(page: Page, name: string, target?: Locator): Promise<void
 
 async function ask(page: Page, text: string): Promise<void> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const picker = page.getByRole('button', { name: /^Model and effort/ });
   await expect(picker).toHaveAccessibleName('Model and effort: GPT-6.1 Sol');
   await picker.click();

@@ -12,6 +12,7 @@ interface DisconnectDialogProps {
   confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
+  busy?: boolean;
 }
 
 export function DisconnectDialog({
@@ -19,6 +20,7 @@ export function DisconnectDialog({
   confirmLabel = 'Disconnect',
   onCancel,
   onConfirm,
+  busy = false,
 }: DisconnectDialogProps) {
   const titleId = useId();
   const textId = useId();
@@ -34,11 +36,17 @@ export function DisconnectDialog({
           <button type="button" className="btn line sm" data-autofocus onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="btn sm cx-danger" onClick={onConfirm}>
+          <button
+            type="button"
+            className="btn sm cx-danger"
+            aria-disabled={busy}
+            onClick={busy ? undefined : onConfirm}
+          >
             {confirmLabel}
           </button>
         </>
       }
+      busy={busy}
       onClose={onCancel}
     >
       <h3 id={titleId}>{copy.title}</h3>

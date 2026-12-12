@@ -12,7 +12,7 @@ const PLACEMENT_SETTLE_MS = 500;
 
 async function openPane(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   await expect(page.getByRole('region', { name: 'Browser' })).toBeVisible();
   await expect.poll(() => covered(page)).toBe(false);

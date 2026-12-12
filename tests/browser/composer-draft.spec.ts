@@ -16,7 +16,7 @@ test.beforeEach(async () => {
 const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 async function openChat(page: Page, title: string): Promise<void> {
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(title).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(title).click();
   await expect(page.locator('.chat-title')).toHaveText(title);
   await expect(message(page)).toBeVisible();
 }
@@ -25,7 +25,7 @@ async function reopen(page: Page, title: string): Promise<void> {
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await openChat(page, title);
 }

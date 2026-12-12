@@ -12,7 +12,7 @@ const MESSAGE = [
 
 async function sendLinks(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(MESSAGE);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

@@ -55,6 +55,7 @@ const fakeClone: CloneRepository = async (_repository, destination) => {
   await writeFile(join(destination, 'settings.ts'), 'export const page = "settings";\n');
   await git(destination, 'add', '.');
   await git(destination, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init');
+  await git(destination, 'branch', 'release');
 };
 
 const seams: PublishSeams = {
@@ -131,6 +132,10 @@ async function startRun(publish: 'pull_request' | 'keep' = 'pull_request'): Prom
   const id = randomUUID();
   const body = { id, messageId: randomUUID(), task: TASK, repositoryId: REPO.id, publish };
   await hostedRequest(app, 'post', '/api/spark-run/new-run', cookie).send(body).expect(201);
+  return checkedOut(id, cookie, 'main');
+}
+
+async function checkedOut(id: string, cookie: string, baseBranch: string): Promise<Started> {
   const { rows } = await t.db.query<{ run_id: string; project_id: string; root_path: string }>(
     `SELECT r.id AS run_id, p.id AS project_id, p.root_path FROM runs r
      JOIN conversation_projects cp ON cp.conversation_id = r.conversation_id
@@ -144,7 +149,7 @@ async function startRun(publish: 'pull_request' | 'keep' = 'pull_request'): Prom
   const worktreeId = randomUUID();
   const tree = treeOf(layout, worktreeId);
   const branch = branchOf(id);
-  await createHostedCheckout(layout, clone, tree, { kind: 'new', branch, from: 'main' });
+  await createHostedCheckout(layout, clone, tree, { kind: 'new', branch, from: baseBranch });
   await insertChatWorktree(t.db, {
     id: worktreeId,
     conversationId: id,
@@ -152,8 +157,8 @@ async function startRun(publish: 'pull_request' | 'keep' = 'pull_request'): Prom
     repoRoot: clone,
     path: tree,
     branch,
-    baseBranch: 'main',
-    baseCommit: await git(clone, 'rev-parse', 'main'),
+    baseBranch,
+    baseCommit: await git(clone, 'rev-parse', baseBranch),
     landedCommit: null,
     inPlace: false,
     ownsBranch: true,
@@ -263,6 +268,38 @@ describe('publishing a hosted run', () => {
     expect(text).not.toContain('preferences.ts');
     const rows = await hostedRequest(app, 'get', '/api/spark-run/runs', started.cookie).expect(200);
     expect(JSON.stringify(rows.body)).toContain('"number":7');
+  });
+
+  it('opens an agent token’s pull request against its base branch and reports the link', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const made = await hostedRequest(app, 'post', '/api/hosted/agent-tokens', cookie)
+      .send({
+        name: 'Bot',
+        repositories: [REPO.id],
+        scopes: ['run:create', 'run:read'],
+        pullRequests: true,
+        days: 7,
+      })
+      .expect(201);
+    const agent = (method: 'get' | 'post', path: string) =>
+      hostedRequest(app, method, path).set('Authorization', `Bearer ${made.body.secret}`);
+    const begun = await agent('post', '/api/agent/runs')
+      .send({ repo: REPO.id, task: TASK, publish: 'pr', baseBranch: 'release' })
+      .expect(201);
+    const id = begun.body.runId as string;
+    const chat = await t.db.query(`SELECT work_branch FROM conversations WHERE id = $1`, [id]);
+    expect(chat.rows[0]).toEqual({ work_branch: 'release' });
+    const started = await checkedOut(id, cookie, 'release');
+    await renameAndDelete(started.tree);
+    await hostedPublishStep(turnOf(started), REPLY, seams);
+    expect(calls.at(-1)!.body).toMatchObject({ head: started.branch, base: 'release' });
+    const read = await agent('get', `/api/agent/runs/${id}`).expect(200);
+    expect(read.body).toMatchObject({
+      branch: started.branch,
+      prUrl: 'https://git.example.com/team/app/pull/7',
+      prState: 'open',
+      publish: 'pull_request',
+    });
   });
 
   it('pushes a second turn to the same branch and updates the same pull request', async () => {

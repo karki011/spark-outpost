@@ -59,7 +59,7 @@ test('the changes shortcut opens and closes the drawer and hands focus back @pac
 
 test('the changes shortcut shows an empty state in a chat with no work yet', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const composer = page.getByRole('textbox', { name: 'Message' });
   await composer.fill('draft');
   await page.keyboard.press('ControlOrMeta+D');
@@ -118,7 +118,7 @@ test('a first change does not pull focus out of the message box', async ({ page 
 test('the empty changes drawer fits a phone', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.setViewportSize({ width: 375, height: 760 });
   await page.keyboard.press('ControlOrMeta+D');
   const drawer = page.getByRole('dialog', { name: 'Changes', exact: true });

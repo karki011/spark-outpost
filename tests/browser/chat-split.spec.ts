@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
 const rowButton = (page: Page, title: string) => row(page, title).locator('.row-open');
@@ -235,7 +235,7 @@ test('a pane keeps its chat mounted and room for the column with its Work panel 
 }) => {
   test.setTimeout(90_000);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = composer(left(page));
   await input.fill('Fix the date divider #plan');
   await input.press('Enter');

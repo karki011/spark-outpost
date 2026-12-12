@@ -401,9 +401,9 @@ test.describe('first paint', () => {
 
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('button', { name: /^Chats/ })
+      .getByRole('button', { name: /^Camps/ })
       .click();
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await page.getByRole('button', { name: 'Theme' }).click();
     await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');

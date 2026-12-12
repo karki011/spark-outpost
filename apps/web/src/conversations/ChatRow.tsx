@@ -30,7 +30,7 @@ import { MatchSnippet } from './MatchSnippet.tsx';
 import { recencyLabel } from './recency.ts';
 import { RenameInput } from './RenameInput.tsx';
 import { rowFaceState, rowState } from './row-state.ts';
-import { rowMark, rowStatusText } from './row-mark.ts';
+import { campHomeMark, rowMark, rowStatusText } from './row-mark.ts';
 import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
@@ -39,8 +39,8 @@ import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { ParentMark } from './ParentMark.tsx';
 import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
-import { ThreadCount, ThreadRows, treeKeyDown, type ThreadSlot } from './ThreadRows.tsx';
 import { parentMarkText } from './thread-tree.ts';
+import { ThreadStatusWord } from './ThreadStatusWord.tsx';
 
 interface ChatRowProps {
   chat: ConversationSummary;
@@ -50,8 +50,8 @@ interface ChatRowProps {
   settling: boolean;
   flash: boolean;
   index: number;
-  nested?: boolean;
-  tree?: ThreadSlot | undefined;
+  parentShown?: boolean;
+  campHome?: boolean;
   onOpen: (id: string) => void;
   onOpenBeside?: ((id: string) => void) | undefined;
   onPrepare?: (id: string) => void;
@@ -67,7 +67,7 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { nested = false, tree } = props;
+  const { parentShown = true, campHome = false } = props;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -91,10 +91,10 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const state = rowState(chat, selected);
   const status = useRowStatus(chat, selected);
   const onScreen = useChatOnScreen(chat.id);
-  const blob = chat.thread ? null : chatBlob(chat, onScreen);
+  const blob = chat.parent ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
-  const markKind = rowMark(chat, state);
+  const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
   const face = chat.teammate && (
     <span className="st">
@@ -109,8 +109,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     isDragging ? 'placeholder' : '',
     flash ? 'flash' : '',
     chat.pinnedAt ? 'pinned' : '',
-    tree ? 'has-subs' : '',
-    markKind === 'needs' && !tree ? 'needs' : '',
+    markKind === 'needs' ? 'needs' : '',
   ].filter(Boolean);
   const pointerListeners = pointerStart(listeners, draggable);
   const prepareTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -160,12 +159,11 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const tooltip = [
     title,
     terminal ? 'Terminal session' : null,
-    nested ? null : parentMarkText(chat),
+    parentShown ? parentMarkText(chat) : null,
     chat.teammate ? `with ${chat.teammate.name}` : null,
     chat.titleSource === 'auto' ? 'Renamed by Spark' : null,
     chat.category ? categoryLabel(chat.category) : null,
     status,
-    tree?.rollUp,
     chat.pullRequest ? PULL_REQUEST_LABELS[chat.pullRequest] : null,
     unseen ? `New: ${BLOB_LABELS[unseen]}` : null,
     recencyLabel(chat.updatedAt),
@@ -181,16 +179,10 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           titleRef={marquee.ref}
         />
         {chat.pullRequest && <PullRequestMark state={chat.pullRequest} />}
-        {!nested && <ParentMark chat={chat} />}
       </span>
+      {parentShown && <ParentMark chat={chat} />}
       {terminal && <span className="sr-only">, Terminal session</span>}
       {chat.match && <MatchSnippet match={chat.match} />}
-      {tree?.rollUp && (
-        <span className="row-roll">
-          <span className="sr-only">, threads: </span>
-          {tree.rollUp}
-        </span>
-      )}
       {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}
       {autoArchived && <span className="sr-only">, {autoArchived}</span>}
     </span>
@@ -241,7 +233,11 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           {mark}
           {face}
           {text}
-          {tree && <ThreadCount count={tree.subs.length} />}
+          {chat.thread && (
+            <span className="row-word" aria-hidden="true">
+              <ThreadStatusWord status={chat.thread.status} />
+            </span>
+          )}
           {number !== undefined && (
             <Keys keys={[MAC ? '⌘' : 'Ctrl', String(number)]} className="key-hint row-number" />
           )}
@@ -304,21 +300,9 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
       initial={false}
       transition={reveal}
       {...sortProps}
-      {...(tree
-        ? {
-            className: `row-tree${isDragging ? ' placeholder' : ''}`,
-            onKeyDown: treeKeyDown,
-          }
-        : rowProps)}
+      {...rowProps}
     >
-      {tree ? (
-        <>
-          <div {...rowProps}>{content}</div>
-          <ThreadRows parent={chat} slot={tree} />
-        </>
-      ) : (
-        content
-      )}
+      {content}
     </motion.li>
   );
 });

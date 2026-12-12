@@ -28,7 +28,12 @@ export const remoteSparkSecret = (sparkId: string): RemoteSparkSecretId =>
 export const remoteSparkAccessSecret = (sparkId: string): RemoteSparkSecretId =>
   `remote-spark-access:${sparkId}`;
 export type HostedSecretId =
-  'hosted:claude' | 'hosted:zai' | 'hosted:git' | 'hosted:claude:key-id' | 'hosted:zai:key-id';
+  | 'hosted:claude'
+  | 'hosted:zai'
+  | 'hosted:git'
+  | 'hosted:claude:key-id'
+  | 'hosted:zai:key-id'
+  | 'hosted:agent-signing';
 export type HostedSparkSecretId = `hosted-spark:${string}`;
 export type CustomAgentSecretId = `acp-agent:${string}`;
 export const customAgentSecret = (agentId: string): CustomAgentSecretId => `acp-agent:${agentId}`;
