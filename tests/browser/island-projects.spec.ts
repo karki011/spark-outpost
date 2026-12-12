@@ -54,7 +54,7 @@ for (const width of [420, 1280]) {
     await expect(menu.getByRole('menuitemradio')).toHaveText([
       /docs-site/,
       /shop-app/,
-      /No project/,
+      /No camp/,
     ]);
     await expect(menu.getByRole('menuitem', { name: 'Add folder…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Clone a repository…' })).toBeVisible();

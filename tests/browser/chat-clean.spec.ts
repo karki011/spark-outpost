@@ -90,8 +90,8 @@ test('a running turn has one status, with steps in plain words', async ({ page }
 
   await expect(mood(page)).toHaveText('working');
   await expect(rows(page)).toHaveText([
-    'Looking at projects',
-    'Reading the project map',
+    'Looking at camps',
+    'Reading the camp map',
     'Checking pull requests',
   ]);
   await expect(rows(page).last().getByRole('img', { name: 'In progress' })).toBeVisible();
