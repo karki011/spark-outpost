@@ -60,11 +60,18 @@ async function commandState(
 }
 
 function authOf(init: acp.InitializeResponse | null): CustomAgentAuthMethod[] {
-  return (init?.authMethods ?? []).map((method) => ({
-    id: method.id,
-    name: method.name,
-    type: 'type' in method && method.type === 'terminal' ? 'terminal' : 'agent',
-  }));
+  return (init?.authMethods ?? []).map((method) => {
+    if (!('type' in method) || method.type !== 'terminal') {
+      return { id: method.id, name: method.name, type: 'agent' };
+    }
+    return {
+      id: method.id,
+      name: method.name,
+      type: 'terminal',
+      ...(method.args ? { args: method.args } : {}),
+      ...(method.env ? { env: method.env } : {}),
+    };
+  });
 }
 
 function choices(list: readonly { id: string; label: string }[]) {

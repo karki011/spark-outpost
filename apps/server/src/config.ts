@@ -97,6 +97,7 @@ const configSchema = z.object({
     .regex(/^[A-Za-z0-9-]{0,64}$/)
     .default(''),
   LINEAR_API_URL: providerUrl.optional(),
+  ACP_REGISTRY_URL: providerUrl.optional(),
   SLACK_API_URL: providerUrl.optional(),
   SPARK_SLACK_CLIENT_ID: z
     .string()

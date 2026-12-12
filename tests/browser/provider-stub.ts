@@ -141,6 +141,20 @@ async function serviceNowFaults(req: IncomingMessage, res: ServerResponse) {
 }
 let slack = fakeSlack();
 
+const ACP_REGISTRY = {
+  version: '1.0.0',
+  agents: [
+    {
+      id: 'spark-test-agent',
+      name: 'Spark Test Agent',
+      version: '1.0.0',
+      distribution: {
+        npx: { package: 'spark-test-agent-not-installed@1.0.0', args: ['--acp'] },
+      },
+    },
+  ],
+};
+
 const server = createServer((req, res) => {
   const path = (req.url ?? '').split('?')[0];
   if (path === '/health') return send(res, 200, { ok: true });
@@ -153,6 +167,7 @@ const server = createServer((req, res) => {
     github = fakeGitHub();
     return send(res, 200, { ok: true });
   }
+  if (path === '/acp-registry/registry.json') return send(res, 200, ACP_REGISTRY);
   if (path?.startsWith('/github/')) {
     return void github.handle(req, res, (req.url ?? '').slice('/github'.length));
   }
