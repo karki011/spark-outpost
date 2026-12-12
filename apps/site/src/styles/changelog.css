@@ -3,18 +3,68 @@
   padding-bottom: 80px;
   overflow-wrap: anywhere;
 }
-.changelog .intro label {
+
+.release-filter {
   display: flex;
-  gap: 12px;
   align-items: center;
+  gap: 12px;
   font-size: 15px;
+  color: var(--muted);
   margin-top: 24px;
 }
-.changelog select {
-  padding: 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
+#channel,
+#channels {
+  width: 174px;
   background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+}
+.release-filter button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  min-height: 44px;
+  font-weight: 520;
+}
+#channel::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#channel:hover,
+#channel[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+#channel[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+#channels {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  box-shadow: 0 10px 30px #103e361a;
+}
+#channels button {
+  width: 100%;
+  border-radius: 6px;
+  padding: 0 9px;
+}
+#channels button:hover,
+#channels button:focus-visible {
+  background: var(--raise);
+}
+#channels button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+#channels button[aria-pressed='true']::after {
+  content: '✓';
 }
 .releases {
   list-style: none;

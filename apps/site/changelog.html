@@ -19,14 +19,22 @@
         <p class="fine">
           Every release, newest first. The app shows the same notes when it updates.
         </p>
-        <label
-          >Show
-          <select id="channel">
-            <option value="all">All releases</option>
-            <option value="stable">Stable only</option>
-            <option value="beta">Beta only</option>
-          </select></label
-        >
+        <div class="release-filter">
+          <span id="filter-label">Show</span>
+          <button
+            id="channel"
+            type="button"
+            popovertarget="channels"
+            aria-labelledby="filter-label channel"
+          >
+            All releases
+          </button>
+          <div id="channels" popover role="group" aria-label="Release channel">
+            <button type="button" value="all" aria-pressed="true">All releases</button>
+            <button type="button" value="stable" aria-pressed="false">Stable only</button>
+            <button type="button" value="beta" aria-pressed="false">Beta only</button>
+          </div>
+        </div>
       </header>
       <ol class="releases" data-releases></ol>
     </main>
