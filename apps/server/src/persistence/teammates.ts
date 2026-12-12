@@ -44,6 +44,7 @@ interface TeammateRow {
   effort: string | null;
   agent_mode: string | null;
   level: string | null;
+  section: string | null;
   instructions: string;
   instructions_moved: boolean;
   instructions_path: string | null;
@@ -56,7 +57,7 @@ interface TeammateRow {
 const UNIQUE_VIOLATION = '23505';
 
 const teammateColumns = `t.id, t.name, t.role, t.face_shape, t.face_color, t.provider, t.model,
-  t.effort, t.agent_mode, t.level, t.instructions, t.instructions_moved_at IS NOT NULL AS instructions_moved,
+  t.effort, t.agent_mode, t.level, t.section, t.instructions, t.instructions_moved_at IS NOT NULL AS instructions_moved,
   t.instructions_path, t.home_conversation_id, t.created_at, t.updated_at,
   ARRAY(
     SELECT tp.project_id::text FROM teammate_projects tp
@@ -89,6 +90,7 @@ function toTeammate(row: TeammateRow, instructions: string): Teammate {
     effort: row.effort,
     agentMode: row.agent_mode,
     level: teammateLevelSchema.safeParse(row.level).data ?? null,
+    section: row.section,
     instructions,
     instructionsPath: row.instructions_path,
     projectIds: row.project_ids,
@@ -203,7 +205,7 @@ export async function createTeammate(
 }
 
 const COLUMNS: Record<
-  Exclude<keyof UpdateTeammateRequest, 'face' | 'projectIds' | 'instructions'>,
+  Exclude<keyof UpdateTeammateRequest, 'face' | 'projectIds' | 'instructions' | 'section'>,
   string
 > = {
   name: 'name',
@@ -215,6 +217,14 @@ const COLUMNS: Record<
   level: 'level',
   instructionsPath: 'instructions_path',
 };
+
+function sectionAsSpelled(param: string): string {
+  return `section = COALESCE((
+    SELECT other.section FROM teammates other
+    WHERE other.workspace_id = $1 AND other.id <> $2 AND lower(other.section) = lower(${param}::text)
+    ORDER BY other.created_at, other.id LIMIT 1
+  ), ${param}::text)`;
+}
 
 export async function updateTeammate(
   db: Queryable,
@@ -235,6 +245,10 @@ export async function updateTeammate(
   if (update.face !== undefined) {
     values.push(update.face?.shape ?? null, update.face?.color ?? null);
     sets.push(`face_shape = $${values.length + 1}`, `face_color = $${values.length + 2}`);
+  }
+  if (update.section !== undefined) {
+    values.push(update.section);
+    sets.push(sectionAsSpelled(`$${values.length + 2}`));
   }
   if (update.instructions !== undefined) {
     sets.push(

@@ -20,6 +20,7 @@ const teammate: Teammate = {
   effort: null,
   agentMode: null,
   level: null,
+  section: null,
   instructions: 'Be brief.',
   instructionsPath: null,
   projectIds: [],

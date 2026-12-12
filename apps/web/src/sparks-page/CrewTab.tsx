@@ -5,7 +5,7 @@ import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { PlusIcon, WarnIcon } from '../ui/icons.tsx';
 import { BuilderButton } from './builder-button.tsx';
 import { CrewEmpty } from './CrewEmpty.tsx';
-import { SparkCard } from './SparkCard.tsx';
+import { CrewSections } from './CrewSections.tsx';
 import { useSkillCounts } from './use-crew-files.ts';
 import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
@@ -69,16 +69,7 @@ export function CrewTab({ loading, error, sparks, starters, locked, onOpen }: Cr
         <span>Agent and mode</span>
         <span>Skills</span>
       </div>
-      <ul aria-label="Your Sparks">
-        {sparks.map((spark) => (
-          <SparkCard
-            key={spark.id}
-            spark={spark}
-            skills={skills.get(spark.id)}
-            onOpen={() => onOpen(spark.id)}
-          />
-        ))}
-      </ul>
+      <CrewSections sparks={sparks} skills={skills} onOpen={onOpen} />
     </div>
   );
 }

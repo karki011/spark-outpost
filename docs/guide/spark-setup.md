@@ -26,6 +26,13 @@ A chat with a turn running, and an archived chat, keep what they had. **Spark au
 
 One Spark at a time. Threads, workflow chats, meeting chats, Ask Spark and Terminal sessions never use it.
 
+## Put it in a section
+
+1. Under **Name and look**, type a **Section** or pick one, then select **Save**.
+2. On **Crew**, select a section's heading to collapse it.
+
+Clear **Section** to move a Spark to **No section**. An empty section disappears.
+
 ## See where it is used
 
 | Look at      | To see                                                                       |
