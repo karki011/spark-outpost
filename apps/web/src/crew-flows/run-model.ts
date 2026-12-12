@@ -35,8 +35,8 @@ export const SOURCE_WORDS: Record<WorkflowRunSource, string> = {
   catch_up: 'Catch-up',
   trigger: 'Trigger',
   agent: 'An agent',
-  github_page: 'GitHub page',
-  github_auto: 'GitHub auto-review',
+  github_page: 'Reviews page',
+  github_auto: 'Automatic review',
 };
 
 export function sourceLine(run: Pick<WorkflowRun, 'source' | 'pull'>): string {

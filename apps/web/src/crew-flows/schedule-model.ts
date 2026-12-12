@@ -179,8 +179,8 @@ const HOW: Record<WorkflowRunSource, string> = {
   mention: 'In a chat',
   trigger: 'Triggered',
   agent: 'By an agent',
-  github_page: 'From the GitHub page',
-  github_auto: 'GitHub auto-review',
+  github_page: 'From the Reviews page',
+  github_auto: 'Automatic review',
 };
 
 const RUN_STATE: Record<WorkflowRun['status'], [string, HistoryTone]> = {
