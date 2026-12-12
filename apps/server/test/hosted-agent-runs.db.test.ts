@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateAgentTokenRequest } from '@spark-outpost/contracts';
 import { sweepCallbacks, type SendCallback } from '../src/hosted/agent-runs/callback-sweep.ts';
 import type { CloneRepository } from '../src/hosted/repo-projects.ts';
@@ -65,6 +65,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await t.cleanup();
   await rm(cloneRoot, { recursive: true, force: true });
 });
@@ -235,6 +236,18 @@ describe('agent runs', () => {
     expect(refused.body.error).toBe('team/app has no branch named nope.');
     await startRun(secret, { baseBranch: '../main' }).expect(400);
     await startRun(secret, { baseBranch: 'HEAD' }).expect(400);
+  });
+
+  it('leave no token behind when its signing key can’t be made', async () => {
+    const { cookie } = await signIn(app, issuer);
+    const read = secrets.get.bind(secrets);
+    vi.spyOn(secrets, 'get').mockImplementation(async (id) => {
+      if (id === 'hosted:agent-signing') throw new Error('The secret store is locked.');
+      return read(id);
+    });
+    await hostedRequest(app, 'post', '/api/hosted/agent-tokens', cookie).send(ALL).expect(500);
+    const { rows } = await t.db.query(`SELECT 1 FROM hosted_agent_tokens`);
+    expect(rows).toEqual([]);
   });
 
   it('keep a repeated start with the same request id to one run', async () => {
