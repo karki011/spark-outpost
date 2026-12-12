@@ -1,57 +1,31 @@
-import '@fontsource-variable/geist/wght.css';
-import '@fontsource-variable/geist-mono/wght.css';
-import '../../web/public/theme.css';
-import './styles/accent.css';
-import './styles/base.css';
-import './styles/hero.css';
-import './styles/sheet.css';
-import './styles/story.css';
-import './styles/demos.css';
-import './styles/demos-mac.css';
-import './styles/demos-more.css';
-import './styles/demos-flow.css';
+import { updateNav } from './site.ts';
+import { setupFeatures } from './features.ts';
+import { setupDocs } from './docs/page.ts';
+import { setupChangelog } from './changelog/page.ts';
 import { setUpDownloads } from './download/download.ts';
-import { mountBranchGraph } from './features/branch-graph.ts';
-import { mountConnectors } from './features/connectors.ts';
-import { mountDelegation } from './features/delegation.ts';
-import { mountMacControl } from './features/mac-control.ts';
-import { mountMeetingDrop } from './features/meeting-drop.ts';
-import { mountModes } from './features/modes.ts';
-import { mountPhone } from './features/phone.ts';
-import { mountPrFollowUp } from './features/pr-follow-up.ts';
-import { mountPrivacy } from './features/privacy.ts';
-import { mountThreads } from './features/threads.ts';
-import { mountWaterfall } from './features/waterfall.ts';
-import { setUpAccentPicker } from './accent.ts';
-import { setUpEffects } from './effects.ts';
-import { mountHero } from './hero/hero.ts';
-import { mountStory } from './story.ts';
-import { reducedMotion } from './motion.ts';
+import { setupNavigation } from './navigation.ts';
+import './styles/home.css';
+import './styles/checkout.css';
+import './styles/field.css';
+import { setupCheckout } from './features/checkout.ts';
+import { setupField } from './features/field.ts';
 
-const DEMOS: Record<string, (host: HTMLElement, still: boolean) => void> = {
-  modes: mountModes,
-  delegation: mountDelegation,
-  threads: mountThreads,
-  branch: mountBranchGraph,
-  'pr-follow-up': mountPrFollowUp,
-  waterfall: mountWaterfall,
-  mac: mountMacControl,
-  meeting: mountMeetingDrop,
-  connectors: mountConnectors,
-  phone: mountPhone,
-  privacy: mountPrivacy,
-};
-
-function mountDemos(): void {
-  const still = reducedMotion();
-  for (const host of document.querySelectorAll<HTMLElement>('[data-demo]')) {
-    DEMOS[host.dataset.demo ?? '']?.(host, still);
-  }
+function mount(main: HTMLElement) {
+  void setUpDownloads();
+  if (main.matches('.docs')) setupDocs();
+  else if (main.matches('.changelog')) return setupChangelog();
+  else if (main.querySelector('[data-story]')) setupFeatures();
+  else setupField(setupCheckout());
+  return undefined;
 }
 
-setUpAccentPicker();
-void setUpDownloads();
-mountHero(reducedMotion());
-mountStory();
-mountDemos();
-setUpEffects(reducedMotion());
+if (
+  location.pathname === '/' &&
+  /^#(agents|delegation|threads|ship|follow-up|browser|mac|calendar|connectors|phone|privacy|more)$/.test(
+    location.hash,
+  )
+) {
+  location.replace('/features.html' + location.hash);
+} else {
+  setupNavigation(mount, updateNav);
+}

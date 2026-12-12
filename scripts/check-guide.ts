@@ -5,7 +5,7 @@ import { renderResult } from '../apps/server/src/spark-mcp/format.ts';
 import { SPARK_TOOLS } from '../apps/server/src/spark-mcp/server.ts';
 import {
   guideListing,
-  NO_MATCH_NOTE,
+  noGuideMatch,
   readGuidePage,
 } from '../apps/server/src/spark-mcp/tools/docs-tool.ts';
 import { loadGuidePages, type GuidePage } from '../packages/contracts/src/guide.ts';
@@ -51,11 +51,8 @@ function fitsSparkDocs(page: string, value: unknown): GuideViolation[] {
 
 function checkSparkDocs(pages: readonly GuidePage[]): GuideViolation[] {
   return [
-    ...fitsSparkDocs('page list', {
-      matches: [],
-      sections: guideListing(pages),
-      note: NO_MATCH_NOTE,
-    }),
+    ...fitsSparkDocs('page list', { sections: guideListing(pages) }),
+    ...fitsSparkDocs('page list with no match', noGuideMatch(pages)),
     ...pages.flatMap((page) => fitsSparkDocs(page.slug, readGuidePage({ page, anchor: null }))),
   ];
 }

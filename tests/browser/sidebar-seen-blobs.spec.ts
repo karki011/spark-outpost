@@ -11,7 +11,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
 const open = (page: Page, title: string) =>
@@ -93,7 +93,7 @@ test('a row names what each chat did since you last looked, with no dot, and ope
   for (const scheme of ['light', 'dark'] as const) {
     await useScheme(page, scheme);
     const axe = await new AxeBuilder({ page })
-      .include('nav[aria-label="Chats"]')
+      .include('nav[aria-label="Camps"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();
     expect(axe.violations, scheme).toEqual([]);

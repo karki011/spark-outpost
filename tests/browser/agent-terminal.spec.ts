@@ -37,7 +37,7 @@ async function shot(target: Page | Locator, name: string) {
 
 async function ask(page: Page, message: string) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(message);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -121,7 +121,7 @@ test('it keeps running after the turn, its tab comes back after a reload and Sto
   await expect(dock(page)).toHaveCount(0);
 
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Harbor notes').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Harbor notes').click();
   await expect(rowState(page, SERVE)).toHaveText(/^running · /);
   await expect(page.getByText(STILL_RUNNING)).toBeVisible();
   await toggleHeaderPane(page, 'Terminal');
@@ -265,7 +265,7 @@ test('a paired device sees the state as text, with no Open in terminal and no St
     });
   });
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Phone notes').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Phone notes').click();
   const box = row(page, SERVE);
   await expect(box).toContainText(SERVE);
   await expect(rowState(page, SERVE)).toHaveText(/^running · /);

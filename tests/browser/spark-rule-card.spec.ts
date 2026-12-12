@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }) => {
 test('a refused workflow card allows workflows and retries', async ({ page }) => {
   await refusedChat([{ command: WORKFLOW, group: 'workflows', prefix: 'gh workflow run' }]);
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Outcomes').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Outcomes').click();
 
   const refused = card(page, WORKFLOW);
   await expect(refused).toContainText('running workflows is off in Spark rules');
@@ -109,7 +109,7 @@ test('Allow once and Keep refused answer each card once and leave the settings a
     { command: 'gh pr close 12', group: 'other', prefix: 'gh pr close' },
   ]);
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Outcomes').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Outcomes').click();
 
   const release = card(page, RELEASE);
   await expect(release).toContainText("gh release create isn't an allowed command in Spark rules");

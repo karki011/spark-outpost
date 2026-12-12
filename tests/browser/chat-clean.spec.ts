@@ -158,7 +158,7 @@ test('a finished answer keeps one quiet meta row and no plan or Jev lines', asyn
 test('Agent TV is there for a plain answer and shows the agent that answered', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expectNoHeaderPane(page, 'Agent TV');
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('What is a worktree?');
@@ -176,7 +176,7 @@ test('an edit step shows its diff, opens by keyboard, hides a secret file and su
   page,
 }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Tidy the notes #diffs');
   await input.press('Enter');

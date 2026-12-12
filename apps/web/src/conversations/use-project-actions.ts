@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, Project, RemovedProject } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
 import { projectKeys, projectsApi } from '../api/projects.ts';
+import { homeKeys } from '../home/home-api.ts';
 import type { Toaster } from './use-toast.ts';
 
 function message(error: unknown): string {
@@ -46,7 +47,8 @@ export function useProjectActions(
     } catch (error) {
       toaster.show({ text: message(error) });
     }
-    await client.invalidateQueries({ queryKey: projectKeys.all });
+    await refresh(client);
+    await client.invalidateQueries({ queryKey: homeKeys.today });
   };
 
   const restore = async (removed: RemovedProject) => {

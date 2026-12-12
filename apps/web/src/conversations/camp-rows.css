@@ -1,0 +1,49 @@
+.camp-open,
+.camp-done {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: var(--control-xs);
+  padding: 0 8px 0 12px;
+  border-radius: min(8px, var(--r-sm));
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.camp-open svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.camp-done-toggle {
+  margin-left: auto;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .camp-open:hover,
+  .camp-done:hover .camp-done-toggle {
+    color: var(--accent-text);
+  }
+}
+
+.camp-open:focus-visible,
+.camp-done:focus-visible .camp-done-toggle {
+  color: var(--accent-text);
+}
+
+@media (pointer: coarse) {
+  .camp-open,
+  .camp-done {
+    min-height: 44px;
+  }
+}

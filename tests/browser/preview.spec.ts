@@ -156,7 +156,7 @@ test('the Browser pane starts the preview, shows it as a Preview terminal and st
   expect(saved.ok()).toBe(true);
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const folders = page.getByRole('dialog', { name: 'Project folders' });
   await folders.getByRole('button', { name: new RegExp(`^${name}`) }).click();

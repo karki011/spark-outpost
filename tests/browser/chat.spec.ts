@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -25,7 +25,7 @@ test('sends a message, streams the reply, and survives a reload without duplicat
     if (response.status() === 404 && /^\/api\/conversations\/[^/]+$/.test(path)) missing.push(path);
   });
   const input = await newChat(page);
-  const chats = page.getByRole('navigation', { name: 'Chats' });
+  const chats = page.getByRole('navigation', { name: 'Camps' });
   await expect(chats.getByRole('listitem')).toHaveCount(0);
   await expect(page.locator('.chat-title')).toHaveText('New chat');
 
@@ -35,12 +35,12 @@ test('sends a message, streams the reply, and survives a reload without duplicat
   const reply = page.locator('.md', { hasText: `You wrote: "${marker}"` });
   await expect(reply).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.mood', { hasText: 'done' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toContainText(marker);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toContainText(marker);
   const replyRow = page.locator('.msg.ai .trow', { hasText: 'Writing a reply' });
   await expect(replyRow).toHaveCount(1);
 
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(marker).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(marker).click();
   await expect(reply).toHaveCount(1);
   await expect(replyRow).toHaveCount(1);
   await expect(replyRow).toBeVisible();
@@ -70,7 +70,7 @@ test('applies the saved theme before the app renders', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'apricot'));
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('apricot');
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.getByRole('button', { name: 'Theme' }).click();
   await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');
@@ -91,7 +91,7 @@ test('the theme menu sets the mode and a tint that follows the system', async ({
   await page.emulateMedia({ colorScheme: 'light' });
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('light');
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.getByRole('button', { name: 'Theme' }).click();
   await expect(page.getByRole('menu', { name: 'Theme' }).getByRole('menuitemradio')).toHaveText([
     'Automatic',

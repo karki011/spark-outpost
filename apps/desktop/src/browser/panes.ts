@@ -33,7 +33,7 @@ export interface PanesOptions {
   blockedPorts(): ReadonlySet<number>;
   stateChanged(state: BrowserPaneState): void;
   snapshot(chatId: string, image: string | null): void;
-  localOriginSeen(projectId: string, origin: string): void;
+  localOriginSeen(chatId: string, origin: string): void;
   contextMenu(tab: PaneTab, params: ContextMenuParams): void;
   addShortcut(tab: PaneTab): void;
   paneShortcut(tab: PaneTab, shortcut: BrowserShortcut): void;
@@ -212,10 +212,9 @@ export class BrowserPanes {
   }
 
   private visited(pane: ChatPane, url: string): void {
-    const projectId = pane.home.projectId;
     const origin = browserOrigin(url);
-    if (projectId && origin && classifyBrowserUrl(url) === 'local') {
-      this.options.localOriginSeen(projectId, origin);
+    if (origin && classifyBrowserUrl(url) === 'local') {
+      this.options.localOriginSeen(pane.chatId, origin);
     }
     this.scheduleIdle(pane);
   }

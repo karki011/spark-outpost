@@ -266,7 +266,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
           ref={mainRef}
           aria-label={paneLabel(pane, title)}
           className={rail.className}
-          data-chat-links=""
+          data-chat-links={conversationId + pane.idSuffix}
           {...(terminalSession || terminalDraft ? {} : drop.handlers)}
         >
           <header className="head chat-head">

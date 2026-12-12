@@ -65,9 +65,10 @@ Each phase is one pull request and ships on its own.
 
 ### 3. Sidebar: camps and threads (web)
 
-- Rail and panel title **Camps**; tabs **Camps · All threads · History**; a **Threads** rail item opens the same All threads view (D7).
-- Camp group: header with roll-up, pinned **Camp conversation**, then threads with status mark and word (D2). Done tuck as today.
-- The sub-chat tray goes: threads are flat under their camp, two levels. `sub-chat-tree.ts` and `SubChatRows.tsx` are removed; `ParentMark` stays for flat lists.
+- Rail and panel title **Camps**. The tabs stay **Active · History** in this phase; the **All threads** tab and the **Threads** rail item (D7) come with their view in Phase 4.
+- Camp group: header with roll-up, pinned **Camp conversation** (or **Open camp conversation** when the camp has none), then threads with status mark and word (D2). One Done tuck per camp.
+- The thread tray goes: threads are flat under their camp, two levels. `ThreadRows.tsx` and the tree half of `thread-tree.ts` are removed; `ParentMark` stays for flat lists (search, History).
+- A chat the user started gets its status word from its summary (`campThreadStatus`); queued tasks and kept changes aren't on the summary, so it can't read Ready for review from kept changes alone.
 - **New thread** (⌘⇧O) starts a chat in the selected camp, or with no camp outside one.
 - ⌘1–9 keep following visible rows.
 - Browser specs: keyboard, folds, numbers, VoiceOver names.

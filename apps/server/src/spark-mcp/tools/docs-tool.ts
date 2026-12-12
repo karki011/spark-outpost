@@ -16,8 +16,6 @@ import { limitInput, sparkTool, SparkToolError, type SparkToolContext } from '..
 
 const IMAGE = /!\[([^\]]*)\]\([^)]*\)/g;
 
-export const NO_MATCH_NOTE = 'No guide page matched. Here is every page; read one with `page`.';
-
 export function guideListing(pages: readonly GuidePage[]) {
   return groupGuideSections(pages).map((group) => ({
     section: group.section,
@@ -29,6 +27,14 @@ export function guideListing(pages: readonly GuidePage[]) {
       ...(page.comingSoon ? { comingSoon: true } : {}),
     })),
   }));
+}
+
+export function noGuideMatch(pages: readonly GuidePage[]) {
+  return {
+    matches: [],
+    sections: guideListing(pages),
+    note: 'No guide page matched. Here is every page; read one with `page`.',
+  };
 }
 
 interface Target {
@@ -108,13 +114,7 @@ async function docs(args: {
   const pages = args.type ? all.filter((page) => page.type === args.type) : all;
   if (!args.query) return { sections: guideListing(pages) };
   const hits = searchGuidePages(pages, args.query, args.limit);
-  if (hits.length === 0) {
-    return {
-      matches: [],
-      sections: guideListing(pages),
-      note: NO_MATCH_NOTE,
-    };
-  }
+  if (hits.length === 0) return noGuideMatch(pages);
   return {
     matches: hits.map((hit) => {
       const page = all.find((entry) => entry.slug === hit.slug)!;

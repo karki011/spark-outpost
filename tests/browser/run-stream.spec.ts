@@ -86,7 +86,7 @@ function runStreams(page: Page) {
 
 async function openCrew(page: Page): Promise<void> {
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Outcomes').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Outcomes').click();
   await expect(page.locator('.crew-turn')).toBeVisible({ timeout: 15_000 });
 }
 

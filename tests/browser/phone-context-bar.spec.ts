@@ -228,7 +228,10 @@ test('a chat with no project and a new chat fit at 320px with no Details chip', 
   expect(await crowdedChips(page, '.ctxbar, .comp-bar, .comp-foot')).toEqual([]);
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole('button', { name: 'New chat', exact: true }).first().dispatchEvent('click');
+  await page
+    .getByRole('button', { name: 'New thread', exact: true })
+    .first()
+    .dispatchEvent('click');
   await expect(
     page.locator('.comp-foot').getByRole('button', { name: 'Session type: Chat' }),
   ).toBeVisible();

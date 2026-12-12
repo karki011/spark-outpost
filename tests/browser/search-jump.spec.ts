@@ -61,7 +61,7 @@ const lastReply = (page: Page) => page.getByText(`Reply ${TURNS - 1}.`);
 
 async function expectJumped(page: Page) {
   await expect(
-    page.getByRole('navigation', { name: 'Chats' }).locator('[aria-current="page"]'),
+    page.getByRole('navigation', { name: 'Camps' }).locator('[aria-current="page"]'),
   ).toContainText('Database moves');
   await expect(foundBubble(page)).toBeInViewport();
   await expect(lastReply(page)).not.toBeInViewport();
@@ -101,7 +101,7 @@ test('a sidebar search match shows its snippet and opens the chat at that messag
   await openChats(page);
   await page.getByRole('searchbox', { name: 'Search chats' }).fill('unicorn migr');
 
-  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const nav = page.getByRole('navigation', { name: 'Camps' });
   const row = nav.locator('[data-chat]').filter({ hasText: 'Database moves' });
   await expect(row.locator('.match-snippet mark')).toHaveText(['unicorn', 'migration']);
   await expect(nav.locator('[data-chat]')).toHaveCount(1);

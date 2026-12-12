@@ -31,7 +31,7 @@ test('an agent publishes an artifact that opens beside the chat, sandboxed, with
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Auto');
   await page.keyboard.press('Escape');
@@ -111,7 +111,7 @@ test('an agent publishes an artifact that opens beside the chat, sandboxed, with
 
 test('a Markdown artifact renders as text and an SVG one as an image', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Auto');
   await page.keyboard.press('Escape');
@@ -156,7 +156,7 @@ test('in Manual an artifact waits for Show it, then its card appears without a r
   page,
 }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Manual');
   await page.keyboard.press('Escape');
@@ -177,7 +177,7 @@ test('in Manual an artifact waits for Show it, then its card appears without a r
 
 test('a clicked link asks Spark to open it, and a script can open nothing', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Auto');
   await page.keyboard.press('Escape');

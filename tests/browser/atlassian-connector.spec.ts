@@ -208,7 +208,7 @@ function cardFor(action: SparkAction, title: string, confirm: string) {
 async function openChat(page: Page, title: string) {
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .click();
 }

@@ -72,7 +72,7 @@ test.describe('plain chats', () => {
     test.setTimeout(90_000);
     await page.setViewportSize(WIDE);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await expect(rail(page)).toHaveCount(0);
     await shoot(page, 'empty-2000');
     await ask(page, PROMPTS.slice(0, 1));
@@ -387,7 +387,7 @@ test.describe('working chats', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.setViewportSize({ width: 1440, height: 900 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, 'Fix the divider #plan #slow');
 
     const todo = rail(page).getByRole('region', { name: 'To-do' });
@@ -475,7 +475,7 @@ test.describe('working chats', () => {
     await page.setViewportSize(WIDE);
     await openChats(page);
     await page
-      .getByRole('navigation', { name: 'Chats' })
+      .getByRole('navigation', { name: 'Camps' })
       .getByRole('button', { name: /Fix the cents/ })
       .first()
       .click();

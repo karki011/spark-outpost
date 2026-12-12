@@ -4,7 +4,7 @@ nav: Answer cards remotely
 section: Other devices
 type: how-to
 order: 1020
-summary: Let a paired device answer Sparks and workflows, plugin, calendar, Spark rules and Mac control cards, with a passkey when needed.
+summary: Let a paired device answer Sparks, plugin, calendar, Spark rules and Mac control cards, with a passkey when needed.
 ---
 
 Answer more cards away from the Mac. About 2 minutes. Needs a [paired device](use-your-phone.md).

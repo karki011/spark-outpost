@@ -1,0 +1,112 @@
+.changelog {
+  max-width: 1000px;
+  padding-bottom: 80px;
+  overflow-wrap: anywhere;
+}
+
+.release-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 24px;
+}
+#channel,
+#channels {
+  width: 174px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+}
+.release-filter button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  min-height: 44px;
+  font-weight: 520;
+}
+#channel::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#channel:hover,
+#channel[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+#channel[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+#channels {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  box-shadow: 0 10px 30px #103e361a;
+}
+#channels button {
+  width: 100%;
+  border-radius: 6px;
+  padding: 0 9px;
+}
+#channels button:hover,
+#channels button:focus-visible {
+  background: var(--raise);
+}
+#channels button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+#channels button[aria-pressed='true']::after {
+  content: '✓';
+}
+.releases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.release:not([hidden]) {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 24px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.release h2 {
+  font: 550 18px/1.5 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--accent-text);
+}
+.release h2 a:hover {
+  text-decoration: underline;
+}
+.release ul {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--muted);
+  padding-left: 20px;
+}
+.release li::marker {
+  color: var(--accent);
+}
+.release li + li {
+  margin-top: 14px;
+}
+.release strong,
+.note-area {
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .release:not([hidden]) {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 28px 0;
+  }
+}

@@ -3,7 +3,7 @@ title: Stacked pull requests
 section: Projects and shipping
 type: concept
 order: 770
-summary: How a thread stacked on another builds on its branch, where its pull request points, and how to update and merge the stack.
+summary: How a thread stacked on another builds on its branch, when it starts, and how to update and merge the stack.
 ---
 
 A [thread](threads.md) stacked on another builds on that thread's `spark/*` branch, where Spark first commits its kept changes. Updating is a merge; nothing rebases.

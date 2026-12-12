@@ -11,7 +11,7 @@ import { deleteConversation, updateConversation } from '../src/persistence/conve
 import { pruneEmptyConversations } from '../src/persistence/conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
-import { ProjectNotFoundError } from '../src/projects/projects.ts';
+import { ProjectNotFoundError, updateProject } from '../src/projects/projects.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { moveOpenThreads, openThreadLines } from '../src/threads/open-threads.ts';
 import { askNow, messageAsk } from './chat-ask-fixtures.ts';
@@ -71,6 +71,17 @@ describe('a camp’s conversation', () => {
     });
     expect(await isCampConversation(t.db, id)).toBe(true);
     expect(await openCampConversation(t.db, t.workspaceId, shop.id)).toBe(id);
+  });
+
+  it('follows a camp rename, unless the user named it', async () => {
+    const id = await openCampConversation(t.db, t.workspaceId, shop.id);
+    await updateProject(t.db, t.workspaceId, shop.id, { name: 'storefront' });
+    expect((await chatRow(id))?.title).toBe('Camp conversation · storefront');
+    await updateProject(t.db, t.workspaceId, shop.id, { commandAllowlist: [] });
+    expect((await chatRow(id))?.title).toBe('Camp conversation · storefront');
+    await updateConversation(t.db, t.workspaceId, id, { title: 'Release planning' });
+    await updateProject(t.db, t.workspaceId, shop.id, { name: 'web' });
+    expect((await chatRow(id))?.title).toBe('Release planning');
   });
 
   it('is one conversation when two opens race', async () => {

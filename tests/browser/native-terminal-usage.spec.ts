@@ -51,7 +51,7 @@ test('a Codex Terminal session shows its steps and tokens by turn, with no repor
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await pickTerminalAgent(page, 'Codex');
   await page
@@ -91,7 +91,7 @@ test('a Terminal session shows its steps, tokens by turn and the total the CLI r
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await pickTerminalAgent(page, 'Claude Code');
   await page

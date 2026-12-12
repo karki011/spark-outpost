@@ -1,22 +1,19 @@
 <!doctype html>
-<html lang="en" data-skin="blaze" data-accent="blaze">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spark Outpost: a home base for autonomous work</title>
+    <title>Spark Outpost: One workspace. Many agents.</title>
     <meta
       name="description"
       content="Run Claude Code and Codex on your Mac. Follow every step, answer the approvals that matter, and get pull requests back. Free for macOS 13 and later."
     />
-    <meta name="theme-color" content="#e9ecef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)" />
-    <meta name="color-scheme" content="light dark" />
-    <script src="/accent.js"></script>
+    <meta name="theme-color" content="#f9f8f1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Spark Outpost" />
-    <meta property="og:title" content="Spark Outpost: a home base for autonomous work" />
+    <meta property="og:title" content="Spark Outpost: One workspace. Many agents." />
     <meta
       property="og:description"
       content="Run Claude Code and Codex on your Mac. Answer the approvals that matter and get pull requests back."
@@ -28,260 +25,58 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <svg class="sprite" data-sprite></svg>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="top">
-      <nav class="nav wrap" aria-label="Main">
-        <a class="brand" href="/" aria-label="Spark Outpost home">
-          <svg class="scout-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#scout" /></svg>
-          <span>Spark Outpost</span>
-        </a>
-        <a class="nav-link" href="#agents">Features</a>
-        <a class="nav-link" href="#privacy">Privacy</a>
-        <a class="nav-link nav-docs" href="/docs/">Docs</a>
-        <a class="nav-link" href="/changelog.html">Changelog</a>
-        <a class="nav-link" href="https://github.com/karki011/spark-outpost">GitHub</a>
-        <a class="button small" href="#download">Download</a>
-      </nav>
-    </header>
-
+    <div data-partial="header"></div>
     <main id="main">
       <div data-partial="hero"></div>
-      <div class="sheet">
-        <section class="stage wrap" aria-label="The app">
-          <figure class="product" data-flatten>
-            <div class="product-bar" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </div>
-            <picture>
-              <source
-                srcset="/docs/images/chats-and-modes-new-chat-dark.png"
-                media="(prefers-color-scheme: dark)"
-              />
-              <img
-                src="/docs/images/chats-and-modes-new-chat-light.png"
-                alt="Spark Outpost with the chat list on the left, today's chats in the middle and a new message ready to send to Claude"
-                width="1280"
-                height="800"
-                fetchpriority="high"
-              />
-            </picture>
-          </figure>
-          <ul class="trust" data-reveal>
-            <li>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-lock" /></svg>
-              Runs on your Mac. No Spark cloud.
-            </li>
-            <li>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-shield" /></svg>
-              Approval rules you and your company set
-            </li>
-            <li>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#i-check" /></svg>
-              Every tool call audited
-            </li>
-          </ul>
-          <ul class="claims" data-reveal>
-            <li>
-              <span class="claim-icon" aria-hidden="true"
-                ><svg viewBox="0 0 20 20"><use href="#i-terminal" /></svg
-              ></span>
-              Claude Code and Codex, each in its own permission modes
-            </li>
-            <li>
-              <span class="claim-icon" aria-hidden="true"
-                ><svg viewBox="0 0 20 20"><use href="#i-gauge" /></svg
-              ></span>
-              Time, tokens and cost for every turn, never capped
-            </li>
-            <li>
-              <span class="claim-icon" aria-hidden="true"
-                ><svg viewBox="0 0 20 20"><use href="#i-branch" /></svg
-              ></span>
-              Pull requests come back to you. Merging stays yours.
-            </li>
-          </ul>
-          <div class="swatch" role="radiogroup" aria-labelledby="accent-label" data-accent-picker>
-            <span id="accent-label">Accent</span>
-            <strong class="swatch-name" data-accent-name aria-hidden="true">Blaze Orange</strong>
-            <span class="swatch-options">
-              <label class="swatch-option" data-accent="blaze">
-                <input class="sr-only" type="radio" name="accent" value="blaze" checked />
-                <span class="swatch-dot"></span>
-                <span class="sr-only">Blaze Orange</span>
-              </label>
-              <label class="swatch-option" data-accent="acid">
-                <input class="sr-only" type="radio" name="accent" value="acid" />
-                <span class="swatch-dot"></span>
-                <span class="sr-only">Acid Lime</span>
-              </label>
-              <label class="swatch-option" data-accent="violet">
-                <input class="sr-only" type="radio" name="accent" value="violet" />
-                <span class="swatch-dot"></span>
-                <span class="sr-only">Electric Violet</span>
-              </label>
-            </span>
-          </div>
-        </section>
-
-        <section class="tour wrap" aria-labelledby="tour-title">
-          <p class="kicker">How it works</p>
-          <h2 id="tour-title" data-reveal>From a message to a pull request.</h2>
-          <ul class="tiles">
-            <li data-reveal>
-              <a class="tile" href="#agents" data-tilt>
-                <span class="tile-tag">01 · Modes</span>
-                <picture>
-                  <source
-                    srcset="/docs/images/chats-and-modes-permissions-dark.png"
-                    media="(prefers-color-scheme: dark)"
-                  />
-                  <img
-                    src="/docs/images/chats-and-modes-permissions-light.png"
-                    alt=""
-                    width="1280"
-                    height="800"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <strong>Your agent, in the mode you pick</strong>
-                <small>Claude Code or Codex, with its own permission modes</small>
-              </a>
-            </li>
-            <li data-reveal>
-              <a class="tile" href="#ship" data-tilt>
-                <span class="tile-tag">02 · Branches</span>
-                <svg class="tile-lanes" viewBox="0 0 300 200" aria-hidden="true">
-                  <path d="M150 200C150 120 40 120 40 30" />
-                  <path class="hot" d="M150 200L150 20" />
-                  <path d="M150 200C150 120 260 120 260 30" />
-                </svg>
-                <strong>A branch per chat</strong>
-                <small>Each chat works in its own worktree</small>
-              </a>
-            </li>
-            <li data-reveal>
-              <a class="tile" href="#ship" data-tilt>
-                <span class="tile-tag">03 · Pull requests</span>
-                <picture>
-                  <source
-                    srcset="/docs/images/chats-and-modes-diff-drawer-dark.png"
-                    media="(prefers-color-scheme: dark)"
-                  />
-                  <img
-                    src="/docs/images/chats-and-modes-diff-drawer-light.png"
-                    alt=""
-                    width="1400"
-                    height="900"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <strong>Pull requests come back</strong>
-                <small>Merging stays yours</small>
-              </a>
-            </li>
-          </ul>
-        </section>
-
-        <div data-partial="story"></div>
-        <div data-partial="more"></div>
-        <section class="gallery wrap" aria-labelledby="gallery-title">
-          <h2 id="gallery-title">The real app</h2>
-          <p class="fine">Screenshots from the Spark Outpost user guide, made with demo data.</p>
-          <div class="shots">
-            <figure>
-              <img
-                src="/docs/images/chats-and-modes-diff-drawer-dark.png"
-                alt="The Changes drawer listing two changed files beside a unified diff of totals.ts"
-                width="1400"
-                height="900"
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption>Review every changed file before you keep it.</figcaption>
-            </figure>
-            <figure>
-              <img
-                src="/docs/images/terminals-dock-dark.png"
-                alt="A chat with a shell terminal dock open below the message box"
-                width="1280"
-                height="800"
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption>A shell beside every chat, in the chat's worktree.</figcaption>
-            </figure>
-            <figure>
-              <img
-                src="/docs/images/ship-panel-dark.png"
-                alt="The Ship this task panel with Commit, Push and PR options, the branch, the remote and a pull request title"
-                width="394"
-                height="277"
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption>Or ship by hand: commit, push or open a PR.</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section class="cta wrap" id="download" data-reveal aria-labelledby="download-title">
-          <svg class="scout-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#scout" /></svg>
-          <h2 id="download-title">Download Spark Outpost, free.</h2>
-          <p>Updates download in the app, and you pick when to restart.</p>
-          <div class="download-row center">
-            <a
-              class="button large"
-              data-download
-              data-version="{{stable}}"
-              href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-{{stable}}-arm64.dmg"
-            >
-              Download for Mac · <span data-download-arch>Apple silicon</span>
-            </a>
-            <a
-              class="text-link"
-              data-download-other
-              data-version="{{stable}}"
-              href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-{{stable}}-x64.dmg"
-              >Intel Mac?</a
-            >
-          </div>
-          <p class="fine">
-            Stable {{stable}}. Want new features first? Get the newest build,
-            <a
-              href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-arm64.dmg"
-              >for Apple silicon</a
-            >
-            or
-            <a
-              href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-x64.dmg"
-              >for Intel</a
-            >, and choose Beta in Settings → Updates if it isn't already.
-          </p>
-          <p class="fine">
-            macOS 13+. Uses your own Claude Code or Codex CLI sign-in, an API key, or a local model.
-            <a href="/changelog.html">What's new</a>
-          </p>
-          <p class="fine">
-            <a
-              href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-windows-alpha-x64.exe"
-              >Windows alpha</a
-            >
-            (10 and 11, x64, unsigned): if SmartScreen warns, choose More info, then Run anyway.
-          </p>
-        </section>
-      </div>
+      <section id="tour" aria-label="Interactive example"></section>
+      <div data-partial="crew"></div>
+      <div data-partial="away"></div>
+      <section class="wrap explain" id="inside">
+        <h2>You decide<br /><em>what ships.</em></h2>
+        <div>
+          <details open>
+            <summary>How do agents work together?</summary>
+            <p>
+              Start from a Jira ticket or GitHub issue. Ask your project’s camp conversation to
+              split the job into threads. Each gets a branch and worktree. The lead collects their
+              reports into one summary.
+            </p>
+          </details>
+          <details>
+            <summary>Who can change my code?</summary>
+            <p>
+              Choose permissions for each chat. With Full auto → PR, the agent can push changes,
+              open a pull request and follow up on failing checks and review comments. You decide
+              when to merge.
+            </p>
+          </details>
+          <details>
+            <summary>Where does my code go?</summary>
+            <p>
+              Local chats stay on your Mac. You can connect a
+              <a href="/docs/cloud-chats.html">hosted Spark</a> for cloud chats. Your chosen model
+              provider receives your prompts and the context the agent needs. You can also connect a
+              local model.
+            </p>
+          </details>
+          <details>
+            <summary>Can I use my existing tools?</summary>
+            <p>
+              Bring Claude Code, Codex or a local model. Connect Jira, GitHub and Slack. See the
+              <a href="/docs/">documentation</a> for setup instructions.
+            </p>
+          </details>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>
+              Spark Outpost is free. Connect your existing agent account or API key. Your provider’s
+              usage limits and charges apply.
+            </p>
+          </details>
+        </div>
+      </section>
+      <div data-partial="closing"></div>
     </main>
-
-    <footer class="footer wrap">
-      <span>Spark Outpost · free · source available (FSL-1.1-MIT)</span>
-      <a href="/docs/">Docs</a>
-      <a href="/changelog.html">Changelog</a>
-      <a href="https://github.com/karki011/spark-outpost">Source code</a>
-      <div data-partial="linkedin"></div>
-      <span>This site sets no cookies and runs no analytics.</span>
-    </footer>
+    <div data-partial="footer"></div>
   </body>
 </html>

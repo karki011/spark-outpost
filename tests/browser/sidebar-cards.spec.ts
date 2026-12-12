@@ -3,20 +3,32 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { expectAccessible, expectInsideCard } from './sidebar-cards-kit.ts';
+import {
+  card,
+  inBothThemes,
+  PULLS,
+  seedPulls,
+  SHOTS,
+  expectAccessible,
+  expectInsideCard,
+  heading,
+  markOf,
+  markX,
+  rowButton,
+  sidebar,
+  threadRows,
+} from './sidebar-cards-kit.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
+  seedCampConversation,
   seedChats,
-  seedPull,
   type SeedApproval,
   type SeedChat,
-  type SeedPullState,
 } from './sidebar-seed.ts';
 import { APP_ORIGIN } from './stub-config.ts';
 import { linkPieces, type Piece } from './threads-seed.ts';
 
-const SHOTS = 'test-results/sidebar-cards';
 const LEAD = 'Checkout rewrite';
 const question: SeedApproval = {
   kind: 'clarify',
@@ -31,7 +43,7 @@ const question: SeedApproval = {
 const PIECES: readonly Piece[] = [
   { title: 'Cart totals service', run: { status: 'awaiting_approval' }, approval: question },
   { title: 'Checkout UI', run: { status: 'running' } },
-  { title: 'E2E checkout tests', started: false },
+  { title: 'E2E checkout tests', started: false, startsAfter: ['Checkout UI'] },
   { title: 'Payments API v2', run: { status: 'succeeded' }, pullRequest: 412 },
   { title: 'Tax tables', run: { status: 'succeeded' } },
   { title: 'Currency rounding', run: { status: 'succeeded' } },
@@ -57,6 +69,7 @@ const INFRA: readonly SeedChat[] = [
 ];
 
 let base = '';
+let storefrontId = '';
 
 test.beforeAll(() => {
   base = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'spark-sidebar-cards-')));
@@ -82,6 +95,7 @@ async function seedSidebar(page: Page): Promise<void> {
   await resetTestDatabase({ onboarded: true });
   await openChats(page);
   const storefront = await addProject(page, 'storefront');
+  storefrontId = storefront;
   const docs = await addProject(page, 'docs-site');
   const infra = await addProject(page, 'infra');
   const [lead, , , , ...pieceIds] = await seedChats([
@@ -97,7 +111,7 @@ async function seedSidebar(page: Page): Promise<void> {
     PIECES.map((piece, index) => ({ ...piece, id: pieceIds[index]! })),
   );
   await openChats(page);
-  await expect(tray(page).locator('.row')).toHaveCount(4);
+  await expect(threadRows(page, 'storefront')).toHaveCount(8);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -106,49 +120,12 @@ test.beforeEach(async ({ page }) => {
   await seedSidebar(page);
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
-const card = (page: Page, name: string) =>
-  sidebar(page).locator('.pblock[data-project]', { hasText: name });
-const tray = (page: Page) => sidebar(page).getByRole('list', { name: `Threads of ${LEAD}` });
-const rowButton = (page: Page, title: string) =>
-  sidebar(page)
-    .locator('.row-open')
-    .and(page.getByRole('button', { name: new RegExp(`^${title}`) }));
-const heading = (page: Page) => page.locator('header.chat-head').getByRole('heading', { level: 1 });
-const markOf = (row: Locator) => row.locator('.status-mark').first();
-const markX = async (row: Locator) => (await markOf(row).boundingBox())!.x;
-
-const PULLS: readonly [string, SeedPullState, string, string][] = [
-  ['Payments API v2', 'open', 'Pull request open', '--success'],
-  ['Old runbook', 'draft', 'Draft pull request', '--faint'],
-  ['Model card retirement', 'merged', 'Pull request merged', '--merged'],
-  ['Billing migration', 'closed', 'Pull request closed', '--danger'],
-];
-
-async function seedPulls(page: Page): Promise<void> {
-  for (const [index, [title, state]] of PULLS.entries()) {
-    if (state !== 'open') await seedPull(title, state, 500 + index);
-  }
-  await page.reload();
-  await openChats(page);
-}
-
-async function inBothThemes(page: Page, name: string, check: boolean): Promise<void> {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    await page.waitForTimeout(500);
-    if (check) await expectAccessible(page);
-    await page.screenshot({ path: `${SHOTS}/${name}-${colorScheme}.png` });
-  }
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
-}
-
-test('a project is a filled card with a roll-up of what its chats are doing', async ({ page }) => {
+test('a camp is a filled card with a roll-up of what its threads are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
-    ', 1 needs you · 3 working · 1 held · 1 ready for review · 1 stopped',
+    ', 2 need you · 3 working · 2 held · 1 ready for review',
   );
-  await expect(card(page, 'docs-site').locator('.proj-roll')).toHaveText(', 1 working');
+  await expect(card(page, 'docs-site').locator('.proj-roll')).toHaveText(', 1 working · 1 held');
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
   await expect(storefront.locator('.proj-head svg')).toHaveCount(1);
   const look = await storefront.evaluate((element) => {
@@ -167,7 +144,7 @@ test('a project is a filled card with a roll-up of what its chats are doing', as
   await expectInsideCard(storefront, [
     storefront.locator('.proj-head'),
     storefront.locator('.rows > li.row').first(),
-    tray(page),
+    storefront.getByRole('button', { name: /^3 done/ }),
   ]);
   const gap = await page.evaluate(() => {
     const [first, second] = [...document.querySelectorAll('nav .pblock')];
@@ -180,7 +157,7 @@ test('a project is a filled card with a roll-up of what its chats are doing', as
       .evaluate((element, pseudo) => getComputedStyle(element, pseudo).content, rail);
     expect(drawn).toBe('none');
   }
-  await expect(storefront.locator('.row-line, .chat-glyph, .sub-status')).toHaveCount(0);
+  await expect(storefront.locator('.row-line, .chat-glyph')).toHaveCount(0);
   const sizes = await storefront.evaluate((element) => {
     const size = (selector: string) =>
       parseFloat(getComputedStyle(element.querySelector(selector)!).fontSize);
@@ -195,43 +172,70 @@ test('a project is a filled card with a roll-up of what its chats are doing', as
   await inBothThemes(page, 'cards', true);
 });
 
-test('the lead chat is a tab on a tray of its threads, with no fold control', async ({ page }) => {
+test('threads sit flat under the camp conversation with their status word', async ({ page }) => {
   const storefront = card(page, 'storefront');
-  const tab = storefront.locator('.row-tree > .row.has-subs');
-  await expect(tab.locator('.row-roll')).toHaveText(
-    ', threads: 1 needs you · 1 working · 1 held · 1 ready for review',
+  await expect(storefront.locator('.sub-tray, .row-tree, .sub-count')).toHaveCount(0);
+  const open = storefront.getByRole('button', { name: 'Open camp conversation' });
+  await expect(open).toBeVisible();
+  await expect(threadRows(page, 'storefront').locator('.tt')).toHaveText([
+    LEAD,
+    'Fix flaky login spec',
+    'Billing migration',
+    'Draft release notes',
+    'Cart totals service',
+    'Checkout UI',
+    'E2E checkout tests',
+    'Payments API v2',
+  ]);
+  await expect(threadRows(page, 'storefront').locator('.sub-status')).toHaveText([
+    'Working',
+    'Working',
+    'Needs you',
+    'Held',
+    'Needs you',
+    'Working',
+    'Held',
+    'Ready for review',
+  ]);
+  await expect(storefront.locator('.parent-mark')).toHaveCount(0);
+  const marks = await Promise.all(
+    (await threadRows(page, 'storefront').all()).map((row) => markX(row)),
   );
-  await expect(tab.locator('.sub-count')).toHaveText('7, 7 threads');
-  await expect(tab.locator('[aria-expanded]')).toHaveCount(0);
-  await expect(sidebar(page).locator('.sub-fold')).toHaveCount(0);
-  const [tabBox, trayBox] = [
-    (await tab.boundingBox())!,
-    (await storefront.locator('.sub-tray').boundingBox())!,
-  ];
-  expect(tabBox.width).toBeLessThan(trayBox.width);
-  expect(Math.abs(tabBox.y + tabBox.height - trayBox.y)).toBeLessThan(1);
-  const leadMark = await markX(tab);
-  const plainMark = await markX(storefront.locator('.rows > li.row', { hasText: 'Billing' }));
-  const subMarks = await Promise.all(
-    (await tray(page).locator('.row').all()).map((row) => markX(row)),
-  );
-  expect(new Set(subMarks).size).toBe(1);
-  expect(subMarks[0]! - leadMark).toBeGreaterThan(8);
-  expect(Math.abs(leadMark - plainMark)).toBeLessThan(4);
+  expect(new Set(marks).size).toBe(1);
 
+  await open.click();
+  await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  const [campId] = await seedChats([
+    { title: 'Camp conversation · storefront', projectIds: [storefrontId] },
+  ]);
+  await seedCampConversation(storefrontId, campId!);
+  await page.reload();
+  await openChats(page);
+  const own = storefront.locator('.rows > li.row').first();
+  await expect(own.locator('.tt')).toHaveText('Camp conversation');
+  await expect(own.locator('.rpin')).toBeVisible();
+  await expect(own.locator('.sub-status')).toHaveCount(0);
+  await expect(own.locator('.rgrip')).toHaveCount(0);
+  await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
+  await expect(storefront.locator('.proj-head .c')).toHaveText('11');
   await rowButton(page, LEAD).click();
-  await expect(heading(page)).toHaveText(LEAD);
-  await expect(tab).toHaveClass(/active/);
-  await expect(rowButton(page, LEAD)).toHaveAttribute('aria-current', 'page');
-  await expect(tray(page).locator('.row')).toHaveCount(4);
-  await inBothThemes(page, 'lead-open', false);
+  await page.keyboard.down('ControlOrMeta');
+  await expect(own.locator('.row-number')).toBeVisible();
+  const numbers = (await storefront.locator('.row-number').allTextContents()).map((text) =>
+    Number(text.replace(/\D/g, '')),
+  );
+  expect(numbers[0]).toBe(Math.min(...numbers));
+  await page.keyboard.press(`Digit${numbers[0]}`);
+  await page.keyboard.up('ControlOrMeta');
+  await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  await inBothThemes(page, 'camp-open', false);
 });
 
 test('a folded project still lists its busy chats, and one opens from there', async ({ page }) => {
   const infra = card(page, 'infra');
   await infra.locator('.proj-head').click();
   await expect(infra.locator('.proj-head')).toHaveAttribute('aria-expanded', 'false');
-  const busy = infra.getByRole('list', { name: 'Busy chats in infra' });
+  const busy = infra.getByRole('list', { name: 'Busy threads in infra' });
   await expect(infra).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expectInsideCard(infra, [infra.locator('.proj-head'), busy]);
   await expect(busy.getByRole('button')).toHaveText([
@@ -239,7 +243,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
     'Terraform plan, Working',
   ]);
   await expect(busy.locator('.status-mark')).toHaveCount(2);
-  await expect(infra.locator('.proj-roll')).toHaveText(', 1 needs you · 1 working');
+  await expect(infra.locator('.proj-roll')).toHaveText(', 1 needs you · 1 working · 1 held');
   await inBothThemes(page, 'folded', true);
   await page.reload();
   await openChats(page);
@@ -248,7 +252,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
   await expect(heading(page)).toHaveText('Terraform plan');
   await card(page, 'docs-site').locator('.proj-head').click();
   await expect(
-    card(page, 'docs-site').getByRole('list', { name: 'Busy chats in docs-site' }),
+    card(page, 'docs-site').getByRole('list', { name: 'Busy threads in docs-site' }),
   ).toHaveText('Queue retry backoff, Working');
 });
 
@@ -258,7 +262,7 @@ test('busy chats of a folded project take a chat number in the order they show',
   await card(page, 'storefront').locator('.proj-head').click();
   const infra = card(page, 'infra');
   await infra.locator('.proj-head').click();
-  const busy = infra.getByRole('list', { name: 'Busy chats in infra' });
+  const busy = infra.getByRole('list', { name: 'Busy threads in infra' });
   await expect(busy.getByRole('button')).toHaveCount(2);
   await page.keyboard.down('ControlOrMeta');
   const hints = sidebar(page).locator('.row-number');
@@ -273,51 +277,50 @@ test('busy chats of a folded project take a chat number in the order they show',
   await expect(heading(page)).toHaveText('Terraform plan');
 });
 
-test('finished threads tuck into one row, and Show is remembered', async ({ page }) => {
+test('done threads tuck into one fold per camp, and Show is remembered', async ({ page }) => {
   const done = sidebar(page).getByRole('button', { name: /^3 done/ });
   await expect(done).toHaveText('3 doneShow');
   await expect(done).toHaveAttribute('aria-expanded', 'false');
-  await expect(tray(page).locator('.tt')).toHaveText([
-    'Cart totals service',
-    'Checkout UI',
-    'E2E checkout tests',
-    'Payments API v2',
-  ]);
+  await expect(sidebar(page).getByRole('button', { name: / done/ })).toHaveCount(1);
   await done.click();
   await expect(done).toHaveText('3 doneHide');
-  await expect(tray(page).locator('.row')).toHaveCount(7);
+  await expect(threadRows(page, 'storefront')).toHaveCount(11);
   await page.reload();
   await openChats(page);
-  await expect(tray(page).locator('.row')).toHaveCount(7);
+  await expect(threadRows(page, 'storefront')).toHaveCount(11);
   await expect(done).toHaveAttribute('aria-expanded', 'true');
   await done.click();
-  await expect(tray(page).locator('.row')).toHaveCount(4);
+  await expect(threadRows(page, 'storefront')).toHaveCount(8);
 
   await sidebar(page).getByRole('searchbox').fill('Tax tables');
+  await expect(sidebar(page).locator('.parent-mark')).toContainText([LEAD]);
   await sidebar(page).locator('.row', { hasText: 'Tax tables' }).locator('.row-open').click();
   await sidebar(page).getByRole('searchbox').fill('');
-  await expect(tray(page).locator('.tt')).toContainText(['Tax tables']);
+  await expect(threadRows(page, 'storefront').locator('.tt')).toContainText(['Tax tables']);
   await expect(sidebar(page).getByRole('button', { name: /^2 done/ })).toBeVisible();
 });
 
 test('the tooltip and the accessible name carry the full status', async ({ page }) => {
   const failed = rowButton(page, 'Billing migration');
-  await expect(failed).toHaveAccessibleDescription(/Stopped: rate limit reached/);
-  await expect(failed).toHaveAttribute('title', /Stopped: rate limit reached/);
-  await expect(markOf(failed)).toHaveAttribute('data-mark', 'stopped');
+  await expect(failed).toHaveAccessibleDescription(/Needs you · Stopped: rate limit reached/);
+  await expect(failed).toHaveAttribute('title', /Needs you · Stopped: rate limit reached/);
+  await expect(markOf(failed)).toHaveAttribute('data-mark', 'needs');
   const waiting = rowButton(page, 'Cart totals service');
   await expect(waiting).toHaveAccessibleDescription(/Needs you · Needs your input · Waiting/);
   await expect(waiting).toHaveAttribute('title', /Needs you · Needs your input · Waiting/);
   await expect(markOf(waiting)).toHaveAttribute('data-mark', 'needs');
   await expect(rowButton(page, 'E2E checkout tests')).toHaveAccessibleDescription(/Held/);
   await expect(rowButton(page, 'Payments API v2')).toHaveAttribute('title', /Ready for review/);
-  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleDescription(/Running/);
-  const quiet = rowButton(page, 'Draft release notes');
-  await expect(quiet).toHaveAccessibleName('Draft release notes');
+  await expect(rowButton(page, 'Fix flaky login spec')).toHaveAccessibleDescription(/^Working/);
+  const held = rowButton(page, 'Draft release notes');
+  await expect(held).toHaveAccessibleName('Draft release notes');
+  await expect(held).toHaveAccessibleDescription('Held');
+  await expect(markOf(held)).toHaveAttribute('data-mark', 'held');
+  const quiet = rowButton(page, 'Weekend idea');
   await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
-  await expect(rowButton(page, LEAD)).toHaveAccessibleName(/threads: 1 needs you.*7 threads/);
-  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/Running/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Working/);
   const shapes = await sidebar(page)
     .locator('.status-mark')
     .evaluateAll((marks) => {
@@ -334,7 +337,6 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
     'needs',
     'quiet',
     'review',
-    'stopped',
     'working',
   ]);
 });
@@ -371,28 +373,22 @@ test('a chat with a pull request shows its state after the title', async ({ page
   await inBothThemes(page, 'pull-requests', true);
 });
 
-test('rows are reached with Tab, and arrows move between a lead and its threads', async ({
-  page,
-}) => {
-  await rowButton(page, LEAD).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(rowButton(page, 'Cart totals service')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(rowButton(page, LEAD)).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(rowButton(page, LEAD)).toBeFocused();
-  await rowButton(page, 'E2E checkout tests').focus();
+test('rows, the camp conversation row and the done fold are reached with Tab', async ({ page }) => {
   const next = async (target: Locator) => {
-    for (let press = 0; press < 4; press += 1) {
+    for (let press = 0; press < 6; press += 1) {
       await page.keyboard.press('Tab');
       if (await target.evaluate((row) => row === document.activeElement)) return;
     }
     throw new Error('Tab did not reach the next row');
   };
+  await card(page, 'storefront').locator('.proj-head').focus();
+  await next(card(page, 'storefront').getByRole('button', { name: 'Open camp conversation' }));
+  await next(rowButton(page, LEAD));
+  await rowButton(page, 'E2E checkout tests').focus();
   await next(rowButton(page, 'Payments API v2'));
   await next(sidebar(page).getByRole('button', { name: /^3 done/ }));
   await page.keyboard.press('Enter');
-  await expect(tray(page).locator('.row')).toHaveCount(7);
+  await expect(threadRows(page, 'storefront')).toHaveCount(11);
   await rowButton(page, 'Payments API v2').focus();
   await page.keyboard.press('Enter');
   await expect(heading(page)).toHaveText('Payments API v2');
@@ -418,7 +414,6 @@ test('Increase Contrast outlines the cards and Reduce Motion stops the pulse', a
     }, skin);
     await page.waitForTimeout(400);
     expect(await outline(storefront)).toBe('solid');
-    expect(await outline(storefront.locator('.sub-tray'))).toBe('solid');
     await expectAccessible(page);
     await page.screenshot({ path: `${SHOTS}/${skin}.png` });
   }
@@ -435,14 +430,14 @@ test('the cards fit a phone with touch-sized rows', async ({ browser }) => {
   await openChats(page);
   const open = page.getByRole('button', { name: /^(Show|Open) sidebar/ });
   if (await open.isVisible()) await open.click();
-  await expect(tray(page).locator('.row')).toHaveCount(4);
+  await expect(threadRows(page, 'storefront')).toHaveCount(8);
   await expectNoSidewaysScroll(page);
   const heights = await sidebar(page)
-    .locator('.row-open, .sub-done, .proj-head')
+    .locator('.row-open, .camp-done, .camp-open, .proj-head')
     .evaluateAll((targets) => targets.map((target) => target.getBoundingClientRect().height));
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
   await card(page, 'infra').locator('.proj-head').click();
-  const busy = card(page, 'infra').getByRole('list', { name: 'Busy chats in infra' });
+  const busy = card(page, 'infra').getByRole('list', { name: 'Busy threads in infra' });
   const busyHeights = await busy
     .getByRole('button')
     .evaluateAll((targets) => targets.map((target) => target.getBoundingClientRect().height));
@@ -469,8 +464,8 @@ test('the cards in the default and warm skins', async ({ page }) => {
   ] as const;
   const states = [
     { open: 'Weekend idea', suffix: '' },
-    { open: 'Cart totals service', suffix: '-sub' },
-    { open: LEAD, suffix: '-lead' },
+    { open: 'Cart totals service', suffix: '-thread' },
+    { open: LEAD, suffix: '-started' },
   ];
   for (const { open, suffix } of states) {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });

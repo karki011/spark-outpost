@@ -22,7 +22,7 @@ async function chatWithHistory(page: Page) {
     route.fulfill({ json: AGENT_COMMANDS }),
   );
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Hello there');
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

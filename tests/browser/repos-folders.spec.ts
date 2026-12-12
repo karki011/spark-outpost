@@ -92,7 +92,7 @@ test('an agent’s request to link a repo shows the folder, origin and Link', as
   await linkCardChat();
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Outcomes\b/ })
     .click();
   const card = page.getByRole('group', { name: /Link feature-identity to this chat\?/ });

@@ -3,7 +3,7 @@ title: Make a Spark
 section: Sparks and workflows
 type: how-to
 order: 510
-summary: Make a named teammate with a face, a role, defaults, instructions and skills, then talk to it or hand it a job with @.
+summary: Make a named teammate with a face, role, defaults, instructions and skills, then talk to it or hand it a job.
 ---
 
 Make a named teammate, give it skills and hand it jobs. About 3 minutes.

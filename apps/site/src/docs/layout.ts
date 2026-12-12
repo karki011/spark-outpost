@@ -37,7 +37,7 @@ function headHtml(page: GuidePage): string {
     `<p class="docs-crumb"><span class="docs-type" data-type="${page.type}">${typeLabel}</span>${section}</p>`,
     `<h1>${escapeHtml(page.title)}</h1>`,
     `<p class="docs-lede">${escapeHtml(page.summary)}</p>`,
-    '<a class="docs-jump" href="#docs-nav">All pages</a>',
+    '<a class="docs-jump" href="#docs-nav">Search all guides ↓</a>',
     '</header>',
   ].join('');
 }

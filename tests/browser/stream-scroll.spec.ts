@@ -121,7 +121,7 @@ test('a streaming reply follows the bottom, yields to the reader, and settles in
   test.setTimeout(90_000);
   const prompt = longPrompt();
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(prompt);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -186,7 +186,7 @@ test('a message queued or sent now while a turn runs brings the thread back to t
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 600 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   const jump = page.getByRole('button', { name: 'Jump to latest' });
   const scrollUp = async () => {

@@ -194,7 +194,7 @@ test('a new Claude chat offers the commands of plugins that are on', async ({ pa
   );
   await mockPlugins(page, plugins);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('/egm');
   const menu = page.getByRole('listbox', { name: 'Commands' });

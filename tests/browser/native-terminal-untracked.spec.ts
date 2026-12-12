@@ -32,7 +32,7 @@ test('an installed CLI starts as an untracked Terminal session, and one not inst
   await installFakeVoice(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await page.getByRole('button', { name: /^Terminal agent: / }).click();
   const picker = page.getByRole('dialog', { name: 'Terminal agent and permissions' });

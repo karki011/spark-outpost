@@ -29,7 +29,7 @@ async function openPane(page: Page) {
   for (let index = 1; index <= 8; index += 1) {
     await visit(page, `https://example.com/page-${index}`, `Example page ${index}`);
   }
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();

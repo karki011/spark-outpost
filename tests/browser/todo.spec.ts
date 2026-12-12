@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await page.setViewportSize({ width: 1400, height: 900 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 });
 
 async function send(page: Page, text: string) {

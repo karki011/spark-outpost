@@ -12,7 +12,7 @@ async function startTerminal(page: Page): Promise<{ conversationId: string; work
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await chooseSessionType(page, 'Terminal');
   await page.getByRole('button', { name: /^Terminal agent: / }).click();
   await page

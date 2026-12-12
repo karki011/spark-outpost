@@ -17,7 +17,7 @@ async function openPane(page: Page): Promise<Locator> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();
@@ -179,11 +179,11 @@ test('the sidebar floats over a chat the pane squeezed, and the pane stays on sc
   await expect.poll(() => chatWidth(page)).toBe(300);
   const before = await pageWidth(page);
   await page.getByRole('button', { name: 'Show sidebar' }).click();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   expect(await pageWidth(page)).toBe(before);
   await expect.poll(() => chatWidth(page)).toBe(300);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeHidden();
   await expect
     .poll(async () => {
       const last = await lastBounds(page);

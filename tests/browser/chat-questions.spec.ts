@@ -111,7 +111,7 @@ test.describe('one status', () => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 720 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, 'Keep going until I stop you #slowbuild');
     const working = thread(page).locator('.turn-working').last();
     const mood = thread(page).locator('.msg.ai .mood').last();
@@ -143,7 +143,7 @@ test.describe('one status', () => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await send(page, 'Fix the date divider #plan');
     await expect(page.locator('.mood', { hasText: 'done' })).toBeVisible({ timeout: 20_000 });
     const todo = rail(page).getByRole('region', { name: 'To-do' });
