@@ -1,0 +1,66 @@
+.spk-check {
+  gap: var(--space-3);
+  width: min(560px, calc(100vw - 32px));
+}
+
+.spk-check h2 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.spk-check-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.spk-check-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.spk-check-label {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spk-check-duty {
+  resize: vertical;
+}
+
+.spk-check-hint,
+.spk-check-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.spk-check-problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+.spk-check-problem:empty {
+  display: none;
+}
+
+.spk-check-notes {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+}
+
+.spk-check-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}

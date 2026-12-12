@@ -5,13 +5,15 @@ import { MUTATING_METHODS, refusedForShape } from '../api/security.ts';
 import type { Db } from '../persistence/db.ts';
 import { secretHash } from '../remote/session.ts';
 import {
+  agentPatterns,
   cookieOnlyPatterns,
   originFreePatterns,
   publicPatterns,
   signedInPatterns,
   type HostedAccess,
 } from './access.ts';
-import { bearerOf, bearerUser } from './app-bearer.ts';
+import { agentBearerUser, bearerOf, bearerUser } from './app-bearer.ts';
+import type { AgentGrant } from './agent-tokens/store.ts';
 import { signInPathFrom } from './app-return.ts';
 import { sessionTokenOf } from './cookies.ts';
 import { withCurrentRole } from './session-roles.ts';
@@ -26,6 +28,7 @@ export interface HostedGuardDeps {
 const HEALTH: RoutePattern = { method: 'GET', segments: ['api', 'health'] };
 const USER_LOCAL = 'hostedUser';
 const APP_TOKEN_LOCAL = 'hostedAppToken';
+const AGENT_GRANT_LOCAL = 'hostedAgentGrant';
 
 function refuse(res: Response, status: number, error: string): void {
   res.status(status).json({ error });
@@ -53,6 +56,10 @@ export function hostedAppTokenOf(res: Response): string | null {
   return (res.locals[APP_TOKEN_LOCAL] as string | undefined) ?? null;
 }
 
+export function hostedAgentGrantOf(res: Response): AgentGrant | null {
+  return (res.locals[AGENT_GRANT_LOCAL] as AgentGrant | undefined) ?? null;
+}
+
 export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): RequestHandler {
   const { publicHost, publicOrigin } = hosted.settings;
 
@@ -74,6 +81,14 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
       return;
     }
     delete req.headers[API_TOKEN_HEADER];
+    if (bearer.kind === 'agent') {
+      await admitAgent(req, res, next, bearer.token);
+      return;
+    }
+    if (bearer.kind === 'none' && anyMatch(agentPatterns, req)) {
+      refuse(res, sessionTokenOf(req.headers.cookie) ? 403 : 401, 'Use an agent token.');
+      return;
+    }
     if (bearer.kind !== 'none') {
       await admitBearer(req, res, next, bearer.kind === 'token' ? bearer.token : null);
       return;
@@ -122,6 +137,23 @@ export function hostedGuard({ db, workspaceId, hosted }: HostedGuardDeps): Reque
     delete req.headers.cookie;
     res.locals[USER_LOCAL] = user;
     res.locals[APP_TOKEN_LOCAL] = token;
+    if (refusedForShape(req, res)) return;
+    next();
+  };
+
+  const admitAgent = async (req: Request, res: Response, next: NextFunction, token: string) => {
+    if (!anyMatch(agentPatterns, req)) {
+      refuse(res, 403, 'An agent token can’t open this.');
+      return;
+    }
+    const bearer = await agentBearerUser(db, workspaceId, token, hosted.settings);
+    if (!bearer) {
+      refuse(res, 401, 'This agent token is not valid.');
+      return;
+    }
+    delete req.headers.cookie;
+    res.locals[USER_LOCAL] = bearer.user;
+    res.locals[AGENT_GRANT_LOCAL] = bearer.grant;
     if (refusedForShape(req, res)) return;
     next();
   };

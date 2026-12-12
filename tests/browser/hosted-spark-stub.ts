@@ -71,6 +71,8 @@ function view(chat: StubChat): HostedRunView {
     status: chat.stopped ? 'stopped' : status,
     working: chat.working,
     publish: null,
+    branch: null,
+    pull: null,
     entries: chat.entries,
     cards: chat.cards,
   };

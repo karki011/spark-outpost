@@ -97,10 +97,11 @@ test('a slow removal never closes the key dialog opened after it', async ({ page
   );
 });
 
-test('a member sees only Runs and never asks for providers', async ({ page }) => {
+test('a member sees Runs and Agent access and never asks for providers', async ({ page }) => {
   const requests = await openAsHosted(page);
   await expect(page.getByRole('main', { name: 'Spark Run' })).toBeVisible();
-  await expect(page.getByRole('navigation')).toHaveCount(0);
+  const nav = page.getByRole('navigation', { name: 'Manage Team Spark' });
+  await expect(nav.getByRole('button')).toHaveText(['Runs', 'Agent access']);
   await expect(page.getByText('AI providers')).toHaveCount(0);
   expect(requests.some((request) => request.includes('/providers'))).toBe(false);
 });

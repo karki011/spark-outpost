@@ -5,17 +5,20 @@ import {
   type Approval,
   type ConversationDetail,
   type HostedCard,
+  threadPullStateSchema,
   type HostedEntry,
+  type HostedPull,
   type HostedRunView,
 } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
+import { primaryChatWorktree } from '../persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../persistence/conversations.ts';
 import { SparkRunNotFoundError } from '../spark-run/listed-chat.ts';
 import { statusOf } from '../spark-run/run-view.ts';
 import { cardRefusal } from '../spark-mcp/actions/ask-spark-limits.ts';
 import type { ChatAccess } from './run-access.ts';
 import { publishChoiceOf } from './publish/publish-choice.ts';
-import { publishEntryOf } from './publish/publish-view.ts';
+import { publishEntryOf, safePull } from './publish/publish-view.ts';
 import { publishesOf, type HostedPublishRow } from './publish/publish-record.ts';
 
 export const CARD_STAYS = 'This card can’t be answered here yet. Answer it in Spark Outpost.';
@@ -122,6 +125,27 @@ function cardsOf(detail: ConversationDetail, chat: ChatAccess): HostedCard[] {
     });
 }
 
+export function latestPull(publishes: readonly HostedPublishRow[]): HostedPull | null {
+  for (const row of [...publishes].reverse()) {
+    const pull = safePull(row);
+    if (!pull) continue;
+    const state = threadPullStateSchema.safeParse(row.pullState).data ?? 'open';
+    return { ...pull, state };
+  }
+  return null;
+}
+
+async function branchOf(
+  db: Db,
+  chatId: string,
+  publishes: readonly HostedPublishRow[],
+): Promise<string | null> {
+  const published = publishes.findLast((row) => row.branch !== null)?.branch;
+  if (published) return published;
+  const worktree = await primaryChatWorktree(db, chatId);
+  return worktree?.ownsBranch ? worktree.branch : null;
+}
+
 export async function hostedRunView(db: Db, chat: ChatAccess): Promise<HostedRunView> {
   const detail = await getConversationDetail(db, chat.id);
   if (!detail) throw new SparkRunNotFoundError('Run not found.');
@@ -130,6 +154,8 @@ export async function hostedRunView(db: Db, chat: ChatAccess): Promise<HostedRun
   const latest = active.at(-1) ?? topLevel.at(-1) ?? null;
   const working = active.length > 0;
   const cards = cardsOf(detail, chat);
+  const publishes = await publishesOf(db, chat.id);
+  const pull = latestPull(publishes);
   const askers = await askersOf(
     db,
     topLevel.map((run) => run.id),
@@ -145,12 +171,14 @@ export async function hostedRunView(db: Db, chat: ChatAccess): Promise<HostedRun
       archived: detail.conversation.archivedAt !== null,
       needsInput: cards.length > 0,
       taskQueued: false,
-      pullState: null,
+      pullState: pull?.state ?? null,
       keptChanges: false,
     }),
     working,
     publish: await publishChoiceOf(db, chat.id),
-    entries: entriesOf(detail, chat, askers, await publishesOf(db, chat.id)),
+    branch: await branchOf(db, chat.id, publishes),
+    pull,
+    entries: entriesOf(detail, chat, askers, publishes),
     cards,
   };
 }

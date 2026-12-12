@@ -223,7 +223,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
             COALESCE((SELECT p.source FROM runs p WHERE p.id = r.parent_run_id), r.source)
               = 'spark_rule' AS spark_rule_retry,
             (COALESCE((SELECT p.source FROM runs p WHERE p.id = r.parent_run_id), r.source)
-              IN ('assistant', 'workflow', 'chat') OR COALESCE(r.role = 'spark', false)
+              IN ('assistant', 'workflow', 'chat', 'hosted_agent') OR COALESCE(r.role = 'spark', false)
               OR COALESCE((r.route->'spark') ? 'step', false)) AS assistant_sent,
             (r.parent_run_id IS NULL AND r.source = 'workflow') AS workflow_started,
             (r.parent_run_id IS NULL AND COALESCE(r.route ? 'workflowLane', false)) AS workflow_lane,

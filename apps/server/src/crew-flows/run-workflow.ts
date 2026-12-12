@@ -41,6 +41,7 @@ import { stepPlaceFor } from './step-place-gather.ts';
 import { settleStepResult, workflowStepResults, type StepResult } from './step-results.ts';
 import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
 import { stepJobPrompt, type StepNote } from './step-prompt.ts';
+import { previousRunsFor } from './previous-runs.ts';
 import { applyAssignment, assignFacts, assignmentFor } from './assigned-settings.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
 
@@ -81,6 +82,7 @@ interface Running {
   sparks: ReadonlyMap<string, StepSpark>;
   inherits: InheritedFrom | null;
   place: string | null;
+  previousRuns: string[];
   states: Record<string, WorkflowStepState>;
   prompted: Set<string>;
   notes: Map<string, string | null>;
@@ -172,6 +174,7 @@ function promptFor(
     findings: run.options.findings === true,
     place: run.place,
     pullMaterial: run.options.pullMaterial ?? null,
+    previousRuns: run.previousRuns,
   });
 }
 
@@ -299,6 +302,15 @@ async function placeOf(h: Handoff, turn: TurnWorkflowRun, pull: PullPlace, attac
   return [line, place].filter((part) => part !== null).join('\n\n') || null;
 }
 
+async function previousRunsOf(h: Handoff, turn: TurnWorkflowRun, options: RunOptions) {
+  if (!h.input.workflowLane || options.findings !== true) return [];
+  const ask = { db: h.deps.db, workspaceId: h.input.workspaceId, turnRunId: h.lease.runId, turn };
+  return previousRunsFor(ask).catch((error: unknown) => {
+    console.error('Could not read the earlier runs of a scheduled workflow', error);
+    return [];
+  });
+}
+
 export async function runWorkflow(
   h: Handoff,
   turn: TurnWorkflowRun,
@@ -317,6 +329,7 @@ export async function runWorkflow(
     ),
     inherits: await sparkInherits(h, inChat),
     place: await placeOf(h, turn, options.pull ?? { kind: 'none' }, Boolean(options.pullMaterial)),
+    previousRuns: await previousRunsOf(h, turn, options),
     states: startingStates(turn),
     prompted: new Set(turn.run.steps.flatMap((step) => (step.runId ? [step.stepId] : []))),
     notes: new Map(turn.run.steps.map((step) => [step.stepId, step.note])),

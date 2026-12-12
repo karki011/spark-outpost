@@ -174,7 +174,7 @@ describe('validation', () => {
 });
 
 describe('saving', () => {
-  it('writes a new workflow first, then its schedule and triggers, in one save', async () => {
+  it('writes a new workflow first, then its triggers and schedule, in one save', async () => {
     const draft = {
       ...draftOf(fresh, file),
       schedule: { ...fresh.schedule, enabled: true },
@@ -182,7 +182,7 @@ describe('saving', () => {
     };
     const { api, calls } = recordingApi();
     const outcome = await saveDraft('review', draft, fresh, null, api);
-    expect(calls).toEqual(['workflow', 'schedule', 'triggers']);
+    expect(calls).toEqual(['workflow', 'triggers', 'schedule']);
     expect(outcome).toMatchObject({ hash: 'hash-2', failed: [], skipped: [] });
     expect(dirtyParts(outcome.baseline, draft)).toEqual({
       steps: false,
@@ -216,7 +216,7 @@ describe('saving', () => {
     expect(outcome.hash).toBe('hash-1');
     expect(outcome.baseline).toBe(saved);
     expect(saveFailureText(outcome)).toBe(
-      'The steps didn’t save: This workflow changed somewhere else. The schedule and the triggers were not tried. Your changes are still here.',
+      'The steps didn’t save: This workflow changed somewhere else. The triggers and the schedule were not tried. Your changes are still here.',
     );
   });
 
@@ -229,7 +229,7 @@ describe('saving', () => {
     }));
     const { api, calls } = recordingApi({ schedule: 'That project is not in Spark' });
     const outcome = await saveDraft('review', draft, saved, 'hash-1', api);
-    expect(calls).toEqual(['workflow', 'schedule', 'triggers']);
+    expect(calls).toEqual(['workflow', 'triggers', 'schedule']);
     expect(outcome.hash).toBe('hash-2');
     expect(dirtyParts(outcome.baseline, draft)).toEqual({
       steps: false,

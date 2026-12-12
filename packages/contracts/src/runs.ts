@@ -18,6 +18,12 @@ export const runStatusSchema = z.enum([
 ]);
 export type RunStatus = z.infer<typeof runStatusSchema>;
 
+export const quietTickSchema = z.object({
+  workflowId: z.string().min(1),
+  workflowName: z.string(),
+});
+export type QuietTick = z.infer<typeof quietTickSchema>;
+
 export type TerminalRunStatus = Exclude<RunStatus, 'queued' | 'running' | 'awaiting_approval'>;
 
 const terminalStatuses: ReadonlySet<RunStatus> = new Set<TerminalRunStatus>([
@@ -82,6 +88,7 @@ export const runSchema = z.object({
   prFollowUp: z.boolean().optional(),
   workflowLane: z.boolean().optional(),
   workflowStarted: z.boolean().optional(),
+  quietTick: quietTickSchema.optional(),
   typedByUser: z.boolean().optional(),
   queuedPlanChange: z.boolean().optional(),
   fromChat: z.string().optional(),

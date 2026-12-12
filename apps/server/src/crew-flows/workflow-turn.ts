@@ -43,6 +43,7 @@ import {
   workflowNote,
   type WorkflowNote,
 } from './step-prompt.ts';
+import { cleanLaneRunsToday } from './previous-runs.ts';
 import { getTriggers } from './trigger-records.ts';
 import { workspaceSparkIds } from './step-sparks.ts';
 import { workflowStore } from './workflow-store.ts';
@@ -208,7 +209,9 @@ async function finishLane(
     : null;
   const sent = note !== null && (await queueReport(h, turn, note));
   const clean = quiet && note === null && end.status === 'succeeded';
-  const line = laneLine(turn.workflow.name, end.status, sent ? 'sent' : clean ? 'clean' : 'none');
+  const report = sent ? 'sent' : clean ? 'clean' : 'none';
+  const today = clean ? await cleanLaneRunsToday(h.deps.db, turn).catch(() => 1) : 1;
+  const line = laneLine(turn.workflow.name, end.status, report, today);
   await finishTurn(h, end, line);
   if (!sent) return;
   const chatId = h.input.identity.threadId;

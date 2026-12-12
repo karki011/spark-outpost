@@ -101,7 +101,8 @@ export async function usersWithSessions(db: Db, workspaceId: string): Promise<Ho
     `SELECT u.id, u.email, u.name, u.role FROM hosted_users u
      WHERE u.workspace_id = $1
        AND (EXISTS (SELECT 1 FROM hosted_sessions s WHERE s.user_id = u.id)
-         OR EXISTS (SELECT 1 FROM hosted_app_tokens t WHERE t.user_id = u.id))`,
+         OR EXISTS (SELECT 1 FROM hosted_app_tokens t WHERE t.user_id = u.id)
+         OR EXISTS (SELECT 1 FROM hosted_agent_tokens a WHERE a.user_id = u.id))`,
     [workspaceId],
   );
   return result.rows;

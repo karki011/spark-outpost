@@ -4,9 +4,9 @@ import {
   routePattern,
   routeSegments,
 } from '../../apps/server/src/api/route-match.ts';
-import { SIGNED_IN_ROUTES } from '../../apps/server/src/hosted/access.ts';
+import { COOKIE_ONLY_ROUTES, SIGNED_IN_ROUTES } from '../../apps/server/src/hosted/access.ts';
 
-const SIGNED_IN = SIGNED_IN_ROUTES.map(routePattern);
+const SIGNED_IN = [...SIGNED_IN_ROUTES, ...COOKIE_ONLY_ROUTES].map(routePattern);
 export const ME = {
   email: 'member@example.com',
   name: 'Test Member',

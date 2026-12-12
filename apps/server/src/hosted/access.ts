@@ -23,6 +23,18 @@ export const PUBLIC_ROUTES = [
 export const COOKIE_ONLY_ROUTES = [
   'GET /api/hosted/app/requests/:id',
   'POST /api/hosted/app/requests/:id',
+  'GET /api/hosted/agent-tokens',
+  'POST /api/hosted/agent-tokens',
+  'DELETE /api/hosted/agent-tokens/:id',
+] as const;
+
+export const AGENT_ROUTES = [
+  'GET /api/agent/repositories',
+  'POST /api/agent/runs',
+  'GET /api/agent/runs/:id',
+  'POST /api/agent/runs/:id/messages',
+  'POST /api/agent/runs/:id/stop',
+  'POST /api/agent/mcp',
 ] as const;
 
 export const SPARK_RUN_ROUTES = [
@@ -64,6 +76,7 @@ export const SIGNED_IN_ROUTES = [
 export const publicPatterns: readonly RoutePattern[] = PUBLIC_ROUTES.map(routePattern);
 export const signedInPatterns: readonly RoutePattern[] = SIGNED_IN_ROUTES.map(routePattern);
 export const cookieOnlyPatterns: readonly RoutePattern[] = COOKIE_ONLY_ROUTES.map(routePattern);
+export const agentPatterns: readonly RoutePattern[] = AGENT_ROUTES.map(routePattern);
 export const originFreePatterns: readonly RoutePattern[] = [routePattern(APP_TOKEN_ROUTE)];
 
 export function hostedAccess(settings: HostedSettings, fetchImpl: typeof fetch): HostedAccess {

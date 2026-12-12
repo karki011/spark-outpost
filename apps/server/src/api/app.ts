@@ -95,6 +95,8 @@ import type { ShareService } from '../artifacts/share-service.ts';
 import { cloudflareRoutes, type CloudflareRouteDeps } from '../cloudflare/routes.ts';
 import type { HostedAccess } from '../hosted/access.ts';
 import { hostedGuard } from '../hosted/guard.ts';
+import { agentRunRoutes } from '../hosted/agent-runs/routes.ts';
+import { agentTokenRoutes } from '../hosted/agent-tokens/routes.ts';
 import { hostedRoutes } from '../hosted/routes.ts';
 import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
 import { hostedSparkRoutes } from '../hosted-sparks/routes.ts';
@@ -252,6 +254,21 @@ export function createAppParts(options: AppOptions) {
         fixedRunProvider: options.fixedRunProvider,
       }),
     );
+    if (options.hosted) {
+      const runDeps = {
+        ...options.hostedRuns,
+        db: options.db,
+        workspaceId: options.workspaceId,
+        hostedMode: true,
+        secrets: options.secrets,
+        fixedRunProvider: options.fixedRunProvider,
+      };
+      app.use('/api', agentTokenRoutes({ ...runDeps, settings: options.hostedRuns.settings }));
+      app.use(
+        '/api',
+        agentRunRoutes({ ...runDeps, publicHost: options.hosted.settings.publicHost }),
+      );
+    }
     app.use(
       '/api',
       hostedProviderRoutes({

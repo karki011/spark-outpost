@@ -40,7 +40,12 @@ describe('where a Do chat works', () => {
     const remoteOnly = facts({ ...guard, remote: new Map([['develop', 'origin/develop']]) });
     expect(decidePlace(remoteOnly)).toEqual({ kind: 'new', from: 'develop', note: null });
     const upstream = facts({ ...guard, remote: new Map([['develop', 'upstream/develop']]) });
-    expect(decidePlace(upstream)).toEqual({ kind: 'new', from: 'upstream/develop', note: null });
+    expect(decidePlace(upstream)).toEqual({
+      kind: 'new',
+      from: 'upstream/develop',
+      base: 'develop',
+      note: null,
+    });
     expect(decidePlace(facts(guard))).toMatchObject({ kind: 'new', from: null });
   });
 

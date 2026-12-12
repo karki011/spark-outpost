@@ -255,7 +255,7 @@ describe('a chat made for a workflow run', () => {
     ]);
     await t.db.query('UPDATE conversations SET run_chat = false');
     const migration = await readFile(
-      new URL('../migrations/0342_run_chats.sql', import.meta.url),
+      new URL('../migrations/0343_run_chats.sql', import.meta.url),
       'utf8',
     );
 

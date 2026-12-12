@@ -45,15 +45,15 @@ async function succeeds(root: string, args: string[]): Promise<boolean> {
 }
 
 export async function currentBranch(root: string): Promise<string | null> {
-  const name = await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => '');
-  return name.trim() || null;
+  const ref = (await git(root, ['symbolic-ref', '--quiet', 'HEAD']).catch(() => '')).trim();
+  return ref.startsWith('refs/heads/') ? ref.slice('refs/heads/'.length) || null : null;
 }
 
 export async function listBranches(root: string): Promise<BranchList> {
   const [current, local, remote] = await Promise.all([
     currentBranch(root),
-    git(root, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).catch(() => ''),
-    git(root, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes']).catch(() => ''),
+    git(root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads']).catch(() => ''),
+    git(root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/remotes']).catch(() => ''),
   ]);
   const remotes = new Map<string, string>();
   for (const ref of lines(remote)) {

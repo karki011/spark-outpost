@@ -33,6 +33,12 @@ One Spark at a time. Threads, workflow chats, meeting chats, Ask Spark and Termi
 
 Clear **Section** to move a Spark to **No section**. An empty section disappears.
 
+## Have it check on a schedule
+
+On **Setup**, **Check on a schedule…** makes a one-step [scheduled workflow](workflow-schedules.md): write **What to check**, set **How often** and choose **Create check**.
+
+A check that finds nothing stays quiet. Each check sees what the last five found.
+
 ## See where it is used
 
 | Look at      | To see                                                                       |

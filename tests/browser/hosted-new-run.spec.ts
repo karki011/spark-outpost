@@ -71,6 +71,8 @@ function viewOf(id: string, canAct: boolean): HostedRunView {
     status: 'needs_you',
     working: true,
     publish: null,
+    branch: null,
+    pull: null,
     entries: [
       {
         kind: 'message',

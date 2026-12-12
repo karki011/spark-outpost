@@ -4,7 +4,7 @@ import { ensureLocalWorkspace } from '../src/persistence/conversations.ts';
 import { runMigrations } from '../src/persistence/migrate.ts';
 import { migratedUpTo } from './migration-support.ts';
 
-const SWITCHES_MIGRATION = '0343_review_repo_switches.sql';
+const SWITCHES_MIGRATION = '0344_review_repo_switches.sql';
 
 describe('review repository switches', () => {
   const state = migratedUpTo(SWITCHES_MIGRATION);
