@@ -20,6 +20,7 @@ export interface PullRow {
   fresh: boolean;
   mine: boolean;
   diffOnly: boolean;
+  projectId: string | null;
   review: GithubInboxReviewSummary | null;
   item: GithubInboxItem | null;
 }
@@ -43,6 +44,7 @@ export function inboxRow(item: GithubInboxItem): PullRow {
     fresh: isFresh(item),
     mine: item.mine,
     diffOnly: item.projectId === null,
+    projectId: item.projectId,
     review: item.review ?? null,
     item,
   };
@@ -60,7 +62,8 @@ export function linkedRow(pull: GithubLinkedPull): PullRow {
     at: pull.requestedAt,
     fresh: false,
     mine: false,
-    diffOnly: true,
+    diffOnly: pull.projectId === null,
+    projectId: pull.projectId,
     review: pull.review,
     item: null,
   };

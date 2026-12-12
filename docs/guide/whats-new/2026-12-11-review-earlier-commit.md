@@ -1,0 +1,1 @@
+change: A review of an earlier commit now says **Reviewed an earlier commit** beside its verdict, and **Send to chat** from a pasted-link review opens the draft in the linked project that has the repository

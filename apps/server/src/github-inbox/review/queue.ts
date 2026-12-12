@@ -120,6 +120,7 @@ export interface ClaimedReview {
   headSha: string;
   reviewer: ReviewerSnapshot;
   source: ReviewSource;
+  host: string | null;
 }
 
 interface ClaimRow {
@@ -131,6 +132,7 @@ interface ClaimRow {
   reviewer_id: string;
   reviewer_name: string;
   source: ReviewSource;
+  pull_host: string | null;
 }
 
 const toClaimed = (row: ClaimRow): ClaimedReview => ({
@@ -140,6 +142,7 @@ const toClaimed = (row: ClaimRow): ClaimedReview => ({
   headSha: row.head_sha,
   reviewer: { kind: row.reviewer_kind, id: row.reviewer_id, name: row.reviewer_name },
   source: row.source,
+  host: row.pull_host,
 });
 
 export async function claimDueReviews(

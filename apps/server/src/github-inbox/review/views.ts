@@ -8,6 +8,7 @@ import type {
   WorkflowRunSource,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
+import { matchRepo, type LinkedRepo } from '../../projects/repo-identity.ts';
 import { pullKeyOf, reviewSummary, type LatestReview, type LatestStep } from './decide.ts';
 import { reviewStepsOf } from './step-views.ts';
 
@@ -223,6 +224,7 @@ interface LinkedRow extends LatestRow {
   pull_title: string | null;
   pull_author: string | null;
   pull_url: string | null;
+  pull_host: string | null;
   requested_at: Date;
 }
 
@@ -230,15 +232,17 @@ export async function linkedPulls(
   db: Queryable,
   workspaceId: string,
   since: Date,
+  linked: readonly LinkedRepo[],
 ): Promise<GithubLinkedPull[]> {
   const { rows } = await db.query<LinkedRow>(
     `SELECT g.id, g.pull_key, g.state, g.head_sha, g.body, g.workflow_run_id, g.pull_id,
-            g.requested_at, l.pull_title, l.pull_author, l.pull_url
-     FROM (SELECT DISTINCT ON (pull_key) pull_key, pull_title, pull_author, pull_url
+            g.requested_at, l.pull_title, l.pull_author, l.pull_url,
+            COALESCE(g.pull_host, l.pull_host) AS pull_host
+     FROM (SELECT DISTINCT ON (pull_key) pull_key, pull_title, pull_author, pull_url, pull_host
            FROM github_reviews
            WHERE workspace_id = $1 AND source = 'link' AND requested_at > $2
            ORDER BY pull_key, requested_at DESC) l
-     JOIN LATERAL (SELECT ${LATEST_COLUMNS}, pull_id, requested_at FROM github_reviews
+     JOIN LATERAL (SELECT ${LATEST_COLUMNS}, pull_id, pull_host, requested_at FROM github_reviews
                    WHERE workspace_id = $1 AND pull_key = l.pull_key
                    ORDER BY requested_at DESC, id LIMIT 1) g ON true
      ORDER BY g.requested_at DESC`,
@@ -256,6 +260,7 @@ export async function linkedPulls(
       author: row.pull_author ?? '',
       headSha: row.head_sha,
       requestedAt: row.requested_at.toISOString(),
+      projectId: matchRepo(linked, { host: row.pull_host, slug: repo })?.linked.projectId ?? null,
       review: reviewSummary(found.get(row.id), row.head_sha)!,
     };
   });
@@ -279,6 +284,7 @@ export interface RunReview {
   id: string;
   workspaceId: string;
   pull: string;
+  host: string | null;
   headSha: string;
   state: GithubReviewState;
   stopping: boolean;
@@ -289,11 +295,12 @@ export async function reviewForRun(db: Queryable, runId: string): Promise<RunRev
     id: string;
     workspace_id: string;
     pull_id: string;
+    pull_host: string | null;
     head_sha: string;
     state: GithubReviewState;
     stopping: boolean;
   }>(
-    `SELECT g.id, g.workspace_id, g.pull_id, g.head_sha, g.state,
+    `SELECT g.id, g.workspace_id, g.pull_id, g.pull_host, g.head_sha, g.state,
             g.stop_requested_at IS NOT NULL AS stopping
      FROM runs r
      JOIN workflow_runs w ON w.run_id = COALESCE(r.parent_run_id, r.id) AND w.kind = 'review'
@@ -307,6 +314,7 @@ export async function reviewForRun(db: Queryable, runId: string): Promise<RunRev
     id: row.id,
     workspaceId: row.workspace_id,
     pull: row.pull_id,
+    host: row.pull_host,
     headSha: row.head_sha,
     state: row.state,
     stopping: row.stopping,

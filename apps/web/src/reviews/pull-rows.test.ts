@@ -25,6 +25,7 @@ const linked: GithubLinkedPull = {
   author: 'noor',
   headSha: 'abc',
   requestedAt: '2026-11-15T13:00:00Z',
+  projectId: null,
   review: {
     state: 'done',
     headSha: 'abc',

@@ -13,7 +13,7 @@ export async function draftInChat(row: PullRow, file: File): Promise<string> {
     return owner;
   }
   const id = newDraftId();
-  const projectId = row.item?.projectId ?? null;
+  const { projectId } = row;
   if (projectId) await api.updateChatSettings(id, { projectIds: [projectId] });
   queueDraftWithFiles(id, chatOpening(row), [file]);
   return id;

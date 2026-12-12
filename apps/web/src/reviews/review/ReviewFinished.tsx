@@ -11,6 +11,7 @@ import {
   parsedReview,
   postedViews,
   reviewVerdict,
+  reviewedEarlierCommit,
   reviewerFacts,
   shortSha,
 } from './review-model.ts';
@@ -126,6 +127,12 @@ export function ReviewFinished({ row, review, now, actions, onOpenChat }: Review
               <ReviewIcon name={verdict.icon} size={16} />
               {verdict.line}
             </div>
+            {reviewedEarlierCommit(review, row) && (
+              <div className="rv-st rv-earlier" data-tone="warn">
+                <ReviewIcon name="half" />
+                Reviewed an earlier commit
+              </div>
+            )}
             <div className="rv-who-sub">
               {reviewerFacts(review)} · commit <code>{shortSha(review.headSha)}</code>
             </div>

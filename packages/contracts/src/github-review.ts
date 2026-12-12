@@ -183,6 +183,7 @@ export const githubLinkedPullSchema = z.object({
   author: z.string(),
   headSha: z.string(),
   requestedAt: z.string(),
+  projectId: z.string().nullable(),
   review: githubInboxReviewSummarySchema,
 });
 export type GithubLinkedPull = z.infer<typeof githubLinkedPullSchema>;

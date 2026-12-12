@@ -237,7 +237,7 @@ export async function postForReview(
   const refusal = postRefusal(input, found?.grant ?? null);
   if (refusal || !found) throw new PostRefusedError(refusal ?? POST_REFUSALS.notReview);
   const { review } = found;
-  const { connection, linked } = await connectionForPull(github, review.pull);
+  const { connection, linked } = await connectionForPull(github, review.pull, review.host);
   const at = { connection, linked, pull: `${repoPath(linked.repo)}/pulls/${linked.number}` };
   if (input.action === 'reply') return reply(github, review, at, input);
   if (input.action === 'update') return updateReview(github, review, at, input);

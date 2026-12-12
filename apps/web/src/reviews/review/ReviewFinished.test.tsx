@@ -16,7 +16,14 @@ afterEach(() => {
 });
 
 const NOW = Date.parse('2026-11-15T16:00:00Z');
-const row = inboxRow(inboxItem({ id: 'acme/api#1', number: 1, title: 'Rotate refresh tokens' }));
+const row = inboxRow(
+  inboxItem({
+    id: 'acme/api#1',
+    number: 1,
+    title: 'Rotate refresh tokens',
+    headSha: review().headSha,
+  }),
+);
 
 const BODY = [
   '[High] src/auth/session.ts:88 The refresh token is written to the log.',
@@ -58,11 +65,42 @@ function show(shown: GithubReview) {
   );
 }
 
+function showOn(headSha: string, shown: GithubReview) {
+  render(
+    <ReviewFinished
+      row={{ ...row, headSha }}
+      review={shown}
+      now={NOW}
+      actions={null}
+      onOpenChat={() => undefined}
+    />,
+  );
+}
+
 const sections = () =>
   screen
     .getAllByRole('region')
     .map((section) => section.getAttribute('aria-label'))
     .filter((label) => label?.endsWith('findings'));
+
+describe('a review of a commit the pull request has moved on from', () => {
+  const EARLIER = 'Reviewed an earlier commit';
+
+  it('says so beside the verdict, with an icon', () => {
+    showOn('b'.repeat(40), marked);
+    const card = screen.getByRole('region', { name: 'Review result' });
+    const notice = within(card).getByText(EARLIER);
+    expect(notice.querySelector('svg')).toBeTruthy();
+    expect(notice.parentElement).toBe(
+      within(card).getByText('Needs changes before merging').parentElement,
+    );
+  });
+
+  it('says nothing when the reviewed commit is the pull request’s head', () => {
+    showOn(marked.headSha.toUpperCase(), marked);
+    expect(screen.queryByText(EARLIER)).toBeNull();
+  });
+});
 
 describe('the finished review', () => {
   it('opens with a verdict, the reviewer, the commit and a count per severity', () => {

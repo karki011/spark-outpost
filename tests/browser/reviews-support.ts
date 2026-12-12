@@ -206,6 +206,7 @@ export async function stubReviewsPage(page: Page, start: Start = {}): Promise<Se
           author: 'noor',
           headSha: 'c'.repeat(40),
           requestedAt: ago(0),
+          projectId: null,
           review: summary({ state: 'queued', counts: null, notChecked: 0, outcome: null }),
         },
         ...server.linked,

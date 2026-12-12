@@ -124,6 +124,11 @@ section + .rv-card {
   white-space: normal;
 }
 
+.rv-earlier {
+  margin-top: var(--space-1);
+  white-space: normal;
+}
+
 .rv-verdict-line[data-tone='warn'],
 .rv-verdict-line[data-tone='bad'],
 .rv-verdict-line[data-tone='ok'],

@@ -290,3 +290,10 @@ export function activityTime(at: number | null, startedAt: string | null): strin
   if (at === null || !startedAt) return null;
   return clockText(at - Date.parse(startedAt));
 }
+
+export function reviewedEarlierCommit(
+  review: Pick<GithubReview, 'headSha'>,
+  pull: { headSha: string },
+): boolean {
+  return pull.headSha !== '' && review.headSha.toLowerCase() !== pull.headSha.toLowerCase();
+}

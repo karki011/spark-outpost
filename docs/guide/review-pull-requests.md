@@ -24,7 +24,7 @@ A workflow run in a chat that links the pull request counts too. Stop that one i
 1. The first line is the verdict, such as **Needs changes before merging**, with a count per severity.
 2. Findings are grouped **Critical**, **High**, **Medium** and **Low**, each with its file and line.
 3. **Not checked** lists what the reviewer left out; **Posted to GitHub** lists what it posted, with **View**.
-4. **Reviews of this pull request** has one entry per reviewed commit; select one to read it.
+4. **Reviews of this pull request** has one entry per reviewed commit; select one to read it. **Reviewed an earlier commit** marks an older one.
 5. Select **Review again** after new commits.
 
 **Send to chat** on a finding, or on the whole review, attaches it to the pull request's chat (or a new one) as untrusted text. Nothing sends until you do.

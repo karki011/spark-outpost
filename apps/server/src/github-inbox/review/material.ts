@@ -49,14 +49,10 @@ export async function linkedPull(
 export async function connectionForPull(
   deps: GitHubDeps,
   pull: string,
+  recordedHost: string | null = null,
 ): Promise<{ connection: GitHubConnection; linked: LinkedPull }> {
   if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
-  const listed = await currentInboxPull(deps, pull).catch(() => null);
-  const linked = listed ? null : await linkedPull(deps, pull, null);
-  const host =
-    listed?.host ??
-    linked?.repo.host ??
-    (await recordedPullHost(deps.db, deps.workspaceId, pull).catch(() => null));
+  const host = recordedHost ?? (await hostWithoutRecord(deps, pull));
   if (!host) {
     throw new ReviewSetupError(
       'This pull request’s repository is not linked and is not on the Reviews page right now, so Spark can’t tell which GitHub it is on. Paste the pull request’s link on the Reviews page.',
@@ -65,6 +61,16 @@ export async function connectionForPull(
   const found = await reachablePull(deps, pull, host);
   if (!found) throw new ReviewSetupError('No GitHub connection reaches this repository.');
   return found;
+}
+
+async function hostWithoutRecord(deps: GitHubDeps, pull: string): Promise<string | null> {
+  const listed = await currentInboxPull(deps, pull).catch(() => null);
+  const linked = listed ? null : await linkedPull(deps, pull, null);
+  return (
+    listed?.host ??
+    linked?.repo.host ??
+    (await recordedPullHost(deps.db, deps.workspaceId, pull).catch(() => null))
+  );
 }
 
 function unlinkedPull(parsed: { slug: string; number: number }, host: string): LinkedPull {
@@ -192,8 +198,9 @@ export async function gatherMaterial(
   deps: GitHubDeps,
   pull: string,
   earlier: MaterialFacts['earlier'],
+  recordedHost: string | null = null,
 ): Promise<MaterialFacts> {
-  const { connection, linked } = await connectionForPull(deps, pull);
+  const { connection, linked } = await connectionForPull(deps, pull, recordedHost);
   return gatherMaterialFrom(deps, { connection, linked }, pull, earlier);
 }
 

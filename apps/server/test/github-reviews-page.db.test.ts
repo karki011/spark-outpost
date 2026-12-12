@@ -7,6 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import { finishWorkflowRun, settleStep } from '../src/crew-flows/run-records.ts';
 import { POST_REFUSALS } from '../src/github-inbox/review/decide.ts';
+import { enqueueReview } from '../src/github-inbox/review/queue.ts';
 import { startDueReviews } from '../src/github-inbox/review/runner.ts';
 import { saveReviewSettings } from '../src/github-inbox/review/settings.ts';
 import { reviewOptions, settleReviewOfWorkflowRun } from '../src/github-inbox/review/settle.ts';
@@ -181,11 +182,26 @@ describe('a review from a pasted link', () => {
         author: 'noor',
         headSha: SHA,
         requestedAt: expect.any(String),
+        projectId: null,
         review: expect.objectContaining({
           state: 'done',
           counts: { critical: 0, high: 0, medium: 1, low: 0 },
         }),
       },
+    ]);
+  });
+
+  it('names the linked project of a pasted link’s repository, and none when no project has it', async () => {
+    addPull(world, 1);
+    await startLinked('https://github.com/acme/widgets/pull/1');
+    await startLinked('https://github.com/tessellate/atlas-ui/pull/7');
+    const listed = await send(world, 'get', '/api/github/reviews/linked').expect(200);
+    const projects = githubLinkedPullListSchema
+      .parse(listed.body)
+      .pulls.map((pull) => [pull.id, pull.projectId]);
+    expect(projects.toSorted()).toEqual([
+      ['acme/widgets#1', world.projectId],
+      ['tessellate/atlas-ui#7', null],
     ]);
   });
 
@@ -196,6 +212,78 @@ describe('a review from a pasted link', () => {
       pull: 'tessellate/atlas-ui#7',
     }).expect(201);
     expect(githubReviewSchema.parse(again.body).id).not.toBe(run.id);
+  });
+});
+
+describe('a review whose pull request has a recorded host', () => {
+  const OTHER_HOST = 'github.example.test';
+  const NO_CONNECTION = 'No GitHub connection reaches this repository.';
+
+  async function queueOn(host: string) {
+    return enqueueReview(world.t.db, {
+      workspaceId: world.t.workspaceId,
+      pull: 'acme/widgets#1',
+      headSha: SHA,
+      reviewer: { kind: 'spark', id: sparkId, name: 'Pip' },
+      source: 'link',
+      dueAt: new Date(world.clock.now),
+      link: {
+        host,
+        title: 'Change 1',
+        author: 'alice',
+        url: `https://${host}/acme/widgets/pull/1`,
+      },
+    });
+  }
+
+  const stored = async (id: string) =>
+    (
+      await world.t.db.query<{ state: string; error: string | null; material: string | null }>(
+        'SELECT state, error, material FROM github_reviews WHERE id = $1',
+        [id],
+      )
+    ).rows[0]!;
+
+  it('is never read from a repository of the same name on another host', async () => {
+    await settings(REVIEW_OFF);
+    addPull(world, 1);
+    const id = await queueOn(OTHER_HOST);
+    world.clock.now += 1000;
+    await startDueReviews(world.deps);
+
+    expect(await stored(id)).toEqual({ state: 'failed', error: NO_CONNECTION, material: null });
+  });
+
+  it('is never posted to a repository of the same name on another host', async () => {
+    await settings(REVIEW_ON);
+    addPull(world, 1);
+    const run = await startedReview(world);
+    await world.t.db.query('UPDATE github_reviews SET pull_host = $2 WHERE id = $1', [
+      run.id,
+      OTHER_HOST,
+    ]);
+    const { context } = reviewPostContext(world, run.runId);
+    const refused = await callSparkTool(
+      githubReviewPostTool,
+      { action: 'comment', body: 'Reviewed.' },
+      context,
+    ).then(
+      (result) => JSON.stringify(result.content),
+      (error: Error) => error.message,
+    );
+
+    expect(refused).toContain(NO_CONNECTION);
+    expect(world.github.github.pulls[0]!.reviews ?? []).toEqual([]);
+  });
+
+  it('is read on its own host when that is where the pull request is', async () => {
+    await settings(REVIEW_OFF);
+    addPull(world, 1);
+    const id = await queueOn('github.com');
+    world.clock.now += 1000;
+    await startDueReviews(world.deps);
+
+    expect(await stored(id)).toMatchObject({ state: 'running', error: null });
   });
 });
 

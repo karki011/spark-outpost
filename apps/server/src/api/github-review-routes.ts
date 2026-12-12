@@ -19,6 +19,7 @@ import { saveReviewSettings, settingsView } from '../github-inbox/review/setting
 import { settleRunningReviews } from '../github-inbox/review/settle.ts';
 import { linkedPulls, listReviews } from '../github-inbox/review/views.ts';
 import { inboxWindowDays } from '../persistence/github-inbox.ts';
+import { linkedRepos } from '../projects/repo-identity.ts';
 import { gitHubDepsOf, type GitHubRouteDeps } from './ship-routes.ts';
 import { BadRequestError, parseBody, parseQuery } from './validation.ts';
 
@@ -65,7 +66,8 @@ export function githubReviewRoutes(routeDeps: GithubReviewRouteDeps): Router {
     const days = await inboxWindowDays(db, workspaceId);
     const since = new Date(deps.now().getTime() - days * DAY_MS);
     await settleRunningReviews(db, workspaceId, deps.now(), Number.POSITIVE_INFINITY);
-    res.json({ pulls: await linkedPulls(db, workspaceId, since) });
+    const linked = await linkedRepos({ db, workspaceId }).catch(() => []);
+    res.json({ pulls: await linkedPulls(db, workspaceId, since, linked) });
   });
 
   router.get('/github/reviews/:id/live', async (req, res) => {
