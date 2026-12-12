@@ -8,12 +8,6 @@ import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 export type SidebarTab = 'active' | 'history' | 'threads';
 
-export const PANEL_LABELS: Record<SidebarTab, string> = {
-  active: 'Active chats',
-  history: 'Archived chats',
-  threads: 'Camp filter',
-};
-
 const TAB_ORDER: readonly SidebarTab[] = ['active', 'history', 'threads'];
 
 export const LIST_PANEL_ID = 'chat-list-panel';
