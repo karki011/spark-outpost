@@ -3,7 +3,7 @@ title: Build with an agent
 section: Sparks and workflows
 type: how-to
 order: 530
-summary: Make, change or delete Sparks and workflows by talking to an agent in a builder chat beside the Sparks page.
+summary: Make, change or delete Sparks and workflows by talking to an agent in a builder chat.
 ---
 
 Describe a Spark or a workflow and let an agent draft it. About 3 minutes.

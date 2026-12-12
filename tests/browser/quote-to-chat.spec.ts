@@ -10,7 +10,7 @@ const PLAN = 'Deploy plan: build the image, then run the migration first, then r
 
 async function chatWithReply(page: Page): Promise<Locator> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(PLAN);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -112,7 +112,7 @@ test('adds quotes and a comment from a reply, then sends them as quotes', async 
 
   await page.reload();
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByText(/^Deploy plan/)
     .click();
   await expect.poll(() => highlightCount(page, 'spark-annotation')).toBe(1);
@@ -159,7 +159,7 @@ test('Esc closes the toolbar and unsent chips survive a reload', async ({ page }
 
   await page.reload();
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByText(/^Deploy plan/)
     .click();
   await expect(quoteChips(page).getByRole('button', { name: /^build the image/ })).toBeVisible();

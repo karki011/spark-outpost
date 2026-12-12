@@ -329,7 +329,7 @@ test.describe('touch screens', () => {
     await resetTestDatabase({ onboarded: true, catalog: true });
     await page.setViewportSize({ width: 1600, height: 800 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await ask(page, PROMPTS);
     await widenSecondReply(page);
     await expect(ticks(page)).toHaveCount(4);

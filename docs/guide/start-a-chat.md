@@ -11,20 +11,20 @@ About 1 minute.
 
 ## Start a chat
 
-1. Select **Chats** in the rail, then **New chat** (**⌘⇧O**).
+1. Select **Camps** in the rail, then **New thread** (**⌘⇧O**), in the open chat's camp if any.
 2. Leave **Chat** selected, type, then press **Enter**.
 
 ![A new chat with project and branch under the message box](images/chats-and-modes-new-chat-light.png)
 
-Or use **Start a new chat** on **Home**.
+Or **Start a new chat** on **Home**.
 
 Pick **Terminal** for the native CLI: [Open a terminal](terminals.md).
 
-Drafts stay editable while loading; sending waits. **Try again** recovers failed loads.
+Drafts stay editable while loading; **Try again** recovers failed loads.
 
 ## Link a project
 
-Without one, the agent works in a private folder; files show under replies.
+Without one, the agent works in a private folder.
 
 1. Under the box, select **Choose project**.
 2. Pick a **Recent** folder, **Add folder…** or **Clone a repository…**.
@@ -49,7 +49,7 @@ Markdown styles as you type; select text or open **+ → Formatting** ([keys](ke
 
 A folder with hooks or MCP servers asks **Trust this folder?**: **Trust**, **Not now** or **Review**.
 
-Web links show as cards; nothing is fetched.
+Links show as cards; nothing is fetched.
 
 ## Share a chat with another chat
 

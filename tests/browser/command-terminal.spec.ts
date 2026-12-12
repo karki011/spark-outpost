@@ -19,7 +19,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function ask(page: Page, message: string) {
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(message);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -123,7 +123,7 @@ test('shows stored output after a reload and the reader text without colour code
   await askInChats(page, 'Reload check #terminal=pass,fail 20ms');
   await expect(done(page)).toBeVisible({ timeout: 20_000 });
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Reload check').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Reload check').click();
   const passed = terminal(page, PASS);
   const failed = terminal(page, FAIL);
   await expect(toggle(passed)).toHaveAttribute('aria-expanded', 'false');
@@ -188,7 +188,7 @@ test('marks a command that was running when the turn stopped as interrupted', as
     'Interrupted before it finished. This is what was captured.',
   );
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Dev server').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Dev server').click();
   await expect(state(terminal(page, 'pnpm dev'))).toHaveText('interrupted');
   await expect(rows(terminal(page, 'pnpm dev'))).toContainText('ready on http://localhost:5173');
 });
@@ -254,7 +254,7 @@ test('groups commands and thoughts into one line, titled by the agent, and opens
   await expect(group).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.run-cmd')).toHaveCount(0);
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Check live').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Check live').click();
   await expect(
     page.getByRole('button', { name: /^Ran 3 commands, thought 2 times/ }),
   ).toBeVisible();

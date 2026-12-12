@@ -42,7 +42,7 @@ test('the undo toast keeps its message readable above a thin time-left bar', asy
   await seedChats([{ title: LONG_TITLE }, { title: 'Second chat' }]);
   await page.setViewportSize({ width: 900, height: 760 });
   await openChats(page);
-  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const nav = page.getByRole('navigation', { name: 'Camps' });
   const row = nav.getByRole('listitem').filter({ hasText: LONG_TITLE });
   await row.hover();
   await nav.getByRole('button', { name: `Options for ${LONG_TITLE}` }).click();
@@ -86,7 +86,7 @@ test('a second toast changes the message in the same pill', async ({ page }) => 
   await resetTestDatabase({ onboarded: true });
   await seedChats([{ title: 'First chat' }, { title: 'Second chat' }, { title: 'Third chat' }]);
   await openChats(page);
-  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const nav = page.getByRole('navigation', { name: 'Camps' });
   const archive = async (title: string) => {
     await nav.getByRole('listitem').filter({ hasText: title }).hover();
     await nav.getByRole('button', { name: `Options for ${title}` }).click();
@@ -131,7 +131,7 @@ test('Escape and a swipe toward the edge dismiss the toast', async ({ page }) =>
   await resetTestDatabase({ onboarded: true });
   await seedChats([{ title: 'First chat' }, { title: 'Second chat' }]);
   await openChats(page);
-  const nav = page.getByRole('navigation', { name: 'Chats' });
+  const nav = page.getByRole('navigation', { name: 'Camps' });
   const archive = async (title: string) => {
     await nav.getByRole('listitem').filter({ hasText: title }).hover();
     await nav.getByRole('button', { name: `Options for ${title}` }).click();
@@ -160,7 +160,7 @@ async function chatOnItsBranch(page: Page, repo: ChatRepo) {
   const response = await page.request.post('/api/projects', { data: { rootPath: repo.root } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   await page
     .getByRole('dialog', { name: 'Project folders' })

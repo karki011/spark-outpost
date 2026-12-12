@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 test('copies a reply and a message and shows when each was sent', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Ship **it**\n> carefully');
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

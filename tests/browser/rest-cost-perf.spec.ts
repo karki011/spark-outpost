@@ -147,7 +147,7 @@ test('opening and leaving 20 chats keeps the heap near where it started', async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await mainNav(page, 'Chats').click();
-  const chats = page.getByRole('navigation', { name: 'Chats' });
+  const chats = page.getByRole('navigation', { name: 'Camps' });
   await expect(chats.getByText(titles[0]!, { exact: true })).toBeVisible();
   await page.waitForTimeout(1_000);
   const before = await settledMetrics(page);

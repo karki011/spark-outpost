@@ -58,7 +58,7 @@ async function shot(target: Page | Locator, name: string) {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 }
 
 async function newChatIn(page: Page, root: string) {
@@ -159,7 +159,7 @@ test('a project chat opens in its folder, keeps tabs while hidden and per chat',
   await expect(headerPaneItem(page, 'Terminal').locator('.head-menu-dot')).toBeVisible();
   await closeChatMenu(page);
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(chatMenuDot(page)).toHaveCount(0);
   await openChatMenu(page);
   await expect(headerPaneItem(page, 'Terminal')).toHaveAttribute('aria-checked', 'false');

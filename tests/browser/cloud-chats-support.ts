@@ -27,7 +27,7 @@ export async function chooseCloud(page: Page) {
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await runsOn(page).click();
   await page
     .getByRole('menu', { name: 'Runs on' })

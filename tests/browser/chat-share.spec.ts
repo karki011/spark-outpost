@@ -25,7 +25,7 @@ test.beforeEach(async () => {
 });
 
 const linkTo = (chatId: string) => `${SCHEME}://chat/${chatId}`;
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const chips = (page: Page) => page.locator('.composer').getByRole('group', { name: 'Attachments' });
 const chip = (page: Page, title: string) => chips(page).locator('.att-chip', { hasText: title });
 
@@ -42,7 +42,7 @@ async function createProject(page: Page, name: string) {
 }
 
 async function newChat(page: Page) {
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;

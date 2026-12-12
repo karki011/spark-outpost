@@ -11,7 +11,7 @@ test('a preference said in a chat is remembered, then edited and removed in the 
   page,
 }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('I prefer short answers');
   await input.press('Enter');
@@ -76,7 +76,7 @@ test('a preference said in a chat is remembered, then edited and removed in the 
 
 test('Undo on the chat note forgets the line without blocking it', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Remember that I use pnpm');
   await input.press('Enter');
@@ -89,7 +89,7 @@ test('Undo on the chat note forgets the line without blocking it', async ({ page
   await expect(note.getByRole('button')).toHaveCount(0);
   expect((await (await page.request.get('/api/about-me')).json()).lines).toEqual([]);
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await input.fill('Remember that I use pnpm');
   await input.press('Enter');
   await expect(note).toContainText('Remembered', { timeout: 15_000 });

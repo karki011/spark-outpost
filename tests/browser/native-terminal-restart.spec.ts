@@ -81,7 +81,7 @@ test('the sidebar, the palette, the island and the companion follow a re-adopted
   test.setTimeout(120_000);
   const workspace = await startFixtureTerminal(page);
   const bar = workspace.getByRole('status').first();
-  const row = page.getByRole('navigation', { name: 'Chats' }).locator('[aria-current="page"]');
+  const row = page.getByRole('navigation', { name: 'Camps' }).locator('[aria-current="page"]');
   const islandPage = await context.newPage();
   await fakeHomeDesktop(islandPage);
   await openIsland(islandPage);
@@ -118,7 +118,7 @@ test('the sidebar, the palette, the island and the companion follow a re-adopted
   });
   expect(colours.icon).toBe(colours.muted);
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(workspace).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+K');
   const palette = page.getByRole('dialog', { name: 'Sessions' });

@@ -30,7 +30,7 @@ async function chatWithRepo(page: Page) {
   const response = await page.request.post('/api/projects', { data: { rootPath: appRoot } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   await page.locator('.ctx-repo').click();

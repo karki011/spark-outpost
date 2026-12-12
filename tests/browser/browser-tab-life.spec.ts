@@ -11,7 +11,7 @@ test.beforeEach(async () => {
 
 async function openPane(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();

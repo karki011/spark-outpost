@@ -49,7 +49,7 @@ async function openSettings(page: Page, tab?: RegExp) {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByText('What should we work on?')).toBeVisible();
 }
 
@@ -152,7 +152,7 @@ test('PR follow-up screenshots', async ({ page }) => {
   await seedPrFollowUp();
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('listitem')
     .filter({ hasText: 'Fix the cents parser' })
     .first()

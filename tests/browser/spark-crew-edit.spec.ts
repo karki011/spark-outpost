@@ -108,7 +108,7 @@ async function crewCardChat(
 async function openCard(page: Page) {
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Outcomes\b/ })
     .click();
   await page.getByRole('button', { name: 'Details for Scout' }).click();
@@ -345,7 +345,7 @@ test('the card is one line answered in place', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Outcomes\b/ })
     .click();
   const line = page.getByRole('group', { name: /Change the Scout Spark\?/ });

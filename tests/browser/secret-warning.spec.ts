@@ -28,7 +28,7 @@ async function expectWarning(page: Page) {
 
 async function newChatInput(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   return page.getByRole('textbox', { name: 'Message' });
 }
 

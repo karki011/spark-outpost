@@ -43,7 +43,7 @@ async function addTurn(chatId: string, status: string, content: string): Promise
 
 async function openSeeded(page: Page): Promise<void> {
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(TITLE).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(TITLE).click();
   await expect(page.locator('section[data-turn]').first()).toBeVisible();
 }
 

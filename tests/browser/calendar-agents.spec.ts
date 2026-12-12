@@ -154,7 +154,7 @@ test('shows a calendar change before and after on its card', async ({ page }) =>
   ]);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Plan the week/ })
     .click();
   const event = page.getByRole('group', { name: /Change this event\?/ });
@@ -213,7 +213,7 @@ test('shows guests and the Meet link on an invite card', async ({ page }) => {
   ]);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Set up the launch sync/ })
     .click();
   const event = page.getByRole('group', { name: /Add this event\?/ });
