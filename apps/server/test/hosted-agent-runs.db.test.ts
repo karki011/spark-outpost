@@ -259,7 +259,13 @@ describe('agent runs', () => {
     const again = await startRun(secret, { requestId: requestId.toUpperCase() }).expect(201);
     expect(first.body.runId).toBe(requestId);
     expect(again.body.runId).toBe(requestId);
-    expect(await runsOf(first.body.runId)).toHaveLength(1);
+    expect(await runsOf(requestId)).toHaveLength(1);
+    const followUp = { text: 'Also the tests', requestId: randomUUID() };
+    await agent('post', `/api/agent/runs/${requestId}/messages`, secret).send(followUp).expect(201);
+    await agent('post', `/api/agent/runs/${requestId.toUpperCase()}/messages`, secret)
+      .send({ ...followUp, requestId: followUp.requestId.toUpperCase() })
+      .expect(201);
+    expect(await runsOf(requestId)).toHaveLength(2);
   });
 
   it('can’t reuse the id of a run another token or its person started', async () => {

@@ -45,8 +45,8 @@ async function succeeds(root: string, args: string[]): Promise<boolean> {
 }
 
 export async function currentBranch(root: string): Promise<string | null> {
-  const name = await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => '');
-  return name.trim() || null;
+  const ref = (await git(root, ['symbolic-ref', '--quiet', 'HEAD']).catch(() => '')).trim();
+  return ref.startsWith('refs/heads/') ? ref.slice('refs/heads/'.length) || null : null;
 }
 
 export async function listBranches(root: string): Promise<BranchList> {
