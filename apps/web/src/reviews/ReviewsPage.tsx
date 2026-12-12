@@ -30,7 +30,10 @@ import { SearchField, useFindShortcut } from './SearchField.tsx';
 import { useGithubInbox } from './use-github-inbox.ts';
 import { useReviewSettings } from './use-review-settings.ts';
 import './reviews.css';
+import './reviews-list.css';
+import './reviews-findings.css';
 import './reviews-detail.css';
+import './reviews-layout.css';
 import './github-ready.css';
 
 const TAB_LABEL: Record<ReviewsTab, string> = {
