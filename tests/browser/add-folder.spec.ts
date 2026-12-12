@@ -161,7 +161,7 @@ test('Settings → Projects makes a new folder and, when asked, a git repository
   await expect(add).toBeFocused();
 });
 
-test('Move to project adds a folder and moves the chat into it', async ({ page }) => {
+test('New camp… in Move to camp adds a folder and moves the chat into it', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await seedChats([{ title: 'Loose chat' }]);
   const repo = gitRepo('billing');
@@ -170,10 +170,10 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await sidebar.getByRole('listitem').filter({ hasText: 'Loose chat' }).hover();
   await sidebar.getByRole('button', { name: 'Options for Loose chat' }).click();
   const menu = page.getByRole('menu', { name: 'Options for Loose chat' });
-  await menu.getByRole('menuitem', { name: 'Move to project' }).focus();
+  await menu.getByRole('menuitem', { name: 'Move to camp' }).focus();
   await page.keyboard.press('ArrowRight');
-  const move = page.getByRole('menu', { name: 'Move to project' });
-  await move.getByRole('menuitem', { name: 'Add folder…' }).click();
+  const move = page.getByRole('menu', { name: 'Move to camp' });
+  await move.getByRole('menuitem', { name: 'New camp…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
