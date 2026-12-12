@@ -206,6 +206,7 @@ export const SPEC_GROUPS = {
     'crew-builder',
     'crew-spark-chat',
     'spark-actions',
+    'spark-check',
     'spark-crew-edit',
     'spark-decisions',
     'spark-mention',

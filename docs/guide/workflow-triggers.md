@@ -25,9 +25,9 @@ A triggered workflow runs in the chat that set it off, on its branch. About 2 mi
 | **A new commit on the branch**      | After a turn adds a commit. **Only on branches** filters.    |
 | **A pull request opens or updates** | When a pull request Spark opened appears or gets a new head. |
 
-Spark skips a run when nothing changed since the last. **A chat starts** ignores chats Spark or a workflow started.
+Spark skips a run when nothing changed. **A chat starts** ignores chats Spark or a workflow started.
 
-Under **More settings**, **What runs may do**: **Tell the chat's agent only when there are findings** sends finding lines, nothing after a clean run.
+Under **More settings**, **What runs may do**: **Tell the chat's agent only when there are findings** sends finding lines, and no update after a clean run.
 
 ## Hold the publish
 

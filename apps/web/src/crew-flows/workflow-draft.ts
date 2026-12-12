@@ -209,7 +209,7 @@ export async function saveDraft(
 ): Promise<SaveOutcome> {
   const dirty = dirtyParts(baseline, draft);
   const outcome: SaveOutcome = { hash, baseline, saved: [], failed: [], skipped: [] };
-  const later = (['schedule', 'triggers'] as const).filter((part) => dirty[part]);
+  const later = (['triggers', 'schedule'] as const).filter((part) => dirty[part]);
   if (dirty.steps) {
     try {
       const workflow = { id, name: draft.name.trim(), steps: draft.steps };

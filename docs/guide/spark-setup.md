@@ -26,6 +26,12 @@ A chat with a turn running, and an archived chat, keep what they had. **Spark au
 
 One Spark at a time. Threads, workflow chats, meeting chats, Ask Spark and Terminal sessions never use it.
 
+## Have it check on a schedule
+
+On **Setup**, **Check on a schedule…** makes a one-step [scheduled workflow](workflow-schedules.md): write **What to check**, set **How often** and choose **Create check**.
+
+A check that finds nothing stays quiet. Each check sees what the last five found.
+
 ## See where it is used
 
 | Look at      | To see                                                                       |
