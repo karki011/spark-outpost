@@ -410,7 +410,8 @@ describe('run callbacks', () => {
           [runId],
         )
       ).rows[0]!.quiet_seconds;
-    for (const wait of [30, 60, 120, 240, 300, 300]) {
+    expect(await quietFor()).toBe(30);
+    for (const wait of [60, 120, 240, 300, 300]) {
       await makeDue();
       await sweepCallbacks(deps);
       expect(await quietFor()).toBe(wait);
