@@ -106,7 +106,7 @@ describe('a workflow run started outside the GitHub page', () => {
     expect(await queueAutoReviews(world.deps)).toBe(0);
   });
 
-  it('is stopped in its chat, not from the GitHub page', async () => {
+  it('is stopped in its chat, not from the Reviews page', async () => {
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/1');
     await linkRunsStartedElsewhere(world.deps);
@@ -115,7 +115,7 @@ describe('a workflow run started outside the GitHub page', () => {
     expect(refused.body.error ?? refused.body.message).toContain(STOP_IN_CHAT);
   });
 
-  it('is left alone when its pull request is not on the GitHub page or it names none', async () => {
+  it('is left alone when its pull request is not on the Reviews page or it names none', async () => {
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/99');
     await runInChat('Tidy the docs');

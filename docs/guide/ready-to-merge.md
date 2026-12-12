@@ -1,23 +1,22 @@
 ---
-title: Ready to merge and pinned repositories
-nav: Ready to merge and pins
+title: Ready to merge
 section: Projects and shipping
 type: reference
 order: 782
-summary: The GitHub page's list of finished pull requests, why each is ready, and the side bar's filter and pins.
+summary: The Reviews page's list of finished pull requests, why each is ready, and what an almost ready one waits on.
 ---
 
-**Ready to merge** on the [GitHub page](github-page.md) is one list of every finished pull request. You merge on GitHub: Spark never merges and shows no merge button. Mac app only.
+**Ready to merge** on the [Reviews page](reviews-page.md) is one list of every finished pull request. You merge on GitHub: Spark never merges and shows no merge button. Mac app only.
 
 ## Open the list
 
 | From                  | Select                             |
 | --------------------- | ---------------------------------- |
-| The GitHub page       | **Ready to merge** under **Views** |
+| The Reviews page      | **Your pull requests**             |
 | Home                  | **N pull requests ready to merge** |
 | A chat's clean PR row | **See all ready**                  |
 
-Rows sit under their repository, the longest-ready first, with checks, review, chat and time ready. Select one for **Why it is ready**, the commit under **Checked**, **Open on GitHub** and **Open chat**.
+Rows sit under **Ready to merge**, the longest-ready first. Select one for **Why it is ready**, the commit Spark checked, **View on GitHub** and **Open chat**.
 
 A row leaves when a new commit, a failing check or a new comment arrives. The list never counts as Needs you, chimes or sends a push.
 
@@ -30,7 +29,7 @@ A row leaves when a new commit, a failing check or a new comment arrives. The li
 
 ## Almost ready
 
-**Almost ready** under the list holds a chat's pull requests with exactly one condition missing.
+**Almost ready**, the next group, holds a chat's pull requests with exactly one condition missing.
 
 | Row says              | It waits on                                         |
 | --------------------- | --------------------------------------------------- |
@@ -38,16 +37,3 @@ A row leaves when a new commit, a failing check or a new comment arrives. The li
 | **Follow-up running** | The chat's agent finishing its follow-up items      |
 | **Checks running**    | Checks on the newest commit                         |
 | **New commit**        | Spark checking the newest commit                    |
-
-## Repositories in the side bar
-
-| You want to       | Do this                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| Find a repository | Type in **Filter repositories**; it searches every name, folded ones included. Esc clears |
-| Pin one           | Hover its row and select the star, or press P on it                                       |
-| Reorder or unpin  | Right-click the row: **Pin** or **Unpin**, **Move up**, **Move down**                     |
-| See the rest      | **Others** shows the six busiest; **Show N more** unfolds the others                      |
-
-You can pin 5; they stay on top in pin order, even with no open pull request. A sixth is refused: **5 repositories are pinned. Unpin one to pin this.**
-
-Beside a repository, the number is its open pull requests, and a tick with a number is how many are ready to merge. The filter does not change **Search pull requests**.
