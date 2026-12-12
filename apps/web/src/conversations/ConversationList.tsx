@@ -5,8 +5,8 @@ import './chat-row.css';
 import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
-import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationSummary, Project } from '@spark-outpost/contracts';
 import { activeRuns } from '../chat/turns.ts';
 import { warmRunStreams } from '../chat/use-run-stream.ts';
@@ -15,13 +15,7 @@ import { projectKeys } from '../api/projects.ts';
 import { isConnectionLoss } from '../app/connection/connection-failure.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
-import {
-  isFiltering,
-  matchesFilter,
-  matchesTeammate,
-  parseChatFilter,
-} from '../categories/category-filter.ts';
-import { useDebouncedValue } from '../ui/use-debounced-value.ts';
+import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
 import { scrollToChatApproval } from '../crew/scroll-to-anchor.ts';
 import { AttentionCard } from './AttentionCard.tsx';
 import { ActiveChats } from './ActiveChats.tsx';
@@ -44,7 +38,6 @@ import {
   AddProjectButton,
   LIST_PANEL_ID,
   NewThreadButton,
-  SEARCH_DELAY_MS,
   SearchBox,
   SessionsButton,
   SidebarTabs,
@@ -55,6 +48,7 @@ import { SidebarResizer } from './SidebarResizer.tsx';
 import { TeammateFilter } from './TeammateFilter.tsx';
 import { ToastHost } from './Toast.tsx';
 import { useChatActions } from './use-chat-actions.ts';
+import { useChatSearch } from './use-chat-search.ts';
 import { useProjectActions } from './use-project-actions.ts';
 import { useFocusedChat } from './use-focused-chat.ts';
 import { useRowFocus } from './use-row-focus.ts';
@@ -112,16 +106,7 @@ export const ConversationList = memo(function ConversationList({
   const projectList = projects.data ?? [];
   const [listTab, setTab] = useState<SidebarTab>('active');
   const tab = allThreads ? 'threads' : listTab;
-  const [search, setSearch] = useState('');
-  const deferredSearch = useDeferredValue(search);
-  const filter = parseChatFilter(deferredSearch);
-  const query = useDebouncedValue(filter.text, SEARCH_DELAY_MS);
-  const results = useQuery({
-    queryKey: queryKeys.conversationSearch(query),
-    queryFn: ({ signal }) => api.searchConversations(query, signal),
-    enabled: query !== '',
-    placeholderData: keepPreviousData,
-  });
+  const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();
   const folds = useSidebarFolds();
   const [menu, setMenu] = useState<OpenMenu | null>(null);
