@@ -80,6 +80,7 @@ test('at a narrow width Reviews shows the list or the detail, with Back', async 
   const detail = main.getByRole('article', { name: 'Rotate refresh tokens' });
   await expect(detail).toBeVisible();
   await expect(list).toBeHidden();
+  await expect(detail.getByRole('button', { name: 'To review', exact: true })).toBeFocused();
   await expect(main.getByRole('tablist')).toBeHidden();
   const overflow = await main.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

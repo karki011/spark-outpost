@@ -102,6 +102,15 @@ function focusRow(id: string) {
   );
 }
 
+function focusBackWhenListHides() {
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    const kept = active instanceof HTMLElement && active !== document.body;
+    if (kept && active.getClientRects().length > 0) return;
+    document.querySelector<HTMLElement>('.rv-back')?.focus();
+  });
+}
+
 export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
   const { inbox, seen } = useGithubInbox();
   const linked = useLinkedPulls();
@@ -160,6 +169,7 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
   const open = (row: PullRow) => {
     setSettingsOpen(false);
     setOpenId(row.id);
+    focusBackWhenListHides();
     if (row.item && row.fresh) seen.mutate({ id: row.id, headSha: row.headSha });
   };
   const back = () => {
