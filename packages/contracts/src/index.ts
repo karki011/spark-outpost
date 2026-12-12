@@ -45,6 +45,7 @@ export * from './attention-report.ts';
 export * from './file-view.ts';
 export * from './orchestration.ts';
 export * from './projects.ts';
+export * from './camp-moves.ts';
 export * from './project-clone.ts';
 export * from './repos-folders.ts';
 export * from './github-inbox.ts';

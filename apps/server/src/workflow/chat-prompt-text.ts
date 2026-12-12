@@ -31,6 +31,8 @@ export const SPLIT_THREADS_TOOL =
   '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
 export const SPLIT_SUGGEST =
   '- You can’t start threads; this camp’s camp conversation does. When a separate piece of the work should ship on its own, end your reply with a "Suggested threads:" section, one line per piece, "- Title: what it does". Spark sends them to the camp conversation.';
+export const SPLIT_NO_CAMP =
+  '- This chat has no camp, so split work with helpers only. When the work splits into pieces that ship separately, say so and end your reply with one line, "Move to a camp: why, naming the camp if one fits". Spark then offers the user the move; never move the chat yourself.';
 export const SPLIT_UNCLEAR = '- If the request is unclear, ask one question and stop.';
 export const SPLIT_ASK_WITH_TOOL =
   '- When the user should choose, or a detail you need is missing, call AskUserQuestion (Codex: request_user_input) with the options instead of writing them in your reply, and use the answer it returns.';

@@ -39,6 +39,7 @@ import { usePendingArrival } from './status/status-context.ts';
 import { useRestoredAgentTabs } from '../terminal/dock/use-agent-tabs.ts';
 import { useTurnWindow } from './turn-window/use-turn-window.ts';
 import { usePlanTabOpens } from './plans/use-plan-tab-opens.ts';
+import { CampMoveOffer } from './camp-move/CampMoveOffer.tsx';
 
 interface ThreadProps {
   detail: ConversationDetail;
@@ -189,6 +190,7 @@ export const Thread = memo(function Thread({
               <TopicDivider label={archivedInactiveLine(detail.conversation.autoArchivedDays)} />
             )}
           </CommandDockContext>
+          <CampMoveOffer detail={detail} />
           <PendingSends sends={sends} />
         </div>
       </div>

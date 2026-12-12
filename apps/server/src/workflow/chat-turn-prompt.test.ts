@@ -9,6 +9,8 @@ vi.mock('../crew-flows/builder-chat.ts', () => ({ builderChatScope: async () => 
 const splits = vi.hoisted(() => vi.fn(async () => false));
 vi.mock('../threads/availability.ts', () => ({ splitsIntoThreads: splits }));
 vi.mock('../threads/camp-suggestions.ts', () => ({ suggestsThreads: async () => false }));
+const noCamp = vi.hoisted(() => vi.fn(async () => false));
+vi.mock('../persistence/camp-moves.ts', () => ({ offersCampMove: noCamp }));
 
 const db = {} as Queryable;
 const input = {
@@ -46,6 +48,15 @@ describe('chat delegation context', () => {
     splits.mockResolvedValueOnce(true);
     expect((await chatPromptFacts(db, input)).threadsTool).toBe(true);
     expect(splits).toHaveBeenCalledWith(db, 'chat');
+  });
+
+  it('asks a chat with no camp to offer the move, except in a turn a workflow started', async () => {
+    expect((await chatPromptFacts(db, input)).movesToCamp).toBe(false);
+    noCamp.mockResolvedValueOnce(true);
+    expect((await chatPromptFacts(db, input)).movesToCamp).toBe(true);
+    noCamp.mockResolvedValueOnce(true);
+    const workflow = { ...input, workflowStarted: true } as RunInput;
+    expect((await chatPromptFacts(db, workflow)).movesToCamp).toBe(false);
   });
 
   it('notes a thread’s task turn as assigned work, and no other message from a chat', async () => {

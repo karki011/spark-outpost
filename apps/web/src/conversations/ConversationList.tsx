@@ -13,7 +13,6 @@ import { warmRunStreams } from '../chat/use-run-stream.ts';
 import { api, queryKeys } from '../api/client.ts';
 import { projectKeys } from '../api/projects.ts';
 import { isConnectionLoss } from '../app/connection/connection-failure.ts';
-import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
 import { scrollToChatApproval } from '../crew/scroll-to-anchor.ts';
@@ -48,6 +47,7 @@ import { SidebarResizer } from './SidebarResizer.tsx';
 import { TeammateFilter } from './TeammateFilter.tsx';
 import { ToastHost } from './Toast.tsx';
 import { useChatActions } from './use-chat-actions.ts';
+import { useNewCampMove } from './use-new-camp-move.ts';
 import { useChatSearch } from './use-chat-search.ts';
 import { useProjectActions } from './use-project-actions.ts';
 import { useFocusedChat } from './use-focused-chat.ts';
@@ -156,23 +156,9 @@ export const ConversationList = memo(function ConversationList({
     onNewInProject(project.id);
     await client.invalidateQueries({ queryKey: projectKeys.all });
   };
-  const moveTarget = useRef<ConversationSummary | null>(null);
-  const adder = useAddFolder({
-    onAdded: (project) => {
-      const chat = moveTarget.current;
-      moveTarget.current = null;
-      if (chat) actions.move(chat, project.id);
-      else void projectAdded(project);
-    },
+  const { adder, newCampFor, addProject } = useNewCampMove(actions.move, (project) => {
+    void projectAdded(project);
   });
-  const moveActions = (chat: ConversationSummary) =>
-    adder.actions.map((action) => ({
-      ...action,
-      onSelect: () => {
-        moveTarget.current = chat;
-        action.onSelect();
-      },
-    }));
 
   const openChat = (id: string) => {
     onSelect(id);
@@ -350,13 +336,7 @@ export const ConversationList = memo(function ConversationList({
       <div className="side-in">
         <div className="side-top">
           <b>Camps</b>
-          <AddProjectButton
-            allowed={adder.allowed}
-            onAdd={() => {
-              moveTarget.current = null;
-              adder.openDialog();
-            }}
-          />
+          <AddProjectButton allowed={adder.allowed} onAdd={addProject} />
           <SessionsButton />
           <SidebarCollapseButton />
         </div>
@@ -462,7 +442,7 @@ export const ConversationList = memo(function ConversationList({
           chats={chats}
           projects={projectList}
           actions={actions}
-          folderActions={moveActions(menuChat)}
+          folderActions={newCampFor(menuChat)}
           onClose={closeMenu}
           onRename={() => setRenamingId(menuChat.id)}
           onOpenBeside={

@@ -4,6 +4,7 @@ import {
   isMcpToolName,
   isSparkNote,
   toolLabel,
+  withoutCampMoveLine,
   type BrowserShot,
   type StepDiff,
 } from '@spark-outpost/contracts';
@@ -427,7 +428,7 @@ export function turnRowParts(input: TurnRowInput): TurnRowPart[] {
     pending = [];
   };
   const addText = (to: number) => {
-    const slice = text.slice(from, to);
+    const slice = withoutCampMoveLine(text.slice(from, to));
     from = to;
     if (slice.trim() === '') return;
     flushRows();

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   isTerminalRunStatus,
-  type ConversationDetail,
   type ConversationSummary,
   type Project,
   type UpdateConversationRequest,
@@ -10,37 +9,16 @@ import {
 import { api, queryKeys } from '../api/client.ts';
 import { hasUnsentWork } from '../chat/composer/unsent-work.ts';
 import { projectsApi } from '../api/projects.ts';
-import { movedProjectIds } from './sidebar-groups.ts';
 import { copyChatLink } from './use-copy-chat-link.tsx';
 import { dropDeletedChatOnceFetched } from './deleted-chat-cache.ts';
-import { patchOlderChats } from './use-older-chats.ts';
+import {
+  errorText as message,
+  patchSummaries,
+  refreshLists,
+  type SummaryPatch,
+} from './chat-summary-cache.ts';
+import { useMoveChat } from './use-move-chat.ts';
 import type { Toaster } from './use-toast.ts';
-
-const SEARCH_ROOT = ['conversation-search'] as const;
-
-type SummaryPatch = Partial<ConversationSummary>;
-
-function patchSummaries(client: QueryClient, id: string, patch: SummaryPatch): void {
-  const apply = (list: ConversationSummary[] | undefined) =>
-    list?.map((chat) => (chat.id === id ? { ...chat, ...patch } : chat));
-  client.setQueryData<ConversationSummary[]>(queryKeys.conversations, apply);
-  patchOlderChats(client, apply);
-  client.setQueriesData<ConversationSummary[]>({ queryKey: SEARCH_ROOT }, apply);
-  client.setQueryData<ConversationDetail>(queryKeys.conversation(id), (detail) =>
-    detail ? { ...detail, conversation: { ...detail.conversation, ...patch } } : detail,
-  );
-}
-
-async function refreshLists(client: QueryClient): Promise<void> {
-  await Promise.all([
-    client.invalidateQueries({ queryKey: queryKeys.conversations, exact: true }),
-    client.invalidateQueries({ queryKey: SEARCH_ROOT }),
-  ]);
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
-}
 
 interface ChatActionsOptions {
   toaster: Toaster;
@@ -108,34 +86,7 @@ export function useChatActions({
     }
   };
 
-  const projectName = (id: string | undefined) =>
-    projects.find((project) => project.id === id)?.name ?? 'the project';
-
-  const setProjects = async (chat: ConversationSummary, projectIds: string[]) => {
-    const previous = chat.projectIds;
-    patchSummaries(client, chat.id, { projectIds });
-    flash(chat.id);
-    try {
-      await api.updateChatSettings(chat.id, { projectIds });
-      void client.invalidateQueries({ queryKey: queryKeys.conversation(chat.id) });
-      return true;
-    } catch (error) {
-      fail(error, () => patchSummaries(client, chat.id, { projectIds: previous }));
-      return false;
-    }
-  };
-
-  const move = async (chat: ConversationSummary, target: string | null): Promise<boolean> => {
-    const previous = chat.projectIds;
-    const next = movedProjectIds(previous, target);
-    if (next.join() === previous.join()) return true;
-    if (!(await setProjects(chat, next))) return false;
-    toaster.show({
-      text: target ? `Moved to ${projectName(target)}` : `Removed from ${projectName(previous[0])}`,
-      undo: () => void setProjects({ ...chat, projectIds: next }, previous),
-    });
-    return true;
-  };
+  const move = useMoveChat({ toaster, projects, onChanged: flash });
 
   const saveProjectOrder = async (projectId: string, ids: readonly string[]) => {
     try {
@@ -165,7 +116,7 @@ export function useChatActions({
     if (order && chat.pinnedAt) void reorderPinned(order);
     const projectOrder = order && !chat.pinnedAt && target ? order : null;
     projectOrder?.forEach((id, index) => patchSummaries(client, id, { projectOrder: index + 1 }));
-    if (moving && !(await move(chat, target))) return;
+    if (moving && !(await move(chat, target, true))) return;
     if (target && projectOrder) await saveProjectOrder(target, projectOrder);
   };
 

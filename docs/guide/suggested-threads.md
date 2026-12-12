@@ -25,4 +25,13 @@ The camp conversation's agent may start a piece too, with `spark_threads`, follo
 
 A chat you started suggests only at the end of turns you typed; typing in a thread suggests nothing. Suggestions are [never your message](chat-messages.md).
 
+## Move a chat into a camp
+
+A chat with no camp uses helpers. When its work splits into pieces that ship separately, it shows **Move to a camp?**, **Suggested by the agent**; never a card or **Needs you**.
+
+1. Pick a camp, then **Move**; or **New camp…** to add a folder or clone one. **Not now** hides it.
+2. The chat keeps its history and becomes the camp conversation only if the camp has none. **Undo** moves it back.
+
+**Move to camp** in **Chat actions** or a row's menu does the same any time.
+
 **Next:** [Reports and the wrap-up](thread-reports.md)

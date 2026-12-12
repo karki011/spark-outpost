@@ -44,6 +44,7 @@ import { listQueue } from './chat-queue.ts';
 import { listChatAsks } from './chat-asks.ts';
 import { listThreadStarts } from './threads.ts';
 import { listAboutMeNotes } from '../about-me/notes.ts';
+import { campMoveOffer, listCampMoves } from './camp-moves.ts';
 import { listMemberMessages } from './member-messages.ts';
 import { taskOverviews } from './task-views.ts';
 import { conversationUsage } from './usage.ts';
@@ -206,6 +207,8 @@ export async function getConversationDetail(
     asks,
     threadStarts,
     aboutMeNotes,
+    campOffer,
+    campMoves,
   ] = await bounded(DETAIL_QUERIES_AT_ONCE, [
     () =>
       db.query<MessageRow>(
@@ -258,6 +261,8 @@ export async function getConversationDetail(
     () => listChatAsks(db, id),
     () => listThreadStarts(db, id),
     () => listAboutMeNotes(db, id),
+    () => campMoveOffer(db, id),
+    () => listCampMoves(db, id),
   ]);
   const attachments = await attachmentsForMessages(
     db,
@@ -294,6 +299,8 @@ export async function getConversationDetail(
     ...(asks.length > 0 ? { asks } : {}),
     ...(threadStarts.length > 0 ? { threadStarts } : {}),
     ...(aboutMeNotes.length > 0 ? { aboutMeNotes } : {}),
+    ...(campOffer ? { campMoveOffer: campOffer } : {}),
+    ...(campMoves.length > 0 ? { campMoves } : {}),
   };
 }
 

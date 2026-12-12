@@ -160,6 +160,11 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(update),
     }),
+  dismissCampOffer: (id: string, runId: string): Promise<null> =>
+    request(z.null(), `/conversations/${id}/camp-offer/dismiss`, {
+      method: 'POST',
+      body: JSON.stringify({ runId }),
+    }),
   markConversationSeen: (id: string): Promise<null> =>
     request(z.null(), `/conversations/${id}/seen`, { method: 'POST', body: '{}' }),
   resetSessionDraft: (id: string): Promise<ConversationSummary> =>

@@ -109,6 +109,10 @@ export function FolderIcon() {
   );
 }
 
+export function CampIcon() {
+  return <StrokeIcon path="M12 4 3 20h18zM9 20l3-6 3 6" />;
+}
+
 export function FolderPlusIcon() {
   return (
     <StrokeIcon path="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5" />

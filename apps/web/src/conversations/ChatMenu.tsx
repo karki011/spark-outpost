@@ -7,11 +7,9 @@ import {
   BackIcon,
   ChevronIcon,
   CopyIcon,
-  FolderIcon,
   MoveIcon,
   PenIcon,
   PinIcon,
-  PlusIcon,
   RestoreIcon,
   SparkleIcon,
   TrashIcon,
@@ -19,6 +17,7 @@ import {
 } from '../ui/icons.tsx';
 import { SplitViewIcon } from '../browser/BrowserIcons.tsx';
 import type { PickerAction } from '../ui/ChoicePicker.tsx';
+import { CampMoveItems, MOVE_TO_CAMP } from './CampMoveItems.tsx';
 import { MenuItem as Item, MenuShell, type MenuAnchor } from './MenuShell.tsx';
 
 type Page = 'main' | 'move';
@@ -123,7 +122,7 @@ export function ChatMenu({
           onClick={() => setPage('move')}
         >
           <MoveIcon />
-          <span>Move to project</span>
+          <span>{MOVE_TO_CAMP}</span>
           <span className="sub-chev">
             <ChevronIcon />
           </span>
@@ -157,42 +156,21 @@ export function ChatMenu({
     <>
       <button type="button" role="menuitem" className="back" onClick={() => setPage('main')}>
         <BackIcon />
-        <span>Move to project</span>
+        <span>{MOVE_TO_CAMP}</span>
       </button>
       <hr />
-      {projects.length === 0 && <p className="lab">No projects yet.</p>}
-      {projects.map((project) => (
-        <Item
-          key={project.id}
-          icon={<FolderIcon />}
-          label={project.name}
-          checked={project.id === primary}
-          onSelect={run(() => actions.onMove(project.id))}
-        />
-      ))}
-      <Item
-        icon={<MoveIcon />}
-        label="No project"
-        checked={primary === null}
-        onSelect={run(() => actions.onMove(null))}
+      <CampMoveItems
+        projects={projects}
+        current={primary}
+        newCamp={folderActions.map((action) => ({ ...action, onSelect: run(action.onSelect) }))}
+        onMove={(projectId) => run(() => actions.onMove(projectId))()}
       />
-      {folderActions.length > 0 && <hr />}
-      {folderActions.map((action) => (
-        <Item
-          key={action.id}
-          icon={<PlusIcon />}
-          label={action.label}
-          disabled={action.disabled ?? false}
-          title={action.description ?? ''}
-          onSelect={run(action.onSelect)}
-        />
-      ))}
     </>
   );
 
   const labels: Record<Page, string> = {
     main: `Options for ${chat.title}`,
-    move: 'Move to project',
+    move: MOVE_TO_CAMP,
   };
   const pages: Record<Page, ReactNode> = {
     main: mainItems,

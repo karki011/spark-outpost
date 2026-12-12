@@ -1,0 +1,68 @@
+.camp-move-offer {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.camp-move-offer header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.camp-move-offer header svg {
+  color: var(--muted);
+}
+
+.camp-move-offer h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.camp-move-by {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.camp-move-offer > p {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.camp-move-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.camp-move-actions .choice-picker {
+  min-width: 200px;
+}
+
+.camp-move-error {
+  color: var(--danger);
+}
+
+.camp-move-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.camp-move-actions .field-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
