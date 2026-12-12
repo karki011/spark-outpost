@@ -23,7 +23,7 @@ import {
   type SparksPageRequest,
   type SparksPageTab,
 } from './sparks-route.ts';
-import { useWorkflowCount, WorkflowsTab } from './WorkflowsTab.tsx';
+import { RunsTab, useWorkflowCount, WorkflowsTab } from './WorkflowsTab.tsx';
 
 interface WithBuilderProps {
   open: boolean;
@@ -166,10 +166,11 @@ export function SparksPage() {
             </div>
             <BuilderDrafts builderOpen={builder} onReview={review} />
             <PageTabs
-              ariaLabel="Crew and workflows"
+              ariaLabel="Crew, workflows and runs"
               options={[
                 { id: 'crew', label: 'Crew', count: loading ? null : teammates.length },
                 { id: 'workflows', label: 'Workflows', count: workflows },
+                { id: 'runs', label: 'Runs' },
               ]}
               value={tab}
               onChange={(id) => setTab(id as SparksPageTab)}
@@ -186,8 +187,10 @@ export function SparksPage() {
                 onOpen={open}
               />
             </div>
-          ) : (
+          ) : tab === 'workflows' ? (
             <WorkflowsTab />
+          ) : (
+            <RunsTab />
           )}
         </main>
       </WithBuilder>

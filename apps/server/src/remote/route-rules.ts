@@ -168,6 +168,7 @@ GET /api/workflows/:id/runs
 GET /api/workflows/:id/usage
 GET /api/teammates/:id/usage
 POST /api/workflows/:id/runs
+GET /api/workflow-runs
 GET /api/workflow-runs/of-turn/:id
 GET /api/workflow-runs/:id
 POST /api/workflow-runs/:id/stop

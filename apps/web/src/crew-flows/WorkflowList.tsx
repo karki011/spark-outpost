@@ -1,3 +1,4 @@
+import './workflow-view.css';
 import { useState } from 'react';
 import type { WorkflowRun, WorkflowSummary } from '@spark-outpost/contracts';
 import { PlusIcon, ResumeIcon, WarnIcon } from '../ui/icons.tsx';
@@ -12,7 +13,9 @@ import { SavedWhenChips } from './WhenChips.tsx';
 interface WorkflowListProps {
   workflows: readonly WorkflowSummary[];
   sparkById: ReadonlyMap<string, CrewSpark>;
+  focusId: string | null;
   onNew: () => void;
+  onOpen: (id: string) => void;
   onEdit: (id: string) => void;
   onOpenRun: (run: WorkflowRun) => void;
 }
@@ -24,6 +27,8 @@ function plural(total: number, word: string): string {
 function WorkflowRow({
   workflow,
   sparkById,
+  focusId,
+  onOpen,
   onEdit,
   onOpenRun,
 }: Omit<WorkflowListProps, 'workflows' | 'onNew'> & { workflow: WorkflowSummary }) {
@@ -33,8 +38,15 @@ function WorkflowRow({
   const steps = workflow.stages.reduce((total, stage) => total + stage.length, 0);
   return (
     <li className="wf-row">
-      <span className="wf-row-main">
-        <b>{workflow.name}</b>
+      <span className="wf-row-main" onClick={() => onOpen(workflow.id)}>
+        <button
+          type="button"
+          className="wf-row-open"
+          autoFocus={workflow.id === focusId}
+          aria-label={`Open ${workflow.name}`}
+        >
+          <b>{workflow.name}</b>
+        </button>
         <small>
           {plural(steps, 'step')} · {plural(workflow.stages.length, 'stage')}
         </small>
@@ -99,7 +111,9 @@ function WorkflowRow({
 export function WorkflowList({
   workflows,
   sparkById,
+  focusId,
   onNew,
+  onOpen,
   onEdit,
   onOpenRun,
 }: WorkflowListProps) {
@@ -120,6 +134,8 @@ export function WorkflowList({
             key={workflow.id}
             workflow={workflow}
             sparkById={sparkById}
+            focusId={focusId}
+            onOpen={onOpen}
             onEdit={onEdit}
             onOpenRun={onOpenRun}
           />

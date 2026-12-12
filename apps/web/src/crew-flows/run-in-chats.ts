@@ -1,4 +1,5 @@
 import { shownChatTitle, type ConversationSummary } from '@spark-outpost/contracts';
+import { inChatLists } from '../conversations/run-chats.ts';
 import { workflowsApi } from './workflows-api.ts';
 
 export const PICKABLE_MAX = 50;
@@ -12,6 +13,7 @@ export function pickableChats(
     .filter(
       (chat) =>
         chat.archivedAt === null &&
+        inChatLists(chat) &&
         (chat.sessionType ?? 'chat') === 'chat' &&
         shownChatTitle(chat.title).toLowerCase().includes(needle),
     )

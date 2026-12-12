@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { WorkflowRun } from '@spark-outpost/contracts';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { WorkflowRun, WorkflowRunStatus } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../api/client.ts';
 import { workflowRunKeys, workflowRunsApi } from './runs-api.ts';
 
@@ -11,6 +11,20 @@ export function useWorkflowRuns(workflowId: string | null) {
     queryKey: workflowRunKeys.list(workflowId ?? ''),
     queryFn: () => workflowRunsApi.list(workflowId!),
     enabled: workflowId !== null,
+  });
+}
+
+export function useRunLog(workflow: string | null, status: WorkflowRunStatus | null) {
+  return useInfiniteQuery({
+    queryKey: workflowRunKeys.log(workflow, status),
+    queryFn: ({ pageParam }) =>
+      workflowRunsApi.log({
+        ...(workflow ? { workflow } : {}),
+        ...(status ? { status } : {}),
+        ...(pageParam ? { before: pageParam } : {}),
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next,
   });
 }
 

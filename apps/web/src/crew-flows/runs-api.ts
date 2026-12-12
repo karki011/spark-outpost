@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { workflowRunSchema, type WorkflowRun } from '@spark-outpost/contracts';
+import {
+  workflowRunLogSchema,
+  workflowRunSchema,
+  type WorkflowRun,
+  type WorkflowRunLog,
+  type WorkflowRunLogQuery,
+} from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 
 const runListSchema = z.object({ runs: z.array(workflowRunSchema) });
@@ -8,10 +14,21 @@ export const workflowRunKeys = {
   all: ['crew-workflow-runs'] as const,
   list: (workflowId: string) => ['crew-workflow-runs', 'list', workflowId] as const,
   one: (runId: string) => ['crew-workflow-runs', 'one', runId] as const,
+  log: (workflow: string | null, status: string | null) =>
+    ['crew-workflow-runs', 'log', workflow, status] as const,
   ofTurn: (turnRunId: string) => ['crew-workflow-runs', 'of-turn', turnRunId] as const,
 };
 
+function logAddress(query: WorkflowRunLogQuery): string {
+  const params = new URLSearchParams(
+    Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+  return params.size > 0 ? `/workflow-runs?${params.toString()}` : '/workflow-runs';
+}
+
 export const workflowRunsApi = {
+  log: (query: WorkflowRunLogQuery): Promise<WorkflowRunLog> =>
+    request(workflowRunLogSchema, logAddress(query)),
   list: async (workflowId: string): Promise<WorkflowRun[]> =>
     (await request(runListSchema, `/workflows/${workflowId}/runs`)).runs,
   ofTurn: (turnRunId: string): Promise<WorkflowRun> =>

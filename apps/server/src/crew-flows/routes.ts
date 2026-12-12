@@ -6,9 +6,10 @@ import {
   startBuilderChatSchema,
   startSparkTestRunSchema,
   startWorkflowRunSchema,
+  workflowRunLogQuerySchema,
 } from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../api/run-target.ts';
-import { BadRequestError, paramId, parseBody } from '../api/validation.ts';
+import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { requestCancel } from '../persistence/runs.ts';
@@ -23,6 +24,7 @@ import {
 } from './builder-chat.ts';
 import { crewDrafts } from './builder-drafts.ts';
 import { PublishHoldNotFoundError } from './publish-holds.ts';
+import { listRunLog } from './run-log.ts';
 import { getWorkflowRun, getWorkflowRunOfTurn, listWorkflowRuns } from './run-records.ts';
 import { deleteSchedule } from './schedule-records.ts';
 import { deleteTriggers } from './trigger-records.ts';
@@ -168,6 +170,10 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
       messageId: messageId(req),
     });
     res.status(201).json(run);
+  });
+
+  router.get('/workflow-runs', async (req, res) => {
+    res.json(await listRunLog(db, workspaceId, parseQuery(workflowRunLogQuerySchema, req)));
   });
 
   router.get('/workflow-runs/:id/test', async (req, res) => {
