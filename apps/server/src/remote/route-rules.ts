@@ -125,6 +125,7 @@ GET /api/conversations/:id
 GET /api/conversations/:id/annotations
 GET /api/conversations/:id/runs
 GET /api/conversations/:id/threads
+GET /api/threads
 GET /api/runs/:id
 GET /api/run-events
 GET /api/runs/:id/reasoning/:messageId

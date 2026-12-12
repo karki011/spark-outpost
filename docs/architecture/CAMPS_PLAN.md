@@ -75,6 +75,8 @@ Each phase is one pull request and ships on its own.
 
 ### 4. All threads
 
+Built: `GET /api/threads` (`persistence/all-threads.ts`), the **All threads** tab and **Threads** left bar item (`apps/web/src/threads/`). Statuses come from `campThreadStatus` in contracts, shared with the sidebar. The Work panel tab was already **Threads** after Phase 0.
+
 - Server: `GET /api/threads?status=&camp=` listing open threads across camps (not limited by the 500-chat sidebar page), with camp, branch, pull request, level, model and status. Route rule `always` (read).
 - Web: the All threads tab turns the sidebar into a camp filter and the main area into the table, grouped by `SUB_CHAT_GROUP_ORDER`, with status filters.
 - The Work panel's Sub-chats tab becomes **Threads** on the camp conversation.

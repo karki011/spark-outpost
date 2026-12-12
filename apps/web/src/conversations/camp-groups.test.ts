@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { ConversationSummary, Project, RunStatus } from '@spark-outpost/contracts';
+import {
+  campThreadStatus,
+  type ConversationSummary,
+  type Project,
+  type RunStatus,
+} from '@spark-outpost/contracts';
 import { campRows, campView } from './camp-groups.ts';
-import { campHomeMark, campThreadStatus } from './row-mark.ts';
+import { campHomeMark } from './row-mark.ts';
 import { activeGroups } from './sidebar-groups.ts';
 import type { NativeTerminalSession } from '@spark-outpost/contracts';
 

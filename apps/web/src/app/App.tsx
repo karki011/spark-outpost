@@ -60,6 +60,7 @@ import { LivePausedHint } from './live/LivePausedHint.tsx';
 import { useAppEvents } from './live/use-app-events.ts';
 import { useFirstContent } from './first-content.ts';
 import {
+  AllThreadsView,
   Analytics,
   BrowserView,
   DocsPage,
@@ -252,6 +253,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     setView('chats');
   });
 
+  const chatsShown = view === 'chats' || view === 'threads';
   const onRailView = useStableCallback((next: AppView) => {
     setView(next);
     if (next === view && view === 'chats' && !layout.floating) layout.reveal();
@@ -285,8 +287,8 @@ function ChatShell({ entering }: { entering: boolean }) {
           onSettings={openSparkSettings}
           onProfile={openSparkSettings}
         />
-        <div className="view" hidden={view !== 'chats'}>
-          <FreezeWhileHidden hidden={view !== 'chats'}>
+        <div className="view" hidden={!chatsShown}>
+          <FreezeWhileHidden hidden={!chatsShown}>
             <OnScreenChat.Provider value={onScreenIds}>
               <ConversationList
                 selectedIds={shownIds}
@@ -297,10 +299,16 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
                 onNewThread={startThread}
+                allThreads={view === 'threads'}
+                onAllThreads={(open) => setView(open ? 'threads' : 'chats')}
               />
             </OnScreenChat.Provider>
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />
-            {cloudChatId ? (
+            {view === 'threads' ? (
+              <Suspense fallback={<PageWait label="All threads" />}>
+                <AllThreadsView onOpenChat={openChat} />
+              </Suspense>
+            ) : cloudChatId ? (
               <CloudChatView key={cloudChatId} id={cloudChatId} />
             ) : activeId ? (
               <ChatPanes primary={activeId} control={split} onOpenChat={openChat} />

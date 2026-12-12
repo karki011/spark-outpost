@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import type { ThreadsResponse } from '@spark-outpost/contracts';
+import {
+  allThreadsQuerySchema,
+  type AllThreadsResponse,
+  type ThreadsResponse,
+} from '@spark-outpost/contracts';
+import { listAllThreads } from '../persistence/all-threads.ts';
 import { ConversationNotFoundError } from '../persistence/conversations.ts';
 import { getThread, ThreadError, threadRows } from '../persistence/threads.ts';
 import { stackedOnWorkCommitted } from '../threads/stacked-parent-work.ts';
@@ -7,7 +12,7 @@ import { NOT_THIS_CHATS_THREAD, startHeldThread } from '../threads/start.ts';
 import { startSuggestion } from '../threads/suggestion-start.ts';
 import { resolveRunTarget } from './run-target.ts';
 import { shipDepsOf, type ShipRouteDeps } from './ship-routes.ts';
-import { paramId } from './validation.ts';
+import { paramId, parseQuery } from './validation.ts';
 
 export interface ThreadRouteDeps extends ShipRouteDeps {
   fixedRunProvider?: string;
@@ -40,6 +45,16 @@ export function threadRoutes(deps: ThreadRouteDeps): Router {
     );
     if (!found.rowCount) throw new ConversationNotFoundError(id);
   };
+
+  router.get('/threads', async (req, res) => {
+    const query = parseQuery(allThreadsQuerySchema, req);
+    const threads = await listAllThreads(db, workspaceId, {
+      statuses: query.status,
+      camp: query.camp ?? null,
+    });
+    const body: AllThreadsResponse = { threads };
+    res.json(body);
+  });
 
   router.get('/conversations/:id/threads', async (req, res) => {
     const id = paramId(req);

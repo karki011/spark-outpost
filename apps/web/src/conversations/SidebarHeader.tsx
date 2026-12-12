@@ -6,7 +6,9 @@ import { hasModifier, MAC } from '../ui/shortcuts.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
-export type SidebarTab = 'active' | 'history';
+export type SidebarTab = 'active' | 'history' | 'threads';
+
+const TAB_ORDER: readonly SidebarTab[] = ['active', 'history', 'threads'];
 
 export const LIST_PANEL_ID = 'chat-list-panel';
 export const SEARCH_DELAY_MS = 180;
@@ -166,7 +168,9 @@ export function SidebarTabs({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const next = tab === 'active' ? 'history' : 'active';
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const at = TAB_ORDER.indexOf(tab);
+    const next = TAB_ORDER[(at + step + TAB_ORDER.length) % TAB_ORDER.length]!;
     onTab(next);
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
   };
@@ -180,12 +184,7 @@ export function SidebarTabs({
     onClick: () => onTab(id),
   });
   return (
-    <div
-      className={`tabs${tab === 'history' ? ' on-history' : ''}`}
-      role="tablist"
-      aria-label="Chat lists"
-      onKeyDown={onKeyDown}
-    >
+    <div className={`tabs on-${tab}`} role="tablist" aria-label="Chat lists" onKeyDown={onKeyDown}>
       <span className="tab-ind" aria-hidden="true" />
       <button {...tabProps('active')}>
         Active <span className="cnt">{activeCount || ''}</span>
@@ -196,6 +195,7 @@ export function SidebarTabs({
       <button {...tabProps('history')}>
         History <span className="cnt">{historyCount || ''}</span>
       </button>
+      <button {...tabProps('threads')}>All threads</button>
     </div>
   );
 }
