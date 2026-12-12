@@ -1,8 +1,11 @@
 import { Router, type Response } from 'express';
 import {
   createCustomAgentRequestSchema,
+  customAgentSignInRequestSchema,
   updateCustomAgentRequestSchema,
   type CustomAgent,
+  type CreateTerminalResponse,
+  type FoundAgentList,
   type CustomAgentList,
   type CustomAgentProbe,
   type CustomAgentTestResult,
@@ -18,10 +21,14 @@ import {
 } from '../persistence/custom-agents.ts';
 import type { Db } from '../persistence/db.ts';
 import type { RunCommand } from '../setup/command.ts';
-import { loginShellEnv } from '../setup/login-path.ts';
+import { loginShellEnv, loginShellPath } from '../setup/login-path.ts';
 import type { SecretStore } from '../setup/secrets.ts';
+import type { TerminalSessions } from '../terminal/sessions.ts';
 import { splitAgentEnv } from './env.ts';
+import { findAgents, searchFolders } from './found-agents.ts';
 import { customAgentLaunch } from './launch.ts';
+import { acpRegistry, type AcpRegistry } from './registry.ts';
+import { signInLaunch, withoutAuthEnv } from './sign-in.ts';
 import { readAgentSecrets, saveAgentSecrets } from './secrets.ts';
 import { testCustomAgent } from './test-agent.ts';
 
@@ -31,6 +38,8 @@ export interface CustomAgentRouteDeps {
   secrets: SecretStore;
   runCommand: RunCommand;
   loginShell: string | null;
+  terminals: Pick<TerminalSessions, 'createSetup'>;
+  acpRegistry?: AcpRegistry;
 }
 
 const NO_AGENT = 'That agent was not found.';
@@ -48,7 +57,18 @@ function defaultsFrom(agent: CustomAgent, probe: CustomAgentProbe): CustomAgentC
 export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
   const { db, workspaceId, secrets } = deps;
   const loginEnv = loginShellEnv(deps.runCommand, deps.loginShell);
+  const loginPath = loginShellPath(deps.runCommand, deps.loginShell);
+  const registry = deps.acpRegistry ?? acpRegistry();
   const router = Router();
+
+  router.get('/custom-agents/found', async (_req, res) => {
+    const entries = await registry.entries();
+    const folders = searchFolders((await loginPath()) ?? process.env.PATH ?? null);
+    const list: FoundAgentList = entries
+      ? { agents: await findAgents(entries, folders), registry: 'ok' }
+      : { agents: [], registry: 'unavailable' };
+    res.json(list);
+  });
 
   router.get('/custom-agents', async (_req, res) => {
     const list: CustomAgentList = { agents: await listCustomAgents(db, workspaceId) };
@@ -98,7 +118,7 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     if (!agent) return notFound(res);
     const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
     const outcome = await testCustomAgent(agent.name, launch, { loginEnv });
-    const probe = outcome.probe;
+    const probe = outcome.probe ? withoutAuthEnv(outcome.probe) : null;
     const change = probe ? { probe, ...defaultsFrom(agent, probe) } : {};
     const saved = (await updateCustomAgent(db, workspaceId, id, change)) ?? agent;
     const result: CustomAgentTestResult = {
@@ -108,6 +128,29 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
       agent: saved,
     };
     res.json(result);
+  });
+
+  router.post('/custom-agents/:id/sign-in', async (req, res) => {
+    const { methodId } = parseBody(customAgentSignInRequestSchema, req);
+    const id = paramId(req);
+    const agent = await getCustomAgent(db, workspaceId, id);
+    if (!agent) return notFound(res);
+    const offered = agent.probe?.auth.find((entry) => entry.id === methodId);
+    const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
+    const fresh =
+      offered?.type === 'terminal'
+        ? (await testCustomAgent(agent.name, launch, { loginEnv })).probe
+        : null;
+    const method = fresh?.auth.find((entry) => entry.id === methodId);
+    if (method?.type !== 'terminal') {
+      res.status(409).json({ error: 'Test the agent again, then sign in.' });
+      return;
+    }
+    const started: CreateTerminalResponse = deps.terminals.createSetup({
+      entry: null,
+      ...signInLaunch(launch, method),
+    });
+    res.status(201).json(started);
   });
 
   return router;

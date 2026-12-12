@@ -8,11 +8,13 @@ import type {
   ProviderSetup,
 } from '@spark-outpost/contracts';
 import { capabilitiesQuery } from '../api/client.ts';
+import { useCustomAgents } from '../api/custom-agents.ts';
 import { homeApi, homeKeys } from '../home/home-api.ts';
 import { modelLabel } from '../home/provider-status.ts';
 import { useReducedMotion } from '../ui/motion.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 import { slide } from '../ui/transitions.tsx';
+import { AgentDetail } from './agents/AgentDetail.tsx';
 import { ProviderConfigure } from './ProviderConfigure.tsx';
 import { ProviderTiles, type TileItem } from './ProviderTiles.tsx';
 import { tileStatus, type VerifyFailure } from './tile-status.ts';
@@ -44,6 +46,8 @@ interface ProviderSetupViewProps {
   defaultProvider: ProviderId | null;
   openId: ConnectableId | null;
   onOpenChange: (id: ConnectableId | null) => void;
+  openAgentId?: string | null;
+  onOpenAgent?: ((agentId: string | null) => void) | undefined;
   onVerifyStart?: () => void;
   onVerifyOutcome?: (outcome: 'success' | 'failure') => void;
   density: 'compact' | 'roomy';
@@ -69,12 +73,22 @@ export function ProviderSetupView({
   defaultProvider,
   openId,
   onOpenChange,
+  openAgentId = null,
+  onOpenAgent,
   onVerifyStart,
   onVerifyOutcome,
   density,
 }: ProviderSetupViewProps) {
   const [failures, setFailures] = useState<Partial<Record<ConnectableId, VerifyFailure>>>({});
   const [lastOpened, setLastOpened] = useState<ConnectableId | null>(null);
+  const [lastAgent, setLastAgent] = useState<string | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
+  const [shownAgentId, setShownAgentId] = useState(openAgentId);
+  const [addRound, setAddRound] = useState(0);
+  if (openAgentId !== shownAgentId) {
+    setShownAgentId(openAgentId);
+    if (openAgentId === 'new') setAddRound((round) => round + 1);
+  }
   const [direction, setDirection] = useState<1 | -1>(1);
   const reduced = useReducedMotion();
   const health = useQuery({
@@ -83,6 +97,7 @@ export function ProviderSetupView({
     refetchInterval: (query) => (query.state.data?.keychainWaiting ? KEYCHAIN_POLL_MS : false),
   });
   const models = useModelLabels(providers);
+  const customAgents = useCustomAgents(onOpenAgent !== undefined);
   const connectedCount = providers.filter((provider) => provider.connection).length;
 
   const itemFor = (setup: ProviderSetup | AdvisorSetup): TileItem => {
@@ -103,10 +118,25 @@ export function ProviderSetupView({
   const providerItems = providers.map(itemFor);
   const advisorItems = advisors.map(itemFor);
   const open = [...providerItems, ...advisorItems].find((item) => item.setup.id === openId);
+  const openAgent =
+    openAgentId && openAgentId !== 'new'
+      ? (customAgents.agents.find((agent) => agent.id === openAgentId) ?? null)
+      : null;
+  const showAgent = onOpenAgent && (openAgentId === 'new' || openAgent !== null);
 
   const show = (id: ConnectableId | null) => {
     setDirection(id ? 1 : -1);
     onOpenChange(id);
+  };
+
+  const showAgentView = (agentId: string | null) => {
+    setDirection(agentId ? 1 : -1);
+    if (agentId && openAgentId === 'new') setCreated(agentId);
+    if (!agentId) {
+      setLastAgent(openAgentId);
+      setLastOpened(null);
+    }
+    onOpenAgent?.(agentId);
   };
 
   const recordFailure = (id: ConnectableId, failure: VerifyFailure | null) =>
@@ -122,7 +152,15 @@ export function ProviderSetupView({
       {health.data?.keychainWaiting && <KeychainNotice />}
       <AnimatePresence mode="popLayout" initial={false} custom={direction}>
         <motion.div
-          key={open ? open.setup.id : 'tiles'}
+          key={
+            showAgent
+              ? openAgentId === 'new' || openAgentId === created
+                ? `agent-new-${addRound}`
+                : `agent-${openAgentId}`
+              : open
+                ? open.setup.id
+                : 'tiles'
+          }
           className="psetup-view"
           custom={direction}
           variants={views}
@@ -131,7 +169,9 @@ export function ProviderSetupView({
           exit="exit"
           transition={reduced ? { duration: 0 } : slide}
         >
-          {open ? (
+          {showAgent ? (
+            <AgentDetail agent={openAgent} density={density} onOpen={showAgentView} />
+          ) : open ? (
             <ProviderConfigure
               density={density}
               setup={open.setup}
@@ -148,6 +188,7 @@ export function ProviderSetupView({
               onFailure={(failure) => recordFailure(open.setup.id, failure)}
               onClose={() => {
                 setLastOpened(open.setup.id);
+                setLastAgent(null);
                 show(null);
               }}
             />
@@ -155,8 +196,11 @@ export function ProviderSetupView({
             <ProviderTiles
               providers={providerItems}
               advisors={advisorItems}
+              agents={onOpenAgent ? customAgents.agents : null}
               focusId={lastOpened}
+              agentFocusId={lastAgent}
               onOpen={show}
+              onOpenAgent={showAgentView}
             />
           )}
         </motion.div>

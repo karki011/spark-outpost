@@ -25,7 +25,7 @@ import { reveal } from '../../ui/transitions.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
 
-type FolderPurpose = 'project' | 'reference' | 'instructions' | 'repos' | 'locate';
+type FolderPurpose = 'project' | 'reference' | 'instructions' | 'program' | 'repos' | 'locate';
 type Mode = 'browse' | 'clone' | 'clone-parent';
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled)';
@@ -60,6 +60,11 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
     lede: 'Markdown and text files are listed. Spark reads the file when a chat starts and never changes it. Secret files are left out.',
     use: 'Use this file',
   },
+  program: {
+    title: 'Choose the agent’s program',
+    lede: 'Programs you can run are listed. Spark starts the one you pick when you test the agent. Secret files are left out.',
+    use: 'Use this program',
+  },
   project: {
     title: 'Choose a project folder',
     lede: "Your AI can read files in this folder to answer questions. It won't change them.",
@@ -82,10 +87,13 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
   },
 };
 
-function emptyNote(listing: FolderListing, picksFile: boolean): string | null {
+function emptyNote(listing: FolderListing, files: FolderPick['files']): string | null {
   if (listing.denied || listing.folders.length > 0) return null;
-  if (!picksFile) return 'No folders inside.';
-  return listing.files.length === 0 ? 'No folders or instruction files here.' : null;
+  if (!files) return 'No folders inside.';
+  if (listing.files.length > 0) return null;
+  return files === 'executable'
+    ? 'No folders or programs here.'
+    : 'No folders or instruction files here.';
 }
 
 interface FolderDialogProps {
@@ -134,12 +142,14 @@ export function FolderDialog({
   const canMakeFolder = purpose === 'project' && allows('projects');
   const remoteLede = remote && mode !== 'browse' ? cloneCopy()[mode].remoteLede : undefined;
   const lede = remoteLede ?? copy.lede;
-  const picksFile = purpose === 'instructions';
+  const files: FolderPick['files'] =
+    purpose === 'program' ? 'executable' : purpose === 'instructions' ? 'instructions' : null;
+  const picksFile = files !== null;
   const [path, setPath] = useState<string | null>(startPath);
   const [hidden, setHidden] = useState(false);
   const [file, setFile] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const pick: FolderPick = { files: picksFile ? 'instructions' : null, hidden };
+  const pick: FolderPick = { files, hidden };
   const listing = useQuery({
     queryKey: projectKeys.folders(path, pick),
     queryFn: () => projectsApi.folders(path, pick),
@@ -151,7 +161,7 @@ export function FolderDialog({
   const privacy = remote ? null : (sparkDesktop()?.privacy ?? null);
   const picked = current?.files.find((entry) => entry.path === file)?.path ?? null;
   const chosen = picksFile ? picked : current && !current.denied ? current.path : null;
-  const empty = current ? emptyNote(current, picksFile) : null;
+  const empty = current ? emptyNote(current, files) : null;
   const open = (next: string) => {
     setFile(null);
     setNaming(false);

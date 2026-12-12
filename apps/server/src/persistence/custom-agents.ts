@@ -1,10 +1,12 @@
 import {
   customAgentProbeSchema,
+  customAgentReady,
   type CustomAgent,
   type CustomAgentDefaults,
   type CustomAgentProbe,
   type CustomAgentSource,
 } from '@spark-outpost/contracts';
+import { knowsFolderTrust } from '../custom-agents/folder-trust.ts';
 import type { Queryable } from './db.ts';
 import { newId } from './ids.ts';
 
@@ -65,6 +67,7 @@ function toCustomAgent(row: CustomAgentRow): CustomAgent {
     updateAvailable: row.update_available,
     defaults: { model: row.default_model, mode: row.default_mode, effort: row.default_effort },
     trustProjectFolders: row.trust_project_folders,
+    knowsFolderTrust: knowsFolderTrust({ command: row.command, args: row.args, env: {} }),
   };
 }
 
@@ -74,6 +77,10 @@ export async function listCustomAgents(db: Queryable, workspaceId: string): Prom
     [workspaceId],
   );
   return rows.map(toCustomAgent);
+}
+
+export async function hasReadyCustomAgent(db: Queryable, workspaceId: string): Promise<boolean> {
+  return (await listCustomAgents(db, workspaceId)).some(customAgentReady);
 }
 
 export async function getCustomAgent(

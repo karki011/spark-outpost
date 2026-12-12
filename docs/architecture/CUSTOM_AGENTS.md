@@ -1,6 +1,6 @@
 # Custom agents
 
-> **Status: designed (December 11, 2026), not built.** The approved mock is `docs/design/mocks/custom-acp-agents-mock.html` (PNGs beside it). Where the mock and this document differ, this document wins. The research behind it compared routes for open-weight models (Claude CLI with a translator, Codex with a Bedrock provider, other ACP agents) and found 47 agents in the public ACP registry.
+> **Status: designed (December 11, 2026); steps 1–3 of the build order are built, the registry install (step 4) is not.** **Found on this Mac** reads the registry index (memory cache, refreshed at most daily, fetched only when the add screen asks) and matches program names; it runs nothing. The approved mock is `docs/design/mocks/custom-acp-agents-mock.html` (PNGs beside it). Where the mock and this document differ, this document wins. The research behind it compared routes for open-weight models (Claude CLI with a translator, Codex with a Bedrock provider, other ACP agents) and found 47 agents in the public ACP registry.
 
 ## 1. What it is
 

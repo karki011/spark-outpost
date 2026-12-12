@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import type { ProviderId, TerminalEndReason, TerminalStep } from '@spark-outpost/contracts';
-import { catalogEntry, type CatalogEntry } from '../providers/catalog.ts';
+import { catalogEntry } from '../providers/catalog.ts';
 import { detectHint } from './hints.ts';
 import { createAnsweredQueryFilter } from './tmux/answered-queries.ts';
 import { processTable, runningCommand, stopPty } from './process-group.ts';
@@ -11,11 +11,15 @@ import type {
   AgentRequest,
   AttachedTerminal,
   OpenView,
+  SetupKind,
+  SetupRequest,
+  ShellKind,
   ShellRequest,
   ShellWatcher,
   TerminalClient,
   TerminalLimits,
   TerminalView,
+  ViewKind,
 } from './session-types.ts';
 import { defaultLimits, TerminalAuthError, TerminalLimitError } from './session-types.ts';
 import { createViewHold } from './view-hold.ts';
@@ -24,25 +28,6 @@ export * from './session-types.ts';
 
 const OUTPUT_TAIL_BYTES = 8_000;
 const REPLAY_BYTES = 256_000;
-
-interface SetupKind {
-  type: 'setup';
-  entry: CatalogEntry;
-  firstCommand: string;
-}
-
-interface ShellKind {
-  type: 'shell';
-  cwd: string;
-  conversationId: string | null;
-  label?: string | undefined;
-  agent?: AgentRequest;
-}
-
-interface ViewKind {
-  type: 'view';
-  open: OpenView;
-}
 
 interface Session {
   id: string;
@@ -85,13 +70,17 @@ export class TerminalSessions {
     provider: ProviderId,
     step: TerminalStep = 'install',
   ): { id: string; token: string; command: string } {
+    const entry = catalogEntry(provider);
+    const firstCommand = step === 'login' ? entry.loginCommand : entry.installCommand;
+    return this.createSetup({ entry, firstCommand });
+  }
+
+  createSetup(request: SetupRequest): { id: string; token: string; command: string } {
     if (this.countOf('setup') >= this.limits.maxSessions) {
       throw new TerminalLimitError('Close the open terminal before starting another one.');
     }
-    const entry = catalogEntry(provider);
-    const firstCommand = step === 'login' ? entry.loginCommand : entry.installCommand;
-    const { session, token } = this.register({ type: 'setup', entry, firstCommand });
-    return { id: session.id, token, command: firstCommand };
+    const { session, token } = this.register({ type: 'setup', ...request });
+    return { id: session.id, token, command: request.firstCommand };
   }
 
   createShell(request: ShellRequest): { id: string; token: string } {
@@ -242,7 +231,7 @@ export class TerminalSessions {
                 }
               : {}),
           }
-        : size,
+        : { ...size, ...(kind.env ? { env: kind.env } : {}) },
     );
     spawned?.();
     session.pty = pty;
@@ -432,7 +421,7 @@ export class TerminalSessions {
     if (session.kind.type === 'shell') this.watcher?.output?.(session.id, data);
     if (session.kind.type !== 'setup') return;
     session.commandOutput = (session.commandOutput + data).slice(-OUTPUT_TAIL_BYTES);
-    const detected = detectHint(session.kind.entry, session.commandOutput);
+    const detected = session.kind.entry && detectHint(session.kind.entry, session.commandOutput);
     if (detected && detected.hint.id !== session.lastHintId) {
       session.lastHintId = detected.hint.id;
       session.client?.send({ type: 'hint', hint: detected.hint });

@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
-import type { AdvisorSetup, ConnectableId, ProviderSetup } from '@spark-outpost/contracts';
+import type {
+  AdvisorSetup,
+  ConnectableId,
+  CustomAgent,
+  ProviderSetup,
+} from '@spark-outpost/contracts';
 import { InfoTip } from '../ui/InfoTip.tsx';
+import { AgentTiles } from './agents/AgentTiles.tsx';
 import { ProviderTile } from './ProviderTile.tsx';
 import type { TileStatus } from './tile-status.ts';
 
@@ -14,11 +20,22 @@ export interface TileItem {
 interface ProviderTilesProps {
   providers: TileItem[];
   advisors: TileItem[];
+  agents: readonly CustomAgent[] | null;
   focusId: ConnectableId | null;
+  agentFocusId?: string | null;
   onOpen: (id: ConnectableId) => void;
+  onOpenAgent: (agentId: string) => void;
 }
 
-export function ProviderTiles({ providers, advisors, focusId, onOpen }: ProviderTilesProps) {
+export function ProviderTiles({
+  providers,
+  advisors,
+  agents,
+  focusId,
+  agentFocusId,
+  onOpen,
+  onOpenAgent,
+}: ProviderTilesProps) {
   const tiles = useRef(new Map<ConnectableId, HTMLButtonElement>());
 
   useEffect(() => {
@@ -49,6 +66,7 @@ export function ProviderTiles({ providers, advisors, focusId, onOpen }: Provider
       <ul className="ptiles" aria-label="AI providers">
         {(split ? connected : providers).map(renderTile)}
       </ul>
+      {agents && <AgentTiles agents={agents} focusId={agentFocusId ?? null} onOpen={onOpenAgent} />}
       {split && (
         <section className="ptiles-rest" aria-labelledby="ptiles-rest-title">
           <h3 className="advisors-title" id="ptiles-rest-title">

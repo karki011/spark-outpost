@@ -66,6 +66,7 @@ const RESET_TABLES = [
   'conversations',
   'projects',
   'provider_connections',
+  'custom_agents',
   'provider_capabilities',
   'provider_model_access',
   'provider_plan_limits',

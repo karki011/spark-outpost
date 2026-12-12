@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { VOICE_DEFAULT_MODEL } from '@spark-outpost/contracts';
+import { customAgentReady, VOICE_DEFAULT_MODEL } from '@spark-outpost/contracts';
 import { slide } from '../ui/transitions.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCustomAgents } from '../api/custom-agents.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { BlobScout, type ScoutMood } from '../brand/BlobScout.tsx';
 import { FullDiskAccess } from '../settings/FullDiskAccess.tsx';
@@ -73,10 +74,12 @@ export function Onboarding({ onFinished }: OnboardingProps) {
   const [voicePick, setVoicePick] = useState<VoiceChoice | null>(null);
   const voiceStarted = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const customAgents = useCustomAgents();
 
   if (!setup.data || fullDiskAccess.isPending) return null;
   const providers = setup.data.providers;
   const connected = providers.filter((provider) => provider.connection);
+  const anyConnected = connected.length > 0 || customAgents.agents.some(customAgentReady);
   const current = steps[step] ?? 'meet';
   const lastStep = steps.length - 1;
   const voiceChoice = voicePick ?? VOICE_DEFAULT_MODEL;
@@ -89,15 +92,11 @@ export function Onboarding({ onFinished }: OnboardingProps) {
 
   function isStepEnabled(index: number): boolean {
     if (index > maxStep) return false;
-    return index <= providerStepIndex || connected.length > 0;
+    return index <= providerStepIndex || anyConnected;
   }
 
   const canGoNext =
-    current === 'meet'
-      ? displayName.trim() !== ''
-      : current === 'provider'
-        ? connected.length > 0
-        : true;
+    current === 'meet' ? displayName.trim() !== '' : current === 'provider' ? anyConnected : true;
 
   function handleVerifyStart() {
     setScoutMood('working');
@@ -153,7 +152,7 @@ export function Onboarding({ onFinished }: OnboardingProps) {
       ? displayName.trim()
         ? ''
         : 'Enter your name to continue.'
-      : current === 'provider' && connected.length === 0
+      : current === 'provider' && !anyConnected
         ? 'Connect at least one provider to continue.'
         : current === 'tools'
           ? 'Everything here is optional.'

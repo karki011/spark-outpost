@@ -1,4 +1,5 @@
-import { mkdir, readdir, realpath, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, readdir, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import {
@@ -44,8 +45,11 @@ async function isDirectory(target: string): Promise<boolean> {
   }
 }
 
+type FolderFilesKind = 'instructions' | 'executable';
+
 export interface FolderListOptions {
   instructionFiles?: boolean;
+  programs?: boolean;
   hidden?: boolean;
   home?: string;
 }
@@ -115,14 +119,30 @@ async function fileSize(target: string): Promise<number | null> {
   }
 }
 
-async function instructionFiles(real: string, names: readonly string[]): Promise<FolderFile[]> {
+async function isProgram(target: string): Promise<boolean> {
+  try {
+    await access(target, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function pickableFiles(
+  real: string,
+  names: readonly string[],
+  kind: FolderFilesKind,
+): Promise<FolderFile[]> {
   const files: FolderFile[] = [];
   for (const name of names) {
     if (files.length >= FILES_MAX) break;
-    if (isSecretFileName(name) || !isInstructionsFileName(name)) continue;
+    if (isSecretFileName(name)) continue;
+    if (kind === 'instructions' && !isInstructionsFileName(name)) continue;
     const full = path.join(real, name);
     const sizeBytes = await fileSize(full);
-    if (sizeBytes !== null) files.push({ name, path: full, sizeBytes });
+    if (sizeBytes === null) continue;
+    if (kind === 'executable' && !(await isProgram(full))) continue;
+    files.push({ name, path: full, sizeBytes });
   }
   return files;
 }
@@ -160,13 +180,15 @@ export async function listFolders(
     }
   }
   folders.sort(byName);
-  const files = options.instructionFiles
-    ? await instructionFiles(
+  const kind = options.programs ? 'executable' : options.instructionFiles ? 'instructions' : null;
+  const files = kind
+    ? await pickableFiles(
         real,
         shown
           .filter((entry) => entry.isFile() || entry.isSymbolicLink())
           .map((entry) => entry.name)
           .sort((a, b) => byName({ name: a }, { name: b })),
+        kind,
       )
     : [];
   return { path: real, parent: parentOf(real), folders, files, places, denied: null };

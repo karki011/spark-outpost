@@ -20,6 +20,8 @@ export const customAgentAuthMethodSchema = z.object({
   id: z.string().min(1).max(200),
   name: z.string().max(200),
   type: z.enum(['agent', 'terminal']),
+  args: z.array(z.string().max(4096)).max(32).optional(),
+  env: z.record(z.string().max(128), z.string().max(8192)).optional(),
 });
 export type CustomAgentAuthMethod = z.infer<typeof customAgentAuthMethodSchema>;
 
@@ -61,6 +63,7 @@ export const customAgentSchema = z.object({
   updateAvailable: z.string().nullable(),
   defaults: customAgentDefaultsSchema,
   trustProjectFolders: z.boolean(),
+  knowsFolderTrust: z.boolean(),
 });
 export type CustomAgent = z.infer<typeof customAgentSchema>;
 
@@ -119,3 +122,5 @@ export const customAgentTestResultSchema = z.object({
   agent: customAgentSchema,
 });
 export type CustomAgentTestResult = z.infer<typeof customAgentTestResultSchema>;
+
+export const customAgentSignInRequestSchema = z.object({ methodId: z.string().min(1).max(200) });

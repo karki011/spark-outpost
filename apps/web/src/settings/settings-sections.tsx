@@ -4,7 +4,12 @@ import { CALENDAR_BRIEF_LABEL, CALENDAR_NOTIFY_ROWS } from '../calendar/Calendar
 import { ModelsSection } from '../models/ModelsSection.tsx';
 import { ConnectorGrid } from '../onboarding/ToolsStep.tsx';
 import { ProviderSetupView } from '../providers/ProviderSetupView.tsx';
-import { routeToProvider, useRoutedProvider } from '../providers/provider-route.ts';
+import {
+  routeToAgent,
+  routeToProvider,
+  useRoutedAgent,
+  useRoutedProvider,
+} from '../providers/provider-route.ts';
 import { APPEARANCE_ROWS, AppearanceSettings } from '../theme/AppearanceSettings.tsx';
 import { UsageSection } from '../usage/UsageSection.tsx';
 import { ProfileSection } from '../spark/ProfileSection.tsx';
@@ -100,6 +105,7 @@ export interface SettingsSectionEntry {
 
 function ProvidersBody({ setup }: { setup: SetupState }) {
   const routedProvider = useRoutedProvider();
+  const routedAgent = useRoutedAgent();
   return (
     <>
       <p className="lede">
@@ -112,6 +118,8 @@ function ProvidersBody({ setup }: { setup: SetupState }) {
         defaultProvider={setup.profile.defaultProvider}
         openId={routedProvider}
         onOpenChange={routeToProvider}
+        openAgentId={routedAgent}
+        onOpenAgent={routeToAgent}
       />
     </>
   );
