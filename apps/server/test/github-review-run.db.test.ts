@@ -27,6 +27,8 @@ import {
   startedReview,
   type ReviewWorld,
   type StartedReview,
+  REVIEW_OFF,
+  REVIEW_ON,
 } from './github-review-support.ts';
 
 let world: ReviewWorld;
@@ -48,8 +50,7 @@ afterEach(async () => {
 async function settings(extra: Record<string, unknown> = {}) {
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: sparkId },
-    defaultLevel: 'off',
-    repos: [],
+    ...REVIEW_OFF,
     ...extra,
   });
 }
@@ -128,7 +129,7 @@ describe('a finished review', () => {
     expect(review).toMatchObject({ state: 'done', headSha: SHA, body: reply, error: null });
     expect(review!.finishedAt).not.toBeNull();
     const inbox = await send(world, 'get', '/api/github/inbox?refresh=1').expect(200);
-    expect(inbox.body.items[0].review).toEqual({
+    expect(inbox.body.items[0].review).toMatchObject({
       state: 'done',
       headSha: SHA,
       stale: true,
@@ -206,14 +207,14 @@ describe('posting from a review run', () => {
   });
 
   it('is never offered outside a review run', async () => {
-    await settings({ defaultLevel: 'approve' });
+    await settings(REVIEW_ON);
     const { context } = postContext(crypto.randomUUID());
     const available = await sparkAvailability(context.deps, context.scope);
     expect(available.github_review_post).toBe(false);
   });
 
   it('posts a comment on the reviewed commit and records it, with no text in the audit', async () => {
-    await settings({ defaultLevel: 'comment' });
+    await settings(REVIEW_ON);
     addPull(world, 1);
     const run = await started();
     const { context, recorded } = postContext(run.runId);
@@ -238,14 +239,14 @@ describe('posting from a review run', () => {
     });
     const review = await getReview(world.t.db, world.t.workspaceId, run.id);
     expect(review!.posted).toEqual([
-      { kind: 'comment', url: comment!.html_url, at: expect.any(String) },
+      { kind: 'comment', url: comment!.html_url, at: expect.any(String), inlineComments: 0 },
     ]);
     expect(JSON.stringify(recorded.audited)).toContain('spark/github_review_post');
     expect(JSON.stringify(recorded.audited)).not.toContain('Secret-free note');
   });
 
-  it('refuses another pull request, an approval without its switch and requesting changes', async () => {
-    await settings({ defaultLevel: 'comment' });
+  it('refuses another pull request and requesting changes', async () => {
+    await settings(REVIEW_ON);
     addPull(world, 1);
     addPull(world, 2);
     const run = await started();
@@ -255,7 +256,6 @@ describe('posting from a review run', () => {
     expect(textOf(await call({ action: 'comment', body: 'x', pull: 'acme/widgets#2' }))).toContain(
       'only on the pull request it was started for',
     );
-    expect(textOf(await call({ action: 'approve', body: 'ok' }))).toContain('Approving is off');
     expect(textOf(await call({ action: 'request_changes', body: 'no' }))).toContain(
       'Requesting changes',
     );
@@ -263,7 +263,7 @@ describe('posting from a review run', () => {
   });
 
   it('approves only the commit it reviewed', async () => {
-    await settings({ defaultLevel: 'approve' });
+    await settings(REVIEW_ON);
     addPull(world, 1);
     const run = await started();
     const { context } = postContext(run.runId);
@@ -289,7 +289,7 @@ describe('posting from a review run', () => {
   });
 
   it('replies on the reviewed pull request’s threads only', async () => {
-    await settings({ defaultLevel: 'comment' });
+    await settings(REVIEW_ON);
     addPull(world, 1, {
       reviewComments: [{ id: 41, path: 'a.ts', line: 1, user: { login: 'bob' }, body: 'Why?' }],
     });
@@ -320,7 +320,7 @@ describe('posting from a review run', () => {
   });
 
   it('refuses once the review has finished', async () => {
-    await settings({ defaultLevel: 'comment' });
+    await settings(REVIEW_ON);
     addPull(world, 1);
     const run = await started();
     await finish(run, 'Done.', 'succeeded');

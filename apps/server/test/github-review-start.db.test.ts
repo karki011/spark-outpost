@@ -11,6 +11,7 @@ import {
   reviewWorld,
   send,
   type ReviewWorld,
+  REVIEW_ON,
 } from './github-review-support.ts';
 
 const PULL = 'acme/widgets#1';
@@ -25,8 +26,7 @@ beforeEach(async () => {
   sparkId = (await newSpark(world.t, 'Pip')).id;
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: sparkId },
-    defaultLevel: 'review',
-    repos: [],
+    ...REVIEW_ON,
   });
 });
 

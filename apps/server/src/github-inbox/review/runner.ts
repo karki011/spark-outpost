@@ -1,4 +1,4 @@
-import type { GithubReview } from '@spark-outpost/contracts';
+import { parsePullLink, type GithubReview, type PullLink } from '@spark-outpost/contracts';
 import { GatedProviderMissingError, gatedRunTarget } from '../../api/run-target.ts';
 import { BadRequestError } from '../../api/validation.ts';
 import { workflowStore, type WorkflowStore } from '../../crew-flows/workflow-store.ts';
@@ -15,7 +15,7 @@ import {
 } from './decide.ts';
 import { linkPullRuns, unlinkedPullRuns } from './link-runs.ts';
 import { GitHubApiError } from '../../ship/github/connection.ts';
-import { connectionForPull, readPullBasics, ReviewSetupError } from './material.ts';
+import { connectionForPull, reachablePull, readPullBasics, ReviewSetupError } from './material.ts';
 import {
   claimDueReviews,
   enqueueReview,
@@ -129,13 +129,31 @@ export async function checkReviews(deps: ReviewRunnerDeps): Promise<void> {
   });
 }
 
+export const NOT_A_PULL_LINK = 'That is not a link to a GitHub pull request.';
+
+async function connectionForLink(deps: ReviewRunnerDeps, link: PullLink) {
+  const found = await reachablePull(deps.github, link.pull, link.host);
+  if (!found) throw new ReviewSetupError('No GitHub connection reaches this repository.');
+  return found;
+}
+
+export interface ReviewNowRequest {
+  pull?: string | undefined;
+  link?: string | undefined;
+}
+
 export async function requestReviewNow(
   deps: ReviewRunnerDeps,
-  pull: string,
+  request: ReviewNowRequest,
 ): Promise<GithubReview> {
+  const link = request.link === undefined ? null : parsePullLink(request.link);
+  const pull = link?.pull ?? request.pull;
+  if (pull === undefined || (request.link !== undefined && !link)) {
+    throw new BadRequestError(NOT_A_PULL_LINK);
+  }
   const reviewer = await snapshotOf(deps, await reviewSettings(deps.db, deps.workspaceId));
   if (!reviewer) throw new BadRequestError(NO_REVIEWER);
-  const detail = await connectionForPull(deps.github, pull)
+  const detail = await (link ? connectionForLink(deps, link) : connectionForPull(deps.github, pull))
     .then(({ connection, linked }) => readPullBasics(connection, linked))
     .catch((error: unknown) => {
       if (error instanceof ReviewSetupError) throw new BadRequestError(error.message);
@@ -152,8 +170,16 @@ export async function requestReviewNow(
     pull,
     headSha: detail.head.sha,
     reviewer,
-    source: 'manual',
+    source: link ? 'link' : 'manual',
     dueAt: deps.now(),
+    link: link
+      ? {
+          host: link.host,
+          title: detail.title,
+          author: detail.user?.login ?? '',
+          url: detail.html_url,
+        }
+      : undefined,
   });
   const review = await getReview(deps.db, deps.workspaceId, id);
   if (!review) throw new Error('The review was not recorded.');

@@ -23,6 +23,9 @@ import { createTestDb, type TestDb } from './support.ts';
 export const SHA = 'a'.repeat(40);
 export const NEW_SHA = 'b'.repeat(40);
 
+export const REVIEW_ON = { autoReview: true, repos: [{ repo: 'acme/widgets', on: true }] };
+export const REVIEW_OFF = { autoReview: false, repos: [] };
+
 export interface ReviewWorld {
   t: TestDb;
   github: GitHubStub;

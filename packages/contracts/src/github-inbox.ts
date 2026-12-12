@@ -130,11 +130,6 @@ export const githubInboxSeenRequestSchema = z.object({
 });
 export type GithubInboxSeenRequest = z.infer<typeof githubInboxSeenRequestSchema>;
 
-export const githubInboxWindowRequestSchema = z.object({
-  windowDays: githubInboxWindowDaysSchema,
-});
-export type GithubInboxWindowRequest = z.infer<typeof githubInboxWindowRequestSchema>;
-
 export const githubPullFileSchema = z.object({
   path: z.string(),
   status: z.string(),
@@ -151,18 +146,3 @@ export const githubPullDetailsSchema = z.object({
   filesTotal: z.number().int().nonnegative(),
 });
 export type GithubPullDetails = z.infer<typeof githubPullDetailsSchema>;
-
-export const GITHUB_REPO_PIN_LIMIT = 5;
-
-export const githubRepoSlugSchema = z
-  .string()
-  .max(200)
-  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
-
-const distinctRepos = (repos: readonly string[]) =>
-  new Set(repos.map((repo) => repo.toLowerCase())).size === repos.length;
-
-export const githubRepoPinsSchema = z.object({
-  repos: z.array(githubRepoSlugSchema).max(GITHUB_REPO_PIN_LIMIT).refine(distinctRepos),
-});
-export type GithubRepoPins = z.infer<typeof githubRepoPinsSchema>;

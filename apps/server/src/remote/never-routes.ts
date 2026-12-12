@@ -32,13 +32,12 @@ GET /api/github/inbox
 GET /api/github/inbox/avatar
 GET /api/github/inbox/details
 POST /api/github/inbox/seen
-PUT /api/github/inbox/window
-GET /api/github/repo-pins
-PUT /api/github/repo-pins
 GET /api/github/review-settings
 PUT /api/github/review-settings
 GET /api/github/reviews
 POST /api/github/reviews
+GET /api/github/reviews/linked
+GET /api/github/reviews/:id/live
 POST /api/github/reviews/:id/stop
 PUT /api/delegation-tiers/:provider
 POST /api/composer/polish

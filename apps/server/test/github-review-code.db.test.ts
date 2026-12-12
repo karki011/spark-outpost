@@ -6,7 +6,7 @@ import { saveReviewSettings } from '../src/github-inbox/review/settings.ts';
 import { getReview } from '../src/github-inbox/review/views.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { newSpark, useWorkflowsDir } from './crew-workflow-support.ts';
-import { addPull, reviewWorld, type ReviewWorld } from './github-review-support.ts';
+import { addPull, reviewWorld, type ReviewWorld, REVIEW_ON } from './github-review-support.ts';
 import { git, write } from './ship-support.ts';
 import { eventually } from './support.ts';
 import { connectAgents, startTurnWorker } from './turn-worker.ts';
@@ -58,8 +58,7 @@ describe('a review of a pull request in a linked project', () => {
     const pip = await newSpark(world.t, 'Pip', { provider: 'claude' });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      defaultLevel: 'review',
-      repos: [],
+      ...REVIEW_ON,
     });
     const { root, head } = await pushPullHead(1);
     addPull(world, 1, { body: 'Small fix. #cwd', sha: head });
@@ -100,8 +99,7 @@ describe('a review of a pull request in a linked project', () => {
     const pip = await newSpark(world.t, 'Pip', { provider: 'claude' });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      defaultLevel: 'review',
-      repos: [],
+      ...REVIEW_ON,
     });
     const reviewed = await pushPullHead(1);
     const later = await pushPullHead(1);

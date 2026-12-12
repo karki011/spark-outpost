@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { GithubInboxTicket } from '@spark-outpost/contracts';
 import { knownTicketsNamed } from '../../persistence/github-inbox.ts';
 import { currentInboxPull } from '../load.ts';
+import { recordedPullHost } from './views.ts';
 import { linkedRepos, matchRepo } from '../../projects/repo-identity.ts';
 import { DEFAULT_GITHUB_HOST, connectionFor, type GitHubDeps } from '../../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../../ship/github/connection.ts';
@@ -52,10 +53,13 @@ export async function connectionForPull(
   if (!parsePullId(pull)) throw new ReviewSetupError('This is not a pull request address.');
   const listed = await currentInboxPull(deps, pull).catch(() => null);
   const linked = listed ? null : await linkedPull(deps, pull, null);
-  const host = listed?.host ?? linked?.repo.host ?? null;
+  const host =
+    listed?.host ??
+    linked?.repo.host ??
+    (await recordedPullHost(deps.db, deps.workspaceId, pull).catch(() => null));
   if (!host) {
     throw new ReviewSetupError(
-      'This pull request’s repository is not linked and is not on the GitHub page right now, so Spark can’t tell which GitHub it is on. Refresh the GitHub page and try again.',
+      'This pull request’s repository is not linked and is not on the Reviews page right now, so Spark can’t tell which GitHub it is on. Paste the pull request’s link on the Reviews page.',
     );
   }
   const found = await reachablePull(deps, pull, host);

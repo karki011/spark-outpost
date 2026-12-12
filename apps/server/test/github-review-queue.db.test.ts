@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  GITHUB_REVIEW_ON_LIMIT,
+  REVIEW_ON_LIMIT_LINE,
   githubReviewListSchema,
   githubReviewSchema,
   githubReviewSettingsSchema,
@@ -24,6 +26,8 @@ import {
   reviewWorld,
   send,
   type ReviewWorld,
+  REVIEW_OFF,
+  REVIEW_ON,
 } from './github-review-support.ts';
 
 let world: ReviewWorld;
@@ -46,8 +50,7 @@ const reviewer = () => ({ kind: 'spark' as const, id: sparkId });
 async function settings(extra: Record<string, unknown> = {}) {
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: reviewer(),
-    defaultLevel: 'off',
-    repos: [],
+    ...REVIEW_OFF,
     ...extra,
   });
 }
@@ -75,71 +78,122 @@ const catchUp = () => {
 };
 
 describe('review settings', () => {
-  it('start empty and name the picked reviewer', async () => {
+  const camp = { repo: 'acme/widgets', camp: 'widgets' };
+
+  it('start with the camp repositories switched off and name the picked reviewer', async () => {
     const empty = await send(world, 'get', '/api/github/review-settings').expect(200);
     expect(githubReviewSettingsSchema.parse(empty.body)).toEqual({
       reviewer: null,
       reviewerName: null,
-      defaultLevel: 'off',
-      repos: [],
+      autoReview: false,
+      repos: [{ ...camp, on: false }],
     });
     const saved = await send(world, 'put', '/api/github/review-settings', {
       reviewer: reviewer(),
-      defaultLevel: 'off',
+      autoReview: true,
       repos: [
-        { repo: 'acme/widgets', level: 'approve' },
-        { repo: 'Acme/Docs', level: 'review' },
-        { repo: 'acme/docs', level: 'comment' },
+        { repo: 'ACME/Widgets', on: true },
+        { repo: 'Acme/Docs', on: true },
+        { repo: 'acme/docs', on: false },
       ],
     }).expect(200);
     expect(saved.body).toEqual({
       reviewer: reviewer(),
       reviewerName: 'Pip',
-      defaultLevel: 'off',
+      autoReview: true,
       repos: [
-        { repo: 'acme/docs', level: 'comment' },
-        { repo: 'acme/widgets', level: 'approve' },
+        { ...camp, on: true },
+        { repo: 'acme/docs', on: false, camp: null },
       ],
     });
   });
 
-  it('refuse unknown reviewers and switches that need another one', async () => {
-    const put = (body: object) => send(world, 'put', '/api/github/review-settings', body);
-    const off = { defaultLevel: 'off', repos: [] };
-    await put({ ...off, reviewer: { kind: 'spark', id: crypto.randomUUID() } }).expect(400);
-    await put({ ...off, reviewer: { kind: 'workflow', id: 'missing-flow' } }).expect(400);
-    await put({ ...off, reviewer: { kind: 'workflow', id: '../../etc' } }).expect(400);
-    await put({ ...off, reviewer: null, defaultLevel: 'review' }).expect(400);
-    await put({
-      ...off,
-      reviewer: null,
-      repos: [{ repo: 'acme/widgets', level: 'comment' }],
-    }).expect(400);
-    await put({ ...off, reviewer: reviewer(), defaultLevel: 'always' }).expect(400);
-    await put({
-      ...off,
+  it('keeps a hand-added repository when it is off and forgets a camp one', async () => {
+    await send(world, 'put', '/api/github/review-settings', {
       reviewer: reviewer(),
-      repos: [{ repo: 'not a repo', level: 'off' }],
-    }).expect(400);
-    await put({ ...off, reviewer: null, repos: [{ repo: 'acme/widgets', level: 'off' }] }).expect(
-      200,
+      autoReview: false,
+      repos: [
+        { repo: 'acme/widgets', on: false },
+        { repo: 'tessellate/atlas-ui', on: false },
+      ],
+    }).expect(200);
+    const { rows } = await world.t.db.query<{ repo: string; slot: number | null }>(
+      'SELECT repo, slot FROM github_review_repos WHERE workspace_id = $1',
+      [world.t.workspaceId],
     );
+    expect(rows).toEqual([{ repo: 'tessellate/atlas-ui', slot: null }]);
   });
 
-  it('auto-review only the repositories whose level is on', async () => {
+  it('refuse unknown reviewers and an automatic switch without one', async () => {
+    const put = (body: object) => send(world, 'put', '/api/github/review-settings', body);
+    await put({ ...REVIEW_OFF, reviewer: { kind: 'spark', id: crypto.randomUUID() } }).expect(400);
+    await put({ ...REVIEW_OFF, reviewer: { kind: 'workflow', id: 'missing-flow' } }).expect(400);
+    await put({ ...REVIEW_OFF, reviewer: { kind: 'workflow', id: '../../etc' } }).expect(400);
+    await put({ ...REVIEW_OFF, reviewer: null, autoReview: true }).expect(400);
+    await put({ ...REVIEW_OFF, reviewer: reviewer(), autoReview: 'always' }).expect(400);
+    await put({
+      ...REVIEW_OFF,
+      reviewer: reviewer(),
+      repos: [{ repo: 'not a repo', on: false }],
+    }).expect(400);
+    await put({
+      ...REVIEW_OFF,
+      reviewer: null,
+      repos: [{ repo: 'acme/widgets', on: true }],
+    }).expect(200);
+  });
+
+  it('switch on at most 10 repositories, in the route, the store and the table', async () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ repo: `acme/repo-${index}`, on: true }));
+    const refused = await send(world, 'put', '/api/github/review-settings', {
+      reviewer: reviewer(),
+      autoReview: true,
+      repos: many(GITHUB_REVIEW_ON_LIMIT + 1),
+    }).expect(400);
+    expect(refused.body.error).toBe(REVIEW_ON_LIMIT_LINE);
+    await expect(
+      saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
+        reviewer: reviewer(),
+        autoReview: true,
+        repos: many(GITHUB_REVIEW_ON_LIMIT + 1),
+      }),
+    ).rejects.toThrow(REVIEW_ON_LIMIT_LINE);
+    await send(world, 'put', '/api/github/review-settings', {
+      reviewer: reviewer(),
+      autoReview: true,
+      repos: [...many(GITHUB_REVIEW_ON_LIMIT), { repo: 'acme/extra', on: false }],
+    }).expect(200);
+    const insert = (slot: number) =>
+      world.t.db.query(
+        `INSERT INTO github_review_repos (workspace_id, repo_key, repo, slot)
+         VALUES ($1, 'acme/eleventh', 'acme/eleventh', $2)`,
+        [world.t.workspaceId, slot],
+      );
+    await expect(insert(10)).rejects.toThrow(/check constraint/);
+    await expect(insert(9)).rejects.toThrow(/github_review_repos_slot/);
+  });
+
+  it('auto-review only switched-on repositories, and only with the switch on', async () => {
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: reviewer(),
-      defaultLevel: 'off',
-      repos: [{ repo: 'ACME/Widgets', level: 'review' }],
+      autoReview: true,
+      repos: [{ repo: 'ACME/Widgets', on: true }],
     });
     addPull(world, 1);
     expect(await queueAutoReviews(world.deps)).toBe(1);
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: reviewer(),
-      defaultLevel: 'comment',
-      repos: [{ repo: 'acme/widgets', level: 'off' }],
+      autoReview: true,
+      repos: [{ repo: 'acme/other', on: true }],
     });
     addPull(world, 2);
+    expect(await queueAutoReviews(world.deps)).toBe(0);
+    await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
+      reviewer: reviewer(),
+      autoReview: false,
+      repos: [{ repo: 'acme/widgets', on: true }],
+    });
     expect(await queueAutoReviews(world.deps)).toBe(0);
   });
 });
@@ -179,7 +233,7 @@ describe('asking for a review', () => {
 
 describe('auto-review', () => {
   it('queues requested, ready pull requests by others once per head, debounced', async () => {
-    await settings({ defaultLevel: 'review' });
+    await settings(REVIEW_ON);
     addPull(world, 1);
     addPull(world, 2, { draft: true });
     addPull(world, 3, { openedBy: 'octo-token', requestedReviewers: [] });
@@ -212,7 +266,7 @@ describe('auto-review', () => {
   });
 
   it('marks the inbox row with the latest review and whether it is stale', async () => {
-    await settings({ defaultLevel: 'review' });
+    await settings(REVIEW_ON);
     addPull(world, 1);
     addPull(world, 5);
     await queueAutoReviews(world.deps);
@@ -224,8 +278,13 @@ describe('auto-review', () => {
         item.review,
       ]),
     );
-    expect(byNumber[1]).toEqual({ state: 'queued', headSha: SHA, stale: true, posted: null });
-    expect(byNumber[5]).toEqual({ state: 'queued', headSha: SHA, stale: false, posted: null });
+    expect(byNumber[1]).toMatchObject({ state: 'queued', headSha: SHA, stale: true, posted: null });
+    expect(byNumber[5]).toMatchObject({
+      state: 'queued',
+      headSha: SHA,
+      stale: false,
+      posted: null,
+    });
   });
 });
 

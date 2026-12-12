@@ -15,7 +15,13 @@ import {
 import { saveReviewSettings } from '../src/github-inbox/review/settings.ts';
 import { settleReviewOfWorkflowRun } from '../src/github-inbox/review/settle.ts';
 import { newSpark, step, useWorkflowsDir } from './crew-workflow-support.ts';
-import { addPull, reviewWorld, send, type ReviewWorld } from './github-review-support.ts';
+import {
+  addPull,
+  reviewWorld,
+  send,
+  type ReviewWorld,
+  REVIEW_ON,
+} from './github-review-support.ts';
 import { startChat } from './support.ts';
 
 let world: ReviewWorld;
@@ -92,8 +98,7 @@ describe('a workflow run started outside the GitHub page', () => {
   it('keeps auto-review from reviewing the same commit again', async () => {
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: sparkId },
-      defaultLevel: 'review',
-      repos: [],
+      ...REVIEW_ON,
     });
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/1');

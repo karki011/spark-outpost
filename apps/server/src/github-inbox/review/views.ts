@@ -1,4 +1,5 @@
 import type {
+  GithubLinkedPull,
   GithubReview,
   GithubReviewPostKind,
   GithubReviewStep,
@@ -7,7 +8,7 @@ import type {
   WorkflowRunSource,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
-import { pullKeyOf, type LatestReview } from './decide.ts';
+import { pullKeyOf, reviewSummary, type LatestReview, type LatestStep } from './decide.ts';
 import { reviewStepsOf } from './step-views.ts';
 
 interface ReviewRow {
@@ -29,6 +30,7 @@ interface ReviewRow {
   chat_id: string | null;
   workflow_run_id: string | null;
   folder_note: string | null;
+  from_link: boolean;
 }
 
 interface PostRow {
@@ -36,6 +38,7 @@ interface PostRow {
   kind: GithubReviewPostKind;
   url: string | null;
   posted_at: Date;
+  inline_comments: number | null;
 }
 
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
@@ -44,7 +47,7 @@ async function postsOf(db: Queryable, ids: readonly string[]): Promise<Map<strin
   const posts = new Map<string, PostRow[]>();
   if (ids.length === 0) return posts;
   const { rows } = await db.query<PostRow>(
-    `SELECT review_id, kind, url, posted_at FROM github_review_posts
+    `SELECT review_id, kind, url, posted_at, inline_comments FROM github_review_posts
      WHERE review_id = ANY($1::uuid[]) ORDER BY posted_at, id`,
     [ids],
   );
@@ -72,6 +75,7 @@ function toReview(
       kind: post.kind,
       url: post.url,
       at: post.posted_at.toISOString(),
+      inlineComments: post.inline_comments,
     })),
     costUsd: row.cost_usd === null ? null : Number(row.cost_usd),
     tokens: row.tokens === null ? null : Number(row.tokens),
@@ -79,6 +83,8 @@ function toReview(
     chatId: row.chat_id,
     steps: [...steps],
     folderNote: row.folder_note,
+    workflowRunId: row.workflow_run_id,
+    fromLink: row.from_link,
   };
 }
 
@@ -87,7 +93,7 @@ const REVIEW_COLUMNS = `g.id, g.pull_id, g.head_sha, g.reviewer_kind, g.reviewer
   COALESCE(w.source, CASE g.source WHEN 'auto' THEN 'github_auto' WHEN 'manual' THEN 'github_page' END)
     AS started_from,
   CASE WHEN g.source = 'elsewhere' THEN g.conversation_id END AS chat_id, g.workflow_run_id,
-  g.folder_note`;
+  g.folder_note, g.source = 'link' AS from_link`;
 
 const runIdsOf = (rows: readonly ReviewRow[]) =>
   rows.flatMap((row) => (row.workflow_run_id ? [row.workflow_run_id] : []));
@@ -144,29 +150,129 @@ export async function latestReviews(
 ): Promise<Map<string, LatestReview>> {
   const latest = new Map<string, LatestReview>();
   if (pulls.length === 0) return latest;
-  const { rows } = await db.query<{
-    id: string;
-    pull_key: string;
-    state: GithubReviewState;
-    head_sha: string;
-  }>(
-    `SELECT DISTINCT ON (pull_key) id, pull_key, state, head_sha FROM github_reviews
+  const { rows } = await db.query<LatestRow>(
+    `SELECT DISTINCT ON (pull_key) ${LATEST_COLUMNS} FROM github_reviews
      WHERE workspace_id = $1 AND pull_key = ANY($2::text[])
      ORDER BY pull_key, requested_at DESC, id`,
     [workspaceId, pulls.map(pullKeyOf)],
   );
-  const posts = await postsOf(
-    db,
-    rows.map((row) => row.id),
-  );
-  for (const row of rows) {
-    latest.set(row.pull_key, {
-      state: row.state,
-      headSha: row.head_sha,
-      posted: (posts.get(row.id) ?? []).map((post) => post.kind),
-    });
-  }
+  const found = await latestOf(db, rows);
+  for (const row of rows) latest.set(row.pull_key, found.get(row.id)!);
   return latest;
+}
+
+const LATEST_COLUMNS = 'id, pull_key, state, head_sha, body, workflow_run_id';
+
+interface LatestRow {
+  id: string;
+  pull_key: string;
+  state: GithubReviewState;
+  head_sha: string;
+  body: string | null;
+  workflow_run_id: string | null;
+}
+
+async function latestStepsOf(
+  db: Queryable,
+  runIds: readonly string[],
+): Promise<Map<string, LatestStep[]>> {
+  const steps = new Map<string, LatestStep[]>();
+  if (runIds.length === 0) return steps;
+  const { rows } = await db.query<LatestStep & { workflow_run_id: string }>(
+    `SELECT workflow_run_id, state, outcome,
+            COALESCE(jsonb_array_length(not_checked), 0) AS "notChecked"
+     FROM workflow_run_steps WHERE workflow_run_id = ANY($1::uuid[]) ORDER BY position, step_id`,
+    [runIds],
+  );
+  for (const { workflow_run_id: runId, ...step } of rows) {
+    steps.set(runId, [...(steps.get(runId) ?? []), step]);
+  }
+  return steps;
+}
+
+async function latestOf(
+  db: Queryable,
+  rows: readonly LatestRow[],
+): Promise<Map<string, LatestReview>> {
+  const [posts, steps] = await Promise.all([
+    postsOf(
+      db,
+      rows.map((row) => row.id),
+    ),
+    latestStepsOf(
+      db,
+      rows.flatMap((row) => (row.workflow_run_id ? [row.workflow_run_id] : [])),
+    ),
+  ]);
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        state: row.state,
+        headSha: row.head_sha,
+        posted: (posts.get(row.id) ?? []).map((post) => post.kind),
+        body: row.body,
+        steps: (row.workflow_run_id ? steps.get(row.workflow_run_id) : undefined) ?? [],
+      },
+    ]),
+  );
+}
+
+interface LinkedRow extends LatestRow {
+  pull_id: string;
+  pull_title: string | null;
+  pull_author: string | null;
+  pull_url: string | null;
+  requested_at: Date;
+}
+
+export async function linkedPulls(
+  db: Queryable,
+  workspaceId: string,
+  since: Date,
+): Promise<GithubLinkedPull[]> {
+  const { rows } = await db.query<LinkedRow>(
+    `SELECT g.id, g.pull_key, g.state, g.head_sha, g.body, g.workflow_run_id, g.pull_id,
+            g.requested_at, l.pull_title, l.pull_author, l.pull_url
+     FROM (SELECT DISTINCT ON (pull_key) pull_key, pull_title, pull_author, pull_url
+           FROM github_reviews
+           WHERE workspace_id = $1 AND source = 'link' AND requested_at > $2
+           ORDER BY pull_key, requested_at DESC) l
+     JOIN LATERAL (SELECT ${LATEST_COLUMNS}, pull_id, requested_at FROM github_reviews
+                   WHERE workspace_id = $1 AND pull_key = l.pull_key
+                   ORDER BY requested_at DESC, id LIMIT 1) g ON true
+     ORDER BY g.requested_at DESC`,
+    [workspaceId, since],
+  );
+  const found = await latestOf(db, rows);
+  return rows.map((row) => {
+    const [repo = '', number = '0'] = row.pull_id.split('#');
+    return {
+      id: row.pull_id,
+      url: row.pull_url ?? '',
+      repo,
+      number: Number(number),
+      title: row.pull_title ?? row.pull_id,
+      author: row.pull_author ?? '',
+      headSha: row.head_sha,
+      requestedAt: row.requested_at.toISOString(),
+      review: reviewSummary(found.get(row.id), row.head_sha)!,
+    };
+  });
+}
+
+export async function recordedPullHost(
+  db: Queryable,
+  workspaceId: string,
+  pull: string,
+): Promise<string | null> {
+  const { rows } = await db.query<{ pull_host: string }>(
+    `SELECT pull_host FROM github_reviews
+     WHERE workspace_id = $1 AND pull_key = $2 AND pull_host IS NOT NULL
+     ORDER BY requested_at DESC LIMIT 1`,
+    [workspaceId, pullKeyOf(pull)],
+  );
+  return rows[0]?.pull_host ?? null;
 }
 
 export interface RunReview {

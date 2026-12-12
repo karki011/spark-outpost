@@ -13,6 +13,7 @@ import {
   send,
   startedReview,
   type ReviewWorld,
+  REVIEW_OFF,
 } from './github-review-support.ts';
 import { REMOTE_URL, git, repoWithRemote, write } from './ship-support.ts';
 
@@ -25,8 +26,7 @@ beforeEach(async () => {
   const pip = await newSpark(world.t, 'Pip');
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: pip.id },
-    defaultLevel: 'off',
-    repos: [],
+    ...REVIEW_OFF,
   });
 });
 

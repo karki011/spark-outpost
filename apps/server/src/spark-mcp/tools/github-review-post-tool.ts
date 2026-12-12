@@ -25,7 +25,7 @@ function audit(
       action: input.action,
       event: postEvent(input.action) ?? input.action.slice(0, 40),
       pull: found?.review.pull ?? input.pull ?? null,
-      mayApprove: found?.grant.mayApprove ?? false,
+      mayApprove: found?.grant.mayPost ?? false,
       comments: input.comments?.length ?? 0,
       ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
       ...(input.reviewId === undefined ? {} : { reviewId: input.reviewId }),
@@ -104,7 +104,7 @@ export const githubReviewPostTool = sparkTool({
   needs: 'github_review_post',
   title: 'Post on the reviewed pull request',
   description:
-    'Only in a pull request review run Spark started, and only while the user allows posting: posts on the pull request under review, never another one. action comment posts a review comment on the reviewed commit; approve approves it (only when the user also allows approving, only if no newer commit arrived, and never while an earlier step of this run failed or reported partial, blocked or refusals); both take optional inline comments (path, line, side). reply answers one of its review threads (replyTo: the review comment id from the material). update edits Spark’s own earlier review on this pull request instead of posting a new copy: its body, and optionally its inline comments by id; reviewId defaults to the latest review Spark posted here. GitHub can’t change a review’s kind, so update never turns a comment into an approval: to approve after an earlier comment, post a new approve and, if you like, update the old comment to point at it. Requesting changes, merging, pushing, dismissing and resolving are never possible. A post is a send off this computer.',
+    'Only in a pull request review run Spark started, and only for a repository switched on in Review settings: posts on the pull request under review, never another one. action comment posts a review comment on the reviewed commit; approve approves it (only if no newer commit arrived, and never while an earlier step of this run failed or reported partial, blocked or refusals); both take optional inline comments (path, line, side). reply answers one of its review threads (replyTo: the review comment id from the material). update edits Spark’s own earlier review on this pull request instead of posting a new copy: its body, and optionally its inline comments by id; reviewId defaults to the latest review Spark posted here. GitHub can’t change a review’s kind, so update never turns a comment into an approval: to approve after an earlier comment, post a new approve and, if you like, update the old comment to point at it. Requesting changes, merging, pushing, dismissing and resolving are never possible. A post is a send off this computer.',
   input: {
     action: z.string().max(40).describe('comment, approve, reply or update.'),
     body: z.string().min(1).max(65_000).describe('Markdown text to post.'),

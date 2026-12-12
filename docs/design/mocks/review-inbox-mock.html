@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Reviews page</title>
+<script>
+(function(){var q=new URLSearchParams(location.search).get('theme');var dark=q?q==='dark':matchMedia('(prefers-color-scheme:dark)').matches;if(dark)document.documentElement.classList.add('dark')})();
+</script>
+<style>
+:root{color-scheme:light;--bg:#f6f1ed;--rail:#efe4da;--panel:#fffdfb;--raise:#f5eae1;--hover:#faf4ef;--line:#ecdfd3;--line-strong:#8f8378;--text:#241a13;--muted:#614a3b;--faint:#6d594a;--accent:#b34f00;--accent-ink:#fff;--accent-text:#a53f00;--accent-soft:rgba(179,79,0,.09);--danger:#ba3129;--danger-soft:rgba(186,49,41,.08);--warn:#7d4e00;--warn-soft:rgba(125,78,0,.08);--success:#1f7335;--success-soft:rgba(31,115,53,.08);--switch-on:var(--success);--switch-on-ink:#fff;--code:#faf2eb;--shade:rgba(36,26,19,.14);
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px}
+html.dark{color-scheme:dark;--bg:#161312;--rail:#110f0e;--panel:#1d1918;--raise:#272220;--hover:#231e1c;--line:#332d2a;--line-strong:#7d726b;--text:#eee7e2;--muted:#c9bdb5;--faint:#a99c93;--accent:#f2a37d;--accent-ink:#2a140a;--accent-text:#f5b08f;--accent-soft:rgba(242,163,125,.12);--danger:#ff8b7d;--danger-soft:rgba(255,139,125,.1);--warn:#f0bf6c;--warn-soft:rgba(240,191,108,.1);--success:#7fd49a;--success-soft:rgba(127,212,154,.1);--switch-on-ink:#0b1f14;--code:#141110;--shade:rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1440px}
+svg{flex:none;display:block}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic.s{width:14px;height:14px}
+.mono{font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.cap{display:flex;align-items:baseline;gap:var(--space-3);margin:0 0 var(--space-3)}
+.cap b{font-size:14px}.cap span{color:var(--muted);font-size:13px}
+.frame{margin-bottom:44px}
+.app{display:grid;grid-template-columns:76px 1fr;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px var(--shade)}
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:var(--space-1);padding:var(--space-4) 0}
+.rail .logo{margin-bottom:var(--space-3)}
+.rail a{width:64px;padding:6px 0;border-radius:10px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--faint)}
+.rail a.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.page{display:grid;grid-template-rows:auto auto 1fr;min-width:0}
+.top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5) var(--space-1)}
+.top h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.r{margin-left:auto;display:flex;align-items:center;gap:var(--space-2)}
+.btn{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--text);background:var(--panel);white-space:nowrap}
+.btn.xs{height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.g{border-color:transparent;background:none;color:var(--muted);font-weight:500}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn.icon.xs{width:28px}
+.btn.icon.on{background:var(--raise);color:var(--text);border-color:var(--line)}
+.paste{position:relative;margin-right:var(--space-2)}
+.paste .inp{width:360px;height:32px;border:1px solid var(--line);border-radius:9px;padding:0 6px 0 10px;display:flex;align-items:center;gap:var(--space-2);color:var(--faint);background:var(--panel);white-space:nowrap;overflow:hidden}
+.paste .inp.full{color:var(--text);border-color:var(--line-strong)}
+.paste .inp svg{color:var(--faint)}
+.kbd{margin-left:auto;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.pop{position:absolute;top:36px;left:0;width:360px;background:var(--panel);border:1px solid var(--line-strong);border-radius:11px;box-shadow:0 12px 30px var(--shade);padding:4px;z-index:3}
+.pop .pi{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;background:var(--accent-soft)}
+.pop .pi svg{color:var(--accent-text)}
+.pop .pi b{display:block;font-weight:600}
+.pop .pi small{display:block;font-size:12px;color:var(--muted)}
+.tabs.res{min-height:41px;gap:var(--space-3);padding:0 var(--space-5);color:var(--muted)}
+.tabs.res b{color:var(--text);font-weight:600}
+.row .t strong{font-weight:800}
+.row.q{color:var(--muted);margin-top:var(--space-3);grid-template-columns:8px minmax(0,1fr) auto}
+.row.q svg{color:var(--faint)}
+.pick{display:grid;justify-items:center;align-content:center;gap:var(--space-2);height:100%;min-height:420px;color:var(--muted)}
+.pick svg{color:var(--faint);width:22px;height:22px}
+.empty .or{margin:var(--space-3) 0 0;font-size:12px}
+.auto{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.tabs{display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-4);border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:7px;padding:9px 10px 10px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab .n{color:var(--faint);font-variant-numeric:tabular-nums}
+.tab.on{color:var(--text);font-weight:600;border-color:var(--accent-text)}
+.body{display:grid;grid-template-columns:clamp(280px,var(--list-w,468px),560px) minmax(0,1fr);min-height:0}
+.body.wide{grid-template-columns:minmax(0,1fr) 400px}
+.list{border-right:1px solid var(--line);padding:var(--space-2) 0 var(--space-4)}
+.grp{padding:var(--space-3) var(--space-5) var(--space-1);display:flex;align-items:baseline;gap:var(--space-2);font-size:12.5px;font-weight:600;color:var(--muted)}
+.grp .n{color:var(--faint);font-weight:500}
+.row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px var(--space-3) 10px 10px;margin:0 var(--space-2);border-radius:10px}
+.row.on{background:var(--accent-soft)}
+.row .dot{width:8px;height:8px;border-radius:50%}
+.row.new .dot{background:var(--accent-text)}
+.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.row.new .t{font-weight:700}
+.row .m{font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m b{font-weight:500;color:var(--muted)}
+.row .sw{text-align:right}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st.q{color:var(--faint)}.st.run{color:var(--accent-text)}.st.ok{color:var(--success)}.st.warn{color:var(--warn)}.st.bad{color:var(--danger)}.st.done{color:var(--text)}
+.sub{font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap}
+.sub .hi{color:var(--danger);font-weight:600}
+.detail{padding:var(--space-5) var(--space-6) var(--space-6);min-width:0}
+.dh h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.dh .m{margin-top:var(--space-1);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dh .m .sep{color:var(--faint)}
+.acts{display:flex;gap:var(--space-2);margin-top:var(--space-3);flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:14px;margin-top:var(--space-5);background:var(--panel)}
+.who{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4)}
+.who .nm{font-weight:600;font-size:14px}
+.who .sm{font-size:12px;color:var(--muted);margin-top:1px}
+.who .el{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);font-variant-numeric:tabular-nums}
+.steps{list-style:none;margin:0;padding:0 var(--space-4) var(--space-4)}
+.step{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--line)}
+.step .nm{font-weight:600}
+.step.wait .nm{color:var(--muted);font-weight:500}
+.step .tm{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.step .mk{display:grid;place-items:center}
+.feed{grid-column:2 / 4;margin:var(--space-2) 0 var(--space-1);border-left:2px solid var(--line);padding-left:var(--space-3);display:grid;gap:2px}
+.act{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:var(--space-2);align-items:center;min-height:26px;color:var(--muted);font-size:13px}
+.act .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .mono{color:var(--text)}
+.act .tm{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.act.now{color:var(--text);font-weight:600;background:var(--accent-soft);border-radius:8px;margin:2px 0 0 -8px;padding:0 var(--space-2);min-height:30px}
+.act.now svg{color:var(--accent-text)}
+.act.found{color:var(--text)}
+.sech{display:flex;align-items:baseline;gap:var(--space-2);margin:var(--space-6) 0 var(--space-2);font-size:12.5px;font-weight:600;color:var(--muted)}
+.sech .n{font-weight:500;color:var(--faint)}
+.sech .more{margin-left:auto;font-weight:500;color:var(--faint)}
+.finds{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.find{display:grid;grid-template-columns:86px minmax(0,1fr) auto;column-gap:var(--space-3);align-items:start;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+.find:first-child{border-top:0}
+.find.nosev{grid-template-columns:minmax(0,1fr) auto}
+.sech .sev{font-size:12.5px;padding:0}
+.find .tx{margin-top:2px}
+.find .loc{color:var(--muted)}
+.find.fresh{background:var(--accent-soft)}
+.sev{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;padding-top:1px}
+.sev svg{fill:currentColor;stroke:none}
+.sev.c,.sev.h{color:var(--danger)}.sev.m{color:var(--warn)}.sev.l{color:var(--muted)}
+.verdict{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4)}
+.verdict .v{font-size:15px;font-weight:700;display:flex;align-items:center;gap:var(--space-2)}
+.verdict .v svg{color:var(--danger)}
+.counts{display:flex;gap:var(--space-4);padding:0 var(--space-4) var(--space-4);flex-wrap:wrap}
+.counts .sev.zero{color:var(--faint);font-weight:500}
+.hist{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.hc{min-height:32px;border:1px solid var(--line);border-radius:9px;padding:0 10px;display:inline-flex;align-items:center;gap:var(--space-2);font-size:12px;color:var(--muted);white-space:nowrap}
+.hc .mono{color:var(--text)}
+.hc.on{border-color:var(--line-strong);background:var(--raise);color:var(--text)}
+.hc.on .mono{font-weight:700}
+.plain{border:1px solid var(--line);border-radius:12px;padding:var(--space-3) var(--space-4)}
+.plain ul{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-2)}
+.plain li{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:var(--space-2);align-items:start;color:var(--text)}
+.plain li svg{color:var(--warn);margin-top:2px}
+.plain li span{color:var(--muted)}
+.posted{display:flex;align-items:center;gap:var(--space-3)}
+.posted svg{color:var(--muted)}
+.posted .sm{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.insp{padding:var(--space-4) var(--space-5) var(--space-6);min-width:0}
+.insp .ih{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-2)}
+.insp .ih h3{margin:0;font-size:15px;font-weight:700}
+.set{padding:var(--space-4) 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set .lb{font-weight:600;display:flex;align-items:center;gap:var(--space-2)}
+.set .lb .n{font-weight:500;color:var(--faint);font-size:12px}
+.set .hint{font-size:12px;color:var(--muted);margin-top:var(--space-1)}
+.sw2{margin-left:auto;width:40px;height:28px;display:grid;place-items:center}
+.sw2 i{width:38px;height:22px;border-radius:999px;background:var(--switch-on);position:relative;display:block}
+.sw2 i::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--switch-on-ink)}
+.sel{margin-top:var(--space-2);height:32px;border:1px solid var(--line);border-radius:9px;padding:0 10px;display:flex;align-items:center;gap:var(--space-2);background:var(--panel)}
+.sel b{font-weight:600}.sel .k{color:var(--faint);font-size:12px}.sel .ch{margin-left:auto;color:var(--faint)}
+.repos{margin-top:var(--space-2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rp{display:flex;align-items:center;gap:var(--space-2);min-height:52px;padding:6px 6px 6px var(--space-3);border-top:1px solid var(--line)}
+.rp:first-child{border-top:0}
+.rp svg{color:var(--faint)}
+.rp .nm{font-weight:500}.rp .nm span{color:var(--faint);font-weight:400}
+.rp .sw2{margin-left:auto}.rp .sw2+.btn{margin-left:0}
+.rp .how{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-top:1px}.rp .how svg{color:var(--faint)}
+.sublb{margin-top:var(--space-4);font-size:12.5px;color:var(--muted)}
+.sw2.off i{background:var(--line-strong)}.sw2.off i::after{right:auto;left:2px;background:var(--panel)}
+.empty{grid-column:1 / -1;display:grid;justify-items:center;align-content:center;gap:var(--space-2);padding:88px 0 104px;text-align:center}
+.empty .em{width:52px;height:52px;border-radius:16px;background:var(--raise);display:grid;place-items:center;color:var(--muted);margin-bottom:var(--space-2)}
+.empty h2{margin:0;font-size:16px}
+.empty p{margin:0 0 var(--space-3);color:var(--muted);max-width:340px}
+.spin{color:var(--accent-text)}
+
+.win{container:app / inline-size;margin:0 auto}
+.duo{display:flex;gap:40px;justify-content:center;align-items:flex-start}
+.duo .win{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.list{position:relative}
+.rz{position:absolute;top:0;bottom:0;right:-5px;width:8px;cursor:col-resize;z-index:2;outline:none;touch-action:none}
+.rz:hover::before,.rz:focus-visible::before,.rz.hot::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:var(--accent-text)}
+.rz:hover::after,.rz:focus-visible::after,.rz.hot::after{content:"";position:absolute;top:50%;left:1px;width:6px;height:36px;margin-top:-18px;border-radius:3px;background:var(--accent-text)}
+.dwrap{min-width:0}
+.dh h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pth{display:flex;min-width:0}
+.ph{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt{flex:none;white-space:nowrap}
+.act .tx{display:flex;gap:4px;min-width:0;align-items:baseline}
+.act .vb{flex:none;white-space:nowrap}
+.find>div{min-width:0}
+.step .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who>div:nth-child(2){min-width:0;flex:1 1 0}
+.back,.sbtn{display:none}
+.paste .inp .e{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container app (max-width:1099px){
+ .rail .rl,.auto .at,.send .bl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .send{width:28px;padding:0;justify-content:center}
+ .rz{display:none}
+ .kbd{display:none}
+ .row{grid-template-columns:8px minmax(0,1fr);row-gap:4px}
+ .row .sw{grid-column:2;text-align:left;display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+ .row .sub{margin:0}
+ .row .m{white-space:normal}
+ .find{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+ .find>.sev{grid-column:1 / -1}
+ .who{flex-wrap:wrap}
+ .who .sm{white-space:normal}
+}
+@container app (min-width:760px) and (max-width:1099px){
+ .app{grid-template-columns:52px 1fr}
+ .rail a{width:40px;height:40px;padding:0;place-items:center}
+ .body{grid-template-columns:300px minmax(0,1fr)}
+ .body.wide{grid-template-columns:minmax(0,1fr) 340px}
+ .paste .inp{width:220px}
+ .detail{padding:var(--space-4) var(--space-5) var(--space-5)}
+}
+@container app (max-width:759px){
+ .app{grid-template-columns:1fr}
+ .rail{display:none}
+ .body,.body.wide{grid-template-columns:minmax(0,1fr)}
+ .body>.dwrap{display:none}
+ .body.wide>.list{display:none}
+ .app.detail .list,.app.detail .top,.app.detail .tabs{display:none}
+ .app.detail .body>.dwrap{display:block}
+ .list{border-right:0}
+ .paste{margin:0}
+ .paste .inp{display:none}
+ .sbtn,.back{display:inline-flex}
+ .back{margin:0 0 var(--space-2) -12px}
+ .btn,.btn.xs{height:44px;padding:0 14px;font-size:13px;border-radius:11px}
+ .btn.icon,.btn.icon.xs,.send{width:44px;padding:0;justify-content:center}
+ .tab{padding:13px 10px 14px}
+ .top{padding:var(--space-2) var(--space-4) 0}
+ .tabs{padding:0 var(--space-2)}
+ .grp{padding-left:var(--space-4)}
+ .row{margin:0 var(--space-1);padding:12px var(--space-3) 12px 8px}
+ .detail{padding:var(--space-2) var(--space-4) var(--space-5)}
+ .dh h2{white-space:normal}
+ .hc{min-height:44px;width:100%}
+ .two{grid-template-columns:minmax(0,1fr);gap:0}
+ .find{padding:var(--space-3)}
+ .sw2{width:52px;height:44px}
+ .insp{padding:var(--space-4)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></symbol>
+    <symbol id="i-spin" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" opacity=".28"/><path d="M8 2a6 6 0 0 1 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.4 8.2l1.8 1.8 3.4-3.8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.2 6.2h5.6M5.2 9.8h3.6"/></symbol>
+    <symbol id="i-half" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke-dasharray="2.4 2.6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></symbol>
+    <symbol id="i-term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M4.8 6.6L6.6 8 4.8 9.4M8.2 9.6h2.8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7.2" cy="7.2" r="4.2"/><path d="M10.4 10.4l3 3"/></symbol>
+    <symbol id="i-out" viewBox="0 0 16 16"><path d="M6.5 3.5h-3v9h9v-3M9 3.5h3.5V7M12.3 3.7L7.5 8.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H7.5l-3 2.5V11a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-again" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.8v2.6h-2.6"/></symbol>
+    <symbol id="i-run" viewBox="0 0 16 16"><circle cx="4" cy="4" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="12" cy="8" r="1.6"/><path d="M4 5.6v4.8M5.6 4h2.2A2.6 2.6 0 0 1 10.4 6.6M5.6 12h2.2a2.6 2.6 0 0 0 2.6-2.6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.500 4.500h3.800l1.400 1.600h5.800v6.400h-11z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.800 9.200a2.600 2.600 0 0 0 3.700 0l2-2a2.600 2.600 0 0 0-3.700-3.700l-.700.700M9.200 6.800a2.600 2.600 0 0 0-3.700 0l-2 2a2.600 2.600 0 0 0 3.700 3.700l.700-.700"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.500L5.500 8l4.500 4.500"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+    <symbol id="i-repo" viewBox="0 0 16 16"><path d="M4 2.5h8.5v9H4.8a1.3 1.3 0 0 0 0 2.6h7.7M4 2.5a1 1 0 0 0-.5.9v9.4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.5L8 10l3.5-3.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.6l5.8 10.2H2.2z"/><path d="M8 6.6v3M8 11.4v.1"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5h-6l-3 2.4V11h-2z"/><path d="M5.4 6.2h5.2M5.4 8.4h3.2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.6"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></symbol>
+    <symbol id="s-c" viewBox="0 0 14 14"><path d="M4.4 1h5.2L13 4.4v5.2L9.6 13H4.4L1 9.6V4.4z"/></symbol>
+    <symbol id="s-h" viewBox="0 0 14 14"><path d="M7 1.4l6 10.6H1z"/></symbol>
+    <symbol id="s-m" viewBox="0 0 14 14"><path d="M7 1l6 6-6 6-6-6z"/></symbol>
+    <symbol id="s-l" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4"/></symbol>
+    <symbol id="blob" viewBox="0 0 32 32"><path d="M16 3c6.4 0 12 3.6 12.6 10.4.6 7-3.4 15.200-12.200 15.400C8.200 29 3 22.600 3.400 14.800 3.800 7.400 9.400 3 16 3z" fill="var(--accent)"/><ellipse cx="12" cy="15" rx="1.700" ry="2.600" fill="var(--accent-ink)"/><ellipse cx="20" cy="15" rx="1.700" ry="2.600" fill="var(--accent-ink)"/></symbol>
+    <symbol id="r-home" viewBox="0 0 16 16"><path d="M2.500 7.500L8 3l5.500 4.500V13h-11z"/></symbol>
+    <symbol id="r-rev" viewBox="0 0 16 16"><circle cx="4.500" cy="4" r="1.600"/><circle cx="4.500" cy="12" r="1.600"/><circle cx="11.500" cy="12" r="1.600"/><path d="M4.500 5.600v4.800M11.500 10.400V7.500a2.500 2.500 0 0 0-2.500-2.500H7.500"/></symbol>
+    <symbol id="r-sp" viewBox="0 0 16 16"><path d="M8 2.500c3 0 5.500 1.800 5.500 5.200S11 13.500 8 13.500 2.500 11 2.500 7.700 5 2.500 8 2.500z"/><path d="M6.300 7.200v1.200M9.700 7.200v1.200"/></symbol>
+    <symbol id="r-tk" viewBox="0 0 16 16"><rect x="2.500" y="4" width="11" height="8" rx="2"/><path d="M6 4v8"/></symbol>
+  </defs>
+</svg>
+
+<div id="frames"></div>
+
+<script>
+const ic=(n,c='')=>`<svg class="ic ${c}"><use href="#${n}"/></svg>`;
+const sevIc=k=>`<svg width="12" height="12"><use href="#s-${k}"/></svg>`;
+const blob=s=>`<svg width="${s}" height="${s}"><use href="#blob"/></svg>`;
+const ST={
+  queued:()=>`<span class="st q">${ic('i-clock','s')}Queued</span>`,
+  run:s=>`<span class="st run">${ic('i-spin','s')}Reviewing</span><div class="sub">${s}</div>`,
+  done:s=>`<span class="st done">${ic('i-list','s')}Reviewed</span><div class="sub">${s}</div>`,
+  none:()=>`<span class="st ok">${ic('i-check','s')}No findings</span>`,
+  partial:s=>`<span class="st warn">${ic('i-half','s')}Partial</span><div class="sub">${s}</div>`,
+  failed:()=>`<span class="st bad">${ic('i-x','s')}Failed</span>`
+};
+const hi=t=>`<span class="hi">${t}</span>`;
+const toReview=(first,on=1)=>[
+  {g:'Reviewed from a link',n:1},
+  {t:'Keyboard focus ring on map pins',m:['tessellate/atlas-ui #77','Noor Haddad','1 h','Diff only'],s:ST.done('1 medium')},
+  {g:'Review requested',n:6},
+  {on,t:'Rotate refresh tokens on every use',m:['harbor-api #412','Imani Okafor','2 h'],s:first},
+  {nw:1,t:'Cache tide tables per station',m:['tidepool-web #188','Tomas Lindqvist','3 h'],s:ST.done('2 medium')},
+  {nw:1,t:'Fix currency rounding in exports',m:['ledger-sync #97','Priya Raman','5 h'],s:ST.none()},
+  {t:'Move sync retries to a queue',m:['ledger-sync #95','Davor Kessler','1 d'],s:ST.partial('1 not checked')},
+  {t:'Offline map tiles for surveys',m:['field-kit #231','Mei Tanaka','1 d'],s:ST.queued()},
+  {t:'Drop the old token signer',m:['harbor-api #405','Tomas Lindqvist','2 d'],s:ST.failed()}
+];
+const mine=[
+  {g:'Ready to merge',n:2},
+  {nw:1,t:'Add station search by name',m:['tidepool-web #190','You','4 h'],s:ST.none()},
+  {t:'Rate-limit token refresh',m:['harbor-api #409','You','1 d'],s:ST.done('1 low')},
+  {g:'Not ready yet',n:2},
+  {t:'Batch ledger writes',m:['ledger-sync #99','You','40 min'],s:ST.run('step 1 of 3')},
+  {t:'Add a download token for CSV exports',m:['field-kit #228','You','2 d'],s:ST.done(hi('1 high'))}
+];
+const rows=a=>a.map(r=>r.g?`<div class="grp">${r.g}<span class="n">${r.n}</span></div>`:
+ `<div class="row${r.on?' on':''}${r.nw?' new':''}"><span class="dot"></span><div><div class="t">${r.t}</div><div class="m"><b>${r.m[0]}</b> · ${r.m[1]} · ${r.m[2]}${r.m[3]?' · '+r.m[3]:''}</div></div><div class="sw">${r.s}</div></div>`).join('');
+const rail=`<div class="rail"><div class="logo">${blob(30)}</div>
+ <a>${ic('r-home')}<span class="rl">Home</span></a><a>${ic('i-chat')}<span class="rl">Chats</span></a><a class="on">${ic('r-rev')}<span class="rl">Reviews</span></a><a>${ic('r-tk')}<span class="rl">Tickets</span></a><a>${ic('r-sp')}<span class="rl">Sparks</span></a></div>`;
+const topBar=(gearOn,auto=true,val='',pop='')=>`<div class="top"><h1>Reviews</h1><div class="r"><span class="paste"><span class="inp${val?' full':''}">${ic('i-search','s')}<span class="e">${val||'Search pull requests or paste a link'}</span>${val?'':'<span class="kbd">⌘F</span>'}</span><span class="btn icon g sbtn" role="button" aria-label="Search pull requests or paste a link">${ic('i-search')}</span>${pop}</span>${auto?`<span class="auto" title="Wren reviews automatically">${blob(16)}<span class="at">Wren reviews automatically</span></span>`:''}<span class="btn icon g${gearOn?' on':''}" title="Review settings">${ic('i-gear')}</span></div></div>`;
+const linkPop=`<div class="pop"><div class="pi">${ic('i-link')}<div><b>Review this pull request</b><small>tessellate/atlas-ui #77 · Diff only</small></div><span class="kbd">Return</span></div></div>`;
+const B=t=>t.replace('token','<strong>token</strong>');
+const found=[
+  {g:'To review',n:2},
+  {t:B('Rotate refresh tokens on every use'),m:['harbor-api #412','Imani Okafor','2 h'],s:ST.run('step 2 of 3')},
+  {t:B('Drop the old token signer'),m:['harbor-api #405','Tomas Lindqvist','2 d'],s:ST.failed()},
+  {g:'Your pull requests',n:2},
+  {t:B('Rate-limit token refresh'),m:['harbor-api #409','You','1 d'],s:ST.done('1 low')},
+  {t:B('Add a download token for CSV exports'),m:['field-kit #228','You','2 d'],s:ST.done(hi('1 high'))}
+];
+const searchAll=`<div class="row q"><span class="dot"></span><div>Search all of GitHub for “token”</div>${ic('i-out','s')}</div>`;
+const pick=`<div class="pick">${ic('r-rev')}<div>Choose a pull request</div></div>`;
+const tabs=(on,a,b)=>`<div class="tabs"><div class="tab${on===0?' on':''}">To review <span class="n">${a}</span></div><div class="tab${on===1?' on':''}">Your pull requests <span class="n">${b}</span></div></div>`;
+const head=`<div class="dh"><span class="btn g back" role="button">${ic('i-back','s')}To review</span><h2>Rotate refresh tokens on every use</h2>
+ <div class="m"><span>northwind/harbor-api #412</span><span class="sep">·</span><span>Imani Okafor</span><span class="sep">·</span><span class="mono">auth/rotate-refresh</span><span class="sep">→</span><span class="mono">main</span><span class="sep">·</span><span>7 files, +214 −38</span></div>`;
+const pathHtml=t=>{const i=t.lastIndexOf('/');return i>0&&!t.includes(' ')?`<span class="ph">${t.slice(0,i)}</span><span class="pt">${t.slice(i)}</span>`:`<span class="ph">${t}</span>`};
+const actTx=tx=>{const m=tx.match(/^(.*?)<span class="mono">([^<]*)<\/span>(.*)$/);if(!m)return `<span class="ph">${tx}</span>`;return (m[1].trim()?`<span class="vb">${m[1].trim()}</span>`:'')+`<span class="pth mono">${pathHtml(m[2])}</span>`+(m[3].trim()?`<span class="vb">${m[3].trim()}</span>`:'')};
+const act=(i,tx,tm,c='')=>`<div class="act ${c}">${ic(i,'s')}<span class="tx">${actTx(tx)}</span><span class="tm">${tm}</span></div>`;
+const find=(k,word,loc,tx,btn=true,c='')=>`<div class="find ${c}${btn?' nosev':''}">${btn?'':`<span class="sev ${k}">${sevIc(k)}${word}</span>`}<div><div class="pth mono loc">${pathHtml(loc)}</div><div class="tx">${tx}</div></div>${btn?`<span class="btn xs send" role="button" aria-label="Send to chat">${ic('i-chat','s')}<span class="bl">Send to chat</span></span>`:'<span></span>'}</div>`;
+
+const live=`<div class="detail">${head}
+ <div class="acts"><span class="btn xs">${ic('i-out','s')}View on GitHub</span><span class="btn xs">${ic('i-chat','s')}Start chat</span></div></div>
+ <div class="card">
+  <div class="who">${blob(36)}<div><div class="nm">Wren is reviewing</div><div class="sm">Careful review · 3 steps · commit <span class="mono">a41c9e2</span></div></div>
+   <div class="r"><span class="el">2:14</span><span class="btn xs">${ic('i-run','s')}Open run</span><span class="btn xs">${ic('i-stop','s')}Stop</span></div></div>
+  <ol class="steps">
+   <li class="step"><span class="mk st ok">${ic('i-check')}</span><span class="nm">Read the change</span><span class="tm"><span class="st ok">Done</span> · 48 s</span></li>
+   <li class="step"><span class="mk spin">${ic('i-spin')}</span><span class="nm">Check sign-in and data safety</span><span class="tm"><span class="st run">Working</span> · 1:26</span>
+    <div class="feed">
+     ${act('i-file','Read <span class="mono">apps/api/src/auth/session.ts</span>','0:52')}
+     ${act('i-term','Ran <span class="mono">git diff main...HEAD -- apps/api/src/auth</span>','1:04')}
+     ${act('i-search','Searched for <span class="mono">refreshToken</span> · 14 matches','1:17')}
+     ${act('s-h','Found a high finding in <span class="mono">session.ts:88</span>','1:31','found')}
+     ${act('i-check','Checked CI results · 2 of 3 passed','1:48')}
+     ${act('i-file','Read <span class="mono">apps/api/src/auth/cookies.ts</span>','2:01')}
+     ${act('i-spin','Reading <span class="mono">apps/api/src/auth/rotate.ts</span>','now','now')}
+    </div></li>
+   <li class="step wait"><span class="mk faint">${ic('i-ring')}</span><span class="nm">Run the tests and sum up</span><span class="tm"><span class="st q">Waiting</span></span></li>
+  </ol>
+ </div>
+ <div class="sech">Findings so far <span class="n">2</span><span class="more">More may follow</span></div>
+ <div class="finds">
+  ${find('h','High','apps/api/src/auth/session.ts:88','The old refresh token still works for 60 seconds after it is rotated, so a stolen token can be replayed.',false)}
+  ${find('m','Medium','apps/api/src/auth/cookies.ts:31','The new cookie is set without SameSite, unlike the one it replaces.',false,'fresh')}
+ </div></div>`;
+
+const done=`<div class="detail">${head}</div>
+ <div class="sech" style="margin-top:16px">Reviews of this pull request <span class="n">3</span></div>
+ <div class="hist">
+  <span class="hc on"><span class="mono">a41c9e2</span>Today 14:06<span class="st bad">${ic('i-alert','s')}Needs changes</span></span>
+  <span class="hc"><span class="mono">7f03b1d</span>Yesterday 16:40<span class="st bad">${ic('i-alert','s')}Needs changes</span></span>
+  <span class="hc"><span class="mono">2c9e0aa</span>Mon 09:12<span class="st bad">${ic('i-x','s')}Failed</span></span>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <div class="verdict">${blob(36)}<div><div class="v">${ic('i-alert')}Needs changes before merging</div><div class="sm muted" style="font-size:12px;margin-top:2px">Wren · Careful review · 3 steps · took 3 min 52 s</div></div></div>
+  <div class="counts"><span class="sev zero">${sevIc('c')}0 critical</span><span class="sev h">${sevIc('h')}1 high</span><span class="sev m">${sevIc('m')}2 medium</span><span class="sev l">${sevIc('l')}1 low</span></div>
+  <div class="acts" style="margin:0;padding:12px 16px;border-top:1px solid var(--line)"><span class="btn xs">${ic('i-again','s')}Review again</span><span class="btn xs">${ic('i-run','s')}Open run</span><span class="btn xs">${ic('i-out','s')}View on GitHub</span><span class="btn xs">${ic('i-chat','s')}Start chat</span></div>
+ </div>
+ <div class="sech"><span class="sev h">${sevIc('h')}High</span><span class="n">1</span></div>
+ <div class="finds">${find('h','High','apps/api/src/auth/session.ts:88','The old refresh token still works for 60 seconds after it is rotated, so a stolen token can be replayed.')}</div>
+ <div class="sech"><span class="sev m">${sevIc('m')}Medium</span><span class="n">2</span></div>
+ <div class="finds">
+  ${find('m','Medium','apps/api/src/auth/cookies.ts:31','The new cookie is set without SameSite, unlike the one it replaces.')}
+  ${find('m','Medium','apps/api/src/auth/rotate.ts:54','Two requests at the same moment can both rotate the token, and one person is signed out.')}
+ </div>
+ <div class="sech"><span class="sev l">${sevIc('l')}Low</span><span class="n">1</span></div>
+ <div class="finds">${find('l','Low','apps/api/test/rotate.test.ts:12','No test covers a token that has already been used once.')}</div>
+ <div class="two">
+  <div><div class="sech">Not checked <span class="n">2</span></div>
+   <div class="plain"><ul>
+    <li>${ic('i-half','s')}<div>Database migration <span>· could not run it without a database</span></div></li>
+    <li>${ic('i-half','s')}<div>The mobile app's sign-in <span>· lives in another repository</span></div></li>
+   </ul></div></div>
+  <div><div class="sech">Posted to GitHub</div>
+   <div class="plain posted">${ic('i-msg')}<div><div>A comment with 3 inline notes</div><div class="sm">Today 14:06 · no approval given</div></div><span class="btn xs" style="margin-left:auto">${ic('i-out','s')}View</span></div></div>
+ </div></div>`;
+
+const settings=`<div class="insp">
+ <div class="ih"><h3>Review settings</h3><span class="btn icon xs g" style="margin-left:auto" title="Close">${ic('i-close')}</span></div>
+ <div class="set"><div class="lb">Review automatically<span class="sw2" role="switch" aria-checked="true"><i></i></span></div>
+  <div class="hint">Starts when someone asks for your review. Off, a review starts only when you choose Review now.</div></div>
+ <div class="set"><div class="lb">Review with</div>
+  <div class="sel">${blob(18)}<b>Wren</b><span class="k">Spark</span><span class="ch">${ic('i-chev','s')}</span></div>
+  <div class="hint">Whether it comments, approves or keeps the result here is set in its own instructions.</div></div>
+ <div class="set"><div class="lb">Repositories <span class="n">3 of 10 on</span></div>
+  <div class="repos">
+   ${[['harbor-api','Harbor',1],['tidepool-web','Tidepool',1],['ledger-sync','Ledger',1],['handbook','Handbook',0],['infra-scripts','Infra',0]].map(([n,c,on])=>`<div class="rp">${ic('i-repo','s')}<div><div class="nm"><span>northwind/</span>${n}</div><div class="how">${c} camp · ${ic('i-folder','s')}Full checkout</div></div><span class="sw2${on?'':' off'}" role="switch" aria-checked="${on?'true':'false'}" title="Review ${n} automatically"><i></i></span></div>`).join('')}
+  </div>
+  <div class="lb sublb">Other repositories</div>
+  <div class="repos">
+   <div class="rp">${ic('i-repo','s')}<div><div class="nm"><span>northwind/</span>field-kit</div><div class="how">No camp · ${ic('i-list','s')}Diff only</div></div><span class="sw2 off" role="switch" aria-checked="false" title="Review field-kit automatically"><i></i></span><span class="btn icon xs g" title="Remove field-kit">${ic('i-close','s')}</span></div>
+  </div>
+  <div style="margin-top:12px"><span class="btn">${ic('i-plus','s')}Add repository…</span></div></div>
+</div>`;
+
+const empty=`<div class="empty"><div class="em"><svg class="ic" style="width:24px;height:24px"><use href="#i-repo"/></svg></div><h2>No repositories yet</h2><p>Add a camp or a repository to review its pull requests.</p><span class="btn p">${ic('i-plus','s')}Add repository…</span><p class="or">Or paste a pull request link above to review just that one.</p></div>`;
+
+const sep=hot=>`<div class="rz${hot?' hot':''}" role="separator" aria-orientation="vertical" aria-label="Resize list" aria-valuemin="280" aria-valuemax="560" aria-valuenow="468" tabindex="0"></div>`;
+const body=(list,detail,o={})=>`<div class="body${o.wide?' wide':''}"${o.w?` style="--list-w:${o.w}px"`:''}><div class="list">${list}${o.wide?'':sep(o.hot)}</div>${o.wide?detail:`<div class="dwrap">${detail}</div>`}</div>`;
+const win=(inner,o={})=>`<div class="win"${o.w?` style="width:${o.w}px"`:''}><div class="app${o.cls?' '+o.cls:''}">${rail}<div class="page">${inner}</div></div></div>`;
+const frame=(n,title,note,...wins)=>`<section class="frame"><div class="cap"><b>${n}. ${title}</b><span>${note}</span></div>${wins.length>1?`<div class="duo">${wins.join('')}</div>`:wins[0]}</section>`;
+const LINK='github.com/tessellate/atlas-ui/pull/77';
+const running=ST.run('step 2 of 3'), finished=ST.done(hi('1 high')+' · 2 medium · 1 low');
+document.getElementById('frames').innerHTML=[
+ frame(1,'To review, with a review running','The steps, what the reviewer is doing now, and findings as they come in.',
+  win(topBar(false,true,LINK,linkPop)+tabs(0,7,4)+body(rows(toReview(running)),live))),
+ frame(2,'The same pull request, review finished','A verdict, findings by severity, what was not checked, what was posted, and earlier reviews. The list is dragged wider; the divider is shown as it looks while dragging.',
+  win(topBar(false)+tabs(0,7,4)+body(rows(toReview(finished)),done,{w:540,hot:1}))),
+ frame(3,'Search','One field searches both tabs and every listed repository, and also takes a pasted link.',
+  win(topBar(false,true,'token')+`<div class="tabs res"><span><b>4 results</b> for “token”</span><span class="btn xs">${ic('i-close','s')}Clear</span></div>`+body(rows(found)+searchAll,pick))),
+ frame(4,'Settings','Three things only. Repositories come from your camps, each with its own switch; others can be added by hand.',
+  win(topBar(true)+tabs(1,7,4)+body(rows(mine),settings,{wide:1}))),
+ frame(5,'No repositories yet','Only when no camps are registered and nothing was added.',
+  win(topBar(false,false)+tabs(0,0,0)+`<div class="body">${empty}</div>`)),
+ frame(6,'Medium window (900 wide)','Icons-only left bar, a 300px list, a shorter search field, and findings stacked.',
+  win(topBar(false)+tabs(0,7,4)+body(rows(toReview(running)),live),{w:900})),
+ frame(7,'Narrow (390 wide)','One column: the list, then the chosen pull request with a way back. Controls are touch size.',
+  win(topBar(false)+tabs(0,7,4)+body(rows(toReview(finished,0)),done),{w:390}),
+  win(topBar(false)+tabs(0,7,4)+body(rows(toReview(finished,0)),done),{w:390,cls:'detail'}))
+].join('');
+const DEF=468,MIN=280,MAX=560;
+document.querySelectorAll('.rz').forEach(el=>{
+ const b=el.closest('.body');
+ const get=()=>parseFloat(b.style.getPropertyValue('--list-w'))||DEF;
+ const set=w=>{w=Math.max(MIN,Math.min(MAX,Math.round(w)));b.style.setProperty('--list-w',w+'px');el.setAttribute('aria-valuenow',w)};
+ el.setAttribute('aria-valuenow',get());
+ el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('hot');const x=e.clientX,w=get();
+  const mv=ev=>set(w+ev.clientX-x);const up=()=>{el.classList.remove('hot');el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up)};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)});
+ el.addEventListener('dblclick',()=>{b.style.removeProperty('--list-w');el.setAttribute('aria-valuenow',DEF)});
+ el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')set(get()-16);else if(e.key==='ArrowRight')set(get()+16);else if(e.key==='Home')set(MIN);else if(e.key==='End')set(MAX);else return;e.preventDefault()});
+});
+</script>
+</body>
+</html>
