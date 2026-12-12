@@ -173,6 +173,7 @@ export function WorkPanel({
 }: WorkPanelProps) {
   const panelId = usePaneId(WORK_PANEL_ID);
   const threadsHeading = usePaneId('threads-heading');
+  const linksScope = usePaneId(conversationId);
   const listsThreads = threads && onOpenChat !== undefined;
   const hasWork = task !== null || autonomy !== null || terminal || listsThreads;
   const browsing = browser !== null && view === 'browser';
@@ -258,7 +259,7 @@ export function WorkPanel({
         className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}${planFills ? ' plan-wide' : ''}`}
         id={panelId}
         aria-label="Work panel"
-        data-chat-links=""
+        data-chat-links={linksScope}
         inert={!open}
         style={
           {

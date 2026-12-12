@@ -79,14 +79,14 @@ export function paneCommands(url: string, tabs: readonly BrowserPaneTab[]): Brow
   return [{ command: 'new_tab', url }];
 }
 
-function insideChat(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest(`[${CHAT_LINKS_ATTRIBUTE}]`) !== null;
+function insideChat(anchor: HTMLAnchorElement, scope: string): boolean {
+  return anchor.closest(`[${CHAT_LINKS_ATTRIBUTE}]`)?.getAttribute(CHAT_LINKS_ATTRIBUTE) === scope;
 }
 
-export function linkFacts(anchor: HTMLAnchorElement): LinkFacts {
+export function linkFacts(anchor: HTMLAnchorElement, scope: string): LinkFacts {
   return {
     href: anchor.getAttribute('href'),
-    inChat: insideChat(anchor),
+    inChat: insideChat(anchor, scope),
     download: anchor.hasAttribute('download'),
   };
 }
