@@ -19,7 +19,7 @@ export function ReadyBlock({ item, now }: ReadyBlockProps) {
   if (!ready) return null;
   return (
     <section className="gh-why" aria-label={TITLE[ready.state]}>
-      <h4>{TITLE[ready.state]}</h4>
+      <h3>{TITLE[ready.state]}</h3>
       <ul className="gh-why-list">
         {readyChecklist(item).map((line) => (
           <li key={line.key} className={line.ok ? 'ok' : 'waits'}>
@@ -35,7 +35,7 @@ export function ReadyBlock({ item, now }: ReadyBlockProps) {
       </ul>
       {ready.checkedHeadSha && (
         <>
-          <h4>Checked</h4>
+          <h3>Checked</h3>
           <p className="gh-why-commit">
             <span>
               Commit <code>{shortSha(ready.checkedHeadSha)}</code>

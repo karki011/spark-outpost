@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings, openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './rail-menu.ts';
 import { expectAxeClean, openReviews, settings, stubReviewsPage } from './reviews-support.ts';
 
 test.beforeEach(async () => {
@@ -23,7 +23,7 @@ test('the gear opens the review settings beside the list and saves each change',
 
   const auto = panel.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
-  await expect(panel.getByRole('combobox', { name: 'Review with' })).toContainText('Wren');
+  await expect(panel.getByRole('button', { name: 'Review with' })).toContainText('Wren');
   await expect(panel).toContainText('1 of 10 on');
   const camps = panel.getByRole('list', { name: 'Camp repositories' });
   await expect(camps.getByRole('listitem')).toHaveCount(2);
@@ -113,12 +113,11 @@ test('with nothing to list, Reviews offers to add a repository', async ({ page }
 test('Settings → GitHub shows the same three review settings', async ({ page }) => {
   const server = await stubReviewsPage(page);
   await page.goto('/');
-  await clickSettings(page);
   await openSettingsTab(page, 'GitHub');
   const dialog = page.getByRole('dialog', { name: 'GitHub' });
   const auto = dialog.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
-  await expect(dialog.getByRole('combobox', { name: 'Review with' })).toContainText('Wren');
+  await expect(dialog.getByRole('button', { name: 'Review with' })).toContainText('Wren');
   await expect(dialog.getByRole('list', { name: 'Camp repositories' })).toContainText('api');
   await auto.click();
   await expect.poll(() => last(server.saved)?.autoReview).toBe(false);

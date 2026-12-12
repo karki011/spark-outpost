@@ -95,7 +95,7 @@ test('Run keeps its chat out of the Chats list, and the Runs tab lists the run a
   await expect(run.locator('.wf-run-live')).toContainText('Done', { timeout: SLOW });
 
   await openChats(page);
-  const chats = page.getByRole('navigation', { name: 'Chats' });
+  const chats = page.getByRole('navigation', { name: 'Camps' });
   await expect(chats.getByRole('tab', { name: /^Active/ })).toBeVisible();
   await expect(chats.getByText('Release check')).toHaveCount(0);
   await chats.getByRole('searchbox').fill('Release');

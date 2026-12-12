@@ -99,10 +99,10 @@ export function PullList({ groups, openId, terms, query, now, empty, onOpen }: P
       {groups.length === 0 && <p className="rv-list-empty">{empty}</p>}
       {groups.map((group) => (
         <section key={group.key} aria-label={group.label}>
-          <h3 className="rv-grp">
+          <h2 className="rv-grp">
             {group.label}
             <span className="rv-n">{group.rows.length}</span>
-          </h3>
+          </h2>
           <ul className="rv-rows">
             {group.rows.map((row) => (
               <Row

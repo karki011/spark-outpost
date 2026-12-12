@@ -1,2 +1,2 @@
 change: The GitHub page is now **Reviews**: tabs **To review** and **Your pull requests**, a live view of a running review, findings grouped by severity, a review from a pasted link, and one switch per repository in place of levels (at most 10 on); pinned repositories are gone
-do: Check **Review automatically** and your repositories under [Review with a Spark or workflow](reviews-page.md#review-with-a-spark-or-workflow).
+do: Check **Review automatically** and your repositories on the [Reviews page](reviews-page.md#review-with-a-spark-or-workflow).

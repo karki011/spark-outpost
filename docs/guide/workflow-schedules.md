@@ -7,11 +7,11 @@ order: 570
 summary: Have a workflow start by itself every N minutes, hours, days or weeks, and see what ran, what was skipped and what was held.
 ---
 
-A scheduled workflow starts on its own while Spark is open on your Mac. About 2 minutes.
+A scheduled workflow starts by itself while Spark is open on your Mac. About 2 minutes.
 
 1. Open **Sparks**, then **Workflows**, and choose **Edit** on a workflow.
 2. Open **When it runs**. Turn on **On a schedule**, under **More ways to start** if folded.
-3. Set **Every** and its unit. Pick days under **Only on** if it shouldn't run every day.
+3. Set **Every** and its unit. To run on some days only, pick them under **Only on**.
 4. For minutes and hours, set the hours it runs **between**. For days and weeks, set the time.
 5. Write **What to tell the workflow**. Under **Where**, pick a **Project**.
 6. Choose **Save**.
@@ -32,7 +32,7 @@ A scheduled workflow starts on its own while Spark is open on your Mac. About 2 
 
 Every run is a turn in one chat named after the workflow, in the project you picked. With **Any project**, that chat has no project. It's under **Runs**, not Chats.
 
-Spark doesn't archive that chat for inactivity while the schedule is on.
+While the schedule is on, Spark doesn't archive that chat.
 
 A finished run is an update, unless quiet is on and it found nothing. Home shows one line per schedule, such as "Pre-PR review: 12 runs today, 1 failed".
 

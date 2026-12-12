@@ -333,7 +333,7 @@ test('the desktop rail keeps the places you work in, then More', async ({ page }
     /^Camps/,
     /^Today/,
     /^Tickets/,
-    /^GitHub/,
+    /^Reviews/,
     /^More/,
   ]);
   await shot(page, 'rail');

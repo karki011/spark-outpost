@@ -52,7 +52,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.gh-why h4 {
+.gh-why h3 {
   margin: 0;
   font-size: 12.5px;
   font-weight: 600;
@@ -144,7 +144,7 @@
 @media (prefers-contrast: more) {
   .gh-ready-head,
   .gh-waits,
-  .gh-why h4,
+  .gh-why h3,
   .gh-why-note,
   .gh-why-leaves {
     color: var(--text);

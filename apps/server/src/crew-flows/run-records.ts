@@ -306,7 +306,7 @@ export async function earlierRunsInChat(
      ORDER BY w.started_at DESC, w.id DESC LIMIT $5`,
     [workspaceId, current.workflowId, current.conversationId, current.id, limit],
   );
-  return (await assemble(db, rows)).reverse();
+  return (await assembleRuns(db, rows)).reverse();
 }
 
 export interface TurnWorkflowRun {
