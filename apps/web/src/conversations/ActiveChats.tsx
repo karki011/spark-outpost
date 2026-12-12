@@ -84,7 +84,7 @@ export function ActiveChats({
               key={project.id}
               project={project}
               count={count}
-              rollUp={rollUp(chats, openIds)}
+              rollUp={rollUp(camp.threads, openIds)}
               busy={open ? [] : busyChats(chats, openIds)}
               open={open}
               over={over === project.id}

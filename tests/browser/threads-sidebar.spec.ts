@@ -6,7 +6,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
-import { notifyChanged, seedChats, type SeedApproval } from './sidebar-seed.ts';
+import {
+  notifyChanged,
+  seedCampConversation,
+  seedChats,
+  type SeedApproval,
+} from './sidebar-seed.ts';
 import { linkPieces, seedPlanApproval, type Piece } from './threads-seed.ts';
 
 const SHOT = process.env.THREADS_SHOT ?? '';
@@ -225,6 +230,9 @@ test('search and History list threads flat, marked with their parent', async ({ 
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
   await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
   await expect(found.locator('.row-open')).toHaveAccessibleDescription(/Ready for review/);
+  const titleBox = (await found.locator('.tt').boundingBox())!;
+  const markBox = (await found.locator('.parent-mark').boundingBox())!;
+  expect(markBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
   await sidebar(page).getByRole('searchbox').fill('');
   await expect(campRows(page)).toHaveCount(7);
   await expect(project(page).locator('.parent-mark')).toHaveCount(0);
@@ -289,7 +297,8 @@ test('a focused thread that turns done stays until focus leaves it, then tucks',
   await linkPieces(parentId, PARENT, [{ title: 'Tax tables', id: taxes!, run }]);
   await page.reload();
   await openChats(page);
-  await expect(sidebar(page).getByRole('button', { name: /^2 done/ })).toBeVisible();
+  const fold = sidebar(page).getByRole('button', { name: /^\d+ done/ });
+  const tucked = Number((await fold.textContent())?.match(/\d+/)?.[0]);
   const payments = rowButton(page, 'Payments API v2');
   await payments.focus();
   const db = openTestDb();
@@ -303,6 +312,37 @@ test('a focused thread that turns done stays until focus leaves it, then tucks',
   await expect(payments.getByRole('img', { name: 'Pull request merged' })).toBeVisible();
   await expect(payments).toBeFocused();
   await sidebar(page).getByRole('searchbox').focus();
-  await expect(sidebar(page).getByRole('button', { name: /^3 done/ })).toBeVisible();
+  await expect(fold).toHaveText(new RegExp(`^${tucked + 1} done`));
   await expect(payments).toHaveCount(0);
+});
+
+test('the camp conversation counts in no roll-up and is never marked for review', async ({
+  page,
+}) => {
+  const roll = project(page).locator('.proj-roll');
+  await expect(roll).toHaveText(', 1 needs you · 1 working · 2 held · 1 ready for review');
+  const [camp] = await seedChats([
+    { title: 'Camp talk', projectIds: [projectId], run: { status: 'succeeded' }, unread: true },
+  ]);
+  await seedCampConversation(projectId, camp!);
+  await page.reload();
+  await openChats(page);
+  const home = project(page).locator('li.row', { hasText: 'Camp talk' });
+  await expect(home.locator('.status-mark')).toHaveAttribute('data-mark', 'quiet');
+  await expect(home.locator('.row-word')).toHaveCount(0);
+  await expect(roll).toHaveText(', 1 needs you · 1 working · 2 held · 1 ready for review');
+});
+
+test('New thread from Home starts with no camp, even after a camp chat was open', async ({
+  page,
+}) => {
+  await rowButton(page, 'Cart totals service').click();
+  await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: /^Home/ })
+    .click();
+  await page.keyboard.press('ControlOrMeta+Shift+O');
+  await expect(page.locator('.chat-title')).toHaveText('New chat');
+  await expect(page.locator('.ctx-repo')).not.toContainText(PROJECT);
 });

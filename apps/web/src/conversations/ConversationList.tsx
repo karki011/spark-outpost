@@ -5,7 +5,15 @@ import './chat-row.css';
 import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
-import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useContext,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationSummary, Project } from '@spark-outpost/contracts';
 import { activeRuns } from '../chat/turns.ts';
@@ -66,6 +74,7 @@ import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-numbe
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
+import { OnScreenChat } from './on-screen.ts';
 
 const HOVER_OPEN_MS = 550;
 
@@ -215,7 +224,9 @@ export const ConversationList = memo(function ConversationList({
 
   const reveal = layout?.reveal;
   const closeDrawer = layout?.closeDrawer;
-  const selectedCamp = selectedId ? byId.get(selectedId)?.projectIds[0] : undefined;
+  const onScreen = useContext(OnScreenChat);
+  const campSource = selectedId && onScreen.includes(selectedId) ? selectedId : null;
+  const selectedCamp = campSource ? byId.get(campSource)?.projectIds[0] : undefined;
   const newCamp = selectedCamp && projectById.has(selectedCamp) ? selectedCamp : null;
   const startNew = useStableCallback(() => {
     if (newCamp) onNewInProject(newCamp);
@@ -280,6 +291,11 @@ export const ConversationList = memo(function ConversationList({
   );
   const handleDelete = useStableCallback((chat: ConversationSummary) => actions.remove(chat));
 
+  const campHomeIds = new Set(
+    projectList.flatMap((project) =>
+      project.campConversationId ? [project.campConversationId] : [],
+    ),
+  );
   const renderRow = (chat: ConversationSummary, sortable: boolean, index: number) => (
     <ChatRow
       key={chat.id}
@@ -291,6 +307,7 @@ export const ConversationList = memo(function ConversationList({
       flash={chat.id === actions.flashId}
       index={index}
       parentShown={searching || tab !== 'active'}
+      campHome={campHomeIds.has(chat.id)}
       onOpen={handleOpen}
       onOpenBeside={onOpenBeside ? handleOpenBeside : undefined}
       onPrepare={prepareChat}

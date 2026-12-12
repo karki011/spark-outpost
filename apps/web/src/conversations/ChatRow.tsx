@@ -30,7 +30,7 @@ import { MatchSnippet } from './MatchSnippet.tsx';
 import { recencyLabel } from './recency.ts';
 import { RenameInput } from './RenameInput.tsx';
 import { rowFaceState, rowState } from './row-state.ts';
-import { rowMark, rowStatusText } from './row-mark.ts';
+import { campHomeMark, rowMark, rowStatusText } from './row-mark.ts';
 import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
@@ -51,6 +51,7 @@ interface ChatRowProps {
   flash: boolean;
   index: number;
   parentShown?: boolean;
+  campHome?: boolean;
   onOpen: (id: string) => void;
   onOpenBeside?: ((id: string) => void) | undefined;
   onPrepare?: (id: string) => void;
@@ -66,7 +67,7 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { parentShown = true } = props;
+  const { parentShown = true, campHome = false } = props;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -93,7 +94,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const blob = chat.parent ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
-  const markKind = rowMark(chat, state);
+  const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
   const face = chat.teammate && (
     <span className="st">
@@ -178,8 +179,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           titleRef={marquee.ref}
         />
         {chat.pullRequest && <PullRequestMark state={chat.pullRequest} />}
-        {parentShown && <ParentMark chat={chat} />}
       </span>
+      {parentShown && <ParentMark chat={chat} />}
       {terminal && <span className="sr-only">, Terminal session</span>}
       {chat.match && <MatchSnippet match={chat.match} />}
       {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}

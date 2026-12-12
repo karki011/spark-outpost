@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ConversationSummary, Project } from '@spark-outpost/contracts';
+import type { ConversationSummary, Project, RunStatus } from '@spark-outpost/contracts';
 import { campRows, campView } from './camp-groups.ts';
-import { campThreadStatus } from './row-mark.ts';
+import { campHomeMark, campThreadStatus } from './row-mark.ts';
 import { activeGroups } from './sidebar-groups.ts';
 import type { NativeTerminalSession } from '@spark-outpost/contracts';
 
@@ -95,6 +95,24 @@ describe('campThreadStatus for a Terminal session', () => {
     expect(campThreadStatus(session('exited'))).toBe('done');
   });
 
+  it('trusts the run while the session state is unknown, so it never reads done early', () => {
+    const run = (status: RunStatus, needsYou: string | null = null): ConversationSummary => ({
+      ...session('unknown'),
+      latestRun: {
+        id: '00000000-0000-4000-8000-000000000005',
+        status,
+        error: null,
+        step: null,
+        provider: null,
+        progress: null,
+        needsYou,
+      },
+    });
+    expect(campThreadStatus(run('running'))).toBe('working');
+    expect(campThreadStatus(run('running', 'Trust this folder?'))).toBe('needs_you');
+    expect(campThreadStatus(session('unknown'))).toBe('working');
+  });
+
   it('is ready for review once its pull request is open', () => {
     expect(campThreadStatus({ ...session('exited'), pullRequest: 'open' })).toBe(
       'ready_for_review',
@@ -154,5 +172,14 @@ describe('campView', () => {
     const rows = campRows(view([own, chat('a')]).camps);
     expect([...rows.keys()]).toEqual([CAMP_ID, 'a']);
     expect(rows.get('a')?.thread?.status).toBe('done');
+  });
+});
+
+describe('campHomeMark', () => {
+  it('keeps live marks and never marks the camp conversation for review', () => {
+    expect(campHomeMark('review')).toBe('quiet');
+    expect(campHomeMark('done')).toBe('quiet');
+    expect(campHomeMark('needs')).toBe('needs');
+    expect(campHomeMark('working')).toBe('working');
   });
 });

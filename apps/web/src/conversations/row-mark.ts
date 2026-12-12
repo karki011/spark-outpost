@@ -46,16 +46,22 @@ const TERMINAL_RUN: Record<ReturnType<typeof terminalMood>, RunStatus> = {
   done: 'succeeded',
 };
 
-function runFacts(chat: ConversationSummary) {
-  if (chat.sessionType === 'terminal' && chat.terminal) {
-    const mood = terminalMood(chat.terminal.state);
-    return { started: true, needsInput: mood === 'waiting', runStatus: TERMINAL_RUN[mood] };
-  }
+function chatRunFacts(chat: ConversationSummary) {
   return {
     started: chat.latestRun !== null,
     needsInput: chat.needsInput || Boolean(chat.latestRun?.needsYou),
     runStatus: chat.latestRun?.status ?? null,
   };
+}
+
+function runFacts(chat: ConversationSummary) {
+  if (chat.sessionType !== 'terminal' || !chat.terminal) return chatRunFacts(chat);
+  if (chat.terminal.state === 'unknown') {
+    const facts = chatRunFacts(chat);
+    return { ...facts, started: true, runStatus: facts.runStatus ?? 'running' };
+  }
+  const mood = terminalMood(chat.terminal.state);
+  return { started: true, needsInput: mood === 'waiting', runStatus: TERMINAL_RUN[mood] };
 }
 
 export function campThreadStatus(chat: ConversationSummary): ThreadStatus {
@@ -79,6 +85,10 @@ export function rowMark(chat: ConversationSummary, state: RowState): RowMark {
   if (state.tone !== 'done') return TONE_MARKS[state.tone];
   if (state.flag) return 'flag';
   return chat.latestRun?.needsYou ? 'needs' : 'review';
+}
+
+export function campHomeMark(mark: RowMark): RowMark {
+  return mark === 'review' || mark === 'done' ? 'quiet' : mark;
 }
 
 export function markOf(chat: ConversationSummary, open: boolean): RowMark {

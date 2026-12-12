@@ -28,11 +28,11 @@
 }
 
 .parent-mark {
-  flex: 0 1 auto;
-  min-width: 4ch;
   overflow: hidden;
   color: var(--muted);
+  font-size: 12px;
   font-weight: 400;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
