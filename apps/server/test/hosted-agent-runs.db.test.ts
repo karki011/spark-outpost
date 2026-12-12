@@ -47,6 +47,7 @@ const fakeClone: CloneRepository = async (_repository, destination) => {
   await git('init', '-q', '-b', 'main');
   await git('commit', '-q', '--allow-empty', '-m', 'first');
   await git('branch', 'release');
+  await git('tag', 'release');
 };
 
 beforeEach(async () => {
@@ -256,7 +257,8 @@ describe('agent runs', () => {
     const requestId = randomUUID();
     const first = await startRun(secret, { requestId }).expect(201);
     const again = await startRun(secret, { requestId: requestId.toUpperCase() }).expect(201);
-    expect(again.body.runId).toBe(first.body.runId);
+    expect(first.body.runId).toBe(requestId);
+    expect(again.body.runId).toBe(requestId);
     expect(await runsOf(first.body.runId)).toHaveLength(1);
   });
 

@@ -52,8 +52,8 @@ export async function currentBranch(root: string): Promise<string | null> {
 export async function listBranches(root: string): Promise<BranchList> {
   const [current, local, remote] = await Promise.all([
     currentBranch(root),
-    git(root, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).catch(() => ''),
-    git(root, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes']).catch(() => ''),
+    git(root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads']).catch(() => ''),
+    git(root, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/remotes']).catch(() => ''),
   ]);
   const remotes = new Map<string, string>();
   for (const ref of lines(remote)) {

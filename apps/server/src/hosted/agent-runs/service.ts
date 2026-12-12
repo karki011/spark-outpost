@@ -89,8 +89,9 @@ export async function startAgentRun(
   }
   if (request.callbackUrl) requireScope(actor, 'run:read');
   const callback = request.callbackUrl ? callbackUrlOf(request.callbackUrl, deps.publicHost) : null;
-  const id = request.requestId ?? newId();
-  const messageId = request.requestId ? derivedId(request.requestId, 'task') : newId();
+  const requestId = request.requestId?.toLowerCase();
+  const id = requestId ?? newId();
+  const messageId = requestId ? derivedId(requestId, 'task') : newId();
   await startHostedRun(deps, actor, {
     id,
     messageId,

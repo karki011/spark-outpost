@@ -36,7 +36,12 @@ export function DisconnectDialog({
           <button type="button" className="btn line sm" data-autofocus onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="btn sm cx-danger" disabled={busy} onClick={onConfirm}>
+          <button
+            type="button"
+            className="btn sm cx-danger"
+            aria-disabled={busy}
+            onClick={busy ? undefined : onConfirm}
+          >
             {confirmLabel}
           </button>
         </>
