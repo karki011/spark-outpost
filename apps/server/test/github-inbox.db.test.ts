@@ -6,12 +6,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { githubInboxSchema, type GithubInbox } from '@spark-outpost/contracts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
-import {
-  inboxSeenMarks,
-  inboxWindowDays,
-  markInboxSeen,
-  saveInboxWindowDays,
-} from '../src/persistence/github-inbox.ts';
+import { inboxSeenMarks, inboxWindowDays, markInboxSeen } from '../src/persistence/github-inbox.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
@@ -45,6 +40,13 @@ afterEach(async () => {
 
 const send = (method: 'put' | 'post', url: string, body: object = {}) =>
   request(app)[method](url).set(LOCAL_HEADERS).set('Origin', ORIGIN).send(body);
+
+const storeWindow = (days: number) =>
+  t.db.query(
+    `INSERT INTO profiles (workspace_id, github_inbox_days) VALUES ($1, $2)
+     ON CONFLICT (workspace_id) DO UPDATE SET github_inbox_days = EXCLUDED.github_inbox_days`,
+    [t.workspaceId, days],
+  );
 
 async function inbox(query = ''): Promise<GithubInbox> {
   const answer = await request(app).get(`/api/github/inbox${query}`).set(LOCAL_HEADERS).expect(200);
@@ -293,18 +295,17 @@ describe('the GitHub inbox', () => {
     expect(searches()).toBe(4);
   });
 
-  it('stores the window and searches only that far back', async () => {
+  it('searches only as far back as the stored window', async () => {
     await connectGitHub();
     await linkWidgets();
     pull(9, { updated_at: new Date(Date.now() - 20 * DAY).toISOString() });
 
-    const wide = await send('put', '/api/github/inbox/window', { windowDays: 30 }).expect(200);
-    expect(githubInboxSchema.parse(wide.body)).toMatchObject({ windowDays: 30 });
-    expect(groups(githubInboxSchema.parse(wide.body))).toEqual({ 9: 'ready_to_merge' });
-    expect((await inbox()).windowDays).toBe(30);
-    const narrow = await send('put', '/api/github/inbox/window', { windowDays: 7 }).expect(200);
-    expect(groups(githubInboxSchema.parse(narrow.body))).toEqual({});
-    await send('put', '/api/github/inbox/window', { windowDays: 60 }).expect(400);
+    await storeWindow(30);
+    const wide = await inbox();
+    expect(wide).toMatchObject({ windowDays: 30 });
+    expect(groups(wide)).toEqual({ 9: 'ready_to_merge' });
+    await storeWindow(7);
+    expect(groups(await inbox())).toEqual({});
   });
 
   it('refuses a malformed seen mark', async () => {
@@ -316,12 +317,12 @@ describe('the GitHub inbox', () => {
 });
 
 describe('inbox storage', () => {
-  it('defaults the window to 14 days and keeps a saved choice without a profile row', async () => {
+  it('defaults the window to 14 days and reads a stored one', async () => {
     await t.db.query('DELETE FROM profiles WHERE workspace_id = $1', [t.workspaceId]);
     expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(14);
-    await saveInboxWindowDays(t.db, t.workspaceId, 30);
+    await storeWindow(30);
     expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(30);
-    await saveInboxWindowDays(t.db, t.workspaceId, 7);
+    await storeWindow(7);
     expect(await inboxWindowDays(t.db, t.workspaceId)).toBe(7);
     await expect(
       t.db.query('UPDATE profiles SET github_inbox_days = 60 WHERE workspace_id = $1', [

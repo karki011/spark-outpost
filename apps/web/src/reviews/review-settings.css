@@ -1,0 +1,167 @@
+.rv-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.rv-note {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rv-insp {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.rv-insp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.rv-insp-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rv-insp-head h2:focus-visible {
+  outline: none;
+}
+
+.rv-insp-more {
+  align-self: flex-start;
+  margin-top: var(--space-4);
+}
+
+.rv-set .set-row:has(.rv-wide) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rv-set .set-row:has(.rv-wide) .set-row-control {
+  grid-row: auto;
+  grid-column: 1;
+  margin-top: var(--space-2);
+}
+
+.rv-wide {
+  width: 100%;
+  min-width: 0;
+}
+
+.rv-with .choice-picker {
+  max-width: 360px;
+}
+
+.rv-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rv-none p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.rv-repos-count {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.rv-repos {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  list-style: none;
+}
+
+.rv-repos-sub {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.rv-repo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 6px 6px 6px var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.rv-repo:first-child {
+  border-top: 0;
+}
+
+.rv-repo > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.rv-repo-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-repo-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-repo-name span {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.rv-repo-how {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rv-repo-how svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--faint);
+}
+
+.rv-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rv-add .inp {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.rv-add .rv-error {
+  flex-basis: 100%;
+  margin: 0;
+}

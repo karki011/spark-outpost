@@ -21,18 +21,6 @@ export async function inboxWindowDays(
   return days === 7 || days === 30 ? days : 14;
 }
 
-export async function saveInboxWindowDays(
-  db: Queryable,
-  workspaceId: string,
-  days: GithubInboxWindowDays,
-): Promise<void> {
-  await db.query(
-    `INSERT INTO profiles (workspace_id, github_inbox_days) VALUES ($1, $2)
-     ON CONFLICT (workspace_id) DO UPDATE SET github_inbox_days = EXCLUDED.github_inbox_days`,
-    [workspaceId, days],
-  );
-}
-
 export async function markInboxSeen(
   db: Queryable,
   workspaceId: string,

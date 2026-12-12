@@ -79,7 +79,7 @@ async function loadInbox() {
   return githubInboxSchema.parse(answer.body);
 }
 
-describe('pull request details on the GitHub page', () => {
+describe('pull request details on the Reviews page', () => {
   it('lists branches, labels, dates and a description preview with each pull request', async () => {
     await linkWidgets();
     pull(4, { body: 'Fixes the **widget** sizes.', labels: ['bug'], base: 'release' });

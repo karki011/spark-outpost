@@ -171,5 +171,5 @@ test('a clean pull request says so once, and again only after a new head', async
   await changePull(request, { sha: NEXT_HEAD, checks: [passing(92)] });
   await expect(clean).toContainText(CLEAN, POLLED);
   await clean.getByRole('button', { name: 'See all ready' }).click();
-  await expect(page.getByRole('main', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'Reviews' })).toBeVisible();
 });

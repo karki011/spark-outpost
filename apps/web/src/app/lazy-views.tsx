@@ -5,8 +5,8 @@ const loadAnalytics = () =>
   import('../analytics/Analytics.tsx').then((module) => ({ default: module.Analytics }));
 const loadTickets = () =>
   import('../tickets/Tickets.tsx').then((module) => ({ default: module.Tickets }));
-const loadGithub = () =>
-  import('../github/GithubPage.tsx').then((module) => ({ default: module.GithubPage }));
+const loadReviews = () =>
+  import('../reviews/ReviewsPage.tsx').then((module) => ({ default: module.ReviewsPage }));
 const loadToday = () =>
   import('../calendar/Today.tsx').then((module) => ({ default: module.Today }));
 const loadPhone = () =>
@@ -25,7 +25,7 @@ export const Analytics = lazy(loadAnalytics);
 export const Tickets = lazy(loadTickets);
 export const Phone = lazy(loadPhone);
 export const Today = lazy(loadToday);
-export const GithubPage = lazy(loadGithub);
+export const ReviewsPage = lazy(loadReviews);
 export const BrowserView = lazy(loadBrowser);
 export const SparksPage = lazy(loadSparks);
 export const SparkRunPage = lazy(loadSparkRun);
@@ -45,7 +45,7 @@ const VIEW_LOADERS: Partial<Record<AppView, () => Promise<unknown>>> = {
   tickets: loadTickets,
   phone: loadPhone,
   today: loadToday,
-  github: loadGithub,
+  github: loadReviews,
   browser: loadBrowser,
   sparks: loadSparks,
   'spark-run': loadSparkRun,

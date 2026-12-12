@@ -1,3 +1,4 @@
+import { GITHUB_REVIEW_ON_LIMIT } from '@spark-outpost/contracts';
 import { workflowStore } from '../../crew-flows/workflow-store.ts';
 import { reviewerName, reviewSettings } from '../../github-inbox/review/settings.ts';
 import type { Queryable } from '../../persistence/db.ts';
@@ -13,19 +14,16 @@ export async function githubSettings(db: Queryable, workspaceId: string) {
     : null;
   return {
     page: { showPullRequestsFromDays: windowDays },
-    autoReview: {
-      reviewer: review.reviewer ? { kind: review.reviewer.kind, name } : null,
-      defaultLevel: review.reviewer ? review.defaultLevel : 'off',
-      repositories: review.repos.map((entry) => ({
-        repo: entry.repo,
-        level: review.reviewer ? entry.level : 'off',
-      })),
-      levels: {
-        off: 'Not reviewed automatically; Review now keeps the result in Spark.',
-        review: 'Reviewed automatically; the result stays in Spark.',
-        comment: 'Also may post a review comment and reply on its threads.',
-        approve: 'Also may approve; never merges, pushes or requests changes.',
-      },
+    reviews: {
+      reviewAutomatically: review.autoReview,
+      reviewWith: review.reviewer ? { kind: review.reviewer.kind, name } : null,
+      switchedOnLimit: GITHUB_REVIEW_ON_LIMIT,
+      repositories: review.repos.map((entry) => ({ repo: entry.repo, on: entry.on })),
+      notes: [
+        'A switched-on repository is reviewed automatically while Review automatically is on, and its reviewer may post on the pull request under review.',
+        'Repositories of linked projects that are not listed here are switched off.',
+        'What the reviewer posts, if anything, follows its own instructions; it never merges, pushes or requests changes.',
+      ],
     },
   };
 }

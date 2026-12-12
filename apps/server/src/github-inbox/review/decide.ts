@@ -1,11 +1,12 @@
 import {
-  reviewLevelAllows,
-  reviewLevelFor,
-  type GithubReviewLevel,
+  markedCounts,
+  reviewRepoOn,
   type GithubInboxItem,
   type GithubInboxReviewSummary,
   type GithubReviewPostKind,
   type GithubReviewState,
+  type WorkflowStepOutcome,
+  type WorkflowStepState,
   type WorkflowRunStatus,
   type WorkflowRunStep,
   type WorkflowStep,
@@ -28,8 +29,9 @@ type Candidate = Pick<
 >;
 
 export function autoReviewAnywhere(settings: StoredReviewSettings): boolean {
-  if (!settings.reviewer) return false;
-  return settings.defaultLevel !== 'off' || settings.repos.some((entry) => entry.level !== 'off');
+  return (
+    settings.reviewer !== null && settings.autoReview && settings.repos.some((entry) => entry.on)
+  );
 }
 
 export function autoReviewWanted(
@@ -37,7 +39,7 @@ export function autoReviewWanted(
   settings: StoredReviewSettings,
   reviewedHeads: ReadonlySet<string>,
 ): boolean {
-  if (reviewLevelFor(settings, item.repo) === 'off') return false;
+  if (!autoReviewAnywhere(settings) || !reviewRepoOn(settings.repos, item.repo)) return false;
   if (item.group !== 'review_requested' || item.draft || item.authorIsBot) return false;
   return !reviewedHeads.has(item.headSha);
 }
@@ -46,10 +48,34 @@ export function debouncedDue(now: Date): Date {
   return new Date(now.getTime() + REVIEW_DEBOUNCE_MS);
 }
 
+export interface LatestStep {
+  state: WorkflowStepState;
+  outcome: WorkflowStepOutcome | null;
+  notChecked: number;
+}
+
 export interface LatestReview {
   state: GithubReviewState;
   headSha: string;
   posted: readonly GithubReviewPostKind[];
+  body?: string | null;
+  steps?: readonly LatestStep[];
+}
+
+const OUTCOME_RANK: Record<WorkflowStepOutcome, number> = { done: 0, partial: 1, blocked: 2 };
+
+function worstOutcome(steps: readonly LatestStep[]): WorkflowStepOutcome | null {
+  const outcomes = steps.flatMap((step) => (step.outcome ? [step.outcome] : []));
+  if (outcomes.length === 0) return null;
+  return outcomes.reduce((worst, next) =>
+    OUTCOME_RANK[next] > OUTCOME_RANK[worst] ? next : worst,
+  );
+}
+
+function stepProgress(steps: readonly LatestStep[]): { at: number; of: number } | null {
+  if (steps.length === 0) return null;
+  const settled = steps.filter((step) => step.state !== 'waiting' && step.state !== 'running');
+  return { at: Math.min(settled.length + 1, steps.length), of: steps.length };
 }
 
 export function reviewSummary(
@@ -62,21 +88,17 @@ export function reviewSummary(
     : latest.posted.includes('comment')
       ? 'comment'
       : null;
+  const steps = latest.steps ?? [];
+  const finished = latest.state === 'done';
   return {
     state: latest.state,
     headSha: latest.headSha,
     stale: latest.headSha !== itemHeadSha,
     posted,
-  };
-}
-
-export function postPermission(level: GithubReviewLevel): {
-  mayPost: boolean;
-  mayApprove: boolean;
-} {
-  return {
-    mayPost: reviewLevelAllows(level, 'comment'),
-    mayApprove: reviewLevelAllows(level, 'approve'),
+    counts: finished ? markedCounts(latest.body) : null,
+    notChecked: finished ? steps.reduce((sum, step) => sum + step.notChecked, 0) : 0,
+    outcome: finished ? worstOutcome(steps) : null,
+    step: latest.state === 'running' ? stepProgress(steps) : null,
   };
 }
 
@@ -106,17 +128,15 @@ export interface PostGrant {
   state: GithubReviewState;
   stopping: boolean;
   mayPost: boolean;
-  mayApprove: boolean;
 }
 
 export const POST_REFUSALS = {
   notReview: 'This tool works only in a pull request review run that Spark started.',
   finished: 'This review has finished or is stopping, so nothing more is posted.',
-  noPost: 'Posting is off: the user has not turned on Reviewer may post to GitHub.',
-  noApprove: 'Approving is off: the user has not turned on Reviewer may approve.',
+  noPost: 'Posting is off: this pull request’s repository is not switched on in Review settings.',
   otherPull: 'This review run may post only on the pull request it was started for',
   action:
-    'Only a review comment, an approval (when the user allows it), a reply on this pull request’s review threads or an update of Spark’s own earlier review can be posted. Requesting changes, merging, pushing, dismissing and resolving are never allowed.',
+    'Only a review comment, an approval, a reply on this pull request’s review threads or an update of Spark’s own earlier review can be posted. Requesting changes, merging, pushing, dismissing and resolving are never allowed.',
   replyTo: 'A reply needs replyTo: the id of a review comment on this pull request.',
   replyComments: 'A reply takes no inline comments.',
   tooManyComments: `At most ${INLINE_COMMENT_LIMIT} inline comments can be posted at once.`,
@@ -159,7 +179,6 @@ export function postRefusal(request: PostRequest, grant: PostGrant | null): stri
     return `${POST_REFUSALS.otherPull} (${grant.pull}).`;
   }
   if (!isPostAction(request.action)) return POST_REFUSALS.action;
-  if (request.action === 'approve' && !grant.mayApprove) return POST_REFUSALS.noApprove;
   if (request.action === 'reply' && request.replyTo === undefined) return POST_REFUSALS.replyTo;
   return commentsRefusal(request.action, request.comments ?? []);
 }

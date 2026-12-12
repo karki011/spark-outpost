@@ -82,11 +82,11 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 
 **GitHub**:
 
-| Row                                         | Default              | More                                                          |
-| ------------------------------------------- | -------------------- | ------------------------------------------------------------- |
-| **Open pull requests as**                   | **Ready for review** | [Ship](ship-and-pull-requests.md#ready-for-review-or-draft)   |
-| **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                      |
-| **Review with**, **Repositories**           | None, **Off**        | [Auto-review](github-page.md#review-with-a-spark-or-workflow) |
+| Row                                         | Default              | More                                                        |
+| ------------------------------------------- | -------------------- | ----------------------------------------------------------- |
+| **Open pull requests as**                   | **Ready for review** | [Ship](ship-and-pull-requests.md#ready-for-review-or-draft) |
+| **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                    |
+| **Review automatically**, **Review with**   | Off                  | [Reviews](reviews-page.md#review-with-a-spark-or-workflow)  |
 
 **Spark rules**:
 

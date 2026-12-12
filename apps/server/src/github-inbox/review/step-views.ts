@@ -14,6 +14,8 @@ interface StepRow {
   outcome: WorkflowStepOutcome | null;
   not_checked: unknown;
   refused: unknown;
+  started_at: Date | null;
+  finished_at: Date | null;
 }
 
 function toStep(row: StepRow): GithubReviewStep {
@@ -24,6 +26,8 @@ function toStep(row: StepRow): GithubReviewStep {
     outcome: row.outcome,
     notChecked: row.not_checked,
     refused: row.refused,
+    startedAt: row.started_at?.toISOString() ?? null,
+    finishedAt: row.finished_at?.toISOString() ?? null,
   });
 }
 
@@ -35,7 +39,7 @@ export async function reviewStepsOf(
   if (workflowRunIds.length === 0) return steps;
   const { rows } = await db.query<StepRow>(
     `SELECT s.workflow_run_id, s.step_id, t.name AS spark_name, s.state, s.outcome,
-            s.not_checked, s.refused
+            s.not_checked, s.refused, s.started_at, s.finished_at
      FROM workflow_run_steps s LEFT JOIN teammates t ON t.id = s.spark_id
      WHERE s.workflow_run_id = ANY($1::uuid[]) ORDER BY s.position, s.step_id`,
     [workflowRunIds],

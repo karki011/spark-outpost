@@ -15,6 +15,7 @@ import {
   startedReview,
   type ReviewWorld,
   type StartedReview,
+  REVIEW_ON,
 } from './github-review-support.ts';
 
 let world: ReviewWorld;
@@ -33,11 +34,10 @@ afterEach(async () => {
   await dropWorkflows();
 });
 
-async function reviewAt(defaultLevel: 'comment' | 'approve'): Promise<StartedReview> {
+async function switchedOnReview(): Promise<StartedReview> {
   await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
     reviewer: { kind: 'spark', id: sparkId },
-    defaultLevel,
-    repos: [],
+    ...REVIEW_ON,
   });
   addPull(world, 1);
   return startedReview(world);
@@ -61,7 +61,7 @@ const audits = (recorded: { audited: unknown[] }) =>
 
 describe('inline comments', () => {
   it('sends them with the review, redacted, and audits only their count', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     const { call, recorded } = caller(run);
     const token = 'ghp_' + 'x'.repeat(36);
 
@@ -90,7 +90,7 @@ describe('inline comments', () => {
       expect.objectContaining({
         event: 'COMMENT',
         pull: 'acme/widgets#1',
-        mayApprove: false,
+        mayApprove: true,
         comments: 2,
         outcome: 'posted',
       }),
@@ -100,7 +100,7 @@ describe('inline comments', () => {
   });
 
   it('refuses an inline comment without a line, posting nothing', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     const { call } = caller(run);
     const refused = await call({
       action: 'comment',
@@ -114,7 +114,7 @@ describe('inline comments', () => {
 
 describe('updating an earlier review', () => {
   it('edits the latest review Spark posted, by default, and records it', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     const { call, recorded } = caller(run);
     await call({ action: 'comment', body: 'First take.' });
     await call({
@@ -148,7 +148,7 @@ describe('updating an earlier review', () => {
   });
 
   it('edits an earlier review by id, from a later review run of the same pull request', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     await caller(run).call({ action: 'comment', body: 'Old.' });
     await caller(run).call({ action: 'comment', body: 'Newer.' });
     const [old] = pull().reviews!;
@@ -166,7 +166,7 @@ describe('updating an earlier review', () => {
   });
 
   it('refuses a review Spark did not post, and one with nothing posted yet', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     pull().reviews = [
       { id: 555, user: { login: 'bob' }, state: 'COMMENTED', body: 'Mine.', html_url: 'x' },
     ];
@@ -188,7 +188,7 @@ describe('updating an earlier review', () => {
   });
 
   it('records a partial update when an inline comment edit fails after the body changed', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     const { call, recorded } = caller(run);
     await call({
       action: 'comment',
@@ -228,7 +228,7 @@ describe('updating an earlier review', () => {
   });
 
   it('refuses to edit an inline comment outside that review', async () => {
-    const run = await reviewAt('comment');
+    const run = await switchedOnReview();
     const { call } = caller(run);
     await call({ action: 'comment', body: 'Mine.' });
     pull().reviewComments = [
@@ -262,7 +262,7 @@ async function earlierStep(
 
 describe('approving after earlier steps', () => {
   it('refuses while an earlier step is partial, naming it, and audits the refusal', async () => {
-    const run = await reviewAt('approve');
+    const run = await switchedOnReview();
     await earlierStep(run, 'tests', 'partial');
     const { call, recorded } = caller(run);
 
@@ -283,7 +283,7 @@ describe('approving after earlier steps', () => {
   });
 
   it('refuses when an earlier step recorded refusals', async () => {
-    const run = await reviewAt('approve');
+    const run = await switchedOnReview();
     await earlierStep(run, 'lint', 'done', [{ what: 'npm install', reason: 'no network' }]);
     const refused = await caller(run).call({ action: 'approve', body: 'Ship it.' });
     expect(textOf(refused)).toContain('Not approved: lint recorded refusals');
@@ -291,7 +291,7 @@ describe('approving after earlier steps', () => {
   });
 
   it('refuses after an earlier step failed with no outcome, and still lets it comment', async () => {
-    const run = await reviewAt('approve');
+    const run = await switchedOnReview();
     await earlierStep(run, 'build', null, [], 'failed');
     const { call } = caller(run);
     const refused = await call({ action: 'approve', body: 'Ship it.' });
@@ -301,7 +301,7 @@ describe('approving after earlier steps', () => {
   });
 
   it('approves when every earlier step is done', async () => {
-    const run = await reviewAt('approve');
+    const run = await switchedOnReview();
     await earlierStep(run, 'tests', 'done');
     const approved = await caller(run).call({
       action: 'approve',
