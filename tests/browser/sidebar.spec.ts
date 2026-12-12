@@ -30,12 +30,12 @@ const row = (page: Page, title: string) =>
 const rowTitles = (scope: Locator) => scope.locator('.row .tt');
 const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
-async function createProject(page: Page, name: string): Promise<string> {
+async function createCamp(page: Page, name: string): Promise<{ id: string; name: string }> {
   const folder = path.join(base, `${name}-${Date.now()}`);
   mkdirSync(folder);
   const response = await page.request.post('/api/projects', { data: { rootPath: folder } });
   expect(response.ok()).toBe(true);
-  return ((await response.json()) as { id: string; name: string }).name;
+  return (await response.json()) as { id: string; name: string };
 }
 
 async function openMenu(page: Page, title: string) {
@@ -172,16 +172,19 @@ test('drags a chat into a project and back out, with keyboard moves in the menu'
   page,
 }) => {
   await openChats(page);
-  const project = await createProject(page, 'web-apps');
+  const camp = await createCamp(page, 'web-apps');
+  const project = camp.name;
+  const lead = await page.request.post(`/api/projects/${camp.id}/camp-conversation`, { data: {} });
+  expect(lead.ok()).toBe(true);
   await seedChats([{ title: 'Loose chat' }]);
   await page.reload();
   const group = sidebar(page).locator('.pblock', { hasText: project });
   await expect(group).toHaveCount(0);
 
   const menu = await openMenu(page, 'Loose chat');
-  await menu.getByRole('menuitem', { name: 'Move to project' }).focus();
+  await menu.getByRole('menuitem', { name: 'Move to camp' }).focus();
   await page.keyboard.press('ArrowRight');
-  const moveMenu = page.getByRole('menu', { name: 'Move to project' });
+  const moveMenu = page.getByRole('menu', { name: 'Move to camp' });
   await moveMenu.getByRole('menuitemradio', { name: project }).click();
   await expect(group.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(toast(page, `Moved to ${project}`)).toBeVisible();
@@ -201,14 +204,14 @@ test('drags a chat into a project and back out, with keyboard moves in the menu'
   await expect(group).toHaveClass(/open/);
 
   const again = await openMenu(page, 'Loose chat');
-  await again.getByRole('menuitem', { name: 'Move to project' }).focus();
+  await again.getByRole('menuitem', { name: 'Move to camp' }).focus();
   await page.keyboard.press('ArrowRight');
-  const moveAgain = page.getByRole('menu', { name: 'Move to project' });
+  const moveAgain = page.getByRole('menu', { name: 'Move to camp' });
   await expect(moveAgain.getByRole('menuitemradio', { name: project })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await moveAgain.getByRole('menuitemradio', { name: 'No project' }).click();
+  await moveAgain.getByRole('menuitem', { name: 'No camp' }).click();
   await expect(chatsBlock.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(group).toHaveCount(0);
 });

@@ -83,6 +83,8 @@ Built: `GET /api/threads` (`persistence/all-threads.ts`), the **All threads** ta
 
 ### 5. Move to a camp
 
+Built: the signal is a reply line, `Move to a camp: <why>` (`threads/camp-move-line.ts`), because the plain chat's Spark tool list has no room for a tool. Spark reads it on the detail query, only for the latest top-level turn, which must have succeeded; the agent's text only shows the line, and the user's click moves. `PATCH /api/conversations/:id/settings` takes `move: 'move' | 'undo'`, and only then assigns the camp conversation (an atomic conditional update) and records a `camp_moves` row for the chat's event line and undo (`persistence/camp-moves.ts`). **Not now** is `POST /api/conversations/:id/camp-offer/dismiss`, route rule `always` like the settings route. Mocks: `docs/design/mocks/move-camp-overrides-mock.html`, screens 1–4.
+
 - Reuse today's **Move to project** (renamed **Move to camp**), with undo.
 - Prompt for chats with no camp: helpers only; when work splits into separately shipping pieces, say so and offer the move.
 - In-chat **Move to a camp?** line with a camp picker, **New camp…** and **Not now**, shown when the agent's reply asks for it. Moving doesn't make the chat the camp conversation unless the camp has none.

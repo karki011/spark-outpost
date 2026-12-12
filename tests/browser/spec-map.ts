@@ -8,6 +8,7 @@ export const SPEC_GROUPS = {
     'background-tasks',
     'artifact-share',
     'artifacts',
+    'camp-move',
     'attachments',
     'chat',
     'chat-clean',

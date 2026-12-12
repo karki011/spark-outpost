@@ -58,3 +58,16 @@ export function folderActions({
     },
   ];
 }
+
+export const NEW_CAMP_LABEL = 'New camp…';
+
+export function newCampAction(actions: readonly PickerAction[]): PickerAction | null {
+  const add = actions.find((action) => action.id === 'add-folder');
+  if (!add) return null;
+  return {
+    ...add,
+    id: 'new-camp',
+    label: NEW_CAMP_LABEL,
+    description: add.disabled ? (add.description ?? '') : 'Pick a folder or clone a repository',
+  };
+}

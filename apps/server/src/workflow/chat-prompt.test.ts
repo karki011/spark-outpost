@@ -109,6 +109,13 @@ describe('chatPrompt', () => {
     expect(build({})).not.toContain('Suggested threads');
   });
 
+  it('tells a chat with no camp to use helpers and offer the move with one labelled line', () => {
+    const prompt = build({ movesToCamp: true });
+    expect(prompt).toContain(text.SPLIT_NO_CAMP);
+    expect(prompt).toContain('"Move to a camp:');
+    expect(build({})).not.toContain('Move to a camp');
+  });
+
   it('describes a checkout, a missing repo name and a folder without a branch', () => {
     expect(build({}, { place: 'checkout' })).toContain("(the user's checkout of shop)");
     expect(build({}, { repo: null })).toContain('Branch: spark/add-export (a worktree)\n');
