@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export type SparksPageTab = 'crew' | 'workflows';
+export type SparksPageTab = 'crew' | 'workflows' | 'runs';
 
 export interface SparksPageRequest {
   sparkId: string | null;

@@ -207,6 +207,19 @@ export const workflowRunSchema = z.object({
 });
 export type WorkflowRun = z.infer<typeof workflowRunSchema>;
 
+export const workflowRunLogQuerySchema = z.object({
+  workflow: crewSlugSchema.optional(),
+  status: workflowRunStatusSchema.optional(),
+  before: z.uuid().optional(),
+});
+export type WorkflowRunLogQuery = z.infer<typeof workflowRunLogQuerySchema>;
+
+export const workflowRunLogSchema = z.object({
+  rows: z.array(z.object({ run: workflowRunSchema, chatTitle: z.string().nullable() })),
+  next: z.uuid().nullable(),
+});
+export type WorkflowRunLog = z.infer<typeof workflowRunLogSchema>;
+
 export const startWorkflowRunSchema = z.object({
   kind: z.enum(['run', 'test']).default('run'),
   projectId: z.uuid().nullable().default(null),

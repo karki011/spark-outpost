@@ -61,6 +61,7 @@ export const summaryQuery = `
     EXISTS (
       SELECT 1 FROM profiles apf WHERE apf.assistant_conversation_id = c.id
     ) AS assistant,
+    c.run_chat,
     pl.latest_pending_at AS waiting_since,
     COALESCE(r.status = 'awaiting_approval' OR p.pending_id IS NOT NULL, false) AS needs_input,
     fl.flag_title,

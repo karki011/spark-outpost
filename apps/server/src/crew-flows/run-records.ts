@@ -116,7 +116,7 @@ export async function insertWorkflowRun(db: Queryable, run: NewWorkflowRun): Pro
   return true;
 }
 
-interface RunRow {
+export interface RunRow {
   id: string;
   workflow_id: string;
   workflow_name: string;
@@ -239,7 +239,7 @@ async function spendOf(db: Queryable, ids: readonly string[]): Promise<SpendRow[
   return rows;
 }
 
-async function assemble(db: Queryable, rows: readonly RunRow[]): Promise<WorkflowRun[]> {
+export async function assembleRuns(db: Queryable, rows: readonly RunRow[]): Promise<WorkflowRun[]> {
   const steps = await stepsOf(
     db,
     rows.map((row) => row.id),
@@ -260,7 +260,7 @@ export async function getWorkflowRun(
     'SELECT * FROM workflow_runs WHERE id = $1 AND workspace_id = $2',
     [id, workspaceId],
   );
-  return (await assemble(db, rows))[0] ?? null;
+  return (await assembleRuns(db, rows))[0] ?? null;
 }
 
 export async function getWorkflowRunOfTurn(
@@ -274,7 +274,7 @@ export async function getWorkflowRunOfTurn(
      ORDER BY started_at DESC, id LIMIT 1`,
     [turnRunId, workspaceId],
   );
-  return (await assemble(db, rows))[0] ?? null;
+  return (await assembleRuns(db, rows))[0] ?? null;
 }
 
 export const WORKFLOW_RUNS_PAGE = 100;
@@ -289,7 +289,7 @@ export async function listWorkflowRuns(
      ORDER BY started_at DESC, id LIMIT $3`,
     [workspaceId, workflowId, WORKFLOW_RUNS_PAGE],
   );
-  return assemble(db, rows);
+  return assembleRuns(db, rows);
 }
 
 export interface TurnWorkflowRun {
@@ -305,7 +305,7 @@ export interface TurnWorkflowRun {
 
 async function turnRunOf(db: Queryable, row: RunRow | undefined) {
   if (!row) return null;
-  const [run] = await assemble(db, [row]);
+  const [run] = await assembleRuns(db, [row]);
   const workflow = expandedWorkflowSchema.safeParse(row.definition);
   if (!run || !workflow.success) return null;
   return {
