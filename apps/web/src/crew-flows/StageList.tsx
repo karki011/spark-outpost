@@ -1,4 +1,10 @@
-import { workflowStages, type WorkflowProblem, type WorkflowStep } from '@spark-outpost/contracts';
+import {
+  workflowStages,
+  type WorkflowAgent,
+  type WorkflowProblem,
+  type WorkflowStep,
+} from '@spark-outpost/contracts';
+import { StepAgentBadge } from './StepAgentBadge.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { WarnIcon } from '../ui/icons.tsx';
 import { chosenTarget, stepChoices, type CrewSpark } from './spark-lookup.ts';
@@ -12,6 +18,7 @@ import {
 } from './workflow-model.ts';
 
 interface StageListProps {
+  workflowAgent: WorkflowAgent | undefined;
   steps: readonly WorkflowStep[];
   labels: ReadonlyMap<string, string>;
   sparks: readonly CrewSpark[];
@@ -28,6 +35,7 @@ export function stepButton(stepId: string): string {
 }
 
 export function StageList({
+  workflowAgent,
   steps,
   labels,
   sparks,
@@ -77,6 +85,12 @@ export function StageList({
                     <span className="wf-step-name">
                       <b>{label}</b>
                       <small>{afterLabel(steps, id, labels)}</small>
+                      <StepAgentBadge
+                        spark={sparkById.get(step.sparkId ?? '')}
+                        workflowAgent={workflowAgent}
+                        agent={step.agent}
+                        nested={step.workflowId !== undefined}
+                      />
                     </span>
                     {bad > 0 && (
                       <span className="wf-state" data-state="failed">

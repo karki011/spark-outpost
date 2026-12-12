@@ -8,18 +8,11 @@ import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import type { SpawnModel } from '../delegation-tiers/slots.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
-import type { SparkRunSettings } from '../orchestration/spark-settings.ts';
-import { firstReportedEffort } from '../providers/efforts.ts';
 
 export interface AssignFacts {
   tiers: readonly SpawnModel[];
   models: readonly ModelOption[];
   efforts: readonly string[];
-}
-
-interface Assigned {
-  settings: SparkRunSettings;
-  assigned: SparkAssigned | null;
 }
 
 function sameText(a: string, b: string): boolean {
@@ -45,41 +38,11 @@ export function pickModel(
   return model ? { model, assigned: 'model' } : null;
 }
 
-function effortFor(
-  assignment: SparkAssignment,
-  current: string | null,
-  efforts: readonly string[],
-): string | null {
-  const wanted = assignment.effort?.toLowerCase();
-  return firstReportedEffort([wanted, current], efforts);
-}
-
-function effortsOf(model: string, facts: AssignFacts): readonly string[] {
-  return facts.models.find((option) => option.id === model)?.efforts ?? facts.efforts;
-}
-
 export function assignmentFor(
   assignments: readonly SparkAssignment[],
   sparkId: string,
 ): SparkAssignment | null {
   return assignments.find((assignment) => assignment.sparkId === sparkId) ?? null;
-}
-
-export function applyAssignment(
-  settings: SparkRunSettings,
-  assignment: SparkAssignment | null,
-  facts: AssignFacts,
-): Assigned {
-  const picked = assignment ? pickModel(assignment, facts) : null;
-  if (!assignment || !picked) return { settings, assigned: null };
-  return {
-    settings: {
-      ...settings,
-      model: picked.model,
-      effort: effortFor(assignment, settings.effort, effortsOf(picked.model, facts)),
-    },
-    assigned: picked.assigned,
-  };
 }
 
 export async function assignFacts(

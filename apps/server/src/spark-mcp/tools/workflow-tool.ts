@@ -207,7 +207,7 @@ export const workflowTool = sparkTool({
   acts: true,
   title: 'Run a workflow or hand a job to a Spark',
   description:
-    'workflow: id or name. run (new chat; message, project), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. spark: hand one job (message) to a Spark (spark); its reply comes back to this chat. run and spark take assign: [{spark, tier light|medium|heavy or model, effort}] for that run only. Follows your mode.',
+    'workflow: id or name. run (new chat; message, project), stop (run id or its running run), schedule (schedule: {enabled, every, unit, days, from, to, anchor, message, missed}), unschedule, triggers ({chatStarted, turnChanged, beforePublish, commit, pullRequest, …}); fields you pass change, see spark_crew. spark: hand one job (message) to a Spark (spark); its reply comes back to this chat. run and spark take assign: [{spark, provider, tier light|medium|heavy or model, effort}] for that run only, over workflow overrides. Follows your mode.',
   input: {
     action: z.enum(['run', 'stop', 'schedule', 'unschedule', 'triggers', 'spark']),
     workflow: z.string().trim().min(1).max(100).optional(),

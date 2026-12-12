@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { crewSlugSchema } from './crew-files.ts';
+import { workflowAgentSchema } from './workflow-agent.ts';
 
 export const WORKFLOW_NAME_MAX = 60;
 export const WORKFLOW_STEPS_MAX = 100;
@@ -22,6 +23,7 @@ export const workflowStepSchema = z
     dependsOn: z.array(crewSlugSchema).max(WORKFLOW_STEPS_MAX).default([]),
     join: workflowJoinSchema.default('all'),
     onFailure: workflowFailureSchema.default('stop'),
+    agent: workflowAgentSchema.optional(),
   })
   .refine((step) => (step.sparkId === undefined) !== (step.workflowId === undefined), {
     message: STEP_NEEDS_ONE,
@@ -32,6 +34,7 @@ export type WorkflowStep = z.infer<typeof workflowStepSchema>;
 export const workflowSchema = z.object({
   id: crewSlugSchema,
   name: z.string().trim().min(1).max(WORKFLOW_NAME_MAX),
+  agent: workflowAgentSchema.optional(),
   steps: z.array(workflowStepSchema).min(1).max(WORKFLOW_STEPS_MAX),
 });
 export type Workflow = z.infer<typeof workflowSchema>;
@@ -45,7 +48,8 @@ export type WorkflowProblemKind =
   | 'unknown_workflow'
   | 'workflow_cycle'
   | 'inner_problem'
-  | 'too_many_steps';
+  | 'too_many_steps'
+  | 'agent';
 
 export interface WorkflowProblem {
   kind: WorkflowProblemKind;

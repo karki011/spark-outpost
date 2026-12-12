@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import {
   delegationTierSchema,
+  gatedProviderIdSchema,
+  providerName,
   DELEGATION_TIER_LABELS,
   SPARK_ASSIGNMENTS_MAX,
+  type ExpandedStep,
   type SparkAssignment,
 } from '@spark-outpost/contracts';
+import { connectedProviders } from '../../crew-flows/step-agent-deps.ts';
 import { assignFacts, pickModel, type AssignFacts } from '../../crew-flows/assigned-settings.ts';
 import { runnableWorkflow } from '../../crew-flows/runnable.ts';
 import { workflowStore } from '../../crew-flows/workflow-store.ts';
@@ -15,6 +19,7 @@ export const assignInput = z
   .array(
     z.object({
       spark: z.string().trim().min(1).max(100),
+      provider: gatedProviderIdSchema.optional(),
       tier: delegationTierSchema.optional(),
       model: z.string().trim().min(1).max(200).optional(),
       effort: z.string().trim().min(1).max(40).optional(),
@@ -27,6 +32,7 @@ interface Teammate {
   id: string;
   name: string;
   provider: string | null;
+  stepProviders?: readonly string[];
 }
 
 type AssignArgs = NonNullable<z.infer<typeof assignInput>>;
@@ -50,8 +56,21 @@ async function stepSparks(workflowId: string, teammates: readonly Teammate[]): P
   const ids = new Set(teammates.map((teammate) => teammate.id));
   const runnable = await runnableWorkflow(store, flow, ids);
   if (!runnable.workflow) throw new SparkToolError(runnable.problems[0].text);
-  const used = new Set(runnable.workflow.steps.map((step) => step.sparkId));
-  return teammates.filter((teammate) => used.has(teammate.id));
+  const steps = runnable.workflow.steps;
+  const used = new Set(steps.map((step) => step.sparkId));
+  return teammates
+    .filter((teammate) => used.has(teammate.id))
+    .map((teammate) => ({ ...teammate, stepProviders: overrideProviders(steps, teammate.id) }));
+}
+
+function overrideProviders(steps: readonly ExpandedStep[], sparkId: string): string[] {
+  const named = steps
+    .filter((step) => step.sparkId === sparkId)
+    .flatMap((step) => {
+      const layer = (step.agents ?? []).find((entry) => entry.agent.provider !== undefined);
+      return layer?.agent.provider ? [layer.agent.provider] : [];
+    });
+  return [...new Set(named)];
 }
 
 function sparkNamed(used: readonly Teammate[], wanted: string): Teammate {
@@ -67,24 +86,16 @@ async function chatProvider(context: SparkToolContext): Promise<string | null> {
   return (await gatedChatSettings(context.deps.db, conversationId)).provider;
 }
 
-async function connectedProviders(context: SparkToolContext): Promise<Set<string>> {
-  const { rows } = await context.deps.db.query<{ provider: string }>(
-    `SELECT provider FROM provider_connections
-     WHERE workspace_id = $1 AND disconnected_at IS NULL`,
-    [context.scope.workspaceId],
-  );
-  return new Set(rows.map((row) => row.provider));
-}
-
-function stepProvider(
+function stepProviders(
   spark: Teammate,
   fallback: string | null,
   connected: ReadonlySet<string>,
-): string | null {
+): string[] {
+  if (spark.stepProviders && spark.stepProviders.length > 0) return [...spark.stepProviders];
   if (spark.provider && (spark.provider === fallback || connected.has(spark.provider))) {
-    return spark.provider;
+    return [spark.provider];
   }
-  return fallback;
+  return fallback ? [fallback] : [];
 }
 
 export function findSpark(teammates: readonly Teammate[], wanted: string): Teammate {
@@ -110,15 +121,18 @@ export async function sparkAssignments(
 ): Promise<SparkAssignment[]> {
   if (!args || args.length === 0) return [];
   const fallback = await chatProvider(context);
-  const connected = await connectedProviders(context);
+  const connected = await connectedProviders(context.deps.db, context.scope.workspaceId);
   const assignments: SparkAssignment[] = [];
   for (const entry of args) {
     const spark = sparkNamed(used, entry.spark);
-    if (!entry.tier && !entry.model) {
-      throw new SparkToolError(`${spark.name}: give a tier or a model.`);
+    if (!entry.tier && !entry.model && !entry.provider) {
+      throw new SparkToolError(`${spark.name}: give an agent, a tier or a model.`);
     }
-    const provider = stepProvider(spark, fallback, connected);
-    if (provider) {
+    if (entry.provider && !connected.has(entry.provider)) {
+      throw new SparkToolError(`${providerName(entry.provider)} isn't set up on this Mac.`);
+    }
+    const providers = entry.provider ? [entry.provider] : stepProviders(spark, fallback, connected);
+    for (const provider of entry.tier || entry.model ? providers : []) {
       const facts = await assignFacts(context.deps.db, context.scope.workspaceId, provider);
       if (!pickModel(entry, facts)) {
         throw new SparkToolError(`${spark.name} runs on ${provider}. ${choices(facts)}.`);
@@ -127,6 +141,7 @@ export async function sparkAssignments(
     assignments.push({
       sparkId: spark.id,
       name: spark.name,
+      ...(entry.provider ? { provider: entry.provider } : {}),
       ...(entry.tier ? { tier: entry.tier } : {}),
       ...(entry.model ? { model: entry.model } : {}),
       ...(entry.effort ? { effort: entry.effort } : {}),

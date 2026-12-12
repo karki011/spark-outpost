@@ -192,6 +192,7 @@ export const SPEC_GROUPS = {
     'crew-schedule',
     'crew-test-run',
     'crew-triggers',
+    'crew-workflow-agents',
     'crew-workflow-view',
   ],
   sparks: [

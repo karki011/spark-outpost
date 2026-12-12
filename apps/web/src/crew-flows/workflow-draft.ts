@@ -2,6 +2,7 @@ import {
   SCHEDULE_EVERY_MAX,
   TRIGGER_DEBOUNCE_MAX,
   type SaveWorkflow,
+  type WorkflowAgent,
   type WorkflowSchedule,
   type WorkflowStep,
   type WorkflowTriggers,
@@ -17,13 +18,16 @@ export type TriggersDraft = Omit<WorkflowTriggers, 'debounceMinutes'> & {
 
 export interface WorkflowDraft {
   name: string;
+  agent?: WorkflowAgent | undefined;
   steps: WorkflowStep[];
   schedule: ScheduleDraft;
   triggers: TriggersDraft;
 }
 
+export type WorkflowFileDraft = Pick<WorkflowDraft, 'name' | 'steps' | 'agent'>;
+
 export interface DraftBaseline {
-  file: Pick<WorkflowDraft, 'name' | 'steps'> | null;
+  file: WorkflowFileDraft | null;
   schedule: ScheduleDraft;
   triggers: TriggersDraft;
 }
@@ -62,13 +66,11 @@ export function baselineOf(
   };
 }
 
-export function draftOf(
-  baseline: DraftBaseline,
-  fresh: Pick<WorkflowDraft, 'name' | 'steps'>,
-): WorkflowDraft {
+export function draftOf(baseline: DraftBaseline, fresh: WorkflowFileDraft): WorkflowDraft {
   const file = baseline.file ?? fresh;
   return {
     name: file.name,
+    ...(file.agent ? { agent: file.agent } : {}),
     steps: file.steps,
     schedule: baseline.schedule,
     triggers: baseline.triggers,
@@ -121,6 +123,10 @@ export function problemOf(problems: readonly DraftProblem[], field: DraftField):
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+function fileOf(draft: WorkflowDraft): WorkflowFileDraft {
+  return { name: draft.name, steps: draft.steps, agent: draft.agent };
+}
+
 export interface DirtyParts {
   steps: boolean;
   schedule: boolean;
@@ -129,7 +135,7 @@ export interface DirtyParts {
 
 export function dirtyParts(baseline: DraftBaseline, draft: WorkflowDraft): DirtyParts {
   return {
-    steps: !same(baseline.file, { name: draft.name, steps: draft.steps }),
+    steps: !same(baseline.file, fileOf(draft)),
     schedule: !same(baseline.schedule, draft.schedule),
     triggers: !same(baseline.triggers, draft.triggers),
   };
@@ -155,7 +161,9 @@ export function unsavedChanges(baseline: DraftBaseline, draft: WorkflowDraft): n
     ? 0
     : file === null
       ? 1
-      : (file.name === draft.name ? 0 : 1) + changedSteps(file.steps, draft.steps);
+      : (file.name === draft.name ? 0 : 1) +
+        (same(file.agent, draft.agent) ? 0 : 1) +
+        changedSteps(file.steps, draft.steps);
   const schedule = dirty.schedule
     ? Math.max(1, changedKeys(baseline.schedule, draft.schedule, ['anchor']))
     : 0;
@@ -212,9 +220,10 @@ export async function saveDraft(
   const later = (['triggers', 'schedule'] as const).filter((part) => dirty[part]);
   if (dirty.steps) {
     try {
-      const workflow = { id, name: draft.name.trim(), steps: draft.steps };
+      const agent = draft.agent ? { agent: draft.agent } : {};
+      const workflow = { id, name: draft.name.trim(), ...agent, steps: draft.steps };
       outcome.hash = (await api.workflow({ workflow, baseHash: hash })).hash;
-      outcome.baseline = { ...outcome.baseline, file: { name: draft.name, steps: draft.steps } };
+      outcome.baseline = { ...outcome.baseline, file: fileOf(draft) };
       outcome.saved.push('steps');
     } catch (error) {
       outcome.failed.push({ part: 'steps', message: reasonOf(error) });

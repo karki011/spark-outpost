@@ -1,10 +1,13 @@
-import type { WorkflowRunStep } from '@spark-outpost/contracts';
+import type { CrewMember, WorkflowRunStep } from '@spark-outpost/contracts';
+import { useModelLabel } from './AgentFields.tsx';
+import { memberAgentLine } from './run-agent-text.ts';
 import { stepElapsed } from './run-model.ts';
 import { RunStepState } from './RunState.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { SparkDot } from './StagePreview.tsx';
 
 interface RunStepListProps {
+  members: readonly CrewMember[];
   steps: readonly WorkflowRunStep[];
   labels: ReadonlyMap<string, string>;
   sparkById: ReadonlyMap<string, CrewSpark>;
@@ -14,7 +17,14 @@ interface RunStepListProps {
   onSelect: (stepId: string) => void;
 }
 
+function MemberAgent({ member }: { member: CrewMember | undefined }) {
+  const labelOf = useModelLabel(member?.provider ?? null);
+  const line = memberAgentLine(member, labelOf);
+  return line ? <small>{line}</small> : null;
+}
+
 export function RunStepList({
+  members,
   steps,
   labels,
   sparkById,
@@ -36,7 +46,10 @@ export function RunStepList({
               onClick={() => onSelect(step.stepId)}
             >
               <SparkDot spark={sparkById.get(step.sparkId)} size={22} />
-              <span className="wf-run-step-name">{labels.get(step.stepId) ?? step.stepId}</span>
+              <span className="wf-run-step-name">
+                {labels.get(step.stepId) ?? step.stepId}
+                <MemberAgent member={members.find((member) => member.runId === step.runId)} />
+              </span>
               {elapsed && <span className="wf-run-step-time">{elapsed}</span>}
               <RunStepState
                 state={step.state}
