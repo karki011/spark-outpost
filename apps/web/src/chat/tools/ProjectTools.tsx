@@ -36,7 +36,7 @@ function RepoParts({ project }: { project: Project }) {
     groupKey: `project:${project.id}`,
     kind: 'project',
     title: project.name,
-    scope: 'this project',
+    scope: 'this camp',
   } as const;
   if (!config.data) {
     const wait = (

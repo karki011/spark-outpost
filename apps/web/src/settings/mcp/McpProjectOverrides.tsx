@@ -20,7 +20,7 @@ export function McpProjectOverrides({
   const [picked, setPicked] = useState('');
   const adder = useAddFolder({ onAdded: (project) => setPicked(project.id) });
   const nameOf = (id: string) =>
-    projects.find((project) => project.id === id)?.name ?? 'Removed project';
+    projects.find((project) => project.id === id)?.name ?? 'Removed camp';
   const free = projects.filter(
     (project) => !server.projects.some((row) => row.projectId === project.id),
   );
@@ -33,10 +33,10 @@ export function McpProjectOverrides({
 
   return (
     <div className="mcp-line mcp-projects">
-      <span className="mcp-line-label">Projects</span>
+      <span className="mcp-line-label">Camps</span>
       <div className="mcp-projects-body">
         {server.projects.length > 0 && (
-          <ul aria-label={`Project settings for ${server.name}`}>
+          <ul aria-label={`Camp settings for ${server.name}`}>
             {server.projects.map((row) => (
               <li key={row.projectId}>
                 <span>
@@ -63,8 +63,8 @@ export function McpProjectOverrides({
         )}
         <div className="mcp-project-add">
           <ChoicePicker
-            label="Different in a project"
-            placeholder="Choose a project"
+            label="Different in a camp"
+            placeholder="Choose a camp"
             choices={free.map((project) => ({ id: project.id, label: project.name }))}
             value={picked}
             actions={adder.actions}

@@ -32,4 +32,4 @@ Spark can't see inside another agent's own permission checks, so its chats are m
 
 When **Test** fails, it says why: not found, can't run, or started but didn't speak ACP, often a missing `acp` argument.
 
-**Next:** [Start a chat and link a project](start-a-chat.md)
+**Next:** [Start a chat and link a camp](start-a-chat.md)

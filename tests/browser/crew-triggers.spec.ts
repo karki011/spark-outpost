@@ -228,7 +228,7 @@ test('Run saves an unsaved draft first, and can take a message', async ({ page }
   await tab(page, /^When it runs/).click();
   await openFold(page, 'More ways to start');
   await page.getByRole('switch', { name: 'A chat starts' }).click();
-  await runNow(page, 'Review', 'Save and run with a message and project…');
+  await runNow(page, 'Review', 'Save and run with a message and camp…');
   expect(api.log).toEqual(['triggers']);
 
   const form = page.getByRole('form', { name: 'Run Review' });

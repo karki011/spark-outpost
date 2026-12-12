@@ -40,13 +40,13 @@ Spark Island and Spark share one inbox: opening a request or its chat anywhere m
 
 Edit cards show the first changed lines, never secret files.
 
-![A Spark Island card: Claude wants to run a command, with Deny, Allow once, Always in this project, Open chat and Later](images/companion-island-card-light.png)
+![A Spark Island card: Claude wants to run a command, with Deny, Allow once, Always in this camp, Open chat and Later](images/companion-island-card-light.png)
 
-| Choice                     | Does                                                              |
-| -------------------------- | ----------------------------------------------------------------- |
-| **Always in this project** | Adds a plain command to the project's list.                       |
-| **Open chat**              | Plans and instruction-file changes offer only this and **Later**. |
-| **Later**                  | Sets it aside: a dashed count on Scout until a new request.       |
+| Choice                  | Does                                                              |
+| ----------------------- | ----------------------------------------------------------------- |
+| **Always in this camp** | Adds a plain command to the camp's list.                          |
+| **Open chat**           | Plans and instruction-file changes offer only this and **Later**. |
+| **Later**               | Sets it aside: a dashed count on Scout until a new request.       |
 
 ## When Spark Island is off
 

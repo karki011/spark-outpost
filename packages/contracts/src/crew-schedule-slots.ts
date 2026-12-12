@@ -80,7 +80,7 @@ const SLOT_REASONS: Record<ScheduleSlotReason, string> = {
   missed: 'Spark was closed or the Mac was asleep',
   paused: 'Spark was paused',
   problem: 'The workflow has a problem',
-  project_gone: 'Its project is no longer in Spark',
+  project_gone: 'Its camp is no longer in Spark',
   error: 'The run could not start',
 };
 

@@ -15,7 +15,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | A run or task: plan, files changed, cost                 | `spark_run`, `spark_task`                                                                                             |
 | Spend, activity, analytics, morning brief                | `spark_spend`, `spark_activity`, `spark_analytics`, `spark_brief`                                                     |
 | Pull requests, checks, reviews                           | `spark_pull_requests`, `spark_pr`, `spark_pr_follow_up`                                                               |
-| Setup and projects                                       | `spark_providers`, `spark_models`, `spark_connectors`, `spark_settings`, `spark_projects`                             |
+| Setup and camps                                          | `spark_providers`, `spark_models`, `spark_connectors`, `spark_settings`, `spark_projects`                             |
 | The Map, an area, what breaks if a file changes          | `spark_map`                                                                                                           |
 | Where code lives; a repo here or on GitHub               | `spark_find`, `spark_find_repo`, `spark_github_repos`, `spark_research_repo`                                          |
 | MCP servers and where each is on                         | `spark_mcp_servers`                                                                                                   |
@@ -88,7 +88,7 @@ Edit, then confirm or select **Don't**; the card shows the result or **Try again
 
 `spark_terminal_run` runs a dev server or watcher outside the sandbox, untimed, until you stop the turn or quit. Modes that don't ask start it unreviewed; others ask **Allow once** or **Reject**.
 
-[Protected paths](protected-paths.md) and push rules hold in every mode. Read-only and no-project turns are refused.
+[Protected paths](protected-paths.md) and push rules hold in every mode. Read-only and no-camp turns are refused.
 
 ## Reviews
 

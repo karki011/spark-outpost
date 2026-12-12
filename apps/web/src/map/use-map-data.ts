@@ -89,7 +89,7 @@ export function useMapData(projects: readonly Project[], selected: readonly stri
     () =>
       maps.map((map) => ({
         projectId: map.projectId,
-        name: chosen.find((project) => project.id === map.projectId)?.name ?? 'Project',
+        name: chosen.find((project) => project.id === map.projectId)?.name ?? 'Camp',
         map,
       })),
     [maps, chosen],

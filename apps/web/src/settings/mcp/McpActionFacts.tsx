@@ -54,7 +54,7 @@ function after(action: McpServerAction): string | null {
   }
   const place =
     action.place === 'project'
-      ? `Project ${action.project?.name ?? ''}`
+      ? `Camp ${action.project?.name ?? ''}`
       : MCP_SWITCH_PLACE_LABELS[action.place];
   const state = action.state === 'inherit' ? 'follows the wider setting' : action.state;
   return `${place}: ${state}`;

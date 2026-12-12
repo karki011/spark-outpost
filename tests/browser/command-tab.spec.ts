@@ -166,7 +166,7 @@ test('shell and preview tabs still work next to an agent tab', async ({ page }) 
     await openChats(page);
     await page.getByRole('button', { name: 'New thread' }).first().click();
     await page.locator('.ctx-repo').click();
-    const folders = page.getByRole('dialog', { name: 'Project folders' });
+    const folders = page.getByRole('dialog', { name: 'Camp folders' });
     await folders.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await page.keyboard.press('Escape');
 

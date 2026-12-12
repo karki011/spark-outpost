@@ -1,6 +1,6 @@
 ---
 title: Read a pull request review
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 790
 summary: Run your Spark or workflow reviewer on a pull request from the Reviews page, watch it work and read its findings by severity.

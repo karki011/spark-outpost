@@ -60,7 +60,7 @@ async function newChatOn(page: Page, root: string | null) {
     .catch(() => false);
   if (!preset) {
     await repo.click();
-    const menu = page.getByRole('dialog', { name: 'Project folders' });
+    const menu = page.getByRole('dialog', { name: 'Camp folders' });
     await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await page.keyboard.press('Escape');
   }
@@ -119,7 +119,7 @@ test('Start work links the chat, Ship puts the PR on the ticket, and a merge mov
   await page.getByRole('button', { name: 'Start ENG-1210' }).click();
   const dialog = page.getByRole('dialog', { name: 'Start work on ENG-1210' });
   await dialog.getByRole('radio', { name: 'Build' }).click();
-  await dialog.getByRole('button', { name: 'Project folder' }).click();
+  await dialog.getByRole('button', { name: 'Camp folder' }).click();
   await page.getByRole('menuitemradio', { name: 'widgets' }).click();
   await dialog.getByRole('button', { name: 'Start building' }).click();
 

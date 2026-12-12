@@ -26,7 +26,7 @@ interface LooseChatsProps {
   renderRows: RenderRows;
 }
 
-const DROP_HINT = 'Drag a chat here to take it out of its project.';
+const DROP_HINT = 'Drag a chat here to take it out of its camp.';
 
 export function LooseChats({
   pinned,

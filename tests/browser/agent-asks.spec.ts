@@ -51,7 +51,7 @@ test('in Auto, runs what the mode allows and explains a sandbox request', async 
   mkdirSync(SHOTS, { recursive: true });
   await asked.screenshot({ path: path.join(SHOTS, 'sandbox-card.png') });
   await asked.getByRole('button', { name: 'Always allow' }).click();
-  await page.getByRole('menuitem', { name: 'Always allow in this project' }).click();
+  await page.getByRole('menuitem', { name: 'Always allow in this camp' }).click();
   await expect(
     page.locator('.md', { hasText: 'Done. fake-run=allowed fake-sandbox=allowed' }),
   ).toBeVisible({ timeout: 15_000 });

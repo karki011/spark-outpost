@@ -24,7 +24,7 @@ summary: Fixes for a run that seems stuck, a run that stopped with the app, an e
 - **You see:** **Expired** on an approval card; the turn says "waited for you".
 - **Why:** unanswered for 30 minutes.
 - **Fix:** **Try again** under the turn.
-- **Still stuck:** [allow the command](answer-approvals.md#let-a-command-run-without-asking) for the project.
+- **Still stuck:** [allow the command](answer-approvals.md#let-a-command-run-without-asking) for the camp.
 
 ## A turn failed
 

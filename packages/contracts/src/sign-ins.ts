@@ -47,7 +47,7 @@ export function signInOriginProblem(sites: readonly string[], pageUrl: string): 
     return 'Spark signs in only on https pages and local development hosts.';
   }
   if (!sites.includes(page.origin)) {
-    return `This sign-in types only on ${listed(sites)}, and the tab is on ${page.origin}. If ${page.origin} is where this sign-in belongs, ask the user to add it in Settings, Projects, Saved sign-ins (Add this site).`;
+    return `This sign-in types only on ${listed(sites)}, and the tab is on ${page.origin}. If ${page.origin} is where this sign-in belongs, ask the user to add it in Settings, Camps, Saved sign-ins (Add this site).`;
   }
   return null;
 }

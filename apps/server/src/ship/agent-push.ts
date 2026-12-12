@@ -44,7 +44,7 @@ export interface AgentPushOptions {
 }
 
 export const UNTRUSTED_FOLDER_NOTE =
-  "This folder is marked Not trusted in Settings → Projects, so its hooks ran without the user's token and key variables.";
+  "This folder is marked Not trusted in Settings → Camps, so its hooks ran without the user's token and key variables.";
 
 export function secretValueLine(branch: string, files: readonly string[]): string {
   return `${branch} was not pushed: its commits contain a value from ${files.join(', ')}. Take the value out of the commits and tell the user it was committed; only the user can decide to push it.`;

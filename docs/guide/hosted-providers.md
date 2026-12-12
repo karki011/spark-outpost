@@ -1,7 +1,7 @@
 ---
 title: Add a provider key on a hosted Spark
 nav: Hosted provider keys
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 787
 summary: Add, replace or remove a hosted Spark's Claude and Z.ai keys.

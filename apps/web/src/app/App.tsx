@@ -378,7 +378,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           </Suspense>
         )}
         {view === 'map' && (
-          <Suspense fallback={<PageWait label="Project map" />}>
+          <Suspense fallback={<PageWait label="Camp map" />}>
             <MapPage onOpenInChat={chatAboutFile} onOpenChat={openChat} />
           </Suspense>
         )}

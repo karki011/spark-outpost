@@ -50,9 +50,9 @@ export function SpendTab({ data }: { data: AnalyticsSpend }) {
         summary={treemapSummary(data)}
         n={data.leaves.reduce((sum, leaf) => sum + leaf.runs, 0)}
         table={{
-          caption: 'Spend by project, provider and model',
+          caption: 'Spend by camp, provider and model',
           columns: [
-            { label: 'Project', value: (leaf) => leaf.project },
+            { label: 'Camp', value: (leaf) => leaf.project },
             { label: 'Provider', value: (leaf) => providerName(leaf.provider) },
             { label: 'Model', value: (leaf) => leaf.modelLabel },
             { label: 'Runs', value: (leaf) => leaf.runs, numeric: true },

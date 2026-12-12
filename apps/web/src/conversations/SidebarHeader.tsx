@@ -76,13 +76,13 @@ export function SessionsButton() {
 }
 
 export function AddProjectButton({ allowed, onAdd }: { allowed: boolean; onAdd: () => void }) {
-  const tip = useTooltip(allowed ? 'Add project' : phoneSwitchOff());
+  const tip = useTooltip(allowed ? 'Add camp' : phoneSwitchOff());
   return (
     <>
       <button
         type="button"
         className="icon-btn"
-        aria-label="Add project"
+        aria-label="Add camp"
         aria-haspopup="dialog"
         aria-disabled={!allowed}
         {...tip.triggerProps}

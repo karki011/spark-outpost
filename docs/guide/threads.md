@@ -8,7 +8,7 @@ summary: Chats in a camp, listed flat under its camp conversation with a status 
 
 Every chat in a camp is a thread. Pieces the camp conversation splits off report to it, their parent; one you start with **New thread** has none. What you type in a thread is your message to it.
 
-Only a project's camp conversation starts them: [ask it to split](split-into-threads.md). One level only: a piece can't split again.
+Only the camp conversation starts them: [ask it to split](split-into-threads.md). One level only: a piece can't split again.
 
 ## Find a thread
 

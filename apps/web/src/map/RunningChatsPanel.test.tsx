@@ -96,7 +96,7 @@ describe('RunningChatsPanel', () => {
         onOpenChat={() => {}}
       />,
     );
-    expect(screen.getByText('No chat is working in this project right now.')).toBeTruthy();
+    expect(screen.getByText('No chat is working in this camp right now.')).toBeTruthy();
     expect(screen.queryByRole('list')).toBeNull();
   });
 });

@@ -23,7 +23,7 @@ A message holds up to 10 files.
 
 The temporary folder is private to the turn; reading an attached file follows the agent's mode. Spark deletes the folder when the turn ends.
 
-A chat with no project folder can't open saved files, so the agent says it couldn't. Link a project, or paste the text.
+A chat with no camp folder can't open saved files, so the agent says it couldn't. Link a camp, or paste the text.
 
 Files named like secrets, such as `.env`, are refused. An empty file is refused too.
 
@@ -33,4 +33,4 @@ Sent files download from the message. They never open as a page in Spark.
 
 > **Note:** The agent treats file contents as data, not instructions. Reading a saved file follows the chat's agent mode like any other read.
 
-**Next:** [Start a chat and link a project](start-a-chat.md)
+**Next:** [Start a chat and link a camp](start-a-chat.md)

@@ -35,21 +35,21 @@ Words are counted without frontmatter, table rules, image syntax and link target
 
 Sections are the groups in the Docs sidebar, declared once in `GUIDE_SECTIONS` (`packages/contracts/src/guide.ts`). `order` sorts pages; the hundreds group a section, and sections appear in the order of their first page. A section holds at most 15 pages; aim for 10 or fewer and split a section that outgrows that.
 
-| Section               | Orders | Holds                                                           |
-| --------------------- | ------ | --------------------------------------------------------------- |
-| Get started           | 100s   | The landing page, setup, connecting a provider                  |
-| Chats                 | 200s   | Working in a chat: model and mode, autonomy, context, terminals |
-| Approve and review    | 300s   | Approval cards, plans, reviewing changes, sharing an artifact   |
-| Browser               | 400s   | The Browser pane and the Browser view                           |
-| Sparks and workflows  | 500s   | Making Sparks, test runs, workflows, schedules and triggers     |
-| Threads               | 600s   | Splitting a job, messages between chats, reports                |
-| Projects and shipping | 700s   | Worktrees, `.sparkignore`, the Map, Ship, PR follow-up, tickets |
-| Connections           | 800s   | GitHub and trackers, Slack, Zoom, MCP, Cloudflare, providers    |
-| Mac app               | 900s   | Spark Island, voice, calendar, meetings, Mac control, privacy   |
-| Other devices         | 1000s  | Paired devices and another computer's Spark                     |
-| Understand Spark      | 1100s  | Concepts                                                        |
-| Reference             | 1200s  | Tables                                                          |
-| Help                  | 1300s  | Troubleshooting and What's new                                  |
+| Section              | Orders | Holds                                                           |
+| -------------------- | ------ | --------------------------------------------------------------- |
+| Get started          | 100s   | The landing page, setup, connecting a provider                  |
+| Chats                | 200s   | Working in a chat: model and mode, autonomy, context, terminals |
+| Approve and review   | 300s   | Approval cards, plans, reviewing changes, sharing an artifact   |
+| Browser              | 400s   | The Browser pane and the Browser view                           |
+| Sparks and workflows | 500s   | Making Sparks, test runs, workflows, schedules and triggers     |
+| Threads              | 600s   | Splitting a job, messages between chats, reports                |
+| Camps and shipping   | 700s   | Worktrees, `.sparkignore`, the Map, Ship, PR follow-up, tickets |
+| Connections          | 800s   | GitHub and trackers, Slack, Zoom, MCP, Cloudflare, providers    |
+| Mac app              | 900s   | Spark Island, voice, calendar, meetings, Mac control, privacy   |
+| Other devices        | 1000s  | Paired devices and another computer's Spark                     |
+| Understand Spark     | 1100s  | Concepts                                                        |
+| Reference            | 1200s  | Tables                                                          |
+| Help                 | 1300s  | Troubleshooting and What's new                                  |
 
 ## How a page is written
 

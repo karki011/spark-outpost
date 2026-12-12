@@ -10,7 +10,7 @@ import { useSettingFocus } from '../settings/setting-focus.ts';
 export const KEEP_KEYS_LABEL = 'Keep my API keys';
 
 const REMOVED = [
-  'Chats, projects, plans, tasks and tickets',
+  'Chats, camps, plans, tasks and tickets',
   'Your profile, settings, provider connections and the audit log',
   'Keys and tokens Spark saved in your keychain: API keys, GitHub, Linear, Jira and MCP secrets',
   'Worktree copies Spark made for agents, and their local branches that were never pushed',

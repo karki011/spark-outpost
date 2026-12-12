@@ -163,7 +163,7 @@ async function chatOnItsBranch(page: Page, repo: ChatRepo) {
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   await page
-    .getByRole('dialog', { name: 'Project folders' })
+    .getByRole('dialog', { name: 'Camp folders' })
     .getByRole('button', { name: new RegExp(`^${path.basename(repo.root)}`) })
     .click();
   await page.keyboard.press('Escape');

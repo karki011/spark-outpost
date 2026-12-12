@@ -122,7 +122,7 @@ export function StartChat({ row, onOpenChat }: StartChatProps) {
         <p id={noteId} className="rv-note">
           {item?.projectId
             ? "The linked folder is missing, so the chat won't have the pull request's branch. Locate the folder first to work on the branch."
-            : "This repository isn't a linked project, so the chat won't have the pull request's branch."}
+            : "This repository isn't a linked camp, so the chat won't have the pull request's branch."}
         </p>
       )}
       {problem && (

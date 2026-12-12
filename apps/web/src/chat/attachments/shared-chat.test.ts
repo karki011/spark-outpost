@@ -67,7 +67,7 @@ describe('sharedChatView', () => {
 
   it('says a chat was deleted once it leaves the list, and names a chat with no project', () => {
     expect(sharedChatView({ ...preview, projects: [] }, [])).toMatchObject({
-      project: 'No project',
+      project: 'No camp',
       tone: 'deleted',
       state: 'Deleted',
     });
@@ -85,7 +85,7 @@ describe('summaryChatView', () => {
 
 describe('projectSummary', () => {
   it('shows the first project and counts the rest', () => {
-    expect(projectSummary([])).toEqual({ name: 'No project', more: null });
+    expect(projectSummary([])).toEqual({ name: 'No camp', more: null });
     expect(projectSummary(['web'])).toEqual({ name: 'web', more: null });
     expect(projectSummary(['web', 'api', 'docs'])).toEqual({ name: 'web', more: '+2' });
   });

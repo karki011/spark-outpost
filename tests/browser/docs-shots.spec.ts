@@ -90,7 +90,7 @@ async function newProjectChat(page: Page) {
 
 async function linkProject(page: Page) {
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
   await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText(DEMO_PROJECT);
   return menu;
@@ -168,7 +168,7 @@ test('Approvals screenshots', async ({ page }) => {
   }
 
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /Commands that run without asking/ }).click();
   await menu.getByLabel('Allow a command').fill('pnpm test');
   await menu.getByRole('button', { name: 'Add', exact: true }).click();

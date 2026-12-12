@@ -93,6 +93,19 @@ export async function getSuggestion(db: Queryable, id: string): Promise<StoredSu
   return (await suggestionsById(db, [id]))[0] ?? null;
 }
 
+export async function userStartedThreadIds(
+  db: Queryable,
+  threadIds: readonly string[],
+): Promise<Set<string>> {
+  if (threadIds.length === 0) return new Set();
+  const { rows } = await db.query<{ conversation_id: string }>(
+    `SELECT conversation_id FROM thread_suggestions
+     WHERE conversation_id = ANY($1::uuid[]) AND started_by = 'user'`,
+    [threadIds],
+  );
+  return new Set(rows.map((row) => row.conversation_id));
+}
+
 export async function claimSuggestion(db: Queryable, id: string): Promise<boolean> {
   const { rowCount } = await db.query(
     `UPDATE thread_suggestions SET claimed_at = now()

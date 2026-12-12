@@ -43,7 +43,7 @@ export function RunningChatsPanel({ overlay, inset, onGoTo, onOpenChat }: Runnin
         </button>
       </h3>
       {chats.length === 0 ? (
-        <p className="map-running-none">No chat is working in this project right now.</p>
+        <p className="map-running-none">No chat is working in this camp right now.</p>
       ) : (
         <ul>
           {chats.map((chat) => {

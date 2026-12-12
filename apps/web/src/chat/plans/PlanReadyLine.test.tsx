@@ -85,7 +85,7 @@ describe('a plan that waits, in the chat', () => {
 
   it('leaves a card that is not a plan alone', () => {
     const card = show({ openPlan: vi.fn(), shown: approval });
-    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this project', 'No', 'Details']);
+    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this camp', 'No', 'Details']);
   });
 
   it('shows the answered plan as the same resolved card', () => {

@@ -23,7 +23,7 @@ About 1 minute.
 
 | What           | Polish                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------ |
-| Text sent      | Your draft only. No chat history, attachments or project files.                            |
+| Text sent      | Your draft only. No chat history, attachments or camp files.                               |
 | Model          | The chat's agent, on your **Medium** model ([delegated work](delegated-work-models.md)).   |
 | Session        | A new one with no tools, in an empty folder. Spark ends it and its process when it's done. |
 | The chat       | Untouched. Nothing is a message or a turn until you send.                                  |
@@ -31,4 +31,4 @@ About 1 minute.
 
 It uses your agent's usage like a short turn.
 
-**Next:** [Start a chat and link a project](start-a-chat.md)
+**Next:** [Start a chat and link a camp](start-a-chat.md)

@@ -46,7 +46,7 @@ export function ReposFoldersSetting() {
                   {folder.displayPath}
                 </span>
                 {folder.suggested && (
-                  <span className="repos-folders-tag" title="It holds your projects">
+                  <span className="repos-folders-tag" title="It holds your camps">
                     Suggested
                   </span>
                 )}

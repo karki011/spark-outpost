@@ -51,7 +51,7 @@ export function SparkProjects({ spark }: { spark: TeammateView }) {
     save.isPending && save.variables?.projectIds ? save.variables.projectIds : spark.projectIds;
   return (
     <section className="spk-box" aria-labelledby={titleId}>
-      <h2 id={titleId}>Projects</h2>
+      <h2 id={titleId}>Camps</h2>
       <p className="spk-hint">Chats with this Spark start here.</p>
       <TeammateProject
         projectIds={shown}

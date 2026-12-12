@@ -40,4 +40,4 @@ A **Local CLI** sign-in stays in the CLI. An **API key** goes to your system key
 
 If it fails, see [Providers and keys](trouble-providers.md).
 
-**Next:** [Start a chat and link a project](start-a-chat.md)
+**Next:** [Start a chat and link a camp](start-a-chat.md)

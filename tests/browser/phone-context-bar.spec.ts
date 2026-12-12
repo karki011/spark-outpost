@@ -145,7 +145,7 @@ for (const width of WIDTHS) {
     await expect(detailsChip(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(details(page).locator('.ctx-place')).toBeVisible();
     await expect(details(page).getByRole('button', { name: /^Agent setup/ })).toBeVisible();
-    await expect(details(page).getByRole('button', { name: /^Project folders/ })).toBeVisible();
+    await expect(details(page).getByRole('button', { name: /^Camp folders/ })).toBeVisible();
     expect(await crowdedChips(page, '.ctx-more')).toEqual([]);
     expect(await fitsComposer(page, '.ctx-more')).toBe(true);
     expect(await smallTapTargets(page, '.ctx-more .ctx-repo, .ctx-more .ctx-branch')).toEqual([]);
@@ -162,11 +162,11 @@ for (const width of WIDTHS) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Agent setup' })).toBeHidden();
     await details(page)
-      .getByRole('button', { name: /^Project folders/ })
+      .getByRole('button', { name: /^Camp folders/ })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Project folders' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Camp folders' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Project folders' })).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Camp folders' })).toBeHidden();
     await expect(async () => {
       await page.keyboard.press('Escape');
       await expect(details(page)).toBeHidden({ timeout: 500 });
@@ -191,7 +191,7 @@ test('a paired phone without the settings switch gets no agent setup in Details'
   });
   await expect(detailsChip(page)).toBeVisible({ timeout: 20_000 });
   await detailsChip(page).click();
-  await expect(details(page).getByRole('button', { name: /^Project folders/ })).toBeVisible();
+  await expect(details(page).getByRole('button', { name: /^Camp folders/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Agent setup/ })).toHaveCount(0);
   await expect(detailsChip(page)).toBeFocused();
   await page.keyboard.press('Escape');
@@ -223,7 +223,7 @@ test('a chat with no project and a new chat fit at 320px with no Details chip', 
   await seedChats([{ title: 'Plain question' }]);
   const page = await openTouch(browser, { width: 320, height: 700 }, 'chats');
   await page.getByRole('button', { name: 'Plain question', exact: true }).dispatchEvent('click');
-  await expect(bar(page).getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(bar(page).getByRole('button', { name: 'Choose camp' })).toBeVisible();
   await expect(detailsChip(page)).toHaveCount(0);
   expect(await crowdedChips(page, '.ctxbar, .comp-bar, .comp-foot')).toEqual([]);
   await expectNoSidewaysScroll(page);

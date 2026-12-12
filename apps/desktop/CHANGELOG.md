@@ -15,7 +15,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
 ## 0.1.5-beta.1
 
-- **More pull requests are tracked.** A chat finds each pull request on a branch of its own that it pushed (not a shared branch such as `main`), however it was opened: with `gh api`, a script, the GitHub website or a sub-agent, and from any folder, including a clone of another repository (shown as **outside**). A parent chat's list also shows its sub-chats' pull requests, marked with the sub-chat; the sub-chat still follows up on them.
+- **More pull requests are tracked.** A chat finds each pull request on a branch of its own that it pushed (not a shared branch such as `main`), however it was opened: with `gh api`, a script, the GitHub website or a sub-agent, and from any folder, including a clone of another repository (shown as **outside**). A parent chat's list also shows its threads' pull requests, marked with the thread; the thread still follows up on them.
 - **Plan tab follows edits.** When the agent rewrites its plan document, the **Plan** tab shows the new text as a draft.
 - **Reviews never wait on a card.** A review step that needs something a review can't do is refused at once, and each step says **Done**, **Partial** or **Blocked** with what it couldn't check.
 - **Readable tables and GitHub settings.** Tables in a reply use the chat's font size. GitHub settings open as an overlay you can resize, with compact rows that keep long repository names readable.
@@ -23,7 +23,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 ## 0.1.4
 
 - **Plans you read as a document.** A chat says **Planning**, then **Plan ready**, and the **Plan** tab opens in a wider Work panel with the plan's answer buttons on top. The chat keeps one quiet **Plan ready · Review** line. Type a change to revise a waiting plan, or queue one while the agent is still planning.
-- **A calmer Chats sidebar.** Each project is a card that counts what its chats are doing and, folded, still lists the busy ones. A chat is one line with a status mark before its title, a chat that needs you is tinted, sub-chats sit on a tray under the chat that started them with finished ones behind **Show**, and a pull request icon says whether it is open, a draft, merged or closed.
+- **A calmer Chats sidebar.** Each project is a card that counts what its chats are doing and, folded, still lists the busy ones. A chat is one line with a status mark before its title, a chat that needs you is tinted, threads sit on a tray under the chat that started them with finished ones behind **Show**, and a pull request icon says whether it is open, a draft, merged or closed.
 - **Switch chats with ⌘\`.** A quick press goes back to the last chat; hold **⌘** to pick from recent chats with their status. **↑** in an empty message box brings back your earlier messages, and **/** works later in a message.
 - **About me and Fast mode.** One short list of your preferences that every chat follows, learned from "remember …" or edited in **Settings → Memory**. **Fast mode** in the model picker runs a chat on the provider's faster tier.
 - **GitHub page.** A **Ready to merge** list of your chats' finished pull requests, pinned and filtered repositories, a settings gear with auto-review per repository, and reviews that read the whole repository at the reviewed commit.
@@ -35,12 +35,12 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
 ## 0.1.4-beta.6
 
-- **Sub-chats line up under their parent.** In a project, a chat with sub-chats hangs off the project's line like other chats, with its fold arrow after the branch, and its sub-chats indented under its title.
-- **Calmer sub-chat status.** **Ready for review** is grey and in regular weight, like **Held**, so **Needs you** and **Working** stand out.
+- **Threads line up under their parent.** In a project, a chat with threads hangs off the project's line like other chats, with its fold arrow after the branch, and its threads indented under its title.
+- **Calmer thread status.** **Ready for review** is grey and in regular weight, like **Held**, so **Needs you** and **Working** stand out.
 
 ## 0.1.4-beta.5
 
-- **A tree in the Chats panel.** A line joins each project to its chats, as sub-chats hang off their parent. Chats in a project drop the chat icon, and hovering a row colours its title instead of filling it.
+- **A tree in the Chats panel.** A line joins each project to its chats, as threads hang off their parent. Chats in a project drop the chat icon, and hovering a row colours its title instead of filling it.
 - **Steadier GitHub page.** A pull request stays in its place after you open it, and each author shows their GitHub picture, with initials when there is none.
 - **Tidier address suggestions.** Suggestions open as a list the width of the address field (the whole bar when it is narrow), with at most six history rows and the search row. Arrows, Control-N and Control-P, Page Up and Page Down move through them, and Esc closes the list, then restores the address.
 - **Background tasks show once.** While background tasks run, the chat lists them only under **Working in the background**.

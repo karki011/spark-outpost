@@ -22,7 +22,7 @@ async function openEmptyMap(page: Page, theme = 'graphite') {
     localStorage.setItem('spark-outpost.theme', skin);
   }, theme);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toBeVisible();
 }
 
 const skin = (page: Page, name: string) =>
@@ -34,14 +34,14 @@ test('with no projects the Map names itself and Add a project opens the folder p
   await page.setViewportSize({ width: 1280, height: 800 });
   await openEmptyMap(page);
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
-  await expect(page.locator('.map-hello').getByRole('button')).toHaveText(['Add a project']);
+  await expect(page.locator('.map-hello').getByRole('button')).toHaveText(['Add a camp']);
   await expect(page.getByText(/never sent/)).toBeVisible();
   await screenshot(page, 'map-empty-dark');
   await skin(page, 'light');
   await screenshot(page, 'map-empty-light');
 
-  await page.getByRole('button', { name: 'Add a project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  await page.getByRole('button', { name: 'Add a camp' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -57,12 +57,12 @@ test('a failed projects request offers a retry instead of the empty state', asyn
   await serveMap(page, fixture);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Map isn’t loading' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add a project' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a camp' })).toHaveCount(0);
   await screenshot(page, 'map-unreachable-dark');
   await page.unroute(/\/api\/projects$/);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(tree(page)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toHaveCount(0);
 });
 
 function building(fixture: MapFixture, projectId: string, status: Partial<MapStatus>) {
@@ -140,7 +140,7 @@ test('a combined build adds the linker stage', async ({ page }) => {
   const fixture = combinedFixture(web, server);
   building(fixture, server, { phase: 'links', progress: { done: 1, total: 2 } });
   await openMap(page, fixture, 'graphite', [web, server]);
-  await expect(page.getByText('Linking projects · 1 / 2')).toBeVisible();
+  await expect(page.getByText('Linking camps · 1 / 2')).toBeVisible();
   await expect(stageItems(page)).toHaveText([
     'Reader, done',
     'Tracer, done',
@@ -161,9 +161,7 @@ test('the toolbar keeps its controls quiet and named', async ({ page }) => {
   await expect(changes).toHaveAttribute('aria-checked', 'false');
   await page.mouse.move(0, 0);
   await changes.hover();
-  await expect(page.getByRole('tooltip')).toHaveText(
-    'No chat has changed files in this project yet',
-  );
+  await expect(page.getByRole('tooltip')).toHaveText('No chat has changed files in this camp yet');
   const legend = page.getByRole('button', { name: 'Legend', exact: true });
   await expect(legend).toHaveAttribute('aria-pressed', 'true');
   await legend.click();

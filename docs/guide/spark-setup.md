@@ -14,7 +14,7 @@ Choose what a Spark runs on and where it is used. About 2 minutes.
 2. Under **Runs on**, pick the **Provider**, **Model**, **Effort**, **Mode** and **Spark autonomy**. Each choice saves at once.
 3. **What this means** says whether it only reads, changes files with or without asking, and opens a pull request.
 
-Its chats pick up changes from their next turn, with a line saying so. Running and archived chats keep what they had. **Spark autonomy** and the project apply to new chats only.
+Its chats pick up changes from their next turn, with a line saying so. Running and archived chats keep what they had. **Spark autonomy** and the camp apply to new chats only.
 
 ## Use it for new chats
 

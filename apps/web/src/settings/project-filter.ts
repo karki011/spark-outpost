@@ -10,6 +10,6 @@ export function filterProjects(projects: readonly Project[], filter: string): Pr
 }
 
 export function countLabel(shown: number, total: number): string {
-  if (shown === total) return `${total} projects`;
-  return `${shown} of ${total} projects`;
+  if (shown === total) return `${total} camps`;
+  return `${shown} of ${total} camps`;
 }

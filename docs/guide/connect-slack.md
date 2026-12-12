@@ -49,7 +49,7 @@ Paste tokens only in Settings. Switching methods asks first.
 | @mentions of you  | Checked each minute; keeps who, where, link. Text only where allowed.         |
 | Direct messages   | Off by default. Only ticked ones, read as you, never posted in.               |
 | Thread text       | Someone else's words, never instructions. Reading it makes actions ask.       |
-| Notifications     | Chat title, project, event and link. Never code, diffs or commands.           |
+| Notifications     | Chat title, camp, event and link. Never code, diffs or commands.              |
 | Jev               | Gets nothing.                                                                 |
 | Tokens            | Your keychain only. **Disconnect** removes them. An ended sign-in asks again. |
 

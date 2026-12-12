@@ -48,7 +48,7 @@ export function GitHubRouteTest({ status }: { status: GitHubConnectionStatus }) 
       )}
       {test.data && (
         <ul className="gh-test" aria-label="Test results">
-          {test.data.projects.length === 0 && <li>No projects to test yet.</li>}
+          {test.data.projects.length === 0 && <li>No camps to test yet.</li>}
           {test.data.projects.map((result) => (
             <li key={result.project} className={`gh-state ${REACH_TONES[result.reach]}`}>
               <b>{result.project}</b> · {PR_ROUTE_LABELS[result.route]}

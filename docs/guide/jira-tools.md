@@ -36,7 +36,7 @@ Reads follow the agent's mode, asking once per chat. Jira text is untrusted data
 | Link or unlink issues                                                    | `link`, `unlink`                                   |
 | Watch, vote                                                              | `watch`, `unwatch`, `vote`, `unvote`               |
 | Log, change or delete work                                               | `log_work`, `edit_worklog`, `delete_worklog`       |
-| Upload a file from the chat's project or kept files; delete one          | `attach`, `delete_attachment`                      |
+| Upload a file from the chat's camp or kept files; delete one             | `attach`, `delete_attachment`                      |
 | Sprint, backlog, rank                                                    | `sprint`, `backlog`, `rank`                        |
 | Create, start or complete a sprint                                       | `create_sprint`, `start_sprint`, `complete_sprint` |
 | Create or release a version                                              | `create_version`, `release_version`                |
@@ -48,4 +48,4 @@ Reads follow the agent's mode, asking once per chat. Jira text is untrusted data
 
 Changes follow the agent's mode like other [Spark tools](spark-tools.md#when-actions-ask-first). The card shows each field before and after, and Spark reads the issue again before writing; if it changed, nothing is written.
 
-Deletes name what was deleted. `attach` never uploads secret files or files outside the chat's projects.
+Deletes name what was deleted. `attach` never uploads secret files or files outside the chat's camps.

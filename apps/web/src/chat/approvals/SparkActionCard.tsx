@@ -124,7 +124,7 @@ function Facts({ action }: { action: SparkAction }) {
     case 'save_map_note':
       return (
         <dl className="sac-facts">
-          <Fact label="Project">{action.project}</Fact>
+          <Fact label="Camp">{action.project}</Fact>
           <Fact label="Area">{action.area}</Fact>
           <Fact label="Explanation">{action.text}</Fact>
           <Fact label="Cites">
@@ -208,8 +208,8 @@ function Facts({ action }: { action: SparkAction }) {
         <dl className="sac-facts">
           <Fact label="Folder">{action.displayPath}</Fact>
           {action.origin && <Fact label="Origin">{action.origin}</Fact>}
-          <Fact label="Project">
-            {action.projectId ? 'Already a Spark project' : 'Spark adds it as a project'}
+          <Fact label="Camp">
+            {action.projectId ? 'Already a Spark camp' : 'Spark adds it as a camp'}
           </Fact>
         </dl>
       );
@@ -295,7 +295,7 @@ function confirmNote(action: SparkAction, secretFiles?: readonly string[]): stri
     return 'The agent can then read and change files there, as in the chat’s other repos. It applies from your next message.';
   }
   if (action.action === 'clone_repo') {
-    return 'Spark clones it with your GitHub sign-in, adds it as a project and links it to this chat from your next message. Its hooks don’t run.';
+    return 'Spark clones it with your GitHub sign-in, adds it as a camp and links it to this chat from your next message. Its hooks don’t run.';
   }
   if (action.action === 'github_read') {
     return action.repo

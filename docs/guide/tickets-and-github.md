@@ -15,9 +15,9 @@ Each connection is optional. About 3 minutes.
 2. For **GitHub sign-in**, select **Sign in with GitHub**, then **Open GitHub**, and enter the code shown (only in builds set up for it).
 3. For **gh CLI**, run `gh auth login`, then select **Check again**.
 4. For **Personal token**, paste it into **Personal access token** and select **Verify token**, adding any **Enterprise host**.
-5. Select **Test** to check each project's remote and sign-in, changing nothing.
+5. Select **Test** to check each camp's remote and sign-in, changing nothing.
 
-Sign-in reaches only repositories you pick. A project marked **not covered** shows **Give Spark access to this repo**.
+Sign-in reaches only repositories you pick. A camp marked **not covered** shows **Give Spark access to this repo**.
 
 Access renews itself; if it ends, select **Sign in again**. Sign-in needs github.com, not Enterprise.
 

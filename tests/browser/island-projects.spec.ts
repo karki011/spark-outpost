@@ -49,13 +49,9 @@ for (const width of [420, 1280]) {
     await link(page, 'shop-app');
     await link(page, 'docs-site');
     await openQuickChat(page, width);
-    await island(page).getByRole('button', { name: 'Choose project' }).click();
-    const menu = island(page).getByRole('menu', { name: 'Choose project' });
-    await expect(menu.getByRole('menuitemradio')).toHaveText([
-      /docs-site/,
-      /shop-app/,
-      /No project/,
-    ]);
+    await island(page).getByRole('button', { name: 'Choose camp' }).click();
+    const menu = island(page).getByRole('menu', { name: 'Choose camp' });
+    await expect(menu.getByRole('menuitemradio')).toHaveText([/docs-site/, /shop-app/, /No camp/]);
     await expect(menu.getByRole('menuitem', { name: 'Add folder…' })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Clone a repository…' })).toBeVisible();
     await expectInside(page, '.isl-menu');
@@ -85,18 +81,18 @@ test('with no projects the menu says so and Add folder links a folder and select
 }) => {
   await resetTestDatabase({ onboarded: true });
   await openQuickChat(page);
-  await island(page).getByRole('button', { name: 'Choose project' }).click();
-  const menu = island(page).getByRole('menu', { name: 'Choose project' });
-  await expect(menu).toContainText('No projects yet');
+  await island(page).getByRole('button', { name: 'Choose camp' }).click();
+  const menu = island(page).getByRole('menu', { name: 'Choose camp' });
+  await expect(menu).toContainText('No camps yet');
   await menu.getByRole('menuitem', { name: 'Add folder…' }).click();
-  const dialog = island(page).getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = island(page).getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toBeFocused();
   await expectInside(page, '.fdlg');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(island(page).getByRole('textbox', { name: 'Message' })).toBeVisible();
-  await island(page).getByRole('button', { name: 'Choose project' }).click();
+  await island(page).getByRole('button', { name: 'Choose camp' }).click();
   await menu.getByRole('menuitem', { name: 'Add folder…' }).click();
   await dialog.getByRole('navigation', { name: 'Folder path' }).getByRole('button').first().click();
   for (const segment of path.join(base, 'picked-repo').split('/').filter(Boolean)) {
@@ -155,9 +151,9 @@ test('in the desktop app Add folder opens Spark’s picker, which goes to a type
   await page.evaluate(() =>
     (window as unknown as { islandCommand: (action: string) => void }).islandCommand('quick'),
   );
-  await island(page).getByRole('button', { name: 'Choose project' }).click();
+  await island(page).getByRole('button', { name: 'Choose camp' }).click();
   await island(page).getByRole('menuitem', { name: 'Add folder…' }).click();
-  const dialog = island(page).getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = island(page).getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog.getByRole('navigation', { name: 'Places' })).toBeVisible();
   await expectInside(page, '.fdlg');
   const goTo = dialog.getByRole('textbox', { name: 'Go to folder' });

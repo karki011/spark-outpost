@@ -158,7 +158,7 @@ async function checkMenus(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
 
   await openChip(page, '.ctx-repo');
-  await checkMenu(page, 'repos', page.getByRole('dialog', { name: 'Project folders' }));
+  await checkMenu(page, 'repos', page.getByRole('dialog', { name: 'Camp folders' }));
   await page.keyboard.press('Escape');
 }
 

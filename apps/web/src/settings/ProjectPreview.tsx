@@ -72,7 +72,7 @@ function Suggestions({
   if (suggestions.length === 0) return null;
   return (
     <div className="pv-suggest" role="group" aria-label="Suggestions">
-      <span className="set-hint">Found in this project</span>
+      <span className="set-hint">Found in this camp</span>
       {suggestions.map((suggestion) => (
         <button
           key={`${suggestion.source}:${suggestion.label}`}

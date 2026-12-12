@@ -50,9 +50,9 @@ function projectChoices(
   const known = projects.map((project) => ({ id: project.id, label: project.name }));
   const removed =
     selectedId !== '' && !projects.some((project) => project.id === selectedId)
-      ? [{ id: selectedId, label: 'Removed project' }]
+      ? [{ id: selectedId, label: 'Removed camp' }]
       : [];
-  return [{ id: '', label: 'All projects' }, ...known, ...removed];
+  return [{ id: '', label: 'All camps' }, ...known, ...removed];
 }
 
 export function RunFilterBar({ filters, projects, onChange, onClear }: RunFiltersProps) {
@@ -99,7 +99,7 @@ export function RunFilterBar({ filters, projects, onChange, onClear }: RunFilter
       {(projects.length > 0 || filters.projectId !== '') && (
         <Pick on={filters.projectId !== ''}>
           <ChoicePicker
-            label="Project"
+            label="Camp"
             menuClassName="sr-project-menu"
             value={filters.projectId}
             choices={projectChoices(projects, filters.projectId)}

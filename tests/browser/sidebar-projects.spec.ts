@@ -35,9 +35,9 @@ async function createProject(page: Page, name: string) {
 async function openProjectMenu(page: Page, name: string) {
   await group(page, name).locator('.proj').hover();
   await sidebar(page)
-    .getByRole('button', { name: `Options for project ${name}` })
+    .getByRole('button', { name: `Options for camp ${name}` })
     .click();
-  return page.getByRole('menu', { name: `Options for project ${name}` });
+  return page.getByRole('menu', { name: `Options for camp ${name}` });
 }
 
 test('renames a project from its menu', async ({ page }) => {
@@ -50,10 +50,10 @@ test('renames a project from its menu', async ({ page }) => {
     'Open camp conversation',
     'New thread',
     'Rename',
-    'Remove project',
+    'Remove camp',
   ]);
   await menu.getByRole('menuitem', { name: 'Rename' }).click();
-  const input = sidebar(page).getByRole('textbox', { name: 'Project name' });
+  const input = sidebar(page).getByRole('textbox', { name: 'Camp name' });
   await expect(input).toBeFocused();
   await input.fill('Crew demo');
   await input.press('Enter');
@@ -75,7 +75,7 @@ test('removes a project after one confirmation and undo brings its chats back @p
   ]);
 
   let menu = await openProjectMenu(page, 'live-crew');
-  await menu.getByRole('menuitem', { name: 'Remove project' }).click();
+  await menu.getByRole('menuitem', { name: 'Remove camp' }).click();
   const confirm = page.getByRole('menu', { name: 'Remove live-crew?' });
   await expect(confirm).toContainText(
     'Remove live-crew? Its chats move to Chats. Nothing on disk is deleted.',
@@ -84,7 +84,7 @@ test('removes a project after one confirmation and undo brings its chats back @p
   await expect(group(page, 'live-crew')).toBeVisible();
 
   menu = await openProjectMenu(page, 'live-crew');
-  await menu.getByRole('menuitem', { name: 'Remove project' }).click();
+  await menu.getByRole('menuitem', { name: 'Remove camp' }).click();
   await page.getByRole('menuitem', { name: 'Remove', exact: true }).click();
   await expect(group(page, 'live-crew')).toHaveCount(0);
   const chats = sidebar(page).locator('.cblock');
@@ -102,7 +102,7 @@ test('removes a project after one confirmation and undo brings its chats back @p
   ]);
 
   menu = await openProjectMenu(page, 'live-crew');
-  await menu.getByRole('menuitem', { name: 'Remove project' }).click();
+  await menu.getByRole('menuitem', { name: 'Remove camp' }).click();
   await page.getByRole('menuitem', { name: 'Remove', exact: true }).press('Enter');
   await expect(toast(page, 'Removed live-crew')).toBeHidden({ timeout: 8_000 });
   await page.reload();

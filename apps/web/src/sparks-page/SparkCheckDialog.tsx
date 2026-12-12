@@ -69,7 +69,7 @@ export function SparkCheckDialog({ spark, onCreated, onClose }: SparkCheckDialog
   const choices = [
     {
       id: ANY_PROJECT,
-      label: 'No project',
+      label: 'No camp',
       description: 'The check works from its instructions alone.',
     },
     ...(projects.data ?? []).map((project) => ({
@@ -142,9 +142,9 @@ export function SparkCheckDialog({ spark, onCreated, onClose }: SparkCheckDialog
           />
         </fieldset>
         <div className="spk-check-field">
-          <span className="spk-check-label">Project</span>
+          <span className="spk-check-label">Camp</span>
           <ChoicePicker
-            label="Project"
+            label="Camp"
             showNote={false}
             describedBy={`${ids}-where`}
             choices={choices}

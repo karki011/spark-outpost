@@ -34,7 +34,7 @@ function folderName(path: string): string {
 function placeOf(chat: ConversationSummary, projectNames: ReadonlyMap<string, string>): string {
   const project = chat.projectIds.map((id) => projectNames.get(id)).find(Boolean);
   if (project) return project;
-  return chat.terminal ? folderName(chat.terminal.cwd) : 'No project';
+  return chat.terminal ? folderName(chat.terminal.cwd) : 'No camp';
 }
 
 function agentOf(chat: ConversationSummary): string {

@@ -117,7 +117,7 @@ export function TerminalComposer({
             <h2>Work in your terminal</h2>
             <p>
               {tracked
-                ? `The real ${agentName} interface, with Spark tools and your project context.`
+                ? `The real ${agentName} interface, with Spark tools and your camp context.`
                 : `The real ${agentName} interface. ${UNTRACKED_NOTE}`}
             </p>
           </div>

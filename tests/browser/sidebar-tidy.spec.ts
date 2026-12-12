@@ -147,17 +147,17 @@ test('a project with no active chat comes back with the chat started in it', asy
   await openChats(page);
   await createProject(page, 'atlas');
   await page.reload();
-  await expect(sidebar(page).getByRole('button', { name: 'Add project' })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: 'Add camp' })).toBeVisible();
   await expect(projectRow(page, 'atlas')).toHaveCount(0);
   await expect(sidebar(page).getByText('No chats yet. Start one with New thread.')).toBeVisible();
 
   await sidebar(page).getByRole('button', { name: 'New thread', exact: true }).click();
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Choose project' }).click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await main.getByRole('button', { name: 'Choose camp' }).click();
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /^atlas/ }).click();
   await page.keyboard.press('Escape');
-  await expect(main.getByRole('button', { name: /^Project folders: atlas/ })).toBeVisible();
+  await expect(main.getByRole('button', { name: /^Camp folders: atlas/ })).toBeVisible();
   const input = main.getByRole('textbox', { name: 'Message' });
   await input.fill('Map the atlas data');
   await input.press('Enter');
@@ -165,7 +165,7 @@ test('a project with no active chat comes back with the chat started in it', asy
   await expect(projectRow(page, 'atlas').getByRole('listitem').locator('.tt')).toHaveText([
     'Map the atlas data',
   ]);
-  const dropHint = sidebar(page).getByText('Drag a chat here to take it out of its project.');
+  const dropHint = sidebar(page).getByText('Drag a chat here to take it out of its camp.');
   await expect(dropHint).toBeHidden();
   await sidebar(page).getByRole('button', { name: 'Move Map the atlas data' }).focus();
   await page.keyboard.press('Space');

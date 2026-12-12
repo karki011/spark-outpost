@@ -96,7 +96,7 @@ export function RepoMenu({
       id={id}
       className={open ? 'mpop left repopop open' : 'mpop left repopop'}
       role="dialog"
-      aria-label="Project folders"
+      aria-label="Camp folders"
     >
       {linked.length > 0 && (
         <>
@@ -118,13 +118,13 @@ export function RepoMenu({
       {search && (
         <>
           <label htmlFor={searchId} className="sr-only">
-            Find a project
+            Find a camp
           </label>
           <input
             id={searchId}
             type="search"
             className="inp repo-search"
-            placeholder="Find a project"
+            placeholder="Find a camp"
             autoComplete="off"
             spellCheck={false}
             value={search.query}
@@ -133,11 +133,11 @@ export function RepoMenu({
         </>
       )}
       {(shown.length > 0 || searching) && (
-        <div className="mgroup">{searching ? 'Projects' : 'Recent'}</div>
+        <div className="mgroup">{searching ? 'Camps' : 'Recent'}</div>
       )}
       {searching && shown.length === 0 && (
         <p className="eff-note repo-empty" role="status">
-          No project matches “{search?.query.trim()}”.
+          No camp matches “{search?.query.trim()}”.
         </p>
       )}
       {shown.map((project) => (
@@ -172,7 +172,7 @@ export function RepoMenu({
             />
           </svg>
         </span>
-        <b>No project folder</b>
+        <b>No camp folder</b>
         <TickIcon />
       </button>
       <div className="repo-sep" />

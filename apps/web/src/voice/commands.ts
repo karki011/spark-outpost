@@ -43,16 +43,16 @@ const TEMPLATES: readonly { intent: Intent; source: string }[] = [
   {
     intent: 'start_chat',
     source:
-      '(start|new|create) [a] [new] chat (in|on|for|and) [the] [project] {project} [(for|about) [ticket] {ticket}] [(to|and|that)] {text}',
+      '(start|new|create) [a] [new] chat (in|on|for|and) [the] [(camp|project)] {project} [(for|about) [ticket] {ticket}] [(to|and|that)] {text}',
   },
   {
     intent: 'start_chat',
     source:
-      '(start|new|create) [a] [new] chat (in|on|for|and) [the] [project] {project} [(for|about) [ticket] {ticket}]',
+      '(start|new|create) [a] [new] chat (in|on|for|and) [the] [(camp|project)] {project} [(for|about) [ticket] {ticket}]',
   },
   {
     intent: 'start_chat',
-    source: 'work on [ticket] {ticket} (in|on) [the] [project] {project} [{text}]',
+    source: 'work on [ticket] {ticket} (in|on) [the] [(camp|project)] {project} [{text}]',
   },
   { intent: 'open', source: '(open|show [me]|find|go to) [the] {chat} [chat]' },
   { intent: 'open', source: '(open|show [me]|find|go to) [the] [ticket] {ticket} [chat]' },

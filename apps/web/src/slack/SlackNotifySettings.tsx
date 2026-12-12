@@ -143,7 +143,7 @@ export function SlackNotifySettings({
         <p className="sl-link">Open in Spark</p>
       </figure>
       <p className="tk-field-help">
-        Messages carry the chat title, project and a link that opens the chat. Never code, diffs,
+        Messages carry the chat title, camp and a link that opens the chat. Never code, diffs,
         commands or secrets. Several events in one chat arrive as one message.
       </p>
       <div className="cx-actions">

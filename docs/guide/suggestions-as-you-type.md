@@ -4,7 +4,7 @@ nav: Suggestions as you type
 section: Chats
 type: how-to
 order: 216
-summary: The message box offers the rest of a project path or a line you typed before, as dimmed text you can take with Tab.
+summary: The message box offers the rest of a camp path or a line you typed before, as dimmed text you can take with Tab.
 ---
 
 About 1 minute.
@@ -19,10 +19,10 @@ An open **/** or **@** menu keeps **Tab** for itself, and no suggestion shows wh
 
 ## Where suggestions come from
 
-| Source        | What it finishes                                                                                          |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| Project files | A path you started, from the chat's projects.                                                             |
-| Your lines    | A line you typed or dictated before in a chat with the same project. Text other chats sent is never used. |
+| Source     | What it finishes                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| Camp files | A path you started, from the chat's camps.                                                             |
+| Your lines | A line you typed or dictated before in a chat with the same camp. Text other chats sent is never used. |
 
 Suggestions are worked out on the Mac and nothing is sent to a model. Lines that look like a secret are skipped. Paired devices don't show them.
 

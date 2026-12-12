@@ -90,7 +90,7 @@ export function ProjectGroup({
           <div className="proj-head">
             <ChevronIcon />
             <span className="nm">
-              <RenameInput title={project.name} label="Project name" onDone={onRename} />
+              <RenameInput title={project.name} label="Camp name" onDone={onRename} />
             </span>
           </div>
         ) : (
@@ -129,7 +129,7 @@ export function ProjectGroup({
                 title="Drag to reorder"
                 {...attributes}
                 {...listeners}
-                aria-label={`Move project ${project.name}`}
+                aria-label={`Move camp ${project.name}`}
               >
                 <GripIcon />
               </button>
@@ -146,7 +146,7 @@ export function ProjectGroup({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`Options for project ${project.name}`}
+              aria-label={`Options for camp ${project.name}`}
               aria-haspopup="menu"
               onClick={(event) => onMenu(event.currentTarget)}
             >

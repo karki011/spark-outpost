@@ -1,10 +1,10 @@
 ---
-title: Start a chat and link a project
+title: Start a chat and link a camp
 nav: Start a chat
 section: Chats
 type: how-to
 order: 210
-summary: Start chats, link projects and attach context.
+summary: Start chats, link camps and attach context.
 ---
 
 About 1 minute.
@@ -14,7 +14,7 @@ About 1 minute.
 1. Select **Camps** in the rail, then **New thread** (**⌘⇧O**), in the open chat's camp if any.
 2. Leave **Chat** selected, type, then press **Enter**.
 
-![A new chat with project and branch under the message box](images/chats-and-modes-new-chat-light.png)
+![A new chat with camp and branch under the message box](images/chats-and-modes-new-chat-light.png)
 
 Or **Start a new chat** on **Home**.
 
@@ -22,24 +22,24 @@ Pick **Terminal** for the native CLI: [Open a terminal](terminals.md).
 
 Drafts stay editable while loading; **Try again** recovers failed loads.
 
-## Link a project
+## Link a camp
 
 Without one, the agent works in a private folder.
 
-1. Under the box, select **Choose project**.
+1. Under the box, select **Choose camp**.
 2. Pick a **Recent** folder, **Add folder…** or **Clone a repository…**.
 
 Plain folders offer **Make it a git repository**.
 
-![The message box with a linked project, its branch and agent setup](images/chats-and-modes-project-light.png)
+![The message box with a linked camp, its branch and agent setup](images/chats-and-modes-project-light.png)
 
-**No project folder** unlinks it.
+**No camp folder** unlinks it.
 
 ## Write a message
 
 | Type or select                    | To                                                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| **@**                             | Add a file from the project                                                                 |
+| **@**                             | Add a file from the camp                                                                    |
 | **/**                             | Run a command: `/plan`, `/review`, `/model`, `/effort`, `/mcp`, `/fresh`                    |
 | **+** (**Add files and context**) | [**Upload a file**](attach-files.md), **Add a screenshot**, **Add from repo**, another chat |
 
@@ -67,7 +67,7 @@ Split big jobs into [threads](split-into-threads.md).
 
 1. Press **⌘⇧K** or select **Sessions**.
 2. Needs-you chats come first; Terminal sessions show steps and cost.
-3. Filter by title, project, agent, state or message.
+3. Filter by title, camp, agent, state or message.
 4. **↑** **↓** and **Enter** open one, at a message match. **Esc** closes.
 
 **Next:** [Pick the model, effort and mode](agent-mode.md)

@@ -80,7 +80,7 @@ test.describe('plain chats', () => {
     await expect(rail(page)).toBeVisible();
     await expect(workPanel(page)).toBeHidden();
     const rows = rail(page).getByRole('list', { name: 'This chat' });
-    await expect(rows.getByRole('button', { name: 'Not linked. Choose project' })).toBeVisible();
+    await expect(rows.getByRole('button', { name: 'Not linked. Choose camp' })).toBeVisible();
     await expect(rows.locator('[data-row="agent"] .crail-main')).toHaveText('Opus 5.5');
     await expect(rows.locator('[data-row="usage"]')).toBeVisible();
     await expect(outline(page)).toHaveCount(0);
@@ -110,8 +110,8 @@ test.describe('plain chats', () => {
     expect(reach.slotBottom).toBeGreaterThan(reach.composerTop);
     expect(reach.slotBottom).toBeLessThanOrEqual(reach.composerBottom);
 
-    await rows.getByRole('button', { name: 'Not linked. Choose project' }).click();
-    await expect(page.getByRole('dialog', { name: 'Project folders' })).toBeVisible();
+    await rows.getByRole('button', { name: 'Not linked. Choose camp' }).click();
+    await expect(page.getByRole('dialog', { name: 'Camp folders' })).toBeVisible();
     await page.keyboard.press('Escape');
 
     await rows.getByRole('button', { name: /tokens/ }).click();

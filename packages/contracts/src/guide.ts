@@ -40,7 +40,7 @@ export const GUIDE_SECTIONS = [
   'Browser',
   'Sparks and workflows',
   'Threads',
-  'Projects and shipping',
+  'Camps and shipping',
   'Connections',
   'Mac app',
   'Other devices',

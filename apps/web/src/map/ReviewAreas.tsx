@@ -112,8 +112,8 @@ export function ReviewAreas({ items, fileCount, onClose, onShow, onCategory }: R
         })}
       </ul>
       <p className="map-rv-foot">
-        Your choices are kept for this project and win over Jev’s next build. Core areas glow
-        brightest on the map.
+        Your choices are kept for this camp and win over Jev’s next build. Core areas glow brightest
+        on the map.
       </p>
     </aside>
   );

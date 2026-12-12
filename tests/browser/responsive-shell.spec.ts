@@ -31,14 +31,14 @@ const PRIMARY = ['Home', 'Camps', 'Analytics', 'Tickets', 'Docs'];
 const UNDER_MORE = ['Sparks', 'Remote control'];
 const RAIL = ['Home', 'Camps', 'Tickets'];
 const RAIL_MENU = ['Sparks', 'Map', 'Analytics', 'Docs', 'Remote control'];
-const PAGE_NAME: Record<string, string> = { Map: 'Project map' };
+const PAGE_NAME: Record<string, string> = { Map: 'Camp map' };
 const SECTIONS = [
   'General',
   'Spark assistant',
   'Notifications',
   'AI providers',
   'Usage',
-  'Projects',
+  'Camps',
   'Chats & autonomy',
   'GitHub',
   'Connectors',

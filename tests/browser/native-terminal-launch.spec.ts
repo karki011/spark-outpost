@@ -27,13 +27,13 @@ test('terminal launch selection preserves chat and lets the user pick a native a
   await expect(page.getByRole('heading', { name: 'Work in your terminal' })).toBeVisible();
   const composer = page.locator('.composer-wrap');
   await expect(composer.getByRole('button', { name: 'Session type: Terminal' })).toBeVisible();
-  await expect(composer.getByRole('button', { name: 'Choose project', exact: true })).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Choose camp', exact: true })).toBeVisible();
   await expect(composer.getByRole('button', { name: /^Permissions: / })).toBeVisible();
   await expect(composer).toContainText('Terminal sessions don’t open pull requests automatically');
   await expect(page.getByRole('button', { name: 'Start terminal', exact: true })).toBeDisabled();
   await pickTerminalAgent(page, 'Codex');
   await expect(
-    page.getByText('The real Codex interface, with Spark tools and your project context.'),
+    page.getByText('The real Codex interface, with Spark tools and your camp context.'),
   ).toBeVisible();
   await page
     .getByRole('textbox', { name: 'What would you like to work on?' })
@@ -154,8 +154,8 @@ test('a starting terminal names the phase it is in and clears it when the termin
     await page.getByRole('button', { name: 'New thread' }).first().click();
     await chooseSessionType(page, 'Terminal');
     await pickTerminalAgent(page, 'Codex');
-    await page.getByRole('button', { name: 'Choose project', exact: true }).click();
-    const folders = page.getByRole('dialog', { name: 'Project folders' });
+    await page.getByRole('button', { name: 'Choose camp', exact: true }).click();
+    const folders = page.getByRole('dialog', { name: 'Camp folders' });
     await folders.getByRole('button', { name: new RegExp(`^${path.basename(repo.root)}`) }).click();
     await expect(folders.getByRole('list', { name: 'Linked repos' })).toContainText(
       path.basename(repo.root),
@@ -198,8 +198,8 @@ test('a terminal opens in its worktree and is usable while dependencies are stil
     await page.getByRole('button', { name: 'New thread' }).first().click();
     await chooseSessionType(page, 'Terminal');
     await pickTerminalAgent(page, 'Codex');
-    await page.getByRole('button', { name: 'Choose project', exact: true }).click();
-    const folders = page.getByRole('dialog', { name: 'Project folders' });
+    await page.getByRole('button', { name: 'Choose camp', exact: true }).click();
+    const folders = page.getByRole('dialog', { name: 'Camp folders' });
     await folders.getByRole('button', { name: new RegExp(`^${path.basename(repo.root)}`) }).click();
     await expect(folders.getByRole('list', { name: 'Linked repos' })).toContainText(
       path.basename(repo.root),

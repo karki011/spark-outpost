@@ -106,7 +106,7 @@ test('the open page stays in view in the sidebar and the list does not jump', as
   await page.goto('/#/docs/start-a-chat');
   await expect(article(page)).toHaveAttribute('data-page', 'start-a-chat');
   const nav = docs(page).getByRole('navigation', { name: 'Guide pages' });
-  const projects = nav.getByRole('button', { name: /^Projects and shipping/ });
+  const projects = nav.getByRole('button', { name: /^Camps and shipping/ });
   await open(page, 'thread-reports');
   await expect(nav.getByRole('link', { name: 'Reports and the wrap-up' })).toBeInViewport({
     ratio: 1,

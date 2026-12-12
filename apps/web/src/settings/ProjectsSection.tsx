@@ -35,7 +35,7 @@ export function ProjectsSection() {
         Folders you linked, whether you trust their hooks, allow rules and MCP servers, and where
         Spark works in them. To trust a folder, open Agent setup in a chat that uses it.
       </p>
-      <div className="set-projects-add" role="group" aria-label="Add a project">
+      <div className="set-projects-add" role="group" aria-label="Add a camp">
         {adder.actions.map((action) => (
           <button
             key={action.id}
@@ -62,7 +62,7 @@ export function ProjectsSection() {
           <input
             type="search"
             className="inp"
-            aria-label="Filter projects"
+            aria-label="Filter camps"
             placeholder="Filter by name or path"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -73,7 +73,7 @@ export function ProjectsSection() {
         </div>
       )}
       {filterable && shown.length === 0 && (
-        <p className="set-hint">No projects match “{filter.trim()}”.</p>
+        <p className="set-hint">No camps match “{filter.trim()}”.</p>
       )}
       <ul className="set-projects" aria-label="Linked folders">
         {shown.map((project) => (

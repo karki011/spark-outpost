@@ -242,7 +242,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: 'projects',
     group: 'work',
-    label: 'Projects',
+    label: 'Camps',
     icon: icons.PROJECTS_ICON,
     remoteSwitch: 'settings',
     rows: () => [REPOS_FOLDERS_LABEL],

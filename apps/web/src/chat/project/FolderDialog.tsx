@@ -42,8 +42,8 @@ function cloneCopy(): Record<
   return {
     clone: {
       title: 'Clone a repository',
-      lede: `Spark runs git clone on this ${hostWords().computer}, straight from the git host, then adds the new folder as a project.`,
-      remoteLede: `Spark runs git clone on your ${hostWords().computer}, straight from the git host, then adds the new folder as a project.`,
+      lede: `Spark runs git clone on this ${hostWords().computer}, straight from the git host, then adds the new folder as a camp.`,
+      remoteLede: `Spark runs git clone on your ${hostWords().computer}, straight from the git host, then adds the new folder as a camp.`,
       use: '',
     },
     'clone-parent': {
@@ -66,13 +66,13 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
     use: 'Use this program',
   },
   project: {
-    title: 'Choose a project folder',
+    title: 'Choose a camp folder',
     lede: "Your AI can read files in this folder to answer questions. It won't change them.",
     use: 'Use this folder',
   },
   locate: {
-    title: 'Locate the project folder',
-    lede: 'Choose where this repository’s clone is now. The project keeps its chats and history.',
+    title: 'Locate the camp folder',
+    lede: 'Choose where this repository’s clone is now. The camp keeps its chats and history.',
     use: 'Use this folder',
   },
   repos: {
@@ -82,7 +82,7 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
   },
   reference: {
     title: 'Add a folder',
-    lede: 'The agent reads this folder with its tools when it needs to. Nothing is copied into the chat. A folder outside your projects is added as a project.',
+    lede: 'The agent reads this folder with its tools when it needs to. Nothing is copied into the chat. A folder outside your camps is added as a camp.',
     use: 'Add this folder',
   },
 };
@@ -356,7 +356,7 @@ export function FolderDialog({
       {onCloned && mode !== 'clone-parent' && (
         <div className="fdlg-ways">
           <Segmented
-            ariaLabel="How to add the project"
+            ariaLabel="How to add the camp"
             options={WAYS}
             value={mode}
             onChange={(id) => setMode(id === 'clone' ? 'clone' : 'browse')}

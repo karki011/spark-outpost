@@ -247,7 +247,7 @@ test("the approval card offers every option the agent sent, with the agent's wor
     if (optionId === 'yes-always') {
       await approval.getByRole('button', { name: 'Always allow' }).click();
       const menu = page.getByRole('menu', { name: 'Always allow' });
-      await expect(menu.getByRole('menuitem')).toHaveText([label, 'Always allow in this project']);
+      await expect(menu.getByRole('menuitem')).toHaveText([label, 'Always allow in this camp']);
       await menu.getByRole('menuitem', { name: label }).click();
     } else {
       await approval.getByRole('button', { name: label, exact: true }).click();

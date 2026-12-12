@@ -1,6 +1,6 @@
 ---
 title: Stacked pull requests
-section: Projects and shipping
+section: Camps and shipping
 type: concept
 order: 770
 summary: How a thread stacked on another builds on its branch, when it starts, and how to update and merge the stack.
@@ -10,11 +10,11 @@ A [thread](threads.md) stacked on another builds on that thread's `spark/*` bran
 
 ## Parallel or stacked
 
-| On the plan card               | Branch starts from | Pull request targets |
-| ------------------------------ | ------------------ | -------------------- |
-| **New branch**                 | The default branch | The default branch   |
-| **Stacked on 1**, same project | Thread 1's branch  | Thread 1's branch    |
-| **Starts after 1, 2**          | The default branch | The default branch   |
+| On the plan card            | Branch starts from | Pull request targets |
+| --------------------------- | ------------------ | -------------------- |
+| **New branch**              | The default branch | The default branch   |
+| **Stacked on 1**, same camp | Thread 1's branch  | Thread 1's branch    |
+| **Starts after 1, 2**       | The default branch | The default branch   |
 
 The agent that [splits the job](split-into-threads.md) picks parallel or stacked. **Starts after** is order only.
 

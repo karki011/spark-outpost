@@ -41,18 +41,18 @@ describe('MapEmpty', () => {
   it('names the empty map and asks to add a project from Add a project', () => {
     const onAdd = vi.fn();
     renderWithClient(<MapEmpty canAdd onAdd={onAdd} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'No projects on the map yet' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'No camps on the map yet' }));
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
     expect(screen.getByText(/what depends on what/)).toBeTruthy();
     expect(screen.getByText(/never sent/)).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add a project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a camp' }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
 
   it('shows Add a project disabled when a paired device may not add folders', () => {
     renderWithClient(<MapEmpty canAdd={false} onAdd={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Add a project' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Add a camp' })).toHaveProperty('disabled', true);
   });
 });
 
@@ -60,7 +60,7 @@ describe('MapUnreachable', () => {
   it('offers a retry instead of asking to add a project', () => {
     const onRetry = vi.fn();
     renderWithClient(<MapUnreachable retrying={false} onRetry={onRetry} />);
-    expect(screen.queryByRole('button', { name: 'Add a project' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a camp' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

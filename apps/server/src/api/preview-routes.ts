@@ -67,7 +67,7 @@ export function previewRoutes({ db, workspaceId, terminals, previews }: PreviewR
       await startPreview(db, place, { ...BY_USER, conversationId });
     } catch (error) {
       if (error instanceof PreviewNotSetUpError) {
-        throw new BadRequestError('Set up the preview in Settings, Projects first.');
+        throw new BadRequestError('Set up the preview in Settings, Camps first.');
       }
       throw error;
     }

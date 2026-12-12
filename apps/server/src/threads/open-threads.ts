@@ -1,5 +1,6 @@
 import { THREAD_STATUS_WORDS, type ThreadRow } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
+import { userStartedThreadIds } from '../persistence/thread-suggestions.ts';
 import { threadRows } from '../persistence/threads.ts';
 
 export const RECENT_DONE_DAYS = 7;
@@ -16,14 +17,23 @@ export function shownThreads(rows: readonly ThreadRow[], now: Date): ThreadRow[]
   );
 }
 
-export function threadLine(row: ThreadRow): string {
+export const USER_STARTED_SUGGESTION =
+  ' · the user started it from a suggestion; do not suggest or start it again';
+
+export function threadLine(row: ThreadRow, userStarted = false): string {
   const pull = row.pullRequest ? ` · PR #${row.pullRequest.number}` : '';
   const branch = !row.pullRequest && row.branch ? ` · ${row.branch}` : '';
-  return `“${row.title}” (${row.id}): ${THREAD_STATUS_WORDS[row.status]}${pull}${branch}`;
+  const started = userStarted ? USER_STARTED_SUGGESTION : '';
+  return `“${row.title}” (${row.id}): ${THREAD_STATUS_WORDS[row.status]}${pull}${branch}${started}`;
 }
 
 export async function openThreadLines(db: Queryable, parentId: string): Promise<string[]> {
-  return (await threadRows(db, parentId)).filter(isOpenThread).map(threadLine);
+  const open = (await threadRows(db, parentId)).filter(isOpenThread);
+  const byUser = await userStartedThreadIds(
+    db,
+    open.map((row) => row.id),
+  );
+  return open.map((row) => threadLine(row, byUser.has(row.id)));
 }
 
 export async function moveOpenThreads(

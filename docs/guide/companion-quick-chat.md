@@ -13,18 +13,18 @@ You'll start, check and ask about chats from any app. About 2 minutes.
 
 1. Press **⌥Space** (Windows: **Ctrl+Shift+Space**) anywhere to open **New chat**.
 2. Type your task in **Start a new chat…**.
-3. Optionally pick **Choose project** or the autonomy chip.
+3. Optionally pick **Choose camp** or the autonomy chip.
 4. Press **Enter**; **Esc** closes, keeping your draft.
 
-![The New chat tab of Spark Island with a message typed and the project, model, permissions and autonomy chips](images/companion-island-chat-light.png)
+![The New chat tab of Spark Island with a message typed and the camp, model, permissions and autonomy chips](images/companion-island-chat-light.png)
 
 ## Drop files or a folder
 
 1. Drag files or a folder from Finder onto the island.
 2. Files join a new chat, skipping secret files such as `.env`.
-3. For a folder, pick **Start a chat here** or **Add as project**. **Esc** cancels.
+3. For a folder, pick **Start a chat here** or **Add as camp**. **Esc** cancels.
 
-**Add folder…** under **Choose project** opens Spark's folder picker.
+**Add folder…** under **Choose camp** opens Spark's folder picker.
 
 ## Ask Spark
 

@@ -193,7 +193,7 @@ describe('SparkActionCard', () => {
     );
     const switching = screen.getByRole('group', { name: /Switch this MCP server\?/ });
     expect(switching.textContent).toContain('https://mcp.example.com/v1');
-    expect(switching.textContent).toContain('Project webapp: on');
+    expect(switching.textContent).toContain('Camp webapp: on');
     expect(switching.textContent).not.toContain('runs on your computer');
     cleanup();
 

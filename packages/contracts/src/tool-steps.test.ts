@@ -42,8 +42,8 @@ describe('friendlyStep', () => {
   });
 
   it('names Spark tools in plain words, from Claude and Codex', () => {
-    expect(friendlyStep('mcp__spark__spark_projects')).toBe('Looking at projects');
-    expect(friendlyStep('mcp__spark__spark_map')).toBe('Reading the project map');
+    expect(friendlyStep('mcp__spark__spark_projects')).toBe('Looking at camps');
+    expect(friendlyStep('mcp__spark__spark_map')).toBe('Reading the camp map');
     expect(friendlyStep('mcp__spark__spark_pull_requests')).toBe('Checking pull requests');
     expect(friendlyStep('mcp.spark.spark_open_pr')).toBe('Opening a PR');
     expect(friendlyStep('spark_tickets')).toBe('Looking at tickets');
@@ -102,7 +102,7 @@ describe('friendlyStep', () => {
       'Searched the web',
       'Continued session',
       '`pnpm test`',
-      'Looking at projects',
+      'Looking at camps',
       'Find `src` `*.ts`',
     ]) {
       expect(friendlyStep(title)).toBe(title);

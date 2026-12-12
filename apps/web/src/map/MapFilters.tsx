@@ -128,7 +128,7 @@ export function MapFilters(props: MapFiltersProps) {
         ))}
       </div>
       {bridges && (
-        <div className="map-fgroup" role="group" aria-label="Links between projects">
+        <div className="map-fgroup" role="group" aria-label="Links between camps">
           <span>Links</span>
           {LINK_KINDS.map((kind) => (
             <Chip

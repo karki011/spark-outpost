@@ -55,7 +55,7 @@ test('the sections sit under five groups, each tab described by its group', asyn
     'Notifications',
     /^AI providers/,
     'Usage',
-    'Projects',
+    'Camps',
     'Chats & autonomy',
     'GitHub',
     'Spark rules',

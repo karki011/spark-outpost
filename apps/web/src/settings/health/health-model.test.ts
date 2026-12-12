@@ -131,7 +131,7 @@ describe('projectsHealth', () => {
         status: 'broken',
         title: 'web: couldn’t read its setup',
         detail: 'Folder not found',
-        fix: { kind: 'section', section: 'projects', label: 'Open Projects' },
+        fix: { kind: 'section', section: 'projects', label: 'Open Camps' },
       },
     ]);
   });

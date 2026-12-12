@@ -55,7 +55,7 @@ describe('ObservedNote on an approval card', () => {
       'Read sensitive data this turn: .env, private work data (spark_tickets). This sends data to collect.example.net.',
     );
     expect(card.textContent).not.toContain('whatever your permissions');
-    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this project', 'No', 'Details']);
+    expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this camp', 'No', 'Details']);
   });
 
   it('shows nothing when the run read nothing sensitive', () => {

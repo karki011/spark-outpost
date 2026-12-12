@@ -111,7 +111,7 @@ function StageBar({ stages }: { stages: readonly Stage[] }) {
 }
 
 function waitingLine(names: readonly string[]): string {
-  if (names.length === 0) return 'Your project is next to be mapped.';
+  if (names.length === 0) return 'Your camp is next to be mapped.';
   const verb = names.length === 1 ? 'is' : 'are';
   return `${names.join(' and ')} ${verb} next to be mapped.`;
 }

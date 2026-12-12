@@ -168,7 +168,7 @@ export function outcome(approval: Approval): Outcome {
       if (approval.scope === 'project') {
         return {
           icon: 'ok',
-          label: 'Always allowed in this project.',
+          label: 'Always allowed in this camp.',
           detail: 'Added to the allowlist.',
         };
       }

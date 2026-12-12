@@ -36,7 +36,7 @@ export function ProjectMenu({
       <hr />
       <MenuItem
         icon={<TrashIcon />}
-        label="Remove project"
+        label="Remove camp"
         danger
         onSelect={() => setPage('confirm')}
       />
@@ -56,7 +56,7 @@ export function ProjectMenu({
   return (
     <MenuShell
       anchor={anchor}
-      label={page === 'main' ? `Options for project ${project.name}` : `Remove ${project.name}?`}
+      label={page === 'main' ? `Options for camp ${project.name}` : `Remove ${project.name}?`}
       page={page}
       onClose={onClose}
     >

@@ -188,7 +188,7 @@ test('a dropped folder offers a chat there or a project, and Start a chat here l
   const choice = await dropFolder(page);
   await expect(choice.getByRole('button')).toHaveText([
     'Start a chat here',
-    'Add as project',
+    'Add as camp',
     'Cancel',
   ]);
   await expect(choice.getByRole('button', { name: 'Start a chat here' })).toBeFocused();
@@ -211,8 +211,8 @@ test('Add as project links the folder and goes back; Escape links nothing', asyn
   expect(await projectNames(page)).toEqual([]);
 
   const choice = await dropFolder(page);
-  await choice.getByRole('button', { name: 'Add as project' }).click();
-  await expect(scene(page)).toContainText('my-repo is a project now');
+  await choice.getByRole('button', { name: 'Add as camp' }).click();
+  await expect(scene(page)).toContainText('my-repo is a camp now');
   await expect.poll(() => projectNames(page)).toEqual(['my-repo']);
   await expect(island(page)).toHaveAttribute('data-view', 'panel');
   await expect(scene(page)).toBeHidden({ timeout: 3000 });

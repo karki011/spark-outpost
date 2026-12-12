@@ -213,7 +213,7 @@ test('two projects show separate skies joined by labelled bridges and a likely p
   const webId = await addProject(page, path.join(REPO_ROOT, 'apps/web'));
   const serverId = await addProject(page, path.join(REPO_ROOT, 'apps/server'));
   await openMap(page, combinedFixture(webId, serverId), 'light', [webId]);
-  await page.getByRole('button', { name: /^Projects on the map/ }).click();
+  await page.getByRole('button', { name: /^Camps on the map/ }).click();
   await page.getByRole('menuitemcheckbox', { name: /^server/ }).click();
   await page.keyboard.press('Escape');
   await expect(sky(page)).toHaveAccessibleName(/Combined map of web and server/);
@@ -226,7 +226,7 @@ test('two projects show separate skies joined by labelled bridges and a likely p
   await expect(unmatched.getByText('Possibly unused').first()).toBeVisible();
   await expect(unmatched.getByText(/^Unused ·/)).toBeVisible();
   await screenshot(page, 'combined-unmatched-light');
-  const links = page.getByRole('list', { name: 'Links between projects' });
+  const links = page.getByRole('list', { name: 'Links between camps' });
   const busiest = links.getByRole('button').first();
   await busiest.focus();
   const tip = page.getByRole('tooltip');

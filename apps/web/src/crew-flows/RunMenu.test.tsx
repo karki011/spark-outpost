@@ -19,7 +19,7 @@ describe('RunMenu', () => {
     expect(screen.queryByText(RUN_NOW_NOTE)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
     expect(screen.getByRole('menu', { name: 'Run' }).textContent).toContain(
-      'new chat with no project, so its steps can’t read files or run commands',
+      'new chat with no camp, so its steps can’t read files or run commands',
     );
   });
 });

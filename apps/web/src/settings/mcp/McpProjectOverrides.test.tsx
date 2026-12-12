@@ -50,7 +50,7 @@ describe('McpProjectOverrides', () => {
     const { rerender } = render(
       <McpProjectOverrides server={SERVER} projects={[]} busy={false} onChange={onChange} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Different in a project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Different in a camp' }));
     expect(screen.getByRole('menuitem', { name: 'Add folder…' })).toBeTruthy();
 
     rerender(
@@ -60,7 +60,7 @@ describe('McpProjectOverrides', () => {
     rerender(
       <McpProjectOverrides server={SERVER} projects={[PROJECT]} busy={false} onChange={onChange} />,
     );
-    expect(screen.getByRole('button', { name: 'Different in a project' }).textContent).toContain(
+    expect(screen.getByRole('button', { name: 'Different in a camp' }).textContent).toContain(
       'shop',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Turn on there' }));

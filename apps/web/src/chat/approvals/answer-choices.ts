@@ -53,7 +53,7 @@ function projectChoice(approval: Approval): AlwaysChoice[] {
   if (approval.reason !== null || plan || approval.kind !== 'execute' || !command) return [];
   const option = projectAllowOption(approval.options);
   if (!option) return [];
-  return [{ label: 'Always allow in this project', optionId: option.optionId, scope: 'project' }];
+  return [{ label: 'Always allow in this camp', optionId: option.optionId, scope: 'project' }];
 }
 
 export function answerChoices(approval: Approval): AnswerChoices {

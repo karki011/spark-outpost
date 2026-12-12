@@ -56,6 +56,6 @@ export function scopeLine(server: UserMcpServer): string {
   const globalOn = server.global?.enabled ?? false;
   const differing = server.projects.filter((row) => row.enabled !== globalOn).length;
   if (globalOn)
-    return differing ? `All chats · off in ${countLabel(differing, 'project')}` : 'All chats';
-  return differing ? countLabel(differing, 'project') : 'Off';
+    return differing ? `All chats · off in ${countLabel(differing, 'camp')}` : 'All chats';
+  return differing ? countLabel(differing, 'camp') : 'Off';
 }

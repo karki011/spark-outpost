@@ -75,7 +75,7 @@ function StartFromLink({ onStarted }: { onStarted: () => void }) {
     if (valid && !start.isPending) start.mutate();
   };
   const projectChoices = [
-    { id: CHANNEL_DEFAULT, label: "The channel's project" },
+    { id: CHANNEL_DEFAULT, label: "The channel's camp" },
     ...(projects.data ?? []).map((project) => ({ id: project.id, label: project.name })),
   ];
   return (
@@ -110,7 +110,7 @@ function StartFromLink({ onStarted }: { onStarted: () => void }) {
         onChange={(next) => setMode(next as TicketStartMode)}
       />
       <ChoicePicker
-        label="Project folder"
+        label="Camp folder"
         choices={projectChoices}
         value={projectId}
         actions={adder.actions}

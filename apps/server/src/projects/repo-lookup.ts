@@ -167,7 +167,7 @@ export async function linkTarget(
     const folders = await effectiveReposFolders(db, workspaceId, rules);
     if (!folders.some((folder) => isWithin(root, folder.path)) || isWithin(root, rules.dataDir)) {
       throw new LinkRefusedError(
-        `${displayPath(root, home)} is not in a repos folder (Settings → Projects). Ask the user to add its folder there, or to link it from the chat.`,
+        `${displayPath(root, home)} is not in a repos folder (Settings → Camps). Ask the user to add its folder there, or to link it from the chat.`,
       );
     }
     if (!(await isGitRepo(root))) {

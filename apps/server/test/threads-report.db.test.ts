@@ -17,7 +17,7 @@ import {
 import { threadNeeds } from '../src/threads/availability.ts';
 import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
-import { TURN_REASONS } from '../src/threads/report.ts';
+import { TURN_REASONS, USER_STARTED_REPORT } from '../src/threads/report.ts';
 import { sendReport } from '../src/threads/reports.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
@@ -83,9 +83,24 @@ describe('a thread’s report to its parent', () => {
     expect(sent!.body).toContain('Status: Ready for review');
     expect(sent!.body).toContain('pull request #41 (open, checks passing)');
     expect(sent!.body).toContain(REPORT_FOOTER);
+    expect(sent!.body).not.toContain(USER_STARTED_REPORT);
     const [turn, ...others] = await turnsOf(t, parent.id);
     expect(others).toEqual([]);
     expect(turn).toMatchObject({ source: 'chat', user_message_id: sent!.id });
+  });
+
+  it('tells the parent when the user started the thread from a suggestion', async () => {
+    await t.db.query(
+      `INSERT INTO thread_suggestions (id, ask_id, position, title, line, conversation_id, started_at, started_by)
+       VALUES (gen_random_uuid(), $1, 0, 'Orders API', '', $2, now(), 'user')`,
+      [api.askId, api.id],
+    );
+    await endTask(t, api);
+
+    await pass();
+
+    const [sent] = await asksOf(t, parent.id, 'report');
+    expect(sent!.body).toContain(USER_STARTED_REPORT);
   });
 
   it('is delivered once however many passes run, and a late pass changes nothing', async () => {

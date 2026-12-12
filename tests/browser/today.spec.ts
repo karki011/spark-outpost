@@ -92,7 +92,7 @@ async function within(page: Page, target: Locator, frame: Locator) {
 
 async function linkProject(page: Page) {
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
   await page.keyboard.press('Escape');
   const kit = page.getByRole('region', { name: /gives the agents$/ });

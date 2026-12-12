@@ -38,10 +38,7 @@ async function link(page: Page): Promise<string> {
 async function openSignIns(page: Page) {
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Projects' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
   await page
     .getByRole('list', { name: 'Linked folders' })
     .getByRole('button', { name: new RegExp(`^${name}\\b`) })

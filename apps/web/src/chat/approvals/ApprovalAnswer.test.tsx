@@ -56,8 +56,8 @@ describe('Always allow', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Always allow', 'Always allow in this project']);
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Always allow in this project' }));
+    ).toEqual(['Always allow', 'Always allow in this camp']);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Always allow in this camp' }));
     expect(await chosen(decide)).toEqual([['allow', 'project']]);
   });
 

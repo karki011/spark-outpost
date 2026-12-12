@@ -27,7 +27,7 @@ Drag the pane's edge or pick **Page width**.
 
 | The agent can                            | It can't                          |
 | ---------------------------------------- | --------------------------------- |
-| Open any web address or project file     | Reach Spark's ports               |
+| Open any web address or camp file        | Reach Spark's ports               |
 | Read a page, its logs, a screenshot      | See or fill password, card fields |
 | Click, type, press keys, scroll, go back | Navigate your tab; download files |
 | Run scripts, inspect, wait, check speed  | Click a covered element           |
@@ -40,7 +40,7 @@ Websites follow the [agent mode](agent-mode.md); your own tab always asks. Page 
 
 ## Let Spark run your dev server
 
-1. In **Settings** → **Projects**, select **Set up** beside **Preview**, enter the command and address; save.
+1. In **Settings** → **Camps**, select **Set up** beside **Preview**, enter the command and address; save.
 2. In the pane, select **Start preview**.
 
 Agents can't change it.
@@ -54,9 +54,9 @@ Right-click links or highlighted text: **Add to chat**, **Ask about this** (**�
 
 ## Save a test sign-in
 
-1. In **Settings** → **Projects**, select **Add** beside **Saved sign-ins**: label, site, **Other sign-in sites**, test account.
+1. In **Settings** → **Camps**, select **Add** beside **Saved sign-ins**: label, site, **Other sign-in sites**, test account.
 2. When a page asks the agent to sign in, Spark types it; no card.
 
-Spark fills only approved sites. For another HTTPS site, choose **Add this site** in **Settings → Projects → Saved sign-ins**, then retry. External HTTP sites cannot be approved. SSO or MFA needs you.
+Spark fills only approved sites. For another HTTPS site, choose **Add this site** in **Settings → Camps → Saved sign-ins**, then retry. External HTTP sites cannot be approved. SSO or MFA needs you.
 
 **Next:** [Make a Spark](sparks.md)

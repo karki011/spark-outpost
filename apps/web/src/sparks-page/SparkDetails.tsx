@@ -142,8 +142,8 @@ export function SparkSummary({ spark }: { spark: TeammateView }) {
         <dd>{agent}</dd>
         <dt>Spark autonomy</dt>
         <dd>{spark.level ? autonomyLabel(spark.level) : 'Spark default'}</dd>
-        <dt>Default project</dt>
-        <dd>{project?.name ?? 'No project'}</dd>
+        <dt>Default camp</dt>
+        <dd>{project?.name ?? 'No camp'}</dd>
       </dl>
       <p className="spk-mac-only">
         <LaptopIcon /> {phoneSwitchOff()}: Change settings.

@@ -1,0 +1,1 @@
+change: A chat that split its job into threads lists their pull requests under **Links** in its Work panel too, each marked **↳** with the thread it belongs to, which opens that thread. They stay the thread's own: the parent doesn't follow them up or count them as its own

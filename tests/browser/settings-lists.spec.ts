@@ -94,10 +94,10 @@ test('fifteen projects fit a compact list that filters and opens one at a time',
   test.setTimeout(90_000);
   await resetTestDatabase({ onboarded: true });
   await linkProjects(page, NAMES);
-  const dialog = await openSection(page, 'Projects');
+  const dialog = await openSection(page, 'Camps');
   const list = dialog.getByRole('list', { name: 'Linked folders' });
   await expect(list.locator('> li')).toHaveCount(15);
-  await expect(dialog.locator('.set-projects-bar').getByRole('status')).toHaveText('15 projects');
+  await expect(dialog.locator('.set-projects-bar').getByRole('status')).toHaveText('15 camps');
   await expect(dialog.getByRole('group', { name: /^Work place in / })).toHaveCount(0);
   const body = dialog.locator('.set-body');
   const reposFolders = await dialog
@@ -128,16 +128,14 @@ test('fifteen projects fit a compact list that filters and opens one at a time',
   ).toHaveAccessibleDescription('Spark runs pnpm dev and opens http://localhost:5173.');
 
   await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
-  const filter = dialog.getByRole('searchbox', { name: 'Filter projects' });
+  const filter = dialog.getByRole('searchbox', { name: 'Filter camps' });
   await expect(filter).toBeInViewport();
   await filter.fill('SERVICE');
   await expect(list.locator('> li')).toHaveCount(1);
   await expect(row(dialog, 'billing-reconciliation-service')).toBeVisible();
-  await expect(dialog.locator('.set-projects-bar').getByRole('status')).toHaveText(
-    '1 of 15 projects',
-  );
+  await expect(dialog.locator('.set-projects-bar').getByRole('status')).toHaveText('1 of 15 camps');
   await filter.fill('nothing-like-this');
-  await expect(dialog.getByText('No projects match “nothing-like-this”.')).toBeVisible();
+  await expect(dialog.getByText('No camps match “nothing-like-this”.')).toBeVisible();
   await filter.fill('');
   await expect(list.locator('> li')).toHaveCount(15);
   await expect(row(dialog, 'web')).toHaveAttribute('aria-expanded', 'true');
@@ -151,11 +149,11 @@ test('one project starts closed, opens from the keyboard, and a few show no filt
 }) => {
   await resetTestDatabase({ onboarded: true });
   await linkProjects(page, ['api']);
-  const one = await openSection(page, 'Projects');
+  const one = await openSection(page, 'Camps');
   const api = row(one, 'api');
   await expect(api).toHaveAttribute('aria-expanded', 'false');
   await expect(one.getByRole('group', { name: /^Settings for / })).toHaveCount(0);
-  await expect(one.getByRole('searchbox', { name: 'Filter projects' })).toHaveCount(0);
+  await expect(one.getByRole('searchbox', { name: 'Filter camps' })).toHaveCount(0);
   await api.focus();
   await page.keyboard.press('Space');
   await expect(api).toHaveAttribute('aria-expanded', 'true');
@@ -168,10 +166,10 @@ test('one project starts closed, opens from the keyboard, and a few show no filt
 
   await resetTestDatabase({ onboarded: true });
   await linkProjects(page, ['api', 'cli', 'web']);
-  const three = await openSection(page, 'Projects');
+  const three = await openSection(page, 'Camps');
   await expect(three.getByRole('list', { name: 'Linked folders' }).locator('> li')).toHaveCount(3);
   await expect(three.getByRole('group', { name: /^Work place in / })).toHaveCount(0);
-  await expect(three.getByRole('searchbox', { name: 'Filter projects' })).toHaveCount(0);
+  await expect(three.getByRole('searchbox', { name: 'Filter camps' })).toHaveCount(0);
 });
 
 test('settings cards have no outer border and the last provider row follows the card corners', async ({

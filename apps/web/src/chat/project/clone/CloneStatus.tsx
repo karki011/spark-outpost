@@ -31,7 +31,7 @@ export function CloneProgress({ job, cancelling, onCancel, onClose }: CloneProgr
           {job.percent !== null && <span aria-hidden="true">{job.percent}%</span>}
         </p>
         <p className="fdlg-note">
-          You can close this window. The clone keeps running, and Add project shows it again.
+          You can close this window. The clone keeps running, and Add camp shows it again.
         </p>
       </div>
       <div className="fdlg-foot">
@@ -64,7 +64,7 @@ export function CloneFailed({ job, onRetry, onClose }: CloneFailedProps) {
           {job.failure?.detail && <pre className="clone-detail">{job.failure.detail}</pre>}
         </div>
         <p className="fdlg-note">
-          Nothing was added to your projects. <b>{job.source}</b>
+          Nothing was added to your camps. <b>{job.source}</b>
         </p>
       </div>
       <div className="fdlg-foot">

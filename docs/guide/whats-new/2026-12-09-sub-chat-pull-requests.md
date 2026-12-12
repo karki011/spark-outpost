@@ -1,1 +1,0 @@
-change: A chat that split its job into sub-chats lists their pull requests under **Links** in its Work panel too, each marked **↳** with the sub-chat it belongs to, which opens that sub-chat. They stay the sub-chat's own: the parent doesn't follow them up or count them as its own

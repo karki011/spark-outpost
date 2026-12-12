@@ -201,8 +201,8 @@ test('the composer picks a model and effort per chat and shows context use', asy
   await page.keyboard.press('Escape');
   const chip = page.getByRole('button', { name: /^Permissions: / });
   await expect(chip).toHaveAccessibleName('Permissions: Auto');
-  await page.getByRole('button', { name: 'Choose project' }).hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Pick a project to work in your code.');
+  await page.getByRole('button', { name: 'Choose camp' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Pick a camp to work in your code.');
   await page.mouse.move(0, 0);
 
   await input.fill('Hello #ctx62');
@@ -240,7 +240,7 @@ test('the composer picks a model and effort per chat and shows context use', asy
   const repo = page.getByRole('menuitem', { name: /Add from repo/ });
   await expect(repo).toContainText('Add a repo first');
   await repo.click();
-  await expect(page.getByRole('dialog', { name: 'Project folders' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Camp folders' })).toBeVisible();
 });
 
 async function savedChat(page: Page, title: string) {
@@ -280,7 +280,7 @@ test('opening a chat reuses its hover request and keeps a draft while history lo
   await expect(page.locator('.chat-title')).toHaveText('History loading fixture');
   await expect(page.getByText('Opening this chat…')).toBeVisible();
   await expect(page.getByText('You can type while this chat opens')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Choose project', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Choose camp', exact: true })).toBeHidden();
   await expect(page.locator('.bubble', { hasText: 'Other conversation' })).toBeHidden();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Keep this draft while loading');
