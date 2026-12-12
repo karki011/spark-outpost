@@ -109,6 +109,7 @@ test('a member creates an agent token, sees it once and revokes it', async ({ pa
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 5);
   await expect(ready).toBeVisible();
+  await expect(secret).toBeFocused();
   await ready.getByRole('button', { name: 'Done' }).click();
   await expect(ready).toBeHidden();
   await expect(opener).toBeFocused();

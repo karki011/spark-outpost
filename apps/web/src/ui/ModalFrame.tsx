@@ -51,7 +51,11 @@ export function ModalFrame({
   return createPortal(
     <div
       className="modal-scrim"
-      onMouseDown={(event) => event.target === event.currentTarget && closable && onClose()}
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        if (closable) onClose();
+      }}
     >
       <div
         ref={panelRef}
