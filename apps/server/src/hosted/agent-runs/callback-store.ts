@@ -37,7 +37,8 @@ export async function dueCallbacks(db: Queryable, workspaceId: string): Promise<
   }>(
     `SELECT cb.conversation_id, cb.token_id, cb.url, cb.sent_key, cb.pending_key, cb.attempts
      FROM hosted_agent_callbacks cb JOIN conversations c ON c.id = cb.conversation_id
-     WHERE c.workspace_id = $1 AND c.archived_at IS NULL AND cb.token_id IS NOT NULL
+       JOIN hosted_agent_tokens t ON t.id = cb.token_id
+     WHERE c.workspace_id = $1 AND c.archived_at IS NULL AND t.expires_at > now()
        AND cb.next_at <= now() AND cb.created_at > now() - interval '30 days'
      ORDER BY cb.next_at LIMIT $2`,
     [workspaceId, DUE_BATCH],

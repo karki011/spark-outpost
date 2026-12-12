@@ -24,9 +24,12 @@ export const hostedPublishChoiceSchema = z.enum(['pull_request', 'keep']);
 export type HostedPublishChoice = z.infer<typeof hostedPublishChoiceSchema>;
 
 const BRANCH =
-  /^(?![-/.])(?!.*\.\.)(?!.*\/\/)(?!.*\/\.)(?!.*@\{)(?!.*\.lock$)(?!.*\/$)(?!.*\.$)[A-Za-z0-9._/-]{1,200}$/;
+  /^(?![-/.])(?!.*\.\.)(?!.*\/\/)(?!.*\/\.)(?!.*@\{)(?!.*\.lock(?:\/|$))(?!.*\/$)(?!.*\.$)[^\s~^:?*[\\\p{Cc}]{1,200}$/u;
 
-export const baseBranchSchema = z.string().regex(BRANCH, 'That is not a branch name.');
+export const baseBranchSchema = z
+  .string()
+  .regex(BRANCH, 'That is not a branch name.')
+  .refine((name) => name !== 'HEAD' && name !== '@', 'That is not a branch name.');
 
 const taskText = z.string().trim().min(1, 'Write a task.').max(HOSTED_TASK_MAX_LENGTH);
 

@@ -21,6 +21,7 @@ import { agentRunView } from './service.ts';
 
 export const CALLBACK_SWEEP_MS = 15_000;
 const SEND_TIMEOUT_MS = 10_000;
+const SEND_DEADLINE_MS = 30_000;
 const RETRIES = 8;
 const FIRST_RETRY_SECONDS = 30;
 const LAST_RETRY_SECONDS = 60 * 60;
@@ -90,12 +91,23 @@ export const sendOverHttps: SendCallback = (url, body, headers) =>
       },
       (response) => {
         response.resume();
-        response.on('end', () => resolve(response.statusCode ?? 0));
-        response.on('error', reject);
+        response.on('end', () => {
+          clearTimeout(deadline);
+          resolve(response.statusCode ?? 0);
+        });
+        response.on('error', fail);
       },
     );
+    const fail = (error: Error) => {
+      clearTimeout(deadline);
+      reject(error);
+    };
+    const deadline = setTimeout(
+      () => sent.destroy(new Error('The callback took too long.')),
+      SEND_DEADLINE_MS,
+    );
     sent.on('timeout', () => sent.destroy(new Error('The callback timed out.')));
-    sent.on('error', reject);
+    sent.on('error', fail);
     sent.end(body);
   });
 
@@ -151,9 +163,13 @@ export function startCallbackSweep(deps: CallbackDeps): () => void {
   const timer = setInterval(() => {
     if (running) return;
     running = true;
-    void sweepCallbacks(deps).finally(() => {
-      running = false;
-    });
+    void sweepCallbacks(deps)
+      .catch((error: unknown) => {
+        console.error('Could not check agent callbacks', (error as Error).message);
+      })
+      .finally(() => {
+        running = false;
+      });
   }, CALLBACK_SWEEP_MS);
   timer.unref();
   return () => clearInterval(timer);

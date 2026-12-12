@@ -234,6 +234,7 @@ describe('agent runs', () => {
     const refused = await startRun(secret, { baseBranch: 'nope' }).expect(400);
     expect(refused.body.error).toBe('team/app has no branch named nope.');
     await startRun(secret, { baseBranch: '../main' }).expect(400);
+    await startRun(secret, { baseBranch: 'HEAD' }).expect(400);
   });
 
   it('keep a repeated start with the same request id to one run', async () => {
@@ -241,7 +242,7 @@ describe('agent runs', () => {
     const { secret } = await createToken(cookie);
     const requestId = randomUUID();
     const first = await startRun(secret, { requestId }).expect(201);
-    const again = await startRun(secret, { requestId }).expect(201);
+    const again = await startRun(secret, { requestId: requestId.toUpperCase() }).expect(201);
     expect(again.body.runId).toBe(first.body.runId);
     expect(await runsOf(first.body.runId)).toHaveLength(1);
   });

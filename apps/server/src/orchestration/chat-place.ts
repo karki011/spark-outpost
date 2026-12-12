@@ -275,6 +275,9 @@ async function decide(deps: ChatPlaceDeps, target: Target, request: string) {
   const branches = await listBranches(target.root);
   const known = new Set([...branches.local, ...branches.remote.keys()]);
   const requested = choice.branch ?? namedBranch(request, known);
+  if (hostedCheckouts() && choice.branch && !known.has(choice.branch)) {
+    throw new Error(`The base branch ${choice.branch} is no longer in the repository.`);
+  }
   const clean = (await changedFiles(target.root)).length === 0;
   const decision = decidePlace({
     preference: choice.place,

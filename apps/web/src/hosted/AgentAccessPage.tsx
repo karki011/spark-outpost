@@ -179,7 +179,10 @@ export function AgentAccessPage() {
           }}
           confirmLabel="Revoke"
           onCancel={() => finish(editing, focusRevoke(editing.token))}
-          onConfirm={() => revoke.mutate(editing)}
+          busy={revoke.isPending}
+          onConfirm={() => {
+            if (!revoke.isPending) revoke.mutate(editing);
+          }}
         />
       )}
     </main>

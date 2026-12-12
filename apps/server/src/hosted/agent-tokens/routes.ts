@@ -57,11 +57,11 @@ export function agentTokenRoutes(deps: AgentTokenRouteDeps): Router {
       pullRequests: request.pullRequests,
       days: request.days,
     });
-    const body: CreateAgentTokenResponse = {
-      token,
-      secret,
-      signingKey: await signingKeyFor(deps.secrets, token.id),
-    };
+    const signingKey = await signingKeyFor(deps.secrets, token.id).catch(async (error: unknown) => {
+      await revokeAgentToken(db, workspaceId, user, token.id);
+      throw error;
+    });
+    const body: CreateAgentTokenResponse = { token, secret, signingKey };
     res.set('Cache-Control', 'no-store').status(201).json(body);
   });
 
