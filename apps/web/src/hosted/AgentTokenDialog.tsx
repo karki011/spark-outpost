@@ -284,6 +284,7 @@ function AgentTokenSecret({ created, onDone }: { created: Created; onDone: () =>
           Done
         </button>
       }
+      dismissible={false}
       onClose={onDone}
     >
       <h3 id={titleId}>{created.name} is ready</h3>
