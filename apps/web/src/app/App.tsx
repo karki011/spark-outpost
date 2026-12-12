@@ -189,6 +189,11 @@ function ChatShell({ entering }: { entering: boolean }) {
     return next;
   });
 
+  const startThread = useStableCallback((campId: string | null) => {
+    const chatOnScreen = view === 'chats' && settings === null && cloudChatId === null;
+    return campId && chatOnScreen ? startDraftInProject(campId) : startDraft();
+  });
+
   const chatAboutFile = (projectId: string, path: string) => {
     queueDraft(startDraftInProject(projectId), `About \`${path}\`: `);
   };
@@ -305,6 +310,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onLeave={leaveChat}
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
+                onNewThread={startThread}
               />
             </OnScreenChat.Provider>
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />

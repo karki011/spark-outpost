@@ -5,15 +5,7 @@ import './chat-row.css';
 import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
-import {
-  memo,
-  useCallback,
-  useContext,
-  useDeferredValue,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationSummary, Project } from '@spark-outpost/contracts';
 import { activeRuns } from '../chat/turns.ts';
@@ -74,7 +66,6 @@ import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-numbe
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
-import { OnScreenChat } from './on-screen.ts';
 
 const HOVER_OPEN_MS = 550;
 
@@ -86,6 +77,7 @@ interface ConversationListProps {
   onLeave: (id: string) => boolean;
   onNew: () => string;
   onNewInProject: (projectId: string) => void;
+  onNewThread: (campId: string | null) => void;
 }
 
 export const ConversationList = memo(function ConversationList({
@@ -96,6 +88,7 @@ export const ConversationList = memo(function ConversationList({
   onLeave,
   onNew,
   onNewInProject,
+  onNewThread,
 }: ConversationListProps) {
   const client = useQueryClient();
   const selectedId = selectedIds[0] ?? null;
@@ -224,13 +217,10 @@ export const ConversationList = memo(function ConversationList({
 
   const reveal = layout?.reveal;
   const closeDrawer = layout?.closeDrawer;
-  const onScreen = useContext(OnScreenChat);
-  const campSource = selectedId && onScreen.includes(selectedId) ? selectedId : null;
-  const selectedCamp = campSource ? byId.get(campSource)?.projectIds[0] : undefined;
+  const selectedCamp = selectedId ? byId.get(selectedId)?.projectIds[0] : undefined;
   const newCamp = selectedCamp && projectById.has(selectedCamp) ? selectedCamp : null;
   const startNew = useStableCallback(() => {
-    if (newCamp) onNewInProject(newCamp);
-    else onNew();
+    onNewThread(newCamp);
     closeDrawer?.();
   });
   useSidebarShortcuts({ reveal, startNew, searchRef });

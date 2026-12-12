@@ -4,7 +4,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openFromMore } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
   notifyChanged,
@@ -333,16 +333,29 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   await expect(roll).toHaveText(', 1 needs you · 1 working · 2 held · 1 ready for review');
 });
 
-test('New thread from Home starts with no camp, even after a camp chat was open', async ({
+test('New thread from Home or Sparks starts with no camp, even after a camp chat was open', async ({
   page,
 }) => {
-  await rowButton(page, 'Cart totals service').click();
-  await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
-  await page.keyboard.press('ControlOrMeta+Shift+O');
-  await expect(page.locator('.chat-title')).toHaveText('New chat');
-  await expect(page.locator('.ctx-repo')).not.toContainText(PROJECT);
+  const campSet: string[] = [];
+  page.on('request', (request) => {
+    const body = request.postData() ?? '';
+    if (request.method() !== 'GET' && body.includes(projectId)) campSet.push(request.url());
+  });
+  const pages: Record<string, () => Promise<void>> = {
+    Home: () =>
+      page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^Home/ }).click(),
+    Sparks: () => openFromMore(page, 'Sparks'),
+  };
+  for (const [name, open] of Object.entries(pages)) {
+    await openChats(page);
+    await rowButton(page, 'Cart totals service').click();
+    await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
+    await open();
+    await expect(sidebar(page)).toBeHidden();
+    await page.keyboard.press('ControlOrMeta+Shift+O');
+    await expect(page.locator('.chat-title')).toHaveText('New chat');
+    await page.waitForTimeout(1_000);
+    expect(campSet, name).toEqual([]);
+    await expect(page.locator('.ctx-repo')).not.toContainText(PROJECT);
+  }
 });
