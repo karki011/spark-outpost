@@ -23,6 +23,9 @@ import {
 } from '../../crew/workflow-edit-plan.ts';
 import { withdrawOwnDrafts, workflowNameClash } from '../../crew/crew-drafts.ts';
 import { listTeammates } from '../../persistence/teammates.ts';
+import { agentModelsFor } from '../../crew-flows/agent-problems.ts';
+import { modeCapProblems, newModes, raisedModeLabels } from '../../crew/workflow-modes.ts';
+import { actionFacts } from '../actions/action-policy.ts';
 import { actionRun } from '../actions/confirm.ts';
 import { proposeCrewAction } from '../actions/crew-propose.ts';
 import { rulesSession, type RulesSession } from '../actions/rules-edit-session.ts';
@@ -46,11 +49,13 @@ function problemsResult(problems: readonly CrewProblem[]) {
   return { outcome: 'problems', problems, message: PROBLEMS_MESSAGE };
 }
 
-function propose(context: SparkToolContext, action: CrewEditAction) {
-  return proposeCrewAction(context, action, {
-    options: CREW_EDIT_OPTIONS,
-    audit: { floor: 'spark_crew' },
-  });
+function propose(context: SparkToolContext, action: CrewEditAction, alwaysAsk = false) {
+  return proposeCrewAction(
+    context,
+    action,
+    { options: CREW_EDIT_OPTIONS, audit: { floor: 'spark_crew' } },
+    alwaysAsk,
+  );
 }
 
 interface SparkEditArgs {
@@ -114,6 +119,12 @@ async function editWorkflow(
 ) {
   if (plan.problems.length > 0) return problemsResult(plan.problems);
   if (!plan.file) return { outcome: 'unchanged', message: `${plan.name} already says that.` };
+  const modes = newModes(plan.file.before, plan.file.after);
+  const run = actionRun(context.scope);
+  const own = (await actionFacts(context.deps.db, run.runId, 'crew_edit')).posture;
+  const capped = modeCapProblems(modes, own);
+  if (capped.length > 0) return problemsResult(capped);
+  const raisesModes = await raisedModeLabels(context.deps.db, context.scope.workspaceId, modes);
   if (plan.file.change !== 'deleted') {
     const clash = await workflowNameClash(context.deps.db, {
       workspaceId: context.scope.workspaceId,
@@ -124,17 +135,22 @@ async function editWorkflow(
     });
     if (clash) throw new SparkToolError(clash);
   }
-  return propose(context, {
-    action: 'crew_edit',
-    target: 'workflow',
-    id: plan.id,
-    name: plan.name,
-    files: [plan.file],
-    stages: plan.stages,
-    similar: [],
-    agent: session.agent,
-    modeName: session.modeName,
-  });
+  return propose(
+    context,
+    {
+      action: 'crew_edit',
+      target: 'workflow',
+      id: plan.id,
+      name: plan.name,
+      files: [plan.file],
+      stages: plan.stages,
+      similar: [],
+      agent: session.agent,
+      modeName: session.modeName,
+      ...(raisesModes.length > 0 ? { raisesModes } : {}),
+    },
+    raisesModes.length > 0,
+  );
 }
 
 interface EditArgs {
@@ -195,7 +211,12 @@ async function edit(args: EditArgs, context: SparkToolContext) {
   }
   const store = workflowStore();
   const plan = workflow
-    ? await planWorkflowSave(store, workflow, teammates)
+    ? await planWorkflowSave(
+        store,
+        workflow,
+        teammates,
+        await agentModelsFor(db, context.scope.workspaceId),
+      )
     : await planWorkflowRemoval(store, remove!, teammates);
   const saved = await store.list(new Set(teammates.map((teammate) => teammate.id)));
   return editWorkflow(context, plan, session, saved);

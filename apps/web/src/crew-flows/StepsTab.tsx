@@ -1,5 +1,11 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { workflowStages, type WorkflowProblem, type WorkflowStep } from '@spark-outpost/contracts';
+import {
+  workflowStages,
+  type WorkflowAgent,
+  type WorkflowProblem,
+  type WorkflowStep,
+} from '@spark-outpost/contracts';
+import { WorkflowAgentRow } from './WorkflowAgentRow.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { StageList, stepButton } from './StageList.tsx';
 import { StepInspector } from './StepInspector.tsx';
@@ -15,6 +21,8 @@ import {
 const FlowGraph = lazy(() => import('./FlowGraph.tsx'));
 
 interface StepsTabProps {
+  agent: WorkflowAgent | undefined;
+  onAgent: (agent: WorkflowAgent | undefined) => void;
   steps: readonly WorkflowStep[];
   labels: ReadonlyMap<string, string>;
   sparks: readonly CrewSpark[];
@@ -79,8 +87,14 @@ export function StepsTab(props: StepsTabProps) {
   return (
     <div className="wf-body wf-steps-tab" ref={root} role="tabpanel" aria-label="Steps">
       <div className="wf-col">
+        <WorkflowAgentRow
+          agent={props.agent}
+          stepAgents={steps.map((candidate) => candidate.agent)}
+          onChange={props.onAgent}
+        />
         <p className="wf-hint">Steps in the same stage run at the same time.</p>
         <StageList
+          workflowAgent={props.agent}
           steps={steps}
           labels={labels}
           sparks={sparks}
@@ -106,6 +120,7 @@ export function StepsTab(props: StepsTabProps) {
         </Suspense>
       </div>
       <StepInspector
+        workflowAgent={props.agent}
         step={step}
         steps={steps}
         labels={labels}

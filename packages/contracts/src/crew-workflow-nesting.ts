@@ -8,8 +8,10 @@ import {
   type Workflow,
   type WorkflowProblem,
 } from './crew-workflow.ts';
+import { agentLayerSchema, type AgentLayer } from './workflow-agent.ts';
 
 export const WORKFLOW_RUN_STEPS_MAX = 500;
+export const WORKFLOW_NESTING_LAYERS_MAX = 200;
 export const RUN_STEP_ID_PATTERN = /^[a-z][a-z0-9-]{1,39}(\.[a-z][a-z0-9-]{1,39})*$/;
 export const runStepIdSchema = z.string().regex(RUN_STEP_ID_PATTERN);
 
@@ -20,6 +22,7 @@ export const expandedStepSchema = z.object({
   dependsOn: z.array(runStepIdSchema).default([]),
   join: workflowJoinSchema.default('all'),
   onFailure: workflowFailureSchema.default('stop'),
+  agents: z.array(agentLayerSchema).max(WORKFLOW_NESTING_LAYERS_MAX).optional(),
 });
 export type ExpandedStep = z.infer<typeof expandedStepSchema>;
 
@@ -134,19 +137,29 @@ export function nestedWorkflowProblems(
   return [];
 }
 
+function layer(from: AgentLayer['from'], agent: AgentLayer['agent'] | undefined): AgentLayer[] {
+  return agent ? [{ from, agent }] : [];
+}
+
+function withAgents(step: ExpandedStep, agents: readonly AgentLayer[]): ExpandedStep {
+  return agents.length > 0 ? { ...step, agents: [...agents] } : step;
+}
+
 function expandSteps(workflow: Workflow, find: FindWorkflow): ExpandedStep[] {
   const lastSteps = new Map<string, string[]>();
   const flat: ExpandedStep[] = [];
+  const outer = layer('workflow', workflow.agent);
   for (const step of workflow.steps) {
     if (step.sparkId !== undefined) {
-      flat.push({
+      const own: ExpandedStep = {
         id: step.id,
         sparkId: step.sparkId,
         prompt: step.prompt,
         dependsOn: [...step.dependsOn],
         join: step.join,
         onFailure: step.onFailure,
-      });
+      };
+      flat.push(withAgents(own, [...layer('step', step.agent), ...outer]));
       continue;
     }
     const inner = step.workflowId === undefined ? null : find(step.workflowId);
@@ -161,7 +174,8 @@ function expandSteps(workflow: Workflow, find: FindWorkflow): ExpandedStep[] {
     );
     for (const innerStep of innerSteps) {
       const startsFirst = innerStep.dependsOn.length === 0;
-      flat.push({
+      const agents = [...layer('step', step.agent), ...(innerStep.agents ?? []), ...outer];
+      const nested: ExpandedStep = {
         id: `${step.id}.${innerStep.id}`,
         sparkId: innerStep.sparkId,
         prompt: [step.prompt, innerStep.prompt].filter((text) => text.trim() !== '').join('\n\n'),
@@ -170,7 +184,8 @@ function expandSteps(workflow: Workflow, find: FindWorkflow): ExpandedStep[] {
           : innerStep.dependsOn.map((parent) => `${step.id}.${parent}`),
         join: startsFirst ? step.join : innerStep.join,
         onFailure: step.onFailure === 'continue' ? 'continue' : innerStep.onFailure,
-      });
+      };
+      flat.push(withAgents(nested, agents));
     }
   }
   return flat.map((step) => ({

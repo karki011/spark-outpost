@@ -154,6 +154,19 @@ export function updateStep(
   return steps.map((step) => (step.id === id ? { ...step, ...change } : step));
 }
 
+export function setStepAgent(
+  steps: readonly WorkflowStep[],
+  id: string,
+  agent: WorkflowStep['agent'],
+): WorkflowStep[] {
+  return steps.map((step) => {
+    if (step.id !== id) return step;
+    const next: WorkflowStep = { ...step, agent };
+    if (!agent) delete next.agent;
+    return next;
+  });
+}
+
 export function retargetStep(
   steps: readonly WorkflowStep[],
   id: string,

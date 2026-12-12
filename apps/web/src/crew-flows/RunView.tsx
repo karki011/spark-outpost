@@ -175,6 +175,7 @@ function Loaded({
         <div className="wf-col wf-col-right">
           <h3>All steps</h3>
           <RunStepList
+            members={members}
             steps={run.steps}
             labels={labels}
             sparkById={sparkById}

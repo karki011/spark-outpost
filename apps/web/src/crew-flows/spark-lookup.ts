@@ -11,6 +11,7 @@ export interface CrewSpark {
   face: TeammateFace;
   provider: string | null;
   model: string | null;
+  effort: string | null;
   agentMode: string | null;
 }
 
@@ -18,13 +19,14 @@ export function useCrewSparks() {
   const { teammates, loading, error } = useTeammates();
   const sparks = useMemo<CrewSpark[]>(
     () =>
-      teammates.map(({ id, name, role, face, provider, model, agentMode }) => ({
+      teammates.map(({ id, name, role, face, provider, model, effort, agentMode }) => ({
         id,
         name,
         role,
         face,
         provider,
         model,
+        effort,
         agentMode,
       })),
     [teammates],

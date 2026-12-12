@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import {
   WORKFLOW_PROMPT_MAX,
+  type WorkflowAgent,
   type WorkflowProblem,
   type WorkflowStep,
 } from '@spark-outpost/contracts';
@@ -9,9 +10,11 @@ import { ArrowDownIcon, ArrowUpIcon, TrashIcon, WarnIcon } from '../ui/icons.tsx
 import { Segmented } from '../ui/Segmented.tsx';
 import { chosenTarget, stepChoices, type CrewSpark } from './spark-lookup.ts';
 import { SparkDot } from './StagePreview.tsx';
+import { StepAgent } from './StepAgent.tsx';
 import {
   canMove,
   retargetStep,
+  setStepAgent,
   targetKey,
   toggleParent,
   updateStep,
@@ -20,6 +23,7 @@ import {
 } from './workflow-model.ts';
 
 interface StepInspectorProps {
+  workflowAgent: WorkflowAgent | undefined;
   step: WorkflowStep | null;
   steps: readonly WorkflowStep[];
   labels: ReadonlyMap<string, string>;
@@ -189,6 +193,14 @@ export function StepInspector(props: StepInspectorProps) {
           Its steps run here as part of this workflow. Continue applies to every step inside it.
         </p>
       )}
+      <StepAgent
+        label={label}
+        agent={step.agent}
+        workflowAgent={props.workflowAgent}
+        spark={sparkById.get(step.sparkId ?? '')}
+        nested={nested}
+        onChange={(agent) => onChange(setStepAgent(steps, step.id, agent))}
+      />
       <label className="field" htmlFor={`${ids}-prompt`}>
         <span>Extra prompt</span>
         <textarea

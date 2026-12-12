@@ -66,7 +66,7 @@ export const orchestrationDecisionSchema = z.object({
 });
 export type OrchestrationDecision = z.infer<typeof orchestrationDecisionSchema>;
 
-export const sparkSettingFromSchema = z.enum(['spark', 'chat', 'default']);
+export const sparkSettingFromSchema = z.enum(['spark', 'chat', 'default', 'workflow', 'step']);
 export type SparkSettingFrom = z.infer<typeof sparkSettingFromSchema>;
 
 export const sparkOriginSchema = z.enum(['typed_mac', 'tool', 'step', 'other']);

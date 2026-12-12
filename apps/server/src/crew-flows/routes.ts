@@ -1,3 +1,4 @@
+import { agentModelsFor, agentWorkflowProblems } from './agent-problems.ts';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import {
@@ -130,6 +131,8 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
     const { workflow, baseHash } = parseBody(saveWorkflowSchema, req);
     if (workflow.id !== id)
       throw new BadRequestError('The workflow id does not match the address.');
+    const agents = agentWorkflowProblems(workflow, await agentModelsFor(db, workspaceId));
+    if (agents.length > 0) throw new WorkflowProblemsError(agents);
     res.json(await store.save(workflow, baseHash, await sparkIds()));
   });
 

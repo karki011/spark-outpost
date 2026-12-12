@@ -3,9 +3,11 @@ import {
   nestedWorkflowProblems,
   workflowSchema,
   workflowStages,
+  type AgentModels,
   type CrewFileChange,
   type Workflow,
 } from '@spark-outpost/contracts';
+import { agentWorkflowProblems, NO_AGENT_MODELS } from '../crew-flows/agent-problems.ts';
 import { workflowFinder } from '../crew-flows/runnable.ts';
 import type { WorkflowStore } from '../crew-flows/workflow-store.ts';
 import type { CrewProblem } from './crew-edit-plan.ts';
@@ -88,6 +90,7 @@ export async function planWorkflowSave(
   store: WorkflowStore,
   raw: unknown,
   sparks: readonly CrewSparkName[],
+  models: AgentModels = NO_AGENT_MODELS,
 ): Promise<WorkflowEditPlan> {
   const problems: CrewProblem[] = [];
   const resolved = withSparkIds(raw, sparks, problems);
@@ -109,7 +112,13 @@ export async function planWorkflowSave(
     new Set(sparks.map((spark) => spark.id)),
     await workflowFinder(store, workflow),
   );
-  problems.push(...found.map((problem) => ({ path: problem.stepId, text: problem.text })));
+  const agents = agentWorkflowProblems(workflow, models);
+  problems.push(
+    ...[...found, ...agents].map((problem) => ({
+      path: problem.stepId || 'agent',
+      text: problem.text,
+    })),
+  );
   const current = await store.read(workflow.id);
   if (!current && (await store.ids()).includes(workflow.id)) {
     problems.push({ path: workflowFilePath(workflow.id), text: WORKFLOW_EDIT_PROBLEMS.broken });

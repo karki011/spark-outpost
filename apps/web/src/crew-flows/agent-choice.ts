@@ -1,0 +1,151 @@
+import {
+  providerName,
+  STEPS_NEED_GATED,
+  type CustomAgent,
+  type ProviderSetup,
+  type WorkflowAgent,
+} from '@spark-outpost/contracts';
+import type { PickerChoice } from '../ui/ChoicePicker.tsx';
+
+export const NO_AGENT = '';
+
+export type AgentSource = 'step' | 'workflow' | 'spark' | 'inherited';
+
+export interface ShownAgent {
+  provider: string | null;
+  acpAgentId: string | null;
+  model: string | null;
+  effort: string | null;
+  source: AgentSource;
+}
+
+interface AgentLike {
+  provider: string | null;
+  model: string | null;
+  effort: string | null;
+}
+
+const CUSTOM = 'acp:';
+
+export function agentKey(agent: WorkflowAgent | undefined): string {
+  if (!agent?.provider) return NO_AGENT;
+  return agent.provider === 'acp' ? `${CUSTOM}${agent.acpAgentId ?? ''}` : agent.provider;
+}
+
+function clean(agent: Partial<WorkflowAgent>): WorkflowAgent | undefined {
+  const kept = Object.fromEntries(
+    Object.entries(agent).filter(
+      ([, value]) => value !== undefined && value !== null && value !== '',
+    ),
+  ) as WorkflowAgent;
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+export function withAgentKey(key: string): WorkflowAgent | undefined {
+  if (key === NO_AGENT) return undefined;
+  if (key.startsWith(CUSTOM)) return { provider: 'acp', acpAgentId: key.slice(CUSTOM.length) };
+  return clean({ provider: key as WorkflowAgent['provider'] });
+}
+
+export function patchAgent(
+  agent: WorkflowAgent | undefined,
+  patch: Partial<Record<keyof WorkflowAgent, string | null>>,
+): WorkflowAgent | undefined {
+  const next: Record<string, unknown> = { ...agent };
+  for (const [field, value] of Object.entries(patch)) next[field] = value ?? undefined;
+  if (patch.model) delete next.tier;
+  return clean(next as Partial<WorkflowAgent>);
+}
+
+function layer(shown: ShownAgent, agent: WorkflowAgent | undefined, source: AgentSource) {
+  if (!agent) return shown;
+  const next = { ...shown };
+  if (agent.provider && agent.provider !== shown.provider) {
+    Object.assign(next, { provider: agent.provider, model: null, effort: null, source });
+    next.acpAgentId = agent.acpAgentId ?? null;
+  }
+  if (agent.model) Object.assign(next, { model: agent.model, source });
+  if (agent.tier) Object.assign(next, { model: null, source });
+  if (agent.effort) Object.assign(next, { effort: agent.effort, source });
+  return next;
+}
+
+export function shownAgent(
+  spark: AgentLike | undefined,
+  workflow: WorkflowAgent | undefined,
+  step: WorkflowAgent | undefined,
+): ShownAgent {
+  const own: ShownAgent = {
+    provider: spark?.provider ?? null,
+    acpAgentId: null,
+    model: spark?.model ?? null,
+    effort: spark?.effort ?? null,
+    source: spark?.provider ? 'spark' : 'inherited',
+  };
+  return layer(layer(own, workflow, 'workflow'), step, 'step');
+}
+
+export function agentName(
+  provider: string | null,
+  acpAgentId: string | null,
+  custom: readonly Pick<CustomAgent, 'id' | 'name'>[],
+): string {
+  if (provider === 'acp') {
+    const name = custom.find((agent) => agent.id === acpAgentId)?.name ?? 'Custom agent';
+    return `${name} (custom)`;
+  }
+  return provider ? providerName(provider) : 'The chat’s agent';
+}
+
+export function agentLine(
+  shown: Pick<ShownAgent, 'provider' | 'acpAgentId' | 'model' | 'effort'>,
+  custom: readonly Pick<CustomAgent, 'id' | 'name'>[],
+  tierLabel: string | null = null,
+): string {
+  const effort = shown.effort ? shown.effort.charAt(0).toUpperCase() + shown.effort.slice(1) : null;
+  return [agentName(shown.provider, shown.acpAgentId, custom), shown.model ?? tierLabel, effort]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export const SOURCE_BADGES: Record<AgentSource, string> = {
+  step: 'Step override',
+  workflow: 'From workflow',
+  spark: 'Spark’s own',
+  inherited: 'From the chat',
+};
+
+export const NOT_SET_UP = 'Not set up · set it up in Settings → AI providers';
+
+export function agentChoices(
+  providers: readonly ProviderSetup[],
+  custom: readonly Pick<CustomAgent, 'id' | 'name'>[],
+  empty: string,
+): PickerChoice[] {
+  const ready = providers.filter((provider) => provider.connection);
+  const missing = providers.filter((provider) => !provider.connection);
+  return [
+    { id: NO_AGENT, label: empty },
+    ...ready.map((provider) => ({ id: provider.id, label: provider.name })),
+    ...custom.map((agent) => ({
+      id: `${CUSTOM}${agent.id}`,
+      label: `${agent.name} (custom)`,
+      unavailableReason: `${STEPS_NEED_GATED}.`,
+    })),
+    ...missing.map((provider) => ({
+      id: provider.id,
+      label: provider.name,
+      unavailableReason: NOT_SET_UP,
+    })),
+  ];
+}
+
+export function missingAgents(
+  agents: readonly (WorkflowAgent | undefined)[],
+  providers: readonly ProviderSetup[],
+): string[] {
+  const named = agents.flatMap((agent) => (agent?.provider ? [agent.provider] : []));
+  const ready = new Set(providers.filter((p) => p.connection).map((p) => p.id as string));
+  const known = new Set(providers.map((p) => p.id as string));
+  return [...new Set(named)].filter((provider) => known.has(provider) && !ready.has(provider));
+}
