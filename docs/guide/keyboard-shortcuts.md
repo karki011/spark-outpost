@@ -12,14 +12,14 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 
 | Keys                        | Action                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
-| **⌘⇧O**                     | New chat                                                                 |
+| **⌘⇧O**                     | New thread, in the open chat's camp                                      |
 | **⌘K**                      | Search chats                                                             |
 | **⌘⇧K**                     | Find a session in **Sessions**                                           |
 | **⌘\`** / **⌘⇧\`**          | Chat shown before; hold **⌘** to pick from recent chats                  |
 | **⌃⌘S**                     | Show or hide the chat list                                               |
 | **⌘,**                      | **Settings** (Mac app)                                                   |
 | **⇧⌘L**                     | **Lock Spark Outpost** (Mac app, [privacy screen](privacy-screen.md) on) |
-| **⌘1**–**⌘8** / **⌘9**      | Chat N in the chat list / last chat; hold **⌘** to see the numbers       |
+| **⌘1**–**⌘8** / **⌘9**      | Row N in **Camps** / last row; hold **⌘** to see the numbers             |
 | **⌥⌘1**–**⌥⌘9**             | Left bar items, then **More**'s places                                   |
 | **Enter** / **Shift+Enter** | Send / new line                                                          |
 | **Enter** / **⌘Enter**      | While a turn runs: queue / send now                                      |

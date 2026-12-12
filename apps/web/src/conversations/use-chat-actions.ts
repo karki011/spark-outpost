@@ -12,7 +12,7 @@ import { hasUnsentWork } from '../chat/composer/unsent-work.ts';
 import { projectsApi } from '../api/projects.ts';
 import { movedProjectIds } from './sidebar-groups.ts';
 import { copyChatLink } from './use-copy-chat-link.tsx';
-import { dropDeletedChat } from './deleted-chat-cache.ts';
+import { dropDeletedChatOnceFetched } from './deleted-chat-cache.ts';
 import { patchOlderChats } from './use-older-chats.ts';
 import type { Toaster } from './use-toast.ts';
 
@@ -201,10 +201,8 @@ export function useChatActions({
 
   const finishDelete = (chat: ConversationSummary) => {
     api.deleteConversation(chat.id).then(
-      () => {
-        dropDeletedChat(client, chat.id);
-        setDeletingId(chat.id, false);
-      },
+      () =>
+        void dropDeletedChatOnceFetched(client, chat.id).then(() => setDeletingId(chat.id, false)),
       (error: unknown) => {
         setDeletingId(chat.id, false);
         void refreshLists(client);

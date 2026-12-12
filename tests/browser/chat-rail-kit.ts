@@ -66,7 +66,7 @@ export async function ask(page: Page, prompts: readonly string[]) {
 export async function longChat(page: Page, prompts: readonly string[] = PROMPTS) {
   await page.setViewportSize(WIDE);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await ask(page, prompts);
 }
 

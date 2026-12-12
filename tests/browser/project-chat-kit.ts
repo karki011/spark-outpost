@@ -72,7 +72,7 @@ export async function linkedChat(page: Page, repo: ChatRepo): Promise<void> {
   expect(response.ok()).toBe(true);
   const name = path.basename(repo.root);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();

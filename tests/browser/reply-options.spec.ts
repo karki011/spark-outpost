@@ -151,7 +151,7 @@ test('Show as list swaps the buttons back to the list, keeps it per turn, and qu
   await expect.poll(() => highlightCount(page)).toBe(2);
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('button', { name: /^Home/ }).click();
-  await main.getByRole('button', { name: /^Chats/ }).click();
+  await main.getByRole('button', { name: /^Camps/ }).click();
   await page.getByText('Outcomes').first().click();
   await expect(listItem(page)).toBeVisible();
   await page.getByRole('button', { name: 'Show as buttons' }).click();

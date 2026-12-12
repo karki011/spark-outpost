@@ -16,7 +16,7 @@ const SHARE_STATUS = /\/api\/artifacts\/([0-9a-f-]{36})\/versions\/\d+\/share$/;
 
 async function publish(page: Page, title: string, kind = 'html', content = '<h1>Failures</h1>') {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await permissionChip(page).click();
   await pickMode(page, 'Auto');
   await page.keyboard.press('Escape');

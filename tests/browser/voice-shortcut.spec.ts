@@ -22,7 +22,7 @@ async function calls(page: Page, op: string) {
 
 async function openChat(page: Page, title: string) {
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(title).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(title).click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
 }
 

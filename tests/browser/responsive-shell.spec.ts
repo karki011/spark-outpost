@@ -27,9 +27,9 @@ import { openRailMenu } from './rail-menu.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
-const PRIMARY = ['Home', 'Chats', 'Analytics', 'Tickets', 'Docs'];
+const PRIMARY = ['Home', 'Camps', 'Analytics', 'Tickets', 'Docs'];
 const UNDER_MORE = ['Sparks', 'Remote control'];
-const RAIL = ['Home', 'Chats', 'Tickets'];
+const RAIL = ['Home', 'Camps', 'Tickets'];
 const RAIL_MENU = ['Sparks', 'Map', 'Analytics', 'Docs', 'Remote control'];
 const PAGE_NAME: Record<string, string> = { Map: 'Project map' };
 const SECTIONS = [
@@ -161,7 +161,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'analytics-custom-range');
     await page.keyboard.press('Escape');
 
-    await navButton(page, 'Chats').click();
+    await navButton(page, 'Camps').click();
     if (phone) {
       await page.getByRole('button', { name: 'Chat actions' }).click();
       const menu = page.locator('.head-menu-pop');
@@ -185,7 +185,7 @@ test('shared controls are finger-sized and inputs do not zoom on touch', async (
     expect(await smallTextInputs(page)).toEqual([]);
     const show = page.getByRole('button', { name: /^(Open|Show) sidebar/ });
     if (isPhone(size) || (await show.isVisible())) await show.click();
-    await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
     expect(await smallTapTargets(page)).toEqual([]);
     expect(await smallTextInputs(page)).toEqual([]);
     await page.close();
@@ -312,7 +312,7 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const other = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }, 'mac', 'spark'),
   );
-  await expect(navButton(other, 'Chats')).toBeVisible();
+  await expect(navButton(other, 'Camps')).toBeVisible();
   await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
   await other.close();
 });
@@ -330,7 +330,7 @@ test('the desktop rail keeps the places you work in, then More', async ({ page }
   await page.goto('/');
   await expect(mainNav(page).locator('.rail-btn')).toHaveText([
     /^Home/,
-    /^Chats/,
+    /^Camps/,
     /^Today/,
     /^Tickets/,
     /^GitHub/,

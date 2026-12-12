@@ -13,3 +13,11 @@ export function dropDeletedChat(client: QueryClient, id: string): void {
   client.setQueriesData<ConversationSummary[]>({ queryKey: queryKeys.conversationSearches }, apply);
   client.removeQueries({ queryKey: queryKeys.conversation(id), exact: true });
 }
+
+export async function dropDeletedChatOnceFetched(client: QueryClient, id: string): Promise<void> {
+  await Promise.all([
+    client.cancelQueries({ queryKey: queryKeys.conversations, exact: true }),
+    client.cancelQueries({ queryKey: queryKeys.conversationSearches }),
+  ]);
+  dropDeletedChat(client, id);
+}

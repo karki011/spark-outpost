@@ -13,7 +13,7 @@ test.beforeEach(async () => {
 
 test('the web app and paired devices have no Browser view', async ({ page }) => {
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: 'Chats' })).toBeVisible();
+  await expect(rail(page).getByRole('button', { name: 'Camps' })).toBeVisible();
   await expect(rail(page).getByRole('button', { name: 'Browser' })).toHaveCount(0);
 });
 
@@ -169,7 +169,7 @@ test('a chat’s page tab opens in the Browser view’s Work profile', async ({ 
   await withDesktopBrowser(page);
   await page.goto('/');
   await rail(page)
-    .getByRole('button', { name: /^Chats/ })
+    .getByRole('button', { name: /^Camps/ })
     .click();
   await page
     .getByRole('button', { name: /Status check/ })

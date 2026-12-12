@@ -65,7 +65,7 @@ for (const [mode, theme] of Object.entries(THEMES)) {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1280, height: 800 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().focus();
+    await page.getByRole('button', { name: 'New thread' }).first().focus();
     await page.keyboard.press('ControlOrMeta+Shift+K');
 
     await expect(field(page)).toBeFocused();
@@ -142,7 +142,7 @@ test('arrow keys and Enter open a session, and Esc returns focus to where it was
   await page.keyboard.press('Enter');
   await expect(palette(page)).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: 'Chats' }).locator('[aria-current="page"]'),
+    page.getByRole('navigation', { name: 'Camps' }).locator('[aria-current="page"]'),
   ).toContainText('Tidy the README');
   await expect(message(page)).toBeFocused();
 
@@ -150,7 +150,7 @@ test('arrow keys and Enter open a session, and Esc returns focus to where it was
   await rows(page).filter({ hasText: 'Fix billing totals' }).click();
   await expect(palette(page)).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: 'Chats' }).locator('[aria-current="page"]'),
+    page.getByRole('navigation', { name: 'Camps' }).locator('[aria-current="page"]'),
   ).toContainText('Fix billing totals');
   await expect(message(page)).toBeFocused();
   await page.keyboard.press('ControlOrMeta+Shift+K');

@@ -22,7 +22,7 @@ async function startDictating(page: Page) {
   await installFakeVoice(page);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByText('Write the release notes')
     .click();
   const input = page.getByRole('textbox', { name: 'Message' });

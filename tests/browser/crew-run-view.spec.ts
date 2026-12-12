@@ -272,7 +272,7 @@ test('by keyboard alone: run, stop, read a step and go back', async ({ page }) =
 test('a workflow started with @id in a chat offers its run view', async ({ page }) => {
   await saveWorkflow(page, 'review-flow', 'Review flow', [{ id: 'first', sparkId: pip }]);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('@review-flow look at the login change');
   await input.press('Enter');

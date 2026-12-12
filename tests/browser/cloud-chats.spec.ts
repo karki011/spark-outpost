@@ -38,7 +38,7 @@ async function addProject(page: Page, root: string) {
 
 async function newChatIn(page: Page, root: string) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').first().click();
   const menu = page.getByRole('dialog', { name: 'Project folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
@@ -172,7 +172,7 @@ test('a cloud chat stays listed after signing out and says how to see it again',
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await runsOn(page).click();
   await page
     .getByRole('menu', { name: 'Runs on' })
@@ -202,7 +202,7 @@ test('removing the chosen hosted Spark sends the new chat to this Mac', async ({
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await runsOn(page).click();
   await page
     .getByRole('menu', { name: 'Runs on' })
@@ -243,7 +243,7 @@ test('the Runs on menu opens at its chip and stays inside the window', async ({ 
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const menu = page.getByRole('menu', { name: 'Runs on' });
   for (const width of [1440, 820]) {
     await page.setViewportSize({ width, height: 900 });
@@ -279,7 +279,7 @@ test('a start that fails on the way is sent again with the same ids, one at a ti
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await runsOn(page).click();
   await page
     .getByRole('menu', { name: 'Runs on' })
@@ -320,7 +320,7 @@ test('a cloud reply being written survives the chat going out of reach', async (
   await connect(page);
   await page.keyboard.press('Escape');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await runsOn(page).click();
   await page
     .getByRole('menu', { name: 'Runs on' })

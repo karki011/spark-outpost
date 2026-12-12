@@ -17,6 +17,7 @@ import { ChatPanes } from '../chat/split/ChatPanes.tsx';
 import { CloudChatView } from '../cloud-chats/CloudChatView.tsx';
 import { closeCloudChat, useOpenCloudChatId } from '../cloud-chats/cloud-selection.ts';
 import { useChatSplit } from '../chat/split/use-chat-split.ts';
+import { useChatSelection } from './use-chat-selection.ts';
 import { queueDraft } from '../chat/composer/pending-draft.ts';
 import { StatusCompanion } from '../companion/StatusCompanion.tsx';
 import { openBuilderChat } from '../sparks-page/sparks-route.ts';
@@ -111,20 +112,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   });
   const split = useChatSplit(conversations.data);
   const cloudChatId = useOpenCloudChatId();
-  const behindCloud = useRef(false);
-  const selectChat = useStableCallback((id: string) => {
-    if (!behindCloud.current) closeCloudChat();
-    behindCloud.current = false;
-    split.show(id);
-  });
-  const leaveChat = useStableCallback((id: string) => {
-    const left = split.leave(id);
-    behindCloud.current = !left && cloudChatId !== null;
-    queueMicrotask(() => {
-      behindCloud.current = false;
-    });
-    return left;
-  });
+  const { selectChat, leaveChat } = useChatSelection(split, cloudChatId);
   const [draftId, setDraftId] = useState(newDraftId);
   const [settings, setSettings] = useSettingsState();
   const [storedView, setViewState] = useState<AppView>(() =>
@@ -253,6 +241,9 @@ function ChatShell({ entering }: { entering: boolean }) {
     settingsOpen: settings !== null,
     shownIds,
   });
+  const startThread = useStableCallback((campId: string | null) =>
+    campId && onScreenIds.length > 0 ? startDraftInProject(campId) : startDraft(),
+  );
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   useSeenChats(onScreenIds, chats, remote);
@@ -306,6 +297,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onLeave={leaveChat}
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
+                onNewThread={startThread}
               />
             </OnScreenChat.Provider>
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />

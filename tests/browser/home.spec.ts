@@ -56,7 +56,7 @@ async function openHome(page: Page) {
 
 async function backHome(page: Page) {
   const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Chats/ }).click();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
   await rail.getByRole('button', { name: /^Home/ }).click();
   await expect(home(page)).toBeVisible();
 }
@@ -81,11 +81,11 @@ test('the app opens on Home and remembers the view the user chose', async ({ pag
   await expect(home(page)).toBeVisible();
   await expect(rail.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page');
 
-  await rail.getByRole('button', { name: /^Chats/ }).click();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await rail.getByRole('button', { name: /^Camps/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
-  await expect(rail.getByRole('button', { name: /^Chats/ })).toHaveAttribute(
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
+  await expect(rail.getByRole('button', { name: /^Camps/ })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -111,7 +111,7 @@ test('the quiet Home greets by name, says nothing needs you and links to all cha
   await expect(section(page, 'Working set')).toContainText('Nothing is running.');
   await expect(home(page).locator('.hrow', { hasText: 'Explain the checklist' })).toHaveCount(0);
   await home(page).getByRole('button', { name: 'All chats' }).click();
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
 });
 
 test('the Home composer starts a chat in the background, keeps its model and starts without a project', async ({

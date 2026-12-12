@@ -32,7 +32,7 @@ test('pasting a Slack link adds a context chip, and a blocked channel can be all
 }) => {
   await connectSlack(page, ['C0ENG']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 
   const composer = await paste(page, THREAD);
   const chips = page.getByRole('group', { name: 'Attachments' });
@@ -64,7 +64,7 @@ test('a direct message link is refused until allowed, then becomes a context chi
   const link = slackLink('D0SAM', '1760001000.000100');
   await connectSlack(page, ['C0ENG']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const chips = page.getByRole('group', { name: 'Attachments' });
 
   await paste(page, link);
@@ -97,7 +97,7 @@ test('an agent asks to post to Slack and the user edits the text on the card fir
   test.setTimeout(90_000);
   await connectSlack(page, ['C0ENG']);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
 
   await send(
     page,

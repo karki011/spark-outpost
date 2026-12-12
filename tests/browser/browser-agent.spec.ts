@@ -53,7 +53,7 @@ test('the pane marks the tab the agent is working on and says what it last did',
 }) => {
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();

@@ -123,7 +123,7 @@ test('the terminal shortcut opens the dock at once and focus lands in the termin
 }) => {
   const releaseTerminal = await hold(page, 'xterm-terminal');
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const button = chatMenuButton(page);
   await expect(button).toBeVisible();
 

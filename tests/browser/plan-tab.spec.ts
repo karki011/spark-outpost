@@ -158,7 +158,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
     timeout: 30_000,
   });
   await expect(headStatus(page)).toHaveText('Plan ready');
-  await expect(rowStatus(page)).toHaveAccessibleDescription(/Plan ready · needs you/);
+  await expect(rowStatus(page)).toHaveAccessibleDescription(/Needs you · Plan ready/);
   await expect(page.locator('.row.active')).toHaveClass(/st-asking/);
   await expect(planningLine(page)).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Proposed plan' })).toHaveCount(0);
@@ -330,7 +330,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => panelWidth(page)).toBe(528);
-  await expect(page.getByRole('navigation', { name: 'Chats' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.setViewportSize({ width: 1600, height: 460 });
   await expect.poll(() => panelWidth(page)).toBe(640);
   await expect(chatBlock).toBeHidden();

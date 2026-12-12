@@ -84,7 +84,7 @@ test('Getting started screenshots', async ({ page }) => {
 
 async function newProjectChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(page.getByText('What should we work on?')).toBeVisible();
 }
 

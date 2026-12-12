@@ -9,7 +9,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Chats' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
 const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });

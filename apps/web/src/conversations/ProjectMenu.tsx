@@ -7,7 +7,7 @@ interface ProjectMenuProps {
   project: Project;
   anchor: MenuAnchor;
   onClose: () => void;
-  onNewChat: () => void;
+  onNewThread: () => void;
   onOpenCamp: () => void;
   onRename: () => void;
   onRemove: () => void;
@@ -17,7 +17,7 @@ export function ProjectMenu({
   project,
   anchor,
   onClose,
-  onNewChat,
+  onNewThread,
   onOpenCamp,
   onRename,
   onRemove,
@@ -31,7 +31,7 @@ export function ProjectMenu({
   const mainItems = (
     <>
       <MenuItem icon={<CommentIcon />} label="Open camp conversation" onSelect={run(onOpenCamp)} />
-      <MenuItem icon={<PlusIcon />} label="New chat in project" onSelect={run(onNewChat)} />
+      <MenuItem icon={<PlusIcon />} label="New thread" onSelect={run(onNewThread)} />
       <MenuItem icon={<PenIcon />} label="Rename" onSelect={run(onRename)} />
       <hr />
       <MenuItem

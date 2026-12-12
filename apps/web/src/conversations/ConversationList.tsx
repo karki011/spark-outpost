@@ -37,14 +37,13 @@ import { inChatLists } from './run-chats.ts';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
 import { attention } from './row-state.ts';
-import { rollUp, tuckDone } from './row-mark.ts';
 import { useAlertingChats } from '../attention/use-attention.ts';
 import { activeGroups, mergedOrder, projectsWithChats } from './sidebar-groups.ts';
 import { NO_PROJECT, chatLayout, groupOf, listIn, pinnedIn } from './sidebar-order.ts';
 import {
   AddProjectButton,
   LIST_PANEL_ID,
-  NewChatButton,
+  NewThreadButton,
   SEARCH_DELAY_MS,
   SearchBox,
   SessionsButton,
@@ -62,13 +61,8 @@ import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
 import { useSidebarFolds } from './use-sidebar-folds.ts';
 import { useSidebarShortcuts } from './use-sidebar-shortcuts.ts';
-import {
-  doneShownKey,
-  flatTree,
-  leavingDeletedParents,
-  threadTree,
-  treePlacement,
-} from './thread-tree.ts';
+import { leavingDeletedParents } from './thread-tree.ts';
+import { campDoneKey, campRows, campView } from './camp-groups.ts';
 import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-number-keys.ts';
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
@@ -84,6 +78,7 @@ interface ConversationListProps {
   onLeave: (id: string) => boolean;
   onNew: () => string;
   onNewInProject: (projectId: string) => void;
+  onNewThread: (campId: string | null) => void;
 }
 
 export const ConversationList = memo(function ConversationList({
@@ -94,6 +89,7 @@ export const ConversationList = memo(function ConversationList({
   onLeave,
   onNew,
   onNewInProject,
+  onNewThread,
 }: ConversationListProps) {
   const client = useQueryClient();
   const selectedId = selectedIds[0] ?? null;
@@ -187,13 +183,17 @@ export const ConversationList = memo(function ConversationList({
     layout?.closeDrawer();
   };
 
-  const tree = searching ? flatTree(visible) : threadTree(visible);
-  const grouped = activeGroups(tree.roots, projectList);
-  useRowFocus(listRef, treePlacement(tree));
   const focusedChat = useFocusedChat(listRef);
+  const keptOpen = focusedChat ? [...selectedIds, focusedChat] : selectedIds;
+  const { groups: grouped, camps } = campView(activeGroups(visible, projectList), {
+    openIds: keptOpen,
+    doneShown: (projectId) => searching || !folds.isOpen(campDoneKey(projectId)),
+  });
+  const shownById = campRows(camps);
+  useRowFocus(listRef, visible.map((chat) => `${chat.id}:${chat.projectIds[0] ?? ''}`).join());
   const projectById = new Map(projectList.map((project) => [project.id, project]));
   const allProjectIds = projectList.map((project) => project.id);
-  const withChats = projectsWithChats(activeGroups(threadTree(chats).roots, projectList).groups);
+  const withChats = projectsWithChats(activeGroups(chats, projectList).groups);
   const dnd = useSidebarDnd({
     layout: chatLayout(grouped),
     projectIds: allProjectIds.filter((id) => withChats.has(id)),
@@ -224,10 +224,12 @@ export const ConversationList = memo(function ConversationList({
 
   const reveal = layout?.reveal;
   const closeDrawer = layout?.closeDrawer;
-  const startNew = useCallback(() => {
-    onNew();
+  const selectedCamp = selectedId ? byId.get(selectedId)?.projectIds[0] : undefined;
+  const newCamp = selectedCamp && projectById.has(selectedCamp) ? selectedCamp : null;
+  const startNew = useStableCallback(() => {
+    onNewThread(newCamp);
     closeDrawer?.();
-  }, [onNew, closeDrawer]);
+  });
   useSidebarShortcuts({ reveal, startNew, searchRef });
   useChatNumberKeys(listRef, onOpenByNumber);
   const heldNumbers = useHeldChatNumbers(listRef);
@@ -286,26 +288,12 @@ export const ConversationList = memo(function ConversationList({
   );
   const handleDelete = useStableCallback((chat: ConversationSummary) => actions.remove(chat));
 
-  const subTree = (parentId: string) => {
-    const subs = tree.subs.get(parentId);
-    if (!subs) return undefined;
-    const key = doneShownKey(parentId);
-    const doneShown = !folds.isOpen(key);
-    return {
-      subs,
-      ...tuckDone(subs, focusedChat ? [...selectedIds, focusedChat] : selectedIds, doneShown),
-      doneShown,
-      rollUp: rollUp(subs, selectedIds),
-      onToggleDone: () => folds.toggle(key),
-      renderRow: subRow,
-    };
-  };
-  const renderRow = (
-    chat: ConversationSummary,
-    sortable: boolean,
-    index: number,
-    nested = false,
-  ) => (
+  const campHomeIds = new Set(
+    projectList.flatMap((project) =>
+      project.campConversationId ? [project.campConversationId] : [],
+    ),
+  );
+  const renderRow = (chat: ConversationSummary, sortable: boolean, index: number) => (
     <ChatRow
       key={chat.id}
       chat={chat}
@@ -315,8 +303,8 @@ export const ConversationList = memo(function ConversationList({
       settling={dnd.busy}
       flash={chat.id === actions.flashId}
       index={index}
-      nested={nested}
-      tree={nested ? undefined : subTree(chat.id)}
+      parentShown={searching || tab !== 'active'}
+      campHome={campHomeIds.has(chat.id)}
       onOpen={handleOpen}
       onOpenBeside={onOpenBeside ? handleOpenBeside : undefined}
       onPrepare={prepareChat}
@@ -327,11 +315,9 @@ export const ConversationList = memo(function ConversationList({
     />
   );
 
-  const subRow = (chat: ConversationSummary, index: number) => renderRow(chat, false, index, true);
-
   const rowsIn = (container: string) =>
     (dnd.layout[container] ?? []).flatMap((id) => {
-      const chat = byId.get(id);
+      const chat = shownById.get(id) ?? byId.get(id);
       return chat ? [chat] : [];
     });
 
@@ -363,10 +349,10 @@ export const ConversationList = memo(function ConversationList({
   const menuProject = projectList.find((project) => project.id === projectMenu?.projectId);
 
   return (
-    <nav className="side" aria-label="Chats" inert={layout?.hidden}>
+    <nav className="side" aria-label="Camps" inert={layout?.hidden}>
       <div className="side-in">
         <div className="side-top">
-          <b>Chats</b>
+          <b>Camps</b>
           <AddProjectButton
             allowed={adder.allowed}
             onAdd={() => {
@@ -377,7 +363,7 @@ export const ConversationList = memo(function ConversationList({
           <SessionsButton />
           <SidebarCollapseButton />
         </div>
-        <NewChatButton onNew={startNew} />
+        <NewThreadButton onNew={startNew} />
         <SearchBox value={search} inputRef={searchRef} onChange={setSearch} />
         <TeammateFilter search={search} onSearch={setSearch} />
         <SidebarTabs
@@ -430,8 +416,10 @@ export const ConversationList = memo(function ConversationList({
                     folds={folds}
                     renamingProjectId={renamingProjectId}
                     rowsIn={rowsIn}
-                    subsOf={(chatId) => tree.subs.get(chatId) ?? []}
+                    camps={camps}
                     openIds={selectedIds}
+                    onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
+                    onOpenCamp={(project) => projectActions.openCamp(project)}
                     onOpenChat={openChat}
                     renderRows={renderRows}
                     onNewInProject={onNewInProject}
@@ -488,7 +476,7 @@ export const ConversationList = memo(function ConversationList({
           project={menuProject}
           anchor={projectMenu.anchor}
           onClose={closeProjectMenu}
-          onNewChat={() => onNewInProject(menuProject.id)}
+          onNewThread={() => onNewInProject(menuProject.id)}
           onOpenCamp={() => projectActions.openCamp(menuProject)}
           onRename={() => setRenamingProjectId(menuProject.id)}
           onRemove={() => projectActions.remove(menuProject)}

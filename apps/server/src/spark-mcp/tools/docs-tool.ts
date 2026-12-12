@@ -29,6 +29,14 @@ export function guideListing(pages: readonly GuidePage[]) {
   }));
 }
 
+export function noGuideMatch(pages: readonly GuidePage[]) {
+  return {
+    matches: [],
+    sections: guideListing(pages),
+    note: 'No guide page matched. Here is every page; read one with `page`.',
+  };
+}
+
 interface Target {
   page: GuidePage;
   anchor: string | null;
@@ -106,13 +114,7 @@ async function docs(args: {
   const pages = args.type ? all.filter((page) => page.type === args.type) : all;
   if (!args.query) return { sections: guideListing(pages) };
   const hits = searchGuidePages(pages, args.query, args.limit);
-  if (hits.length === 0) {
-    return {
-      matches: [],
-      sections: guideListing(pages),
-      note: 'No guide page matched. Here is every page; read one with `page`.',
-    };
-  }
+  if (hits.length === 0) return noGuideMatch(pages);
   return {
     matches: hits.map((hit) => {
       const page = all.find((entry) => entry.slug === hit.slug)!;

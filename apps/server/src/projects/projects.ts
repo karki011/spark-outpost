@@ -2,6 +2,8 @@ import { realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import {
+  CAMP_CONVERSATION_TITLE,
+  campConversationTitle,
   DEFAULT_WORK_PLACE,
   previewConfigSchema,
   workPlaceSchema,
@@ -157,7 +159,17 @@ export async function updateProject(
     ],
   );
   if (!rows[0]) throw new ProjectNotFoundError();
+  if (change.name !== undefined) await retitleCampConversation(db, id, change.name);
   return toProject(rows[0], await realHome());
+}
+
+async function retitleCampConversation(db: Queryable, projectId: string, name: string) {
+  await db.query(
+    `UPDATE conversations SET title = $2
+     WHERE id = (SELECT camp_conversation_id FROM projects WHERE id = $1)
+       AND (title = $3 OR starts_with(title, $4))`,
+    [projectId, campConversationTitle(name), CAMP_CONVERSATION_TITLE, campConversationTitle('')],
+  );
 }
 
 export async function saveProjectPreview(

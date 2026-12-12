@@ -27,7 +27,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page): Promise<Locator> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -129,7 +129,7 @@ test('⌘B, ⌘I and ⌘⇧X wrap and unwrap the selection without touching the 
 }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   const input = await newChat(page);
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   await input.pressSequentially('make this bold');
   await selectBack(input, 4);
   await input.press('ControlOrMeta+b');

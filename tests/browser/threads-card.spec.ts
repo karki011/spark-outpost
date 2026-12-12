@@ -108,7 +108,7 @@ test.beforeEach(async ({ page }) => {
   ]);
   await openChats(page);
   await page
-    .getByRole('navigation', { name: 'Chats' })
+    .getByRole('navigation', { name: 'Camps' })
     .locator('.row-open')
     .and(page.getByRole('button', { name: new RegExp(`^${PARENT}`) }))
     .click();

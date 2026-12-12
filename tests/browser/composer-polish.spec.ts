@@ -14,7 +14,7 @@ const message = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 async function openChat(page: Page): Promise<void> {
   await openChats(page);
-  await page.getByRole('navigation', { name: 'Chats' }).getByText(TITLE).click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText(TITLE).click();
   await expect(message(page)).toBeVisible();
 }
 

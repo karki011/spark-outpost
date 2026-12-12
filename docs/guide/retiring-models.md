@@ -4,7 +4,7 @@ nav: Retiring models
 section: Connections
 type: how-to
 order: 866
-summary: See where effort levels, default effort, the Legacy tag and retirement dates come from, and move every saved pick of a retiring model at once.
+summary: Where effort levels, the Legacy tag and retirement dates come from, and moving every saved pick of a retiring model at once.
 ---
 
 You'll move your saved model picks off a model the vendor is retiring. About 1 minute.

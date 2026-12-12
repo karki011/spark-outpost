@@ -33,7 +33,7 @@ async function shot(target: Page | Locator, name: string) {
 
 async function ask(page: Page, message: string) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(message);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -129,7 +129,7 @@ test('the tab is reachable by keyboard, Stop turn stops the turn and a saved com
   await expect(box).toBeVisible();
 
   await page.reload();
-  await page.getByRole('navigation', { name: 'Chats' }).getByText('Dev server').click();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Dev server').click();
   await openButton(mini(page, HANG)).click();
   await expect(rows(pane(page))).toContainText('ready on http://localhost:5173');
   await expect(pane(page).locator('.cmd-tab-state')).toHaveText('interrupted');
@@ -164,7 +164,7 @@ test('shell and preview tabs still work next to an agent tab', async ({ page }) 
     expect(saved.ok()).toBe(true);
     await withDesktopBrowser(page);
     await openChats(page);
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    await page.getByRole('button', { name: 'New thread' }).first().click();
     await page.locator('.ctx-repo').click();
     const folders = page.getByRole('dialog', { name: 'Project folders' });
     await folders.getByRole('button', { name: new RegExp(`^${name}`) }).click();

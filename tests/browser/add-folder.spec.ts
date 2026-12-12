@@ -166,7 +166,7 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await seedChats([{ title: 'Loose chat' }]);
   const repo = gitRepo('billing');
   await openChats(page);
-  const sidebar = page.getByRole('navigation', { name: 'Chats' });
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
   await sidebar.getByRole('listitem').filter({ hasText: 'Loose chat' }).hover();
   await sidebar.getByRole('button', { name: 'Options for Loose chat' }).click();
   const menu = page.getByRole('menu', { name: 'Options for Loose chat' });
@@ -178,7 +178,7 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(sidebar.locator('.pblock', { hasText: 'billing' }).getByRole('listitem')).toHaveText(
+  await expect(sidebar.locator('.pblock', { hasText: 'billing' }).locator('li.row .tt')).toHaveText(
     ['Loose chat'],
   );
 });

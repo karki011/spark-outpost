@@ -36,7 +36,7 @@ const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New thread' }).first().click();
   await expect(composer(page)).toBeFocused();
 }
 
