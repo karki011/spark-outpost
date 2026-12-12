@@ -12,6 +12,7 @@ test('typing filters both tabs by title, number, author and repository', async (
   await stubReviewsPage(page);
   const main = await openReviews(page);
   const field = main.getByRole('textbox', { name: FIELD });
+  await expect(field).toBeVisible();
   await page.keyboard.press('ControlOrMeta+f');
   await expect(field).toBeFocused();
 

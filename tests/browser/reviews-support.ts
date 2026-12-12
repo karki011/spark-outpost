@@ -290,7 +290,7 @@ export async function openReviews(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
   const main = page.getByRole('main', { name: 'Reviews' });
-  await expect(main).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: 'Reviews' })).toBeVisible();
   return main;
 }
 
