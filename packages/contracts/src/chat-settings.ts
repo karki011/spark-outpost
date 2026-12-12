@@ -6,6 +6,7 @@ import {
 } from './agent-modes.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { modelAvailabilitySchema, modelRefSchema, providerAccessSchema } from './model-access.ts';
+import { campMoveKindSchema } from './camp-moves.ts';
 import { CONVERSATION_PROJECTS_MAX } from './projects.ts';
 import { providerIdSchema } from './setup.ts';
 
@@ -117,6 +118,7 @@ export const updateChatSettingsRequestSchema = z
       .array(z.uuid())
       .max(CONVERSATION_PROJECTS_MAX)
       .refine((ids) => new Set(ids).size === ids.length, 'List each project once.'),
+    move: campMoveKindSchema,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Send at least one setting to change.');

@@ -42,7 +42,9 @@ import { settleStepResult, workflowStepResults, type StepResult } from './step-r
 import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
 import { stepJobPrompt, type StepNote } from './step-prompt.ts';
 import { previousRunsFor } from './previous-runs.ts';
-import { applyAssignment, assignFacts, assignmentFor } from './assigned-settings.ts';
+import { assignmentFor } from './assigned-settings.ts';
+import { resolveStepAgent, type StepAgentDeps } from './step-agent.ts';
+import { stepAgentDeps } from './step-agent-deps.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
 
 export const SPARK_GONE = 'This step’s Spark no longer exists.';
@@ -81,6 +83,7 @@ interface Running {
   options: RunOptions;
   sparks: ReadonlyMap<string, StepSpark>;
   inherits: InheritedFrom | null;
+  agents: Omit<StepAgentDeps, 'appliesMode'>;
   place: string | null;
   previousRuns: string[];
   states: Record<string, WorkflowStepState>;
@@ -188,12 +191,12 @@ async function stepAccess(run: Running, provider: string): Promise<StepAccess> {
   return { editing: offered && turn.edits, updating: base !== null, base };
 }
 
-async function assignedSettings(run: Running, sparkId: string, settings: SparkRunSettings) {
-  const assignment = assignmentFor(run.turn.assignments, sparkId);
-  if (!assignment) return { settings, assigned: null };
-  const { db } = run.h.deps;
-  const facts = await assignFacts(db, run.h.input.workspaceId, settings.provider).catch(() => null);
-  return facts ? applyAssignment(settings, assignment, facts) : { settings, assigned: null };
+function stepAgent(run: Running, step: WorkflowStep, base: SparkRunSettings, reviewRun: boolean) {
+  const assignment = assignmentFor(run.turn.assignments, step.sparkId);
+  return resolveStepAgent(base, step.agents ?? [], assignment, {
+    ...run.agents,
+    appliesMode: !reviewRun,
+  });
 }
 
 async function launch(run: Running, step: WorkflowStep, index: number): Promise<StepEnd> {
@@ -206,11 +209,14 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
   if (!run.inherits) return { id: step.id, state: 'failed', note: SPARKS_NEED_GATED };
   const reviewRun = turn.run.kind === 'review';
   const { inChat, place } = run.inherits;
-  const { settings, assigned } = await assignedSettings(
+  const resolved = await stepAgent(
     run,
-    spark.id,
+    step,
     settingsFor(h, spark, { inChat, appliesOwnMode: !reviewRun, place }),
+    reviewRun,
   );
+  if (resolved.failed !== null) return { id: step.id, state: 'failed', note: resolved.failed };
+  const { settings, assigned } = resolved;
   const testRun = turn.run.kind === 'test';
   const access = await stepAccess(run, settings.provider);
   const editing = access.editing || access.updating;
@@ -328,6 +334,7 @@ export async function runWorkflow(
       steps.map((step) => step.sparkId),
     ),
     inherits: await sparkInherits(h, inChat),
+    agents: await stepAgentDeps(h.deps.db, h.input.workspaceId, (id) => h.deps.providers.has(id)),
     place: await placeOf(h, turn, options.pull ?? { kind: 'none' }, Boolean(options.pullMaterial)),
     previousRuns: await previousRunsOf(h, turn, options),
     states: startingStates(turn),

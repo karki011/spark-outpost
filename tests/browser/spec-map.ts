@@ -8,6 +8,7 @@ export const SPEC_GROUPS = {
     'background-tasks',
     'artifact-share',
     'artifacts',
+    'camp-move',
     'attachments',
     'chat',
     'chat-clean',
@@ -192,6 +193,7 @@ export const SPEC_GROUPS = {
     'crew-schedule',
     'crew-test-run',
     'crew-triggers',
+    'crew-workflow-agents',
     'crew-workflow-view',
   ],
   sparks: [

@@ -1,0 +1,2 @@
+change: A workflow can pick the agent, model and effort for every step, and each step can override them, mode included. These beat each Spark's own settings, and every step shows which one it used. A step whose agent isn't set up fails with the reason instead of swapping in another.
+do: Open a workflow and set **Agent for every step**, or select a step and set **Agent for this step**. See [Modes and levels](modes-and-levels.md#workflow-steps).

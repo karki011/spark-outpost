@@ -295,3 +295,12 @@
   margin: 0;
   padding-left: var(--space-4);
 }
+
+.wf-run-step-name small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}

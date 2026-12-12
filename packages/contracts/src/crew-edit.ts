@@ -65,6 +65,7 @@ export const crewEditActionSchema = z.object({
   similar: z.array(crewSimilarSchema).max(CREW_SIMILAR_MAX),
   agent: z.string().max(100),
   modeName: z.string().max(100),
+  raisesModes: z.array(z.string().max(100)).max(20).optional(),
 });
 export type CrewEditAction = z.infer<typeof crewEditActionSchema>;
 
@@ -85,6 +86,9 @@ function everyFile(action: CrewEditAction, change: CrewFileChangeKind): boolean 
 
 export function crewEditQuestion(action: CrewEditAction): string {
   const what = action.target === 'spark' ? 'Spark' : 'workflow';
+  if (action.target === 'workflow' && action.raisesModes && action.raisesModes.length > 0) {
+    return `Let the ${action.name} workflow run steps in ${action.raisesModes.join(' or ')}?`;
+  }
   if (action.target === 'workflow' && everyFile(action, 'new')) {
     return `Add the ${action.name} workflow?`;
   }

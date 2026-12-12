@@ -54,7 +54,7 @@ The level doesn't choose [where the chat works](where-spark-works.md).
 
 ## Workflow steps
 
-A step uses its Spark's **Provider**, **Model**, **Effort** and **Mode**. Where the Spark says **Default**:
+[A workflow can pick a step's agent](workflow-step-agents.md). Otherwise, where the Spark says **Default**:
 
 | The run                                                               | Takes                                        |
 | --------------------------------------------------------------------- | -------------------------------------------- |

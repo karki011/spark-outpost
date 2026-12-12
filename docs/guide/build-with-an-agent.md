@@ -22,6 +22,8 @@ Changes follow the agent's mode: at once in Auto, Bypass permissions, Auto revie
 
 Auto and Auto review also ask after the turn read a web page, ticket or other untrusted data, or when the message wasn't yours.
 
+A workflow change that lets a step run in a mode that doesn't ask always asks you, in every mode.
+
 Spark and workflow names are unique, drafts included.
 
 ## Answer the drafts

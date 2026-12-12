@@ -47,6 +47,7 @@ GET /api/conversations/:id/workspace/bring
 GET /api/projects/:id/branches
 GET /api/providers/:provider/capabilities
 PATCH /api/conversations/:id/settings
+POST /api/conversations/:id/camp-offer/dismiss
 POST /api/chat-context
 POST /api/conversations/:id/tickets
 POST /api/conversations/:id/tickets/dismiss

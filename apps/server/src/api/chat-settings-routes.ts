@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ProviderError } from '../providers/provider.ts';
 import {
+  dismissCampOfferRequestSchema,
   providerIdSchema,
   updateChatSettingsRequestSchema,
   type ProviderId,
@@ -18,6 +19,12 @@ import {
 } from '../persistence/chat-settings.ts';
 import { activeConnection } from '../persistence/setup.ts';
 import { setConversationProjects } from '../persistence/conversation-projects.ts';
+import {
+  dismissCampMoveOffer,
+  firstCamp,
+  releaseLeftCamps,
+  settleCampMove,
+} from '../persistence/camp-moves.ts';
 import {
   SESSION_CLOSE_REASONS,
   closeConversationSessions,
@@ -62,13 +69,16 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
   const probedForModes = new Set<string>();
 
   router.patch('/conversations/:id/settings', async (req, res) => {
-    const { projectIds, ...update } = parseBody(updateChatSettingsRequestSchema, req);
+    const { projectIds, move, ...update } = parseBody(updateChatSettingsRequestSchema, req);
     const id = paramId(req);
     const settings = await withTransaction(db, async (client) => {
       await createConversation(client, workspaceId, id);
       const before = await sessionShape(client, id);
       if (projectIds !== undefined) {
+        const from = move ? await firstCamp(client, id) : null;
         await setConversationProjects(client, workspaceId, id, projectIds);
+        if (move) await settleCampMove(client, id, from, move);
+        else await releaseLeftCamps(client, id);
       }
       const saved =
         Object.keys(update).length === 0
@@ -82,6 +92,14 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
       return saved;
     });
     res.json(settings);
+  });
+
+  router.post('/conversations/:id/camp-offer/dismiss', async (req, res) => {
+    const { runId } = parseBody(dismissCampOfferRequestSchema, req);
+    if (!(await dismissCampMoveOffer(db, workspaceId, paramId(req), runId))) {
+      throw new BadRequestError('That suggestion is gone.');
+    }
+    res.status(204).end();
   });
 
   router.get('/chat-settings/defaults', async (_req, res) => {

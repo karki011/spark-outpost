@@ -1,4 +1,5 @@
 import './workflow-editor.css';
+import './workflow-agent.css';
 import { useMemo, useRef, useState } from 'react';
 import {
   expandWorkflow,
@@ -46,7 +47,7 @@ const TAB_NAMES: Record<EditorTab, string> = {
 };
 
 interface WorkflowEditorProps {
-  initial: Workflow | { id: string; name: string; steps: WorkflowStep[] };
+  initial: Workflow | { id: string; name: string; agent?: undefined; steps: WorkflowStep[] };
   baseHash: string | null;
   sparks: readonly CrewSpark[];
   sparkById: ReadonlyMap<string, CrewSpark>;
@@ -74,9 +75,9 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
   const editor = useWorkflowDraft({
     id,
     hash: baseHash,
-    fresh: { name: initial.name, steps: initial.steps },
+    fresh: { name: initial.name, steps: initial.steps, agent: initial.agent },
     baseline: baselineOf(
-      baseHash === null ? null : { name: initial.name, steps: initial.steps },
+      baseHash === null ? null : { name: initial.name, steps: initial.steps, agent: initial.agent },
       props.schedule,
       props.triggers,
       new Date(),
@@ -111,8 +112,9 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
   );
   const runSteps = useMemo(() => {
     if (!others.ready || stepProblems.length > 0) return [];
-    return expandWorkflow({ id, name: draft.name, steps: draft.steps }, others.find).steps;
-  }, [id, draft.name, draft.steps, others, stepProblems]);
+    const self = { id, name: draft.name, agent: draft.agent, steps: draft.steps };
+    return expandWorkflow(self, others.find).steps;
+  }, [id, draft.name, draft.agent, draft.steps, others, stepProblems]);
   const runLabels = useMemo(
     () =>
       stepLabels(
@@ -309,6 +311,8 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
           />
           {tab === 'steps' && (
             <StepsTab
+              agent={draft.agent}
+              onAgent={(agent) => setDraft({ ...draft, agent })}
               steps={draft.steps}
               labels={labels}
               sparks={sparks}

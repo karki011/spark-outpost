@@ -32,6 +32,7 @@ const spark = (id: string, patch: Partial<CrewSpark> = {}): CrewSpark => ({
   face: {} as CrewSpark['face'],
   provider: null,
   model: null,
+  effort: null,
   agentMode: null,
   ...patch,
 });

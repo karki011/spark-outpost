@@ -14,6 +14,7 @@ import { SlidersIcon } from '../ui/icons.tsx';
 import { BROWSER_KEYS } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { usePaneId } from './split/chat-pane.ts';
+import { useHeaderCampMove } from './camp-move/HeaderCampMove.tsx';
 import { WORK_PANEL_ID } from '../tasks/WorkPanel.tsx';
 
 interface ChatHeadToolsProps {
@@ -44,6 +45,8 @@ export function ChatHeadTools({
   useBrowserShortcut(browserPane ? browserPane.onToggle : null);
   const terminalPane = useTerminalPane(conversationId, menuButton, !remote && terminalDock);
   const tvPane = tvMenuPane(conversationId, agents, tv.sourceId);
+  const campMove = useHeaderCampMove(conversationId, menuButton);
+  const theme = { label: 'Theme', icon: <SlidersIcon />, onSelect: () => requestSettings('look') };
   const panes: ChatMenuPane[] = [
     ...(tvPane ? [tvPane] : []),
     ...(browserPane
@@ -63,21 +66,18 @@ export function ChatHeadTools({
   ];
   return (
     <>
-      {(onAudit || phone || panes.length > 0) && (
+      {(onAudit || phone || panes.length > 0 || campMove.extra) && (
         <ChatHeaderMenu
           chatId={conversationId}
           onAudit={onAudit}
           onStartFresh={onAudit && canStartFresh ? onStartFresh : undefined}
           panes={panes}
-          extras={
-            phone
-              ? [{ label: 'Theme', icon: <SlidersIcon />, onSelect: () => requestSettings('look') }]
-              : []
-          }
+          extras={[...(campMove.extra ? [campMove.extra] : []), ...(phone ? [theme] : [])]}
           buttonRef={menuButton}
         />
       )}
       {!phone && <ThemePicker />}
+      {campMove.element}
     </>
   );
 }

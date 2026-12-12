@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Move to a camp and workflow agent overrides</title>
+<script>if(location.search.includes('dark'))document.documentElement.dataset.theme='dark'</script>
+<style>
+:root{--bg:#f4f5f7;--rail:#eaecf0;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--line-strong:#85888d;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--user:#e8f3f0;--warn:#8a4a00;--code:#f5f6f8;--claude:oklch(.605 .15 40)}
+:root[data-theme="dark"]{--bg:#0c0f12;--rail:#07090b;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--line-strong:#646c74;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--user:#172a2a;--warn:#e8b04b;--code:#0e1215}
+*{box-sizing:border-box}
+body{margin:0;background:#d9dbdf;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--text);padding:28px;width:1336px}
+:root[data-theme="dark"] body{background:#000}
+h1.cap{font-size:13px;font-weight:600;color:#555;margin:0 0 4px}
+:root[data-theme="dark"] h1.cap,:root[data-theme="dark"] p.sub{color:#aaa}
+p.sub{margin:0 0 12px;font-size:13px;color:#555}
+svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{width:1280px;height:800px;background:var(--bg);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:70px 300px 1fr;padding:8px 8px 8px 0;gap:6px;margin-bottom:36px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mono{font-family:'Geist Mono',ui-monospace,Menlo,monospace;font-size:12px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+/* rail */
+.rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:12px;font-size:12px;color:var(--muted)}
+.scout{width:30px;height:30px;border-radius:50%;background:#cfe0a8;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:14px}
+.scout i{width:3px;height:6px;border-radius:2px;background:#0c0f12}
+.ri{width:56px;height:48px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+.ri.on{background:var(--accent-soft);color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.ri.on::before{content:"";position:absolute;left:-7px;top:12px;width:3px;height:24px;border-radius:2px;background:var(--accent)}
+.rail .sp{flex:1}
+.rail .clock{font-size:12px;color:var(--text);margin-bottom:6px}
+/* sidebar */
+.side{background:var(--panel);border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;padding:12px;min-height:0}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 10px}
+.sh b{font-size:15px;font-weight:600}
+.sh .ic{display:flex;gap:14px;color:var(--muted)}
+.search{height:40px;border-radius:10px;background:var(--raise);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--faint);font-size:14px}
+.seg{display:flex;background:var(--raise);border-radius:10px;padding:3px;margin:8px 0 10px}
+.seg span{flex:1;height:30px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;font-size:13.5px;color:var(--muted)}
+.seg span.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg span small{color:var(--faint);font-size:12px}
+.grp{display:flex;gap:6px;padding:6px 8px 2px;align-items:flex-start}
+.grp .t{flex:1}
+.grp b{font-size:15px;font-weight:600;display:block}
+.grp .s{font-size:12.5px;color:var(--muted)}
+.grp .c{font-size:12.5px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:9px;height:32px;padding:0 8px 0 24px;border-radius:8px;font-size:14px}
+.row.on{background:var(--raise)}
+.row .grow{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .w{font-size:12px;color:var(--muted);white-space:nowrap}
+.row .w.need{color:var(--warn)}
+.dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted);flex:none}
+.dot.need{border-color:var(--warn);background:var(--warn)}
+.dot.work{border-style:dashed}
+.dot.ready{border-radius:3px}
+.dot.pin{border:0;width:12px;height:12px;display:flex;color:var(--muted)}
+.hr{height:1px;background:var(--line);margin:10px 6px}
+.sec{font-size:12.5px;color:var(--muted);padding:6px 8px}
+.newchat{margin-top:auto;height:38px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px}
+.newchat .k{margin-left:auto;display:flex;gap:4px}
+.newchat kbd{font:11px Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted)}
+/* main */
+.main{background:var(--panel);border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.top{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px 0 14px;border-bottom:1px solid var(--line)}
+.top .crumb{color:var(--muted)}
+.top .t{font-weight:500;font-size:15px}
+.top .sp{flex:1}
+.top .ic{display:flex;gap:16px;color:var(--muted);align-items:center}
+.chip{height:24px;padding:0 8px;border:1px solid var(--line);border-radius:7px;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.msgs{flex:1;overflow:hidden;padding:22px 0;display:flex;flex-direction:column;gap:14px;width:720px;margin:0 auto}
+.you{align-self:flex-end;max-width:80%;background:var(--user);border-radius:14px;padding:9px 14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px}
+.box .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.box table{width:100%;border-collapse:collapse;font-size:13px}
+.box td{padding:5px 0;border-top:1px solid var(--line)}
+.box td:last-child{text-align:right;color:var(--faint)}
+.box dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:4px 10px}
+.box dt{color:var(--faint)}
+.small{font-size:12.5px;color:var(--faint)}
+.event{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.st.need{color:var(--warn)}
+.btn{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;display:inline-flex;align-items:center;gap:6px;background:var(--panel);color:var(--text);white-space:nowrap}
+.btn.q{border-color:transparent;color:var(--muted)}
+.comp{width:768px;margin:0 auto 6px;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px 8px}
+.comp .ph{color:var(--faint);font-size:15.5px;margin-bottom:14px}
+.comp .bar{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.comp .bar .sp{flex:1}
+.model{display:flex;align-items:center;gap:6px;color:var(--text)}
+.model i{width:18px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--claude) 25%,transparent);display:inline-block}
+.send{width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--accent) 30%,var(--panel));color:var(--panel);display:flex;align-items:center;justify-content:center}
+.foot{width:768px;margin:0 auto 10px;display:flex;align-items:center;gap:18px;font-size:13px;color:var(--muted)}
+.foot span{display:inline-flex;align-items:center;gap:6px}
+.foot .sp{flex:1}
+/* all threads */
+.filters{display:flex;gap:8px;padding:14px 22px 4px}
+.fchip{height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--line);display:inline-flex;align-items:center;font-size:13px;color:var(--muted)}
+.fchip.on{background:var(--raise);color:var(--text)}
+.tbl{padding:4px 22px}
+.tbl .h,.tbl .r{display:grid;grid-template-columns:1.2fr .8fr 1.7fr 1.5fr 140px;gap:14px;align-items:center;padding:10px 6px;font-size:13.5px}
+.tbl .h{font-size:12px;color:var(--faint);border-bottom:1px solid var(--line)}
+.tbl .r{border-bottom:1px solid var(--line)}
+.tbl .g{font-size:12px;color:var(--faint);padding:14px 6px 2px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:1280px}
+.notes div{background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;color:#444}
+:root[data-theme="dark"] .notes div{background:#12161a;color:#bbb}
+.notes b{display:block;color:inherit;font-weight:600;margin-bottom:4px}
+</style></head><body>
+
+<svg style="display:none"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="camp" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 13l-4 8M12 13l4 8"/></symbol>
+<symbol id="threads" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V5H3z"/></symbol>
+<symbol id="gh" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V10a4 4 0 0 0-4-4h-3"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="folderplus" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></symbol>
+<symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="panelr" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 17v4M8 3h8l-1 6 3 3H6l3-3z"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="pr" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-4"/></symbol>
+<symbol id="helpers" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M14 20c0-2 1.5-4 4-4s4 1.5 4 4"/></symbol>
+<symbol id="fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7c0 5 6 5 6 10M18 7c0 5-6 5-6 10"/></symbol>
+</defs></svg>
+
+<style>
+.app{position:relative}
+.menu{position:absolute;background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:5px;font-size:13.5px;z-index:5;min-width:220px}
+.menu .mi{height:30px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:6px}
+.menu .mi.on{background:var(--accent-soft)}
+.menu .mi .k{margin-left:auto;color:var(--faint);font-size:12px}
+.menu .sep{height:1px;background:var(--line);margin:4px 2px}
+.menu .hd{font-size:12px;color:var(--faint);padding:6px 9px 2px}
+.offer{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.offer .h{display:flex;align-items:center;gap:8px;font-weight:500}
+.pick{height:32px;min-width:200px;border:1px solid var(--line-strong);border-radius:8px;display:inline-flex;align-items:center;gap:8px;padding:0 10px;font-size:13.5px}
+.pick .sp{flex:1}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--text);color:var(--panel);border-radius:10px;padding:9px 12px;font-size:13.5px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.toast b{font-weight:600;text-decoration:underline}
+.mainrel{position:relative}
+.wtabs{display:flex;gap:20px;padding:0 22px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.wtabs span{padding:12px 0}
+.wtabs span.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.wbody{display:grid;grid-template-columns:1fr 330px;flex:1;min-height:0}
+.steps{padding:18px 22px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.step{border:1px solid var(--line);border-radius:12px;padding:11px 14px;display:flex;gap:12px;align-items:center}
+.step.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.step .n{width:22px;height:22px;border-radius:6px;background:var(--raise);font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.step .t{flex:1}
+.step .t b{font-weight:500;display:block}
+.step .t span{font-size:12.5px;color:var(--muted)}
+.arrow{align-self:center;color:var(--faint);font-size:12px}
+.insp{border-left:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;position:relative}
+.insp h3{font-size:14px;margin:0;font-weight:600}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-size:12.5px;color:var(--muted)}
+.fld .pick{min-width:0;width:100%}
+.hint{font-size:12.5px;color:var(--faint)}
+.src{font-size:12px;color:var(--faint)}
+.ovr{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--muted);white-space:nowrap}
+.ovr.on{border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent-text);background:var(--accent-soft)}
+.prov{width:16px;height:16px;border-radius:4px;display:inline-block;flex:none}
+.p-claude{background:color-mix(in srgb,var(--claude) 45%,transparent)}
+.p-codex{background:#8b93a1}
+.p-custom{background:#7fa7d9}
+.p-gem{background:#c9b3e6}
+.runrow{display:grid;grid-template-columns:26px 1.3fr 1.6fr 1fr 90px;gap:12px;align-items:center;padding:11px 6px;border-bottom:1px solid var(--line);font-size:13.5px}
+.runrow.h{font-size:12px;color:var(--faint)}
+.ok{color:var(--accent-text)}
+.fail{color:var(--warn)}
+.sw{width:30px;height:18px;border-radius:9px;background:var(--accent);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.off{background:var(--line-strong)}
+.sw.off::after{right:auto;left:2px}
+</style>
+<svg style="display:none"><defs>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/><path d="M10 13.5h6M13.5 11l2.5 2.5-2.5 2.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="flow" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v3a3 3 0 0 0 3 3h4.5"/></symbol>
+<symbol id="reviews" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="m9 10 2 2 4-4"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+</defs></svg>
+<h1 class="cap">1 of 8 · the agent offers a move</h1><p class="sub">Phase 5. A chat with no camp is for one-off work and helpers. When its work splits into pieces that ship separately, the agent says so and the chat shows one Move to a camp? line. It is not a card and never counts as Needs you.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri on"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">2:14 PM</div></div><div class="side"><div class="sh"><b>Camps</b><span class="ic"><svg><use href="#folderplus"/></svg><svg><use href="#list"/></svg><svg><use href="#panel"/></svg></span></div>
+<div class="search"><svg><use href="#search"/></svg>Search</div>
+<div class="seg"><span class="on">Camps</span><span>All threads <small>5</small></span><span>History</span></div>
+<div class="grp"><svg style="margin-top:3px;color:var(--muted)"><use href="#chev"/></svg><div class="t"><b>storefront</b><span class="s"><span style="color:var(--warn)">1 needs you</span> · 1 working · 1 ready</span></div><span class="c">3</span></div>
+<div class="row"><span class="dot pin"><svg style="width:12px;height:12px"><use href="#pin"/></svg></span><span class="grow">Camp conversation</span></div>
+<div class="row"><span class="dot need"></span><span class="grow">Checkout UI</span><span class="w need">Needs you</span></div>
+<div class="row"><span class="dot work"></span><span class="grow">Invoice PDF fonts</span><span class="w">Working</span></div>
+<div class="row"><span class="dot ready"></span><span class="grow">Payments API v2</span><span class="w">Ready</span></div>
+
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>spark-outpost</b><span class="s">2 working</span></div><span class="c">2</span></div>
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>infra</b><span class="s">Quiet · 3 days · no camp conversation yet</span></div></div>
+<div class="hr"></div><div class="sec">Chats with no camp</div><div class="row on" style="padding-left:8px"><span class="dot work"></span><span class="grow">Add Apple Pay to checkout</span><span class="w">Working</span></div><div class="row" style="padding-left:8px"><span class="dot"></span><span class="grow">Draft the Q1 hiring note</span></div><div class="newchat"><svg><use href="#plus"/></svg>New thread<span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd></span></div></div><div class="main mainrel"><div class="top"><span class="crumb">No camp /</span><span class="t">Add Apple Pay to checkout</span><span class="sp"></span><span class="ic"><svg><use href="#panelr"/></svg><svg><use href="#more"/></svg></span></div>
+<div class="msgs"><div class="you">Add Apple Pay to checkout. Also we should redo the receipts email while we're at it, and the refund page needs the same button.</div>
+<div>Apple Pay is in on the checkout page, with two helpers: one mapped the payment sheet, one checked the sandbox merchant id.</div>
+<div class="box"><div class="h"><span style="display:flex;gap:8px;align-items:center"><svg><use href="#helpers"/></svg>Done in this turn · 2 helpers</span><span class="small">3 min</span></div><table><tr><td>Map the payment sheet calls</td><td>Haiku 4.5</td></tr><tr><td>Check the sandbox merchant id</td><td>Sonnet 5</td></tr></table></div>
+<div>The receipts email and the refund page each ship on their own, with their own pull requests. That's camp work: in a camp they'd be threads beside this one.</div>
+<div class="offer" style="position:relative"><div class="h"><svg><use href="#move"/></svg>Move to a camp?<span class="small" style="font-weight:400;margin-left:auto">Suggested by the agent</span></div>
+<div class="muted" style="font-size:13.5px">This chat keeps its history. In a camp, the receipts email and refund page can become threads with their own pull requests.</div>
+<div style="display:flex;gap:8px;align-items:center"><span class="pick"><svg><use href="#camp"/></svg>storefront<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="btn">Move</span><span class="btn q">New camp…</span><span class="btn q">Not now</span></div></div>
+</div><div class="comp"><div class="ph">Reply</div><div class="bar"><svg><use href="#plus"/></svg><span class="sp"></span><span class="model"><i></i>Opus 5.5 <span class="muted">· high</span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="send"><svg><use href="#up"/></svg></span></div></div><div class="foot"><span><svg><use href="#chat"/></svg>No camp</span><span class="sp"></span><span><svg><use href="#shield"/></svg>Auto</span></div></div></div>
+<h1 class="cap">2 of 8 · picking the camp</h1><p class="sub">The picker lists your camps, the one whose repository matches first. New camp… opens Spark's folder browser (Add folder…, Clone a repository…) and moves the chat into it.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri on"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">2:14 PM</div></div><div class="side"><div class="sh"><b>Camps</b><span class="ic"><svg><use href="#folderplus"/></svg><svg><use href="#list"/></svg><svg><use href="#panel"/></svg></span></div>
+<div class="search"><svg><use href="#search"/></svg>Search</div>
+<div class="seg"><span class="on">Camps</span><span>All threads <small>5</small></span><span>History</span></div>
+<div class="grp"><svg style="margin-top:3px;color:var(--muted)"><use href="#chev"/></svg><div class="t"><b>storefront</b><span class="s"><span style="color:var(--warn)">1 needs you</span> · 1 working · 1 ready</span></div><span class="c">3</span></div>
+<div class="row"><span class="dot pin"><svg style="width:12px;height:12px"><use href="#pin"/></svg></span><span class="grow">Camp conversation</span></div>
+<div class="row"><span class="dot need"></span><span class="grow">Checkout UI</span><span class="w need">Needs you</span></div>
+<div class="row"><span class="dot work"></span><span class="grow">Invoice PDF fonts</span><span class="w">Working</span></div>
+<div class="row"><span class="dot ready"></span><span class="grow">Payments API v2</span><span class="w">Ready</span></div>
+
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>spark-outpost</b><span class="s">2 working</span></div><span class="c">2</span></div>
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>infra</b><span class="s">Quiet · 3 days · no camp conversation yet</span></div></div>
+<div class="hr"></div><div class="sec">Chats with no camp</div><div class="row on" style="padding-left:8px"><span class="dot work"></span><span class="grow">Add Apple Pay to checkout</span><span class="w">Working</span></div><div class="row" style="padding-left:8px"><span class="dot"></span><span class="grow">Draft the Q1 hiring note</span></div><div class="newchat"><svg><use href="#plus"/></svg>New thread<span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd></span></div></div><div class="main mainrel"><div class="top"><span class="crumb">No camp /</span><span class="t">Add Apple Pay to checkout</span><span class="sp"></span><span class="ic"><svg><use href="#panelr"/></svg><svg><use href="#more"/></svg></span></div>
+<div class="msgs"><div class="you">Add Apple Pay to checkout. Also we should redo the receipts email while we're at it, and the refund page needs the same button.</div>
+<div>Apple Pay is in on the checkout page, with two helpers: one mapped the payment sheet, one checked the sandbox merchant id.</div>
+<div class="box"><div class="h"><span style="display:flex;gap:8px;align-items:center"><svg><use href="#helpers"/></svg>Done in this turn · 2 helpers</span><span class="small">3 min</span></div><table><tr><td>Map the payment sheet calls</td><td>Haiku 4.5</td></tr><tr><td>Check the sandbox merchant id</td><td>Sonnet 5</td></tr></table></div>
+<div>The receipts email and the refund page each ship on their own, with their own pull requests. That's camp work: in a camp they'd be threads beside this one.</div>
+<div class="offer" style="position:relative"><div class="h"><svg><use href="#move"/></svg>Move to a camp?<span class="small" style="font-weight:400;margin-left:auto">Suggested by the agent</span></div>
+<div class="muted" style="font-size:13.5px">This chat keeps its history. In a camp, the receipts email and refund page can become threads with their own pull requests.</div>
+<div style="display:flex;gap:8px;align-items:center"><span class="pick"><svg><use href="#camp"/></svg>storefront<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="btn">Move</span><span class="btn q">New camp…</span><span class="btn q">Not now</span></div><div class="menu" style="left:14px;bottom:50px;width:260px"><div class="hd">Move to</div>
+<div class="mi on"><svg><use href="#camp"/></svg>storefront<span class="k">same repo</span></div>
+<div class="mi"><svg><use href="#camp"/></svg>spark-outpost</div>
+<div class="mi"><svg><use href="#camp"/></svg>infra<span class="k">no conversation yet</span></div>
+<div class="sep"></div><div class="mi"><svg><use href="#folderplus"/></svg>New camp…</div></div></div>
+</div><div class="comp"><div class="ph">Reply</div><div class="bar"><svg><use href="#plus"/></svg><span class="sp"></span><span class="model"><i></i>Opus 5.5 <span class="muted">· high</span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="send"><svg><use href="#up"/></svg></span></div></div><div class="foot"><span><svg><use href="#chat"/></svg>No camp</span><span class="sp"></span><span><svg><use href="#shield"/></svg>Auto</span></div></div></div>
+<h1 class="cap">3 of 8 · after the move</h1><p class="sub">The chat is now a thread in storefront, with Undo for a few seconds. storefront already has a camp conversation, so this chat stays a thread. Moved into infra, which has none, it would become infra's camp conversation.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri on"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">2:15 PM</div></div><div class="side"><div class="sh"><b>Camps</b><span class="ic"><svg><use href="#folderplus"/></svg><svg><use href="#list"/></svg><svg><use href="#panel"/></svg></span></div>
+<div class="search"><svg><use href="#search"/></svg>Search</div>
+<div class="seg"><span class="on">Camps</span><span>All threads <small>6</small></span><span>History</span></div>
+<div class="grp"><svg style="margin-top:3px;color:var(--muted)"><use href="#chev"/></svg><div class="t"><b>storefront</b><span class="s"><span style="color:var(--warn)">1 needs you</span> · 2 working · 1 ready</span></div><span class="c">4</span></div>
+<div class="row"><span class="dot pin"><svg style="width:12px;height:12px"><use href="#pin"/></svg></span><span class="grow">Camp conversation</span></div>
+<div class="row"><span class="dot need"></span><span class="grow">Checkout UI</span><span class="w need">Needs you</span></div>
+<div class="row"><span class="dot work"></span><span class="grow">Invoice PDF fonts</span><span class="w">Working</span></div>
+<div class="row"><span class="dot ready"></span><span class="grow">Payments API v2</span><span class="w">Ready</span></div>
+<div class="row on"><span class="dot work"></span><span class="grow">Add Apple Pay to checkout</span><span class="w">Working</span></div>
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>spark-outpost</b><span class="s">2 working</span></div><span class="c">2</span></div>
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>infra</b><span class="s">Quiet · 3 days · no camp conversation yet</span></div></div>
+<div class="hr"></div><div class="sec">Chats with no camp</div><div class="row" style="padding-left:8px"><span class="dot"></span><span class="grow">Draft the Q1 hiring note</span></div><div class="newchat"><svg><use href="#plus"/></svg>New thread<span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd></span></div></div><div class="main mainrel"><div class="top"><span class="crumb">storefront /</span><span class="t">Add Apple Pay to checkout</span><span class="sp"></span><span class="ic"><svg><use href="#panelr"/></svg><svg><use href="#more"/></svg></span></div><div class="msgs"><div class="you">Add Apple Pay to checkout. Also we should redo the receipts email while we're at it, and the refund page needs the same button.</div>
+<div>Apple Pay is in on the checkout page, with two helpers: one mapped the payment sheet, one checked the sandbox merchant id.</div>
+<div class="box"><div class="h"><span style="display:flex;gap:8px;align-items:center"><svg><use href="#helpers"/></svg>Done in this turn · 2 helpers</span><span class="small">3 min</span></div><table><tr><td>Map the payment sheet calls</td><td>Haiku 4.5</td></tr><tr><td>Check the sandbox merchant id</td><td>Sonnet 5</td></tr></table></div>
+<div>The receipts email and the refund page each ship on their own, with their own pull requests. That's camp work: in a camp they'd be threads beside this one.</div><div class="event"><svg style="margin-top:2px"><use href="#move"/></svg><span>Moved to storefront by you. Later turns work in storefront; earlier files stay with their turns.</span></div></div><div class="comp"><div class="ph">Reply to this thread</div><div class="bar"><svg><use href="#plus"/></svg><span class="sp"></span><span class="model"><i></i>Opus 5.5 <span class="muted">· high</span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="send"><svg><use href="#up"/></svg></span></div></div><div class="foot"><span><svg><use href="#camp"/></svg>storefront</span><span><svg><use href="#chat"/></svg>Thread</span><span class="sp"></span><span><svg><use href="#shield"/></svg>Auto</span></div><div class="toast"><svg><use href="#check"/></svg>Moved to storefront as a thread<b>Undo</b><svg style="opacity:.7"><use href="#x"/></svg></div></div></div>
+<h1 class="cap">4 of 8 · Move to camp from the menu</h1><p class="sub">Today's Move to project, renamed. The same choice from a chat's context menu or its ··· menu, any time, without waiting for the agent. Undo works the same.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri on"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">2:20 PM</div></div><div class="side" style="position:relative"><div class="sh"><b>Camps</b><span class="ic"><svg><use href="#folderplus"/></svg><svg><use href="#list"/></svg><svg><use href="#panel"/></svg></span></div>
+<div class="search"><svg><use href="#search"/></svg>Search</div>
+<div class="seg"><span class="on">Camps</span><span>All threads <small>5</small></span><span>History</span></div>
+<div class="grp"><svg style="margin-top:3px;color:var(--muted)"><use href="#chev"/></svg><div class="t"><b>storefront</b><span class="s"><span style="color:var(--warn)">1 needs you</span> · 1 working · 1 ready</span></div><span class="c">3</span></div>
+<div class="row"><span class="dot pin"><svg style="width:12px;height:12px"><use href="#pin"/></svg></span><span class="grow">Camp conversation</span></div>
+<div class="row"><span class="dot need"></span><span class="grow">Checkout UI</span><span class="w need">Needs you</span></div>
+<div class="row"><span class="dot work"></span><span class="grow">Invoice PDF fonts</span><span class="w">Working</span></div>
+<div class="row"><span class="dot ready"></span><span class="grow">Payments API v2</span><span class="w">Ready</span></div>
+
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>spark-outpost</b><span class="s">2 working</span></div><span class="c">2</span></div>
+<div class="grp" style="margin-top:6px"><svg style="margin-top:3px;color:var(--muted);transform:rotate(-90deg)"><use href="#chev"/></svg><div class="t"><b>infra</b><span class="s">Quiet · 3 days · no camp conversation yet</span></div></div>
+<div class="hr"></div><div class="sec">Chats with no camp</div><div class="row on" style="padding-left:8px"><span class="dot work"></span><span class="grow">Add Apple Pay to checkout</span><span class="w">Working</span></div><div class="row" style="padding-left:8px"><span class="dot"></span><span class="grow">Draft the Q1 hiring note</span></div><div class="newchat"><svg><use href="#plus"/></svg>New thread<span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd></span></div></div><div class="main mainrel"><div class="top"><span class="crumb">No camp /</span><span class="t">Draft the Q1 hiring note</span><span class="sp"></span></div><div class="msgs"><div class="you">Draft the Q1 hiring note from the planning doc.</div><div>Here is a first draft…</div></div><div class="comp"><div class="ph">Reply</div><div class="bar"><svg><use href="#plus"/></svg><span class="sp"></span><span class="model"><i></i>Opus 5.5 <span class="muted">· high</span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="send"><svg><use href="#up"/></svg></span></div></div></div><div class="menu" style="left:250px;top:445px;width:230px"><div class="mi">Rename</div><div class="mi">Pin</div><div class="mi on"><svg><use href="#move"/></svg>Move to camp<span class="k">›</span></div><div class="mi">Archive</div><div class="sep"></div><div class="mi" style="color:var(--warn)">Delete…</div></div>
+<div class="menu" style="left:484px;top:509px;width:220px"><div class="mi"><svg><use href="#camp"/></svg>storefront</div><div class="mi"><svg><use href="#camp"/></svg>spark-outpost</div><div class="mi"><svg><use href="#camp"/></svg>infra</div><div class="sep"></div><div class="mi"><svg><use href="#folderplus"/></svg>New camp…</div></div></div>
+<h1 class="cap">5 of 8 · workflow default and a step override</h1><p class="sub">Workflow agent overrides. The Steps tab gets one Agent for every step row (the workflow default) and each step shows the agent it will use and why. Selecting a step opens its override on the right.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri on"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">3:02 PM</div></div><div class="side"><div class="sh"><b>Sparks</b><span class="ic"><svg><use href="#plus"/></svg></span></div><div class="seg"><span>Crew</span><span class="on">Workflows</span></div><div class="row on" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Review before merge</span><span class="small">3 steps · Before publish</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Nightly dependency check</span><span class="small">2 steps · daily 2:00</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Release notes</span><span class="small">2 steps</span></span></div></div><div class="main mainrel"><div class="top"><span class="t">Review before merge</span><span class="sp"></span><span class="btn">Test run</span><span class="btn">Run</span><span class="btn">Save</span></div><div class="wtabs"><span class="on">Steps</span><span class="">When it runs</span><span class="">Runs</span></div><div class="wbody"><div class="steps">
+<div class="box" style="display:flex;flex-direction:column;gap:8px"><div class="h" style="margin:0"><span style="font-weight:500">Agent for every step</span><span class="small">Workflow default</span></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pick" style="min-width:150px"><span class="prov p-claude"></span>Claude<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="pick" style="min-width:150px">Sonnet 5<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="pick" style="min-width:110px">Medium<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="btn q">Clear</span></div>
+<div class="hint">Beats each Spark's own settings. Leave it on Each Spark's own to keep today's behaviour.</div></div>
+<div class="step"><span class="n">1</span><span class="t"><b>Map the change</b><span>Spark · Scout</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-claude"></span>Sonnet 5 · Medium</span><span class="ovr">From workflow</span></div>
+<div class="arrow">↓</div>
+<div class="step on"><span class="n">2</span><span class="t"><b>Security review</b><span>Spark · Warden</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-codex"></span>Codex · gpt-5.5 · High</span><span class="ovr on">Step override</span></div>
+<div class="arrow">↓ also after 1</div>
+<div class="step"><span class="n">3</span><span class="t"><b>Check the tests</b><span>Spark · Tester</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-custom"></span>Aider (custom) · default model</span><span class="ovr on">Step override</span></div>
+</div><div class="insp"><h3>Step 2 · Security review</h3><div class="hint">Spark Warden's own: Claude · Opus 5.5 · High</div>
+<div class="fld"><label>Agent</label><span class="pick"><span class="prov p-codex"></span>Codex<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Model</label><span class="pick">gpt-5.5<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Effort</label><span class="pick">High<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Mode</label><span class="pick">Read-only<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="hint">Never above the mode the run starts with.</span></div>
+<div style="display:flex;gap:8px"><span class="btn q">Use the workflow default</span></div>
+<div class="hr" style="margin:2px 0"></div>
+<div class="small">Order: a run's own choice, then this step, then the workflow default, then the Spark's own settings.</div></div></div></div></div>
+<h1 class="cap">6 of 8 · choosing an agent</h1><p class="sub">The Agent menu lists only agents you have set up, custom agents included. Agents you haven't set up sit below with Set it up, which opens Settings → AI providers; they can't be picked until then.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri on"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">3:03 PM</div></div><div class="side"><div class="sh"><b>Sparks</b><span class="ic"><svg><use href="#plus"/></svg></span></div><div class="seg"><span>Crew</span><span class="on">Workflows</span></div><div class="row on" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Review before merge</span><span class="small">3 steps · Before publish</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Nightly dependency check</span><span class="small">2 steps · daily 2:00</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Release notes</span><span class="small">2 steps</span></span></div></div><div class="main mainrel"><div class="top"><span class="t">Review before merge</span><span class="sp"></span><span class="btn">Test run</span><span class="btn">Run</span><span class="btn">Save</span></div><div class="wtabs"><span class="on">Steps</span><span class="">When it runs</span><span class="">Runs</span></div><div class="wbody"><div class="steps">
+<div class="box" style="display:flex;flex-direction:column;gap:8px"><div class="h" style="margin:0"><span style="font-weight:500">Agent for every step</span><span class="small">Workflow default</span></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pick" style="min-width:150px"><span class="prov p-claude"></span>Claude<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="pick" style="min-width:150px">Sonnet 5<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="pick" style="min-width:110px">Medium<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="btn q">Clear</span></div>
+<div class="hint">Beats each Spark's own settings. Leave it on Each Spark's own to keep today's behaviour.</div></div>
+<div class="step"><span class="n">1</span><span class="t"><b>Map the change</b><span>Spark · Scout</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-claude"></span>Sonnet 5 · Medium</span><span class="ovr">From workflow</span></div>
+<div class="arrow">↓</div>
+<div class="step on"><span class="n">2</span><span class="t"><b>Security review</b><span>Spark · Warden</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-codex"></span>Codex · gpt-5.5 · High</span><span class="ovr on">Step override</span></div>
+<div class="arrow">↓ also after 1</div>
+<div class="step"><span class="n">3</span><span class="t"><b>Check the tests</b><span>Spark · Tester</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-custom"></span>Aider (custom) · default model</span><span class="ovr on">Step override</span></div>
+</div><div class="insp"><h3>Step 2 · Security review</h3><div class="hint">Spark Warden's own: Claude · Opus 5.5 · High</div>
+<div class="fld"><label>Agent</label><span class="pick"><span class="prov p-codex"></span>Codex<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Model</label><span class="pick">gpt-5.5<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Effort</label><span class="pick">High<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Mode</label><span class="pick">Read-only<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span><span class="hint">Never above the mode the run starts with.</span></div>
+<div style="display:flex;gap:8px"><span class="btn q">Use the workflow default</span></div>
+<div class="hr" style="margin:2px 0"></div>
+<div class="small">Order: a run's own choice, then this step, then the workflow default, then the Spark's own settings.</div></div></div></div><div class="menu" style="right:24px;top:184px;width:290px"><div class="hd">Set up</div>
+<div class="mi"><span class="prov p-claude"></span>Claude</div>
+<div class="mi on"><span class="prov p-codex"></span>Codex<span class="k"><svg style="width:14px;height:14px"><use href="#check"/></svg></span></div>
+<div class="mi"><span class="prov p-custom"></span>Aider<span class="k">custom</span></div>
+<div class="sep"></div><div class="hd">Not set up</div>
+<div class="mi" style="color:var(--faint)"><span class="prov p-gem" style="opacity:.6"></span>Gemini<span class="k" style="color:var(--accent-text)">Set it up</span></div>
+<div class="sep"></div><div class="mi">Each Spark's own</div></div></div>
+<h1 class="cap">7 of 8 · a run shows what each step used</h1><p class="sub">The Runs tab names each step's agent, model and effort, and who set it: the chat's agent (spark_workflow assign), the step, the workflow default, the Spark, or the chat. A step whose agent isn't set up fails with a reason and Set it up.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri on"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">3:10 PM</div></div><div class="side"><div class="sh"><b>Sparks</b><span class="ic"><svg><use href="#plus"/></svg></span></div><div class="seg"><span>Crew</span><span class="on">Workflows</span></div><div class="row on" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Review before merge</span><span class="small">3 steps · Before publish</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Nightly dependency check</span><span class="small">2 steps · daily 2:00</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Release notes</span><span class="small">2 steps</span></span></div></div><div class="main mainrel"><div class="top"><span class="t">Review before merge</span><span class="sp"></span><span class="btn">Test run</span><span class="btn">Run</span><span class="btn">Save</span></div><div class="wtabs"><span class="">Steps</span><span class="">When it runs</span><span class="on">Runs</span></div><div style="padding:14px 22px;display:flex;flex-direction:column;gap:6px;overflow:hidden">
+<div class="h" style="display:flex;align-items:center;gap:10px"><b style="font-weight:600">Run · today 2:48 PM</b><span class="small">from chat "Checkout UI" · started by the chat's agent</span><span class="sp" style="flex:1"></span><span class="st"><span class="dot need"></span><span class="fail">Failed at step 3</span></span></div>
+<div class="runrow h"><span></span><span>Step</span><span>Agent and model</span><span>Set by</span><span>Time</span></div>
+<div class="runrow"><svg class="ok"><use href="#check"/></svg><span>Map the change</span><span style="display:flex;gap:6px;align-items:center"><span class="prov p-claude"></span>Claude · Haiku 4.5 · Low</span><span class="src">The chat's agent, for this run</span><span class="small">1m 10s</span></div>
+<div class="runrow"><svg class="ok"><use href="#check"/></svg><span>Security review</span><span style="display:flex;gap:6px;align-items:center"><span class="prov p-codex"></span>Codex · gpt-5.5 · High</span><span class="src">Step override</span><span class="small">4m 02s</span></div>
+<div class="runrow"><svg class="fail"><use href="#warn"/></svg><span>Check the tests</span><span style="display:flex;gap:6px;align-items:center"><span class="prov p-custom"></span>Aider (custom)</span><span class="src">Step override</span><span class="small">—</span></div>
+<div class="box" style="margin-top:10px;display:flex;gap:10px;align-items:center"><svg class="fail"><use href="#warn"/></svg><span style="flex:1">Step 3 didn't start: <b style="font-weight:500">Aider isn't set up on this Mac.</b> Spark doesn't swap in another agent.</span><span class="btn">Set it up</span><span class="btn q">Run again</span></div>
+<div class="sec" style="padding:14px 0 4px">Earlier runs</div>
+<div class="runrow"><svg class="ok"><use href="#check"/></svg><span>Yesterday 6:10 PM</span><span>3 steps · Sonnet 5 · Codex · Aider</span><span class="src">Before publish</span><span class="small">7m 31s</span></div>
+<div class="runrow"><svg class="ok"><use href="#check"/></svg><span>Yesterday 11:02 AM</span><span>3 steps · Sonnet 5 · Codex · Aider</span><span class="src">Run</span><span class="small">6m 54s</span></div>
+</div></div></div>
+<h1 class="cap">8 of 8 · a workflow inside a workflow</h1><p class="sub">When a step names another workflow, an override on that step reaches every step inside it, and beats that workflow's own default and step overrides (the outer step wins). Without an override, the inner workflow keeps its own.</p><div class="app"><div class="rail"><div class="scout"><i></i><i></i></div><div class="ri"><svg><use href="#home"/></svg>Home</div><div class="ri"><svg><use href="#camp"/></svg>Camps</div><div class="ri"><svg><use href="#threads"/></svg>Threads</div><div class="ri"><svg><use href="#cal"/></svg>Today</div><div class="ri"><svg><use href="#ticket"/></svg>Tickets</div><div class="ri"><svg><use href="#reviews"/></svg>Reviews</div><div class="ri on"><svg><use href="#spark"/></svg>Sparks</div><div class="sp"></div><div class="ri"><svg><use href="#more"/></svg>More</div><div class="clock">3:14 PM</div></div><div class="side"><div class="sh"><b>Sparks</b><span class="ic"><svg><use href="#plus"/></svg></span></div><div class="seg"><span>Crew</span><span class="on">Workflows</span></div><div class="row on" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Review before merge</span><span class="small">3 steps · Before publish</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Nightly dependency check</span><span class="small">2 steps · daily 2:00</span></span></div><div class="row" style="height:46px;padding-left:8px;align-items:center"><svg style="color:var(--muted)"><use href="#flow"/></svg><span class="grow"><span style="display:block">Release notes</span><span class="small">2 steps</span></span></div></div><div class="main mainrel"><div class="top"><span class="t">Review before merge</span><span class="sp"></span><span class="btn">Test run</span><span class="btn">Run</span><span class="btn">Save</span></div><div class="wtabs"><span class="on">Steps</span><span class="">When it runs</span><span class="">Runs</span></div><div class="wbody"><div class="steps" style="padding-top:18px">
+<div class="step"><span class="n">1</span><span class="t"><b>Map the change</b><span>Spark · Scout</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-claude"></span>Sonnet 5 · Medium</span><span class="ovr">From workflow</span></div>
+<div class="arrow">↓</div>
+<div class="step on" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;gap:12px;align-items:center"><span class="n">2</span><span class="t"><b>Release notes</b><span>Workflow · 2 steps inside</span></span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="prov p-claude"></span>Opus 5.5 · High</span><span class="ovr on">Step override</span></div>
+<div style="margin-left:34px;display:flex;flex-direction:column;gap:6px">
+<div class="step" style="padding:8px 12px"><span class="t"><b>Collect merged PRs</b><span>Inside Release notes · its own step says Haiku 4.5</span></span><span style="font-size:13px">Opus 5.5 · High</span><span class="src">Outer step wins</span></div>
+<div class="step" style="padding:8px 12px"><span class="t"><b>Write the notes</b><span>Inside Release notes · its default says Sonnet 5</span></span><span style="font-size:13px">Opus 5.5 · High</span><span class="src">Outer step wins</span></div></div></div>
+</div><div class="insp"><h3>Step 2 · Release notes</h3><div class="hint">A workflow used as a step. An override here applies to every step inside it, over that workflow's own default and step settings.</div>
+<div class="fld"><label>Agent</label><span class="pick"><span class="prov p-claude"></span>Claude<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Model</label><span class="pick">Opus 5.5<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div class="fld"><label>Effort</label><span class="pick">High<span class="sp"></span><svg style="color:var(--muted)"><use href="#chev"/></svg></span></div>
+<div style="display:flex;gap:8px"><span class="btn q">Use the workflow default</span></div></div></div></div></div>
+<div class="notes"><div><b>Move to a camp</b>Not a card, never Needs you. Undo after every move. The chat becomes the camp conversation only in a camp that has none.</div><div><b>Overrides</b>Run's own choice, then step, then workflow default, then the Spark, then the chat or your defaults. Outer step wins for nested workflows.</div><div><b>No silent fallback</b>A missing agent fails the step with Set it up. The editor offers only agents you've set up.</div></div></body></html>

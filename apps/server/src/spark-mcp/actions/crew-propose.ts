@@ -12,6 +12,7 @@ export async function proposeCrewAction(
   context: SparkToolContext,
   action: CrewAction,
   options: Omit<ProposeOptions, 'path' | 'observed' | 'alwaysAsk' | 'decide'> = {},
+  alwaysAsk = false,
 ) {
   const run = actionRun(context.scope);
   const { db } = context.deps;
@@ -26,7 +27,15 @@ export async function proposeCrewAction(
     ...(run.scope.assistant
       ? { path: 'confirm' as const }
       : {
-          decide: () => crewDecision(db, run.runId, run.scope.observations, action.action),
+          decide: async () => {
+            const decided = await crewDecision(
+              db,
+              run.runId,
+              run.scope.observations,
+              action.action,
+            );
+            return alwaysAsk ? { ...decided, path: 'confirm' as const } : decided;
+          },
         }),
   });
   const replaced = await replaceDrafts(db, before);
