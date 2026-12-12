@@ -1,0 +1,439 @@
+#tour {
+  padding: 32px 0 54px;
+  scroll-margin-top: 12px;
+  background: #e4ece3;
+  color: #12362f;
+}
+#tour .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#tour button {
+  cursor: pointer;
+  background: none;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  min-height: 40px;
+}
+#tour .tour-header,
+#tour .stage-list,
+#tour .title-bar,
+#tour .task-row,
+#tour .request,
+#tour .agent-line,
+#tour .thread-list button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#tour .tour-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#tour .label {
+  font:
+    12px ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin: 0;
+}
+#tour .label::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #dd602e;
+  transform: rotate(45deg);
+  margin-right: 10px;
+}
+#tour .stage-list {
+  gap: 26px;
+}
+#tour .stage-list button {
+  font-weight: 550;
+  font-size: 14px;
+  min-width: 40px;
+  color: #50655f;
+  border-bottom: 2px solid transparent;
+}
+#tour .stage-list button[aria-pressed='true'] {
+  border-color: #126e5b;
+  color: #0d5145;
+}
+#tour .stage-list button:hover {
+  color: #0b2927;
+}
+#tour .checkout-app {
+  --bg: #0c0f12;
+  --rail: #07090b;
+  --panel: #12161a;
+  --raise: #1a1f25;
+  --line: #232a31;
+  --text: #e7eaee;
+  --muted: #a3aebc;
+  --accent: #34c3a3;
+  --accent-ink: #05231c;
+  --accent-soft: rgba(52, 195, 163, 0.13);
+  --danger: #f06b63;
+  --warn: #e8b04b;
+  margin: 20px auto 0;
+  background: var(--rail);
+  border-radius: 15px;
+  box-shadow: 0 16px 36px #193c3724;
+  overflow: hidden;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  font:
+    14px/1.55 'Inter Variable',
+    system-ui,
+    sans-serif;
+}
+#tour .checkout-app button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+#tour .title-bar {
+  padding: 4px 18px;
+  color: var(--muted);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  gap: 20px;
+}
+#tour .restart {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#tour .restart:hover,
+#tour .select:hover {
+  color: var(--text);
+}
+#tour .workspace {
+  display: grid;
+  grid-template-columns: 60px 19% 1fr 24%;
+  min-height: 468px;
+  padding: 6px 6px 6px 0;
+}
+#tour .workspace > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#tour .app-rail {
+  color: var(--muted);
+  text-align: center;
+  font-size: 10px;
+}
+#tour .app-rail img {
+  width: 25px;
+  display: block;
+  margin: 10px auto 24px;
+}
+#tour .app-rail div {
+  padding: 8px 0;
+  border-radius: 10px;
+  margin: 3px 5px;
+}
+#tour .app-rail svg {
+  display: block;
+  margin: 0 auto 3px;
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+#tour .app-rail .current,
+#tour .thread-list button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+#tour .thread-sidebar {
+  background: var(--bg);
+  padding: 16px 10px;
+  border-radius: 12px;
+  margin-right: 6px;
+  font-size: 13px;
+}
+#tour .thread-sidebar input {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  background: var(--raise);
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin: 14px 0;
+}
+#tour .thread-sidebar input::placeholder {
+  color: var(--muted);
+}
+@media (min-width: 881px) {
+  #tour .thread-list .filtered {
+    display: none;
+  }
+}
+#tour .thread-sidebar [hidden] {
+  display: none;
+}
+#tour .thread-sidebar b,
+#tour .thread-sidebar small {
+  padding-left: 9px;
+}
+#tour small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+#tour .thread-sidebar small {
+  margin: 24px 0 6px;
+}
+#tour .camp {
+  padding: 9px;
+  border-radius: 7px;
+  background: var(--raise);
+}
+#tour .thread-list button {
+  padding: 6px 9px;
+  text-align: left;
+  border-radius: 8px;
+  width: 100%;
+}
+#tour .thread-list button:hover {
+  background: var(--raise);
+}
+#tour .task-view {
+  background: var(--panel);
+  padding: 28px clamp(20px, 3vw, 48px);
+  border-radius: 12px 0 0 12px;
+  border: 1px solid var(--line);
+  line-height: 1.65;
+}
+#tour .task-context {
+  padding: 24px 20px;
+  background: var(--bg);
+  border-radius: 0 12px 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#tour .task-context b {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+#tour .task-view p,
+#tour .task-context p {
+  margin: 14px 0;
+}
+#tour .prompt {
+  background: var(--raise);
+  border-radius: 14px;
+  max-width: 88%;
+  padding: 12px 16px;
+  margin: 0 0 22px auto;
+}
+#tour .agent-line {
+  font-weight: 550;
+  font-size: 13px;
+}
+#tour .task-row {
+  padding: 10px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+#tour .task-row svg {
+  flex-shrink: 0;
+}
+#tour .task-row span {
+  margin-left: auto;
+  text-align: right;
+  color: var(--muted);
+}
+#tour .next,
+#tour .store button {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  padding: 9px 15px;
+  margin-top: 20px;
+  font-weight: 600;
+  font-size: 13px;
+}
+#tour .next:hover,
+#tour .store button:hover {
+  filter: brightness(1.12);
+}
+#tour .ok,
+#tour .task-row .ok,
+#tour .select {
+  color: var(--accent);
+}
+#tour .attention {
+  color: var(--warn);
+}
+#tour .removed {
+  color: var(--danger);
+}
+#tour .changes {
+  padding: 15px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+#tour .changes code {
+  display: block;
+  font:
+    13px/1.8 'Geist Mono Variable',
+    monospace;
+}
+#tour .store {
+  padding: 20px;
+  background: #faf7ef;
+  color: #173b32;
+  margin: 14px 0;
+  border-radius: 10px;
+}
+#tour .store .task-row {
+  margin-top: 12px;
+  border-color: #dadbd0;
+}
+#tour .store .task-row span {
+  color: inherit;
+}
+#tour .store button {
+  background: #133f38;
+  color: white;
+  width: 100%;
+}
+#tour .store .target,
+#tour .store button:focus-visible {
+  outline: 2px solid #ac4711;
+  outline-offset: 4px;
+}
+#tour .request {
+  justify-content: space-between;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+#tour .log {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+#tour .task-hint {
+  margin: 22px 0 0;
+  color: #3c5b50;
+  font-size: 14px;
+}
+@media (max-width: 1040px) {
+  #tour .app-rail {
+    display: none;
+  }
+  #tour .workspace {
+    grid-template-columns: 22% 1fr 24%;
+    padding-left: 6px;
+  }
+}
+@media (max-width: 880px) {
+  #tour .workspace {
+    grid-template-columns: 1fr 31%;
+  }
+  #tour .thread-sidebar {
+    display: none;
+  }
+  #tour .thread-sidebar.choose {
+    display: block;
+    grid-column: 1/-1;
+    padding: 4px;
+    margin: 0 0 6px;
+  }
+  #tour .thread-sidebar :is(b, small, .camp, input) {
+    display: none;
+  }
+
+  #tour .thread-list {
+    display: flex;
+  }
+  #tour .thread-list button {
+    text-align: center;
+    justify-content: center;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 660px) {
+  #tour {
+    padding: 26px 0 38px;
+  }
+  #tour .stage-list {
+    justify-content: space-between;
+    width: 100%;
+    gap: 0;
+  }
+  #tour .stage-list button {
+    font-size: clamp(12px, 3.65vw, 14px);
+  }
+  #tour .workspace {
+    display: block;
+  }
+  #tour .title-bar {
+    font-size: 12px;
+    gap: 5px;
+    padding: 4px 14px;
+  }
+
+  #tour .task-view,
+  #tour .task-context {
+    padding: 16px;
+    border-radius: 10px;
+  }
+  #tour .task-context {
+    margin-top: 6px;
+  }
+  #tour .task-context p:last-child {
+    margin-bottom: 0;
+  }
+  #tour .task-context .task-row {
+    padding: 5px 0;
+  }
+  #tour .prompt {
+    max-width: 96%;
+  }
+  #tour .thread-list button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+
+#tour .composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 1px solid #38424a;
+  border-radius: 16px;
+  padding: 8px 8px 8px 14px;
+  margin-top: 24px;
+}
+#tour .composer span {
+  color: var(--muted);
+}
+#tour .composer .next {
+  margin: 0;
+}
+@media (max-width: 435px) {
+  #tour .composer .agent-line {
+    display: none;
+  }
+  #tour .composer {
+    padding: 0;
+    border: 0;
+  }
+}

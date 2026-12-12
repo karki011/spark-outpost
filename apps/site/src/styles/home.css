@@ -1,0 +1,102 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: linear-gradient(#f9f8f1 12%, #f3f1e5);
+}
+.lookout {
+  height: auto;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(71%, 1150px);
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000 32%);
+}
+.hero .wrap {
+  padding: 82px 0 93px;
+}
+.hero h1 {
+  font-size: clamp(68px, 6.45vw, 102px);
+}
+.hero p {
+  font-size: clamp(17px, 1.37vw, 21px);
+  line-height: 1.52;
+  color: #435450;
+  max-width: min(42vw, 492px);
+  margin: 24px 0 31px;
+}
+.explain {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10%;
+  padding: 96px 0;
+}
+.explain details {
+  border-top: 1px solid #bac7bd;
+  padding: 21px 0;
+}
+.explain summary {
+  cursor: pointer;
+  font-size: 19px;
+  font-weight: 560;
+}
+.explain details p {
+  color: #425953;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+.explain a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 1650px) {
+  .lookout {
+    right: calc((100vw - 1650px) / 2);
+    mask-image: linear-gradient(90deg, transparent, #000 32%, #000 85%, transparent);
+  }
+}
+@media (max-width: 1000px) {
+  .hero .wrap {
+    padding: 58px 0 80px;
+  }
+  .lookout {
+    width: 78%;
+    right: -10%;
+  }
+  .hero p {
+    max-width: 46vw;
+  }
+}
+@media (max-width: 760px) {
+  .hero .wrap {
+    padding: 44px 0 min(64vw, 325px);
+  }
+  .lookout {
+    width: min(148%, 800px);
+    right: max(-19%, min(0px, 100vw - 800px));
+    mask-image: none;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 13vw, 74px);
+  }
+  .hero p {
+    max-width: 470px;
+    font-size: 17px;
+    margin: 19px 0 24px;
+  }
+  .explain {
+    display: block;
+    padding: 52px 0;
+  }
+  .explain h2 {
+    margin-bottom: 35px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .lookout {
+    width: 75%;
+    right: -12%;
+  }
+}
