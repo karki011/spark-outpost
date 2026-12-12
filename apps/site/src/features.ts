@@ -1,15 +1,9 @@
-import '@fontsource-variable/geist/wght.css';
-import '@fontsource-variable/geist-mono/wght.css';
-import '../../web/public/theme.css';
-import './styles/accent.css';
-import './styles/base.css';
-import './styles/sheet.css';
+import './site.ts';
 import './styles/story.css';
 import './styles/demos.css';
 import './styles/demos-mac.css';
 import './styles/demos-more.css';
 import './styles/demos-flow.css';
-import { setUpDownloads } from './download/download.ts';
 import { mountBranchGraph } from './features/branch-graph.ts';
 import { mountConnectors } from './features/connectors.ts';
 import { mountDelegation } from './features/delegation.ts';
@@ -21,8 +15,6 @@ import { mountPrFollowUp } from './features/pr-follow-up.ts';
 import { mountPrivacy } from './features/privacy.ts';
 import { mountThreads } from './features/threads.ts';
 import { mountWaterfall } from './features/waterfall.ts';
-import { setUpAccentPicker } from './accent.ts';
-import { setUpEffects } from './effects.ts';
 import { mountStory } from './story.ts';
 import { reducedMotion } from './motion.ts';
 
@@ -47,8 +39,5 @@ function mountDemos(): void {
   }
 }
 
-setUpAccentPicker();
-void setUpDownloads();
 mountStory();
 mountDemos();
-setUpEffects(reducedMotion());

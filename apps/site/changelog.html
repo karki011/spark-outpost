@@ -1,46 +1,35 @@
 <!doctype html>
-<html lang="en" data-skin="blaze" data-accent="blaze">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Changelog · Spark Outpost</title>
     <meta name="description" content="What changed in each Spark Outpost release, newest first." />
-    <meta name="theme-color" content="#e9ecef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)" />
-    <meta name="color-scheme" content="light dark" />
-    <script src="/accent.js"></script>
+    <meta name="theme-color" content="#f9f8f1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content="Spark Outpost changelog" />
     <meta property="og:image" content="https://sparkoutpost.dev/og.png" />
     <script type="module" src="/src/changelog/page.ts"></script>
   </head>
   <body>
-    <svg class="sprite" data-sprite></svg>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="top">
-      <nav class="nav wrap" aria-label="Main">
-        <a class="brand" href="/" aria-label="Spark Outpost home">
-          <svg class="scout-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#scout" /></svg>
-          <span>Spark Outpost</span>
-        </a>
-        <a class="nav-link" href="/features.html">Features</a>
-        <a class="nav-link nav-docs" href="/docs/">Docs</a>
-        <a class="nav-link" href="https://github.com/karki011/spark-outpost">GitHub</a>
-        <div data-partial="download"></div>
-      </nav>
-    </header>
+    <div data-partial="header"></div>
     <main id="main" class="changelog wrap">
-      <h1>What's new</h1>
-      <p class="fine">Every release, newest first. The app shows the same notes when it updates.</p>
+      <header class="intro">
+        <h1>What’s <em>new.</em></h1>
+        <p class="fine">
+          Every release, newest first. The app shows the same notes when it updates.
+        </p>
+        <label
+          >Show
+          <select id="channel">
+            <option value="all">All releases</option>
+            <option value="stable">Stable only</option>
+            <option value="beta">Beta only</option>
+          </select></label
+        >
+      </header>
       <ol class="releases" data-releases></ol>
     </main>
-    <footer class="footer wrap">
-      <span>Spark Outpost · free · source available (FSL-1.1-MIT)</span>
-      <a href="/">Home</a>
-      <a href="/docs/">Docs</a>
-      <a href="https://github.com/karki011/spark-outpost">Source code</a>
-      <div data-partial="linkedin"></div>
-      <span>This site sets no cookies and runs no analytics.</span>
-    </footer>
+    <div data-partial="footer"></div>
   </body>
 </html>

@@ -1,0 +1,62 @@
+.changelog {
+  max-width: 1000px;
+  padding-bottom: 80px;
+  overflow-wrap: anywhere;
+}
+.changelog .intro label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 15px;
+  margin-top: 24px;
+}
+.changelog select {
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.releases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.release:not([hidden]) {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 24px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.release h2 {
+  font: 550 18px/1.5 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--accent-text);
+}
+.release h2 a:hover {
+  text-decoration: underline;
+}
+.release ul {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--muted);
+  padding-left: 20px;
+}
+.release li::marker {
+  color: var(--accent);
+}
+.release li + li {
+  margin-top: 14px;
+}
+.release strong,
+.note-area {
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .release:not([hidden]) {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 28px 0;
+  }
+}

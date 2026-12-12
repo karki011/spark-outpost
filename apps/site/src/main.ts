@@ -1,9 +1,7 @@
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/geist-mono/wght.css';
+import './site.ts';
 import './styles/home.css';
 import './styles/checkout.css';
 import './styles/field.css';
-import { setUpDownloads } from './download/download.ts';
 import { setupCheckout } from './features/checkout.ts';
 import { setupField } from './features/field.ts';
 
@@ -14,7 +12,6 @@ if (
 ) {
   location.replace('/features.html' + location.hash);
 } else {
-  void setUpDownloads();
   const updateTeam = setupCheckout();
   setupField(updateTeam);
 }
