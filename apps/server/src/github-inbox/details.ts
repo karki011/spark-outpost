@@ -48,7 +48,7 @@ async function readWith(connection: GitHubConnection, path: string, number: numb
 
 export async function loadPullDetails(deps: GitHubDeps, id: string): Promise<GithubPullDetails> {
   const found = await currentInboxPull(deps, id);
-  if (!found) throw new PullDetailsError(404, 'That pull request is not on the GitHub page.');
+  if (!found) throw new PullDetailsError(404, 'That pull request is not on the Reviews page.');
   const [owner = '', name = ''] = found.repo.split('/');
   const repo = { host: found.host, owner, name };
   const connections = await connectionsFor(deps, repo).catch(() => []);

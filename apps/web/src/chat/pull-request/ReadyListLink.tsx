@@ -1,4 +1,4 @@
-import { requestReadyList } from '../../github/ready-request.ts';
+import { requestReadyList } from '../../reviews/ready-request.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 
 export function ReadyListLink() {

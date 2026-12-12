@@ -47,7 +47,7 @@ import { unseenNotices } from '../tickets/ticket-model.ts';
 import { attentionCount } from '../tickets/ticket-optimistic.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
-import { useReadyListRequests } from '../github/ready-request.ts';
+import { useReadyListRequests } from '../reviews/ready-request.ts';
 import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
@@ -62,7 +62,7 @@ import {
   Analytics,
   BrowserView,
   DocsPage,
-  GithubPage,
+  ReviewsPage,
   MapPage,
   Onboarding,
   PageWait,
@@ -76,7 +76,7 @@ import {
   Today,
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
-import { useGithubUpdates } from '../github/use-github-inbox.ts';
+import { useGithubUpdates } from '../reviews/use-github-inbox.ts';
 import { Rail, type AppView } from './Rail.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
 import { readHomeDraftId, saveHomeDraftId } from '../home/home-draft.ts';
@@ -362,8 +362,8 @@ function ChatShell({ entering }: { entering: boolean }) {
           </Suspense>
         )}
         {view === 'github' && (
-          <Suspense fallback={<PageWait label="GitHub" />}>
-            <GithubPage onOpenChat={openChat} />
+          <Suspense fallback={<PageWait label="Reviews" />}>
+            <ReviewsPage onOpenChat={openChat} />
           </Suspense>
         )}
         {view === 'sparks' && (
