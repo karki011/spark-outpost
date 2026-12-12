@@ -1,32 +1,14 @@
 import { useId, useMemo } from 'react';
-import {
-  SCHEDULE_MESSAGE_MAX,
-  type ScheduleMissed,
-  type ScheduleUnit,
-} from '@spark-outpost/contracts';
+import { SCHEDULE_MESSAGE_MAX, type ScheduleMissed } from '@spark-outpost/contracts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { FieldProblem } from './FieldProblem.tsx';
-import {
-  DAY_NAMES,
-  DAY_ORDER,
-  editSchedule,
-  estimateLine,
-  nextRunLines,
-  toggleDay,
-  windowed,
-} from './schedule-model.ts';
+import { editSchedule, estimateLine, nextRunLines } from './schedule-model.ts';
+import { ScheduleTiming } from './ScheduleTiming.tsx';
 import { problemOf, toSchedule, type DraftProblem, type ScheduleDraft } from './workflow-draft.ts';
 import { hostWords } from '../desktop/host-words.ts';
 import { StartRow } from './StartRow.tsx';
 
-const UNITS: { id: ScheduleUnit; label: string }[] = [
-  { id: 'minutes', label: 'Minutes' },
-  { id: 'hours', label: 'Hours' },
-  { id: 'days', label: 'Days' },
-  { id: 'weeks', label: 'Weeks' },
-];
 const MISSED: { id: ScheduleMissed; label: string }[] = [
   { id: 'run_once', label: 'Run once when back' },
   { id: 'skip', label: 'Skip' },
@@ -68,85 +50,12 @@ export function ScheduleRow({ schedule, problems, lastRunCostUsd, onChange }: Sc
       keepOpen={everyProblem !== null || hoursProblem !== null}
       onChange={(enabled) => edit({ enabled })}
     >
-      <div className="wf-sched-line">
-        <label htmlFor={`${ids}-every`}>Every</label>
-        <input
-          id={`${ids}-every`}
-          className="inp wf-sched-num"
-          inputMode="numeric"
-          value={schedule.every}
-          aria-invalid={everyProblem !== null || undefined}
-          aria-describedby={`${ids}-every-problem`}
-          onChange={(event) => edit({ every: event.target.value })}
-        />
-        <Segmented
-          ariaLabel="Unit"
-          options={UNITS}
-          value={schedule.unit}
-          onChange={(unit) => edit({ unit: unit as ScheduleUnit })}
-        />
-        {windowed(schedule.unit) ? (
-          <span className="wf-sched-line" role="group" aria-label="Only between">
-            <span>between</span>
-            <input
-              className="inp wf-sched-time"
-              type="time"
-              aria-label="From"
-              value={schedule.from}
-              onChange={(event) => edit({ from: event.target.value || '00:00' })}
-            />
-            <span>and</span>
-            <input
-              className="inp wf-sched-time"
-              type="time"
-              aria-label="Until"
-              value={schedule.to ?? ''}
-              aria-invalid={hoursProblem !== null || undefined}
-              aria-describedby={`${ids}-hours-problem`}
-              onChange={(event) => edit({ to: event.target.value || null })}
-            />
-          </span>
-        ) : (
-          <>
-            <label htmlFor={`${ids}-at`}>at</label>
-            <input
-              id={`${ids}-at`}
-              className="inp wf-sched-time"
-              type="time"
-              value={schedule.from}
-              onChange={(event) => edit({ from: event.target.value || '00:00' })}
-            />
-          </>
-        )}
-      </div>
-      <FieldProblem id={`${ids}-every-problem`} text={everyProblem} />
-      <FieldProblem id={`${ids}-hours-problem`} text={hoursProblem} />
-      {windowed(schedule.unit) && (
-        <p className="wf-hint">Leave the second time empty to run until midnight.</p>
-      )}
-
-      <div className="wf-sched-field">
-        <span id={`${ids}-days`}>Only on</span>
-        <div className="wf-sched-days" role="group" aria-labelledby={`${ids}-days`}>
-          {DAY_ORDER.map((day) => (
-            <button
-              key={day}
-              type="button"
-              className="wf-sched-day"
-              aria-pressed={schedule.days.includes(day)}
-              aria-label={DAY_NAMES[day]}
-              onClick={() => edit({ days: toggleDay(schedule.days, day) })}
-            >
-              {DAY_NAMES[day]!.slice(0, 1)}
-            </button>
-          ))}
-        </div>
-        <p className="wf-hint">
-          {schedule.days.length === 0
-            ? 'No day picked: it runs every day.'
-            : 'Runs on the days picked.'}
-        </p>
-      </div>
+      <ScheduleTiming
+        schedule={schedule}
+        everyProblem={everyProblem}
+        hoursProblem={hoursProblem}
+        onEdit={edit}
+      />
 
       <div className="wf-sched-pair">
         <div className="wf-sched-field">

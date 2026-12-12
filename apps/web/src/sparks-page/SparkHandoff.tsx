@@ -3,6 +3,7 @@ import type { TeammateView } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
 import { TeammateProject } from '../teammates/TeammateProject.tsx';
 import { useTeammates } from '../teammates/use-teammates.ts';
+import { SparkCheckRow } from './SparkCheckRow.tsx';
 import { defaultSparkHint } from './spark-usage-model.ts';
 import { useSetDefaultSpark, useSparkSave } from './use-spark-save.ts';
 
@@ -38,6 +39,7 @@ export function SparkHandoff({ spark }: { spark: TeammateView }) {
           Not saved. {setDefault.error.message}
         </p>
       )}
+      <SparkCheckRow spark={spark} />
     </section>
   );
 }

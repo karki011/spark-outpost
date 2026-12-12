@@ -3,6 +3,7 @@ import {
   agentRoleSchema,
   categorySchema,
   modelSwitchSchema,
+  quietTickSchema,
   needsYouLines,
   faceFromName,
   teammateFaceSchema,
@@ -64,6 +65,7 @@ export interface RunRow {
   queued_plan_change?: boolean;
   route?: unknown;
   from_chat?: string | null;
+  quiet_tick?: unknown;
   todo?: unknown;
   status: RunStatus;
   error: string | null;
@@ -202,6 +204,7 @@ export function toRun(row: RunRow): Run {
     ...(row.source === 'pr_follow_up' ? { prFollowUp: true } : {}),
     ...(row.source === 'workflow' ? { workflowStarted: true } : {}),
     ...(onWorkflowLane(row) ? { workflowLane: true } : {}),
+    ...quietTickOf(row),
     ...(row.source === 'ui' ? { typedByUser: true } : {}),
     ...(row.queued_plan_change ? { queuedPlanChange: true } : {}),
     ...(row.source === 'chat' ? { fromChat: row.from_chat ?? 'another chat' } : {}),
@@ -211,6 +214,20 @@ export function toRun(row: RunRow): Run {
 export const RUN_FROM_CHAT_COLUMN = `(SELECT COALESCE(sender.title, ask.from_title)
   FROM chat_asks ask LEFT JOIN conversations sender ON sender.id = ask.from_conversation_id
   WHERE ask.id = r.user_message_id) AS from_chat`;
+
+export const RUN_QUIET_TICK_COLUMN = `(SELECT jsonb_build_object(
+    'workflowId', qw.workflow_id, 'workflowName', qw.workflow_name)
+  FROM workflow_runs qw
+  JOIN workflow_triggers qt ON qt.workspace_id = qw.workspace_id
+    AND qt.workflow_id = qw.workflow_id AND qt.quiet_when_clean
+  WHERE qw.run_id = r.id AND qw.report_message_id IS NULL AND r.status = 'succeeded'
+    AND r.parent_run_id IS NULL AND COALESCE(r.route ? '${WORKFLOW_LANE}', false)
+  LIMIT 1) AS quiet_tick`;
+
+function quietTickOf(row: Pick<RunRow, 'quiet_tick'>): Pick<Run, 'quietTick'> {
+  const tick = quietTickSchema.safeParse(row.quiet_tick);
+  return tick.success ? { quietTick: tick.data } : {};
+}
 
 function toTokenUsage(row: RunRow): TokenUsage | null {
   if (row.input_tokens === null || row.output_tokens === null) return null;

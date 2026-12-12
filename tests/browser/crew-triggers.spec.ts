@@ -109,7 +109,7 @@ test('a new workflow gets a trigger and a schedule before its first save, and on
 
   await saveButton(page, 'Risk review').click();
   await expect(open.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
-  expect(api.log).toEqual(['workflow', 'schedule', 'triggers']);
+  expect(api.log).toEqual(['workflow', 'triggers', 'schedule']);
   expect(api.saves).toEqual([{ id: 'risk-review', baseHash: null }]);
   expect(api.when.scheduleSaves).toHaveLength(1);
   expect(api.when.scheduleSaves[0]).toMatchObject({ enabled: true, every: 1, unit: 'days' });
@@ -208,7 +208,7 @@ test('a save that half works says which part did not save and keeps the draft', 
   await expect(renamed.getByRole('alert')).toContainText(
     'The schedule didn’t save: That project is not in Spark. The steps and the triggers are saved. Your changes are still here.',
   );
-  expect(api.log).toEqual(['workflow', 'schedule', 'triggers']);
+  expect(api.log).toEqual(['workflow', 'triggers', 'schedule']);
   await expect(unsaved(page, '1 unsaved change')).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Run on a schedule' })).toHaveAttribute(
     'aria-checked',
@@ -219,7 +219,7 @@ test('a save that half works says which part did not save and keeps the draft', 
   await saveButton(page, 'Review twice').click();
   await expect(renamed.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
   await expect(renamed.getByRole('alert')).toHaveCount(0);
-  expect(api.log).toEqual(['workflow', 'schedule', 'triggers', 'schedule']);
+  expect(api.log).toEqual(['workflow', 'triggers', 'schedule', 'schedule']);
 });
 
 test('Run saves an unsaved draft first, and can take a message', async ({ page }) => {

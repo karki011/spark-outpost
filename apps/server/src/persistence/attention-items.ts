@@ -35,6 +35,14 @@ const SCHEDULED_TODAY = `w.workspace_id = ws.workspace_id AND w.workflow_id = ws
   AND w.conversation_id = ws.conversation_id
   AND w.source IN ('schedule', 'catch_up') AND w.started_at >= $3`;
 
+const QUIET_CLEAN_TICK = `runs.status = 'succeeded' AND COALESCE(runs.route ? 'workflowLane', false)
+  AND EXISTS (
+    SELECT 1 FROM workflow_runs qw
+    JOIN workflow_triggers qt ON qt.workspace_id = qw.workspace_id
+      AND qt.workflow_id = qw.workflow_id AND qt.quiet_when_clean
+    WHERE qw.run_id = runs.id AND qw.report_message_id IS NULL
+  )`;
+
 const MENTION_DAYS = 7;
 
 const ITEMS = `
@@ -49,7 +57,8 @@ const ITEMS = `
     FROM chats ch
     LEFT JOIN LATERAL (
       SELECT id, status, finished_at, error FROM runs
-      WHERE conversation_id = ch.id AND parent_run_id IS NULL ORDER BY created_at DESC LIMIT 1
+      WHERE conversation_id = ch.id AND parent_run_id IS NULL AND NOT (${QUIET_CLEAN_TICK})
+      ORDER BY created_at DESC LIMIT 1
     ) r ON true
   ), sched AS (
     SELECT ws.conversation_id, ws.workflow_id,
@@ -102,7 +111,7 @@ const ITEMS = `
     JOIN workflow_schedules ws ON ws.conversation_id = l.id
     JOIN workflow_runs w ON ${SCHEDULED_TODAY} AND w.status = 'failed'
     JOIN runs r ON r.id = w.run_id
-    WHERE r.id <> l.run_id AND r.finished_at IS NOT NULL
+    WHERE r.id IS DISTINCT FROM l.run_id AND r.finished_at IS NOT NULL
     UNION ALL
     SELECT 'slack-mention:' || sm.id, 'slack-mention', false, NULL::uuid,
       sm.author_name || ' mentioned you in ' || sm.place, sm.mentioned_at, NULL::timestamptz
@@ -120,6 +129,11 @@ const ITEMS = `
     LEFT JOIN latest ll ON ll.id = i.conversation_id
     LEFT JOIN sched s ON s.conversation_id = i.conversation_id AND s.name IS NOT NULL
       AND i.key IN ('run-done:' || ll.run_id, 'run-failed:' || ll.run_id)
+      AND EXISTS (
+        SELECT 1 FROM workflow_runs sw
+        WHERE sw.run_id = ll.run_id AND sw.workflow_id = s.workflow_id
+          AND sw.source IN ('schedule', 'catch_up')
+      )
     LEFT JOIN slack_mentions sm ON i.kind = 'slack-mention' AND i.key = 'slack-mention:' || sm.id
   )
   SELECT * FROM marked

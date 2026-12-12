@@ -292,6 +292,23 @@ export async function listWorkflowRuns(
   return assemble(db, rows);
 }
 
+export async function earlierRunsInChat(
+  db: Queryable,
+  workspaceId: string,
+  current: WorkflowRun,
+  limit: number,
+): Promise<WorkflowRun[]> {
+  const { rows } = await db.query<RunRow>(
+    `SELECT w.* FROM workflow_runs w JOIN runs r ON r.id = w.run_id
+     WHERE w.workspace_id = $1 AND w.workflow_id = $2 AND w.conversation_id = $3 AND w.id <> $4
+       AND w.kind = 'run' AND w.status <> 'running' AND COALESCE(r.route ? 'workflowLane', false)
+       AND w.started_at < (SELECT started_at FROM workflow_runs WHERE id = $4)
+     ORDER BY w.started_at DESC, w.id DESC LIMIT $5`,
+    [workspaceId, current.workflowId, current.conversationId, current.id, limit],
+  );
+  return (await assemble(db, rows)).reverse();
+}
+
 export interface TurnWorkflowRun {
   run: WorkflowRun;
   workflow: ExpandedWorkflow;

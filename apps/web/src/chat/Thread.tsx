@@ -16,6 +16,8 @@ import { RepoKit } from './project/RepoKit.tsx';
 import { RoundGroups } from './automated/RoundGroups.tsx';
 import { roundBlocks } from './automated/round-card-model.ts';
 import { buildTurns } from './turns.ts';
+import { foldQuietTicks } from './quiet-ticks/quiet-tick-model.ts';
+import { QuietTicks } from './quiet-ticks/QuietTicks.tsx';
 import { TurnSection } from './TurnSection.tsx';
 import { AssistantTopicDivider, TopicDivider } from './compaction/DividerLine.tsx';
 import { placeTopics } from './compaction/topic-model.ts';
@@ -170,18 +172,16 @@ export const Thread = memo(function Thread({
             mountedTurns={turnWindow.mounted.size}
           />
           <CommandDockContext value={remote ? null : detail.conversation.id}>
-            {roundBlocks(turns).map((block) =>
-              block.length < 2 ? (
-                turnOf(block[0]!.run)
-              ) : (
-                <RoundGroups
-                  key={block[0]!.run.id}
-                  detail={detail}
-                  runs={block.map((turn) => turn.run)}
-                  render={turnOf}
-                />
-              ),
-            )}
+            {foldQuietTicks(roundBlocks(turns)).map((block) => {
+              const runs = block.turns.map((turn) => turn.run);
+              if (block.kind === 'quiet') {
+                return (
+                  <QuietTicks key={runs[0]!.id} tick={block.tick} runs={runs} render={turnOf} />
+                );
+              }
+              if (runs.length < 2) return turnOf(runs[0]!);
+              return <RoundGroups key={runs[0]!.id} detail={detail} runs={runs} render={turnOf} />;
+            })}
             {topics.after.map((topic) => (
               <AssistantTopicDivider key={topic.id} topic={topic} />
             ))}

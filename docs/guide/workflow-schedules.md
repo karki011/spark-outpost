@@ -32,7 +32,7 @@ A scheduled workflow starts on its own while Spark is open on your Mac. About 2 
 
 Every run is a turn in one chat named after the workflow, in the project you picked. With **Any project**, that chat has no project. Spark doesn't archive that chat for inactivity while the schedule is on.
 
-A finished run is an update, never something that needs you. Home shows one line per schedule, such as "Pre-PR review: 12 runs today, 1 failed".
+A finished run is an update, unless quiet is on and it found nothing. Home shows one line per schedule, such as "Pre-PR review: 12 runs today, 1 failed".
 
 > **Important:** A scheduled run is not your message. It can't ask for a push, a pull request or a Spark action.
 
