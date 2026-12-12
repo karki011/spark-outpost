@@ -6,7 +6,6 @@ import { repoPath, type GitHubConnection } from '../../ship/github/connection.ts
 import {
   earlierStepRefusal,
   editsOutsideReview,
-  postPermission,
   postRefusal,
   updateTarget,
   POST_REFUSALS,
@@ -18,7 +17,7 @@ import {
 } from './decide.ts';
 import { connectionForPull, readPullBasics, type LinkedPull } from './material.ts';
 import { recordPost } from './queue.ts';
-import { pullReviewLevel } from './settings.ts';
+import { pullRepoOn } from './settings.ts';
 import { reviewForRun, type RunReview } from './views.ts';
 
 export const HEAD_MOVED =
@@ -62,14 +61,14 @@ export async function postGrant(db: Queryable, runId: string | null): Promise<Fo
   if (!runId) return null;
   const review = await reviewForRun(db, runId);
   if (!review) return null;
-  const level = await pullReviewLevel(db, review.workspaceId, review.pull);
+  const repoOn = await pullRepoOn(db, review.workspaceId, review.pull);
   return {
     review,
     grant: {
       pull: review.pull,
       state: review.state,
       stopping: review.stopping,
-      ...postPermission(level),
+      mayPost: repoOn,
     },
   };
 }
@@ -220,7 +219,12 @@ async function postReview(
     kind === 'approve' ? 'approving the pull request' : 'posting a review comment',
   );
   const url = posted.html_url ?? null;
-  await recordPost(github.db, review.id, { kind, githubId: String(posted.id), url });
+  await recordPost(github.db, review.id, {
+    kind,
+    githubId: String(posted.id),
+    url,
+    inlineComments: comments.length,
+  });
   return { pull: review.pull, kind, action: input.action, url, comments: comments.length };
 }
 
@@ -233,7 +237,7 @@ export async function postForReview(
   const refusal = postRefusal(input, found?.grant ?? null);
   if (refusal || !found) throw new PostRefusedError(refusal ?? POST_REFUSALS.notReview);
   const { review } = found;
-  const { connection, linked } = await connectionForPull(github, review.pull);
+  const { connection, linked } = await connectionForPull(github, review.pull, review.host);
   const at = { connection, linked, pull: `${repoPath(linked.repo)}/pulls/${linked.number}` };
   if (input.action === 'reply') return reply(github, review, at, input);
   if (input.action === 'update') return updateReview(github, review, at, input);

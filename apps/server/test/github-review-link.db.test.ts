@@ -15,7 +15,13 @@ import {
 import { saveReviewSettings } from '../src/github-inbox/review/settings.ts';
 import { settleReviewOfWorkflowRun } from '../src/github-inbox/review/settle.ts';
 import { newSpark, step, useWorkflowsDir } from './crew-workflow-support.ts';
-import { addPull, reviewWorld, send, type ReviewWorld } from './github-review-support.ts';
+import {
+  addPull,
+  reviewWorld,
+  send,
+  type ReviewWorld,
+  REVIEW_ON,
+} from './github-review-support.ts';
 import { startChat } from './support.ts';
 
 let world: ReviewWorld;
@@ -92,8 +98,7 @@ describe('a workflow run started outside the GitHub page', () => {
   it('keeps auto-review from reviewing the same commit again', async () => {
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: sparkId },
-      defaultLevel: 'review',
-      repos: [],
+      ...REVIEW_ON,
     });
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/1');
@@ -101,7 +106,7 @@ describe('a workflow run started outside the GitHub page', () => {
     expect(await queueAutoReviews(world.deps)).toBe(0);
   });
 
-  it('is stopped in its chat, not from the GitHub page', async () => {
+  it('is stopped in its chat, not from the Reviews page', async () => {
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/1');
     await linkRunsStartedElsewhere(world.deps);
@@ -110,7 +115,7 @@ describe('a workflow run started outside the GitHub page', () => {
     expect(refused.body.error ?? refused.body.message).toContain(STOP_IN_CHAT);
   });
 
-  it('is left alone when its pull request is not on the GitHub page or it names none', async () => {
+  it('is left alone when its pull request is not on the Reviews page or it names none', async () => {
     addPull(world, 1);
     await runInChat('Review https://github.com/acme/widgets/pull/99');
     await runInChat('Tidy the docs');

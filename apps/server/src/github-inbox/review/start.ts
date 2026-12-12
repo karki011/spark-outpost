@@ -92,7 +92,7 @@ async function launch(deps: ReviewStartDeps, claim: ClaimedReview): Promise<void
     claim.reviewer,
     claim.id,
   );
-  const facts = await gatherMaterial(deps.github, claim.pull, earlier);
+  const facts = await gatherMaterial(deps.github, claim.pull, earlier, claim.host);
   if (facts.detail.state !== 'open') throw new ReviewSetupError(PULL_CLOSED);
   if (!(await autoReviewStillNeeded(deps, claim, facts.detail))) throw new ReviewNotNeededError();
   const material = renderMaterial(facts);

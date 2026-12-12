@@ -1,0 +1,129 @@
+@container rv (max-width: 1099px) {
+  .rv-auto-text,
+  .rv-send-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rv-resize,
+  .rv-kbd {
+    display: none;
+  }
+
+  .rv-row {
+    grid-template-columns: 8px minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .rv-row-status {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    text-align: left;
+  }
+
+  .rv-row-sub {
+    margin: 0;
+  }
+
+  .rv-row-meta {
+    white-space: normal;
+  }
+}
+
+@container rv (min-width: 760px) and (max-width: 1099px) {
+  .rv-list {
+    width: 300px;
+  }
+
+  .rv[data-pane='settings'] .rv-pane {
+    width: 340px;
+  }
+
+  .rv-search-box {
+    width: 220px;
+  }
+}
+
+@container rv (max-width: 759px) {
+  .rv-top {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+
+  .rv-tabs {
+    padding: 0 var(--space-2);
+  }
+
+  .rv-tabs .page-tab {
+    min-height: 44px;
+  }
+
+  .rv-search {
+    position: static;
+    margin: 0;
+  }
+
+  .rv-search-open {
+    display: inline-flex;
+  }
+
+  .rv-search:not([data-open]) .rv-search-box:not([data-full]) {
+    display: none;
+  }
+
+  .rv-search[data-open] .rv-search-open,
+  .rv-search:has(.rv-search-box[data-full]) .rv-search-open {
+    display: none;
+  }
+
+  .rv-search-box {
+    width: min(360px, 60cqw);
+    height: 44px;
+  }
+
+  .rv-pop {
+    top: 52px;
+    left: var(--space-4);
+  }
+
+  .rv-list,
+  .rv[data-pane='settings'] .rv-list {
+    flex: 1;
+    width: auto;
+    border-right: 0;
+  }
+
+  .rv-pane,
+  .rv[data-pane='settings'] .rv-pane {
+    display: none;
+    flex: 1;
+    width: auto;
+  }
+
+  .rv:not([data-pane='none']) :is(.rv-list, .rv-tabs, .rv-results, .rv-problems) {
+    display: none;
+  }
+
+  .rv[data-pane='detail'] .rv-top {
+    display: none;
+  }
+
+  .rv:not([data-pane='none']) .rv-pane {
+    display: block;
+  }
+
+  .rv-grp {
+    padding-left: var(--space-4);
+  }
+
+  .rv-row {
+    width: calc(100% - 2 * var(--space-1));
+    margin: 0 var(--space-1);
+    padding: 12px var(--space-3) 12px 8px;
+  }
+}

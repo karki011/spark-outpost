@@ -1,0 +1,2 @@
+change: Select a workflow's name on **Sparks → Workflows** to see its steps, when it runs, where it is used and its recent runs without opening the editor. A new **Runs** tab lists every workflow run and Spark job, whatever started it. Chats that Spark makes only to hold a run no longer show in Chats, History or search; a card waiting there still counts under Needs you.
+do: [Follow a workflow run](workflow-runs.md). Open a run's chat from **Runs** with **Open chat**.

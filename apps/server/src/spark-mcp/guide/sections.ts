@@ -214,7 +214,7 @@ Spend, models: spark_spend, spark_analytics, spark_models. 3+ calls: spark_execu
       'switch',
       'toggle',
     ],
-    text: `Settings → Spark groups: You and Spark (What should Spark call you?, Personality: Playful, Friendly or Just the facts); How Spark works (How much Spark does alone, Wait before going on without your answer: 30s/60s/2 min/5 min/Never/Custom); GitHub (Open pull requests as: Ready for review or Draft, PR follow-up: fix failing checks, handle review comments, reply on GitHub; auto-review of pull requests with a Spark or workflow); Around the app (Morning brief and its time, Status companion: Scout shows what needs you; in the Mac app, Show Spark Island and its Quick chat and Sessions shortcuts).
+    text: `Settings → Spark groups: You and Spark (What should Spark call you?, Personality: Playful, Friendly or Just the facts); How Spark works (How much Spark does alone, Wait before going on without your answer: 30s/60s/2 min/5 min/Never/Custom); GitHub (Open pull requests as: Ready for review or Draft, PR follow-up: fix failing checks, handle review comments, reply on GitHub; reviews of pull requests: Review automatically, Review with a Spark or workflow, and a switch per repository, at most 10 on); Around the app (Morning brief and its time, Status companion: Scout shows what needs you; in the Mac app, Show Spark Island and its Quick chat and Sessions shortcuts).
 
 There is no switch between a Spark workflow and a direct agent: every chat goes straight to the agent you pick, and approvals and safety always apply.`,
   },
@@ -234,7 +234,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
     ],
     text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Projects (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
 
-spark_settings returns the non-secret settings, GitHub auto-review levels included; spark_projects returns each project's Where Spark works.`,
+spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each project's Where Spark works.`,
   },
   {
     id: 'today-so-far',

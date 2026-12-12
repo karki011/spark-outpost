@@ -277,7 +277,7 @@ describe('latestRun', () => {
 describe('where a run started', () => {
   it('names the source and the pull request it was about', () => {
     expect(sourceLine({ source: 'github_page', pull: 'acme/api#7' })).toBe(
-      'GitHub page · acme/api#7',
+      'Reviews page · acme/api#7',
     );
     expect(sourceLine({ source: 'mention', pull: null })).toBe('From a chat');
   });

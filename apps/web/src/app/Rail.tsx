@@ -123,7 +123,7 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
   },
   {
     id: 'github',
-    label: 'GitHub',
+    label: 'Reviews',
     icon: (
       <svg {...ICON}>
         <circle cx="6" cy="5.5" r="2.2" />

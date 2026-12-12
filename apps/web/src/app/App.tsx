@@ -27,6 +27,7 @@ import { JUMP_TRIES, scrollToAnchor, scrollToChatApproval } from '../crew/scroll
 import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { ConversationList } from '../conversations/ConversationList.tsx';
 import { attention, isRunning, rowState } from '../conversations/row-state.ts';
+import { inChatLists } from '../conversations/run-chats.ts';
 import { SidebarLayoutProvider, useSidebarLayoutState } from '../conversations/sidebar-layout.tsx';
 import { useSeenChats } from '../conversations/use-chat-viewed.ts';
 import { OnScreenChat, onScreenChatIds } from '../conversations/on-screen.ts';
@@ -48,7 +49,7 @@ import { unseenNotices } from '../tickets/ticket-model.ts';
 import { attentionCount } from '../tickets/ticket-optimistic.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
-import { useReadyListRequests } from '../github/ready-request.ts';
+import { useReadyListRequests } from '../reviews/ready-request.ts';
 import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
@@ -63,7 +64,7 @@ import {
   Analytics,
   BrowserView,
   DocsPage,
-  GithubPage,
+  ReviewsPage,
   MapPage,
   Onboarding,
   PageWait,
@@ -77,7 +78,7 @@ import {
   Today,
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
-import { useGithubUpdates } from '../github/use-github-inbox.ts';
+import { useGithubUpdates } from '../reviews/use-github-inbox.ts';
 import { Rail, type AppView } from './Rail.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
 import { readHomeDraftId, saveHomeDraftId } from '../home/home-draft.ts';
@@ -228,7 +229,7 @@ function ChatShell({ entering }: { entering: boolean }) {
 
   const activeId =
     split.primary ??
-    chats.find((chat) => !chat.archivedAt)?.id ??
+    chats.find((chat) => !chat.archivedAt && inChatLists(chat))?.id ??
     (conversations.data ? draftId : null);
   const besideId = activeId ? split.secondary : null;
   const shownIds = useMemo(
@@ -354,8 +355,8 @@ function ChatShell({ entering }: { entering: boolean }) {
           </Suspense>
         )}
         {view === 'github' && (
-          <Suspense fallback={<PageWait label="GitHub" />}>
-            <GithubPage onOpenChat={openChat} />
+          <Suspense fallback={<PageWait label="Reviews" />}>
+            <ReviewsPage onOpenChat={openChat} />
           </Suspense>
         )}
         {view === 'sparks' && (

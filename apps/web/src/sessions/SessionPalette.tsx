@@ -12,6 +12,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../api/client.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
+import { inChatLists } from '../conversations/run-chats.ts';
 import { SEARCH_DELAY_MS } from '../conversations/SidebarHeader.tsx';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { SearchIcon, XIcon } from '../ui/icons.tsx';
@@ -54,8 +55,12 @@ export function SessionPalette({ onOpenChat, onClose }: SessionPaletteProps) {
     () => new Map((projects.data ?? []).map((project) => [project.id, project.name])),
     [projects.data],
   );
-  const loaded = conversations.data ?? NO_CHATS;
-  const found = searched !== '' && deferred.trim() !== '' ? (results.data ?? NO_CHATS) : NO_CHATS;
+  const loaded = useMemo(
+    () => (conversations.data ?? NO_CHATS).filter(inChatLists),
+    [conversations.data],
+  );
+  const hits = useMemo(() => (results.data ?? NO_CHATS).filter(inChatLists), [results.data]);
+  const found = searched !== '' && deferred.trim() !== '' ? hits : NO_CHATS;
   const entries = useMemo(
     () => paletteEntries(loaded, found, projectNames, deferred),
     [loaded, found, projectNames, deferred],

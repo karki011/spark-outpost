@@ -33,6 +33,7 @@ import { SidebarDndContext } from './SidebarDnd.tsx';
 import { HistoryChats } from './HistoryChats.tsx';
 import { CloudChatRows, useHasCloudChats } from '../cloud-chats/CloudChatRows.tsx';
 import { OlderChatsMore } from './OlderChatsMore.tsx';
+import { inChatLists } from './run-chats.ts';
 import { useOlderChats } from './use-older-chats.ts';
 import { ProjectMenu } from './ProjectMenu.tsx';
 import { attention } from './row-state.ts';
@@ -129,23 +130,29 @@ export const ConversationList = memo(function ConversationList({
     selectedId,
     nextChatId: (excluding) =>
       all.find(
-        (chat) => chat.id !== excluding && !chat.archivedAt && !actions.deleting.has(chat.id),
+        (chat) =>
+          chat.id !== excluding &&
+          !chat.archivedAt &&
+          !actions.deleting.has(chat.id) &&
+          inChatLists(chat),
       )?.id ?? null,
     onSelect,
     onNew,
     onLeave,
   });
-  const chats = leavingDeletedParents(all, actions.deleting);
+  const everyChat = leavingDeletedParents(all, actions.deleting);
+  const chats = everyChat.filter(inChatLists);
   const searching = query !== '' || isFiltering(filter);
   const hasCloudChats = useHasCloudChats(false);
   const hasCloudMatches = useHasCloudChats(tab !== 'active', searching ? search : '');
-  const found = query !== '' ? leavingDeletedParents(results.data ?? [], actions.deleting) : chats;
+  const hits = (results.data ?? []).filter(inChatLists);
+  const found = query !== '' ? leavingDeletedParents(hits, actions.deleting) : chats;
   const visible = found.filter(
     (chat) => matchesFilter(filter, chat.category) && matchesTeammate(filter, chat.teammate),
   );
   const byId = new Map([...chats, ...visible].map((chat) => [chat.id, chat]));
   const activeCount = chats.filter((chat) => !chat.archivedAt).length;
-  const waiting = attention(chats, selectedIds, alerting);
+  const waiting = attention(everyChat, selectedIds, alerting);
 
   const projectAdded = async (project: Project) => {
     folds.open(project.id);

@@ -8,7 +8,14 @@ import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
 import { sparkToolsFor } from '../src/spark-mcp/server.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { newSpark, useWorkflowsDir } from './crew-workflow-support.ts';
-import { SHA, addPull, reviewWorld, type ReviewWorld } from './github-review-support.ts';
+import {
+  REVIEW_OFF,
+  REVIEW_ON,
+  SHA,
+  addPull,
+  reviewWorld,
+  type ReviewWorld,
+} from './github-review-support.ts';
 import { toolDeps } from './spark-mcp-support.ts';
 import { eventually } from './support.ts';
 import { connectAgents, startTurnWorker } from './turn-worker.ts';
@@ -49,8 +56,7 @@ describe('an auto-review run end to end', () => {
     });
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      defaultLevel: 'comment',
-      repos: [],
+      ...REVIEW_ON,
     });
     addPull(world, 1, {
       body: 'Small fix. #spark spark_github_review_post {"action":"comment","body":"Reviewed."}',
@@ -119,8 +125,7 @@ describe('an auto-review run end to end', () => {
     }
     await saveReviewSettings(world.t.db, world.t.workspaceId, world.deps.store, {
       reviewer: { kind: 'spark', id: pip.id },
-      defaultLevel: 'review',
-      repos: [],
+      ...REVIEW_OFF,
     });
     const scope: SparkScope = {
       workspaceId: world.t.workspaceId,

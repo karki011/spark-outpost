@@ -14,24 +14,39 @@ export interface NewReview {
   pull: string;
   headSha: string;
   reviewer: ReviewerSnapshot;
-  source: 'auto' | 'manual';
+  source: ReviewSource;
   dueAt: Date;
+  link?: LinkedPullFacts | undefined;
+}
+
+export type ReviewSource = 'auto' | 'manual' | 'link';
+
+export interface LinkedPullFacts {
+  host: string;
+  title: string;
+  author: string;
+  url: string;
 }
 
 export async function enqueueReview(db: Queryable, review: NewReview): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO github_reviews (id, workspace_id, pull_id, pull_key, head_sha, reviewer_kind,
-       reviewer_id, reviewer_name, source, due_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       reviewer_id, reviewer_name, source, due_at, pull_host, pull_title, pull_author, pull_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      ON CONFLICT (workspace_id, pull_key) WHERE state = 'queued' DO UPDATE SET
        pull_id = EXCLUDED.pull_id,
        head_sha = EXCLUDED.head_sha,
        reviewer_kind = EXCLUDED.reviewer_kind,
        reviewer_id = EXCLUDED.reviewer_id,
        reviewer_name = EXCLUDED.reviewer_name,
-       due_at = CASE WHEN github_reviews.source = 'manual' OR EXCLUDED.source = 'manual'
+       pull_host = COALESCE(EXCLUDED.pull_host, github_reviews.pull_host),
+       pull_title = COALESCE(EXCLUDED.pull_title, github_reviews.pull_title),
+       pull_author = COALESCE(EXCLUDED.pull_author, github_reviews.pull_author),
+       pull_url = COALESCE(EXCLUDED.pull_url, github_reviews.pull_url),
+       due_at = CASE WHEN github_reviews.source <> 'auto' OR EXCLUDED.source <> 'auto'
          THEN LEAST(github_reviews.due_at, EXCLUDED.due_at) ELSE EXCLUDED.due_at END,
-       source = CASE WHEN github_reviews.source = 'manual' THEN 'manual' ELSE EXCLUDED.source END
+       source = CASE WHEN github_reviews.source <> 'auto' THEN github_reviews.source
+         ELSE EXCLUDED.source END
      RETURNING id`,
     [
       newId(),
@@ -44,6 +59,10 @@ export async function enqueueReview(db: Queryable, review: NewReview): Promise<s
       review.reviewer.name,
       review.source,
       review.dueAt,
+      review.link?.host ?? null,
+      review.link?.title.slice(0, 500) ?? null,
+      review.link?.author.slice(0, 100) ?? null,
+      review.link?.url.slice(0, 2000) ?? null,
     ],
   );
   return rows[0]!.id;
@@ -100,7 +119,8 @@ export interface ClaimedReview {
   pull: string;
   headSha: string;
   reviewer: ReviewerSnapshot;
-  source: 'auto' | 'manual';
+  source: ReviewSource;
+  host: string | null;
 }
 
 interface ClaimRow {
@@ -111,7 +131,8 @@ interface ClaimRow {
   reviewer_kind: GithubReviewerKind;
   reviewer_id: string;
   reviewer_name: string;
-  source: 'auto' | 'manual';
+  source: ReviewSource;
+  pull_host: string | null;
 }
 
 const toClaimed = (row: ClaimRow): ClaimedReview => ({
@@ -121,6 +142,7 @@ const toClaimed = (row: ClaimRow): ClaimedReview => ({
   headSha: row.head_sha,
   reviewer: { kind: row.reviewer_kind, id: row.reviewer_id, name: row.reviewer_name },
   source: row.source,
+  host: row.pull_host,
 });
 
 export async function claimDueReviews(
@@ -224,11 +246,16 @@ export async function requestStop(
 export async function recordPost(
   db: Queryable,
   reviewId: string,
-  post: { kind: 'comment' | 'approve'; githubId: string | null; url: string | null },
+  post: {
+    kind: 'comment' | 'approve';
+    githubId: string | null;
+    url: string | null;
+    inlineComments?: number | undefined;
+  },
 ): Promise<void> {
   await db.query(
-    `INSERT INTO github_review_posts (id, review_id, kind, github_id, url)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [newId(), reviewId, post.kind, post.githubId, post.url],
+    `INSERT INTO github_review_posts (id, review_id, kind, github_id, url, inline_comments)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [newId(), reviewId, post.kind, post.githubId, post.url, post.inlineComments ?? null],
   );
 }

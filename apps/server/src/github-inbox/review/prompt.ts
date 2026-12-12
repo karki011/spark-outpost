@@ -1,4 +1,4 @@
-import { sparkWho } from '@spark-outpost/contracts';
+import { REVIEW_FINDINGS_ASK, sparkWho } from '@spark-outpost/contracts';
 import { earlierBlock, pullMaterialBlock, type StepNote } from '../../crew-flows/step-prompt.ts';
 import { stepResultsBlock, type StepResult } from '../../crew-flows/step-results.ts';
 
@@ -9,7 +9,6 @@ export const POST_TOOL_NAME = 'spark_github_review_post';
 
 export interface ReviewPermission {
   mayPost: boolean;
-  mayApprove: boolean;
 }
 
 export interface ReviewStepJob {
@@ -23,6 +22,7 @@ export interface ReviewStepJob {
 }
 
 export const RESULT_ASK = [
+  REVIEW_FINDINGS_ASK,
   'End your reply with these lines:',
   'Result: done | partial | blocked',
   'Not checked: <item>; <item>',
@@ -31,12 +31,9 @@ export const RESULT_ASK = [
 
 function postLine(permission: ReviewPermission): string {
   if (!permission.mayPost) {
-    return 'The user has not allowed posting to GitHub, so this run has no way to post.';
+    return 'This run has no way to post to GitHub: your reply is kept in Spark.';
   }
-  const what = permission.mayApprove
-    ? 'a review comment, an approval or a reply on one of its review threads'
-    : 'a review comment or a reply on one of its review threads';
-  return `The user allows posting on this pull request only, with the ${POST_TOOL_NAME} tool: ${what}. Spark refuses anything else.`;
+  return `You may post on this pull request only, with the ${POST_TOOL_NAME} tool: a review comment, an approval or a reply on one of its review threads. Whether you post is up to your own instructions. Spark refuses anything else.`;
 }
 
 function roleLine(job: ReviewStepJob): string {

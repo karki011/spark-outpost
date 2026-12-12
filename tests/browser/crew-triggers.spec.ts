@@ -35,7 +35,8 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, catalog: true });
 });
 
-const tab = (page: Page, name: RegExp) => page.getByRole('tab', { name });
+const tab = (page: Page, name: RegExp) =>
+  page.getByRole('tablist', { name: 'Workflow sections' }).getByRole('tab', { name });
 const unsaved = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
 async function savedWorkflow(page: Page) {

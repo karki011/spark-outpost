@@ -12,6 +12,7 @@ import { useWorkflow, useWorkflows } from './use-workflows.ts';
 import { WorkflowEditor } from './WorkflowEditor.tsx';
 import { WorkflowList } from './WorkflowList.tsx';
 import { WorkflowsEmpty } from './WorkflowsEmpty.tsx';
+import { WorkflowView } from './WorkflowView.tsx';
 import { workflowId } from './workflow-model.ts';
 import { suggestWorkflows } from './workflow-suggestions.ts';
 
@@ -19,8 +20,17 @@ type View =
   | { kind: 'list' }
   | { kind: 'new' }
   | { kind: 'draft'; id: string; name: string; steps: WorkflowStep[] }
+  | { kind: 'view'; id: string }
   | { kind: 'edit'; id: string }
-  | { kind: 'run'; runId: string; seed?: WorkflowRun; from: string | null };
+  | { kind: 'run'; runId: string; seed?: WorkflowRun; from: RunFrom };
+
+type RunFrom = { kind: 'list' } | { kind: 'view' | 'edit'; id: string };
+
+const RUN_BACK: Record<RunFrom['kind'], string> = {
+  list: 'Workflows',
+  view: 'Back to the workflow',
+  edit: 'Back to the workflow',
+};
 
 function Problem({ text }: { text: string }) {
   return (
@@ -42,7 +52,8 @@ export function WorkflowsPanel() {
   const [view, setView] = useState<View>(startView);
   const list = useWorkflows();
   const crew = useCrewSparks();
-  const file = useWorkflow(view.kind === 'edit' ? view.id : null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const file = useWorkflow(view.kind === 'edit' || view.kind === 'view' ? view.id : null);
   const suggestions = useMemo(() => suggestWorkflows(crew.sparks), [crew.sparks]);
   const toList = () => {
     rememberWorkflowPlace(null);
@@ -54,11 +65,15 @@ export function WorkflowsPanel() {
     }
     setView({ kind: 'edit', id });
   };
+  const leaveView = (id: string) => {
+    setFocusId(id);
+    setView({ kind: 'list' });
+  };
   useWorkflowRunRequests(
-    useCallback((runId: string) => setView({ kind: 'run', runId, from: null }), []),
+    useCallback((runId: string) => setView({ kind: 'run', runId, from: { kind: 'list' } }), []),
   );
   useWorkflowRequests(useCallback((id: string) => setView({ kind: 'edit', id }), []));
-  const openRun = (from: string | null) => (run: WorkflowRun) =>
+  const openRun = (from: RunFrom) => (run: WorkflowRun) =>
     setView({ kind: 'run', runId: run.id, seed: run, from });
   const draft = (name: string, steps: WorkflowStep[]) => {
     const taken = (list.data ?? []).map((workflow) => workflow.id);
@@ -75,8 +90,12 @@ export function WorkflowsPanel() {
           {...(view.seed ? { seed: view.seed } : {})}
           sparks={crew.sparks}
           sparkById={crew.byId}
-          backLabel={from === null ? 'Workflows' : 'Back to the workflow'}
-          onBack={from === null ? toList : () => edit(from)}
+          backLabel={RUN_BACK[from.kind]}
+          onBack={() => {
+            if (from.kind === 'list') toList();
+            else if (from.kind === 'edit') edit(from.id);
+            else setView(from);
+          }}
         />
       </div>
     );
@@ -91,7 +110,7 @@ export function WorkflowsPanel() {
           sparks={crew.sparks}
           sparkById={crew.byId}
           onClose={toList}
-          onOpenRun={openRun(view.id)}
+          onOpenRun={openRun({ kind: 'edit', id: view.id })}
         />
       </div>
     );
@@ -115,7 +134,38 @@ export function WorkflowsPanel() {
             sparks={crew.sparks}
             sparkById={crew.byId}
             onClose={toList}
-            onOpenRun={openRun(view.id)}
+            onOpenRun={openRun({ kind: 'edit', id: view.id })}
+          />
+        )}
+      </div>
+    );
+  }
+  if (view.kind === 'view') {
+    const { id } = view;
+    return (
+      <div className="wf-panel" aria-busy={file.isPending || undefined}>
+        {file.error && (
+          <>
+            <Problem text={file.error.message} />
+            <button
+              type="button"
+              className="btn line sm wf-load-back"
+              onClick={() => leaveView(id)}
+            >
+              Back to workflows
+            </button>
+          </>
+        )}
+        {file.data && (
+          <WorkflowView
+            key={id}
+            workflow={file.data.workflow}
+            problems={list.data?.find((workflow) => workflow.id === id)?.problems ?? 0}
+            sparks={crew.sparks}
+            sparkById={crew.byId}
+            onBack={() => leaveView(id)}
+            onEdit={() => edit(id)}
+            onOpenRun={openRun({ kind: 'view', id })}
           />
         )}
       </div>
@@ -147,8 +197,10 @@ export function WorkflowsPanel() {
           workflows={list.data ?? []}
           sparkById={crew.byId}
           onNew={() => setView({ kind: 'new' })}
+          focusId={focusId}
+          onOpen={(id) => setView({ kind: 'view', id })}
           onEdit={edit}
-          onOpenRun={openRun(null)}
+          onOpenRun={openRun({ kind: 'list' })}
         />
       )}
     </div>

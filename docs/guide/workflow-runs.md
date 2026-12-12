@@ -3,20 +3,18 @@ title: Follow a workflow run
 section: Sparks and workflows
 type: how-to
 order: 560
-summary: Run a workflow from the Sparks page and follow each step live, read a step's output, stop the run and open past runs.
+summary: Read a workflow without editing it, run it from the Sparks page, follow each step live, stop the run and find every past run.
 ---
 
 Run a workflow and watch its steps finish. About 2 minutes.
 
 ## Run one
 
-1. Open **Sparks**, then **Workflows**.
-2. Select **Run** on a workflow. With no project, steps can’t read files or run commands; **Run in chats…** picks a project chat.
+1. Open **Sparks**, then **Workflows**. A workflow's name opens a read-only view of its steps, schedule, triggers and recent runs.
+2. Select **Run**. With no project, steps can’t read files or run commands; **Run in chats…** picks a project chat.
 3. Read the line under the title: the run's state, steps done, time, tokens and cost.
 
-In the editor, **Run** also takes a message and project, and saves first.
-
-Type `@` in a chat, pick a workflow and send ([Workflows in a chat](workflow-in-chat.md)). `@pip-review` runs that workflow even with a Spark named Pip.
+In the editor, **Run** takes a message and project. Or type `@` and a workflow [in a chat](workflow-in-chat.md).
 
 ## Read a step
 
@@ -38,10 +36,12 @@ See also [Workflow steps](modes-and-levels.md#workflow-steps).
 
 ## Stop it, or look back
 
-- **Stop** cancels the steps that are working and skips the rest.
-- **Outcome unknown** means Spark stopped mid-run. Read the chat before running it again.
-- Each workflow's row shows its last run. **Edit** opens the workflow, where **Runs** lists every run, skipped time and held publish, newest first, with how it started.
+- **Stop** cancels working steps and skips the rest.
+- **Outcome unknown** means Spark stopped mid-run. Read the chat before rerunning.
+- **Runs**, beside **Workflows**, lists every run and Spark job with what started it. Filter by **Workflow** or **State**; a row has **Open chat**.
+- A chat made only to hold a run is not in Chats, History or search. Its cards still need you.
+- **Edit** → **Runs** adds skipped times and held publishes.
 
-Cost shows only when reported or estimated. A paired device starts, follows and stops runs too.
+A paired device starts, follows and stops runs too.
 
 **Next:** [Make a Spark](sparks.md)

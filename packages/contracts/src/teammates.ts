@@ -9,6 +9,7 @@ export const teammateLevelSchema = z.enum(INVOLVEMENT_LEVEL_IDS);
 
 export const TEAMMATE_NAME_MAX = 40;
 export const TEAMMATE_ROLE_MAX = 60;
+export const TEAMMATE_SECTION_MAX = 40;
 export const TEAMMATE_INSTRUCTIONS_MAX = 2000;
 export const TEAMMATES_MAX = 50;
 export const INSTRUCTIONS_PATH_MAX = 1024;
@@ -84,6 +85,18 @@ export const teammateRoleSchema = z
   .max(TEAMMATE_ROLE_MAX, `Keep the role to ${TEAMMATE_ROLE_MAX} characters.`)
   .regex(/^[^\n\r<>`]*$/, 'Keep the role on one line.');
 
+export const teammateSectionSchema = z
+  .string()
+  .trim()
+  .max(TEAMMATE_SECTION_MAX, `Keep the section to ${TEAMMATE_SECTION_MAX} characters.`)
+  .regex(/^[^\n\r<>`]*$/, 'Keep the section on one line.')
+  .transform((section) => section || null)
+  .nullable();
+
+export function sectionKey(section: string): string {
+  return section.trim().toLowerCase();
+}
+
 export const teammateInstructionsSchema = z
   .string()
   .trim()
@@ -132,6 +145,7 @@ export const teammateSchema = teammateTagSchema.extend({
   effort: z.string().nullable(),
   agentMode: z.string().nullable(),
   level: teammateLevelSchema.nullable(),
+  section: z.string().nullable(),
   instructions: z.string(),
   instructionsPath: z.string().nullable(),
   projectIds: z.array(z.uuid()),
@@ -199,6 +213,7 @@ export const updateTeammateRequestSchema = z
     instructions: teammateInstructionsSchema,
     instructionsPath: instructionsPathSchema.nullable(),
     projectIds: projectIdsSchema,
+    section: teammateSectionSchema,
   })
   .partial()
   .refine((update) => Object.values(update).some((value) => value !== undefined), {

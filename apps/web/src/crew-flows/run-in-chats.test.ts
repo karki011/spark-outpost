@@ -6,13 +6,14 @@ const chat = (fields: Partial<ConversationSummary>) =>
   ({ archivedAt: null, updatedAt: '2026-11-20T10:00:00Z', ...fields }) as ConversationSummary;
 
 describe('chats you can pick', () => {
-  it('lists active chats newest first, matching the search, without Terminal sessions', () => {
+  it('lists active chats newest first, matching the search, without Terminal sessions and run chats', () => {
     const chats = [
       chat({ id: 'old', title: 'Auth fix', updatedAt: '2026-11-19T10:00:00Z' }),
       chat({ id: 'new', title: 'Auth review' }),
       chat({ id: 'gone', title: 'Auth gone', archivedAt: '2026-11-18T10:00:00Z' }),
       chat({ id: 'term', title: 'Auth shell', sessionType: 'terminal' }),
       chat({ id: 'other', title: 'Docs' }),
+      chat({ id: 'run', title: 'Auth check', runChat: true }),
     ];
     expect(pickableChats(chats, 'auth').map((entry) => entry.id)).toEqual(['new', 'old']);
   });

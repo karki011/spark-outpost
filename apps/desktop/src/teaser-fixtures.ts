@@ -76,6 +76,7 @@ function teammate(name: string, state: TeammateState): TeammateView {
     effort: null,
     agentMode: null,
     level: null,
+    section: null,
     instructions: `Never mention ${SECRET_PROJECT}`,
     instructionsPath: `/Users/me/${SECRET_PROJECT}/role.md`,
     projectIds: [],

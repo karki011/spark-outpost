@@ -25,7 +25,7 @@ To answer a question now, the agent can copy a repo just to read it: shallow, wi
 
 ## When a linked folder moves
 
-Spark remembers each project's repository, so pull requests on the [GitHub page](github-page.md) still find it after the folder moves or the repository is renamed.
+Spark remembers each project's repository, so pull requests on the [Reviews page](reviews-page.md) still find it after the folder moves or the repository is renamed.
 
 It records the repository when you link the folder. A folder moved before Spark recorded it can't be located: link it again.
 

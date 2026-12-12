@@ -14,6 +14,10 @@ export function useWorkflow(id: string | null) {
   });
 }
 
+export function useWorkflowUsage(id: string) {
+  return useQuery({ queryKey: workflowKeys.usage(id), queryFn: () => workflowsApi.usage(id) });
+}
+
 export function useSaveWorkflow() {
   const client = useQueryClient();
   return useMutation({

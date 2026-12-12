@@ -174,6 +174,9 @@ async function startInChat(
         title: workflow.name,
         ...(start.projectId ? { projectIds: [start.projectId] } : {}),
       });
+      await client.query('UPDATE conversations SET run_chat = true WHERE id = $1', [
+        conversationId,
+      ]);
       if (settingsFrom) await copyChatAgent(client, settingsFrom, conversationId);
     }
     const sent = await sendInTransaction(

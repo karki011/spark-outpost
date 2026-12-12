@@ -1,5 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
-import { autonomyLabel, type TeammateView } from '@spark-outpost/contracts';
+import {
+  TEAMMATE_SECTION_MAX,
+  autonomyLabel,
+  teammateSectionSchema,
+  type TeammateView,
+} from '@spark-outpost/contracts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { TeammateIdentityFields } from '../teammates/TeammateFields.tsx';
 import {
@@ -9,8 +14,10 @@ import {
   type TeammateDraft,
 } from '../teammates/teammate-draft.ts';
 import { requestTeammateDelete } from '../teammates/teammate-store.ts';
+import { useTeammates } from '../teammates/use-teammates.ts';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { LaptopIcon } from '../ui/icons.tsx';
+import { sectionNames } from './crew-sections.ts';
 import { useAgentLine } from './SparkCard.tsx';
 import { DeleteUsedIn } from './SparkUsedIn.tsx';
 import { useSparkSave } from './use-spark-save.ts';
@@ -21,23 +28,56 @@ interface SparkIdentityProps {
   onDeleted: () => void;
 }
 
+interface SectionFieldProps {
+  value: string;
+  onChange: (section: string) => void;
+}
+
+function SectionField({ value, onChange }: SectionFieldProps) {
+  const listId = useId();
+  const { teammates } = useTeammates();
+  return (
+    <label className="field">
+      <span>Section</span>
+      <input
+        className="inp"
+        list={listId}
+        value={value}
+        maxLength={TEAMMATE_SECTION_MAX}
+        placeholder="No section"
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <datalist id={listId}>
+        {sectionNames(teammates).map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+    </label>
+  );
+}
+
 export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
   const titleId = useId();
   const [draft, setDraft] = useState<TeammateDraft>(() => draftOf(spark));
+  const [section, setSection] = useState(spark.section ?? '');
   const [touched, setTouched] = useState(false);
   const save = useSparkSave(spark.id);
-  const problem = draftProblem(draft);
+  const parsedSection = teammateSectionSchema.safeParse(section);
+  const problem = draftProblem(draft) ?? parsedSection.error?.issues[0]?.message ?? null;
+  const nextSection = section.trim() || null;
   const { name, role, face } = changesFrom(spark, draft);
   const changes = {
     ...(name !== undefined ? { name } : {}),
     ...(role !== undefined ? { role } : {}),
     ...(face !== undefined ? { face } : {}),
+    ...(nextSection !== spark.section ? { section: nextSection } : {}),
   };
   const unchanged = Object.keys(changes).length === 0;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (!problem && !unchanged) save.mutate(changes);
+    if (problem || unchanged) return;
+    save.mutate(changes, { onSuccess: (saved) => setSection(saved.section ?? '') });
   };
   const shownProblem = (touched && problem) || save.error?.message;
   return (
@@ -50,6 +90,13 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
           onChange={(next) => {
             save.reset();
             setDraft(next);
+          }}
+        />
+        <SectionField
+          value={section}
+          onChange={(next) => {
+            save.reset();
+            setSection(next);
           }}
         />
         <div className="spk-details-acts">
@@ -89,6 +136,8 @@ export function SparkSummary({ spark }: { spark: TeammateView }) {
       <dl className="spk-facts">
         <dt>Role</dt>
         <dd>{spark.role || 'None'}</dd>
+        <dt>Section</dt>
+        <dd>{spark.section ?? 'None'}</dd>
         <dt>Agent and mode</dt>
         <dd>{agent}</dd>
         <dt>Spark autonomy</dt>

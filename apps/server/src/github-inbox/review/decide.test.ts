@@ -10,7 +10,6 @@ import {
   earlierStepRefusal,
   editsOutsideReview,
   postEvent,
-  postPermission,
   postRefusal,
   updateTarget,
   reviewEnd,
@@ -22,7 +21,8 @@ import { NO_REVIEW_SETTINGS, type StoredReviewSettings } from './settings.ts';
 const on: StoredReviewSettings = {
   ...NO_REVIEW_SETTINGS,
   reviewer: { kind: 'spark', id: 'a1' },
-  defaultLevel: 'review',
+  autoReview: true,
+  repos: [{ repo: 'Acme/Widgets', on: true }],
 };
 
 const item = {
@@ -39,36 +39,19 @@ describe('who gets reviewed automatically', () => {
     expect(autoReviewWanted(item, on, new Set(['h1']))).toBe(true);
   });
 
-  it('leaves it alone when its repository is off or no reviewer is picked', () => {
-    expect(autoReviewWanted(item, { ...on, defaultLevel: 'off' }, new Set())).toBe(false);
+  it('leaves it alone when its repository or the switch is off, or no reviewer is picked', () => {
+    expect(autoReviewWanted(item, { ...on, autoReview: false }, new Set())).toBe(false);
     expect(autoReviewWanted(item, { ...on, reviewer: null }, new Set())).toBe(false);
-    const repoOff = { ...on, repos: [{ repo: 'Acme/Widgets', level: 'off' as const }] };
+    const repoOff = { ...on, repos: [{ repo: 'Acme/Widgets', on: false }] };
     expect(autoReviewWanted(item, repoOff, new Set())).toBe(false);
-    const repoOn = {
-      ...on,
-      defaultLevel: 'off' as const,
-      repos: [{ repo: 'acme/widgets', level: 'approve' as const }],
-    };
-    expect(autoReviewWanted(item, repoOn, new Set())).toBe(true);
+    const otherOn = { ...on, repos: [{ repo: 'acme/docs', on: true }] };
+    expect(autoReviewWanted(item, otherOn, new Set())).toBe(false);
   });
 
-  it('turns each level into what the reviewer may post', () => {
-    expect(postPermission('off')).toEqual({ mayPost: false, mayApprove: false });
-    expect(postPermission('review')).toEqual({ mayPost: false, mayApprove: false });
-    expect(postPermission('comment')).toEqual({ mayPost: true, mayApprove: false });
-    expect(postPermission('approve')).toEqual({ mayPost: true, mayApprove: true });
-  });
-
-  it('sees auto-review as on when any level or the default is on, with a reviewer', () => {
+  it('sees auto-review as on only with the switch, a reviewer and a switched-on repository', () => {
     expect(autoReviewAnywhere(on)).toBe(true);
-    expect(autoReviewAnywhere({ ...on, defaultLevel: 'off' })).toBe(false);
-    expect(
-      autoReviewAnywhere({
-        ...on,
-        defaultLevel: 'off',
-        repos: [{ repo: 'a/b', level: 'comment' }],
-      }),
-    ).toBe(true);
+    expect(autoReviewAnywhere({ ...on, autoReview: false })).toBe(false);
+    expect(autoReviewAnywhere({ ...on, repos: [{ repo: 'a/b', on: false }] })).toBe(false);
     expect(autoReviewAnywhere({ ...on, reviewer: null })).toBe(false);
   });
 
@@ -89,14 +72,49 @@ describe('the review summary on an inbox row', () => {
   it('is stale when the review was for an older head and names an approval first', () => {
     expect(
       reviewSummary({ state: 'done', headSha: 'h1', posted: ['comment', 'approve'] }, 'h2'),
-    ).toEqual({ state: 'done', headSha: 'h1', stale: true, posted: 'approve' });
+    ).toMatchObject({ state: 'done', headSha: 'h1', stale: true, posted: 'approve' });
     expect(reviewSummary({ state: 'running', headSha: 'h2', posted: [] }, 'h2')).toEqual({
       state: 'running',
       headSha: 'h2',
       stale: false,
       posted: null,
+      counts: null,
+      notChecked: 0,
+      outcome: null,
+      step: null,
     });
     expect(reviewSummary(undefined, 'h2')).toBeNull();
+  });
+
+  it('counts marked findings, what was not checked and the worst outcome of a finished review', () => {
+    const steps = [
+      { state: 'succeeded' as const, outcome: 'done' as const, notChecked: 0 },
+      { state: 'succeeded' as const, outcome: 'partial' as const, notChecked: 2 },
+    ];
+    const body = '[High] a/b.ts:3 broken\n[Low] nit\nResult: partial';
+    expect(
+      reviewSummary({ state: 'done', headSha: 'h2', posted: [], body, steps }, 'h2'),
+    ).toMatchObject({
+      counts: { critical: 0, high: 1, medium: 0, low: 1 },
+      notChecked: 2,
+      outcome: 'partial',
+      step: null,
+    });
+    expect(
+      reviewSummary({ state: 'done', headSha: 'h2', posted: [], body: 'Looks fine.' }, 'h2')
+        ?.counts,
+    ).toBeNull();
+  });
+
+  it('says which step a running review is on', () => {
+    const steps = [
+      { state: 'succeeded' as const, outcome: 'done' as const, notChecked: 0 },
+      { state: 'running' as const, outcome: null, notChecked: 0 },
+      { state: 'waiting' as const, outcome: null, notChecked: 0 },
+    ];
+    expect(
+      reviewSummary({ state: 'running', headSha: 'h2', posted: [], steps }, 'h2')?.step,
+    ).toEqual({ at: 2, of: 3 });
   });
 });
 
@@ -105,7 +123,6 @@ const grant: PostGrant = {
   state: 'running',
   stopping: false,
   mayPost: true,
-  mayApprove: false,
 };
 
 describe('what the reviewer may post', () => {
@@ -121,13 +138,15 @@ describe('what the reviewer may post', () => {
     );
   });
 
-  it('refuses an approval unless the user allows approving', () => {
-    expect(postRefusal({ action: 'approve' }, grant)).toBe(POST_REFUSALS.noApprove);
-    expect(postRefusal({ action: 'approve' }, { ...grant, mayApprove: true })).toBeNull();
+  it('allows an approval wherever posting is allowed', () => {
+    expect(postRefusal({ action: 'approve' }, grant)).toBeNull();
+    expect(postRefusal({ action: 'approve' }, { ...grant, mayPost: false })).toBe(
+      POST_REFUSALS.noPost,
+    );
   });
 
   it('never requests changes, merges or dismisses', () => {
-    const all = { ...grant, mayApprove: true };
+    const all = grant;
     for (const action of ['request_changes', 'REQUEST_CHANGES', 'merge', 'dismiss', 'resolve']) {
       expect(postRefusal({ action }, all)).toBe(POST_REFUSALS.action);
     }
@@ -155,7 +174,7 @@ describe('inline comments and updates', () => {
   const inline = { path: 'a.ts', line: 2, body: 'x' };
 
   it('takes new inline comments on a comment or approve, and edits by id on an update', () => {
-    const all = { ...grant, mayApprove: true };
+    const all = grant;
     expect(postRefusal({ action: 'comment', comments: [inline] }, grant)).toBeNull();
     expect(postRefusal({ action: 'approve', comments: [{ ...inline, side: 'LEFT' }] }, all)).toBe(
       null,

@@ -21,7 +21,7 @@ import { HomeCard } from './HomeCards.tsx';
 import { HomeComposer } from './HomeComposer.tsx';
 import { HomeHeader } from './HomeHeader.tsx';
 import { HomeLayout } from './HomeLayout.tsx';
-import { ReadyLine } from '../github/ReadyLine.tsx';
+import { ReadyLine } from '../reviews/ReadyLine.tsx';
 import { MeetingLine } from './MeetingLine.tsx';
 import { NeedsFeed } from './NeedsFeed.tsx';
 import { ProviderNotice } from './ProviderNotice.tsx';

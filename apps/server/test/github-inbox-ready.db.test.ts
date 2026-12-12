@@ -120,7 +120,7 @@ async function chatOwns(number: number, fields: WatchFields = {}) {
 const itemOf = (shown: GithubInbox, number: number) =>
   shown.items.find((item) => item.number === number);
 
-describe('ready to merge on the GitHub page', () => {
+describe('ready to merge on the Reviews page', () => {
   it('lists a chat’s clean pull request and drops it when a new head arrives', async () => {
     const created = pull(21);
     await chatOwns(21);

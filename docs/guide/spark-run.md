@@ -41,4 +41,4 @@ After a turn that changed files, Spark commits in your name, pushes and opens th
 
 You change only your own runs; an admin changes any.
 
-**Next:** [Work from the GitHub page](github-page.md)
+**Next:** [Work from the Reviews page](reviews-page.md)

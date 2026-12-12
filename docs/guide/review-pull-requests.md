@@ -3,36 +3,40 @@ title: Read a pull request review
 section: Projects and shipping
 type: how-to
 order: 790
-summary: Run your Spark or workflow reviewer on a pull request from the GitHub page, follow its state and read its review in the details.
+summary: Run your Spark or workflow reviewer on a pull request from the Reviews page, watch it work and read its findings by severity.
 ---
 
-You'll run your reviewer on a pull request and read what it wrote. About 2 minutes. First pick a reviewer under [Review with a Spark or workflow](github-page.md#review-with-a-spark-or-workflow).
+About 2 minutes. First pick a reviewer under [Review with a Spark or workflow](reviews-page.md#review-with-a-spark-or-workflow).
 
 ## Run a review
 
-1. On the **GitHub** page, select a pull request. Its details start with the **Review** box; select **Review** to open it.
-2. Select **Review now**. The state shows **Queued**, then **Reviewing**.
-3. Select **Stop** to end it early; the state shows **Stopped**.
+1. On the **Reviews** page, select a pull request.
+2. Select **Review now**. The row shows **Queued**, then **Reviewing**.
+3. Watch each step, what it is doing, the time so far and **Findings so far**.
+4. Select **Stop** to end it early, or **Open run** for the whole run.
 
-With no reviewer picked, a link to **GitHub settings** shows instead.
+With no reviewer picked, **Choose who reviews…** opens the settings.
 
-A workflow run in a chat counts too when the message links the pull request or the chat opened it. **Started from** names where it began; **Open chat** goes there.
+A workflow run in a chat that links the pull request counts too. Stop that one in its chat.
 
 ## Read it
 
-1. At **Done**, the review appears as written, with any folded sections.
-2. **Reviewed an earlier commit** means new commits came since; select **Review again**.
-3. If the reviewer posted it, **View on GitHub** opens it there.
-4. Select **Copy review** to copy it as Markdown, or **Send to chat** to attach it to the pull request's chat (or a new one) as untrusted text. Nothing sends until you do.
+1. The first line is the verdict, such as **Needs changes before merging**, with a count per severity.
+2. Findings are grouped **Critical**, **High**, **Medium** and **Low**, each with its file and line.
+3. **Not checked** lists what the reviewer left out; **Posted to GitHub** lists what it posted, with **View**.
+4. **Reviews of this pull request** has one entry per reviewed commit; select one to read it. **Reviewed an earlier commit** marks an older one.
+5. Select **Review again** after new commits.
 
-**Failed** shows the error; select **Review again** to retry. Each row's **Status** shows the latest review.
+**Send to chat** on a finding, or on the whole review, attaches it to the pull request's chat (or a new one) as untrusted text. Nothing sends until you do.
+
+A reply with no severity marks shows whole under **Review**.
 
 ## What a review may do
 
-A review never waits on a card. Reads and read-only `git` and `gh` commands run at once, and a step with file tools may copy repositories your GitHub sign-in reaches. Spark refuses the rest.
+A review never waits on a card. Reads and read-only `git` and `gh` commands run at once. Spark refuses the rest.
 
-Each step shows **Done**, **Partial** or **Blocked**, with **Not checked** (which makes it partial) and **Refused by Spark**. Later steps see them, and Spark refuses an approval after a failed, partial or blocked step, so the reviewer comments.
+A step that left something unchecked is **Partial**. Later steps see it, and Spark refuses an approval after a failed, partial or blocked step, so the reviewer comments.
 
-With auto-review on for its repository, a review that could not start is tried again after 10 minutes; one you stopped is not.
+The reviewer can post only in a repository switched on in the review settings. A review from a pasted link, or in a switched-off repository, stays in Spark.
 
 **Next:** [Let Spark handle PR feedback](pr-follow-up.md)

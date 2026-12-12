@@ -1,0 +1,130 @@
+.wf-row-main {
+  cursor: pointer;
+}
+
+.wf-row-open {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-row-main:hover .wf-row-open b {
+  text-decoration: underline;
+}
+
+.wf-row-open b {
+  display: block;
+}
+
+.wf-view-about {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wf-view-lines,
+.wf-view-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.wf-view-lines {
+  gap: var(--space-1);
+  color: var(--muted);
+}
+
+.wf-view-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+
+.wf-view-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.wf-view-step b {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.wf-view-step small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wf-view-prompt {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.wf-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 980px);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+  overflow-y: auto;
+}
+
+.wf-log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-log-filters .wf-hint {
+  flex: 1;
+  min-width: 200px;
+}
+
+.wf-log-name {
+  flex: 0 0 200px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-log-where {
+  flex: 1;
+  min-width: 120px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-log-more {
+  align-self: center;
+}
+
+@media (pointer: coarse) {
+  .wf-row-open {
+    min-height: 44px;
+  }
+}

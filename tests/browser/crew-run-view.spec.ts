@@ -216,7 +216,10 @@ test('a failing step stops the workflow, and the Runs list and last-run line sho
   await shots(page, 'list');
 
   await row.getByRole('button', { name: 'Edit Gated flow' }).click();
-  await page.getByRole('tab', { name: /^Runs/ }).click();
+  await page
+    .getByRole('tablist', { name: 'Workflow sections' })
+    .getByRole('tab', { name: /^Runs/ })
+    .click();
   const runs = page.getByRole('tabpanel', { name: 'Runs' });
   const runRows = runs.getByRole('listitem');
   await expect(runRows).toHaveCount(1);
