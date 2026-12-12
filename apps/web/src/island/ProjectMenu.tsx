@@ -52,7 +52,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
       className="isl-menu"
       id="isl-qmenu"
       role="menu"
-      aria-label="Choose project"
+      aria-label="Choose camp"
       onKeyDown={onKeyDown}
     >
       {filtering && (
@@ -60,15 +60,15 @@ export function ProjectMenu(props: ProjectMenuProps) {
           className="isl-menu-filter"
           type="search"
           role="searchbox"
-          aria-label="Filter projects"
-          placeholder="Filter projects"
+          aria-label="Filter camps"
+          placeholder="Filter camps"
           autoFocus
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
       )}
       <div className="isl-menu-list">
-        {projects.length === 0 && <p className="isl-menu-empty">No projects yet</p>}
+        {projects.length === 0 && <p className="isl-menu-empty">No camps yet</p>}
         {shown.map((project, index) => (
           <button
             key={project.id}
@@ -86,7 +86,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
           </button>
         ))}
         {needle && shown.length === 0 && (
-          <p className="isl-menu-empty">No project matches “{query.trim()}”.</p>
+          <p className="isl-menu-empty">No camp matches “{query.trim()}”.</p>
         )}
         <button
           type="button"
@@ -98,7 +98,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
           <span className="check" aria-hidden="true">
             ✓
           </span>
-          <span>No project</span>
+          <span>No camp</span>
           <small>Chat only, no files</small>
         </button>
       </div>

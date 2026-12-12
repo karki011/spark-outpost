@@ -71,8 +71,8 @@ export function McpSection() {
   return (
     <div className="mcp-section">
       <p className="lede">
-        Servers start off. Turn one on for all chats, some projects, or one chat with /mcp. Tool
-        calls follow the chat’s agent mode.
+        Servers start off. Turn one on for all chats, some camps, or one chat with /mcp. Tool calls
+        follow the chat’s agent mode.
       </p>
       <div className="mcp-actions">
         <button
@@ -124,7 +124,7 @@ export function McpSection() {
           />
         ))}
       </div>
-      <p className="set-hint">Servers in a project’s .mcp.json are under its Agent setup.</p>
+      <p className="set-hint">Servers in a camp’s .mcp.json are under its Agent setup.</p>
       <ToastHost toaster={toaster} />
     </div>
   );

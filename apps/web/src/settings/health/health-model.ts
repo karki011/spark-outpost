@@ -43,7 +43,7 @@ export interface HealthItem {
 }
 
 const OPEN_RULES: HealthFix = { kind: 'section', section: 'rules', label: 'Open Spark rules' };
-const OPEN_PROJECTS: HealthFix = { kind: 'section', section: 'projects', label: 'Open Projects' };
+const OPEN_PROJECTS: HealthFix = { kind: 'section', section: 'projects', label: 'Open Camps' };
 const OPEN_PROVIDERS: HealthFix = { kind: 'section', section: 'ai', label: 'Open AI providers' };
 const OPEN_PLUGINS: HealthFix = {
   kind: 'section',

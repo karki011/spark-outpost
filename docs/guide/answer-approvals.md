@@ -15,11 +15,11 @@ Answer an agent waiting for your permission. About 1 minute.
 
 3. Select a button; labels vary by agent.
 
-| Button           | Does                                                           |
-| ---------------- | -------------------------------------------------------------- |
-| **Allow** (⏎)    | Runs it this once.                                             |
-| **Always allow** | For the rest of this run, or **Always allow in this project**. |
-| **Deny** (Esc)   | Doesn't run it; the agent tries another way.                   |
+| Button           | Does                                                        |
+| ---------------- | ----------------------------------------------------------- |
+| **Allow** (⏎)    | Runs it this once.                                          |
+| **Always allow** | For the rest of this run, or **Always allow in this camp**. |
+| **Deny** (Esc)   | Doesn't run it; the agent tries another way.                |
 
 ## Hold to confirm
 
@@ -33,11 +33,11 @@ Answer an agent waiting for your permission. About 1 minute.
 
 ## Let a command run without asking
 
-1. Select the project name in the message box.
+1. Select the camp name in the message box.
 2. Open **Commands that run without asking**.
 3. Type a command and select **Add**. Select **×** to remove one.
 
-![The project menu with Commands that run without asking open](images/approvals-allowlist-light.png)
+![The camp menu with Commands that run without asking open](images/approvals-allowlist-light.png)
 
 A listed command covers longer forms too: `pnpm test` allows `pnpm test -- api`. Commands that touch [protected paths](protected-paths.md), push or send data out always ask.
 

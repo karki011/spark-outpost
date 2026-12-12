@@ -212,7 +212,7 @@ export class PreviewServers {
     };
     this.live.set(row.id, live);
     if (!config.success) {
-      await this.fail(live, 'This project has no preview set up. Add one in Settings, Projects.');
+      await this.fail(live, 'This project has no preview set up. Add one in Settings, Camps.');
       return;
     }
     if (!cwd || !(await this.runtime.folderExists(cwd))) {

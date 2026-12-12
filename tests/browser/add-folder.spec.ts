@@ -88,9 +88,9 @@ test('the composer menu ends with Add folder and Clone, keeps the draft and retu
   const composer = await openHomeComposer(page);
   const draft = composer.getByRole('textbox').first();
   await draft.fill('Add a CSV export');
-  const chip = composer.getByRole('button', { name: 'Choose project' });
+  const chip = composer.getByRole('button', { name: 'Choose camp' });
   await chip.click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   const rows = menu.locator('button.mopt');
   await expect(rows.nth(-2)).toHaveAccessibleName(ADD_FOLDER);
   await expect(rows.nth(-1)).toHaveAccessibleName(CLONE_REPO);
@@ -98,7 +98,7 @@ test('the composer menu ends with Add folder and Clone, keeps the draft and retu
 
   await rows.nth(-2).focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -110,27 +110,22 @@ test('the composer menu ends with Add folder and Clone, keeps the draft and retu
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toHaveCount(0);
-  const linked = composer.getByRole('button', { name: 'Project folders: shop-app' });
+  const linked = composer.getByRole('button', { name: 'Camp folders: shop-app' });
   await expect(linked).toBeFocused();
   await expect(plainFolderNotice(page, 'shop-app')).toHaveCount(0);
   await expect(draft).toHaveValue('Add a CSV export');
 });
 
-test('Settings → Projects makes a new folder and, when asked, a git repository', async ({
-  page,
-}) => {
+test('Settings → Camps makes a new folder and, when asked, a git repository', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Projects' })
-    .click();
-  const add = page.getByRole('group', { name: 'Add a project' }).getByRole('button', {
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
+  const add = page.getByRole('group', { name: 'Add a camp' }).getByRole('button', {
     name: 'Add folder…',
   });
   await add.click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await browseTo(dialog, base);
   await dialog.getByRole('button', { name: 'New folder' }).click();
   const name = dialog.getByRole('textbox', { name: 'New folder name' });
@@ -174,7 +169,7 @@ test('Move to project adds a folder and moves the chat into it', async ({ page }
   await page.keyboard.press('ArrowRight');
   const move = page.getByRole('menu', { name: 'Move to project' });
   await move.getByRole('menuitem', { name: 'Add folder…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toHaveCount(0);
@@ -190,12 +185,12 @@ test('on a paired device Add folder browses the Mac and can make a folder there'
   await actAsPhone(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   const composer = await openHomeComposer(page);
-  await composer.getByRole('button', { name: 'Choose project' }).click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await composer.getByRole('button', { name: 'Choose camp' }).click();
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   const add = menu.getByRole('button', { name: ADD_FOLDER });
   await expect(add).toContainText('Pick or make a folder on your Mac');
   await add.click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await browseTo(dialog, base);
   await dialog.getByRole('button', { name: 'New folder' }).click();
   await dialog.getByRole('textbox', { name: 'New folder name' }).fill('from-phone');
@@ -205,7 +200,7 @@ test('on a paired device Add folder browses the Mac and can make a folder there'
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await keepPlainFolder(page, 'from-phone');
   await composer.getByRole('button', { name: /^Chat details/ }).click();
-  await expect(composer.getByRole('button', { name: 'Project folders: from-phone' })).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Camp folders: from-phone' })).toBeVisible();
 });
 
 test('on a paired device with the switch off the rows stay, disabled, with the reason', async ({
@@ -215,8 +210,8 @@ test('on a paired device with the switch off the rows stay, disabled, with the r
   await actAsPhone(page, false);
   await page.setViewportSize({ width: 390, height: 844 });
   const composer = await openHomeComposer(page);
-  await composer.getByRole('button', { name: 'Choose project' }).click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await composer.getByRole('button', { name: 'Choose camp' }).click();
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   for (const name of [ADD_FOLDER, CLONE_REPO]) {
     const row = menu.getByRole('button', { name });
     await expect(row).toBeDisabled();
@@ -238,21 +233,18 @@ test('the folder picker has places, a typed path, keys, marks and says when acce
     expect(linked.ok()).toBe(true);
     await page.goto('/');
     await clickSettings(page);
+    await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
     await page
-      .getByRole('dialog', { name: 'General' })
-      .getByRole('tab', { name: 'Projects' })
-      .click();
-    await page
-      .getByRole('group', { name: 'Add a project' })
+      .getByRole('group', { name: 'Add a camp' })
       .getByRole('button', { name: 'Add folder…' })
       .click();
-    const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+    const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
     await expect(dialog.locator('.fdlg-path')).toHaveText(base);
     const places = dialog.getByRole('navigation', { name: 'Places' });
     await expect(places.getByRole('button', { name: 'Home' })).toBeVisible();
 
     const shop = dialog.getByRole('button', { name: 'shop', exact: true });
-    await expect(shop).toHaveAccessibleDescription('Project Git');
+    await expect(shop).toHaveAccessibleDescription('Camp Git');
     await expect(dialog.getByRole('button', { name: 'plain', exact: true })).not.toHaveAttribute(
       'aria-describedby',
     );
@@ -291,12 +283,12 @@ test('the empty Map keeps the git choice open after its first project appears', 
   mkdirSync(folder);
   await page.goto('/');
   await openFromMore(page, 'Map');
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add a project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Choose a project folder' });
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add a camp' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await browseTo(dialog, folder);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toHaveCount(0);
   await keepPlainFolder(page, 'first-map');
 });
 
@@ -307,16 +299,16 @@ test('the composer menu finds any project past the five recent ones', async ({ p
     expect(linked.ok()).toBe(true);
   }
   const composer = await openHomeComposer(page);
-  await composer.getByRole('button', { name: 'Choose project' }).click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  await composer.getByRole('button', { name: 'Choose camp' }).click();
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await expect(menu.getByRole('button', { name: /^alpha/ })).toHaveCount(0);
-  const search = menu.getByRole('searchbox', { name: 'Find a project' });
+  const search = menu.getByRole('searchbox', { name: 'Find a camp' });
   await search.fill('ALP');
   await expect(menu.getByRole('button', { name: /^alpha/ })).toBeVisible();
   await expect(menu.getByRole('button', { name: /^golf/ })).toHaveCount(0);
   await search.fill('nothing-here');
-  await expect(menu.getByRole('status')).toHaveText('No project matches “nothing-here”.');
+  await expect(menu.getByRole('status')).toHaveText('No camp matches “nothing-here”.');
   await search.fill('alpha');
   await menu.getByRole('button', { name: /^alpha/ }).click();
-  await expect(composer.getByRole('button', { name: /^Project folders: alpha/ })).toBeVisible();
+  await expect(composer.getByRole('button', { name: /^Camp folders: alpha/ })).toBeVisible();
 });

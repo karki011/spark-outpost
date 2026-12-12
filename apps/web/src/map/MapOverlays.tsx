@@ -122,7 +122,7 @@ function SkyRows({ combined }: { combined: boolean }) {
             <i className="map-line" style={{ '--c': 'var(--map-bridge)' } as CSSProperties} />
           }
         >
-          Bridge: a call in one project and the code that answers it in another
+          Bridge: a call in one camp and the code that answers it in another
         </Row>
       )}
       <Row symbol={<i className="map-lg-ring" />}>Changed in this chat</Row>

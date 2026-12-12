@@ -18,7 +18,7 @@ export interface DragSnapshot {
 
 export const screenReaderInstructions: ScreenReaderInstructions = {
   draggable:
-    'To move this item, press Space or Enter. Use the up and down arrow keys to choose where it goes, and the right or left arrow keys to move a chat into the project above or out to Chats. Then press Space or Enter to drop it, or Escape to cancel.',
+    'To move this item, press Space or Enter. Use the up and down arrow keys to choose where it goes, and the right or left arrow keys to move a chat into the camp above or out to Chats. Then press Space or Enter to drop it, or Escape to cancel.',
 };
 
 type Over = { id: string | number; data: { current?: unknown } } | null;
@@ -50,7 +50,7 @@ function describe(snapshot: DragSnapshot, data: DragData | null, over: Over) {
     return { name: snapshot.chatTitle(data.chatId), place: chatPlace(snapshot, data.chatId, over) };
   }
   if (data?.type === 'project') {
-    const name = `project ${snapshot.projectName(data.projectId)}`;
+    const name = `camp ${snapshot.projectName(data.projectId)}`;
     return { name, place: projectPlace(snapshot, data.projectId, over) };
   }
   return null;

@@ -37,7 +37,7 @@ async function chatIn(page: Page, mode: string) {
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: /^sends/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Model and effort/ }).click();
@@ -89,7 +89,7 @@ test('Manual: curl after reading .env shows one ordinary card that carries the n
   );
   await expect(card).not.toContainText('whatever your permissions');
   await card.getByRole('button', { name: 'Always allow' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Always allow in this project' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Always allow in this camp' })).toBeVisible();
   await page.keyboard.press('Escape');
   await card.getByRole('button', { name: 'Allow', exact: true }).click();
   await expect(page.locator('.md', { hasText: DONE })).toBeVisible({ timeout: 30_000 });

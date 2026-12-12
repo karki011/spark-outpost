@@ -65,13 +65,10 @@ async function linkCardChat(): Promise<void> {
   }
 }
 
-test('Settings → Projects adds and removes a repos folder', async ({ page }) => {
+test('Settings → Camps adds and removes a repos folder', async ({ page }) => {
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Projects' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
   await expect(page.getByText('None yet. Add the folder where you keep your repos.')).toBeVisible();
   const add = page.getByRole('button', { name: 'Add repos folder…' });
   await add.click();
@@ -98,7 +95,7 @@ test('an agent’s request to link a repo shows the folder, origin and Link', as
   const card = page.getByRole('group', { name: /Link feature-identity to this chat\?/ });
   await expect(card).toContainText('~/code/feature-identity');
   await expect(card).toContainText('acme/identity');
-  await expect(card).toContainText('Spark adds it as a project');
+  await expect(card).toContainText('Spark adds it as a camp');
   await expect(card).toContainText('It applies from your next message.');
   await expect(card.getByRole('button', { name: 'Link', exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Don’t' }).click();

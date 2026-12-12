@@ -1,17 +1,17 @@
 ---
 title: Use the Map
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 740
-summary: Open a project's Map, find a file, see what breaks if it changes, and correct how areas are labelled.
+summary: Open a camp's Map, find a file, see what breaks if it changes, and correct how areas are labelled.
 ---
 
-You'll open a project's Map, find a file and check what depends on it. About 2 minutes.
+You'll open a camp's Map, find a file and check what depends on it. About 2 minutes.
 
 ## Open the Map
 
 1. In the left bar, open **More**, then **Map**.
-2. In the project menu, tick projects under **Map these projects**. Two show their links.
+2. In the camp menu, tick camps under **Map these camps**. Two show their links.
 3. Pick a view under **Show the map as**.
 
 ![The Map in the Tree view with the area and file filters](images/map-tree-light.png)

@@ -16,7 +16,7 @@ const MOODS: Record<GrabPhase, ScoutMood> = {
 
 const DONE_WORDS: Record<GrabOutcome, (name: string, replying: boolean) => string> = {
   files: (_name, replying) => (replying ? 'Added to your reply' : 'Added to a new chat'),
-  project: (name) => `${name} is a project now`,
+  project: (name) => `${name} is a camp now`,
   chat: (name) => `New chat in ${name}`,
 };
 
@@ -94,7 +94,7 @@ function FolderChoice({ grab, name }: { grab: Grab; name: string }) {
         Start a chat here
       </button>
       <button type="button" className="isl-drop-btn" onClick={() => grab.choose('project')}>
-        Add as project
+        Add as camp
       </button>
       <button type="button" className="isl-drop-btn quiet" onClick={grab.cancel}>
         Cancel

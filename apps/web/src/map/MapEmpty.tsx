@@ -18,7 +18,7 @@ export function projectListView(list: {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="page map" aria-label="Project map">
+    <main className="page map" aria-label="Camp map">
       <div className="map-hello">
         <div className="mh">{children}</div>
       </div>
@@ -34,13 +34,13 @@ interface MapEmptyProps {
 export function MapEmpty({ canAdd, onAdd }: MapEmptyProps) {
   return (
     <Shell>
-      <h1 className="mh-title">No projects on the map yet</h1>
+      <h1 className="mh-title">No camps on the map yet</h1>
       <p className="mh-lede">
-        Add a project to see its areas, what depends on what, and what a chat changed.
+        Add a camp to see its areas, what depends on what, and what a chat changed.
       </p>
       <button type="button" className="btn primary mh-add" disabled={!canAdd} onClick={onAdd}>
         <PlusIcon />
-        Add a project
+        Add a camp
       </button>
       <p className="mh-note">
         To name areas, Jev may read a few files from each one. Secret files and anything in
@@ -59,7 +59,7 @@ export function MapUnreachable({ retrying, onRetry }: { retrying: boolean; onRet
       </span>
       <h1 className="mh-title">Map isn’t loading</h1>
       <p className="mh-lede" role="status">
-        {retrying ? 'Trying again…' : 'Spark is reconnecting. Your projects are safe.'}
+        {retrying ? 'Trying again…' : 'Spark is reconnecting. Your camps are safe.'}
       </p>
       <button
         type="button"

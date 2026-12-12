@@ -49,7 +49,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ## Work
 
-**Projects**: linked folders, **Add folder…** and [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins** and **Preview**.
+**Camps**: linked folders, **Add folder…** and [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins** and **Preview**.
 
 **Chats & autonomy**:
 
@@ -100,7 +100,7 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 | Section                         | Holds                                                                                                                                      | More                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
 | **Connectors**                  | GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). | [Connect](tickets-and-github.md) |
-| **Connectors**: **MCP servers** | Off until on for all chats, a project or one chat.                                                                                         | [Glossary](glossary.md)          |
+| **Connectors**: **MCP servers** | Off until on for all chats, a camp or one chat.                                                                                            | [Glossary](glossary.md)          |
 
 **Hosted Spark**: [Cloud chats](cloud-chats.md).
 

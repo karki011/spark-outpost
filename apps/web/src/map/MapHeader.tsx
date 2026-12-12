@@ -110,7 +110,7 @@ export function MapHeader(props: MapHeaderProps) {
           tip={
             changes.chat
               ? `Light up the files “${changes.chat}” changed`
-              : 'No chat has changed files in this project yet'
+              : 'No chat has changed files in this camp yet'
           }
           icon={<SparkleIcon />}
           onToggle={props.onChanges}
@@ -133,7 +133,7 @@ export function MapHeader(props: MapHeaderProps) {
           tip={
             props.running.count > 0
               ? 'Mark the files chats are changing right now'
-              : 'No chat is working in this project right now'
+              : 'No chat is working in this camp right now'
           }
           icon={<SpinnerIcon />}
           onToggle={props.onRunning}

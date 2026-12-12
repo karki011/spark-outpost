@@ -115,7 +115,7 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
   };
 
   const projectChoices = [
-    { id: NO_PROJECT, label: 'No project folder' },
+    { id: NO_PROJECT, label: 'No camp folder' },
     ...(projects.data ?? []).map((project) => ({ id: project.id, label: project.name })),
   ];
 
@@ -174,9 +174,9 @@ export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDia
               value={mode}
               onChange={(id) => setMode(id as TicketStartMode)}
             />
-            <p className="dlabel">Project folder</p>
+            <p className="dlabel">Camp folder</p>
             <ChoicePicker
-              label="Project folder"
+              label="Camp folder"
               choices={projectChoices}
               value={projectId}
               actions={adder.actions}

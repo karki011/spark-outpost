@@ -61,4 +61,4 @@ export function findProjects<
   );
 }
 
-export const PICK_PROJECT_HINT = 'Pick a project to work in your code.';
+export const PICK_PROJECT_HINT = 'Pick a camp to work in your code.';

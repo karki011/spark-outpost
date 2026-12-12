@@ -11,7 +11,7 @@ A triggered workflow runs in the chat that set it off, on its branch. About 2 mi
 
 1. Open **Sparks**, **Workflows**, then **Edit** on a workflow.
 2. Open **When it runs**. Turn on events under **More ways to start**.
-3. Under **Where**, pick a **Project**, or leave **Any project**. The schedule shares it.
+3. Under **Where**, pick a **Camp**, or leave **Any camp**. The schedule shares it.
 4. Set **Wait** so a burst starts one run.
 5. Choose **Save**.
 

@@ -17,7 +17,7 @@ interface BridgeListProps {
 export function BridgeList({ bridges, onFocus, onPick }: BridgeListProps) {
   const sorted = [...bridges].sort((a, b) => b.links.length - a.links.length);
   return (
-    <ul className="map-bridges map-glass" aria-label="Links between projects">
+    <ul className="map-bridges map-glass" aria-label="Links between camps">
       {sorted.map((bridge) => {
         const first = bridge.links[0]!;
         const more = bridge.links.length > 1 ? `, and ${bridge.links.length - 1} more` : '';
@@ -154,7 +154,7 @@ export function UnmatchedPanel({ unmatched, onPick, onHover, onClose }: Unmatche
           <BlobScout size={22} mood="happy" />
           <span>
             {tab === 'routes'
-              ? 'Every route is called from the projects on the map.'
+              ? 'Every route is called from the camps on the map.'
               : 'Every call reaches a route.'}
           </span>
         </div>

@@ -178,9 +178,9 @@ export function PageChatDock({
         />
         <div className="pcd-row">
           <ChoicePicker
-            label="Project"
+            label="Camp"
             choices={[
-              { id: '', label: 'No project' },
+              { id: '', label: 'No camp' },
               ...(projects.data ?? []).map((project) => ({
                 id: project.id,
                 label: project.name,

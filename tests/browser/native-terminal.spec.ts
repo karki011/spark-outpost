@@ -26,27 +26,27 @@ test('terminal uses the chat folder browser and preserves linked folders at laun
     await chooseSessionType(page, 'Terminal');
     const input = page.getByRole('textbox', { name: 'What would you like to work on?' });
     await input.fill('Inspect the selected folder.');
-    await page.getByRole('button', { name: 'Choose project', exact: true }).click();
+    await page.getByRole('button', { name: 'Choose camp', exact: true }).click();
     const projectButton = (await page
-      .getByRole('button', { name: 'Choose project', exact: true })
+      .getByRole('button', { name: 'Choose camp', exact: true })
       .boundingBox())!;
     await expect
       .poll(async () => {
-        const menu = (await page.getByRole('dialog', { name: 'Project folders' }).boundingBox())!;
+        const menu = (await page.getByRole('dialog', { name: 'Camp folders' }).boundingBox())!;
         return menu.y + menu.height;
       })
       .toBeLessThanOrEqual(projectButton.y);
     await page
-      .getByRole('dialog', { name: 'Project folders' })
+      .getByRole('dialog', { name: 'Camp folders' })
       .getByRole('button', { name: ADD_FOLDER })
       .click();
-    const browser = page.getByRole('dialog', { name: 'Choose a project folder' });
+    const browser = page.getByRole('dialog', { name: 'Choose a camp folder' });
     await expect(browser).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Choose project', exact: true })).toBeFocused();
-    await page.getByRole('button', { name: 'Choose project', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Choose camp', exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Choose camp', exact: true }).click();
     await page
-      .getByRole('dialog', { name: 'Project folders' })
+      .getByRole('dialog', { name: 'Camp folders' })
       .getByRole('button', { name: ADD_FOLDER })
       .click();
     await browser
@@ -76,12 +76,12 @@ test('terminal uses the chat folder browser and preserves linked folders at laun
     await expect(browser).toBeHidden();
     await keepPlainFolder(page, 'terminal-project');
     await expect(
-      page.getByRole('button', { name: 'Project folders: terminal-project' }),
+      page.getByRole('button', { name: 'Camp folders: terminal-project' }),
     ).toBeFocused();
     await expect(input).toHaveValue('Inspect the selected folder.');
     await chooseSessionType(page, 'Chat');
     await expect(
-      page.getByRole('button', { name: 'Project folders: terminal-project' }),
+      page.getByRole('button', { name: 'Camp folders: terminal-project' }),
     ).toBeVisible();
     await chooseSessionType(page, 'Terminal');
     const projects = (await (await page.request.get('/api/projects')).json()) as {

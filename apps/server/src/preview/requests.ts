@@ -24,7 +24,7 @@ export interface PreviewPlace {
 }
 
 export const PREVIEW_NOT_SET_UP =
-  'This project has no preview set up. The user can add one in Settings, Projects, Preview (the command that starts the dev server and its address). Agents cannot set it.';
+  'This project has no preview set up. The user can add one in Settings, Camps, Preview (the command that starts the dev server and its address). Agents cannot set it.';
 
 export class PreviewNotSetUpError extends Error {
   constructor() {

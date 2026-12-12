@@ -34,10 +34,7 @@ async function savedPlace(): Promise<string | undefined> {
 
 async function openProjects(page: Page, name: string) {
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Projects' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
   const row = page
     .getByRole('list', { name: 'Linked folders' })
     .getByRole('button', { name: new RegExp(`^${name}\\b`) });

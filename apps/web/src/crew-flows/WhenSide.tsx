@@ -36,8 +36,8 @@ export function WhereCard({ draft, onChange }: WhereCardProps) {
       : []),
     {
       id: ANY_PROJECT,
-      label: 'Any project',
-      description: 'Triggers in every chat. Scheduled runs with no project.',
+      label: 'Any camp',
+      description: 'Triggers in every chat. Scheduled runs with no camp.',
     },
     ...(projects.data ?? []).map((project) => ({
       id: project.id,
@@ -54,9 +54,9 @@ export function WhereCard({ draft, onChange }: WhereCardProps) {
         </span>
       </header>
       <div className="wf-sched-field">
-        <span>Project</span>
+        <span>Camp</span>
         <ChoicePicker
-          label="Project"
+          label="Camp"
           showNote={false}
           describedBy={`${ids}-hint`}
           choices={choices}
@@ -70,12 +70,12 @@ export function WhereCard({ draft, onChange }: WhereCardProps) {
       </div>
       <p className="wf-hint" role="status">
         {value === MIXED_PROJECTS &&
-          'The schedule and the triggers were saved with different projects. Picking one here sets both.'}
+          'The schedule and the triggers were saved with different camps. Picking one here sets both.'}
         {value === ANY_PROJECT &&
-          'Triggers start runs in chats of any project. A scheduled run works in a chat with no project, from text alone.'}
+          'Triggers start runs in chats of any camp. A scheduled run works in a chat with no camp, from text alone.'}
         {value !== MIXED_PROJECTS &&
           value !== ANY_PROJECT &&
-          'Triggers start runs only in this project’s chats. Scheduled runs work in this project.'}
+          'Triggers start runs only in this camp’s chats. Scheduled runs work in this camp.'}
       </p>
     </section>
   );

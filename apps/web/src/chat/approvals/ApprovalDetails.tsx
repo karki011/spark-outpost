@@ -14,7 +14,7 @@ function commandNote(approval: Approval): string | null {
   if (approval.reason !== null) return null;
   if (approval.payload.asksBecause) return `${approval.payload.asksBecause}.`;
   if (approval.payload.agentReason) return null;
-  return "It isn't on the project's allowlist yet.";
+  return "It isn't on the camp's allowlist yet.";
 }
 
 function showsRunsIn(approval: Approval, cwd: string | null): boolean {

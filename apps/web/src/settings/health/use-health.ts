@@ -67,7 +67,7 @@ function useProjectsSource(): HealthSource {
     })),
   );
   const pending = configs.filter((config) => config.isPending);
-  return { id: 'projects', label: 'Projects', state: stateOf([projects, ...pending]), items };
+  return { id: 'projects', label: 'Camps', state: stateOf([projects, ...pending]), items };
 }
 
 function useHelpersSource(): HealthSource {

@@ -1,7 +1,7 @@
 ---
 title: Let an agent start runs
 nav: Agent access
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 788
 summary: Give another agent a token for hosted runs.

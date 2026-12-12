@@ -63,14 +63,14 @@ function listed(files: readonly string[]): string {
 function requestLine(approval: Approval, agent: string): string | null {
   const { payload } = approval;
   if (payload.plan) return `${agent} wrote a plan and wants to start building.`;
-  if (isCheckApproval(approval)) return 'Jev wants to run a project check.';
+  if (isCheckApproval(approval)) return 'Jev wants to run a camp check.';
   if (payload.forcePush) return `${agent} wants to rewrite history on the remote.`;
   if (payload.secretSend) {
     return `${agent} wants to send something that holds a value from ${listed(payload.secretSend)}.`;
   }
   if (payload.gitControl) return `${agent} wants to change ${listed(payload.gitControl)}.`;
   if (payload.instructionFiles) {
-    return `${agent} wants to change ${listed(payload.instructionFiles)}, which steer every agent in this project.`;
+    return `${agent} wants to change ${listed(payload.instructionFiles)}, which steer every agent in this camp.`;
   }
   return payload.subagent ? `Asked by ${agent}.` : null;
 }

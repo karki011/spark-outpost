@@ -43,8 +43,8 @@ function Repositories({ spark }: { spark: HostedSpark }) {
     <dd>
       {names.length > 0 ? names.join(', ') : 'None listed'}
       <span className="hs-help">
-        The ones its admin listed. A chat can run there when its project is one of these, or when it
-        has no project.
+        The ones its admin listed. A chat can run there when its camp is one of these, or when it
+        has no camp.
       </span>
       {!options.data.canStart && options.data.reason && (
         <span className="hs-help">{options.data.reason}</span>

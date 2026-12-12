@@ -164,7 +164,7 @@ test('Talk to on Home starts the next chat with a Spark, then goes back to plain
   await openHome(page);
   const compose = home(page).getByRole('region', { name: 'Start a new chat' });
   const bar = compose.locator('.ctxbar');
-  await expect(bar.getByRole('button', { name: 'Choose project' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   const talk = bar.getByRole('button', { name: 'Talk to…' });
   await talk.click();
   const menu = compose.getByRole('menu', { name: 'Talk to' });

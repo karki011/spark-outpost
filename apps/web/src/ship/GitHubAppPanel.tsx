@@ -101,10 +101,10 @@ function CodePanel({
 
 function Coverage({ app }: { app: GitHubAppStatus }) {
   if (app.projects.length === 0) {
-    return <p className="gh-note">None of your projects has a github.com remote yet.</p>;
+    return <p className="gh-note">None of your camps has a github.com remote yet.</p>;
   }
   return (
-    <ul className="gh-cover" aria-label="Your projects">
+    <ul className="gh-cover" aria-label="Your camps">
       {app.projects.map((project) => (
         <li key={`${project.project}:${project.repo}`}>
           <span className={`gh-state ${project.covered ? 'ok' : 'warn'}`}>

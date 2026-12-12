@@ -111,7 +111,7 @@ export function buildStages(maps: readonly ProjectMap[], combined: boolean): Bui
     drafts.push({
       id: 'link',
       name: 'Linker',
-      doing: 'Linking projects',
+      doing: 'Linking camps',
       jev: false,
       ...counted(3),
     });

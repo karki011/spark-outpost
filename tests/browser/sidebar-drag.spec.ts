@@ -210,11 +210,11 @@ test('moves chats and projects with the keyboard and announces each step', async
   await expect(announcer(page)).toContainText('Cancelled. Loose idea stayed in web');
   await expect(titles(block(page, 'web'))).toContainText(['Loose idea']);
 
-  const projectGrip = sidebar(page).getByRole('button', { name: 'Move project zeta' });
+  const projectGrip = sidebar(page).getByRole('button', { name: 'Move camp zeta' });
   await projectGrip.focus();
-  await keyboardPickUp(page, 'Space', 'Picked up project zeta. It is in position 2 of 2.');
+  await keyboardPickUp(page, 'Space', 'Picked up camp zeta. It is in position 2 of 2.');
   await page.keyboard.press('ArrowUp');
-  await expect(announcer(page)).toContainText('project zeta will move to position 1 of 2.');
+  await expect(announcer(page)).toContainText('camp zeta will move to position 1 of 2.');
   await page.keyboard.press('Enter');
   await expect(projectNames(page)).toHaveText(['zeta', 'web']);
   await page.reload();

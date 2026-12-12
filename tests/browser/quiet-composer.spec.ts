@@ -32,14 +32,14 @@ test('the footer under the box holds the project, the session type and the mode'
 }) => {
   await linkedChat(page, repo);
   const name = path.basename(repo.root);
-  await expect(foot(page).getByRole('button', { name: `Project folders: ${name}` })).toBeVisible();
+  await expect(foot(page).getByRole('button', { name: `Camp folders: ${name}` })).toBeVisible();
   await expect(
     foot(page).getByRole('button', { name: 'Where this chat works: New branch' }),
   ).toBeVisible();
   await expect(foot(page).getByRole('button', { name: 'Session type: Chat' })).toBeVisible();
   await expect(foot(page).getByRole('button', { name: /^Permissions: / })).toBeVisible();
   await expect(bar(page).getByRole('button', { name: /^Permissions: / })).toHaveCount(0);
-  await expect(bar(page).getByRole('button', { name: /^Project folders/ })).toHaveCount(0);
+  await expect(bar(page).getByRole('button', { name: /^Camp folders/ })).toHaveCount(0);
 
   const footBox = await foot(page).boundingBox();
   const boxBox = await page.locator('.composer').boundingBox();
@@ -121,6 +121,6 @@ test('the context reading shows in the footer only past half the window', async 
 test('a chat with no project explains the empty project chip', async ({ page }) => {
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();
-  const chip = foot(page).getByRole('button', { name: 'Choose project' });
-  await expect(chip).toHaveAttribute('aria-description', 'Pick a project to work in your code.');
+  const chip = foot(page).getByRole('button', { name: 'Choose camp' });
+  await expect(chip).toHaveAttribute('aria-description', 'Pick a camp to work in your code.');
 });

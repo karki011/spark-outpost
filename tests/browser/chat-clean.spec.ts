@@ -90,8 +90,8 @@ test('a running turn has one status, with steps in plain words', async ({ page }
 
   await expect(mood(page)).toHaveText('working');
   await expect(rows(page)).toHaveText([
-    'Looking at projects',
-    'Reading the project map',
+    'Looking at camps',
+    'Reading the camp map',
     'Checking pull requests',
   ]);
   await expect(rows(page).last().getByRole('img', { name: 'In progress' })).toBeVisible();
@@ -135,7 +135,7 @@ test('a finished answer keeps one quiet meta row and no plan or Jev lines', asyn
   await expect(page.locator('.todo-card, .todo-line')).toHaveCount(0);
   await expect(page.locator('.turn-meta .run-usage')).toContainText('61');
   await expect(
-    page.locator('.comp-foot').getByRole('button', { name: 'Choose project' }),
+    page.locator('.comp-foot').getByRole('button', { name: 'Choose camp' }),
   ).toBeVisible();
 
   const column = (await page.locator('.col').boundingBox())!;

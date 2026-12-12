@@ -51,7 +51,7 @@ Drafts list unsuccessful searches.
 
 ## Start over
 
-Reset deletes chats, projects and settings; repositories stay.
+Reset deletes chats, camps and settings; repositories stay.
 
 1. In **Settings → About → Reset**, read **What Spark removes** and **What stays**.
 2. Turn on **Keep my API keys** to keep provider and Jev keys; GitHub, ticket and MCP tokens always go.

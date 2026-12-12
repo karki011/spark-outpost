@@ -11,7 +11,7 @@ const CHOICES: ProfileChoice<WideWindowLayout>[] = [
 ];
 
 const HINTS: Record<WideWindowLayout, string> = {
-  rail: 'A quiet rail beside the chat shows its project, agent, changes and an outline while the work panel is closed.',
+  rail: 'A quiet rail beside the chat shows its camp, agent, changes and an outline while the work panel is closed.',
   panel:
     'Chats with a task open the work panel when the window is wide. Closing it yourself still sticks.',
   empty: 'Nothing fills the space beside the chat. Open the work panel when you want it.',

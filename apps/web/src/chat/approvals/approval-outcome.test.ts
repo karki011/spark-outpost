@@ -61,7 +61,7 @@ describe('approval outcome', () => {
   it('keeps the harness texts for the project allowlist and for decisions nobody made', () => {
     expect(
       outcome(decided({ status: 'allowed', decisionOptionId: 'yes', scope: 'project' })).label,
-    ).toBe('Always allowed in this project.');
+    ).toBe('Always allowed in this camp.');
     expect(
       outcome(decided({ status: 'allowed', decidedBy: 'allowlist', scope: 'once' })).label,
     ).toBe('Allowed once.');

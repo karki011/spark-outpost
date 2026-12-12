@@ -66,7 +66,7 @@ async function newChatIn(page: Page, root: string) {
   expect(response.ok()).toBe(true);
   await newChat(page);
   await page.locator('.ctx-repo').click();
-  const menu = page.getByRole('dialog', { name: 'Project folders' });
+  const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
   await page.keyboard.press('Escape');
 }

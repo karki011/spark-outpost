@@ -31,7 +31,7 @@ const LABELS: Record<string, string> = {
   agentMode: 'Mode',
   level: 'Autonomy',
   instructions: 'Instructions',
-  projectIds: 'Projects',
+  projectIds: 'Camps',
 };
 
 export function TeammateFacts({ action }: { action: TeammateAction }) {
@@ -67,7 +67,7 @@ export function TeammateFacts({ action }: { action: TeammateAction }) {
         <dd>{defaults.join(' · ')}</dd>
         {action.projects.length > 0 && (
           <>
-            <dt>Projects</dt>
+            <dt>Camps</dt>
             <dd>{action.projects.map((project) => project.name).join(', ')}</dd>
           </>
         )}

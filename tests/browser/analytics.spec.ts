@@ -84,7 +84,7 @@ test.describe('with three months of history', () => {
     const tree = main.getByRole('region', { name: 'Where the money went' });
     await expect(
       tree
-        .getByRole('group', { name: /Spend by project/ })
+        .getByRole('group', { name: /Spend by camp/ })
         .getByRole('img')
         .first(),
     ).toHaveAttribute('aria-label', /spark-outpost|pantry-api|lumen-docs|No project/);

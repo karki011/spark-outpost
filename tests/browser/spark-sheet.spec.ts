@@ -262,20 +262,20 @@ test('points standing instructions at a file with the themed picker @packaged', 
 test('picks any folder as the default project from the sheet', async ({ page }) => {
   const form = await openNewSpark(page);
   await form.getByRole('textbox', { name: 'Name' }).fill('Bolt');
-  await form.getByRole('button', { name: 'Default project', exact: true }).click();
+  await form.getByRole('button', { name: 'Default camp', exact: true }).click();
   await page
-    .getByRole('menu', { name: 'Default project' })
+    .getByRole('menu', { name: 'Default camp' })
     .getByRole('menuitem', { name: ADD_FOLDER })
     .click();
-  const picker = page.getByRole('dialog', { name: 'Choose a project folder' });
+  const picker = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await browseTo(picker, path.join(base, 'webapp'));
   await picker.getByRole('button', { name: 'Use this folder' }).click();
   await expect(picker).toHaveCount(0);
   await keepPlainFolder(page, 'webapp');
-  await expect(form.getByRole('button', { name: 'Default project', exact: true })).toContainText(
+  await expect(form.getByRole('button', { name: 'Default camp', exact: true })).toContainText(
     'webapp',
   );
-  await expect(form.getByRole('button', { name: 'Default project', exact: true })).toBeFocused();
+  await expect(form.getByRole('button', { name: 'Default camp', exact: true })).toBeFocused();
 
   await form.getByRole('button', { name: 'Create Spark' }).click();
   await expect(form).toHaveCount(0);

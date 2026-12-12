@@ -381,7 +381,7 @@ test('the Map has no serious colour-contrast or ARIA issues in any theme', async
     [web],
   );
   await page.goto('/');
-  await expect(page.getByRole('application', { name: /Project map of/ })).toBeVisible();
+  await expect(page.getByRole('application', { name: /Camp map of/ })).toBeVisible();
   const found = [];
   for (const theme of THEMES) {
     await useTheme(page, theme);
@@ -412,7 +412,7 @@ test('the Map has no serious colour-contrast or ARIA issues in any theme', async
     found.push(...(await blockingViolations(page, `map file sheet ${theme}`)));
   }
   await page.getByRole('button', { name: 'Close file details' }).click();
-  await page.getByRole('button', { name: /^Projects on the map/ }).click();
+  await page.getByRole('button', { name: /^Camps on the map/ }).click();
   await page.getByRole('menuitemcheckbox', { name: /^server/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Unmatched/ }).click();
@@ -471,7 +471,7 @@ test('the empty Map and the build card have no serious issues in any theme', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'map'));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'No projects on the map yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No camps on the map yet' })).toBeVisible();
   const found = [];
   for (const theme of [...THEMES, 'dark']) {
     await useTheme(page, theme);

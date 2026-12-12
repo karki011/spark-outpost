@@ -16,12 +16,13 @@ Those chats can't start threads. When one finds a separate piece that should shi
 
 The camp conversation's agent may start a piece too, with `spark_threads`, following its [mode](agent-mode.md).
 
-| Case                                                  | What happens                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| A second click, or a click after the agent started it | Nothing more starts                                                |
-| Spark restarted while it started                      | It starts once                                                     |
-| The thread that suggested it was deleted              | It still starts                                                    |
-| The chat that suggested it                            | Shows **Camp conversation started N threads from this suggestion** |
+| Case                                                  | What happens                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| A second click, or a click after the agent started it | Nothing more starts                                                 |
+| You started it                                        | The camp conversation's agent is told, so it doesn't start it again |
+| Spark restarted while it started                      | It starts once                                                      |
+| The thread that suggested it was deleted              | It still starts                                                     |
+| The chat that suggested it                            | Shows **Camp conversation started N threads from this suggestion**  |
 
 A chat you started suggests only at the end of turns you typed; typing in a thread suggests nothing. Suggestions are [never your message](chat-messages.md).
 

@@ -12,6 +12,7 @@ import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { planFacts } from '../src/threads/plan-facts.ts';
 import { planThreads } from '../src/threads/plan.ts';
+import { openThreadLines, USER_STARTED_SUGGESTION } from '../src/threads/open-threads.ts';
 import { startSuggestion } from '../src/threads/suggestion-start.ts';
 import {
   SUGGESTION_NOT_HERE,
@@ -129,6 +130,18 @@ describe('suggested threads in a thread’s report', () => {
     await expect(suggestionThreadIds(t.db, camp.id, [{ suggestion: refund!.id }])).rejects.toThrow(
       'already started',
     );
+  });
+
+  it('tell the camp conversation’s next turn which threads the user started', async () => {
+    const [refund, docs] = await reported();
+
+    await startSuggestion(deps(), camp.id, refund!.id);
+    await agentStarts(docs!.id, 'Docs');
+
+    const lines = await openThreadLines(t.db, camp.id);
+    const line = (title: string) => lines.find((text) => text.startsWith(`“${title}”`));
+    expect(line('Refund endpoint')).toContain(USER_STARTED_SUGGESTION);
+    expect(line('Docs')).not.toContain(USER_STARTED_SUGGESTION);
   });
 
   it('cannot be started from a chat it was not sent to', async () => {

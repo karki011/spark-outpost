@@ -152,7 +152,7 @@ export const ConversationList = memo(function ConversationList({
 
   const projectAdded = async (project: Project) => {
     folds.open(project.id);
-    toaster.show({ text: `Added project ${project.name}. Start a chat in it.` });
+    toaster.show({ text: `Added camp ${project.name}. Start a chat in it.` });
     onNewInProject(project.id);
     await client.invalidateQueries({ queryKey: projectKeys.all });
   };
@@ -195,7 +195,7 @@ export const ConversationList = memo(function ConversationList({
     projectIds: allProjectIds.filter((id) => withChats.has(id)),
     chatTitle: (id) => byId.get(id)?.title ?? 'Chat',
     updatedAt: (id) => byId.get(id)?.updatedAt ?? '',
-    projectName: (id) => projectById.get(id)?.name ?? 'the project',
+    projectName: (id) => projectById.get(id)?.name ?? 'the camp',
     onChatDrop: (drop) => {
       const chat = byId.get(drop.chatId);
       const group = groupOf(drop.to);

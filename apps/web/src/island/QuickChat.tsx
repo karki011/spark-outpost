@@ -269,7 +269,7 @@ export function QuickChat(props: QuickChatProps) {
               title={project ? undefined : PICK_PROJECT_HINT}
               onClick={() => setMenu(!menu)}
             >
-              {draft.projectId === undefined ? 'Choose project' : (project?.name ?? 'No project')}
+              {draft.projectId === undefined ? 'Choose camp' : (project?.name ?? 'No camp')}
               <span className="car" aria-hidden="true">
                 ▾
               </span>

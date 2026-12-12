@@ -97,7 +97,7 @@ test('a running turn shows no cache badge', async ({ page }) => {
   await open(page);
 
   await expect(
-    page.locator('.comp-foot').getByRole('button', { name: 'Choose project' }),
+    page.locator('.comp-foot').getByRole('button', { name: 'Choose camp' }),
   ).toBeVisible();
   await expect(badge(page)).toHaveCount(0);
   await expect(ring(page)).toHaveCount(0);

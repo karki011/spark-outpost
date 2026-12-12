@@ -83,7 +83,7 @@ export function SlackChannels({
     }));
 
   const projectChoices = [
-    { id: NO_PROJECT, label: 'No project' },
+    { id: NO_PROJECT, label: 'No camp' },
     ...(projects.data ?? []).map((project) => ({ id: project.id, label: project.name })),
   ];
   const channelChoices = [
@@ -138,10 +138,10 @@ export function SlackChannels({
               </label>
               {on && (
                 <ChoicePicker
-                  label={`Project for ${channel.name}`}
+                  label={`Camp for ${channel.name}`}
                   choices={projectChoices}
                   value={mapped}
-                  placeholder="No project"
+                  placeholder="No camp"
                   actions={actionsFor(channel.id)}
                   onChange={(projectId) => setProject(channel.id, projectId)}
                 />
@@ -164,7 +164,7 @@ export function SlackChannels({
       )}
       {adder.flow}
       <p className="tk-field-help">
-        A project next to a channel is where work started from that channel runs.
+        A camp next to a channel is where work started from that channel runs.
       </p>
       <div className="sl-row">
         <span id={`${id}-default`}>Default channel for updates</span>

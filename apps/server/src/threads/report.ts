@@ -204,12 +204,20 @@ export function suggestionLines(
   });
 }
 
-export function reportText(report: ThreadReport, suggestionIds: readonly string[] = []): string {
+export const USER_STARTED_REPORT =
+  'Started by: the user, from a suggestion; do not suggest or start it again';
+
+export function reportText(
+  report: ThreadReport,
+  suggestionIds: readonly string[] = [],
+  userStarted = false,
+): string {
   const suggested = report.suggested ?? [];
   return [
     `Status: ${statusWords(report)}`,
     `Changed: ${report.changed}`,
     `Branch and pull request: ${recordLine(report)}`,
+    ...(userStarted ? [USER_STARTED_REPORT] : []),
     `Risks: ${report.risks}`,
     `Blockers: ${report.blockers}`,
     ...(suggested.length > 0

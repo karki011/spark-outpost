@@ -37,7 +37,7 @@ export function SpendTreemap({ leaves, total }: { leaves: readonly SpendLeaf[]; 
         width={width}
         height={height}
         role="group"
-        aria-label="Spend by project, provider and model"
+        aria-label="Spend by camp, provider and model"
         onKeyDown={roveMarks}
       >
         {layout.groups.map((group) => (

@@ -1,6 +1,6 @@
 ---
 title: Work from the Reviews page
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 780
 summary: See the pull requests waiting for your review and your own on the Reviews page, search them or paste a link, and choose who reviews automatically.

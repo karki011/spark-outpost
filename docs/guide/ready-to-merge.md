@@ -1,6 +1,6 @@
 ---
 title: Ready to merge
-section: Projects and shipping
+section: Camps and shipping
 type: reference
 order: 782
 summary: The Reviews page's list of finished pull requests, why each is ready, and what an almost ready one waits on.

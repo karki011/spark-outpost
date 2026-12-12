@@ -118,7 +118,7 @@ describe('spark_browser_preview', () => {
   it('says how the user sets a preview up, and that the agent can run its own server', async () => {
     const answer = await call('spark_browser_preview', { action: 'start' });
     expect(answer.facts.outcome).toBe('not_set_up');
-    expect(String(answer.facts.message)).toContain('Settings, Projects, Preview');
+    expect(String(answer.facts.message)).toContain('Settings, Camps, Preview');
     expect(String(answer.facts.message)).toContain('start the dev server yourself');
     expect(fake.spawned).toHaveLength(0);
 

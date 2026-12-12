@@ -98,7 +98,7 @@ export function ProjectFolders({
         ref={anchorRef}
         type="button"
         className={primary ? 'ctx-repo' : 'ctx-repo unset'}
-        aria-label={primary ? `Project folders: ${names.join(', ')}` : 'Choose project'}
+        aria-label={primary ? `Camp folders: ${names.join(', ')}` : 'Choose camp'}
         aria-description={primary ? undefined : PICK_PROJECT_HINT}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -111,7 +111,7 @@ export function ProjectFolders({
         }}
       >
         <FolderIcon />
-        <span className="ctx-name">{primary ? repoSummary(names) : 'Choose project'}</span>
+        <span className="ctx-name">{primary ? repoSummary(names) : 'Choose camp'}</span>
       </button>
       {projectTip.tooltip}
     </>
@@ -120,7 +120,7 @@ export function ProjectFolders({
     <div
       className={details ? 'ctxbar compact' : 'ctxbar'}
       role="group"
-      aria-label="Project and branch"
+      aria-label="Camp and branch"
       onKeyDown={details?.onKeyDown}
     >
       {(!details || details.showProject) && folderChip}

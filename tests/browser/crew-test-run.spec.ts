@@ -42,9 +42,9 @@ const listedChats = async (page: Page) =>
   (await (await page.request.get('/api/conversations')).json()) as unknown[];
 
 async function pickProject(page: Page) {
-  await page.getByRole('button', { name: 'Project to copy', exact: true }).click();
+  await page.getByRole('button', { name: 'Camp to copy', exact: true }).click();
   await page
-    .getByRole('menu', { name: 'Project to copy' })
+    .getByRole('menu', { name: 'Camp to copy' })
     .getByRole('menuitemradio', { name: new RegExp(`^${path.basename(repo.root)}`) })
     .click();
 }

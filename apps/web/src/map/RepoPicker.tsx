@@ -53,7 +53,7 @@ export function RepoPicker({ projects, selected, onChange }: RepoPickerProps) {
     if (next.length > 0) onChange(next);
   };
 
-  const label = chosen.map((project) => project.name).join(' + ') || 'Choose a project';
+  const label = chosen.map((project) => project.name).join(' + ') || 'Choose a camp';
   return (
     <div className="map-repo">
       <button
@@ -63,7 +63,7 @@ export function RepoPicker({ projects, selected, onChange }: RepoPickerProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Projects on the map: ${label}`}
+        aria-label={`Camps on the map: ${label}`}
         onClick={toggle}
       >
         <span className="map-repo-dots" aria-hidden="true">
@@ -84,7 +84,7 @@ export function RepoPicker({ projects, selected, onChange }: RepoPickerProps) {
           id={menuId}
           className="map-pop"
           role="menu"
-          aria-label="Projects on the map"
+          aria-label="Camps on the map"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
             event.preventDefault();
@@ -95,7 +95,7 @@ export function RepoPicker({ projects, selected, onChange }: RepoPickerProps) {
             ]?.focus();
           }}
         >
-          <p className="map-pop-lab">Map these projects</p>
+          <p className="map-pop-lab">Map these camps</p>
           {projects.map((project) => {
             const on = selected.includes(project.id);
             return (

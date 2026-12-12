@@ -40,7 +40,7 @@ export function RepoFilePicker({ repos, attached, onPick, onClose }: RepoFilePic
         className="fsearch"
         type="search"
         role="combobox"
-        aria-label="Search project files"
+        aria-label="Search camp files"
         aria-expanded="true"
         aria-controls={listId}
         aria-autocomplete="list"

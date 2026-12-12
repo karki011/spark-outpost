@@ -15,7 +15,7 @@ function rowButtons(list: HTMLElement | null): HTMLButtonElement[] {
 }
 
 function marks(folder: FolderListingEntry, project: boolean): string[] {
-  return [project ? 'Project' : null, folder.repository ? 'Git' : null].filter(
+  return [project ? 'Camp' : null, folder.repository ? 'Git' : null].filter(
     (mark) => mark !== null,
   );
 }

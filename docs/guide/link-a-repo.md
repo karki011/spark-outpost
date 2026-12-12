@@ -1,6 +1,6 @@
 ---
 title: Link, clone or read a repo
-section: Projects and shipping
+section: Camps and shipping
 type: how-to
 order: 720
 summary: Let a chat find a repo by name and link it, clone it from GitHub, copy it to read, or locate a linked folder that moved.
@@ -10,12 +10,12 @@ Ask about a repo the chat lacks, like "the identity repo". About 1 minute.
 
 ## Set your repos folders
 
-1. In **Settings → Projects**, under **Repos folders**, select **Add repos folder…**.
+1. In **Settings → Camps**, under **Repos folders**, select **Add repos folder…**.
 2. Choose where you clone repos.
 
 ## Link a repo by name
 
-The agent searches projects and **Repos folders**, then asks on a **Link** card in every mode. The chat uses the repo from your next message.
+The agent searches camps and **Repos folders**, then asks on a **Link** card in every mode. The chat uses the repo from your next message.
 
 ## Clone or read a repo from GitHub
 
@@ -25,11 +25,11 @@ To answer a question now, the agent can copy a repo just to read it: shallow, wi
 
 ## When a linked folder moves
 
-Spark remembers each project's repository, so pull requests on the [Reviews page](reviews-page.md) still find it after the folder moves or the repository is renamed.
+Spark remembers each camp's repository, so pull requests on the [Reviews page](reviews-page.md) still find it after the folder moves or the repository is renamed.
 
 It records the repository when you link the folder. A folder moved before Spark recorded it can't be located: link it again.
 
-- **Folder missing**: the row and details say "Linked at … · folder missing", reviews get no checkout and **Start chat** skips the branch. Select **Locate…** and pick the clone's new folder. The project keeps its chats and their uncommitted work; a clone of another repository is refused.
+- **Folder missing**: the row and details say "Linked at … · folder missing", reviews get no checkout and **Start chat** skips the branch. Select **Locate…** and pick the clone's new folder. The camp keeps its chats and their uncommitted work; a clone of another repository is refused.
 - "Not linked to a folder" in the details: **Clone and link** opens the clone form with the address filled in.
 - Two clones: Spark uses a present folder, most recently used first, and names it.
 

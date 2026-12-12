@@ -30,7 +30,7 @@ export function TrySpark({ spark }: { spark: TeammateView }) {
         sparkById={sparkById}
         form={{
           title: 'Try it',
-          hint: `A test run of ${spark.name} on a throw-away copy of a project. Nothing is pushed, posted or saved.`,
+          hint: `A test run of ${spark.name} on a throw-away copy of a camp. Nothing is pushed, posted or saved.`,
           placeholder: 'Review the last commit.',
           submitLabel: 'Try it',
         }}

@@ -123,7 +123,7 @@ test('Ship screenshot', async ({ page }) => {
     expect(response.ok()).toBe(true);
     await newChat(page);
     await page.locator('.ctx-repo').click();
-    const menu = page.getByRole('dialog', { name: 'Project folders' });
+    const menu = page.getByRole('dialog', { name: 'Camp folders' });
     await menu.getByRole('button', { name: /^acme-shop/ }).click();
     await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText('acme-shop');
     await page.keyboard.press('Escape');

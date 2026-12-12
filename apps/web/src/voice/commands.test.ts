@@ -78,6 +78,16 @@ describe('matchCommand', () => {
     });
   });
 
+  it('hears the camp or the project before its name', () => {
+    for (const word of ['camp', 'project']) {
+      const command = matchCommand(
+        `start a chat in the ${word} spark outpost fix the tests`,
+        lists,
+      );
+      expect(command).toMatchObject({ intent: 'start_chat', project: { picked: { id: 'p2' } } });
+    }
+  });
+
   it('keeps a key that parses but is not cached, for the detail lookup', () => {
     const command = matchCommand('work on CP 777 in spark outpost fix the tests', lists);
     expect(command).toMatchObject({

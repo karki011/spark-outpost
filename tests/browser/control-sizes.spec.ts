@@ -96,7 +96,7 @@ for (const [screen, ready] of [
   ['General', 'Friendly'],
   ['Chats & autonomy', 'Full auto → PR'],
   ['Spark rules', 'Use recommended rules'],
-  ['Projects', 'Add folder…'],
+  ['Camps', 'Add folder…'],
 ] as const) {
   test(`Settings ${screen} uses the shared control sizes`, async ({ page }) => {
     await openSettingsTab(page, screen);
