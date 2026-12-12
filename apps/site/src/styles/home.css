@@ -17,7 +17,7 @@
 .hero .wrap {
   padding: 82px 0 93px;
 }
-h1 {
+.hero h1 {
   font-size: clamp(68px, 6.45vw, 102px);
 }
 .hero p {
@@ -33,16 +33,16 @@ h1 {
   gap: 10%;
   padding: 96px 0;
 }
-details {
+.explain details {
   border-top: 1px solid #bac7bd;
   padding: 21px 0;
 }
-summary {
+.explain summary {
   cursor: pointer;
   font-size: 19px;
   font-weight: 560;
 }
-details p {
+.explain details p {
   color: #425953;
   line-height: 1.6;
   margin-top: 14px;
@@ -78,7 +78,7 @@ details p {
     right: max(-19%, min(0px, 100vw - 800px));
     mask-image: none;
   }
-  h1 {
+  .hero h1 {
     font-size: clamp(40px, 13vw, 74px);
   }
   .hero p {

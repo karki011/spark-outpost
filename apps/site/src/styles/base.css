@@ -51,6 +51,9 @@ button {
   width: min(1190px, 88%);
   margin: auto;
 }
+main:focus {
+  outline: none;
+}
 main {
   border-top: 1px solid #dcded3;
 }

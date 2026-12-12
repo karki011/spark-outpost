@@ -1,4 +1,3 @@
-import './site.ts';
 import './styles/story.css';
 import './styles/demos.css';
 import './styles/demos-mac.css';
@@ -32,12 +31,10 @@ const DEMOS: Record<string, (host: HTMLElement, still: boolean) => void> = {
   privacy: mountPrivacy,
 };
 
-function mountDemos(): void {
+export function setupFeatures(): void {
+  mountStory();
   const still = reducedMotion();
   for (const host of document.querySelectorAll<HTMLElement>('[data-demo]')) {
     DEMOS[host.dataset.demo ?? '']?.(host, still);
   }
 }
-
-mountStory();
-mountDemos();

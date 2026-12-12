@@ -1,9 +1,7 @@
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import './styles/base.css';
-import { setUpDownloads } from './download/download.ts';
 
-void setUpDownloads();
 const nav = document.querySelector('.site-nav');
 const toggle = nav?.querySelector('button');
 if (nav && toggle) {
@@ -33,11 +31,14 @@ if (nav && toggle) {
     )
       close();
   });
+}
+export function updateNav() {
   const page = location.pathname.startsWith('/docs/')
     ? '/docs/'
     : location.pathname.replace(/\.html$/, '');
-  for (const link of nav.querySelectorAll<HTMLAnchorElement>('#pages a')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('#pages a')) {
     if (!link.hash && link.pathname.replace(/\.html$/, '') === page)
       link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
 }
