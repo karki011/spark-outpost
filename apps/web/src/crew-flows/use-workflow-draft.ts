@@ -9,13 +9,13 @@ import {
   saveFailureText,
   unsavedChanges,
   type DraftBaseline,
-  type WorkflowDraft,
+  type WorkflowFileDraft,
 } from './workflow-draft.ts';
 
 interface DraftStart {
   id: string;
   baseline: DraftBaseline;
-  fresh: Pick<WorkflowDraft, 'name' | 'steps'>;
+  fresh: WorkflowFileDraft;
   hash: string | null;
 }
 

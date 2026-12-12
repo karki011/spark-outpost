@@ -1,0 +1,80 @@
+.wf-agent-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+
+.wf-agent-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.wf-agent-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.wf-agent-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.wf-agent-fields .field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.wf-inspector .wf-agent-fields {
+  flex-direction: column;
+}
+
+.wf-inspector .wf-agent-fields .field {
+  flex: none;
+}
+
+.wf-agent-row > .btn,
+.wf-step-agent > .btn {
+  align-self: flex-start;
+}
+
+.wf-step-agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.wf-step-agent h4 {
+  margin: 0;
+}
+
+.wf-step-agent-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wf-step-agent-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-step-agent-badge[data-source='step'] .wf-tag {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}

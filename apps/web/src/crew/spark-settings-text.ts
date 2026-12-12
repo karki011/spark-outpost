@@ -16,6 +16,16 @@ const ASSIGNED_WORDS = "set by the chat's agent";
 const SOURCE_WORDS: Record<Exclude<SparkSettingFrom, 'spark'>, string> = {
   chat: '(from chat)',
   default: '(your default)',
+  workflow: '(set by workflow)',
+  step: '(set on step)',
+};
+
+const SET_BY: Record<SparkSettingFrom, string> = {
+  spark: 'The Spark',
+  chat: 'The chat',
+  default: 'Your default',
+  workflow: 'Workflow default',
+  step: 'Step override',
 };
 
 function sourceWords(from: SparkSettingFrom | undefined): string | null {
@@ -23,7 +33,7 @@ function sourceWords(from: SparkSettingFrom | undefined): string | null {
 }
 
 function assignedWords(assigned: NonNullable<SparkSettings['assigned']>): string {
-  if (assigned === 'model') return `(${ASSIGNED_WORDS})`;
+  if (assigned === 'model' || assigned === 'agent') return `(${ASSIGNED_WORDS})`;
   return `(${DELEGATION_TIER_LABELS[assigned]} · ${ASSIGNED_WORDS})`;
 }
 
@@ -31,6 +41,11 @@ export function agentSourceWords(spark: SparkSettings | undefined): string | nul
   if (spark?.assigned) return assignedWords(spark.assigned);
   if (!spark || spark.agentFrom === spark.modeFrom) return null;
   return sourceWords(spark.agentFrom);
+}
+
+export function setByText(spark: SparkSettings | undefined): string | null {
+  if (spark?.assigned) return "The chat's agent, for this run";
+  return spark?.agentFrom ? SET_BY[spark.agentFrom] : null;
 }
 
 export function modeText(

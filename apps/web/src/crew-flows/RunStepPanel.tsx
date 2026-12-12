@@ -6,7 +6,9 @@ import {
 } from '@spark-outpost/contracts';
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
-import { agentSourceWords, useSparkModeText } from '../crew/spark-settings-text.ts';
+import { agentSourceWords, setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
+import { notSetUpAgent } from './run-agent-text.ts';
+import { SetItUp } from './WorkflowAgentRow.tsx';
 import { BellIcon, ForwardIcon } from '../ui/icons.tsx';
 import { stepElapsed } from './run-model.ts';
 import { RunStepState } from './RunState.tsx';
@@ -88,11 +90,21 @@ export function RunStepPanel({
         <dd>{spark ? [spark.name, spark.role].filter(Boolean).join(' · ') : 'Missing Spark'}</dd>
         <dt>Agent</dt>
         <dd>{agentText(member, mode)}</dd>
+        <dt>Set by</dt>
+        <dd>{setByText(member?.spark) ?? 'Not started'}</dd>
         <dt>Mode</dt>
         <dd>{member?.mode ? MODE_WORDS[member.mode] : 'Not started'}</dd>
         <dt>Time</dt>
         <dd>{elapsed ?? 'Not started'}</dd>
       </dl>
+      {notSetUpAgent(step) && (
+        <p className="wf-problem" role="status">
+          <span>
+            <b>This step didn’t start</b> · {step.note}
+          </span>
+          <SetItUp />
+        </p>
+      )}
       <StepResult step={step} />
       <h4>Output</h4>
       {step.note ? (

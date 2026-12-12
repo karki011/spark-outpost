@@ -96,7 +96,7 @@ describe('spark_workflow', () => {
       workflow: 'Nightly',
       assign: [{ spark: scout.name, effort: 'low' }],
     });
-    expect(empty.text).toContain(`${scout.name}: give a tier or a model.`);
+    expect(empty.text).toContain(`${scout.name}: give an agent, a tier or a model.`);
     await t.db.query(
       `INSERT INTO provider_capabilities (workspace_id, provider, models, efforts, default_model)
        VALUES ($1, 'claude', $2, '[]', 'sonnet')

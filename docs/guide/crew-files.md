@@ -60,10 +60,11 @@ A skill folder without a valid `SKILL.md` is not offered to the Spark.
 | `id`        | The file's name, in the same form as a skill name                                  |
 | `name`      | Up to 60 characters                                                                |
 | `steps`     | 1 to 100, each with an `id` and a `sparkId` or a `workflowId`                      |
-| `prompt`    | Optional extra words for the step, up to 4,000 characters                          |
+| `prompt`    | Optional extra words, up to 4,000 characters                                       |
 | `dependsOn` | Steps this one runs after. Steps with none start together. No step waits on itself |
 | `join`      | `all` (default) waits for every parent; `any` starts after the first               |
 | `onFailure` | `stop` (default) stops the workflow; `continue` lets later steps run               |
+| `agent`     | [Agent settings](workflow-step-agents.md#in-the-file)                              |
 
 See [Use a workflow as a step](workflow-as-step.md).
 

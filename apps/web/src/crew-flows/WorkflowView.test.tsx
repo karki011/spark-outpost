@@ -29,6 +29,7 @@ const spark = (id: string, name: string): CrewSpark => ({
   face: { shape: TEAMMATE_SHAPES[0], color: TEAMMATE_COLORS[0] },
   provider: null,
   model: null,
+  effort: null,
   agentMode: null,
 });
 

@@ -19,7 +19,7 @@ In the editor, **Run** takes a message and project. Or type `@` and a workflow [
 ## Read a step
 
 1. Select a step under **All steps**. In the graph, a solid line means that hand-off happened.
-2. Read its Spark, agent, mode, time and **Output**. **Passed to** names the steps that got its note.
+2. Read its Spark, agent, **Set by**, mode, time and **Output**. **Passed to** names who got its note.
 3. Select **Open this step in the chat** to see everything it did.
 
 | A step says   | It means                                                                  |
