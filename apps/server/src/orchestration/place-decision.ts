@@ -20,7 +20,7 @@ export interface StackOn {
 export type PlaceDecision =
   | { kind: 'checkout'; note: string | null }
   | { kind: 'in_place'; branch: string }
-  | { kind: 'new'; from: string | null; note: string | null }
+  | { kind: 'new'; from: string | null; note: string | null; base?: string }
   | { kind: 'existing'; branch: string }
   | { kind: 'remote'; branch: string; ref: string };
 
@@ -64,7 +64,7 @@ export function decidePlace(facts: PlaceFacts): PlaceDecision {
     const ref = facts.remote.get(requested);
     const local = facts.local.includes(requested) || ref === `origin/${requested}`;
     if (local) return { kind: 'new', from: requested, note: null };
-    if (ref) return { kind: 'new', from: ref, note: null };
+    if (ref) return { kind: 'new', from: ref, base: requested, note: null };
   }
   if (requested) {
     if (requested === facts.current) {

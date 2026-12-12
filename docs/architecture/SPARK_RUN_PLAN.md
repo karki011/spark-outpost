@@ -314,6 +314,8 @@ Checked by `apps/server/test/hosted-publish.db.test.ts` (first and second turn, 
 
 The Mac app signs in to a hosted Spark with its own app token (loopback, PKCE, a confirmation page) and starts, follows and stops runs there as cloud chats. See `CLOUD_CHATS.md`.
 
+An outside agent starts, follows and stops runs with an agent token a person made, over REST or MCP under `/api/agent`, and may get signed callbacks. See `AGENT_ACCESS.md`.
+
 ### Spark Run page
 
 One page lists every run, whichever way it started (section 4), so a run with no work item is as visible as a tracked one. It reads `jobs`, `work_items` and `work_events` and keeps nothing of its own.

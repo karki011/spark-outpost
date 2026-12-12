@@ -12,6 +12,7 @@ interface ModalFrameProps {
   labelledBy: string;
   describedBy?: string;
   busy?: boolean;
+  dismissible?: boolean;
   failure?: string | null;
   foot: ReactNode;
   footClassName: string;
@@ -25,12 +26,14 @@ export function ModalFrame({
   labelledBy,
   describedBy,
   busy = false,
+  dismissible = true,
   failure = null,
   foot,
   footClassName,
   onClose,
   children,
 }: ModalFrameProps) {
+  const closable = dismissible && !busy;
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
@@ -39,7 +42,7 @@ export function ModalFrame({
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (!busy) onClose();
+      if (closable) onClose();
       return;
     }
     const panel = event.currentTarget;
@@ -48,7 +51,11 @@ export function ModalFrame({
   return createPortal(
     <div
       className="modal-scrim"
-      onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        if (closable) onClose();
+      }}
     >
       <div
         ref={panelRef}

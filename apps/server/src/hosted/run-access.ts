@@ -2,10 +2,14 @@ import type { Response } from 'express';
 import type { Queryable } from '../persistence/db.ts';
 import { LISTED_CHAT } from '../persistence/conversation-search.ts';
 import { SparkRunNotFoundError } from '../spark-run/listed-chat.ts';
-import { hostedUserOf } from './guard.ts';
+import type { AgentGrant } from './agent-tokens/store.ts';
+import { hostedAgentGrantOf, hostedUserOf } from './guard.ts';
 import type { HostedUser } from './store.ts';
 
-export type RunActor = { kind: 'hosted'; user: HostedUser } | { kind: 'local' };
+export type RunActor =
+  | { kind: 'hosted'; user: HostedUser }
+  | { kind: 'agent'; user: HostedUser; grant: AgentGrant }
+  | { kind: 'local' };
 
 export class HostedRunForbiddenError extends Error {}
 export class HostedRunConflictError extends Error {}
@@ -25,15 +29,17 @@ export function runActor(res: Response, hostedMode: boolean): RunActor {
   if (!hostedMode) return { kind: 'local' };
   const user = hostedUserOf(res);
   if (!user) throw new HostedRunForbiddenError('Sign in first.');
-  return { kind: 'hosted', user };
+  const grant = hostedAgentGrantOf(res);
+  return grant ? { kind: 'agent', user, grant } : { kind: 'hosted', user };
 }
 
 export function actsAsAdmin(actor: RunActor): boolean {
+  if (actor.kind === 'agent') return false;
   return actor.kind === 'local' || actor.user.role === 'admin';
 }
 
 export function ownerIdOf(actor: RunActor): string | null {
-  return actor.kind === 'hosted' ? actor.user.id : null;
+  return actor.kind === 'local' ? null : actor.user.id;
 }
 
 export async function chatAccess(

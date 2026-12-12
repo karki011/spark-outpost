@@ -21,6 +21,9 @@ const ATTEMPTS = 3;
 
 function who(actor: RunActor) {
   if (actor.kind === 'local') return { kind: 'local' };
+  if (actor.kind === 'agent') {
+    return { kind: 'agent', userId: actor.user.id, tokenId: actor.grant.tokenId };
+  }
   return { kind: 'hosted', userId: actor.user.id, email: actor.user.email, role: actor.user.role };
 }
 

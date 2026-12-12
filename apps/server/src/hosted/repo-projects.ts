@@ -15,6 +15,7 @@ import type { HostedRepository } from './run-settings.ts';
 const PRIVATE_FOLDER_MODE = 0o700;
 
 export class HostedCloneError extends Error {}
+export class HostedBranchError extends Error {}
 
 export type CloneRepository = (
   repository: HostedRepository,
@@ -155,15 +156,43 @@ async function cloneOnce(deps: RepoProjectDeps, repository: HostedRepository): P
   return destination;
 }
 
+export interface RepositoryProject {
+  projectId: string;
+  root: string;
+}
+
+async function hasBranch(root: string, branch: string): Promise<boolean> {
+  for (const ref of [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]) {
+    const found = await trustedGit(clonePlace(root), [
+      'rev-parse',
+      '--verify',
+      '-q',
+      `${ref}^{commit}`,
+    ]).catch(() => '');
+    if (found.trim()) return true;
+  }
+  return false;
+}
+
+export async function requireBranch(
+  { root }: RepositoryProject,
+  repository: HostedRepository,
+  branch: string,
+): Promise<void> {
+  if (!(await hasBranch(root, branch))) {
+    throw new HostedBranchError(`${repository.name} has no branch named ${branch}.`);
+  }
+}
+
 export async function repositoryProject(
   deps: RepoProjectDeps,
   repository: HostedRepository,
-): Promise<string> {
+): Promise<RepositoryProject> {
   const pending =
     cloning.get(repository.id) ??
     cloneOnce(deps, repository).finally(() => cloning.delete(repository.id));
   cloning.set(repository.id, pending);
   const root = await pending;
   const { project } = await createProject(deps.db, deps.workspaceId, root);
-  return project.id;
+  return { projectId: project.id, root };
 }

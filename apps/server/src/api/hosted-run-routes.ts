@@ -16,7 +16,8 @@ import {
   runActor,
 } from '../hosted/run-access.ts';
 import { answerHostedCard, stopHostedRun } from '../hosted/run-actions.ts';
-import { HostedCloneError } from '../hosted/repo-projects.ts';
+import { CallbackAddressError } from '../hosted/agent-runs/callback-address.ts';
+import { HostedBranchError, HostedCloneError } from '../hosted/repo-projects.ts';
 import { changePublishChoice } from '../hosted/publish/publish-choice.ts';
 import {
   agentChoices,
@@ -33,6 +34,8 @@ export function hostedRunErrorStatus(error: unknown): { status: number; message:
   if (error instanceof HostedRunConflictError) return { status: 409, message: error.message };
   if (error instanceof HostedRunUnavailableError) return { status: 503, message: error.message };
   if (error instanceof HostedCloneError) return { status: 502, message: error.message };
+  if (error instanceof HostedBranchError) return { status: 400, message: error.message };
+  if (error instanceof CallbackAddressError) return { status: 400, message: error.message };
   return null;
 }
 

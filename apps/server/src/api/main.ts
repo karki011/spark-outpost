@@ -94,7 +94,7 @@ import { localHostedSparks } from '../hosted-sparks/local.ts';
 import { diagnosticsPlacesOf } from './diagnostics-routes.ts';
 import { startWeeklyWriters } from './weekly-writers.ts';
 import { startHostedRuns } from '../hosted/run-settings.ts';
-import { startHostedSessionSweep } from '../hosted/session-roles.ts';
+import { startHostedSweeps } from '../hosted/sweeps.ts';
 
 const apiToken = takeLaunchToken(
   process.env,
@@ -431,7 +431,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune(pruning);
   void slackSocket.refresh();
-  if (hosted) return startHostedSessionSweep(db, workspaceId, hosted.settings);
+  if (hosted) return startHostedSweeps(db, workspaceId, hosted.settings, secrets);
   reconcileRemote().catch((error: unknown) => {
     console.error('Could not check Tailscale Serve', (error as Error).message);
   });

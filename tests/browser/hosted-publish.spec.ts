@@ -28,6 +28,8 @@ function viewOf(id: string, publish: HostedRunView['publish'] = 'pull_request'):
     status: 'done',
     working: false,
     publish,
+    branch: null,
+    pull: null,
     entries: [
       {
         kind: 'message',
