@@ -62,14 +62,14 @@
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
   gap: 64px;
   align-items: start;
-  min-height: 105vh;
+  min-height: min(82vh, 800px);
   scroll-margin-top: 96px;
 }
 
 .chapter-copy {
   position: sticky;
   top: 26vh;
-  padding-bottom: 18vh;
+  padding-bottom: 8vh;
 }
 
 .chapter-copy p {

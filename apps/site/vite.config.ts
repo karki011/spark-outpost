@@ -81,6 +81,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
+        features: resolve(import.meta.dirname, 'features.html'),
         changelog: resolve(import.meta.dirname, 'changelog.html'),
         docs: resolve(import.meta.dirname, 'docs/index.html'),
       },

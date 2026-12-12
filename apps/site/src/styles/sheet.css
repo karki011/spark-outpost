@@ -1,14 +1,13 @@
+.catalog-title {
+  font-size: clamp(36px, 6vw, 76px);
+  letter-spacing: -0.05em;
+  padding-top: 56px;
+  margin: 0 auto;
+  text-align: center;
+}
 .sheet {
   position: relative;
-  z-index: 2;
-  margin-top: -44px;
-  border-radius: 36px 36px 0 0;
-  background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  box-shadow: 0 -30px 90px color-mix(in srgb, var(--jet) 45%, transparent);
 }
-
 .sheet h2 {
   font-size: clamp(32px, 4.6vw, 58px);
   font-weight: 600;
