@@ -3,7 +3,7 @@ title: Permissions and approvals
 section: Understand Spark
 type: concept
 order: 1120
-summary: The agent's mode and Spark autonomy, why an approval card appears, what never goes on without you, and what happens when nobody answers.
+summary: The agent's mode and Spark autonomy, why a card appears, what never goes on without you, and when nobody answers.
 ---
 
 The **agent's mode** decides what the agent may do without asking; **Spark autonomy**, what Spark does with the result. Spark adds only a few hard rails.

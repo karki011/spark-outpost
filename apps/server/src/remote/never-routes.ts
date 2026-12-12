@@ -166,6 +166,8 @@ POST /api/custom-agents
 PATCH /api/custom-agents/:id
 DELETE /api/custom-agents/:id
 POST /api/custom-agents/:id/test
+GET /api/custom-agents/found
+POST /api/custom-agents/:id/sign-in
 GET /api/remote-sparks
 POST /api/remote-sparks
 PATCH /api/remote-sparks/:id

@@ -8,6 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { LOCAL_DATA_DIR, loadConfig, sparkDataDir } from '../config.ts';
 import { chatFoldersBase } from '../chat-files/folders.ts';
+import { acpRegistry } from '../custom-agents/registry.ts';
 import { chatResearchBase } from '../chat-files/research-copies.ts';
 import { startArtifactPages } from '../artifacts/origin-server.ts';
 import { shareWiring } from '../artifacts/share-sweep.ts';
@@ -369,6 +370,7 @@ const { app, reconcileRemote } = createAppParts({
   slackSignIn,
   slackNotifier,
   slackSocket,
+  acpRegistry: acpRegistry(config.ACP_REGISTRY_URL ? { url: config.ACP_REGISTRY_URL } : {}),
   pushKeys: remotePushKeys,
   pushTest: (deviceId) => pushNotifier.test(deviceId),
   remoteSparkPort: connectRemoteSparkPort(process.env, process),

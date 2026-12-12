@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseProviderRoute, providerRouteHash } from './provider-route.ts';
+import { agentRouteHash, parseProviderRoute, providerRouteHash } from './provider-route.ts';
 
 describe('provider route', () => {
   it('round-trips the overview and a provider screen', () => {
@@ -14,5 +14,14 @@ describe('provider route', () => {
     expect(parseProviderRoute('#/settings/providersx')).toBeNull();
     expect(parseProviderRoute('#/docs/connect-a-provider')).toBeNull();
     expect(parseProviderRoute('')).toBeNull();
+  });
+});
+
+describe('custom agent route', () => {
+  it('opens the add screen and a saved agent', () => {
+    const id = '00000000-0000-4000-8000-0000000000a1';
+    expect(parseProviderRoute(agentRouteHash('new'))).toEqual({ providerId: null, agentId: 'new' });
+    expect(parseProviderRoute(agentRouteHash(id))).toEqual({ providerId: null, agentId: id });
+    expect(parseProviderRoute('#/settings/providers/acp/../x')).toEqual({ providerId: null });
   });
 });

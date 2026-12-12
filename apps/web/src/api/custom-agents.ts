@@ -1,8 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { customAgentListSchema, type CustomAgent } from '@spark-outpost/contracts';
+import { z } from 'zod';
+import {
+  customAgentListSchema,
+  customAgentSchema,
+  createTerminalResponseSchema,
+  customAgentTestResultSchema,
+  foundAgentListSchema,
+  type CreateCustomAgentRequest,
+  type CustomAgent,
+  type CreateTerminalResponse,
+  type CustomAgentTestResult,
+  type FoundAgentList,
+  type UpdateCustomAgentRequest,
+} from '@spark-outpost/contracts';
 import { request } from './client.ts';
 
 export const customAgentsKey = ['custom-agents'] as const;
+export const foundAgentsKey = ['custom-agents', 'found'] as const;
 
 const NO_AGENTS: readonly CustomAgent[] = [];
 const AGENTS_STALE_MS = 60 * 1000;
@@ -21,3 +35,26 @@ export function useCustomAgents(enabled = true) {
   });
   return { agents: query.data ?? NO_AGENTS, loading: query.isFetching };
 }
+
+const json = (method: string, body: object = {}): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
+
+export const customAgentsApi = {
+  found: (): Promise<FoundAgentList> => request(foundAgentListSchema, '/custom-agents/found'),
+  create: (body: CreateCustomAgentRequest): Promise<CustomAgent> =>
+    request(customAgentSchema, '/custom-agents', json('POST', body)),
+  update: (id: string, body: UpdateCustomAgentRequest): Promise<CustomAgent> =>
+    request(customAgentSchema, `/custom-agents/${id}`, json('PATCH', body)),
+  remove: (id: string): Promise<null> =>
+    request(z.null(), `/custom-agents/${id}`, { method: 'DELETE' }),
+  test: (id: string): Promise<CustomAgentTestResult> =>
+    request(customAgentTestResultSchema, `/custom-agents/${id}/test`, json('POST')),
+  signIn: (id: string, methodId: string): Promise<CreateTerminalResponse> =>
+    request(
+      createTerminalResponseSchema,
+      `/custom-agents/${id}/sign-in`,
+      json('POST', { methodId }),
+    ),
+};

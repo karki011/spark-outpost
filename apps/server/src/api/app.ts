@@ -100,7 +100,7 @@ import { agentTokenRoutes } from '../hosted/agent-tokens/routes.ts';
 import { hostedRoutes } from '../hosted/routes.ts';
 import { hostedAppRoutes } from '../hosted/app-sign-in-routes.ts';
 import { hostedSparkRoutes } from '../hosted-sparks/routes.ts';
-import { customAgentRoutes } from '../custom-agents/routes.ts';
+import { customAgentRoutes, type CustomAgentRouteDeps } from '../custom-agents/routes.ts';
 import { cloudChatRoutes } from '../cloud-chats/routes.ts';
 import type { CloudStartTiming } from '../cloud-chats/starts.ts';
 import type { HostedSparks } from '../hosted-sparks/service.ts';
@@ -125,6 +125,7 @@ export interface AppOptions
     ChatPortRouteDeps,
     Pick<GithubReviewRouteDeps, 'nudgeReviews'>,
     Pick<RemoteSparkRouteDeps, 'remoteSparkPort' | 'thisMacName'>,
+    Pick<CustomAgentRouteDeps, 'acpRegistry'>,
     PolishRouteDeps,
     Pick<
       CloudflareRouteDeps,

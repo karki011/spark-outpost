@@ -46,6 +46,7 @@ function agent(id: string, name: string, probe: CustomAgentProbe | null): Custom
     updateAvailable: null,
     defaults: { model: null, mode: null, effort: null },
     trustProjectFolders: true,
+    knowsFolderTrust: false,
   };
 }
 

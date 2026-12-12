@@ -31,6 +31,7 @@ import {
   readAgentInstructions,
 } from '../setup/agent-instructions.ts';
 import { listAdvisors } from './advisors.ts';
+import { hasReadyCustomAgent } from './custom-agents.ts';
 import type { Queryable } from './db.ts';
 import { defaultProblem, profileDefault, saveDefaultAgent } from './default-agent.ts';
 
@@ -163,10 +164,11 @@ function connectedIds(rows: ConnectionRow[]): ProviderId[] {
 }
 
 export async function getSetupState(db: Queryable, workspaceId: string): Promise<SetupState> {
-  const [profile, rows, advisors] = await Promise.all([
+  const [profile, rows, advisors, readyAgent] = await Promise.all([
     ensureProfile(db, workspaceId),
     connectionRows(db, workspaceId),
     listAdvisors(db, workspaceId),
+    hasReadyCustomAgent(db, workspaceId),
   ]);
   const connected = connectedIds(rows);
   const { defaultProvider, defaultAcpAgentId } = profileDefault(profile, connected);
@@ -190,7 +192,8 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     displayName: profile.display_name,
     defaultProvider,
     ...(defaultAcpAgentId ? { defaultAcpAgentId } : {}),
-    onboardingCompleted: profile.onboarding_completed_at !== null && connected.length > 0,
+    onboardingCompleted:
+      profile.onboarding_completed_at !== null && (connected.length > 0 || readyAgent),
     autoContinueSeconds: profile.auto_continue_seconds,
     prReadyForReview: profile.pr_ready_for_review,
     prFollowUp: profile.pr_follow_up,
@@ -253,7 +256,7 @@ export async function updateProfile(
   await saveDefaultAgent(db, workspaceId, update);
   if (update.onboardingCompleted) {
     const connected = connectedIds(await connectionRows(db, workspaceId));
-    if (connected.length === 0)
+    if (connected.length === 0 && !(await hasReadyCustomAgent(db, workspaceId)))
       throw new InvalidDefaultError('Connect a provider before finishing setup.');
   }
   await db.query(

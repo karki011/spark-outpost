@@ -1,5 +1,6 @@
 import type { TerminalColors, TerminalServerMessage } from '@spark-outpost/contracts';
 import type { OpenShell } from '../persistence/terminal-shells.ts';
+import type { CatalogEntry } from '../providers/catalog.ts';
 import type { StartObserver } from './start-timing.ts';
 
 export interface TerminalClient {
@@ -80,4 +81,27 @@ export interface AttachedTerminal {
   resume(): void;
   close(): void;
   disconnect(): void;
+}
+
+export interface SetupRequest {
+  entry: CatalogEntry | null;
+  firstCommand: string;
+  env?: Record<string, string>;
+}
+
+export interface SetupKind extends SetupRequest {
+  type: 'setup';
+}
+
+export interface ShellKind {
+  type: 'shell';
+  cwd: string;
+  conversationId: string | null;
+  label?: string | undefined;
+  agent?: AgentRequest;
+}
+
+export interface ViewKind {
+  type: 'view';
+  open: OpenView;
 }

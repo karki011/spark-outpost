@@ -4,7 +4,7 @@ nav: How work is split
 section: Understand Spark
 type: concept
 order: 1125
-summary: The chat's agent leads, hands building work to sub-agents on your Light, Medium and Heavy models, and moves a stuck part one model up.
+summary: The chat's agent leads, hands building work to sub-agents on your Light, Medium and Heavy models, and escalates stuck parts.
 ---
 
 For building work, the chat's agent acts as the lead: it splits the job into parts and hands each to one of its own sub-agents, on the model you chose for that kind of work.
