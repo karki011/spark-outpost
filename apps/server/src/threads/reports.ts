@@ -15,6 +15,7 @@ import {
   insertSuggestions,
   newSuggestionIds,
   suggestionIdsOf,
+  userStartedThreadIds,
 } from '../persistence/thread-suggestions.ts';
 import {
   getThread,
@@ -81,6 +82,10 @@ function outcomeOf(report: ThreadReport): AskOutcome {
     : { state: 'no_reply', reason: report.reason };
 }
 
+async function startedByUser(db: Queryable, conversationId: string): Promise<boolean> {
+  return (await userStartedThreadIds(db, [conversationId])).has(conversationId);
+}
+
 export async function sendReport(
   db: Db,
   ended: EndedAsk,
@@ -95,6 +100,7 @@ export async function sendReport(
   };
   const report = await reportOf(db, ask.to.id, turn, read);
   if (!report) return null;
+  const userStarted = await startedByUser(db, ask.to.id);
   const reportId = await withTransaction(db, async (client) => {
     if (!(await settleChatAsk(client, ask.id, outcomeOf(report)))) return null;
     await saveThreadReport(client, ask.to.id, report);
@@ -110,7 +116,7 @@ export async function sendReport(
       fromRunId: ask.runId,
       fromTitle: ask.to.title,
       toConversationId: ask.from.id!,
-      body: storedMessage(reportText(report, suggestionIds)),
+      body: storedMessage(reportText(report, suggestionIds, userStarted)),
       replyTo: ask.id,
       wantsReply: false,
       report,
@@ -160,7 +166,8 @@ async function refreshRecordOnce(
   const sent = await latestReportAskFrom(db, conversationId);
   if (sent?.report && recordLine(sent.report) !== now) {
     const report = withRecord(sent.report, facts);
-    const body = storedMessage(reportText(report, await suggestionIdsOf(db, sent.id)));
+    const ids = await suggestionIdsOf(db, sent.id);
+    const body = storedMessage(reportText(report, ids, await startedByUser(db, conversationId)));
     writes.push(await rewriteReportAsk(db, sent.id, sent.report, report, body));
   }
   return { refreshed: writes.includes(true), outrun: writes.includes(false) };
