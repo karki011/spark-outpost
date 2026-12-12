@@ -28,6 +28,7 @@ CREATE TABLE hosted_agent_callbacks (
   pending_key text,
   attempts integer NOT NULL DEFAULT 0,
   next_at timestamptz NOT NULL DEFAULT now(),
+  quiet_seconds integer NOT NULL DEFAULT 15,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX hosted_agent_callbacks_next ON hosted_agent_callbacks (next_at);

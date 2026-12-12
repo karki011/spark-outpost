@@ -381,5 +381,22 @@ describe('run callbacks', () => {
       .update(`${timestamp}.${last.body}`)
       .digest('hex');
     expect(signature).toBe(`v1=${expected}`);
+    const quietFor = async () =>
+      (
+        await t.db.query<{ quiet_seconds: number }>(
+          `SELECT quiet_seconds FROM hosted_agent_callbacks WHERE conversation_id = $1`,
+          [runId],
+        )
+      ).rows[0]!.quiet_seconds;
+    for (const wait of [30, 60, 120, 240, 300, 300]) {
+      await makeDue();
+      await sweepCallbacks(deps);
+      expect(await quietFor()).toBe(wait);
+    }
+    expect(sent).toHaveLength(2);
+    await agent('post', `/api/agent/runs/${runId}/messages`, secret)
+      .send({ text: 'One more thing' })
+      .expect(201);
+    expect(await quietFor()).toBe(15);
   });
 });

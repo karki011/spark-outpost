@@ -105,13 +105,13 @@ function retryIn(attempts: number): number {
 
 async function deliver(deps: CallbackDeps, callback: DueCallback): Promise<void> {
   const runId = await latestRunId(deps.db, callback.conversationId);
-  if (!runId) return markChecked(deps.db, callback.conversationId);
+  if (!runId) return markChecked(deps.db, callback.conversationId, false);
   const chat = await chatAccess(deps.db, deps.workspaceId, callback.conversationId, {
     kind: 'local',
   });
   const view = await agentRunView(deps.db, chat);
   const due = dueEvent(view, runId, callback.sentKey);
-  if (!due) return markChecked(deps.db, callback.conversationId);
+  if (!due) return markChecked(deps.db, callback.conversationId, !view.working);
   const sentAt = (deps.now?.() ?? new Date()).toISOString();
   const payload: AgentCallbackBody = { event: due.event, sentAt, run: view };
   const body = JSON.stringify(payload);
@@ -141,7 +141,7 @@ export async function sweepCallbacks(deps: CallbackDeps): Promise<void> {
   for (const callback of await dueCallbacks(deps.db, deps.workspaceId)) {
     await deliver(deps, callback).catch(async (error: unknown) => {
       console.error('Could not send an agent callback', (error as Error).message);
-      await markChecked(deps.db, callback.conversationId).catch(() => undefined);
+      await markChecked(deps.db, callback.conversationId, false).catch(() => undefined);
     });
   }
 }

@@ -24,7 +24,7 @@ import { hostedRunView } from '../run-view.ts';
 import type { HostedRepository } from '../run-settings.ts';
 import type { HostedUser } from '../store.ts';
 import { callbackUrlOf } from './callback-address.ts';
-import { saveCallback } from './callback-store.ts';
+import { saveCallback, wakeCallback } from './callback-store.ts';
 
 export interface AgentActor {
   kind: 'agent';
@@ -166,6 +166,7 @@ export async function followUpAgentRun(
   const chat = await agentChat(deps.db, deps.workspaceId, actor, runId);
   const messageId = request.requestId ? derivedId(request.requestId, runId) : newId();
   await sendHostedMessage(deps, actor, chat.id, messageId, request.text);
+  await wakeCallback(deps.db, chat.id);
 }
 
 export async function stopAgentRun(
