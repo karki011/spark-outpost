@@ -112,16 +112,17 @@ export async function agentChat(
   actor: AgentActor,
   runId: string,
 ): Promise<ChatAccess> {
+  const id = runId.toLowerCase();
   const { rows } = await db.query<{ repository: string | null }>(
     `SELECT repository FROM hosted_chat_owners
      WHERE conversation_id = $1 AND agent_token_id = $2 AND user_id = $3`,
-    [runId, actor.grant.tokenId, actor.user.id],
+    [id, actor.grant.tokenId, actor.user.id],
   );
   const repository = rows[0]?.repository;
   if (!repository || !actor.grant.repositories.includes(repository)) {
     throw new SparkRunNotFoundError('Run not found.');
   }
-  return chatAccess(db, workspaceId, runId, actor);
+  return chatAccess(db, workspaceId, id, actor);
 }
 
 async function summaryOf(db: Queryable, chatId: string): Promise<string | null> {
