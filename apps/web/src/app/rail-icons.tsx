@@ -17,6 +17,12 @@ export const SPARKS_ICON = (
     <path d="M16 6.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" />
   </svg>
 );
+export const THREADS_ICON = (
+  <svg {...ICON}>
+    <path d="M6 4v16M6 8h8a3 3 0 0 1 3 3v1M6 16h11" />
+    <circle cx="17" cy="16" r="2" />
+  </svg>
+);
 export const NEWS_ICON = (
   <svg {...ICON}>
     <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />

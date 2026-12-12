@@ -19,18 +19,15 @@ import {
   retirementOf,
   usableDefault,
 } from '../model-cards/cards.ts';
-import {
-  modelLifecycle,
-  storedModelFacts,
-  type ModelLifecycle,
-} from '../model-cards/model-facts.ts';
+import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess } from '../model-access/store.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
-import { firstReportedEffort, reportedEfforts, resolveEffort } from '../providers/efforts.ts';
+import { resolveEffort } from '../providers/efforts.ts';
+import { connectionDefaults, type ConnectionDefaults } from './chat-connection-defaults.ts';
 import type { Queryable } from './db.ts';
 import { assertModeOffered, InvalidDefaultError } from './setup.ts';
 export { saveCapabilities, type CapabilitySnapshot } from './capability-snapshot.ts';
@@ -60,16 +57,6 @@ interface SettingsRow {
   default_provider: ProviderId | null;
   default_acp_agent_id: string | null;
   default_level: InvolvementLevel | null;
-}
-
-interface ConnectionDefaults {
-  provider: ProviderId;
-  model: string | null;
-  effort: string | null;
-  agentMode: string | null;
-  modes: AgentModeOption[];
-  options: ConfigOptionInfo[];
-  lifecycleOf: (model: string | null) => ModelLifecycle | undefined;
 }
 
 const NO_CUSTOM_AGENTS: AgentDefaultsMap = new Map();
@@ -123,69 +110,6 @@ async function agentIds(db: Queryable, conversationId: string): Promise<AgentIds
   return rows[0] ?? NO_AGENT_IDS;
 }
 
-async function connectionDefaults(
-  db: Queryable,
-  workspaceId: string,
-): Promise<Map<ProviderId, ConnectionDefaults>> {
-  const { rows } = await db.query<
-    Omit<ConnectionDefaults, 'modes' | 'options' | 'lifecycleOf'> & {
-      reported: CapabilityOption[] | null;
-      modes: AgentModeOption[] | null;
-      options: ConfigOptionInfo[] | null;
-      listed: CapabilityOption[] | null;
-      facts: unknown;
-      agentDefault: string | null;
-    }
-  >(
-    `SELECT pc.provider, pc.model, pc.effort, pc.agent_mode AS "agentMode",
-       cap.efforts AS reported, cap.modes, cap.config_options AS options,
-       cap.models AS listed, to_jsonb(cap)->'model_facts' AS facts,
-       cap.default_model AS "agentDefault"
-     FROM provider_connections pc
-     LEFT JOIN provider_capabilities cap
-       ON cap.workspace_id = pc.workspace_id AND cap.provider = pc.provider
-     WHERE pc.workspace_id = $1 AND pc.disconnected_at IS NULL ORDER BY pc.provider`,
-    [workspaceId],
-  );
-  return new Map(
-    rows.map(({ reported, modes, options, listed, facts, agentDefault, ...row }) => {
-      const offered = reportedEfforts(row.provider, reported).map((option) => option.id);
-      return [
-        row.provider,
-        {
-          ...row,
-          model: usableDefault(row.provider, row.model),
-          effort: firstReportedEffort([row.effort], offered),
-          modes: modes ?? [],
-          options: options ?? [],
-          lifecycleOf: lifecycles(row.provider, listed ?? [], facts, agentDefault),
-        },
-      ];
-    }),
-  );
-}
-
-function lifecycles(
-  provider: ProviderId,
-  listed: readonly CapabilityOption[],
-  storedFacts: unknown,
-  agentDefault: string | null,
-): ConnectionDefaults['lifecycleOf'] {
-  const facts = storedModelFacts(storedFacts);
-  const of = (model: { id: string; label?: string }) =>
-    modelLifecycle(model, provider, facts[model.id]);
-  return (model) => {
-    const id =
-      model ??
-      effectiveDefaultModel(
-        provider,
-        listed.map((option) => ({ ...option, ...of(option) })),
-        agentDefault,
-      );
-    return id === null ? undefined : of(listed.find((option) => option.id === id) ?? { id });
-  };
-}
-
 function effectiveSettings(
   row: Omit<SettingsRow, 'workspace_id'>,
   connections: ReadonlyMap<ProviderId, ConnectionDefaults>,
@@ -237,6 +161,23 @@ export async function resolveChatSettings(
     await connectionDefaults(db, row.workspace_id),
     await agentsFor(db, row.workspace_id, usesAgent(row)),
   );
+}
+
+export async function resolveChatSettingsOf(
+  db: Queryable,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<Map<string, ChatSettings>> {
+  const { rows } = await db.query<Omit<SettingsRow, 'workspace_id'> & { id: string }>(
+    `SELECT c.id, c.provider, c.acp_agent_id, c.overrides,
+       p.default_provider, p.default_acp_agent_id, p.default_level
+     FROM conversations c LEFT JOIN profiles p ON p.workspace_id = c.workspace_id
+     WHERE c.workspace_id = $1 AND c.id = ANY($2::uuid[])`,
+    [workspaceId, ids],
+  );
+  const connections = await connectionDefaults(db, workspaceId);
+  const agents = await agentsFor(db, workspaceId, rows.some(usesAgent));
+  return new Map(rows.map(({ id, ...row }) => [id, effectiveSettings(row, connections, agents)]));
 }
 
 export async function gatedChatSettings(

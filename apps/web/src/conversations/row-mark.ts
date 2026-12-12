@@ -1,14 +1,10 @@
 import {
   PLANNING_NO_CHANGES,
   THREAD_STATUS_WORDS,
-  threadStatus,
-  type ChatPullRequestState,
+  campThreadStatus,
   type ConversationSummary,
-  type RunStatus,
-  type ThreadPullState,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
-import { terminalMood } from '../terminal/native-state.ts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
 import { finishedAt, rowLine, waitingAge } from './row-line.ts';
 import { rowState, type RowState, type RowTone } from './row-state.ts';
@@ -30,50 +26,6 @@ const TONE_MARKS: Record<Exclude<RowTone, 'done'>, RowMark> = {
   error: 'stopped',
   idle: 'quiet',
 };
-
-const PULL_STATES: Record<ChatPullRequestState, ThreadPullState> = {
-  open: 'open',
-  draft: 'open',
-  merged: 'merged',
-  closed: 'closed',
-};
-
-const TERMINAL_RUN: Record<ReturnType<typeof terminalMood>, RunStatus> = {
-  working: 'running',
-  waiting: 'running',
-  failed: 'failed',
-  idle: 'succeeded',
-  done: 'succeeded',
-};
-
-function chatRunFacts(chat: ConversationSummary) {
-  return {
-    started: chat.latestRun !== null,
-    needsInput: chat.needsInput || Boolean(chat.latestRun?.needsYou),
-    runStatus: chat.latestRun?.status ?? null,
-  };
-}
-
-function runFacts(chat: ConversationSummary) {
-  if (chat.sessionType !== 'terminal' || !chat.terminal) return chatRunFacts(chat);
-  if (chat.terminal.state === 'unknown') {
-    const facts = chatRunFacts(chat);
-    return { ...facts, started: true, runStatus: facts.runStatus ?? 'running' };
-  }
-  const mood = terminalMood(chat.terminal.state);
-  return { started: true, needsInput: mood === 'waiting', runStatus: TERMINAL_RUN[mood] };
-}
-
-export function campThreadStatus(chat: ConversationSummary): ThreadStatus {
-  if (chat.thread) return chat.thread.status;
-  return threadStatus({
-    ...runFacts(chat),
-    archived: chat.archivedAt !== null,
-    taskQueued: false,
-    pullRequest: chat.pullRequest ? PULL_STATES[chat.pullRequest] : null,
-    keptChanges: false,
-  });
-}
 
 export function asCampThread(chat: ConversationSummary, position: number): ConversationSummary {
   if (chat.thread) return chat;

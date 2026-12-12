@@ -99,7 +99,7 @@
 .tabs {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   margin: 0 2px 8px;
   padding: 2px;
   background: var(--raise);
@@ -147,7 +147,7 @@
   top: 2px;
   bottom: 2px;
   left: 2px;
-  width: calc((100% - 4px) / 2);
+  width: calc((100% - 4px) / 3);
   border-radius: calc(var(--r-sm) - 2px);
   background: var(--panel);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -156,6 +156,10 @@
 
 .tabs.on-history .tab-ind {
   transform: translateX(100%);
+}
+
+.tabs.on-threads .tab-ind {
+  transform: translateX(200%);
 }
 
 .app.resizing .side,

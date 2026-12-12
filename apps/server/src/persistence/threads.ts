@@ -268,7 +268,7 @@ async function summariesOf(
   return new Map(summaries.map((summary) => [summary.id, summary]));
 }
 
-async function pullRequestsOf(
+export async function pullRequestsOf(
   db: Queryable,
   ids: readonly string[],
 ): Promise<Map<string, ThreadPullRequest>> {

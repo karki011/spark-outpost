@@ -1,0 +1,137 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { AllThreadsResponse } from '@spark-outpost/contracts';
+import { listAllThreads, type AllThreadsFilter } from '../src/persistence/all-threads.ts';
+import { createConversation } from '../src/persistence/conversations.ts';
+import { createTestApp, localClient } from './app-support.ts';
+import { addPullRequest, addThread, turnIn } from './thread-fixtures.ts';
+import { parentChat, projectAt } from './thread-plan-fixtures.ts';
+import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
+
+let t: TestDb;
+let scratch: string;
+let shop: { id: string; root: string };
+let docs: { id: string; root: string };
+
+beforeEach(async () => {
+  t = await createTestDb();
+  await connectCliProvider(t, 'claude');
+  scratch = await realpath(await mkdtemp(join(tmpdir(), 'spark-all-threads-')));
+  shop = await projectAt(t, scratch, 'shop');
+  docs = await projectAt(t, scratch, 'docs');
+});
+
+afterEach(async () => {
+  await t.cleanup();
+  await rm(scratch, { recursive: true, force: true });
+});
+
+async function chatIn(projectIds: string[], title: string): Promise<string> {
+  const id = randomUUID();
+  await createConversation(t.db, t.workspaceId, id, { projectIds });
+  await t.db.query('UPDATE conversations SET title = $2 WHERE id = $1', [id, title]);
+  return id;
+}
+
+const everything: AllThreadsFilter = { statuses: [], camp: null };
+const titles = async (filter = everything) =>
+  (await listAllThreads(t.db, t.workspaceId, filter)).map((row) => row.title).toSorted();
+
+describe('All threads', () => {
+  it('lists open chats in every camp with their camp, status and pull request', async () => {
+    const camp = await parentChat(t, shop);
+    const api = await addThread(t, camp.id, 'API');
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)',
+      [api, shop.id],
+    );
+    await t.db.query('UPDATE threads SET started_at = now() WHERE conversation_id = $1', [api]);
+    await turnIn(t, api, 'succeeded');
+    await addPullRequest(t, api, 'open', 12);
+    const guide = await chatIn([docs.id], 'Guide');
+    await turnIn(t, guide, 'running');
+
+    const rows = await listAllThreads(t.db, t.workspaceId, everything);
+
+    expect(rows.map((row) => [row.title, row.camp.name, row.status])).toEqual(
+      expect.arrayContaining([
+        ['API', 'shop', 'ready_for_review'],
+        ['Guide', 'docs', 'working'],
+      ]),
+    );
+    const apiRow = rows.find((row) => row.id === api)!;
+    expect(apiRow.pullRequest).toMatchObject({ number: 12, state: 'open' });
+    expect(apiRow.startedBy).toEqual({ id: camp.id, title: expect.any(String) });
+    expect(rows.find((row) => row.id === guide)!.startedBy).toBeNull();
+  });
+
+  it('leaves out the camp conversation, archived chats and chats with no camp', async () => {
+    const camp = await parentChat(t, shop);
+    await turnIn(t, camp.id, 'succeeded');
+    const archived = await chatIn([shop.id], 'Old');
+    await turnIn(t, archived, 'succeeded');
+    await t.db.query('UPDATE conversations SET archived_at = now() WHERE id = $1', [archived]);
+    const loose = await chatIn([], 'Loose');
+    await turnIn(t, loose, 'succeeded');
+    const kept = await chatIn([shop.id], 'Kept');
+    await turnIn(t, kept, 'failed');
+
+    expect(await titles()).toEqual(['Kept']);
+  });
+
+  it('filters by status and by the chat’s first camp only', async () => {
+    const working = await chatIn([shop.id], 'Working');
+    await turnIn(t, working, 'running');
+    const failed = await chatIn([docs.id, shop.id], 'Failed');
+    await turnIn(t, failed, 'failed');
+
+    expect(await titles({ statuses: ['needs_you'], camp: null })).toEqual(['Failed']);
+    expect(await titles({ statuses: ['working', 'needs_you'], camp: null })).toEqual([
+      'Failed',
+      'Working',
+    ]);
+    expect(await titles({ statuses: [], camp: shop.id })).toEqual(['Working']);
+    expect(await titles({ statuses: [], camp: docs.id })).toEqual(['Failed']);
+  });
+
+  it('is not limited by the chat list page', async () => {
+    await t.db.query(
+      `WITH made AS (
+         INSERT INTO conversations (id, workspace_id, title, updated_at)
+         SELECT gen_random_uuid(), $1, 'Chat ' || n, now() - n * interval '1 minute'
+         FROM generate_series(1, 520) n RETURNING id
+       ), linked AS (
+         INSERT INTO conversation_projects (conversation_id, project_id, position)
+         SELECT id, $2, 0 FROM made
+       )
+       INSERT INTO messages (id, conversation_id, role, content)
+       SELECT gen_random_uuid(), id, 'user', 'Hello' FROM made`,
+      [t.workspaceId, shop.id],
+    );
+
+    expect(await listAllThreads(t.db, t.workspaceId, everything)).toHaveLength(520);
+  });
+});
+
+describe('GET /api/threads', () => {
+  it('passes the filters through and refuses a status it does not know', async () => {
+    const app = createTestApp(t);
+    const working = await chatIn([shop.id], 'Working');
+    await turnIn(t, working, 'running');
+    const failed = await chatIn([docs.id], 'Failed');
+    await turnIn(t, failed, 'failed');
+
+    const response = await localClient(app)
+      .get(`/api/threads?status=working,held&camp=${shop.id}`)
+      .expect(200);
+    expect((response.body as AllThreadsResponse).threads.map((row) => row.title)).toEqual([
+      'Working',
+    ]);
+
+    await localClient(app).get('/api/threads?status=busy').expect(400);
+    await localClient(app).get('/api/threads?camp=shop').expect(400);
+  });
+});

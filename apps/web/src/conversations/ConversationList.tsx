@@ -67,8 +67,14 @@ import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-numbe
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
+import { CampFilter } from '../threads/CampFilter.tsx';
 
 const HOVER_OPEN_MS = 550;
+const PANEL_LABELS: Record<SidebarTab, string> = {
+  active: 'Active chats',
+  history: 'Archived chats',
+  threads: 'Camp filter',
+};
 
 interface ConversationListProps {
   selectedIds: readonly string[];
@@ -79,6 +85,8 @@ interface ConversationListProps {
   onNew: () => string;
   onNewInProject: (projectId: string) => void;
   onNewThread: (campId: string | null) => void;
+  allThreads: boolean;
+  onAllThreads: (open: boolean) => void;
 }
 
 export const ConversationList = memo(function ConversationList({
@@ -90,6 +98,8 @@ export const ConversationList = memo(function ConversationList({
   onNew,
   onNewInProject,
   onNewThread,
+  allThreads,
+  onAllThreads,
 }: ConversationListProps) {
   const client = useQueryClient();
   const selectedId = selectedIds[0] ?? null;
@@ -100,7 +110,8 @@ export const ConversationList = memo(function ConversationList({
   });
   const projects = useProjects();
   const projectList = projects.data ?? [];
-  const [tab, setTab] = useState<SidebarTab>('active');
+  const [listTab, setTab] = useState<SidebarTab>('active');
+  const tab = allThreads ? 'threads' : listTab;
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const filter = parseChatFilter(deferredSearch);
@@ -247,7 +258,8 @@ export const ConversationList = memo(function ConversationList({
   }, [projectFocusBack]);
 
   const changeTab = (next: SidebarTab) => {
-    setTab(next);
+    onAllThreads(next === 'threads');
+    if (next !== 'threads') setTab(next);
     setRenamingId(null);
   };
 
@@ -392,18 +404,22 @@ export const ConversationList = memo(function ConversationList({
               ref={listRef}
               id={LIST_PANEL_ID}
               role="tabpanel"
-              aria-label={tab === 'active' ? 'Active chats' : 'Archived chats'}
+              aria-label={PANEL_LABELS[tab]}
               className={`list${dnd.active ? ' dragging' : ''}`}
               data-projection={dnd.shift ?? undefined}
               aria-busy={searching && results.isFetching}
             >
               <div key={tab} className="list-in">
-                <CloudChatRows
-                  archived={tab !== 'active'}
-                  search={searching ? search : ''}
-                  folds={folds}
-                />
-                {tab === 'active' ? (
+                {tab !== 'threads' && (
+                  <CloudChatRows
+                    archived={tab !== 'active'}
+                    search={searching ? search : ''}
+                    folds={folds}
+                  />
+                )}
+                {tab === 'threads' ? (
+                  <CampFilter />
+                ) : tab === 'active' ? (
                   <ActiveChats
                     search={search}
                     searching={searching}
@@ -440,7 +456,7 @@ export const ConversationList = memo(function ConversationList({
                     renderRow={renderRow}
                   />
                 )}
-                {older.hasMore && !searching && (
+                {older.hasMore && !searching && tab !== 'threads' && (
                   <OlderChatsMore
                     loading={older.loading}
                     failed={older.failed}
