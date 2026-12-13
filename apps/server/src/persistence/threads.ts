@@ -19,6 +19,7 @@ import type { Queryable } from './db.ts';
 import { toConversationSummary, type ConversationSummaryRow } from './rows.ts';
 import { planOf } from './thread-plans.ts';
 import { summaryQuery } from './summary-query.ts';
+import { THREAD_REPORT } from './thread-facts.ts';
 
 export class ThreadError extends Error {}
 
@@ -264,11 +265,14 @@ export async function leaveDeletedParent(
 async function summariesOf(
   db: Queryable,
   ids: readonly string[],
+  withoutReport = false,
 ): Promise<Map<string, ConversationSummary>> {
-  const { rows } = await db.query<ConversationSummaryRow>(
-    `${summaryQuery} WHERE c.id = ANY($1::uuid[])`,
-    [ids],
-  );
+  const query = withoutReport
+    ? summaryQuery.replace(THREAD_REPORT, 'NULL AS thread_report')
+    : summaryQuery;
+  const { rows } = await db.query<ConversationSummaryRow>(`${query} WHERE c.id = ANY($1::uuid[])`, [
+    ids,
+  ]);
   const summaries = await withChatBranches(db, rows.map(toConversationSummary));
   return new Map(summaries.map((summary) => [summary.id, summary]));
 }
@@ -322,12 +326,17 @@ async function heldReasons(
   );
 }
 
-export async function threadRow(db: Queryable, conversationId: string) {
+export async function threadRow(db: Queryable, conversationId: string, withoutReport = false) {
   const stored = await getThread(db, conversationId);
   if (!stored) return null;
   const rows = stored.parentConversationId
-    ? await threadRows(db, stored.parentConversationId)
-    : await rowsOf(db, [stored], null);
+    ? await rowsOf(
+        db,
+        await listThreads(db, stored.parentConversationId),
+        stored.parentConversationId,
+        withoutReport,
+      )
+    : await rowsOf(db, [stored], null, withoutReport);
   return rows.find((row) => row.id === conversationId) ?? null;
 }
 
@@ -369,44 +378,52 @@ function onDefault(model: string | null): boolean {
 }
 
 export function ranModelOn(
-  ran: RanModel | undefined,
+  ran: readonly RanModel[] | undefined,
   chosen: ChosenAgent | undefined,
 ): string | null {
   if (!ran || !chosen || !onDefault(chosen.model)) return null;
-  if (ran.provider !== chosen.provider) return null;
-  return ran.acpAgentId === (chosen.acpAgentId ?? null) ? ran.model : null;
+  const agentId = chosen.acpAgentId ?? null;
+  const same = ran.find((run) => run.provider === chosen.provider && run.acpAgentId === agentId);
+  return same?.model ?? null;
 }
 
-function threadRanModel(ran: RanModel | undefined, startedWith: ThreadStartedWith): string | null {
-  return ranModelOn(ran, { ...startedWith, acpAgentId: ran?.chatAgentId ?? null });
+function threadRanModel(
+  ran: readonly RanModel[] | undefined,
+  startedWith: ThreadStartedWith,
+): string | null {
+  return ranModelOn(ran, { ...startedWith, acpAgentId: ran?.[0]?.chatAgentId ?? null });
 }
 
 export async function lastRanModels(
   db: Queryable,
   ids: readonly string[],
-): Promise<Map<string, RanModel>> {
+): Promise<Map<string, RanModel[]>> {
   const { rows } = await db.query<{ id: string } & RanModel>(
-    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.provider,
-       r.acp_agent_id AS "acpAgentId", c.acp_agent_id AS "chatAgentId", r.used_model AS model
+    `SELECT DISTINCT ON (r.conversation_id, r.provider, r.acp_agent_id)
+       r.conversation_id AS id, r.provider, r.acp_agent_id AS "acpAgentId",
+       c.acp_agent_id AS "chatAgentId", r.used_model AS model
      FROM runs r JOIN conversations c ON c.id = r.conversation_id
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
        AND (r.model IS NULL OR r.model = $2)
        AND r.used_model IS NOT NULL AND r.used_model <> $2
-     ORDER BY r.conversation_id, r.created_at DESC`,
+     ORDER BY r.conversation_id, r.provider, r.acp_agent_id, r.created_at DESC`,
     [ids, AGENT_DEFAULT_MODEL],
   );
-  return new Map(rows.map(({ id, ...ran }) => [id, ran]));
+  const byChat = new Map<string, RanModel[]>();
+  for (const { id, ...ran } of rows) byChat.set(id, [...(byChat.get(id) ?? []), ran]);
+  return byChat;
 }
 
 async function rowsOf(
   db: Queryable,
   stored: readonly StoredThread[],
   parentConversationId: string | null,
+  withoutReport = false,
 ): Promise<ThreadRow[]> {
   const ids = stored.map((piece) => piece.conversationId);
   if (ids.length === 0) return [];
   const [chats, pulls, held, byUser, ran] = await Promise.all([
-    summariesOf(db, ids),
+    summariesOf(db, ids, withoutReport),
     pullRequestsOf(db, ids),
     heldReasons(db, parentConversationId),
     userStartedThreadIds(db, ids),

@@ -162,13 +162,37 @@ describe('All threads', () => {
   });
 
   it('never names one custom agent’s model for another', () => {
-    const ran = { provider: 'acp', acpAgentId: 'agent-y', chatAgentId: null, model: 'y-large' };
+    const ran = [{ provider: 'acp', acpAgentId: 'agent-y', chatAgentId: null, model: 'y-large' }];
     const acp = { provider: 'acp', model: null };
     expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-x' })).toBeNull();
     expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-y' })).toBe('y-large');
-    const claude = { ...ran, provider: 'claude', acpAgentId: null };
+    const claude = [{ ...ran[0]!, provider: 'claude', acpAgentId: null }];
     expect(ranModelOn(claude, { provider: 'claude', model: 'default' })).toBe('y-large');
     expect(ranModelOn(claude, { provider: 'claude', model: 'sonnet' })).toBeNull();
+  });
+
+  it('names the agent’s own last Default model after a switch to another agent and back', async () => {
+    const chat = await chatIn([shop.id], 'Switched agents');
+    const onClaude = await turnIn(t, chat, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [onClaude],
+    );
+    const onCodex = await turnIn(t, chat, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'codex', model = 'default', used_model = 'gpt-5.5' WHERE id = $1`,
+      [onCodex],
+    );
+    await t.db.query(
+      `UPDATE conversations SET provider = 'claude', overrides = '{"claude":{"model":"default"}}'::jsonb WHERE id = $1`,
+      [chat],
+    );
+
+    const rows = await listAllThreads(t.db, t.workspaceId, everything);
+    expect(rows.find((row) => row.id === chat)).toMatchObject({
+      provider: 'claude',
+      ranModel: 'claude-opus-5-5',
+    });
   });
 
   it('is not limited by the chat list page', async () => {

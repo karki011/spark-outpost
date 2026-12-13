@@ -142,6 +142,26 @@ describe('a thread’s report to its parent', () => {
     expect(row).toMatchObject({ status: 'done', why: null });
   });
 
+  it('keeps the blocker until a later turn’s report replaces it', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    await pass();
+    const later = await turnIn(t, api.id, 'running');
+    await finishTurn(
+      t,
+      later,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: Still no key.',
+    );
+
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'needs_you', why: REPORTED_BLOCKER });
+  });
+
   it('tells the parent when the user started the thread from a suggestion', async () => {
     await t.db.query(
       `INSERT INTO thread_suggestions (id, ask_id, position, title, line, conversation_id, started_at, started_by)

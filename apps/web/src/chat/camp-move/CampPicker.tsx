@@ -51,9 +51,6 @@ export function CampPicker({
         onPointerCancel={() => {
           pressedOpen.current = false;
         }}
-        onPointerLeave={() => {
-          pressedOpen.current = false;
-        }}
         onClick={(event) => {
           const closedByPress = pressedOpen.current && event.detail > 0;
           pressedOpen.current = false;

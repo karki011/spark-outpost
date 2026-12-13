@@ -70,7 +70,7 @@ export async function reportOf(
   read?: ReadBranchWork,
 ): Promise<ThreadReport | null> {
   await keptChangesRecorded(db, conversationId, turn);
-  const row = await threadRow(db, conversationId);
+  const row = await threadRow(db, conversationId, true);
   if (!row) return null;
   const reply = storableText(redactText(turn.reply));
   return buildReport({ ...turn, reply }, await reportFacts(db, row, read));

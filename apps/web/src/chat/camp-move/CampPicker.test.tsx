@@ -66,6 +66,16 @@ describe('the Move to a camp? picker', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('stays closed after a touch tap, whose pointer leaves before the click', () => {
+    picker();
+    const button = screen.getByRole('button', { name: 'Camp' });
+    fireEvent.pointerDown(button);
+    fireEvent.pointerUp(button);
+    fireEvent.pointerLeave(button);
+    fireEvent.click(button, { detail: 1 });
+    expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
+  });
+
   it('opens from the keyboard after a press that never became a click', () => {
     picker();
     const button = screen.getByRole('button', { name: 'Camp' });
