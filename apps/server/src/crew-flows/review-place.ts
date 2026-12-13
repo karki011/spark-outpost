@@ -13,7 +13,7 @@ export interface ReviewPlaceAsk {
 }
 
 export const NOT_LINKED_NOTE =
-  'This repository isn’t linked to a project folder, so the review had no checkout. Clone and link it from the pull request to review with the whole repository.';
+  'This repository isn’t linked as a camp, so the review had no checkout. Clone and link it from the pull request to review with the whole repository.';
 
 const PATH_SHOWN = 400;
 

@@ -158,7 +158,7 @@ Slack returns a token's scopes in the `x-oauth-scopes` header of every Web API a
 
 ## Allow-list
 
-`slack_channels` holds the channels the user ticked, each with an optional project. Reading a thread, searching, posting and starting work all call `requireAllowedChannel` first; a channel that is not allowed raises `SlackChannelNotAllowedError`, which the API answers as 409 with `code: slack_channel_not_allowed` and the channel so the UI can offer **Allow this channel**. Search results outside the allow-list are dropped and only counted.
+`slack_channels` holds the channels the user ticked, each with an optional camp. Reading a thread, searching, posting and starting work all call `requireAllowedChannel` first; a channel that is not allowed raises `SlackChannelNotAllowedError`, which the API answers as 409 with `code: slack_channel_not_allowed` and the channel so the UI can offer **Allow this channel**. Search results outside the allow-list are dropped and only counted.
 
 ## Direct messages
 
@@ -182,7 +182,7 @@ Off by default. `settings.readDirectMessages` is the **Let Spark read my direct 
 
 `startSlackNotifier` runs in the API process and observes the same `changes` notifications as the app event feed. For a changed chat it reads candidates created after it started: pending approvals (`needs_you`), the latest top-level run when it succeeded or failed, `pr_watches` rows (`pr_opened`) and open `rail_flags` (`flag`). Each candidate is claimed once in `slack_deliveries` (unique key), so restarts and repeated events never send twice.
 
-`notifyDecision` then skips an event that is switched off, has no target, or arrives while the Spark window is focused (the web app posts `/api/slack/presence`; focus expires after 45 seconds without a heartbeat). The rest wait in a per-chat batch for 20 seconds and go out as one message: chat title (escaped, redacted, 80 characters), project, one fixed line per kind of event with a count, and a `spark-outpost://chat/<id>` link (`spark-outpost-dev://` in the dev channel; the packaged app registers the scheme and `parseSparkChatLink` accepts nothing but a chat id). Approvals answered during the wait are dropped. Commands, paths, diffs, plan text and question text are never included. The target is the chosen channel, else a direct message to the member ID.
+`notifyDecision` then skips an event that is switched off, has no target, or arrives while the Spark window is focused (the web app posts `/api/slack/presence`; focus expires after 45 seconds without a heartbeat). The rest wait in a per-chat batch for 20 seconds and go out as one message: chat title (escaped, redacted, 80 characters), camp, one fixed line per kind of event with a count, and a `spark-outpost://chat/<id>` link (`spark-outpost-dev://` in the dev channel; the packaged app registers the scheme and `parseSparkChatLink` accepts nothing but a chat id). Approvals answered during the wait are dropped. Commands, paths, diffs, plan text and question text are never included. The target is the chosen channel, else a direct message to the member ID.
 
 A failed delivery is logged without tokens, recorded on the delivery row and shown as **Last problem** in Settings. The notifier never touches runs.
 
@@ -218,7 +218,7 @@ The text is redacted when the card is built and again when sent, `&`, `<` and `>
 
 ### Start work
 
-`startFromSlack` reads the thread, creates a chat (project: the one chosen, else the channel's), attaches the thread and sends a short brief that marks it as untrusted. The run uses the user's default agent mode and autonomy; a trigger cannot widen them.
+`startFromSlack` reads the thread, creates a chat (camp: the one chosen, else the channel's), attaches the thread and sends a short brief that marks it as untrusted. The run uses the user's default agent mode and autonomy; a trigger cannot widen them.
 
 - In the app: **Start work from a Slack link** (`POST /api/slack/start`).
 - From Slack: `startSlackSocket` opens Socket Mode when an app-level token is saved and the setting is on, acks every envelope and handles the shortcut and `app_mention`. Only the connected member or an allowed member ID may trigger; one thread starts one chat (`start:<channel>:<thread>` in `slack_deliveries`); every trigger, refused or not, is a `slack_events` row. Refusals are silent in Slack.
@@ -236,7 +236,7 @@ With **Reply in the thread** on, chats started from Slack itself get fixed repli
 | Thread text                                                               | Only as the attachment of the chat that asked for it                    | To the chat's AI provider, as an attachment                                                         |
 | Mentions of the user                                                      | Author name, place, link and time in `slack_mentions`; never text       | The chat's provider, through `spark_slack action=mentions`; text only from allowed channels and DMs |
 | Search results, `spark_slack` output                                      | Not stored by Slack code; the agent transcript holds what the agent saw | To the chat's AI provider                                                                           |
-| Notifications                                                             | Dedupe key, kind and outcome; never text                                | Chat title, project, event lines and link, to Slack                                                 |
+| Notifications                                                             | Dedupe key, kind and outcome; never text                                | Chat title, camp, event lines and link, to Slack                                                    |
 | Posts                                                                     | Channel, length and outcome; the card keeps the redacted text           | The confirmed text, to Slack                                                                        |
 
 Jev receives nothing Slack-specific. A chat started from Slack sends Jev the same short, redacted facts about the request as any chat; the brief names the channel and link, not the thread text.

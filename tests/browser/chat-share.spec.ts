@@ -151,7 +151,7 @@ test('a pasted chat link becomes a chip and the sent message carries a short con
   expect(block).toContain('# Shared Spark chat: Fix the login page');
   expect(block).toContain('quoted from another Spark chat');
   expect(block).toContain(`Chat id: ${otherId}`);
-  expect(block).toContain(`Projects: ${project.name}`);
+  expect(block).toContain(`Camps: ${project.name}`);
   expect(block).toContain('State: Running. As of ');
   expect(block).toContain('still running');
   expect(block).toContain(`spark_chat with {"chat":"${otherId}","digest":true}`);

@@ -13,7 +13,7 @@ export async function decideRailFlag(
   if (flag.status !== 'open') return flag;
   if (decision.action === 'revert') {
     if (!flag.inside) {
-      throw new RevertConflictError("Spark can't revert changes outside the project.");
+      throw new RevertConflictError("Spark can't revert changes outside the camp folders.");
     }
     const target = await revertTargetRun(db, flag.runId);
     await revertRun(db, workspaceId, target);

@@ -28,12 +28,12 @@ export function projectMoveStep(move: ProjectMove, chatFolders?: string): string
   const own = (folder: string) =>
     chatFolders !== undefined && isChatWorkFolder(chatFolders, folder);
   if (own(move.from)) return `Working in ${basename(move.to)} from this turn`;
-  if (own(move.to)) return 'No project since the last turn';
-  return `Project changed since the last turn: ${basename(move.from)} → ${basename(move.to)}`;
+  if (own(move.to)) return 'No camp since the last turn';
+  return `Camp changed since the last turn: ${basename(move.from)} → ${basename(move.to)}`;
 }
 
 export function projectMoveNote(move: ProjectMove): string {
-  return `Note: this chat's project folder changed from ${move.from} to ${move.to} since the earlier messages. Files, paths and work mentioned earlier refer to the old folder and may not exist here; check the current folder before relying on them.`;
+  return `Note: this chat's camp folder changed from ${move.from} to ${move.to} since the earlier messages. Files, paths and work mentioned earlier refer to the old folder and may not exist here; check the current folder before relying on them.`;
 }
 
 async function ownWorktree(db: Db, conversationId: string, move: ProjectMove): Promise<boolean> {

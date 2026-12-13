@@ -202,7 +202,7 @@ describe('removing and restoring a project', () => {
     await send('post', '/api/projects/restore', moved).expect(400);
     const home = { ...removed, project: { ...snapshot, rootPath: homedir() } };
     const refused = await send('post', '/api/projects/restore', home).expect(400);
-    expect(refused.body.error).toBe('Choose a project folder, not your whole disk or home folder.');
+    expect(refused.body.error).toBe('Choose a camp folder, not your whole disk or home folder.');
     await send('post', '/api/projects/restore', { project: snapshot }).expect(400);
     await send('delete', `/api/projects/${randomUUID()}`).expect(404);
     expect((await get('/api/projects').expect(200)).body).toEqual([]);

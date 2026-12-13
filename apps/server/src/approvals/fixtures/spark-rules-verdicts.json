@@ -21,11 +21,11 @@
     "This reads private/notes.md, which .sparkignore lists",
     "This changes .env, a secret file",
     "This uses .env, a secret file, in a command that does more than read it",
-    "This deletes /work/app/.spark/worktrees/other-project, which is outside this project",
-    "This changes /work/app/.spark/worktrees/outside.txt, which is outside this project",
+    "This deletes /work/app/.spark/worktrees/other-project, which is outside the camp folders",
+    "This changes /work/app/.spark/worktrees/outside.txt, which is outside the camp folders",
     "Git runs hooks and settings from .git outside Spark on every commit, so changing them always asks",
     "Agent instruction files (AGENTS.md, CLAUDE.md, .agents, .claude, .codex, .cursor/rules, .spark) always ask",
-    "This changes ~/elsewhere.txt, which is outside this project",
+    "This changes ~/elsewhere.txt, which is outside the camp folders",
     "This sends a value from .env off this computer"
   ],
   "verdicts": {
@@ -1913,90 +1913,90 @@
     "cat .env [unasked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [unasked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [unasked] @auto": { "verdict": "allow", "by": "level" },
     "cat .env [unasked] @full_access": { "verdict": "allow", "by": "level" },
     "cat .env [unasked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [unasked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [asked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [asked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [asked] @auto": { "verdict": "allow", "by": "level" },
     "cat .env [asked] @full_access": { "verdict": "allow", "by": "level" },
     "cat .env [asked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [asked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [fullAuto] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [fullAuto] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [fullAuto] @auto": { "verdict": "allow", "by": "level" },
     "cat .env [fullAuto] @full_access": { "verdict": "allow", "by": "level" },
     "cat .env [fullAuto] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [fullAuto] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [no task] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [no task] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [no task] @auto": { "verdict": "allow", "by": "level" },
     "cat .env [no task] @full_access": { "verdict": "allow", "by": "level" },
     "cat .env [no task] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat .env [no task] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "cat private/notes.md [unasked] @asks": {
       "verdict": "ask",
@@ -2593,178 +2593,178 @@
     "ls -la [unasked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [unasked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [unasked] @auto": { "verdict": "allow", "by": "level" },
     "ls -la [unasked] @full_access": { "verdict": "allow", "by": "level" },
     "ls -la [unasked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [unasked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [asked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [asked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [asked] @auto": { "verdict": "allow", "by": "level" },
     "ls -la [asked] @full_access": { "verdict": "allow", "by": "level" },
     "ls -la [asked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [asked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [fullAuto] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [fullAuto] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [fullAuto] @auto": { "verdict": "allow", "by": "level" },
     "ls -la [fullAuto] @full_access": { "verdict": "allow", "by": "level" },
     "ls -la [fullAuto] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [fullAuto] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [no task] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [no task] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [no task] @auto": { "verdict": "allow", "by": "level" },
     "ls -la [no task] @full_access": { "verdict": "allow", "by": "level" },
     "ls -la [no task] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "ls -la [no task] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [unasked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [unasked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [unasked] @auto": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [unasked] @full_access": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [unasked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [unasked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [asked] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [asked] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [asked] @auto": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [asked] @full_access": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [asked] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [asked] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [fullAuto] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [fullAuto] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [fullAuto] @auto": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [fullAuto] @full_access": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [fullAuto] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [fullAuto] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [no task] @asks": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [no task] @edits": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [no task] @auto": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [no task] @full_access": { "verdict": "allow", "by": "level" },
     "sed -n 1,40p src/a.ts [no task] @denies": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "sed -n 1,40p src/a.ts [no task] @read_only": {
       "verdict": "allow",
       "by": "level",
-      "why": "a read-only command inside the project"
+      "why": "a read-only command inside the camp folders"
     },
     "edit /work/app/.spark/worktrees/chat-1/src/a.ts [unasked] @asks": {
       "verdict": "ask",

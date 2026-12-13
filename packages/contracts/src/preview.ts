@@ -45,7 +45,7 @@ const folderSchema = z
   .string()
   .trim()
   .max(PREVIEW_FOLDER_MAX)
-  .refine(insideProjectFolder, 'Use a folder inside the project, for example apps/web.')
+  .refine(insideProjectFolder, 'Use a folder inside the camp, for example apps/web.')
   .transform((folder) => folder.replace(/^(?:\.\/)+|\/+$/g, ''));
 
 function emptyAsNull<Schema extends z.ZodType>(schema: Schema) {

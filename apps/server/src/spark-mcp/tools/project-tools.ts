@@ -57,13 +57,13 @@ export async function findProject(
     );
     if (found) return found;
     throw new SparkToolError(
-      `No project called ${reference}. Projects: ${projects.map((project) => project.name).join(', ') || 'none'}.`,
+      `No camp called ${reference}. Camps: ${projects.map((project) => project.name).join(', ') || 'none'}.`,
     );
   }
   const [first] = await chatProjectIds(deps.db, scope);
   const linked = projects.find((project) => project.id === first);
   if (linked) return linked;
-  throw new SparkToolError('This chat has no project. Pass a project name or id.');
+  throw new SparkToolError('This chat has no camp. Pass a camp name or id.');
 }
 
 function whereSparkWorks(place: WorkPlace | undefined) {
@@ -130,7 +130,7 @@ async function neighbors(context: SparkToolContext, project: Project, file: stri
   ]);
   if (!found) {
     throw new SparkToolError(
-      `${path} is not on ${project.name}'s map. Pass a path relative to the project folder, like src/app.ts.`,
+      `${path} is not on ${project.name}'s map. Pass a path relative to the camp folder, like src/app.ts.`,
     );
   }
   const areaNames = new Map(built.areas.map((area) => [area.id, area.name]));
@@ -290,25 +290,25 @@ async function map(
 export const projectTools = [
   sparkTool({
     name: 'spark_projects',
-    title: 'Projects',
+    title: 'Camps',
     description:
-      'Projects linked in Spark: name, path, default branch, where Spark works (each chat in its own worktree or in my files), chat count and Map status.',
+      'Camps linked in Spark: name, path, default branch, where Spark works (each chat in its own worktree or in my files), chat count and Map status.',
     input: { limit: limitInput(30, 100) },
     run: (args, context) => projects(context, args.limit),
   }),
   sparkTool({
     name: 'spark_map',
     needs: 'project',
-    title: 'Project map',
+    title: 'Camp map',
     description:
-      "A project's Map: its main areas (name, category, what it does, size, top files) and counts per category. With area: that area's page, its entry points with line ranges, the areas it depends on and is used by, and a saved explanation if one exists; read it before opening files there. With file: that file's neighbors on the Map, what it imports and what imports it (1 or 2 hops), and what breaks if it changes (how many files and which core areas depend on it). Defaults to this chat's project.",
+      "A camp's Map: its main areas (name, category, what it does, size, top files) and counts per category. With area: that area's page, its entry points with line ranges, the areas it depends on and is used by, and a saved explanation if one exists; read it before opening files there. With file: that file's neighbors on the Map, what it imports and what imports it (1 or 2 hops), and what breaks if it changes (how many files and which core areas depend on it). Defaults to this chat's project.",
     input: {
-      project: z.string().max(200).optional().describe('Project name or id.'),
+      project: z.string().max(200).optional().describe('Camp name or id.'),
       file: z
         .string()
         .max(1024)
         .optional()
-        .describe('A file path relative to the project folder, for its neighbors.'),
+        .describe('A file path relative to the camp folder, for its neighbors.'),
       area: z.string().max(300).optional().describe('An area name, id or folder, for its page.'),
       hops: z.number().int().min(1).max(2).default(1),
       limit: limitInput(25, 80),
@@ -323,13 +323,13 @@ export const projectTools = [
     description:
       "Save a short explanation of one Map area for later chats: what it is for and how its main flow works, in plain sentences, each claim backed by a cited file and line range you have read. Replaces the area's earlier explanation. Facts only; no instructions, secrets or task notes.",
     input: {
-      project: z.string().max(200).optional().describe('Project name or id.'),
+      project: z.string().max(200).optional().describe('Camp name or id.'),
       area: z.string().max(300).describe('The area name, id or folder.'),
       text: z.string().min(1).max(NOTE_MAX_CHARS),
       sources: z
         .array(
           z.object({
-            path: z.string().max(1024).describe('Path relative to the project folder.'),
+            path: z.string().max(1024).describe('Path relative to the camp folder.'),
             startLine: z.number().int().min(1),
             endLine: z.number().int().min(1),
           }),

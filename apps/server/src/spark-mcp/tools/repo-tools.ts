@@ -84,7 +84,7 @@ export const findRepoTool = sparkTool({
   name: FIND_REPO_TOOL,
   title: 'Find a repo',
   description:
-    'Finds a git repo on this Mac by folder or origin name (partial ok): Spark projects, then repos folders. If several match, ask which.',
+    'Finds a git repo on this Mac by folder or origin name (partial ok): Spark camps, then repos folders. If several match, ask which.',
   input: { name: z.string().trim().min(1).max(200) },
   run: async ({ name }, { deps, scope }) => {
     const found = await findRepos(
@@ -103,7 +103,7 @@ export const linkRepoTool = sparkTool({
   acts: true,
   title: 'Link a repo to this chat',
   description:
-    'Asks to link a repo (path from spark_find_repo, or a project name) to this chat. Always a card; it applies from the next message.',
+    'Asks to link a repo (path from spark_find_repo, or a camp name) to this chat. Always a card; it applies from the next message.',
   input: { repo: z.string().trim().min(1).max(4096) },
   run: ({ repo }, context) => link(repo, context),
 });

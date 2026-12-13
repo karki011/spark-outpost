@@ -4,11 +4,11 @@ How a ticket gets its pull requests, branches, commits and builds, and which pul
 
 ## Sources, merged per ticket
 
-| Origin    | Where it comes from                                                                 | Shown as              |
-| --------- | ----------------------------------------------------------------------------------- | --------------------- |
-| `spark`   | `ticketWork`: pull requests opened by chats started from the ticket                 | Spark chat            |
-| `linked`  | The ticket system: Jira development information; pull request links on the ticket   | Linked in Jira/Linear |
-| `matched` | Open pull requests in linked project repositories whose branch or title has the key | Matched by key        |
+| Origin    | Where it comes from                                                               | Shown as              |
+| --------- | --------------------------------------------------------------------------------- | --------------------- |
+| `spark`   | `ticketWork`: pull requests opened by chats started from the ticket               | Spark chat            |
+| `linked`  | The ticket system: Jira development information; pull request links on the ticket | Linked in Jira/Linear |
+| `matched` | Open pull requests in camp repositories whose branch or title has the key         | Matched by key        |
 
 `tickets/development-merge.ts` merges them by pull request URL (query, fragment and trailing slash ignored). Spark's record wins the origin; missing title, branch and author are filled from the other sources. Key matching runs only for a ticket with no Spark and no linked pull request.
 
@@ -39,7 +39,7 @@ Linear's attachments already come with the ticket detail, so pull request links 
 
 ## Key matching
 
-`tickets/github-pulls.ts` lists open pull requests (first 100, newest update first) for up to 10 repositories linked as projects: one request per repository per refresh, cached for 2 minutes and dropped when the project list changes. GitHub search is not used because it cannot match a key inside a branch name. A key matches when it is not preceded or followed by a letter or digit, in any case.
+`tickets/github-pulls.ts` lists open pull requests (first 100, newest update first) for up to 10 repositories linked as camps: one request per repository per refresh, cached for 2 minutes and dropped when the camp list changes. GitHub search is not used because it cannot match a key inside a branch name. A key matches when it is not preceded or followed by a letter or digit, in any case.
 
 ## Status
 

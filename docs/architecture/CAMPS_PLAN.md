@@ -1,6 +1,6 @@
 # Camps and threads: plan
 
-Status: decisions settled by the owner, Dec 11, 2026. Mock: `docs/design/mocks/camp-threads-app-mock.html`.
+Status: complete. Every phase is built (Dec 12, 2026); decisions settled by the owner, Dec 11, 2026. Mock: `docs/design/mocks/camp-threads-app-mock.html`.
 
 ## What changes for the user
 
@@ -91,7 +91,7 @@ Built: the signal is a reply line, `Move to a camp: <why>` (`threads/camp-move-l
 
 ### 6. Words and docs
 
-Built: user-facing **project** is **camp** in the web app (labels, menus, aria labels, placeholders, the Settings section, the Map, voice commands also hear "camp"), the guide (**Camps and shipping**, `glossary.md`, `start-a-chat.md` and every page that meant a camp), Spark tool step labels and the "Settings, Camps" references agents read. The last "sub-chat" wording left the guide's What's new entries (files renamed). Kept as `project` on purpose: code, routes, tables and API fields; tracker projects (Jira, Linear); Codex's project config, the agents' **Trust project folders**, `.claude/settings.json` wording and the Spark Outpost project page; safety and rule wording about writing outside the project folder (`WriteOutside`, protected paths, secret-file notes); server-built card text, agent prompts and AGENTS.md; and the **Move to project** menu, which Phase 5 renames. Phase 2 follow-up in the same pull request: a thread the user started with **Start thread** is marked in the camp conversation's open-threads turn note and in its report.
+Built: user-facing **project** is **camp** in the web app (labels, menus, aria labels, placeholders, the Settings section, the Map, voice commands also hear "camp"), the guide (**Camps and shipping**, `glossary.md`, `start-a-chat.md` and every page that meant a camp), Spark tool step labels and the "Settings, Camps" references agents read. The last "sub-chat" wording left the guide's What's new entries (files renamed). Kept as `project` on purpose: code, routes, tables and API fields; tracker projects (Jira, Linear); Codex's project config, the agents' **Trust project folders**, `.claude/settings.json` wording and the Spark Outpost project page. The chat menu already said **Move to camp** (Phase 5). A follow-up wording pass then moved what was left: server-built card text, error messages, agent prompts, Spark tool descriptions and results, the safety wording (writes and deletes **outside the camp folders**, the **Write outside the camp folders** rule, flags and secret-file notes), AGENTS.md, the architecture docs, the island, the desktop shell and the marketing site; threads say **camp conversation** where they said parent. Phase 2 follow-up in the same pull request: a thread the user started with **Start thread** is marked in the camp conversation's open-threads turn note and in its report.
 
 - Rename user-facing **project** (about 90 web files) to camp; code keeps `project` (sub-chat is already gone after Phase 0).
 - Guide: rename the Sub-chats section to **Threads** and **Projects and shipping** to **Camps and shipping**; update every link in the same commit (no redirects). `glossary.md`, `keyboard-shortcuts.md`, `spark-tools.md`, `statuses-and-limits.md`.

@@ -56,7 +56,7 @@ export async function spendLeaves(
   window: AnalyticsWindow,
 ): Promise<SpendLeaves> {
   const { rows } = await db.query<LeafRow>(
-    `SELECT COALESCE(p.name, 'No project') AS project, r.provider,
+    `SELECT COALESCE(p.name, 'No camp') AS project, r.provider,
        COALESCE(r.used_model, r.model) AS model, r.route->>'modelLabel' AS model_label,
        count(*)::int AS runs,
        COALESCE(sum(r.cost_usd) FILTER (WHERE r.cost_source IS DISTINCT FROM 'estimated'), 0)::float8

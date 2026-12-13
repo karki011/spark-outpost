@@ -88,7 +88,7 @@ export function classifyAllowRule(rule: string): AllowRuleVerdict {
     return broad ? dropped(rule, 'Allows every command') : bashVerdict(rule, spec!);
   if (EDIT_TOOLS.has(tool)) {
     if (broad) return dropped(rule, `Allows every ${tool} call`);
-    if (leavesProject(spec!)) return dropped(rule, 'Writes outside the project');
+    if (leavesProject(spec!)) return dropped(rule, 'Writes outside the camp folders');
     if (namesSecretFiles(spec!)) return dropped(rule, 'Could change secret files');
     return applied(rule);
   }

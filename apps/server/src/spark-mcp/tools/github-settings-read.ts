@@ -21,7 +21,7 @@ export async function githubSettings(db: Queryable, workspaceId: string) {
       repositories: review.repos.map((entry) => ({ repo: entry.repo, on: entry.on })),
       notes: [
         'A switched-on repository is reviewed automatically while Review automatically is on, and its reviewer may post on the pull request under review.',
-        'Repositories of linked projects that are not listed here are switched off.',
+        'Repositories of camps that are not listed here are switched off.',
         'What the reviewer posts, if anything, follows its own instructions; it never merges, pushes or requests changes.',
       ],
     },

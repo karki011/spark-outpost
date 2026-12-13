@@ -64,7 +64,7 @@ export async function resolveDestination(
   const project = rules.projectRoots.find((root) => isWithin(target, root));
   if (project) {
     throw new CloneRefusedError(
-      `That folder is inside the project at ${project}. Choose a folder outside it.`,
+      `That folder is inside the camp at ${project}. Choose a folder outside it.`,
     );
   }
   return { path: target, state: await stateOf(target) };

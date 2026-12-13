@@ -256,8 +256,8 @@ describe('spark_projects and spark_map', () => {
     const none = await harness.call('spark_map');
 
     expect(unknown).toMatchObject({ isError: true });
-    expect(unknown.text).toContain('No project called nope');
-    expect(none.text).toContain('This chat has no project');
+    expect(unknown.text).toContain('No camp called nope');
+    expect(none.text).toContain('This chat has no camp');
   });
 });
 

@@ -20,7 +20,7 @@ export function ChatCrumb({ chat, repos, onOpenChat }: ChatCrumbProps) {
   if (parent) {
     const title = shownChatTitle(parent.title);
     return (
-      <nav className="sub-crumb" aria-label="Parent chat">
+      <nav className="sub-crumb" aria-label="Camp conversation">
         <button
           type="button"
           className="sub-crumb-back"

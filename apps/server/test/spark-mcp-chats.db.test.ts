@@ -197,7 +197,7 @@ describe('spark_audit', () => {
     const chat = await startChat(t, 'Audit me');
     await finish(chat.runId, 0.3, 'ok');
     await step(chat.runId, 1, 'Read src/app.ts');
-    await step(chat.runId, 2, 'Declined: Write .env (this chat has no project folder)');
+    await step(chat.runId, 2, 'Declined: Write .env (this chat has no camp folder)');
     await t.db.query(
       `INSERT INTO approvals (id, run_id, tool_call_id, kind, title, payload, payload_hash, options,
          status, decided_by, decided_at, scope)
@@ -214,8 +214,8 @@ describe('spark_audit', () => {
     expect(body.chat).toBe(chat.conversationId);
     expect(body.totals).toMatchObject({ runs: 1, costUsd: 0.3 });
     expect(body.runs[0]).toMatchObject({
-      steps: ['Read src/app.ts', 'Declined: Write .env (this chat has no project folder)'],
-      declined: ['Declined: Write .env (this chat has no project folder)'],
+      steps: ['Read src/app.ts', 'Declined: Write .env (this chat has no camp folder)'],
+      declined: ['Declined: Write .env (this chat has no camp folder)'],
       approvals: [
         {
           kind: 'execute',

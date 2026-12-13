@@ -18,10 +18,10 @@ describe('conversation permission policy', () => {
       outcome: { outcome: 'selected', optionId: 'no' },
       _meta: {
         denyMessage:
-          "Spark's policy blocked Write notes.txt (this chat has no project folder). This is Spark's rule, not the user's choice; don't tell the user they declined it.",
+          "Spark's policy blocked Write notes.txt (this chat has no camp folder). This is Spark's rule, not the user's choice; don't tell the user they declined it.",
       },
     });
-    expect(decision.note).toBe('Declined: Write notes.txt (this chat has no project folder)');
+    expect(decision.note).toBe('Declined: Write notes.txt (this chat has no camp folder)');
   });
 
   it('points to Do mode when a project chat is asked to change something', () => {

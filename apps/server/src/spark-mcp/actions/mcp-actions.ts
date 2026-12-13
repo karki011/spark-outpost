@@ -181,13 +181,13 @@ async function update(
 }
 
 async function projectFor(context: SparkToolContext, reference: string | undefined) {
-  if (!reference) throw new SparkToolError('Say which project: pass project (name or id).');
+  if (!reference) throw new SparkToolError('Say which camp: pass project (name or id).');
   const projects = await listProjects(context.deps.db, context.scope.workspaceId);
   const wanted = reference.toLowerCase();
   const found = projects.find(
     (project) => project.id === wanted || project.name.toLowerCase() === wanted,
   );
-  if (!found) throw new SparkToolError(`No project called ${reference}.`);
+  if (!found) throw new SparkToolError(`No camp called ${reference}.`);
   return { id: found.id, name: found.name };
 }
 
@@ -262,7 +262,7 @@ export const mcpActionTools = [
     title: 'Turn an MCP server on or off',
     acts: true,
     description:
-      `Propose turning an MCP server on or off for all chats, this chat or one project (pass project). state inherit clears the chat's or project's own setting so it follows the wider one. A server that still needs values cannot be turned on. ${NEW_SESSIONS_NOTE} ` +
+      `Propose turning an MCP server on or off for all chats, this chat or one camp (pass project). state inherit clears the chat's or camp's own setting so it follows the wider one. A server that still needs values cannot be turned on. ${NEW_SESSIONS_NOTE} ` +
       ACTION_NOTE,
     input: {
       server: serverRef,

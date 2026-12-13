@@ -49,7 +49,7 @@ export function siteNote(
     return 'The site receives the value. This is allowed one time only; the card never shows the value.';
   }
   if (action.action === 'read_page') {
-    return `The site is outside your project. ${UNTRUSTED} Allowing covers this site for the rest of this chat.`;
+    return `The site is outside your camps. ${UNTRUSTED} Allowing covers this site for the rest of this chat.`;
   }
   if (action.action === 'open_page') {
     return `The address the agent opens goes to that site. ${UNTRUSTED} Allowing covers opening and reading this site for the rest of this chat.`;

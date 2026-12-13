@@ -54,7 +54,9 @@ async function indexedFiles(
 function cleanPath(path: string): string {
   const clean = posix.normalize(path.trim().replaceAll('\\', '/'));
   if (clean === '..' || clean.startsWith('../') || posix.isAbsolute(clean)) {
-    throw new AreaNoteError(`${path} is outside the project. Cite paths relative to its folder.`);
+    throw new AreaNoteError(
+      `${path} is outside the camp folders. Cite paths relative to the camp folder.`,
+    );
   }
   return clean;
 }
@@ -69,7 +71,7 @@ function checkSource(
   }
   if (!file || !file.content_hash || file.lines === null) {
     throw new AreaNoteError(
-      `${source.path} is not on the map. Cite paths relative to the project folder.`,
+      `${source.path} is not on the map. Cite paths relative to the camp folder.`,
     );
   }
   const inside =

@@ -43,7 +43,7 @@ test('the builder chat docks beside the Sparks page, talks to the agent and is m
   await expect(dock(page)).toBeVisible();
   await expect(buildButton(page)).toBeDisabled();
   await expect(dock(page)).toContainText('proposes each change as a card you allow here');
-  await expect(dock(page)).not.toContainText('no project folder');
+  await expect(dock(page)).not.toContainText('no camp folder');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks', exact: true })).toBeVisible();
   const input = dock(page).getByRole('textbox', { name: 'Message' });
   await input.fill('Make a Spark that reviews release notes');

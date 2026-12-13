@@ -319,7 +319,7 @@ export function setupCheckout() {
     if (stage === 1) {
       view.append(
         el('p', '', t.report),
-        row('Project', t.project),
+        row('Camp', t.project),
         row('Branch', 'fix/' + t.branch),
         row('Pull request', '#' + (182 + thread), 'ok'),
         button('next', 'Test in browser →', () => go(2)),

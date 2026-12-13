@@ -94,7 +94,7 @@ describe('ship messages', () => {
       costUsd: null,
     });
     expect(body).toContain('## Summary\nTidy the notes');
-    expect(body).toContain('No project checks ran.');
+    expect(body).toContain('No checks ran.');
     expect(body).not.toContain('Critic');
     expect(body).not.toContain('Agreed plan');
     expect(body).not.toContain('Cost');
@@ -117,7 +117,7 @@ describe('ship messages', () => {
         '## Core impact',
         'Touches Core: Auth (2 files), Persistence (1 file).',
         'Key files: `server/db.ts`',
-        'Highlighted from the project map for review; no extra approval was needed.',
+        'Highlighted from the camp map for review; no extra approval was needed.',
       ].join('\n'),
     );
     expect(body.indexOf('## Core impact')).toBeGreaterThan(body.indexOf('## Changed files'));

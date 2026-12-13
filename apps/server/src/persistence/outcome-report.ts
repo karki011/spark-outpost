@@ -3,7 +3,7 @@ import type { Queryable } from './db.ts';
 
 const GROUP_KEYS: Record<OutcomeGroupBy, string> = {
   day: `to_char(date_trunc('day', r.created_at), 'YYYY-MM-DD')`,
-  project: `COALESCE(p.name, 'No project')`,
+  project: `COALESCE(p.name, 'No camp')`,
   provider: `COALESCE(w.provider, r.provider)`,
   model: `COALESCE(w.model, r.used_model, r.model, 'unknown')`,
   category: `COALESCE(r.category, 'unknown')`,

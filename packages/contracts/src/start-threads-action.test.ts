@@ -123,7 +123,7 @@ describe('the started line of a parent turn', () => {
         { id: API, title: 'Orders API', held: false },
         { id: WEB, title: 'Orders page', held: true },
       ],
-      notStarted: [{ title: 'Docs', reason: 'That project no longer exists.' }],
+      notStarted: [{ title: 'Docs', reason: 'That camp no longer exists.' }],
     };
     expect(threadsStartedActivitySchema.parse(line)).toEqual(line);
   });

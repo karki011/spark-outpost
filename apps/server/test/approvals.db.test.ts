@@ -169,13 +169,13 @@ describe('approval gate', () => {
     expect(events[1]!.options?.transition?.status).toBe('running');
   });
 
-  it('allows a read-only command inside the project at Balanced without asking', async () => {
+  it('allows a read-only command inside the camp folders at Balanced without asking', async () => {
     const run = await doRun(t, root);
     const { gate } = gateFor(run.runId);
     const answer = await gate.review(commandRequest(root, 'ls -la'), new AbortController().signal);
     expect(answer).toMatchObject({
       allowed: true,
-      note: 'Allowed `ls -la` (a read-only command inside the project)',
+      note: 'Allowed `ls -la` (a read-only command inside the camp folders)',
       quiet: true,
     });
     const { rows } = await t.db.query(
@@ -225,7 +225,7 @@ describe('approval gate', () => {
       await manual.review(commandRequest(root, 'pnpm test -- unit'), new AbortController().signal),
     ).toMatchObject({
       allowed: true,
-      note: 'Allowed `pnpm test -- unit` (on the project allowlist)',
+      note: 'Allowed `pnpm test -- unit` (on the camp allowlist)',
     });
     const unlisted = await sendDo(t, run.conversationId, 'third');
     const controller = new AbortController();

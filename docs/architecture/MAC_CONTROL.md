@@ -152,7 +152,7 @@ On 2026-10-15 (Apple silicon, macOS 26.5, Electron 44.4.5 dev channel launched w
 
 The [Browser pane model](BROWSER.md#saved-sign-ins), reused:
 
-- Settings → **Mac control** → **Saved sign-ins**: a label, an app (stored as bundle id and team id), a username and a password. They are global, not per project.
+- Settings → **Mac control** → **Saved sign-ins**: a label, an app (stored as bundle id and team id), a username and a password. They are global, not per camp.
 - Values only in the keychain (`signin:<id>`, same `SecretStore`). The row goes in `browser_sign_ins` with new nullable `bundle_id` and `team_id`, `project_id` null for app sign-ins, and a check that exactly one of `origin` and `bundle_id` is set. The API returns a masked username.
 - After the card, the helper checks the frontmost app's bundle id and team id, finds exactly one AXSecureTextField in the front window or sheet and the one text field before it, types into each after checking focus, and presses Return; anything else fails and fills nothing.
 - The scrub covers every Mac result and the filled username shows `[masked]`; no result, event, log or table holds the values.

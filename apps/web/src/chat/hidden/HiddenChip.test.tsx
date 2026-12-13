@@ -53,14 +53,14 @@ describe('Hidden chip', () => {
     const [known, unknown] = screen.getAllByRole('note');
     expect(known!.tabIndex).toBe(0);
     expect(known!.getAttribute('aria-label')).toBe(
-      "Hidden. Spark hid a value from one of this project's secret files, such as .env. It is never saved or shown.",
+      "Hidden. Spark hid a value from one of this camp's secret files, such as .env. It is never saved or shown.",
     );
     expect(unknown!.getAttribute('aria-label')).toBe(
       'Hidden. Spark hid text that looks like a secret. It is never saved or shown.',
     );
     fireEvent.click(known!);
     expect(screen.getByRole('tooltip').textContent).toBe(
-      "Spark hid a value from one of this project's secret files, such as .env. It is never saved or shown.",
+      "Spark hid a value from one of this camp's secret files, such as .env. It is never saved or shown.",
     );
     fireEvent.pointerLeave(known!);
     expect(screen.queryByRole('tooltip')).toBeNull();

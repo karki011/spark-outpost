@@ -87,7 +87,7 @@ test.describe('with three months of history', () => {
         .getByRole('group', { name: /Spend by camp/ })
         .getByRole('img')
         .first(),
-    ).toHaveAttribute('aria-label', /spark-outpost|pantry-api|lumen-docs|No project/);
+    ).toHaveAttribute('aria-label', /spark-outpost|pantry-api|lumen-docs|No camp/);
     await expect(main.getByRole('region', { name: 'Cost per finished turn' })).toContainText(
       'per good outcome',
     );

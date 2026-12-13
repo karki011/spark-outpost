@@ -117,7 +117,7 @@ export const updateChatSettingsRequestSchema = z
     projectIds: z
       .array(z.uuid())
       .max(CONVERSATION_PROJECTS_MAX)
-      .refine((ids) => new Set(ids).size === ids.length, 'List each project once.'),
+      .refine((ids) => new Set(ids).size === ids.length, 'List each camp once.'),
     move: campMoveKindSchema,
   })
   .partial()

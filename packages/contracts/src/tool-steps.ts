@@ -238,9 +238,9 @@ export function placeNoteText(branch: string, inPlace: boolean): string {
 
 const ALLOWED_NOTE = /^Allowed .+ \(((?:[^()]|\([^()]*\))+)\)$/s;
 export const ALLOWED_REASONS = {
-  allowlist: 'on the project allowlist',
+  allowlist: 'on the camp allowlist',
   runRule: 'allowed for this run',
-  safeRead: 'a read-only command inside the project',
+  safeRead: 'a read-only command inside the camp folders',
   planning: 'planning changes no files',
   publishAsked: 'you asked to push or open a PR',
   publishFullAuto: 'Full auto → PR',

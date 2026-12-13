@@ -119,10 +119,7 @@ export const terminalRunTool: SparkTool = {
     action: z.enum(['start', 'status', 'output', 'stop']),
     command: z.string().optional().describe('start: the one command to run.'),
     name: z.string().optional().describe('start: a short tab label.'),
-    cwd: z
-      .string()
-      .optional()
-      .describe('start: a folder in this chat’s project; default its root.'),
+    cwd: z.string().optional().describe('start: a folder in this chat’s camp; default its root.'),
     id: z.string().optional().describe('output, stop: the terminal id.'),
     lines: z
       .number()

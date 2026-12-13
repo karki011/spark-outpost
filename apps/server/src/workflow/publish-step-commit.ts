@@ -45,12 +45,12 @@ export async function commitWithoutRemote(
   const onChatBranch = currentBranch.code === 0 && currentBranch.stdout.trim() === branch;
   const line =
     !after || !before
-      ? 'The local commit state could not be verified. This project has no remote.'
+      ? 'The local commit state could not be verified. This camp has no remote.'
       : after !== before
         ? onChatBranch
-          ? `HEAD changed to ${after.slice(0, 7)} on ${branch}. This project has no remote.`
-          : `HEAD changed to ${after.slice(0, 7)}, but the chat branch could not be confirmed. This project has no remote.`
-        : 'No additional commit was made. This project has no remote.';
+          ? `HEAD changed to ${after.slice(0, 7)} on ${branch}. This camp has no remote.`
+          : `HEAD changed to ${after.slice(0, 7)}, but the chat branch could not be confirmed. This camp has no remote.`
+        : 'No additional commit was made. This camp has no remote.';
   await notePublish(turn.append, line);
   return held.ledBy(said, line);
 }

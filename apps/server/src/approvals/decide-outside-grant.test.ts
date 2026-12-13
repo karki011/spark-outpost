@@ -39,7 +39,7 @@ describe('writes outside the project with no Spark rules', () => {
     for (const posture of ['asks', 'edits', 'auto', 'full_access'] as const) {
       expect(await decided(posture, edit(`${HOME}/notes.md`), false)).toEqual({
         verdict: 'ask',
-        reason: 'This changes ~/notes.md, which is outside this project',
+        reason: 'This changes ~/notes.md, which is outside the camp folders',
         outsideWrite: true,
       });
     }
@@ -61,7 +61,7 @@ describe('writes outside the project with no Spark rules', () => {
     const decision = await decided('full_access', request({ command: 'rm ~/old.txt' }), true);
     expect(decision).toEqual({
       verdict: 'ask',
-      reason: 'This deletes ~/old.txt, which is outside this project',
+      reason: 'This deletes ~/old.txt, which is outside the camp folders',
     });
   });
 

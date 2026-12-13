@@ -27,11 +27,11 @@ export const SPARK_COMMAND_OPTIONS: readonly ApprovalOption[] = [
   { optionId: 'reject_once', name: 'Reject', kind: 'reject_once' },
 ];
 
-export const NO_FOLDER_REASON = 'A Spark terminal needs a chat with a project folder';
+export const NO_FOLDER_REASON = 'A Spark terminal needs a chat with a camp folder';
 export const READ_ONLY_TURN_REASON =
   "A Spark terminal can't start in an Ask or read-only turn; switch the agent's mode first";
 export const OUTSIDE_FOLDER_REASON =
-  "A Spark terminal starts in the chat's folder or a folder under a linked project";
+  "A Spark terminal starts in the chat's folder or a folder under one of its camps";
 export const SECRET_COMMAND_REASON =
   'The command looks like it holds a secret. Name a variable or a file the shell already has instead of the value';
 

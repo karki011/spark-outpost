@@ -13,7 +13,7 @@ export interface PermissionDecision {
   refused?: string;
 }
 
-export const NO_FOLDER_REASON = 'this chat has no project folder';
+export const NO_FOLDER_REASON = 'this chat has no camp folder';
 export const KEPT_PLANNING_REASON = 'Spark asks about plans on its own card';
 const READ_KINDS: ReadonlySet<string> = new Set(['read', 'search']);
 const OUTSIDE_READ_REASON = 'it reads outside this run’s folder';

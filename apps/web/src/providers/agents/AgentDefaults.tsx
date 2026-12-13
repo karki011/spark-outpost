@@ -53,8 +53,8 @@ export function AgentDefaults({ agent, busy, onDefaults, onTrust }: AgentDefault
             />
           </div>
           <small className="note" id={`agent-trust-${agent.id}`}>
-            Lets {agent.name} use all its modes and tools in your projects. It then also loads each
-            project’s own settings.
+            Lets {agent.name} use all its modes and tools in your camps. It then also loads each
+            camp’s own settings.
           </small>
         </div>
       )}

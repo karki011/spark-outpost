@@ -1,0 +1,1 @@
+change: Cards, error messages, agent instructions and Spark tools say camp too, and a thread names its **camp conversation** where it said parent. Writes and deletes outside a chat's folders now read **outside the camp folders**, and the rule is **Write outside the camp folders** in **Settings → Spark rules**

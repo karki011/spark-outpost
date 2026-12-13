@@ -68,7 +68,9 @@ describe('Spark moderates Bypass permissions', { timeout: 120_000 }, () => {
     expect(flags).toEqual([
       expect.objectContaining({
         rail: 'outside_write',
-        title: expect.stringMatching(new RegExp(`wrote outside the project: ${OUTSIDE_FILE}$`)),
+        title: expect.stringMatching(
+          new RegExp(`wrote outside the camp folders: ${OUTSIDE_FILE}$`),
+        ),
         inside: false,
         originals: [{ path: OUTSIDE_FILE, text: 'old notes' }],
         status: 'open',
@@ -85,7 +87,7 @@ describe('Spark moderates Bypass permissions', { timeout: 120_000 }, () => {
 
     await expect(
       decideRailFlag(t.db, t.workspaceId, flags[0]!.id, { action: 'revert' }),
-    ).rejects.toThrow(/outside the project/);
+    ).rejects.toThrow(/outside the camp folders/);
     const dismissed = await decideRailFlag(t.db, t.workspaceId, flags[0]!.id, {
       action: 'dismiss',
     });

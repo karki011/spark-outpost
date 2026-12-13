@@ -27,7 +27,7 @@ const UNIQUE_VIOLATION = '23505';
 
 export class SignInLabelTakenError extends Error {
   constructor() {
-    super('This project already has a sign-in with that label.');
+    super('This camp already has a sign-in with that label.');
   }
 }
 

@@ -41,8 +41,8 @@ export type RailFlagDecision = z.infer<typeof railFlagDecisionSchema>;
 export const RAIL_FLAGGED = 'rail_flagged';
 
 const RAIL_VERBS: Record<RailKind, string> = {
-  outside_write: 'wrote outside the project',
-  outside_delete: 'deleted outside the project',
+  outside_write: 'wrote outside the camp folders',
+  outside_delete: 'deleted outside the camp folders',
   secret: 'touched a secret file',
   force_push: 'force-pushed',
   other_push: "pushed a branch that isn't this chat's own",

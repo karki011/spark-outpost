@@ -126,7 +126,7 @@ describe('ACP provider against a fake agent over stdio', { timeout: 20_000 }, ()
     expect(text).toBe('permission=no');
     expect(outputs).toContainEqual({
       kind: 'step_started',
-      name: 'Declined: Write notes.txt (this chat has no project folder)',
+      name: 'Declined: Write notes.txt (this chat has no camp folder)',
       tool: true,
     });
   });

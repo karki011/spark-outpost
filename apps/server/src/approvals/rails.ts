@@ -52,11 +52,11 @@ function listed(paths: readonly string[], home: string): string {
 }
 
 export function outsideDeleteReason(paths: readonly string[], home: string): string {
-  return `This deletes ${listed(paths, home)}, which is outside this project`;
+  return `This deletes ${listed(paths, home)}, which is outside the camp folders`;
 }
 
 export function outsideWriteReason(paths: readonly string[], home: string): string {
-  return `This changes ${listed(paths, home)}, which is outside this project`;
+  return `This changes ${listed(paths, home)}, which is outside the camp folders`;
 }
 
 function leavesProject(request: ApprovalRequest, target: string): boolean {

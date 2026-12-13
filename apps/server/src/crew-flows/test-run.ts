@@ -32,8 +32,8 @@ import { getWorkflowRun, insertWorkflowRun } from './run-records.ts';
 
 const TEST_BRANCH_PREFIX = 'spark/test-run-';
 const NOT_A_REPO =
-  'A test run needs a project that is a git repository, so Spark can make a throw-away copy. Pick another project, or run it with no project.';
-const COPY_FAILED = 'Spark couldn’t make a throw-away copy of this project.';
+  'A test run needs a camp that is a git repository, so Spark can make a throw-away copy. Pick another camp, or run it with no camp.';
+const COPY_FAILED = 'Spark couldn’t make a throw-away copy of this camp.';
 const NOT_A_TEST_RUN = 'Only a test run can be discarded.';
 
 export class TestRunNotFoundError extends Error {
@@ -72,7 +72,7 @@ async function projectRoot(deps: TestRunDeps, projectId: string): Promise<string
     [projectId, deps.workspaceId],
   );
   const root = rows[0]?.root_path;
-  if (!root) throw new BadRequestError('That project no longer exists.');
+  if (!root) throw new BadRequestError('That camp no longer exists.');
   if (!(await isGitWorkTree(root))) throw new BadRequestError(NOT_A_REPO);
   return root;
 }

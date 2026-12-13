@@ -25,7 +25,7 @@ import {
 } from '../persistence/native-terminal-turns.ts';
 
 export const SPARK_SESSION_NOTE =
-  'This is a Spark Terminal session. Spark MCP tools provide the linked ticket, task, project, checks and action confirmations. Answer native CLI questions and approvals in this terminal.';
+  'This is a Spark Terminal session. Spark MCP tools provide the linked ticket, task, camp, checks and action confirmations. Answer native CLI questions and approvals in this terminal.';
 
 export async function prepareNativeSession(
   deps: {

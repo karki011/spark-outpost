@@ -63,9 +63,9 @@ const startChatTool = sparkTool({
   title: 'Start a chat',
   acts: true,
   assistantOnly: true,
-  description: `Start a new chat in a project with a task as its first message. ${SENT_NOTE} ${ACTS_NOTE}`,
+  description: `Start a new chat in a camp with a task as its first message. ${SENT_NOTE} ${ACTS_NOTE}`,
   input: {
-    project: z.string().max(200).describe('Project name or id (spark_projects).'),
+    project: z.string().max(200).describe('Camp name or id (spark_projects).'),
     task: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX),
   },
   run: async (args, context) => {
@@ -205,7 +205,7 @@ const startTicketTool = sparkTool({
   input: {
     source: ticketSourceIdSchema,
     key: z.string().trim().min(1).max(100),
-    project: z.string().max(200).optional().describe('Project name or id for the new chat.'),
+    project: z.string().max(200).optional().describe('Camp name or id for the new chat.'),
   },
   run: async (args, context) => {
     const project = args.project ? await findProject(context, args.project) : null;

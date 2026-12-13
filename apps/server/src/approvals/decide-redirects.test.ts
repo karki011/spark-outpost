@@ -84,7 +84,7 @@ describe('decide() reads redirects with variable paths by their literal part', (
     expect(await parsed('full_access', command)).toEqual({
       verdict: 'ask',
       reason: expect.stringMatching(
-        /^(?:This changes .+, which is outside this project|Changing files outside the repo always asks)$/,
+        /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
       ),
       outsideWrite: true,
     });

@@ -125,7 +125,7 @@ export type InstructionsFile = z.infer<typeof instructionsFileSchema>;
 const projectIdsSchema = z
   .array(z.uuid())
   .max(CONVERSATION_PROJECTS_MAX)
-  .refine((ids) => new Set(ids).size === ids.length, 'List each project once.');
+  .refine((ids) => new Set(ids).size === ids.length, 'List each camp once.');
 
 export const teammateStateSchema = z.enum(['idle', 'working', 'needs_you', 'done', 'failed']);
 export type TeammateState = z.infer<typeof teammateStateSchema>;

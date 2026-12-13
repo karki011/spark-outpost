@@ -28,7 +28,7 @@ import { deliverAsk } from './deliver-ask.ts';
 import { connectedAgents, isFolder, type FolderExists } from './plan-facts.ts';
 import { folderMissing, quoted, startChoices, type PlanAgent } from './plan.ts';
 
-const PROJECT_GONE = 'That project no longer exists.';
+const PROJECT_GONE = 'That camp no longer exists.';
 export const NOT_THIS_CHATS_THREAD = 'That chat is not a thread of this chat.';
 
 export type StartedBy = 'user' | 'agent';

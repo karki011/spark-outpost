@@ -65,5 +65,5 @@ export function pullBlocksRun(
 }
 
 export function pullBlockedLine(workflowName: string, pull: PullRef, reason: string): string {
-  return `Workflow ${workflowName} did not start: this chat has no project folder and Spark could not read pull request ${pull.id} from GitHub (${reason}), so its steps would have nothing to read. Connect GitHub in Settings → Connectors or link the repository as a project, then send the message again.`;
+  return `Workflow ${workflowName} did not start: this chat has no camp folder and Spark could not read pull request ${pull.id} from GitHub (${reason}), so its steps would have nothing to read. Connect GitHub in Settings → Connectors or link the repository as a camp, then send the message again.`;
 }

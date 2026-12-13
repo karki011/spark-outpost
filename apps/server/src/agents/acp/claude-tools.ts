@@ -57,7 +57,7 @@ export const CLAUDE_OFF_TOOLS: Readonly<Record<string, string>> = {
   ListAgents: 'lists other Claude sessions on this computer',
   Workflow: "runs workflow scripts, including the repo's unreviewed ones, as background work",
   SendFeedback: 'sends feedback to Anthropic',
-  ProposeSkills: 'writes skills outside the project',
+  ProposeSkills: 'writes skills outside the camp folders',
   ProposeGoal: 'sets a goal that re-prompts the agent on its own; Spark decides when a turn ends',
   ReadNotifications: 'reads claude.ai notifications',
   ShowOnboardingRolePicker: 'shows Claude Code onboarding',

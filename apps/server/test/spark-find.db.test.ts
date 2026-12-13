@@ -159,6 +159,6 @@ describe('spark_find', () => {
   it('explains a missing project', async () => {
     const result = await find({ query: 'loadOrders', project: 'nope' });
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('No project called nope');
+    expect(result.text).toContain('No camp called nope');
   });
 });

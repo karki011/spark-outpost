@@ -46,13 +46,13 @@ Written by Claude Sonnet 5.5 · medium · $0.01
 
 Gathered by `recapRows` (`apps/server/src/persistence/recap-facts.ts`) and turned into facts in `apps/server/src/recap/facts.ts`, chats only (Terminal sessions, and ticket events from them, come later), for the workspace's visible chats with a turn in the week, archived ones included. Each fact has an id (`c1`, `p3`, `t2`) so the reply can cite it, and the numbers and keys it may name (`refs`):
 
-| Kind                   | From                                                                                                                       | Section it suggests                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| chat                   | up to 25 chats: title, project, turns, failed turns, kept changes, files changed, last reply line; refs found in that text | any                                                            |
-| pull request merged    | `pr_watches` with `pr_state='merged'` and `merged_at` (set when Spark first sees the merge) in the week                    | Done                                                           |
-| pull request open      | `pr_watches` with `pr_state='open'`: title, draft, checks, review, age                                                     | In progress, or Could use your help                            |
-| ticket moved or linked | `ticket_events` `outcome='succeeded'` in the week, with the ticket's current status                                        | Done when done, otherwise In progress                          |
-| waiting on you         | a pending card in a chat on the list                                                                                       | For me only, as "Waiting on you"; never in Could use your help |
+| Kind                   | From                                                                                                                    | Section it suggests                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| chat                   | up to 25 chats: title, camp, turns, failed turns, kept changes, files changed, last reply line; refs found in that text | any                                                            |
+| pull request merged    | `pr_watches` with `pr_state='merged'` and `merged_at` (set when Spark first sees the merge) in the week                 | Done                                                           |
+| pull request open      | `pr_watches` with `pr_state='open'`: title, draft, checks, review, age                                                  | In progress, or Could use your help                            |
+| ticket moved or linked | `ticket_events` `outcome='succeeded'` in the week, with the ticket's current status                                     | Done when done, otherwise In progress                          |
+| waiting on you         | a pending card in a chat on the list                                                                                    | For me only, as "Waiting on you"; never in Could use your help |
 
 Totals are counted by their own query, so the limits on facts (25 chats, 30 pull requests, 25 tickets) never lower them. No calendar data, no file contents, no commands. Text is redacted and clipped, and the facts block is capped at 16,000 characters (`fittedFacts`).
 

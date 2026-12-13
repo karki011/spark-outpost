@@ -26,7 +26,7 @@ export interface CheckRun {
 
 export class OutsideProjectError extends Error {
   constructor() {
-    super('Checks only run inside the project folder.');
+    super('Checks only run inside the camp folder.');
   }
 }
 

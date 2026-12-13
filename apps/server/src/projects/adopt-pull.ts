@@ -53,9 +53,9 @@ export interface AdoptDeps {
 }
 
 const NO_GH = 'Install the GitHub CLI (gh) and sign in with gh auth login to list pull requests.';
-const NO_REMOTE = "This project's repository has no GitHub remote.";
+const NO_REMOTE = "This camp's repository has no GitHub remote.";
 export const OTHER_REPO =
-  "That pull request is in another repository than this chat's project, so this chat can't work on it.";
+  "That pull request is in another repository than this chat's camp, so this chat can't work on it.";
 
 function sameRepoUrl(url: string, repo: RemoteRepo, number: number): boolean {
   const parsed = parsePullUrl(url);
@@ -101,7 +101,7 @@ async function linkedProject(deps: AdoptDeps, conversationId: string, projectId:
     [conversationId, projectId, deps.workspaceId],
   );
   const root = rows[0]?.root_path;
-  if (!root) throw new AdoptError(404, "That project isn't linked to this chat.");
+  if (!root) throw new AdoptError(404, "That camp isn't linked to this chat.");
   return root;
 }
 

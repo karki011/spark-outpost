@@ -32,7 +32,7 @@ const REASONS = {
   copy: 'This change was brought in from a copy. Revert it in your checkout.',
   reverted: 'This run was already reverted.',
   working: 'The chat is still working. Revert the file when the turn ends.',
-  outside: 'That file is outside this chat’s project.',
+  outside: 'That file is outside this chat’s camp folders.',
   already: 'This file was already reverted.',
   changedAfter:
     'This file changed after this run. Revert the later change first, or edit the file yourself.',
