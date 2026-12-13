@@ -20,7 +20,6 @@ The camp conversation's agent may start a piece too, with `spark_threads`, follo
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
 | A second click, or a click after the agent started it | Nothing more starts                                                 |
 | You started it                                        | The camp conversation's agent is told, so it doesn't start it again |
-| Spark restarted while it started                      | It starts once                                                      |
 | The thread that suggested it was deleted              | It still starts                                                     |
 | The chat that suggested it                            | Shows **Camp conversation started N threads from this suggestion**  |
 
@@ -33,6 +32,8 @@ A chat with no camp uses helpers. When its work splits into pieces that ship sep
 1. Pick a camp, then **Move**; or **New camp…** to add a folder or clone one. **Not now** hides it.
 2. The chat keeps its history and becomes the camp conversation only if the camp has none. **Undo** moves it back.
 
-**Move to camp** in **Chat actions** or a row's menu does the same any time.
+Moving it, even back out, hides the line until a reply asks again.
+
+**Move to camp** in **Chat actions** or a row's menu works any time.
 
 **Next:** [Reports and the wrap-up](thread-reports.md)

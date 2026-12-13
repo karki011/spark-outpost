@@ -69,4 +69,22 @@ describe('reviewItems', () => {
     expect(rows.map((row) => row.line)).toEqual(['Finished 10:32', 'Finished', 'sub 1']);
     expect(reviewItems([done], [], chats, 'h12')[0]!.line).toBe('Finished 10:32 AM');
   });
+
+  it('marks a finished thread that needs you, such as one that reported a blocker', () => {
+    const blocked = {
+      ...need(2, 'done'),
+      chat: { ...chat(2), thread: { position: 0, status: 'needs_you' } } as ConversationSummary,
+    };
+    const rows = reviewItems([blocked, need(3, 'done')], [], chats, 'h23');
+    expect(rows.map((row) => row.needsYou)).toEqual([true, false]);
+  });
+
+  it('keeps Needs you on a blocked thread whose pull request turned clean', () => {
+    const blocked = {
+      ...chat(1),
+      thread: { position: 0, status: 'needs_you' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [clean(1)], [blocked], 'h23');
+    expect(rows.map((row) => [row.clean, row.needsYou])).toEqual([[true, true]]);
+  });
 });

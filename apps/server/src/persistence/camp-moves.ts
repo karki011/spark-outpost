@@ -177,6 +177,7 @@ export async function campMoveOffer(
      ) said ON true
      WHERE c.id = $1 AND r.status = 'succeeded' AND c.archived_at IS NULL
        AND c.camp_offer_dismissed_run_id IS DISTINCT FROM r.id
+       AND NOT EXISTS (SELECT 1 FROM camp_moves m WHERE m.conversation_id = c.id AND m.run_id = r.id)
        AND NOT EXISTS (SELECT 1 FROM conversation_projects cp WHERE cp.conversation_id = c.id)
        AND ${MOVABLE_CHAT}`,
     [conversationId],

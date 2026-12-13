@@ -43,7 +43,7 @@ const STATE_LABEL: Record<TodayChatState, string | null> = {
   waiting: 'Needs you',
   running: 'Working',
   failed: 'Failed',
-  stalled: 'Stopped',
+  stalled: 'Needs you · Stopped',
   finished: null,
   idle: null,
 };
@@ -67,7 +67,7 @@ const STATE_GLYPH: Record<TodayChatState, ChatFaceState> = {
   waiting: 'needs_you',
   running: 'working',
   failed: 'failed',
-  stalled: 'idle',
+  stalled: 'needs_you',
   finished: 'done',
   idle: 'idle',
 };

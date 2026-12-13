@@ -41,6 +41,7 @@ afterEach(async () => {
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'Added the endpoint.',
   risks: 'None stated',
   blockers: 'None stated',
@@ -234,6 +235,57 @@ describe('the threads route and the chat list', () => {
       report: REPORT,
       reportedAt: expect.any(String),
     });
+  });
+
+  it('names the model each thread last ran on, for the Threads tab', async () => {
+    const api = await addThread(t, parent, 'Orders API');
+    await start(api);
+    const run = await turnIn(t, api, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [run],
+    );
+    await t.db.query(
+      `UPDATE threads SET started_with = started_with || '{"model":"default"}' WHERE conversation_id = $1`,
+      [api],
+    );
+    const docs = await addThread(t, parent, 'Docs');
+    await start(docs);
+    const docsRun = await turnIn(t, docs, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [docsRun],
+    );
+
+    expect(await rows()).toMatchObject([
+      { id: api, ranModel: 'claude-opus-5-5' },
+      { id: docs, startedWith: { model: 'sonnet' }, ranModel: null },
+    ]);
+  });
+
+  it('names the model a custom agent’s thread ran on', async () => {
+    const agent = randomUUID();
+    await t.db.query(
+      `INSERT INTO custom_agents (id, workspace_id, name, source, command)
+       VALUES ($1, $2, 'Gemini', 'command', 'gemini')`,
+      [agent, t.workspaceId],
+    );
+    const api = await addThread(t, parent, 'Orders API');
+    await start(api);
+    await t.db.query(`UPDATE conversations SET acp_agent_id = $2 WHERE id = $1`, [api, agent]);
+    await t.db.query(
+      `UPDATE threads SET started_with = started_with || '{"provider":"acp","model":"default"}'
+       WHERE conversation_id = $1`,
+      [api],
+    );
+    const run = await turnIn(t, api, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'acp', acp_agent_id = $2, model = 'default', used_model = 'gemini-3'
+       WHERE id = $1`,
+      [run, agent],
+    );
+
+    expect(await rows()).toMatchObject([{ id: api, ranModel: 'gemini-3' }]);
   });
 
   it('uses the parent’s current title after a rename', async () => {

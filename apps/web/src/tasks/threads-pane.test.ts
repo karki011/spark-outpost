@@ -15,6 +15,7 @@ function row(status: ThreadStatus, position: number, overrides: Partial<ThreadRo
     task: 'Build it.',
     branch: null,
     pullRequest: null,
+    ranModel: null,
     startedWith: {
       provider: 'claude',
       model: 'sonnet',

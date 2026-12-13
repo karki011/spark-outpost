@@ -1,36 +1,15 @@
 import './camp-move.css';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { CampMoveOffer as Offer, ConversationDetail, Project } from '@spark-outpost/contracts';
+import type { CampMoveOffer as Offer, ConversationDetail } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../../api/client.ts';
-import { NO_CONVERSATION_YET } from '../../conversations/CampMoveItems.tsx';
-import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
-import { CampIcon, MoveIcon } from '../../ui/icons.tsx';
+import { MoveIcon } from '../../ui/icons.tsx';
 import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 import { turnAnchor } from '../outline/outline-model.ts';
+import { CampPicker } from './CampPicker.tsx';
 import { useChatCampMove } from './use-chat-camp-move.tsx';
 
 export const CAMP_MOVE_TITLE = 'Move to a camp?';
-const SUGGESTED = 'named by the agent';
-
-export function campChoices(
-  projects: readonly Project[],
-  suggested: string | null,
-): PickerChoice[] {
-  const first = projects.filter((project) => project.id === suggested);
-  const rest = projects.filter((project) => project.id !== suggested);
-  return [...first, ...rest].map((project) => ({
-    id: project.id,
-    label: project.name,
-    icon: <CampIcon />,
-    ...(project.id === suggested
-      ? { description: SUGGESTED }
-      : project.campConversationId === null
-        ? { description: NO_CONVERSATION_YET }
-        : {}),
-  }));
-}
-
 function focusTurn(runId: string): void {
   document.getElementById(turnAnchor(runId))?.focus();
 }
@@ -44,10 +23,9 @@ interface OfferLineProps {
 function OfferLine({ detail, offer, camp }: OfferLineProps) {
   const client = useQueryClient();
   const chat = detail.conversation;
-  const choices = campChoices(camp.projects, offer.suggestedProjectId);
   const [picked, setPicked] = useState<string | null>(null);
-  const value =
-    picked ?? choices.find((choice) => choice.id === offer.suggestedProjectId)?.id ?? '';
+  const named = camp.projects.some((project) => project.id === offer.suggestedProjectId);
+  const value = picked ?? (named ? offer.suggestedProjectId : null);
   const newCamp = camp.newCampFor(chat);
   const moving = useMutation({
     mutationFn: () => camp.move(chat, value),
@@ -80,22 +58,20 @@ function OfferLine({ detail, offer, camp }: OfferLineProps) {
         )}
       </p>
       <div className="camp-move-actions">
-        {choices.length > 0 && (
+        {camp.projects.length > 0 && (
           <>
-            <ChoicePicker
-              label="Camp"
-              choices={choices}
+            <CampPicker
+              projects={camp.projects}
               value={value}
-              placeholder="Choose a camp"
-              showNote={false}
-              actions={newCamp}
+              suggested={offer.suggestedProjectId}
+              newCamp={newCamp}
               disabled={busy}
               onChange={setPicked}
             />
             <button
               type="button"
               className="btn sm line"
-              disabled={busy || value === ''}
+              disabled={busy || value === null}
               onClick={() => moving.mutate()}
             >
               Move

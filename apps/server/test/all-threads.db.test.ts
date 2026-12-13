@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AllThreadsResponse } from '@spark-outpost/contracts';
 import { listAllThreads, type AllThreadsFilter } from '../src/persistence/all-threads.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { ranModelOn } from '../src/persistence/threads.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { addPullRequest, addThread, turnIn } from './thread-fixtures.ts';
 import { parentChat, projectAt } from './thread-plan-fixtures.ts';
@@ -95,6 +96,103 @@ describe('All threads', () => {
     ]);
     expect(await titles({ statuses: [], camp: shop.id })).toEqual(['Working']);
     expect(await titles({ statuses: [], camp: docs.id })).toEqual(['Failed']);
+  });
+
+  it('names the model each chat last ran on, which the agent default and an unset model show', async () => {
+    const onDefault = await chatIn([shop.id], 'On default');
+    const run = await turnIn(t, onDefault, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = $2 WHERE id = $1`,
+      [run, 'claude-opus-5-5'],
+    );
+    const picked = await chatIn([shop.id], 'Picked');
+    const pickedRun = await turnIn(t, picked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
+      [pickedRun],
+    );
+    const unreported = await chatIn([shop.id], 'Unreported');
+    const unreportedRun = await turnIn(t, unreported, 'succeeded');
+    await t.db.query(`UPDATE runs SET model = 'default', used_model = 'default' WHERE id = $1`, [
+      unreportedRun,
+    ]);
+
+    const elsewhere = await chatIn([shop.id], 'Ran on another agent');
+    const elsewhereRun = await turnIn(t, elsewhere, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'codex', model = 'default', used_model = 'gpt-5.5' WHERE id = $1`,
+      [elsewhereRun],
+    );
+
+    const repicked = await chatIn([shop.id], 'Back on default');
+    const firstRun = await turnIn(t, repicked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [firstRun],
+    );
+    const repickedRun = await turnIn(t, repicked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
+      [repickedRun],
+    );
+    await t.db.query(
+      `UPDATE conversations SET overrides = '{"claude":{"model":"default"}}'::jsonb WHERE id = $1`,
+      [repicked],
+    );
+
+    const rows = await listAllThreads(t.db, t.workspaceId, everything);
+    const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
+
+    expect(rows.find((row) => row.id === repicked)!.model).toBe('default');
+    expect(ran(repicked)).toBe('claude-opus-5-5');
+    await t.db.query(
+      `UPDATE conversations SET overrides = '{"claude":{"model":"sonnet"}}'::jsonb WHERE id = $1`,
+      [repicked],
+    );
+    const nowPicked = (await listAllThreads(t.db, t.workspaceId, everything)).find(
+      (row) => row.id === repicked,
+    )!;
+    expect(nowPicked).toMatchObject({ model: 'sonnet', ranModel: null });
+
+    expect(rows.find((row) => row.id === elsewhere)!.provider).toBe('claude');
+    expect(ran(elsewhere)).toBeNull();
+    expect(ran(onDefault)).toBe('claude-opus-5-5');
+    expect(ran(picked)).toBeNull();
+    expect(ran(unreported)).toBeNull();
+  });
+
+  it('never names one custom agent’s model for another', () => {
+    const ran = [{ provider: 'acp', acpAgentId: 'agent-y', chatAgentId: null, model: 'y-large' }];
+    const acp = { provider: 'acp', model: null };
+    expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-x' })).toBeNull();
+    expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-y' })).toBe('y-large');
+    const claude = [{ ...ran[0]!, provider: 'claude', acpAgentId: null }];
+    expect(ranModelOn(claude, { provider: 'claude', model: 'default' })).toBe('y-large');
+    expect(ranModelOn(claude, { provider: 'claude', model: 'sonnet' })).toBeNull();
+  });
+
+  it('names the agent’s own last Default model after a switch to another agent and back', async () => {
+    const chat = await chatIn([shop.id], 'Switched agents');
+    const onClaude = await turnIn(t, chat, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [onClaude],
+    );
+    const onCodex = await turnIn(t, chat, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'codex', model = 'default', used_model = 'gpt-5.5' WHERE id = $1`,
+      [onCodex],
+    );
+    await t.db.query(
+      `UPDATE conversations SET provider = 'claude', overrides = '{"claude":{"model":"default"}}'::jsonb WHERE id = $1`,
+      [chat],
+    );
+
+    const rows = await listAllThreads(t.db, t.workspaceId, everything);
+    expect(rows.find((row) => row.id === chat)).toMatchObject({
+      provider: 'claude',
+      ranModel: 'claude-opus-5-5',
+    });
   });
 
   it('is not limited by the chat list page', async () => {

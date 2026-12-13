@@ -89,7 +89,7 @@ function Chat({ id }: { id: string }) {
   );
 }
 
-const menuButton = () => screen.getByRole('button', { name: /^Chat actions\./ });
+const menuButton = () => screen.getByRole('button', { name: /^Chat actions(,|$)/ });
 const terminalItem = () => {
   if (!screen.queryByRole('menu')) fireEvent.click(menuButton());
   return screen.getByRole('menuitemcheckbox', { name: /^Terminal/ });
@@ -170,7 +170,7 @@ describe('chat terminal dock', () => {
     toggleKey();
     expect(dock()).toBeNull();
     expect(opened[0]!.disposed).toBe(false);
-    expect(menuButton().getAttribute('aria-label')).toBe('Chat actions. Terminal running.');
+    expect(menuButton().getAttribute('aria-label')).toBe('Chat actions, Terminal running');
     expect(menuButton().querySelector('.head-menu-dot')).not.toBeNull();
     expect(terminalItem().textContent).toContain('Running');
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -178,7 +178,7 @@ describe('chat terminal dock', () => {
     toggleKey();
     expect(dock()).not.toBeNull();
     expect(opened).toHaveLength(1);
-    expect(menuButton().getAttribute('aria-label')).toBe('Chat actions.');
+    expect(menuButton().getAttribute('aria-label')).toBe('Chat actions');
     expect(menuButton().querySelector('.head-menu-dot')).toBeNull();
   });
 

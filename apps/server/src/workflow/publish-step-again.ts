@@ -9,6 +9,7 @@ import {
   type TurnDeps,
   type TurnResult,
 } from './agent-turn.ts';
+import { settingsAfterSwitch } from './model-guard.ts';
 import type { RunInput } from './run-input.ts';
 
 interface RunTotals {
@@ -75,9 +76,10 @@ async function addEarlierTotals(db: Db, runId: string, earlier: RunTotals, repor
   );
 }
 
-function asSecondPrompt(input: RunInput, prompt: string): RunInput {
+function asSecondPrompt(input: RunInput, prompt: string, settings: RunInput['settings']): RunInput {
   return {
     ...input,
+    settings,
     prompt,
     followUp: null,
     attachments: [],
@@ -113,11 +115,12 @@ export async function promptAgain(
     if (output.kind === 'usage' && output.costUsd !== null) reported.cost = true;
   };
   let outcome: TurnResult['outcome'] | null = null;
+  const settings = await settingsAfterSwitch(db, runId, turn.input.settings);
   try {
     const result = await runAgentTurn(
       { ...deps, browserPane: false },
       turn.lease,
-      asSecondPrompt(turn.input, prompt),
+      asSecondPrompt(turn.input, prompt, settings),
       turn.append,
       turn.control,
       { onProduced, keepSnapshot: first?.snapshot ?? undefined, secondPrompt: true },

@@ -2,10 +2,12 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NONE_STATED, REPORT_FOOTER } from '@spark-outpost/contracts';
+import { NONE_STATED, REPORT_FOOTER, REPORTED_BLOCKER } from '@spark-outpost/contracts';
 import { waitingAsksWithEndedTurn } from '../src/persistence/chat-asks.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
+import { listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { threadRows } from '../src/persistence/threads.ts';
 import {
   NO_REPLY_REASONS,
   SEND_REFUSALS,
@@ -18,7 +20,7 @@ import { threadNeeds } from '../src/threads/availability.ts';
 import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { TURN_REASONS, USER_STARTED_REPORT } from '../src/threads/report.ts';
-import { sendReport } from '../src/threads/reports.ts';
+import { refreshReports, sendReport } from '../src/threads/reports.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { addPullRequest, addThread, emptyChat, turnIn } from './thread-fixtures.ts';
@@ -89,6 +91,77 @@ describe('a thread’s report to its parent', () => {
     expect(turn).toMatchObject({ source: 'chat', user_message_id: sent!.id });
   });
 
+  it('marks a thread whose report says it is blocked as Needs you, with the reason', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nRisks: None\nBlockers: The API key is missing.',
+    );
+
+    await pass();
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'blocked', status: 'needs_you' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'needs_you', why: REPORTED_BLOCKER });
+  });
+
+  it('lets a later finished turn clear the blocker, in its report and its row', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    await pass();
+    const later = await turnIn(t, api.id, 'running');
+    await finishTurn(t, later, 'succeeded', 'Result: done\nChanged: None\nBlockers: None');
+
+    await refreshReports(t.db);
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'done', status: 'done' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'done', why: null });
+  });
+
+  it('ties a report saved late to the turn it describes, so a newer turn still reports', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    const newer = await turnIn(t, api.id, 'running');
+    await finishTurn(t, newer, 'succeeded', 'Result: done\nChanged: None\nBlockers: None');
+    await pass();
+
+    await refreshReports(t.db);
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'done' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'done', why: null });
+  });
+
+  it('keeps the blocker until a later turn’s report replaces it', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    await pass();
+    const later = await turnIn(t, api.id, 'running');
+    await finishTurn(
+      t,
+      later,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: Still no key.',
+    );
+
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'needs_you', why: REPORTED_BLOCKER });
+  });
+
   it('tells the parent when the user started the thread from a suggestion', async () => {
     await t.db.query(
       `INSERT INTO thread_suggestions (id, ask_id, position, title, line, conversation_id, started_at, started_by)
@@ -128,15 +201,19 @@ describe('a thread’s report to its parent', () => {
     expect(input.chatAsk).toMatchObject({ kind: 'report', fromTitle: 'Orders API' });
   });
 
-  it('is steered into a parent that is busy', async () => {
-    const busy = await turnIn(t, parent.id, 'running');
+  it('waits in the queue of a busy parent, never steered into its running turn', async () => {
+    await turnIn(t, parent.id, 'running');
     await endTask(t, api);
 
     await pass();
 
     const [sent] = await asksOf(t, parent.id, 'report');
-    expect(await getMemberMessage(t.db, sent!.id)).toMatchObject({ runId: busy, urgency: 'now' });
+    expect(await getMemberMessage(t.db, sent!.id)).toBeNull();
+    const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
+    expect(queued.rowCount).toBe(1);
     expect(await turnsOf(t, parent.id)).toHaveLength(1);
+    const [item] = await listQueue(t.db, parent.id);
+    expect(item).toMatchObject({ content: 'Report', fromChat: 'Orders API' });
   });
 
   it('is delivered once when Spark stopped between writing it and delivering it', async () => {

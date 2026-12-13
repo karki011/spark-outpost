@@ -1,5 +1,6 @@
 import './audit.css';
 import { useEffect, useId, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { spokenName } from '../conversations/spoken-name.ts';
 import { useCopyChatLink } from '../conversations/use-copy-chat-link.tsx';
 import { CopyIcon, DotsIcon, RestoreIcon, ShieldIcon, TickIcon } from '../ui/icons.tsx';
 import { Keys, type ShortcutKeys } from '../ui/Keys.tsx';
@@ -96,7 +97,7 @@ export function ChatHeaderMenu({
         id={menuButtonId}
         type="button"
         className="icon-btn"
-        aria-label={['Chat actions', ...summaries].map((part) => `${part}.`).join(' ')}
+        aria-label={spokenName(['Chat actions', ...summaries])}
         {...tip.triggerProps}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -16,6 +16,7 @@ const THREAD = '22222222-2222-4222-8222-222222222222';
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'New payments/v2 client, 14 files.',
   risks: 'Refund path is untested.',
   blockers: '',
@@ -69,6 +70,20 @@ describe('a thread’s report', () => {
 
   it('starts unfolded when the thread needs you', () => {
     render(<ReportBlock from={from} report={{ ...REPORT, status: 'needs_you' }} />);
+    expect(screen.getByRole('button', { name: 'Report' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+  });
+
+  it('reads an older report that changed nothing and names a blocker as Needs you', () => {
+    const older = {
+      ...REPORT,
+      status: 'done' as const,
+      changed: 'None',
+      blockers: 'I need the key.',
+    };
+    render(<ReportBlock from={from} report={older} />);
+    expect(screen.getByText('Needs you')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Report' }).getAttribute('aria-expanded')).toBe(
       'true',
     );

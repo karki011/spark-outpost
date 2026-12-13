@@ -10,6 +10,7 @@ import type { NeedItem } from './home-model.ts';
 export interface ReviewItem {
   chat: ConversationSummary;
   clean: boolean;
+  needsYou: boolean;
   line: string;
   attentionKey: string | null;
 }
@@ -18,6 +19,10 @@ function finishedLine(item: NeedItem, cycle: HourCycle): string {
   if (item.sub !== FINISHED_SUB) return item.sub || 'Finished';
   const at = Date.parse(item.chat.latestRun?.finishedAt ?? '');
   return Number.isFinite(at) ? `Finished ${formatClock(at, cycle)}` : 'Finished';
+}
+
+function needsYou(chat: ConversationSummary): boolean {
+  return chat.thread?.status === 'needs_you';
 }
 
 export function reviewItems(
@@ -39,6 +44,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: byId.get(item.conversationId!)!,
       clean: true,
+      needsYou: needsYou(byId.get(item.conversationId!)!),
       line: 'PR is clean · ready to merge',
       attentionKey: item.key,
     }));
@@ -48,6 +54,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: item.chat,
       clean: false,
+      needsYou: needsYou(item.chat),
       line: finishedLine(item, cycle),
       attentionKey: null,
     }));

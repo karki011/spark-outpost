@@ -70,7 +70,7 @@ export async function reportOf(
   read?: ReadBranchWork,
 ): Promise<ThreadReport | null> {
   await keptChangesRecorded(db, conversationId, turn);
-  const row = await threadRow(db, conversationId);
+  const row = await threadRow(db, conversationId, true);
   if (!row) return null;
   const reply = storableText(redactText(turn.reply));
   return buildReport({ ...turn, reply }, await reportFacts(db, row, read));
@@ -103,7 +103,7 @@ export async function sendReport(
   const userStarted = await startedByUser(db, ask.to.id);
   const reportId = await withTransaction(db, async (client) => {
     if (!(await settleChatAsk(client, ask.id, outcomeOf(report)))) return null;
-    await saveThreadReport(client, ask.to.id, report);
+    await saveThreadReport(client, ask.to.id, report, ask.runId);
     const workspaceId = await workspaceOf(client, ask.from.id);
     if (workspaceId === null) return null;
     const id = newId();
@@ -223,7 +223,8 @@ export async function refreshReports(db: Db, read?: ReadBranchWork): Promise<num
   for (const row of rows) {
     const turn = { runId: row.run_id, status: row.status, reply: row.reply, error: row.error };
     const report = await reportOf(db, row.conversation_id, turn, read);
-    if (report && (await saveThreadReport(db, row.conversation_id, report))) refreshed += 1;
+    if (report && (await saveThreadReport(db, row.conversation_id, report, row.run_id)))
+      refreshed += 1;
   }
   return refreshed;
 }

@@ -11,7 +11,7 @@ import type { Queryable } from './db.ts';
 import { withNativeTerminals } from './native-terminals.ts';
 import { toConversationSummary, type ConversationSummaryRow } from './rows.ts';
 import { summaryQuery } from './summary-query.ts';
-import { pullRequestsOf, userStartedThreadIds } from './threads.ts';
+import { lastRanModels, pullRequestsOf, ranModelOn, userStartedThreadIds } from './threads.ts';
 
 export interface AllThreadsFilter {
   statuses: readonly ThreadStatus[];
@@ -90,12 +90,13 @@ export async function listAllThreads(
   if (chats.length === 0) return [];
   const ids = chats.map((chat) => chat.id);
   const camps = new Map(chats.map((chat) => [chat.id, { id: chat.camp_id, name: chat.camp_name }]));
-  const [summaries, pulls, settings, terminals, byUser] = await Promise.all([
+  const [summaries, pulls, settings, terminals, byUser, ranModels] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     resolveChatSettingsOf(db, workspaceId, ids),
     terminalModels(db, ids),
     userStartedThreadIds(db, ids),
+    lastRanModels(db, ids),
   ]);
   const wanted = new Set(filter.statuses);
   return summaries.toSorted(newestFirst).flatMap((chat) => {
@@ -113,6 +114,7 @@ export async function listAllThreads(
         level: chosen?.level ?? null,
         provider: chat.terminal?.provider ?? chosen?.provider ?? null,
         model: chat.terminal ? (terminals.get(chat.id) ?? null) : (chosen?.model ?? null),
+        ranModel: chat.terminal ? null : ranModelOn(ranModels.get(chat.id), chosen ?? undefined),
         startedBy: chat.parent ?? null,
         startedByYou: byUser.has(chat.id),
         updatedAt: chat.updatedAt,

@@ -346,6 +346,7 @@ function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }:
             <WhenTab
               draft={draft}
               runSteps={runSteps}
+              runLabels={runLabels}
               problems={problems}
               sparkById={sparkById}
               lastRunCostUsd={scheduleView.data?.lastRunCostUsd ?? null}

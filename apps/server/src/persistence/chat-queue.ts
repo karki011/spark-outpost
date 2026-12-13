@@ -21,15 +21,29 @@ interface QueueRow {
   spark_rule_card_id?: string | null;
   origin?: QueuedMessage['origin'] | null;
   from_chat?: string | null;
+  ask_kind?: string | null;
+  suggested?: string[] | null;
   from_command?: boolean;
   attachment_ids?: string[];
   annotations?: QueuedMessage['annotations'];
 }
 
+function suggestedLine(titles: readonly string[] | null | undefined): string | null {
+  return titles?.length ? `Suggested threads: ${titles.join(', ')}` : null;
+}
+
+function shownContent(row: QueueRow): string {
+  const suggested = suggestedLine(row.suggested);
+  if (row.ask_kind === 'wrap_up') return 'Wrap-up';
+  if (row.ask_kind === 'suggestion') return suggested ?? 'Suggested threads';
+  if (row.ask_kind === 'report') return suggested ? `Report · ${suggested}` : 'Report';
+  return row.content;
+}
+
 function toQueued(row: QueueRow): QueuedMessage {
   return {
     id: row.id,
-    content: row.content,
+    content: shownContent(row),
     position: row.position,
     continueRunId: row.continue_run_id,
     createdAt: row.created_at.toISOString(),
@@ -56,7 +70,10 @@ export async function listQueue(db: Queryable, conversationId: string): Promise<
   const { rows } = await db.query<QueueRow>(
     `SELECT q.*, (SELECT COALESCE(sender.title, a.from_title) FROM chat_asks a
                   LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
-                  WHERE a.id = q.id) AS from_chat
+                  WHERE a.id = q.id) AS from_chat,
+       (SELECT a.kind FROM chat_asks a WHERE a.id = q.id) AS ask_kind,
+       (SELECT array_agg(s.title ORDER BY s.position) FROM thread_suggestions s
+        WHERE s.ask_id = q.id) AS suggested
      FROM chat_queue q WHERE q.conversation_id = $1 ORDER BY q.position, q.created_at, q.id`,
     [conversationId],
   );

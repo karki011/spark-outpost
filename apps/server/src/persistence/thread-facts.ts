@@ -1,5 +1,7 @@
 import {
+  reportBlocked,
   runStatusSchema,
+  threadReportSchema,
   threadPullStateSchema,
   threadStatus,
   type ConversationSummary,
@@ -26,6 +28,8 @@ export const CHAT_KEPT_CHANGES = `EXISTS (
       WHERE kept_run.conversation_id = c.id AND kept_outcome.kept->'files'->0 IS NOT NULL
     )`;
 
+export const THREAD_REPORT = 'sc.report AS thread_report';
+
 export const THREAD_COLUMNS = `sc.position AS thread_position,
     sc.parent_conversation_id AS thread_parent_id,
     COALESCE(pc.title, sc.parent_title) AS thread_parent_title,
@@ -33,6 +37,7 @@ export const THREAD_COLUMNS = `sc.position AS thread_position,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_TASK_QUEUED} END AS thread_task_queued,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_PULL_STATE} END AS thread_pull_state,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_KEPT_CHANGES} END AS thread_kept_changes,
+    ${THREAD_REPORT},
     (SELECT count(*)::int FROM threads piece
      WHERE piece.parent_conversation_id = c.id) AS thread_count`;
 
@@ -47,6 +52,7 @@ export interface ThreadSummaryRow {
   thread_task_queued?: boolean | null;
   thread_pull_state?: string | null;
   thread_kept_changes?: boolean | null;
+  thread_report?: unknown;
   thread_count?: number | null;
 }
 
@@ -64,6 +70,11 @@ function parentOf(row: ThreadSummaryRow): Pick<ThreadFields, 'parent' | 'formerP
   return { formerParent: { title } };
 }
 
+function blockedBy(stored: unknown): boolean {
+  const report = threadReportSchema.safeParse(stored);
+  return report.success && reportBlocked(report.data);
+}
+
 export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFields {
   const count = row.thread_count ? { threadCount: row.thread_count } : {};
   if (row.thread_position === null || row.thread_position === undefined) return count;
@@ -75,6 +86,7 @@ export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFiel
     taskQueued: row.thread_task_queued === true,
     pullRequest: threadPullStateSchema.safeParse(row.thread_pull_state).data ?? null,
     keptChanges: row.thread_kept_changes === true,
+    blocked: blockedBy(row.thread_report),
   });
   return { ...count, ...parentOf(row), thread: { position: row.thread_position, status } };
 }

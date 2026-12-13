@@ -20,6 +20,7 @@ const DOCS = '44444444-4444-4444-8444-444444444444';
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'Orders endpoint.',
   risks: 'None',
   blockers: 'None',

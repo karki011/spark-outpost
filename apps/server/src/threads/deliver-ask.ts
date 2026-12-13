@@ -8,6 +8,8 @@ import { chatTurn } from '../persistence/chat-turns.ts';
 
 type Handed = 'steered' | 'queued' | 'started' | 'closed';
 
+const ALWAYS_QUEUED: ReadonlySet<ChatAsk['kind']> = new Set(['wrap_up', 'report', 'suggestion']);
+
 async function activeTurn(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT id FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
@@ -34,7 +36,7 @@ async function hand(db: Db, askId: string): Promise<{ ask: ChatAsk; handed: Hand
     if (ask.deliveredAs !== null || ask.settledAt !== null) return { ask, handed: 'closed' };
     if (await exists(client, 'member_messages', ask.id)) return { ask, handed: 'steered' };
     if (await exists(client, 'chat_queue', ask.id)) return { ask, handed: 'queued' };
-    const running = ask.kind === 'wrap_up' ? null : await activeTurn(client, ask.to.id);
+    const running = ALWAYS_QUEUED.has(ask.kind) ? null : await activeTurn(client, ask.to.id);
     if (running) {
       await insertMemberMessage(client, {
         id: ask.id,

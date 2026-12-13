@@ -1,5 +1,6 @@
 import {
   MODEL_SWITCH_ACTIVITY,
+  modelSwitchSchema,
   providerIdSchema,
   signInName,
   unavailableText,
@@ -87,6 +88,19 @@ export async function usableSettings(
 
 function withModel(settings: AgentSettings, model: ModelRef | null): AgentSettings {
   return model ? { ...settings, model: model.id, modelLabel: model.label } : settings;
+}
+
+export async function settingsAfterSwitch(
+  db: Queryable,
+  runId: string,
+  settings: AgentSettings,
+): Promise<AgentSettings> {
+  const { rows } = await db.query<{ model_switch: unknown }>(
+    'SELECT model_switch FROM runs WHERE id = $1',
+    [runId],
+  );
+  const change = modelSwitchSchema.safeParse(rows[0]?.model_switch);
+  return change.success ? withModel(settings, change.data.to) : settings;
 }
 
 type AppendEvent = (event: RunEvent) => Promise<unknown>;

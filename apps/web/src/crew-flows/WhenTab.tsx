@@ -14,6 +14,7 @@ const RECENT_SHOWN = 3;
 interface WhenTabProps {
   draft: WorkflowDraft;
   runSteps: readonly ExpandedStep[];
+  runLabels: ReadonlyMap<string, string>;
   problems: readonly DraftProblem[];
   sparkById: ReadonlyMap<string, CrewSpark>;
   lastRunCostUsd: number | null;
@@ -47,6 +48,7 @@ export function WhenTab(props: WhenTabProps) {
         <WhereCard draft={draft} onChange={onChange} />
         <MoreSettings
           steps={props.runSteps}
+          labels={props.runLabels}
           sparkById={props.sparkById}
           triggers={draft.triggers}
           onTriggers={(triggers) => onChange({ ...draft, triggers })}

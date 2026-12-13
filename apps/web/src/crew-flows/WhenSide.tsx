@@ -1,6 +1,10 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { providerIdSchema, providerName, type ExpandedStep } from '@spark-outpost/contracts';
+import {
+  DELEGATION_TIER_LABELS,
+  providerIdSchema,
+  type ExpandedStep,
+} from '@spark-outpost/contracts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
@@ -11,6 +15,15 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { FoldRow } from './FoldRow.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { agentsLine, mayDoChanged, mayDoLine } from './when-summary.ts';
+import {
+  agentLine,
+  modeSourceApart,
+  modeSourceTag,
+  ownSource,
+  runStepAgent,
+  SOURCE_BADGES,
+} from './agent-choice.ts';
+import { useCustomAgents } from '../api/custom-agents.ts';
 import {
   ANY_PROJECT,
   MIXED_PROJECTS,
@@ -81,33 +94,35 @@ export function WhereCard({ draft, onChange }: WhereCardProps) {
   );
 }
 
-function ModeWords({ spark }: { spark: CrewSpark }) {
-  const known = providerIdSchema.safeParse(spark.provider);
+function StepAgentWords({ spark, step }: { spark: CrewSpark; step: RunStep }) {
+  const { agents: custom } = useCustomAgents();
+  const resolved = runStepAgent(spark, step.agents);
+  const known = providerIdSchema.safeParse(resolved.provider);
   const capabilities = useQuery({
     ...capabilitiesQuery(known.data ?? 'claude'),
     staleTime: CAPABILITIES_STALE_MS,
-    enabled: known.success && (spark.agentMode !== null || spark.model !== null),
+    enabled: known.success && (resolved.agentMode !== null || resolved.model !== null),
   });
-  const agent = known.success
-    ? [
-        providerName(known.data),
-        spark.model ? modelName(capabilities.data?.models ?? [], spark.model) : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : 'Agent and model from the chat';
-  const mode = spark.agentMode
-    ? `${modeLabel(capabilities.data?.modes ?? [], spark.agentMode)} mode`
+  const model = resolved.model && modelName(capabilities.data?.models ?? [], resolved.model);
+  const tier = resolved.tier ? DELEGATION_TIER_LABELS[resolved.tier] : null;
+  const agent = agentLine({ ...resolved, model }, custom, tier);
+  const mode = resolved.agentMode
+    ? `${modeLabel(capabilities.data?.modes ?? [], resolved.agentMode)} mode`
     : 'Mode from the chat';
+  const apart = modeSourceApart(resolved);
   return (
     <>
-      {agent} · {mode}
+      {agent} · {mode} <span className="wf-tag">{SOURCE_BADGES[ownSource(resolved)]}</span>
+      {apart && <span className="wf-tag">{modeSourceTag(apart)}</span>}
     </>
   );
 }
 
+type RunStep = Pick<ExpandedStep, 'id' | 'sparkId' | 'agents'>;
+
 interface MoreSettingsProps {
-  steps: readonly Pick<ExpandedStep, 'sparkId'>[];
+  steps: readonly RunStep[];
+  labels?: ReadonlyMap<string, string>;
   sparkById: ReadonlyMap<string, CrewSpark>;
   triggers: TriggersDraft;
   onTriggers: (triggers: TriggersDraft) => void;
@@ -133,9 +148,14 @@ function SettingSwitch({ label, hint, checked, onChange }: SettingSwitchProps) {
   );
 }
 
-export function MoreSettings({ steps, sparkById, triggers, onTriggers }: MoreSettingsProps) {
-  const sparkIds = [...new Set(steps.map((step) => step.sparkId))];
-  const agents = agentsLine(steps, sparkById);
+export function MoreSettings({
+  steps,
+  labels = new Map(),
+  sparkById,
+  triggers,
+  onTriggers,
+}: MoreSettingsProps) {
+  const agents = agentsLine(steps, sparkById, labels);
   const edit = (patch: Partial<TriggersDraft>) => onTriggers({ ...triggers, ...patch });
   return (
     <section className="wf-card-box" role="group" aria-label="More settings">
@@ -144,19 +164,26 @@ export function MoreSettings({ steps, sparkById, triggers, onTriggers }: MoreSet
       </header>
       <FoldRow title="Agents" preview={agents.line} initiallyOpen={agents.differs}>
         <dl className="wf-maydo">
-          {sparkIds.map((sparkId) => {
-            const spark = sparkById.get(sparkId);
+          {steps.map((step) => {
+            const spark = sparkById.get(step.sparkId);
             return (
-              <div key={sparkId}>
-                <dt>{spark?.name ?? 'Missing Spark'}</dt>
-                <dd>{spark ? <ModeWords spark={spark} /> : 'This Spark no longer exists'}</dd>
+              <div key={step.id}>
+                <dt>{labels.get(step.id) ?? spark?.name ?? 'Missing Spark'}</dt>
+                <dd>
+                  {spark ? (
+                    <StepAgentWords spark={spark} step={step} />
+                  ) : (
+                    'This Spark no longer exists'
+                  )}
+                </dd>
               </div>
             );
           })}
         </dl>
-        {sparkIds.length === 0 && <p className="wf-hint">No steps yet.</p>}
+        {steps.length === 0 && <p className="wf-hint">No steps yet.</p>}
         <p className="wf-hint">
-          To change a Spark’s agent, model or mode, open it on the Crew tab.
+          Set the workflow’s default or a step’s own on the Steps tab; a Spark’s own on the Crew
+          tab.
         </p>
       </FoldRow>
       <FoldRow

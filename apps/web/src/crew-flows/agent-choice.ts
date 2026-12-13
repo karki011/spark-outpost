@@ -1,6 +1,10 @@
 import {
+  type DelegationTier,
+  providerModeIds,
   providerName,
+  translateMode,
   STEPS_NEED_GATED,
+  type AgentLayer,
   type CustomAgent,
   type ProviderSetup,
   type WorkflowAgent,
@@ -83,6 +87,64 @@ export function shownAgent(
     source: spark?.provider ? 'spark' : 'inherited',
   };
   return layer(layer(own, workflow, 'workflow'), step, 'step');
+}
+
+export interface RunStepAgent extends ShownAgent {
+  tier: DelegationTier | null;
+  agentMode: string | null;
+  modeSource: AgentSource;
+}
+
+function modeOn(wanted: string, provider: string | null): string | null {
+  if (!provider || providerModeIds(provider).includes(wanted)) return wanted;
+  return translateMode(null, wanted, provider);
+}
+
+export function runStepAgent(
+  spark: (AgentLike & { agentMode: string | null }) | undefined,
+  layers: readonly AgentLayer[] = [],
+): RunStepAgent {
+  let shown = shownAgent(spark, undefined, undefined);
+  let agentMode = spark?.agentMode ?? null;
+  let modeSource: AgentSource = agentMode ? 'spark' : 'inherited';
+  let tier: DelegationTier | null = null;
+  for (const { from, agent } of [...layers].reverse()) {
+    const before = shown.provider;
+    shown = layer(shown, agent, from);
+    if (shown.provider !== before) {
+      agentMode = translateMode(before, agentMode, shown.provider);
+      tier = null;
+    }
+    if (agent.model) tier = null;
+    if (agent.tier) tier = agent.tier;
+    if (agent.agentMode) {
+      agentMode = modeOn(agent.agentMode, shown.provider);
+      modeSource = from;
+    }
+  }
+  return { ...shown, tier, agentMode, modeSource };
+}
+
+export function ownSource(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): AgentSource {
+  return resolved.source !== 'inherited' ? resolved.source : resolved.modeSource;
+}
+
+export function modeSourceApart(
+  resolved: Pick<RunStepAgent, 'source' | 'modeSource'>,
+): AgentSource | null {
+  const { source, modeSource } = resolved;
+  const apart = source !== 'inherited' && modeSource !== 'inherited' && modeSource !== source;
+  return apart ? modeSource : null;
+}
+
+export function sourceWords(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): string {
+  const apart = modeSourceApart(resolved);
+  const own = SOURCE_BADGES[ownSource(resolved)];
+  return apart ? `${own}, ${modeSourceTag(apart)}` : own;
+}
+
+export function modeSourceTag(source: AgentSource): string {
+  return `${SOURCE_BADGES[source]} for the mode`;
 }
 
 export function agentName(

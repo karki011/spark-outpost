@@ -60,6 +60,13 @@ describe('thread status', () => {
     expect(statusOf({ archived: true, keptChanges: true })).toBe('done');
   });
 
+  it('is Needs you when its report says it is blocked, unless it is working or archived', () => {
+    expect(statusOf({ blocked: true })).toBe('needs_you');
+    expect(statusOf({ blocked: true, keptChanges: true })).toBe('needs_you');
+    expect(statusOf({ blocked: true, runStatus: 'running' })).toBe('working');
+    expect(statusOf({ blocked: true, archived: true })).toBe('done');
+  });
+
   it('takes the first match: Held, then Needs you, then Working', () => {
     expect(statusOf({ started: false, needsInput: true, runStatus: 'failed' })).toBe('held');
     expect(statusOf({ started: false, archived: true })).toBe('held');

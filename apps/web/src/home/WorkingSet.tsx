@@ -36,6 +36,11 @@ function RunLabel({ item }: { item: RunItem }) {
   );
 }
 
+function ReviewLabel({ item }: { item: ReviewItem }) {
+  if (item.needsYou) return <StatusLabel word="Needs you" tone="warn" />;
+  return <StatusLabel word={item.clean ? 'Ready' : 'Done'} tone="ok" />;
+}
+
 export function WorkingSet({ running, review, loading, ...props }: WorkingSetProps) {
   const empty = running.length === 0 && review.length === 0;
   return (
@@ -75,7 +80,7 @@ export function WorkingSet({ running, review, loading, ...props }: WorkingSetPro
             <HomeRow
               key={item.chat.id}
               index={running.length + index}
-              label={<StatusLabel word={item.clean ? 'Ready' : 'Done'} tone="ok" />}
+              label={<ReviewLabel item={item} />}
               title={markedTitle(item.chat)}
               line={item.line}
               trailing={

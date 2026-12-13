@@ -191,11 +191,11 @@ A prompt reply from a busy chat therefore depends on its agent calling `replyTo`
 ### Delivery rules for a message from another chat
 
 - Receiver idle: add to `chat_queue` with origin `chat` and drain; the message starts a turn (run source `chat`).
-- Receiver mid-turn: insert a `member_messages` row (urgency `now`) whose id is the ask id. The inbox steers it with a different wrapper: `## Message from the chat "<title>" (not from the user)`, the text marked as data, and the reply instruction when a reply is wanted. The ask is marked delivered (`steer`) only when the agent took the steer; until then its `member_messages` or `chat_queue` row is the hand-over record. Ask rows are left out of the conversation's `memberMessages`, so the web draws no user steer bubble for them.
+- Receiver mid-turn (a task, a message or a reply): insert a `member_messages` row (urgency `now`) whose id is the ask id. The inbox steers it with a different wrapper: `## Message from the chat "<title>" (not from the user)`, the text marked as data, and the reply instruction when a reply is wanted. The ask is marked delivered (`steer`) only when the agent took the steer; until then its `member_messages` or `chat_queue` row is the hand-over record. Ask rows are left out of the conversation's `memberMessages`, so the web draws no user steer bubble for them.
 - If the agent cannot take it now: the row goes to the front of the chat queue (`queueForLater`). A message from another chat **never** takes the `interrupt` path; another chat cannot stop a turn by messaging it. Rows that belong to an ask skip `interrupt` and skip `missed` in `member-inbox.ts` (`threads/steered-ask.ts`): a steer the stopped turn never read goes back to the front of the queue and the ask returns to undelivered.
 - Spark pause, an archived receiver and a stopped last turn hold a queued message exactly as they hold other queue items; the ask stays Waiting and the sender's line says why.
 - The user can remove a queued message from another chat in the receiving chat's queue strip (not edit it); the ask then ends No reply. A removed message that wanted no reply keeps `state` null and gets `settled_at` and `no_reply_reason`, which is what stops redelivery.
-- A wrap-up is always queued, never steered.
+- A report, a suggestion and a wrap-up are always queued, never steered (`ALWAYS_QUEUED` in `deliver-ask.ts`): they start their own turn once the receiver is free, so they never land inside, or cut short, the reply a running turn is still writing. Steering is kept for a task, a message and a reply.
 
 ### Ask states
 
@@ -222,6 +222,7 @@ A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `re
   - **Risks** and **Blockers**: from the thread's reply.
   - **Also said**: everything else the thread's reply says (`ThreadReport.said`), shown only when there is something.
   - Footer: "Written by the thread's agent, not checked by Spark".
+- The task wrapper asks the thread's agent for a `Result:` line (done, partial or blocked; a check or review that found problems is done), stored as `report.result`. A thread is blocked (`reportBlocked` in contracts `threads.ts`, read from `threads.report` in `THREAD_COLUMNS`) when its latest report says blocked, or, with no Result line (older reports, later turns the user typed), when Changed says nothing and Blockers names something. A blocked thread reads Needs you on every surface with the reason "It reported a blocker.", Home's Working set included (its finished-turn row says Needs you, not Done); the report's status says so too, while the ask still settles Replied.
 - The task wrapper asks the thread's agent to end its reply with `Changed:`, `Risks:` and `Blockers:` sections. Spark reads those sections; a missing one reads "None stated", and with none of them the reply's opening lines become Changed. A section ends at the next line that looks like a label (`Word:` at the start of a line, plain, bold or after a list bullet, or a Markdown heading), whatever the label is. One exception keeps a section's own list together: while a section whose label line had no text of its own holds only list items, an item that looks like a label (`- Parser: …`) stays in the section; `Changed:`, `Risks:` and `Blockers:` end it wherever they stand. Text before the first section, under any other label, and after the opening lines of a reply with no section goes to Also said, so nothing the agent wrote is dropped (sections are cut at 4,000 characters and Also said at 6,000).
 - The report's status is the row's status at that moment: before building it Spark writes the turn's kept-changes record itself (`recordKeptChanges`, which the worker otherwise writes just after the run turns succeeded), so a turn that kept changes reports Ready for review, not Done.
 - The branch, committed, pushed and pull request facts are refreshed when Spark commits a thread's kept changes for a stacked start (`refreshReportRecord`): on the row's latest report, on the report sent to the camp conversation, and in that report's text while it has not been handed to the camp conversation. The release step runs before delivery in the pass, so the camp conversation's agent is told "committed" in the usual case; a report already delivered keeps its text and its block is updated. The refresh reads the report, reads git and then writes, and the Start anyway route runs it outside the delivery pass, so both writes are compare-and-swap: `saveThreadReportRecord` and `rewriteReportAsk` apply only while the stored report still holds what was read, and a refresh that lost to a newer report reads again (three tries, then it leaves the newer report alone). A failed or stopped task turn sends a report with status Needs you and the reason.
@@ -243,15 +244,17 @@ The stacked-branch rules outposts had are kept, keyed on `threads.stacked_on`:
 
 One pure function in `packages/contracts/src/thread-status.ts` maps a thread to one word, first match wins:
 
-| Status           | When                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------- |
-| Held             | Not started yet.                                                                                |
-| Needs you        | A card or question is waiting in it, or its last turn failed or was stopped.                    |
-| Working          | A turn is running, queued or sleeping, or its task is queued.                                   |
-| Ready for review | Its last turn succeeded and it has an open pull request or kept changes not yet merged.         |
-| Done             | Its pull request is merged or closed, or it finished with nothing to review, or it is archived. |
+| Status           | When                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| Held             | Not started yet.                                                                                            |
+| Needs you        | A card or question is waiting in it, its last turn failed or was stopped, or its report says it is blocked. |
+| Working          | A turn is running, queued or sleeping, or its task is queued.                                               |
+| Ready for review | Its last turn succeeded and it has an open pull request or kept changes not yet merged.                     |
+| Done             | Its pull request is merged or closed, or it finished with nothing to review, or it is archived.             |
 
-The order `threadStatus` checks is Held, Needs you, Working, archived (Done), Ready for review, Done: an archived thread with an open pull request or kept changes reads Done, and an archived one whose last turn failed still reads Needs you.
+The order `threadStatus` checks is Held, Needs you, Working, archived (Done), blocked (Needs you), Ready for review, Done: an archived thread with an open pull request or kept changes reads Done, and an archived one whose last turn failed still reads Needs you.
+
+A turn the user stopped (Esc or Stop) reads Needs you on every surface that uses this vocabulary (the Camps panel, All threads, the Threads tab, the camp roll-up), and Home's Today list says **Needs you · Stopped** for it: the job was left unfinished, so it is never Done.
 
 Chats that are not threads keep the ordinary sidebar row states. Thread approvals, questions, finished and failed turns are ordinary attention items; no new attention kind is added.
 
