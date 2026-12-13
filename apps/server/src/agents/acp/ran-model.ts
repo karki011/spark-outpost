@@ -1,5 +1,5 @@
 import type { SessionConfigOption, SessionUpdate } from '@agentclientprotocol/sdk/unstable';
-import type { ModelCard } from '@spark-outpost/contracts';
+import { AGENT_DEFAULT_MODEL, type ModelCard } from '@spark-outpost/contracts';
 import { aliasFamily, cardFor } from '../../model-cards/cards.ts';
 import type { ProviderOutput } from '../../providers/provider.ts';
 import type { SettingsSession } from './apply-settings.ts';
@@ -40,8 +40,9 @@ export function watchRanModel(
       const reportedCard = cardFor({ id: reported }, provider);
       if (!ranCard || ranCard.id === reportedCard?.id) return [];
       const family = reportedCard ? [] : aliasFamily(reported, provider);
-      if (!reportedCard && family.length === 0) {
-        const unpinned = live.unpinnedModel?.() ?? null;
+      const unpinned = live.unpinnedModel?.() ?? null;
+      const onDefault = reported === AGENT_DEFAULT_MODEL && unpinned === null;
+      if (!reportedCard && family.length === 0 && !onDefault) {
         if (unpinned === null) return [];
         noted = ran;
         return note(`${agentName} ran this turn on ${ranCard.label}, not ${unpinned}`);
@@ -54,7 +55,7 @@ export function watchRanModel(
         mode: currentValue(options, 'mode'),
         options: currentValues(options),
       };
-      if (family.includes(ranCard)) return [ranOn];
+      if (onDefault || family.includes(ranCard)) return [ranOn];
       const expected = reportedCard?.label ?? reported;
       return [ranOn, ...note(`${agentName} ran this turn on ${ranCard.label}, not ${expected}`)];
     },

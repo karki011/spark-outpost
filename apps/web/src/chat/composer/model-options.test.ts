@@ -55,6 +55,13 @@ describe('composer model options', () => {
     expect(shownModelName(capabilities.models[1]!)).toBe('Haiku 4.5');
   });
 
+  it('checks the agent’s Default for a chat with no model when the agent offers one', () => {
+    const live = { ...capabilities, defaultModel: 'haiku' };
+    const settings = { model: null };
+    expect(currentModel(settings, live)?.id).toBe('default');
+    expect(currentModel(settings, { ...live, models: live.models.slice(1) })?.id).toBe('haiku');
+  });
+
   it('drops a description prefix that repeats the model name', () => {
     const option = (label: string, description: string | null) => ({ id: 'x', label, description });
     expect(cleanDescription(option('Sonnet 5', 'Sonnet 5 · Efficient for routine tasks'))).toBe(

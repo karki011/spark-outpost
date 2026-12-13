@@ -78,6 +78,7 @@ export interface StoredSession {
   commands?: readonly string[];
   anyFolder?: boolean;
   title?: string;
+  promptHash?: string;
 }
 
 export interface MissedMessage {
@@ -372,6 +373,7 @@ export type ProviderOutput =
       freshReason: string | null;
       live?: boolean;
       title?: string;
+      promptHash?: string;
     }
   | {
       kind: 'link';

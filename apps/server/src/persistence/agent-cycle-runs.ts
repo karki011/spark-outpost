@@ -1,4 +1,4 @@
-import { PERMISSION_DO } from '@spark-outpost/contracts';
+import { AGENT_DEFAULT_MODEL, PERMISSION_DO, savedModel } from '@spark-outpost/contracts';
 import { runMode, type RunTarget } from './conversations.ts';
 import { withTransaction, type Db } from './db.ts';
 import { newId } from './ids.ts';
@@ -30,9 +30,10 @@ export async function startAgentCycleRun(
     const mode = await runMode(client, conversationId, target.permission ?? null);
     const { rowCount } = await client.query(
       `INSERT INTO runs (id, conversation_id, user_message_id, provider, model, effort, status,
-         task_id, plan_version, mode, level, agent_mode, config_values, picked_mode, source)
+         task_id, plan_version, mode, level, agent_mode, config_values, picked_mode, source,
+         agent_default)
        SELECT $1, last.conversation_id, NULL, $3, $4, $5, 'queued', last.task_id,
-         last.plan_version, $6, $7, $8, $9, $6, $10
+         last.plan_version, $6, $7, $8, $9, $6, $10, $11
        FROM runs last
        WHERE last.conversation_id = $2 AND ${chatTurn('last')} AND last.provider = $3
        ORDER BY last.created_at DESC, last.id DESC LIMIT 1`,
@@ -40,13 +41,14 @@ export async function startAgentCycleRun(
         runId,
         conversationId,
         target.provider,
-        target.model ?? null,
+        savedModel(target.model),
         target.effort ?? null,
         mode,
         mode === PERMISSION_DO ? (target.level ?? null) : null,
         target.agentMode ?? null,
         JSON.stringify(target.options ?? {}),
         AGENT_CYCLE_SOURCE,
+        target.model === AGENT_DEFAULT_MODEL,
       ],
     );
     if (!rowCount) return null;

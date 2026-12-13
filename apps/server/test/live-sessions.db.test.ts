@@ -18,10 +18,15 @@ import {
   sendUserMessage,
 } from '../src/persistence/conversations.ts';
 import { getRun } from '../src/persistence/runs.ts';
+import { stopRun } from '../src/workflow/stop-run.ts';
+import { updateProfile } from '../src/persistence/setup.ts';
+import { setTierChoice } from '../src/persistence/delegation-tiers.ts';
+import { addLine } from '../src/about-me/store.ts';
+import { CHANGED_INSTRUCTIONS_HEADING } from '../src/agents/acp/session-prompt.ts';
 import { taskOverviews } from '../src/persistence/task-views.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
-import { expectConformantRun } from './agui-conformance.ts';
+import { expectConformantRun, storedEvents } from './agui-conformance.ts';
 import { linkedConversation } from './approval-support.ts';
 import { FAKE_ACP_LAUNCH } from './fake-acp-support.ts';
 import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
@@ -136,6 +141,72 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
 
     expect(log.count('session/resume')).toBe(1);
     expect(log.count('initialize')).toBe(2);
+  });
+
+  it.each([
+    [
+      'custom instructions',
+      () => updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' }),
+      'End every reply: Over.',
+    ],
+    [
+      'an About me line',
+      () =>
+        addLine(t.db, t.workspaceId, {
+          text: 'I prefer tabs.',
+          conversationId: null,
+          messageId: null,
+        }),
+      'I prefer tabs.',
+    ],
+    [
+      'a delegation tier',
+      () => setTierChoice(t.db, t.workspaceId, 'claude', 'light', 'sonnet'),
+      'light = Sonnet 5 (model "sonnet")',
+    ],
+  ])('tells a resumed session once when %s changed since it started', async (_, change, text) => {
+    begin();
+    const conversationId = await chat();
+    expect((await say(conversationId, 'one')).status).toBe('succeeded');
+
+    await change();
+    await say(conversationId, 'two');
+    await say(conversationId, 'three');
+
+    const replies = (await getConversationDetail(t.db, conversationId))!.messages
+      .filter((message) => message.role === 'assistant')
+      .map((message) => message.content);
+    expect(log.count('session/resume')).toBe(1);
+    expect(replies[0]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+    expect(replies[1]).toContain(CHANGED_INSTRUCTIONS_HEADING);
+    expect(replies[1]).toContain(text);
+    expect(replies[2]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+  });
+
+  it('tells the session again when the turn that carried the change was stopped', async () => {
+    begin();
+    const conversationId = await chat();
+    expect((await say(conversationId, 'one')).status).toBe('succeeded');
+    await updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' });
+
+    const sent = await sendUserMessage(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: '#hang #settle' },
+      { provider: 'claude' },
+    );
+    await eventually(async () =>
+      (await storedEvents(t.db, sent.run.id)).some((event) => event.type === 'REASONING_START'),
+    );
+    await stopRun(t.db, sent.run.id);
+    expect((await settled(sent.run.id)).status).toBe('cancelled');
+    await say(conversationId, 'three');
+
+    const replies = (await getConversationDetail(t.db, conversationId))!.messages
+      .filter((message) => message.role === 'assistant')
+      .map((message) => message.content);
+    expect(replies.at(-1)).toContain(CHANGED_INSTRUCTIONS_HEADING);
+    expect(replies.at(-1)).toContain('End every reply: Over.');
   });
 
   it('records the agent continuing on its own as a run of its own', async () => {

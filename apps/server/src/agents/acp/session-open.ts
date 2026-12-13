@@ -10,6 +10,7 @@ import type {
   StoredSession,
 } from '../../providers/provider.ts';
 import type { SessionName } from './session-name.ts';
+import { sessionPromptHash } from './session-prompt.ts';
 
 export type ResumeMethod = 'resume' | 'load';
 
@@ -209,6 +210,7 @@ export function sessionOutput(
   planned: string | null,
   name: SessionName | null = null,
 ): ProviderOutput {
+  const promptHash = sessionPromptHash(request);
   return {
     kind: 'session',
     sessionId: opened.session.sessionId,
@@ -218,6 +220,7 @@ export function sessionOutput(
     freshReason: opened.continued ? null : (opened.freshReason ?? planned),
     ...(opened.live ? { live: true } : {}),
     ...(name ? { title: name.stored } : {}),
+    ...(promptHash ? { promptHash } : {}),
   };
 }
 

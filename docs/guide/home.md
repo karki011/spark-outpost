@@ -33,7 +33,9 @@ A provider that needs attention shows above it with **Fix**. Slack @mentions sho
 
 ## Working set
 
-**Working set** lists running chats with their step and plan progress, then finished chats you have not opened: **Ready** for a clean pull request, **Done** for a finished turn.
+**Working set** lists running chats with their step and progress, then finished chats you have not opened, with the side panel's word: **Ready** for a clean pull request, **Ready for review** for work to review, **Done** for a finished turn.
+
+A thread whose last turn was stopped stays as **Needs you** · Stopped until it runs again.
 
 **Review** opens the chat and takes it off the list.
 

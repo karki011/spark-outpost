@@ -148,11 +148,11 @@ describe('looseBuckets', () => {
 });
 
 describe('movedProjectIds', () => {
-  it('makes the target primary and keeps the other repos', () => {
-    expect(movedProjectIds(['a', 'b'], 'c')).toEqual(['c', 'a', 'b']);
-    expect(movedProjectIds(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c']);
+  it('puts the chat in the target camp alone, keeping the extra folders it had', () => {
+    expect(movedProjectIds(['a', 'b'], 'c')).toEqual(['c', 'b']);
+    expect(movedProjectIds(['a', 'b', 'c'], 'b')).toEqual(['b', 'c']);
+    expect(movedProjectIds([], 'c')).toEqual(['c']);
     expect(movedProjectIds(['a', 'b'], null)).toEqual([]);
-    expect(movedProjectIds(['1', '2', '3', '4', '5', '6', '7', '8'], 'x')).toHaveLength(8);
   });
 });
 

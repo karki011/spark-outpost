@@ -87,4 +87,16 @@ describe('the model a resumed session runs on', () => {
     );
     expect(sets).toEqual([]);
   });
+
+  it('is set to Default on a new session, which otherwise runs on its own starting model', async () => {
+    const { ctx, session, sets } = claudeSession({ model: 'default', effort: 'medium' });
+    await applySessionSettings(
+      ctx,
+      session,
+      definition,
+      { ...sonnet, model: 'default', modelLabel: 'Default (recommended)' },
+      { wanted: 'default' },
+    );
+    expect(sets).toEqual([{ configId: 'model', value: 'default' }]);
+  });
 });

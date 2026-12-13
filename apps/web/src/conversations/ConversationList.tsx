@@ -206,7 +206,10 @@ export const ConversationList = memo(function ConversationList({
 
   const reveal = layout?.reveal;
   const closeDrawer = layout?.closeDrawer;
-  const selectedCamp = selectedId ? byId.get(selectedId)?.projectIds[0] : undefined;
+  const selectedCamp = selectedId
+    ? (byId.get(selectedId)?.projectIds[0] ??
+      projectList.find((project) => project.campConversationId === selectedId)?.id)
+    : undefined;
   const newCamp = selectedCamp && projectById.has(selectedCamp) ? selectedCamp : null;
   const startNew = useStableCallback(() => {
     onNewThread(newCamp);

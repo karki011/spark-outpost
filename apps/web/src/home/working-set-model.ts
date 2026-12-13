@@ -1,4 +1,6 @@
 import {
+  THREAD_STATUS_WORDS,
+  campThreadStatus,
   freshUpdate,
   type AttentionItem,
   type ConversationSummary,
@@ -11,6 +13,7 @@ export interface ReviewItem {
   chat: ConversationSummary;
   clean: boolean;
   needsYou: boolean;
+  word: string;
   line: string;
   attentionKey: string | null;
 }
@@ -22,7 +25,17 @@ function finishedLine(item: NeedItem, cycle: HourCycle): string {
 }
 
 function needsYou(chat: ConversationSummary): boolean {
-  return chat.thread?.status === 'needs_you';
+  return campThreadStatus(chat) === 'needs_you';
+}
+
+function rowWord(chat: ConversationSummary, clean: boolean): string {
+  const status = campThreadStatus(chat);
+  if (clean && status !== 'needs_you') return 'Ready';
+  return THREAD_STATUS_WORDS[status];
+}
+
+function stoppedThread(chat: ConversationSummary): boolean {
+  return chat.thread?.status === 'needs_you' && chat.latestRun?.status === 'cancelled';
 }
 
 export function reviewItems(
@@ -45,6 +58,7 @@ export function reviewItems(
       chat: byId.get(item.conversationId!)!,
       clean: true,
       needsYou: needsYou(byId.get(item.conversationId!)!),
+      word: rowWord(byId.get(item.conversationId!)!, true),
       line: 'PR is clean · ready to merge',
       attentionKey: item.key,
     }));
@@ -55,8 +69,20 @@ export function reviewItems(
       chat: item.chat,
       clean: false,
       needsYou: needsYou(item.chat),
+      word: rowWord(item.chat, false),
       line: finishedLine(item, cycle),
       attentionKey: null,
     }));
-  return [...clean, ...finished];
+  const listed = new Set([...seen, ...finished.map((entry) => entry.chat.id)]);
+  const stopped = [...byId.values()]
+    .filter((chat) => stoppedThread(chat) && !listed.has(chat.id))
+    .map((chat): ReviewItem => ({
+      chat,
+      clean: false,
+      needsYou: true,
+      word: THREAD_STATUS_WORDS.needs_you,
+      line: 'Stopped',
+      attentionKey: null,
+    }));
+  return [...clean, ...finished, ...stopped];
 }

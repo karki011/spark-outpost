@@ -6,6 +6,7 @@ import type { LeadStep } from '../chat/turn/live-label.ts';
 import { waitLabel } from '../chat/wait-label.ts';
 import { prettyModelId } from '../tasks/model-names.ts';
 import { CHAT_AGENT_ROLE, type CrewAgent, type CrewState } from './crew-model.ts';
+import { onAgentDefaultName } from '../chat/composer/shown-model.ts';
 import { runState, stepLine } from './crew-projection.ts';
 
 const LINE_CHARS = 60;
@@ -61,6 +62,12 @@ export function modelOf(run: Run): string | null {
   return ran && ran !== AGENT_DEFAULT ? prettyModelId(ran) : null;
 }
 
+function agentModel(run: Run): string | null {
+  if (run.model !== null && run.model !== AGENT_DEFAULT) return modelOf(run);
+  const ran = run.usedModel && run.usedModel !== AGENT_DEFAULT ? run.usedModel : null;
+  return onAgentDefaultName(ran && prettyModelId(ran));
+}
+
 function durationMs(run: Run): number | null {
   if (!run.startedAt || !run.finishedAt) return null;
   const ms = Date.parse(run.finishedAt) - Date.parse(run.startedAt);
@@ -82,7 +89,7 @@ export function chatAgent(
     role: CHAT_AGENT_ROLE,
     name: providerName(run.provider),
     provider: run.provider,
-    model: modelOf(run),
+    model: agentModel(run),
     effort: run.effort,
     state,
     line: agentLine(run, state, steps, waitingOn, background, live, current),

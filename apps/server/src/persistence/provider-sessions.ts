@@ -25,6 +25,7 @@ export interface ProviderSessionRecord {
   closedAt: Date | null;
   closeReason: string | null;
   agentTitle: string | null;
+  promptHash: string | null;
 }
 
 interface SessionRow {
@@ -51,6 +52,7 @@ interface SessionRow {
   closed_at: Date | null;
   close_reason: string | null;
   agent_title: string | null;
+  prompt_hash: string | null;
 }
 
 function toRecord(row: SessionRow): ProviderSessionRecord {
@@ -78,6 +80,7 @@ function toRecord(row: SessionRow): ProviderSessionRecord {
     closedAt: row.closed_at,
     closeReason: row.close_reason,
     agentTitle: row.agent_title,
+    promptHash: row.prompt_hash,
   };
 }
 
@@ -109,6 +112,7 @@ export interface SessionStart {
   settingsHash: string;
   replacedReason: string;
   agentTitle?: string | null;
+  promptHash?: string | null;
 }
 
 export async function startProviderSession(db: Db, start: SessionStart): Promise<string | null> {
@@ -120,7 +124,8 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
     if (!conversation.rowCount) return null;
     const { rows } = await client.query<{ id: string }>(
       `UPDATE provider_sessions SET last_used_at = now(), last_message_id = NULL,
-              last_reply_hash = NULL, agent_title = COALESCE($5, agent_title)
+              last_reply_hash = NULL, agent_title = COALESCE($5, agent_title),
+              prompt_hash = COALESCE($6, prompt_hash)
        WHERE conversation_id = $1 AND agent_key = $2 AND session_id = $3
          AND settings_hash = $4 AND closed_at IS NULL
        RETURNING id`,
@@ -130,6 +135,7 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
         start.sessionId,
         start.settingsHash,
         start.agentTitle ?? null,
+        start.promptHash ?? null,
       ],
     );
     if (rows[0]) return rows[0].id;
@@ -142,8 +148,8 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
     await client.query(
       `INSERT INTO provider_sessions
          (id, conversation_id, provider, agent_key, session_id, cwd, workdir, additional_dirs,
-          settings_hash, agent_title)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          settings_hash, agent_title, prompt_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         id,
         start.conversationId,
@@ -155,6 +161,7 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
         [...start.additionalDirs],
         start.settingsHash,
         start.agentTitle ?? null,
+        start.promptHash ?? null,
       ],
     );
     return id;
@@ -173,12 +180,14 @@ export async function finishProviderSession(
     lastMessageId: string | null;
     replyHash: string;
     context?: ContextReading | null;
+    promptHash?: string;
   },
 ): Promise<void> {
   await db.query(
     `UPDATE provider_sessions SET last_message_id = $2, last_reply_hash = $3,
             last_used_at = now(),
-            context_used = COALESCE($4, context_used), context_size = COALESCE($5, context_size)
+            context_used = COALESCE($4, context_used), context_size = COALESCE($5, context_size),
+            prompt_hash = COALESCE($6, prompt_hash)
      WHERE id = $1 AND closed_at IS NULL`,
     [
       id,
@@ -186,6 +195,7 @@ export async function finishProviderSession(
       finished.replyHash,
       finished.context?.used ?? null,
       finished.context?.size ?? null,
+      finished.promptHash ?? null,
     ],
   );
 }

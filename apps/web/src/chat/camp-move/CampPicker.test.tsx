@@ -76,10 +76,12 @@ describe('the Move to a camp? picker', () => {
     expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
   });
 
-  it('opens from the keyboard after a press that never became a click', () => {
+  it('leaves the menu open on a press of the Camp button until its click, and reopens from the keyboard', () => {
     picker();
     const button = screen.getByRole('button', { name: 'Camp' });
     fireEvent.pointerDown(button);
+    expect(screen.getByRole('menu', { name: 'Camp' })).toBeTruthy();
+    fireEvent.click(button, { detail: 1 });
     expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
     fireEvent.click(button, { detail: 0 });
     expect(screen.getByRole('menu', { name: 'Camp' })).toBeTruthy();

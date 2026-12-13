@@ -1,4 +1,5 @@
 import {
+  DELEGATION_TIER_LABELS,
   type DelegationTier,
   providerModeIds,
   providerName,
@@ -74,7 +75,7 @@ function layer(shown: ShownAgent, agent: WorkflowAgent | undefined, source: Agen
   return next;
 }
 
-export function shownAgent(
+function shownAgent(
   spark: AgentLike | undefined,
   workflow: WorkflowAgent | undefined,
   step: WorkflowAgent | undefined,
@@ -123,6 +124,70 @@ export function runStepAgent(
     }
   }
   return { ...shown, tier, agentMode, modeSource };
+}
+
+type SparkAgent = AgentLike & { agentMode: string | null };
+
+export function stepAgent(
+  spark: SparkAgent | undefined,
+  workflow: WorkflowAgent | undefined,
+  step: WorkflowAgent | undefined,
+): RunStepAgent {
+  const layers: AgentLayer[] = [
+    ...(step ? [{ from: 'step' as const, agent: step }] : []),
+    ...(workflow ? [{ from: 'workflow' as const, agent: workflow }] : []),
+  ];
+  return runStepAgent(spark, layers);
+}
+
+export interface KeepLabels {
+  model: string;
+  effort: string;
+  mode: string;
+}
+
+interface KeepNames {
+  model: (id: string) => string;
+  mode: (id: string) => string;
+}
+
+const KEEP_SOURCES: Record<AgentSource, string> = {
+  step: ' (set on step)',
+  workflow: ' (from workflow)',
+  spark: ' (Spark’s own)',
+  inherited: '',
+};
+
+function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+export function keepLabels(
+  spark: SparkAgent | undefined,
+  workflow: WorkflowAgent | undefined,
+  step: WorkflowAgent | undefined,
+  provider: string,
+  names: KeepNames,
+): KeepLabels {
+  const switched = step?.provider
+    ? { provider: step.provider, ...(step.acpAgentId ? { acpAgentId: step.acpAgentId } : {}) }
+    : undefined;
+  const kept = stepAgent(spark, workflow, switched);
+  const fallback = `${provider} default`;
+  const modelFrom = KEEP_SOURCES[workflow?.model || workflow?.tier ? 'workflow' : 'spark'];
+  const effortFrom = KEEP_SOURCES[workflow?.effort ? 'workflow' : 'spark'];
+  const keptModel = kept.model
+    ? `${names.model(kept.model)}${modelFrom}`
+    : kept.tier
+      ? `${DELEGATION_TIER_LABELS[kept.tier]}${modelFrom}`
+      : fallback;
+  return {
+    model: step?.tier ? `${DELEGATION_TIER_LABELS[step.tier]} (set in the file)` : keptModel,
+    effort: kept.effort ? `${capitalized(kept.effort)}${effortFrom}` : fallback,
+    mode: kept.agentMode
+      ? `${names.mode(kept.agentMode)}${KEEP_SOURCES[kept.modeSource]}`
+      : 'The run’s mode',
+  };
 }
 
 export function ownSource(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): AgentSource {

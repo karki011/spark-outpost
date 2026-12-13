@@ -71,6 +71,7 @@ export async function prepareTurnSession(
     ...(commands.length > 0 ? { commands: commands.map((command) => command.name) } : {}),
     ...(conversation && acrossFolders(input.provider) ? { anyFolder: true } : {}),
     ...(stored?.agentTitle ? { title: stored.agentTitle } : {}),
+    ...(stored?.promptHash ? { promptHash: stored.promptHash } : {}),
   };
   const facts: SessionFacts = {
     provider: input.provider,
@@ -96,6 +97,7 @@ export async function prepareTurnSession(
   let rowId: string | null = null;
   let costBaseline = 0;
   let continued = false;
+  let promptHash: string | null = null;
   let context: ContextReading | null = null;
   const previous = stored ? readingOf(stored.contextUsed, stored.contextSize) : null;
   const noteSession = (output: SessionOutput) => {
@@ -140,6 +142,7 @@ export async function prepareTurnSession(
     async started(output) {
       noteSession(output);
       sessionId = output.sessionId;
+      promptHash = output.promptHash ?? null;
       const opened = await sessions.startSession({
         conversationId,
         provider: input.provider,
@@ -151,6 +154,7 @@ export async function prepareTurnSession(
         settingsHash: hash,
         replacedReason: output.freshReason ?? RESUME_REASONS.replaced,
         agentTitle: output.title ?? null,
+        promptHash: output.continued ? null : promptHash,
       });
       if (opened === 'taken') return;
       rowId = opened.rowId;
@@ -194,6 +198,7 @@ export async function prepareTurnSession(
         lastMessageId: chatTurn ? result.messageId : null,
         replyHash: replyHash(result.text),
         context,
+        ...(continued && promptHash ? { promptHash } : {}),
       });
     },
   };

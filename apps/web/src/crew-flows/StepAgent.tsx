@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import type { WorkflowAgent } from '@spark-outpost/contracts';
 import { useCustomAgents } from '../api/custom-agents.ts';
-import { agentLine, shownAgent } from './agent-choice.ts';
-import { AgentFields, useModelLabel } from './AgentFields.tsx';
+import { agentLine, keepLabels, runStepAgent } from './agent-choice.ts';
+import { AgentFields, useModeLabel, useModelLabel } from './AgentFields.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 
 interface StepAgentProps {
@@ -24,8 +24,17 @@ export function StepAgent({
 }: StepAgentProps) {
   const titleId = useId();
   const { agents: custom } = useCustomAgents();
-  const own = shownAgent(spark, undefined, undefined);
+  const own = runStepAgent(spark);
   const modelLabel = useModelLabel(own.provider);
+  const shownProvider = agent?.provider ?? workflowAgent?.provider ?? own.provider;
+  const names = { model: useModelLabel(shownProvider), mode: useModeLabel(shownProvider) };
+  const ownMode = useModeLabel(own.provider);
+  const ownLine = [
+    agentLine({ ...own, model: own.model && modelLabel(own.model) }, custom),
+    own.agentMode && `${ownMode(own.agentMode)} mode`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <section className="wf-step-agent" aria-labelledby={titleId}>
       <h4 id={titleId} className="wf-lbl">
@@ -39,9 +48,7 @@ export function StepAgent({
       ) : (
         <p className="wf-hint">
           {spark ? `${spark.name}’s own: ` : 'The Spark’s own: '}
-          {own.provider
-            ? agentLine({ ...own, model: own.model && modelLabel(own.model) }, custom)
-            : 'Default (the chat’s, or yours)'}
+          {own.provider ? ownLine : 'Default (the chat’s, or yours)'}
         </p>
       )}
       <AgentFields
@@ -51,6 +58,9 @@ export function StepAgent({
         name={label}
         showMode
         modeHint="The run’s limits on edits, pushes and installs and your Spark rules hold in any mode."
+        keep={(provider) =>
+          keepLabels(nested ? undefined : spark, workflowAgent, agent, provider, names)
+        }
         onChange={onChange}
       />
       {agent && (

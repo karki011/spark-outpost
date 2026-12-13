@@ -8,6 +8,7 @@ import {
   type ModelSwitch,
   type RunMode,
   type StartAs,
+  AGENT_DEFAULT_MODEL,
 } from '@spark-outpost/contracts';
 import {
   attachmentFilesForMessages,
@@ -98,6 +99,7 @@ interface RunRow {
   conversation_id: string;
   workspace_id: string;
   run_model: string | null;
+  run_agent_default: boolean;
   run_effort: string | null;
   provider: string;
   acp_agent_id: string | null;
@@ -237,7 +239,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
             (SELECT max(p.created_at) FROM runs p
              WHERE p.conversation_id = r.conversation_id AND p.parent_run_id IS NULL
                AND p.id <> r.id AND p.created_at <= r.created_at) AS previous_started_at,
-            r.model AS run_model, r.effort AS run_effort,
+            r.model AS run_model, r.agent_default AS run_agent_default, r.effort AS run_effort,
             r.mode AS run_mode, r.start_as, r.level AS run_level, r.agent_mode, r.config_values,
             r.parent_run_id, r.prompt AS run_prompt, r.role AS run_role,
             r.route->>'resumeKey' AS resume_key, r.route->>'followUp' AS follow_up,
@@ -392,7 +394,9 @@ async function chatSeed(
 }
 
 function settingsOf(row: RunRow): AgentSettings {
-  const model = row.run_model ?? usableDefault(row.provider, row.model);
+  const model =
+    row.run_model ??
+    (row.run_agent_default ? AGENT_DEFAULT_MODEL : usableDefault(row.provider, row.model));
   const modelLabel = row.models?.find((option) => option.id === model)?.label ?? null;
   const facts = storedModelFacts(row.model_facts);
   return {

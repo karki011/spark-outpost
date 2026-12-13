@@ -1,6 +1,7 @@
 import {
   DEFAULT_INVOLVEMENT_LEVEL,
   PERMISSION_DO,
+  savedModel,
   type ChatSettings,
   type ConfigValues,
   type CustomAgentDefaults,
@@ -19,7 +20,7 @@ export interface AgentPickRow {
 }
 
 export interface AgentChoices {
-  model?: string;
+  model?: string | null;
   effort?: string;
   agentMode?: string;
   level?: InvolvementLevel;
@@ -65,7 +66,7 @@ export function customAgentSettings(
   return {
     provider: 'acp',
     acpAgentId: agentId,
-    model: chosen.model ?? defaults.model,
+    model: 'model' in chosen ? savedModel(chosen.model) : defaults.model,
     effort: chosen.effort ?? defaults.effort,
     permission: PERMISSION_DO,
     agentMode: chosen.agentMode ?? defaults.mode,

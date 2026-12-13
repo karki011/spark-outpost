@@ -38,14 +38,16 @@ describe('the suggesting chat’s choice a thread starts with', () => {
   it('carries Default, or a choice the agent no longer offers, as the agent’s own default', () => {
     expect(suggesterChoice(chat(null, null), [claude])).toEqual({
       agent: 'claude',
-      model: null,
+      model: 'default',
       effort: null,
     });
     expect(suggesterChoice(chat('opus-4', 'max'), [claude])).toEqual({
       agent: 'claude',
-      model: null,
+      model: 'default',
       effort: null,
     });
+    const noDefault = { ...claude, models: [{ id: 'haiku', label: 'Haiku 5.5' }] } as PlanAgent;
+    expect(suggesterChoice(chat(null, null), [noDefault])).toMatchObject({ model: null });
   });
 
   it('keeps the suggester’s choice while the agent’s lists are not known yet', () => {
