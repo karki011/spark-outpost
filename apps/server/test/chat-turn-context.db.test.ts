@@ -116,6 +116,6 @@ describe('what a chat turn carries besides the message', { timeout: 120_000 }, (
     expect(
       (await stepNames(second.runId)).filter((step) => step.startsWith('Project changed')),
     ).toEqual([]);
-    expect(second.replies.join('\n')).not.toContain('project folder changed');
+    expect(second.replies.join('\n')).not.toContain('camp folder changed');
   });
 });

@@ -83,7 +83,7 @@ describe('a review of a pull request in a linked project', () => {
     );
     expect(child.rows[0]!.mode).toBe('ask');
     expect(child.rows[0]!.prompt).toContain(head.slice(0, 12));
-    expect(child.rows[0]!.prompt).not.toContain('no project folder');
+    expect(child.rows[0]!.prompt).not.toContain('no camp folder');
 
     await eventually(async () => ((await exists(folder)) ? null : true), 30_000);
     const left = await world.t.db.query(
@@ -126,6 +126,6 @@ describe('a review of a pull request in a linked project', () => {
     expect(prompts[0]!.prompt).toContain(reviewed.head.slice(0, 12));
     expect(prompts[0]!.prompt).not.toContain(later.head.slice(0, 12));
     expect(prompts[1]).toMatchObject({ pull_id: 'acme/widgets#2', mode: 'chat' });
-    expect(prompts[1]!.prompt).toContain('no project folder');
+    expect(prompts[1]!.prompt).toContain('no camp folder');
   }, 150_000);
 });
