@@ -53,6 +53,35 @@ describe('AskCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('names the Spark, the request, where it runs, where the result returns and read-only on a handoff', () => {
+    show(
+      card({
+        action: 'ask_spark',
+        op: 'hand_to_spark',
+        summary: 'Hand a job to Juniper',
+        text: 'Check the README',
+        handoff: {
+          sparkId: '33333333-3333-4333-8333-333333333333',
+          sparkName: 'Juniper',
+          messageId: '44444444-4444-4444-8444-444444444444',
+          place: { kind: 'camp', name: 'Billing' },
+        },
+      }),
+    );
+    const facts = [...document.querySelectorAll('dt')].map((term) => [
+      term.textContent,
+      term.nextElementSibling?.textContent,
+    ]);
+    expect(facts).toEqual([
+      ['Spark', 'Juniper'],
+      ['Request', 'Check the README'],
+      ['Runs in', 'A new chat in Billing'],
+      ['Result returns to', 'The new chat, as a workflow report'],
+      ['Access', 'Read-only job'],
+    ]);
+    expect(screen.getByRole('button', { name: 'Allow for this chat' })).toBeTruthy();
+  });
+
   it('sends a hold-to-confirm card to Spark even for a page read', () => {
     show(card({ action: 'open_page', url: 'https://example.com' }, { secretSend: ['.env'] }));
     expect(screen.getByRole('button', { name: 'Review in Spark' })).toBeTruthy();

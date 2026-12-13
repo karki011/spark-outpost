@@ -18,11 +18,25 @@ export const askSparkOpSchema = z.enum([
   'snooze_meeting',
   'dismiss_meeting',
   'join_meeting',
+  'hand_to_spark',
 ]);
 export type AskSparkOp = z.infer<typeof askSparkOpSchema>;
 
 export const askSparkAnswerSchema = z.enum(['allow_once', 'deny']);
 export type AskSparkAnswer = z.infer<typeof askSparkAnswerSchema>;
+
+export const ASK_SPARK_PLACE_MAX = 300;
+
+export const askSparkHandoffSchema = z.object({
+  sparkId: z.uuid(),
+  sparkName: z.string().min(1).max(200),
+  messageId: z.uuid(),
+  place: z.object({
+    kind: z.enum(['chat', 'camp']),
+    name: z.string().max(ASK_SPARK_PLACE_MAX),
+  }),
+});
+export type AskSparkHandoff = z.infer<typeof askSparkHandoffSchema>;
 
 export const askSparkActionSchema = z.object({
   action: z.literal('ask_spark'),
@@ -38,8 +52,36 @@ export const askSparkActionSchema = z.object({
     .object({ eventKey: z.string().max(600), end: z.iso.datetime({ offset: true }) })
     .nullable()
     .default(null),
+  handoff: askSparkHandoffSchema.nullable().default(null),
 });
 export type AskSparkAction = z.infer<typeof askSparkActionSchema>;
+
+export const HANDOFF_READ_ONLY = 'Read-only job';
+
+export function handoffRunsIn(handoff: AskSparkHandoff): string {
+  return handoff.place.kind === 'chat'
+    ? `The chat “${handoff.place.name}”`
+    : `A new chat in ${handoff.place.name}`;
+}
+
+export function handoffReturnsTo(handoff: AskSparkHandoff): string {
+  return handoff.place.kind === 'chat'
+    ? 'That chat, as a workflow report'
+    : 'The new chat, as a workflow report';
+}
+
+export function askSparkAuditFacts(action: AskSparkAction): unknown {
+  if (action.op !== 'hand_to_spark') return action;
+  return {
+    action: action.action,
+    op: action.op,
+    sparkId: action.handoff?.sparkId ?? null,
+    spark: action.handoff?.sparkName ?? null,
+    conversationId: action.conversationId,
+    projectId: action.projectId,
+    place: action.handoff?.place.kind ?? null,
+  };
+}
 
 export const askSparkLabels = {
   ask_spark: {

@@ -31,7 +31,12 @@ export async function stepSparks(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-const CHAT_SOURCES: ReadonlySet<WorkflowRunSource> = new Set(['mention', 'trigger', 'agent']);
+const CHAT_SOURCES: ReadonlySet<WorkflowRunSource> = new Set([
+  'mention',
+  'trigger',
+  'agent',
+  'assistant',
+]);
 
 export async function runsInChat(
   db: Queryable,

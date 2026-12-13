@@ -1,4 +1,5 @@
 export const NEVER_ROUTES = `
+PUT /api/spark-assistant/identity
 GET /api/runs/:id/background-tasks/:taskId/output
 POST /api/runs/:id/background-tasks/:taskId/stop
 GET /api/hosted/sign-in

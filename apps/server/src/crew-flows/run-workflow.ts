@@ -40,7 +40,8 @@ import { chatBaseUpdate } from '../workflow/step-base.ts';
 import { stepPlaceFor } from './step-place-gather.ts';
 import { settleStepResult, workflowStepResults, type StepResult } from './step-results.ts';
 import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
-import { stepJobPrompt, type StepNote } from './step-prompt.ts';
+import { stepJobPrompt, type StepNote, type StepTicket } from './step-prompt.ts';
+import { handoffTickets } from './handoff-tickets.ts';
 import { previousRunsFor } from './previous-runs.ts';
 import { assignmentFor } from './assigned-settings.ts';
 import { recordFailedStepAgent } from './failed-step-agent.ts';
@@ -87,6 +88,7 @@ interface Running {
   agents: Omit<StepAgentDeps, 'appliesMode'>;
   place: string | null;
   previousRuns: string[];
+  tickets: StepTicket[];
   states: Record<string, WorkflowStepState>;
   prompted: Set<string>;
   notes: Map<string, string | null>;
@@ -179,6 +181,7 @@ function promptFor(
     place: run.place,
     pullMaterial: run.options.pullMaterial ?? null,
     previousRuns: run.previousRuns,
+    tickets: run.tickets,
   });
 }
 
@@ -341,6 +344,7 @@ export async function runWorkflow(
     agents: await stepAgentDeps(h.deps.db, h.input.workspaceId, (id) => h.deps.providers.has(id)),
     place: await placeOf(h, turn, options.pull ?? { kind: 'none' }, Boolean(options.pullMaterial)),
     previousRuns: await previousRunsOf(h, turn, options),
+    tickets: await handoffTickets(h.deps.db, turn, h.input.identity.threadId),
     states: startingStates(turn),
     prompted: new Set(turn.run.steps.flatMap((step) => (step.runId ? [step.stepId] : []))),
     notes: new Map(turn.run.steps.map((step) => [step.stepId, step.note])),

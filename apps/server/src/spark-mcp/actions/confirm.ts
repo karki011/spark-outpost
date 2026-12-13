@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   SPARK_ACTION_KIND,
+  askSparkAuditFacts,
   atlassianAuditFacts,
   atlassianCardSubject,
   calendarAuditFacts,
@@ -260,6 +261,7 @@ export function auditedAction(action: SparkAction): unknown {
   }
   if (action.action === 'send_to_chat') return sendToChatAuditFacts(action);
   if (action.action === 'start_threads') return threadActionAuditFacts(action);
+  if (action.action === 'ask_spark') return askSparkAuditFacts(action);
   return action;
 }
 

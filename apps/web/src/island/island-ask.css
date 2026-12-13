@@ -139,6 +139,26 @@
   margin: 0 0 6px;
 }
 
+.isl-ask-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.isl-ask-who b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.isl-ask-card .sac-facts {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
 .isl-ask-head .isl-btn {
   height: 26px;
   font-size: 12px;

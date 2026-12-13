@@ -130,6 +130,7 @@ describe('Ask Spark', () => {
       'spark_answer_card',
       'spark_pause',
       'spark_start_ticket',
+      'spark_hand_to_spark',
       'spark_clear_finished',
       'spark_set_aside',
       'spark_meeting',

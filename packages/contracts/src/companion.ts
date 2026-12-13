@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assistantActsSchema } from './ask-spark-action.ts';
 import { gatedProviderIdSchema, providerIdSchema } from './provider-ids.ts';
+import { teammateFaceSchema } from './teammates.ts';
 
 export const CHAT_UPDATE_MAX_LINES = 3;
 
@@ -26,6 +27,28 @@ export const assistantSettingsSchema = z.object({
   acts: assistantActsSchema.default('manual'),
 });
 export type AssistantSettings = z.infer<typeof assistantSettingsSchema>;
+
+export const ASSISTANT_NAME_MAX = 40;
+export const ASSISTANT_DEFAULT_NAME = 'Ask Spark';
+
+export const assistantNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Type a name, or reset to use Ask Spark.')
+  .max(ASSISTANT_NAME_MAX, `Keep the name to ${ASSISTANT_NAME_MAX} characters.`)
+  .regex(/^[^\n\r<>`@]+$/, 'Use letters, numbers and simple punctuation in the name.');
+
+export const assistantIdentitySchema = z.object({
+  name: assistantNameSchema.nullable(),
+  face: teammateFaceSchema.nullable(),
+});
+export type AssistantIdentity = z.infer<typeof assistantIdentitySchema>;
+
+export const DEFAULT_ASSISTANT_IDENTITY: AssistantIdentity = { name: null, face: null };
+
+export function assistantSpeaker(identity: Pick<AssistantIdentity, 'name'> | null): string {
+  return identity?.name ?? ASSISTANT_DEFAULT_NAME;
+}
 
 export const assistantRunsOnSchema = z.object({
   provider: providerIdSchema,
@@ -74,6 +97,7 @@ export const assistantSettingsViewSchema = z.object({
   settings: assistantSettingsSchema,
   runsOn: assistantRunsOnSchema.nullable(),
   conversationId: z.uuid().nullable(),
+  identity: assistantIdentitySchema.default(DEFAULT_ASSISTANT_IDENTITY),
   session: assistantSessionSchema.nullable(),
   notice: z.string().nullable(),
   busy: z.boolean(),
