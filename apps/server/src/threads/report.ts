@@ -70,6 +70,7 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
   let bulletList = false;
   let newBlock = true;
   let barePieces = false;
+  let barePieceRead = false;
   for (const line of reply.split('\n')) {
     const heading = HEADING_ONLY.test(line);
     const label = heading ? (['', 'suggested threads', ''] as const) : LABEL_LINE.exec(line);
@@ -84,14 +85,18 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
       current.push(label[2] ?? '');
       bulletList = (label[2] ?? '').trim() === '';
       barePieces = heading;
+      barePieceRead = false;
       continue;
     }
     const bulleted = BULLET.test(line);
-    if (barePieces && !bulleted && line.trim() !== '') {
-      if (BARE_PIECE.test(line)) {
+    const blank = line.trim() === '';
+    if (barePieces && (bulleted || (!blank && BARE_PIECE.test(line)))) {
+      barePieceRead = true;
+      if (!bulleted) {
         current.push(`- ${line.trim()}`);
         continue;
       }
+    } else if (barePieces && (!blank || barePieceRead)) {
       barePieces = false;
       current = rest;
       inSection = null;

@@ -133,6 +133,20 @@ describe('suggested threads in a report', () => {
     expect(report.said).toContain('That is all for now');
   });
 
+  it('ends the bare pieces at the first blank line after a piece', () => {
+    const text = reply(
+      'Suggested threads',
+      'Docs: Describe discount in README.md.',
+      '',
+      'Next step: run the tests locally.',
+    );
+    expect(replySuggestions(text)).toEqual([
+      { title: 'Docs', line: 'Describe discount in README.md.' },
+    ]);
+    const report = buildReport({ status: 'succeeded', reply: text, error: null }, FACTS);
+    expect(report.said).toContain('Next step: run the tests locally.');
+  });
+
   it('reads no suggestions from prose that only mentions suggested threads', () => {
     expect(
       replySuggestions(
