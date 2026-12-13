@@ -36,13 +36,10 @@ export function isWorkflowTurn(detail: ConversationDetail, run: Run): boolean {
   return run.workflowStarted === true || stepMembers(detail, run.id).length > 0;
 }
 
-export function workflowTurnIds(detail: ConversationDetail): string[] {
-  return detail.runs.filter((run) => isWorkflowTurn(detail, run)).map((run) => run.id);
-}
-
 export function cardTurnIds(detail: ConversationDetail, dismissed: ReadonlySet<string>): string[] {
-  return workflowTurnIds(detail)
-    .filter((id) => !dismissed.has(id))
+  return detail.runs
+    .filter((run) => !run.quietTick && !dismissed.has(run.id) && isWorkflowTurn(detail, run))
+    .map((run) => run.id)
     .slice(-CARD_TURNS_MAX);
 }
 
