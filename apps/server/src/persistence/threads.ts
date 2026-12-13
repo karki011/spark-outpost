@@ -211,11 +211,14 @@ export async function saveThreadReport(
   db: Queryable,
   conversationId: string,
   report: ThreadReport,
+  runId: string | null = null,
 ): Promise<boolean> {
   return changed(
     db,
-    'UPDATE threads SET report = $2, reported_at = now() WHERE conversation_id = $1',
-    [conversationId, JSON.stringify(report)],
+    `UPDATE threads SET report = $2,
+       reported_at = COALESCE((SELECT finished_at FROM runs WHERE id = $3), now())
+     WHERE conversation_id = $1`,
+    [conversationId, JSON.stringify(report), runId],
   );
 }
 
@@ -350,21 +353,21 @@ export async function userStartedThreadIds(
 
 export interface RanModel {
   provider: string;
-  picked: string | null;
+  acpAgentId: string | null;
   model: string;
 }
 
-function ranOnPick(ran: RanModel, picked: string | null): boolean {
-  if (picked !== AGENT_DEFAULT_MODEL) return true;
-  return ran.picked === null || ran.picked === AGENT_DEFAULT_MODEL;
+interface ChosenAgent {
+  provider: string | null;
+  acpAgentId?: string | null | undefined;
 }
 
 export function ranModelOn(
   ran: RanModel | undefined,
-  chosen: { provider: string | null; model: string | null } | undefined,
+  chosen: ChosenAgent | undefined,
 ): string | null {
   if (!ran || !chosen || ran.provider !== chosen.provider) return null;
-  return ranOnPick(ran, chosen.model) ? ran.model : null;
+  return ran.acpAgentId === (chosen.acpAgentId ?? null) ? ran.model : null;
 }
 
 export async function lastRanModels(
@@ -373,9 +376,10 @@ export async function lastRanModels(
 ): Promise<Map<string, RanModel>> {
   const { rows } = await db.query<{ id: string } & RanModel>(
     `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.provider,
-       r.model AS picked, r.used_model AS model
+       r.acp_agent_id AS "acpAgentId", r.used_model AS model
      FROM runs r
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
+       AND (r.model IS NULL OR r.model = $2)
        AND r.used_model IS NOT NULL AND r.used_model <> $2
      ORDER BY r.conversation_id, r.created_at DESC`,
     [ids, AGENT_DEFAULT_MODEL],

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '@spark-outpost/contracts';
+import type { PickerAction } from '../../ui/ChoicePicker.tsx';
 import { CampPicker } from './CampPicker.tsx';
 
 afterEach(cleanup);
@@ -17,13 +18,13 @@ const INFRA = project(
   null,
 );
 
-function picker(onChange = vi.fn()) {
+function picker(onChange = vi.fn(), newCamp: PickerAction[] = []) {
   render(
     <CampPicker
       projects={[SHOP, INFRA]}
       value={INFRA.id}
       suggested={INFRA.id}
-      newCamp={[]}
+      newCamp={newCamp}
       disabled={false}
       onChange={onChange}
     />,
@@ -54,5 +55,25 @@ describe('the Move to a camp? picker', () => {
     expect(screen.queryByRole('menuitem', { name: 'No camp' })).toBeNull();
     fireEvent.click(menu.querySelectorAll('[role="menuitemradio"]')[1]!);
     expect(onChange).toHaveBeenCalledWith(SHOP.id);
+  });
+
+  it('closes when the Camp button is pressed while the menu is open', () => {
+    picker();
+    const button = screen.getByRole('button', { name: 'Camp' });
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+    expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives focus back to the Camp button before New camp opens its dialog', () => {
+    let focused: Element | null = null;
+    const onSelect = vi.fn(() => {
+      focused = document.activeElement;
+    });
+    picker(vi.fn(), [{ id: 'new', label: 'New camp…', onSelect }]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New camp…' }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(focused).toBe(screen.getByRole('button', { name: 'Camp' }));
   });
 });

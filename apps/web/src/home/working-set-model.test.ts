@@ -78,4 +78,13 @@ describe('reviewItems', () => {
     const rows = reviewItems([blocked, need(3, 'done')], [], chats, 'h23');
     expect(rows.map((row) => row.needsYou)).toEqual([true, false]);
   });
+
+  it('keeps Needs you on a blocked thread whose pull request turned clean', () => {
+    const blocked = {
+      ...chat(1),
+      thread: { position: 0, status: 'needs_you' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [clean(1)], [blocked], 'h23');
+    expect(rows.map((row) => [row.clean, row.needsYou])).toEqual([[true, true]]);
+  });
 });

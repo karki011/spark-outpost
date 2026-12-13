@@ -1,5 +1,5 @@
 import type { ExpandedStep } from '@spark-outpost/contracts';
-import { ownSource, runStepAgent, SOURCE_BADGES } from './agent-choice.ts';
+import { ownSource, runStepAgent, sourceWords } from './agent-choice.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 import type { ScheduleDraft, TriggersDraft } from './workflow-draft.ts';
 import { listed } from './workflow-model.ts';
@@ -88,8 +88,8 @@ type RunStep = Pick<ExpandedStep, 'id' | 'sparkId' | 'agents'>;
 function ownWords(step: RunStep, sparkById: ReadonlyMap<string, CrewSpark>, label: string) {
   const spark = sparkById.get(step.sparkId);
   if (!spark) return `${label} · Missing Spark`;
-  const source = ownSource(runStepAgent(spark, step.agents));
-  return source === 'inherited' ? null : `${label} · ${SOURCE_BADGES[source]}`;
+  const resolved = runStepAgent(spark, step.agents);
+  return ownSource(resolved) === 'inherited' ? null : `${label} · ${sourceWords(resolved)}`;
 }
 
 export function agentsLine(

@@ -124,6 +124,24 @@ describe('a thread’s report to its parent', () => {
     expect(row).toMatchObject({ status: 'done', why: null });
   });
 
+  it('ties a report saved late to the turn it describes, so a newer turn still reports', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    const newer = await turnIn(t, api.id, 'running');
+    await finishTurn(t, newer, 'succeeded', 'Result: done\nChanged: None\nBlockers: None');
+    await pass();
+
+    await refreshReports(t.db);
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'done' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'done', why: null });
+  });
+
   it('tells the parent when the user started the thread from a suggestion', async () => {
     await t.db.query(
       `INSERT INTO thread_suggestions (id, ask_id, position, title, line, conversation_id, started_at, started_by)

@@ -75,6 +75,20 @@ describe('a thread’s report', () => {
     );
   });
 
+  it('reads an older report that changed nothing and names a blocker as Needs you', () => {
+    const older = {
+      ...REPORT,
+      status: 'done' as const,
+      changed: 'None',
+      blockers: 'I need the key.',
+    };
+    render(<ReportBlock from={from} report={older} />);
+    expect(screen.getByText('Needs you')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Report' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+  });
+
   it('shows what else the agent said under the three sections', () => {
     const said = 'node --test passes: 1 test.\n\nVerification: ran it twice.';
     render(<ReportBlock from={from} report={{ ...REPORT, said }} />);

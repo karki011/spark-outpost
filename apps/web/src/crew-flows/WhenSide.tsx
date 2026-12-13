@@ -1,6 +1,10 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { providerIdSchema, type ExpandedStep } from '@spark-outpost/contracts';
+import {
+  DELEGATION_TIER_LABELS,
+  providerIdSchema,
+  type ExpandedStep,
+} from '@spark-outpost/contracts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
@@ -11,7 +15,14 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { FoldRow } from './FoldRow.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { agentsLine, mayDoChanged, mayDoLine } from './when-summary.ts';
-import { agentLine, ownSource, runStepAgent, SOURCE_BADGES } from './agent-choice.ts';
+import {
+  agentLine,
+  modeSourceApart,
+  modeSourceTag,
+  ownSource,
+  runStepAgent,
+  SOURCE_BADGES,
+} from './agent-choice.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import {
   ANY_PROJECT,
@@ -93,13 +104,16 @@ function StepAgentWords({ spark, step }: { spark: CrewSpark; step: RunStep }) {
     enabled: known.success && (resolved.agentMode !== null || resolved.model !== null),
   });
   const model = resolved.model && modelName(capabilities.data?.models ?? [], resolved.model);
-  const agent = agentLine({ ...resolved, model }, custom);
+  const tier = resolved.tier ? DELEGATION_TIER_LABELS[resolved.tier] : null;
+  const agent = agentLine({ ...resolved, model }, custom, tier);
   const mode = resolved.agentMode
     ? `${modeLabel(capabilities.data?.modes ?? [], resolved.agentMode)} mode`
     : 'Mode from the chat';
+  const apart = modeSourceApart(resolved);
   return (
     <>
       {agent} · {mode} <span className="wf-tag">{SOURCE_BADGES[ownSource(resolved)]}</span>
+      {apart && <span className="wf-tag">{modeSourceTag(apart)}</span>}
     </>
   );
 }

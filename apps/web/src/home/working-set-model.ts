@@ -21,6 +21,10 @@ function finishedLine(item: NeedItem, cycle: HourCycle): string {
   return Number.isFinite(at) ? `Finished ${formatClock(at, cycle)}` : 'Finished';
 }
 
+function needsYou(chat: ConversationSummary): boolean {
+  return chat.thread?.status === 'needs_you';
+}
+
 export function reviewItems(
   need: readonly NeedItem[],
   attention: readonly AttentionItem[],
@@ -40,7 +44,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: byId.get(item.conversationId!)!,
       clean: true,
-      needsYou: false,
+      needsYou: needsYou(byId.get(item.conversationId!)!),
       line: 'PR is clean · ready to merge',
       attentionKey: item.key,
     }));
@@ -50,7 +54,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: item.chat,
       clean: false,
-      needsYou: item.chat.thread?.status === 'needs_you',
+      needsYou: needsYou(item.chat),
       line: finishedLine(item, cycle),
       attentionKey: null,
     }));

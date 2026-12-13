@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REPORTED_BLOCKER } from '@spark-outpost/contracts';
+import { NONE_STATED, REPORTED_BLOCKER, reportStatus } from '@spark-outpost/contracts';
 import { buildReport, reportText, REPORT_SHAPE, type ReportFacts } from './report.ts';
 
 const NOTHING_TO_REVIEW: ReportFacts = {
@@ -61,5 +61,25 @@ describe('a thread report’s result', () => {
     expect(ok('Changed: No changes.\nBlockers: I need the staging URL.').status).toBe('needs_you');
     expect(ok('Changed: Nothing changed\nBlockers: No blockers.').status).toBe('done');
     expect(ok('Changed: None\nBlockers: N/A').status).toBe('done');
+  });
+
+  it('keeps a Result line’s extra words out of Changed when only Result is labelled', () => {
+    const report = ok('I added the route.\n\nResult: done, but staging is flaky');
+    expect(report.changed).toBe('I added the route.');
+    expect(report.said).toBe('but staging is flaky');
+    expect(ok('Result: done, but staging is flaky').changed).toBe(NONE_STATED);
+  });
+
+  it('reads list markers and emphasis around None as nothing', () => {
+    expect(ok('Changed: None\nBlockers:\n- None').status).toBe('done');
+    expect(ok('Changed:\n- **None**\nBlockers: I need the staging URL.').status).toBe('needs_you');
+  });
+
+  it('names an older stored report with a blocker Needs you when it is sent on', () => {
+    const stored = { ...ok('Changed: None\nBlockers: None'), blockers: 'I need the key.' };
+    expect(stored.status).toBe('done');
+    expect(reportText(stored).split('\n')[0]).toBe(`Status: Needs you (${REPORTED_BLOCKER})`);
+    expect(reportStatus(stored)).toBe('needs_you');
+    expect(reportStatus({ ...stored, reason: 'Its turn was stopped.' })).toBe('done');
   });
 });

@@ -85,10 +85,42 @@ describe('the agents a workflow’s Sparks use', () => {
     const second = (await screen.findByText('Pip 2')).parentElement!;
     expect(await within(second).findByText(/Claude · Ghost Nine · Plan mode/)).toBeTruthy();
     expect(within(second).getByText('From workflow')).toBeTruthy();
+    expect(within(second).getByText('Step override for the mode')).toBeTruthy();
     const first = screen.getByText('Pip').parentElement!;
     expect(within(first).getByText('Spark’s own')).toBeTruthy();
+    expect(within(first).queryByText(/for the mode/)).toBeNull();
     expect(
-      screen.getByText(/Own settings: Pip · Spark’s own and Pip 2 · From workflow/),
+      screen.getByText(
+        /Own settings: Pip · Spark’s own and Pip 2 · From workflow, Step override for the mode/,
+      ),
     ).toBeTruthy();
+  });
+
+  it('names the tier a step picks when it sets no model', async () => {
+    vi.spyOn(api, 'getCapabilities').mockResolvedValue({
+      models: [],
+      modes: [],
+    } as unknown as Awaited<ReturnType<typeof api.getCapabilities>>);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MoreSettings
+          steps={[
+            {
+              id: 'one',
+              sparkId: pip.id,
+              agents: [{ from: 'step', agent: { provider: 'claude', tier: 'heavy' } }],
+            },
+          ]}
+          labels={new Map([['one', 'Pip']])}
+          sparkById={new Map([[pip.id, pip]])}
+          triggers={{ ...defaultTriggers(), debounceMinutes: '0' }}
+          onTriggers={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    const row = screen.getByText('Pip').parentElement!;
+    expect(await within(row).findByText(/Claude · Heavy · Mode from the chat/)).toBeTruthy();
   });
 });

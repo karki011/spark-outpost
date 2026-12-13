@@ -5,6 +5,7 @@ import {
   NONE_STATED,
   REPORT_FOOTER,
   REPORT_FOR,
+  reportStatus,
   shownChatTitle,
   SUGGESTED_THREADS,
   type ThreadReport,
@@ -105,7 +106,8 @@ export function ReportBlock({
   const bodyId = usePaneId(useId());
   const [chosen, setChosen] = useState<boolean | null>(null);
   const waiting = Boolean(campChatId) && (suggestions ?? []).some((item) => !item.startedAt);
-  const open = chosen ?? (report.status === 'needs_you' || waiting);
+  const status = reportStatus(report);
+  const open = chosen ?? (status === 'needs_you' || waiting);
   return (
     <section className="sc-card sc-report" data-open={open} aria-label={`Report from ${title}`}>
       <header className="sc-card-h">
@@ -129,7 +131,7 @@ export function ReportBlock({
             title
           )}
         </h3>
-        <ThreadStatusWord status={report.status} />
+        <ThreadStatusWord status={status} />
         <span className="sc-card-by">{REPORT_FOR}</span>
       </header>
       <div id={bodyId} hidden={!open}>

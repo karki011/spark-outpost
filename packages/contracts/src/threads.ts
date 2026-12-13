@@ -7,7 +7,7 @@ import {
   THREAD_TITLE_MAX,
   threadsStartedActivitySchema,
 } from './start-threads-action.ts';
-import { threadPullStateSchema, threadStatusSchema } from './thread-status.ts';
+import { threadPullStateSchema, threadStatusSchema, type ThreadStatus } from './thread-status.ts';
 import { suggestedThreadSchema, threadSuggestionSchema } from './thread-suggestions.ts';
 
 const pieceTitle = z.string().trim().min(1).max(THREAD_TITLE_MAX);
@@ -70,11 +70,26 @@ export const REPORTED_BLOCKER = 'It reported a blocker.';
 const NOTHING =
   /^(?:none(?: stated)?|nothing(?: changed)?|no (?:changes?|blockers?|files? changed)|n\/a)\.?$/i;
 
+function saysNothing(text: string): boolean {
+  const plain = text
+    .trim()
+    .replace(/^(?:[-*+]|\d+\.)\s+/, '')
+    .replace(/[*_`]/g, '')
+    .trim();
+  return NOTHING.test(plain);
+}
+
 export function reportBlocked(
   report: Pick<ThreadReport, 'result' | 'changed' | 'blockers'>,
 ): boolean {
   if (report.result !== null) return report.result === 'blocked';
-  return NOTHING.test(report.changed.trim()) && !NOTHING.test(report.blockers.trim());
+  return saysNothing(report.changed) && !saysNothing(report.blockers);
+}
+
+export function reportStatus(
+  report: Pick<ThreadReport, 'status' | 'reason' | 'result' | 'changed' | 'blockers'>,
+): ThreadStatus {
+  return report.reason === null && reportBlocked(report) ? 'needs_you' : report.status;
 }
 export const ALSO_SAID = 'Also said';
 export const REPORT_FOR = "For this chat's agent · not your message";

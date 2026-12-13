@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AllThreadsResponse } from '@spark-outpost/contracts';
 import { listAllThreads, type AllThreadsFilter } from '../src/persistence/all-threads.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { ranModelOn } from '../src/persistence/threads.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { addPullRequest, addThread, turnIn } from './thread-fixtures.ts';
 import { parentChat, projectAt } from './thread-plan-fixtures.ts';
@@ -124,6 +125,11 @@ describe('All threads', () => {
     );
 
     const repicked = await chatIn([shop.id], 'Back on default');
+    const firstRun = await turnIn(t, repicked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [firstRun],
+    );
     const repickedRun = await turnIn(t, repicked, 'succeeded');
     await t.db.query(
       `UPDATE runs SET provider = 'claude', model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
@@ -138,13 +144,22 @@ describe('All threads', () => {
     const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
 
     expect(rows.find((row) => row.id === repicked)!.model).toBe('default');
-    expect(ran(repicked)).toBeNull();
+    expect(ran(repicked)).toBe('claude-opus-5-5');
 
     expect(rows.find((row) => row.id === elsewhere)!.provider).toBe('claude');
     expect(ran(elsewhere)).toBeNull();
     expect(ran(onDefault)).toBe('claude-opus-5-5');
-    expect(ran(picked)).toBe('claude-sonnet-5');
+    expect(ran(picked)).toBeNull();
     expect(ran(unreported)).toBeNull();
+  });
+
+  it('never names one custom agent’s model for another', () => {
+    const ran = { provider: 'acp', acpAgentId: 'agent-y', model: 'y-large' };
+    expect(ranModelOn(ran, { provider: 'acp', acpAgentId: 'agent-x' })).toBeNull();
+    expect(ranModelOn(ran, { provider: 'acp', acpAgentId: 'agent-y' })).toBe('y-large');
+    expect(
+      ranModelOn({ ...ran, provider: 'claude', acpAgentId: null }, { provider: 'claude' }),
+    ).toBe('y-large');
   });
 
   it('is not limited by the chat list page', async () => {

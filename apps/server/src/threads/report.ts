@@ -4,6 +4,7 @@ import {
   REPORT_FOOTER,
   REPORTED_BLOCKER,
   reportBlocked,
+  reportStatus,
   threadResultSchema,
   SUGGESTED_THREADS,
   SUGGESTION_LINE_MAX,
@@ -204,10 +205,8 @@ export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport 
   const reason = turnReason(turn);
   const { result, more } = resultOf(found.get('result') ?? '');
   const labelled = [...found.keys()].some((section) => section !== 'result');
-  const kept = more === '' ? rest : [...rest, more];
-  const loose = labelled
-    ? { changed: '', said: clipped(kept.join('\n'), SAID_MAX) }
-    : unlabelled(kept);
+  const loose = labelled ? { changed: '', said: rest.join('\n') } : unlabelled(rest);
+  const said = clipped([loose.said, more].filter(Boolean).join('\n'), SAID_MAX);
   const sections = {
     result,
     changed: withoutRecordClaims(found.get('changed') ?? loose.changed) || NONE_STATED,
@@ -220,7 +219,7 @@ export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport 
     ...sections,
     risks: found.get('risks') ?? NONE_STATED,
     suggested: suggestedThreads(found.get('suggested') ?? ''),
-    said: loose.said,
+    said,
     branch: facts.branch,
     committed: facts.committed,
     pushed: facts.pushed,
@@ -274,7 +273,7 @@ export function reportText(
 ): string {
   const suggested = report.suggested ?? [];
   return [
-    `Status: ${statusWords(report, reportBlocked(report))}`,
+    `Status: ${statusWords({ ...report, status: reportStatus(report) }, reportBlocked(report))}`,
     `Changed: ${report.changed}`,
     `Branch and pull request: ${recordLine(report)}`,
     ...(userStarted ? [USER_STARTED_REPORT] : []),
