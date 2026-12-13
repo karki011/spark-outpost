@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   TEAMMATE_SECTION_MAX,
   autonomyLabel,
@@ -18,6 +18,7 @@ import { useTeammates } from '../teammates/use-teammates.ts';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { LaptopIcon } from '../ui/icons.tsx';
 import { sectionNames } from './crew-sections.ts';
+import { identityDraft, keepIdentityDraft } from './identity-drafts.ts';
 import { useAgentLine } from './SparkCard.tsx';
 import { DeleteUsedIn } from './SparkUsedIn.tsx';
 import { useSparkSave } from './use-spark-save.ts';
@@ -58,8 +59,9 @@ function SectionField({ value, onChange }: SectionFieldProps) {
 
 export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
   const titleId = useId();
-  const [draft, setDraft] = useState<TeammateDraft>(() => draftOf(spark));
-  const [section, setSection] = useState(spark.section ?? '');
+  const [kept] = useState(() => identityDraft(spark.id));
+  const [draft, setDraft] = useState<TeammateDraft>(() => kept?.draft ?? draftOf(spark));
+  const [section, setSection] = useState(kept?.section ?? spark.section ?? '');
   const [touched, setTouched] = useState(false);
   const save = useSparkSave(spark.id);
   const parsedSection = teammateSectionSchema.safeParse(section);
@@ -73,6 +75,9 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
     ...(nextSection !== spark.section ? { section: nextSection } : {}),
   };
   const unchanged = Object.keys(changes).length === 0;
+  useEffect(() => {
+    keepIdentityDraft(spark.id, unchanged ? null : { draft, section });
+  }, [spark.id, draft, section, unchanged]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);

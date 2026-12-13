@@ -42,7 +42,7 @@ A check that finds nothing stays quiet, and each sees what the last five found.
 | Look at      | To see                                                                                           |
 | ------------ | ------------------------------------------------------------------------------------------------ |
 | **Used in**  | Workflows whose steps name the Spark, and Sparks whose instructions name it. **Open** opens one. |
-| **Activity** | Its chats, `@` jobs and workflow steps, with the last use, tokens and cost.                      |
+| **Activity** | **Working in**, **Checks**, **Check now**, and past work with who asked, agent, model.           |
 
 Deleting a Spark lists what still uses it above **Hold to delete**.
 

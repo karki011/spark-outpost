@@ -1,0 +1,96 @@
+import './spark-live.css';
+import { useId } from 'react';
+import type { TeammateState, TeammateView, TeammateWorkKind } from '@spark-outpost/contracts';
+import { requestChat } from '../app/chat-request.ts';
+import {
+  BellIcon,
+  CheckIcon,
+  ClockIcon,
+  CommentIcon,
+  MinusIcon,
+  ResumeIcon,
+  SparkleIcon,
+  WorkflowIcon,
+  XIcon,
+} from '../ui/icons.tsx';
+import {
+  moreWorkLine,
+  needsYouLine,
+  runningLabel,
+  shownWork,
+  stateLine,
+  workLine,
+} from './spark-live-model.ts';
+
+function StateIcon({ state }: { state: TeammateState }) {
+  if (state === 'needs_you') return <BellIcon />;
+  if (state === 'working') return <ResumeIcon />;
+  if (state === 'failed') return <XIcon />;
+  if (state === 'done') return <CheckIcon className="spk-state-ic" />;
+  return <MinusIcon />;
+}
+
+export function SparkStatePill({ spark }: { spark: Pick<TeammateView, 'state' | 'running'> }) {
+  return (
+    <span className="spk-state-pill" data-state={spark.state}>
+      <StateIcon state={spark.state} />
+      {stateLine(spark)}
+    </span>
+  );
+}
+
+function WorkIcon({ kind }: { kind: TeammateWorkKind }) {
+  if (kind === 'chat') return <CommentIcon />;
+  if (kind === 'job') return <SparkleIcon />;
+  return kind === 'check' ? <ClockIcon /> : <WorkflowIcon />;
+}
+
+type NowSpark = Pick<TeammateView, 'name' | 'running' | 'needsYou' | 'workingIn'>;
+
+export function SparkWorkingIn({ spark }: { spark: NowSpark }) {
+  const titleId = useId();
+  const work = shownWork(spark);
+  const more = moreWorkLine(spark);
+  return (
+    <section className="spk-box" aria-labelledby={titleId}>
+      <div className="spk-box-h">
+        <h2 id={titleId}>Working in</h2>
+        <span className="spk-box-meta">{runningLabel(spark.running)}</span>
+      </div>
+      {spark.needsYou > 0 && (
+        <p className="spk-now-needs">
+          <BellIcon /> {needsYouLine(spark.needsYou)}
+        </p>
+      )}
+      {work.length === 0 ? (
+        <p className="spk-hint">
+          Nothing running. Chats, @ jobs, workflow steps and checks show here while {spark.name}{' '}
+          works.
+        </p>
+      ) : (
+        <ul className="spk-rows" aria-label={`Where ${spark.name} is working`}>
+          {work.map((piece) => (
+            <li key={piece.runId} className="spk-row">
+              <span className="spk-row-icon">
+                <WorkIcon kind={piece.kind} />
+              </span>
+              <span className="spk-row-text">
+                <b>{piece.conversationTitle}</b>
+                <small>{workLine(piece)}</small>
+              </span>
+              <button
+                type="button"
+                className="btn ghost sm spk-row-open"
+                aria-label={`Open the chat ${piece.conversationTitle}`}
+                onClick={() => requestChat(piece.conversationId)}
+              >
+                Open chat
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {more && <p className="spk-hint spk-now-more">{more}</p>}
+    </section>
+  );
+}

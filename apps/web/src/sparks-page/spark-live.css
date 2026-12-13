@@ -1,0 +1,85 @@
+.spk-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.spk-state-pill svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.spk-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--control-xs);
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.spk-status > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.spk-now-needs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spk-now-needs svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.spk-now-more {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.spk-chk .spk-row-text small {
+  overflow-wrap: anywhere;
+}
+
+@container main (max-width: 640px) {
+  .spk-chk .spk-row {
+    flex-wrap: wrap;
+  }
+
+  .spk-chk .spk-row-text {
+    flex-basis: 100%;
+  }
+}
+
+.spk-chk-last {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spk-chk-when {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.spk-chk .spk-problem {
+  padding-bottom: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .spk-status .btn,
+  .spk-chk .btn {
+    min-height: 44px;
+  }
+}

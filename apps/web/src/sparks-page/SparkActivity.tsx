@@ -1,8 +1,17 @@
-import type { SparkActivityKind, SparkUsage, UsageTotals } from '@spark-outpost/contracts';
+import type {
+  SparkActivityKind,
+  SparkUsage,
+  TeammateView,
+  UsageTotals,
+} from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
 import { CommentIcon, SparkleIcon, WarnIcon, WorkflowIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
+import { useModelNamer } from '../tasks/model-names.ts';
+import { SparkChecks } from './SparkChecks.tsx';
+import { SparkWorkingIn } from './SparkNow.tsx';
+import { agentLine, requestedByLine } from './spark-live-model.ts';
 import { activityLine, countLabel, totalsLine } from './spark-usage-model.ts';
 import { useSparkUsage } from './use-spark-save.ts';
 
@@ -18,9 +27,13 @@ function totalsOf(usage: SparkUsage, kind: SparkActivityKind): UsageTotals {
   return kind === 'job' ? usage.jobs : usage.steps;
 }
 
-export function SparkActivity({ sparkId }: { sparkId: string }) {
+function providersOf(usage: SparkUsage | undefined): string[] {
+  return (usage?.recent ?? []).flatMap((entry) => (entry.provider ? [entry.provider] : []));
+}
+
+function SparkHistory({ sparkId, now }: { sparkId: string; now: number }) {
   const usage = useSparkUsage(sparkId);
-  const now = useMinuteClock();
+  const nameModel = useModelNamer(providersOf(usage.data));
   if (usage.isPending) {
     return <Skeleton label="Loading this Spark’s activity" shape="list" rows={4} />;
   }
@@ -33,7 +46,7 @@ export function SparkActivity({ sparkId }: { sparkId: string }) {
   }
   const { recent } = usage.data;
   return (
-    <div className="spk-activity">
+    <>
       <ul className="spk-totals" aria-label="How this Spark has been used">
         {KINDS.map((kind) => {
           const totals = totalsOf(usage.data, kind);
@@ -63,6 +76,9 @@ export function SparkActivity({ sparkId }: { sparkId: string }) {
                 <span className="spk-row-text">
                   <b>{entry.title}</b>
                   <small>{activityLine(entry, now)}</small>
+                  <small>
+                    {requestedByLine(entry.requestedBy)} · {agentLine(entry, nameModel)}
+                  </small>
                 </span>
                 {entry.conversationId && (
                   <button
@@ -79,6 +95,17 @@ export function SparkActivity({ sparkId }: { sparkId: string }) {
           </ul>
         )}
       </section>
+    </>
+  );
+}
+
+export function SparkActivity({ spark }: { spark: TeammateView }) {
+  const now = useMinuteClock();
+  return (
+    <div className="spk-activity">
+      <SparkWorkingIn spark={spark} />
+      <SparkChecks sparkId={spark.id} name={spark.name} now={now} />
+      <SparkHistory sparkId={spark.id} now={now} />
     </div>
   );
 }

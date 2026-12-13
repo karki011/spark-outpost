@@ -344,14 +344,9 @@ export function teammateState(chats: readonly TeammateChatSignal[], now: Date): 
   if (!latest?.status) return 'idle';
   const age = now.getTime() - Date.parse(latest.finishedAt!);
   if (FAILED.includes(latest.status)) return age <= TEAMMATE_FAILED_FRESH_MS ? 'failed' : 'idle';
-  if (latest.status === 'succeeded') {
-    const unseen = latest.doneSeen ? latestFinished(chats.filter(unseenSuccess)) : latest;
-    if (!unseen) return 'idle';
-    return now.getTime() - Date.parse(unseen.finishedAt!) <= TEAMMATE_DONE_FRESH_MS
-      ? 'done'
-      : 'idle';
-  }
-  return 'idle';
+  const unseen = latestFinished(chats.filter(unseenSuccess));
+  if (!unseen) return 'idle';
+  return now.getTime() - Date.parse(unseen.finishedAt!) <= TEAMMATE_DONE_FRESH_MS ? 'done' : 'idle';
 }
 
 export const TEAMMATE_STATE_LABELS: Record<TeammateState, string> = {
