@@ -209,7 +209,7 @@ async function startInChat(
       conversationId,
       runId: sent.run.id,
       message,
-      continues: start.kind === 'run',
+      continues: start.kind === 'run' && start.source !== 'assistant',
       ...(start.trigger
         ? { triggerKind: start.trigger.kind, diffHash: start.trigger.diffHash }
         : {}),

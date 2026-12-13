@@ -39,7 +39,7 @@ export const handToSparkTool = sparkTool({
   title: 'Hand a job to a Spark',
   acts: true,
   assistantOnly: true,
-  description: `Hand one read-only job to one Spark (spark_sparks). It runs in a chat the user named (chat) or in a new chat in a camp (project), and its reply stays in that chat as a workflow report; the result gives you that chat’s link for the user. The Spark gets the request and that chat’s linked tickets, never your earlier replies, so write the request to stand alone. It is never the user’s message, runs no workflow and starts no threads. ${ACTS_NOTE}`,
+  description: `Hand one read-only job to one Spark (spark_sparks). It runs in a chat the user named (chat) or in a new chat in a camp (project), and its reply stays in the run (Sparks → Runs): that chat’s agent gets no report; the result gives you the run’s link for the user. The Spark gets the request and that chat’s linked tickets, never your earlier replies, so write the request to stand alone. It is never the user’s message, runs no workflow and starts no threads. ${ACTS_NOTE}`,
   input: {
     spark: z.string().trim().min(1).max(100).describe('The Spark’s name.'),
     request: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX).describe('The job, in full.'),

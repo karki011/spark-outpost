@@ -1,7 +1,7 @@
 import './spark-action-card.css';
 import {
   HANDOFF_READ_ONLY,
-  handoffReturnsTo,
+  HANDOFF_RESULT_STAYS,
   handoffRunsIn,
   type AskSparkAction,
 } from '@spark-outpost/contracts';
@@ -17,8 +17,8 @@ export function SparkJobFacts({ action }: { action: AskSparkAction }) {
       <dd>{action.text}</dd>
       <dt>Runs in</dt>
       <dd>{handoffRunsIn(handoff)}</dd>
-      <dt>Result returns to</dt>
-      <dd>{handoffReturnsTo(handoff)}</dd>
+      <dt>Result stays in</dt>
+      <dd>{HANDOFF_RESULT_STAYS}</dd>
       <dt>Access</dt>
       <dd>{HANDOFF_READ_ONLY}</dd>
     </dl>
