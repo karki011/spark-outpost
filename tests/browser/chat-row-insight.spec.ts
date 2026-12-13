@@ -89,7 +89,7 @@ test('chat rows say what the agent is doing, how long a chat waits and when a tu
   await expect(rowStatus(page, waiting!)).toHaveAccessibleDescription(/Waiting under a minute/);
   await expect(rowStatus(page, finished!)).toHaveAttribute(
     'title',
-    /Finished, not opened yet · Finished \d{1,2}:\d{2}( [AP]M)? · /,
+    /Finished \d{1,2}:\d{2}( [AP]M)?, not opened yet/,
   );
   await expect(rowStatus(page, idle!)).toHaveAccessibleName('Quiet chat');
   await expect(rowStatus(page, idle!)).toHaveAccessibleDescription('Quiet');

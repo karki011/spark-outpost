@@ -1,17 +1,15 @@
 import {
   isGatedProvider,
   needsGatedProvider,
-  type CapabilityOption,
   type ChatSettings,
   type ConfigValues,
   type ModelSwitch,
   type ProviderCapabilities,
-  type ProviderId,
   unpinnedModel,
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
-import { cardFor } from '../model-cards/cards.ts';
+import { cardFor, offeredPin } from '../model-cards/cards.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { RunTarget } from '../persistence/conversations.ts';
 import {
@@ -153,24 +151,16 @@ function droppedPin(
   used: string | null,
   capabilities: ProviderCapabilities | null,
 ): ModelSwitch | null {
-  if (pinned === null || offered !== null || used === null || !capabilities?.access) return null;
+  if (pinned === null || offered !== null || used === null || !capabilities) return null;
+  const unknown = cardFor({ id: pinned }, capabilities.provider) === null;
+  if (!capabilities.access && !unknown) return null;
   const label = capabilities.models.find((option) => option.id === used)?.label ?? used;
   return {
     provider: capabilities.provider,
-    signIn: capabilities.access.signIn,
+    signIn: capabilities.access?.signIn ?? '',
     from: { id: pinned, label: pinned },
     to: { id: used, label },
     learned: false,
+    ...(unknown ? { unlisted: true } : {}),
   };
-}
-
-function offeredPin(
-  provider: ProviderId,
-  pinned: string,
-  models: readonly CapabilityOption[],
-): string | null {
-  if (models.some((model) => model.id === pinned)) return pinned;
-  const card = cardFor({ id: pinned }, provider);
-  if (!card) return null;
-  return models.find((model) => cardFor({ id: model.id }, provider)?.id === card.id)?.id ?? null;
 }

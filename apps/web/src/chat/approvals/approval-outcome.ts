@@ -26,6 +26,25 @@ export function shownOptions(approval: Approval): ApprovalOption[] {
   return approval.options.filter((option) => option.kind !== 'allow_always');
 }
 
+export const ALLOW_FOR_CHAT = 'Allow for this chat';
+export const ALLOW_FOR_SESSION = 'Allow for this session';
+export const ALLOW_IN_CAMP = 'Always allow in this camp';
+
+export function chatChoiceLabel(approval: Pick<Approval, 'payload'>): string {
+  return approval.payload.outsideWrite === undefined ? ALLOW_FOR_CHAT : ALLOW_FOR_SESSION;
+}
+
+function scopedChoice(approval: Approval): Outcome | null {
+  if (approval.decidedBy !== 'user' || approval.status !== 'allowed') return null;
+  if (approval.scope === 'chat') {
+    return { icon: 'ok', label: `Chose: ${chatChoiceLabel(approval)}.`, detail: '' };
+  }
+  if (approval.scope === 'project') {
+    return { icon: 'ok', label: `Chose: ${ALLOW_IN_CAMP}.`, detail: 'Added to the allowlist.' };
+  }
+  return null;
+}
+
 function chosenOption(approval: Approval): ApprovalOption | null {
   if (approval.decidedBy !== 'user' || approval.scope === 'project') return null;
   return approval.options.find((option) => option.optionId === approval.decisionOptionId) ?? null;
@@ -71,7 +90,6 @@ function deniedDetail(approval: Approval): string {
 
 function chosenDetail(approval: Approval): string {
   const forRun = approval.scope === 'run';
-  if (approval.status === 'allowed' && approval.scope === 'chat') return 'Allowed for this chat.';
   if (approval.status === 'allowed') return forRun ? 'Allowed for this run.' : '';
   return `${deniedDetail(approval)}${forRun ? ' Rejected for the rest of this run.' : ''}`;
 }
@@ -151,6 +169,8 @@ export function outcome(approval: Approval): Outcome {
   if (approval.payload.plan) return planOutcome(approval, chosen ? `Chose: ${chosen.name}. ` : '');
   const stopped = stoppedOutcome(approval);
   if (stopped) return stopped;
+  const scoped = scopedChoice(approval);
+  if (scoped) return scoped;
   if (chosen) {
     return {
       icon: approval.status === 'allowed' ? 'ok' : 'no',

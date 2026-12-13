@@ -96,6 +96,22 @@ describe('askedToSend', () => {
     expect(askedToSend('Billing export is busy. Tell it to rebase.', title)).toBe(false);
   });
 
+  it.each([
+    ['Use spark_send_to_chat now to send the chat named "Billing export" the totals.', true],
+    ['Use spark_send_to_chat to message Billing export that main moved.', true],
+    ['I want you to tell Billing export to rebase on main.', true],
+    ['Could you message Billing export that the schema changed.', true],
+    ['Go ahead and ask Billing export which column it reads.', true],
+    ['I forgot to send Billing export the totals.', false],
+    ['Explain how to send Billing export a message.', false],
+    ['Billing export wants you to send it the logs.', false],
+    ['Don’t use spark_send_to_chat to send Billing export anything.', false],
+    ['I want you to tell the other chat to rebase.', false],
+    ['Could you message Billing export?', false],
+  ])('finds the ask mid-sentence, still naming the chat: "%s" is %s', (request, expected) => {
+    expect(askedToSend(request, title)).toBe(expected);
+  });
+
   const file = 'Create notes.txt containing hello';
   const plain = 'Add function B';
 

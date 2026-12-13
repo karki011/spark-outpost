@@ -18,6 +18,7 @@ import {
 import {
   cardFor,
   effectiveDefaultModel,
+  offeredPin,
   retirementOf,
   usableDefault,
 } from '../model-cards/cards.ts';
@@ -25,6 +26,7 @@ import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts'
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
+import { spawnName } from '../delegation-tiers/slots.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess } from '../model-access/store.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
@@ -307,6 +309,7 @@ export async function updateChatSettings(
     const connection = connections.get(provider)!;
     if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
     if (update.options) assertOptionsOffered(provider, update.options, connection.options);
+    if (update.model) assertModelOffered(provider, update.model, connection.models);
   }
   const otherAgent = provider === 'acp' && acpAgentId !== row.acp_agent_id;
   const saved = otherAgent ? {} : (row.overrides[provider] ?? {});
@@ -334,6 +337,17 @@ export async function updateChatSettings(
     connections,
     agents,
   );
+}
+
+function assertModelOffered(
+  provider: ProviderId,
+  model: string,
+  models: readonly { id: string }[],
+): void {
+  if (model === AGENT_DEFAULT_MODEL || models.length === 0) return;
+  if (offeredPin(provider, model, models)) return;
+  if (provider === 'claude' && spawnName(provider, model)) return;
+  throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);
 }
 
 function assertOptionsOffered(

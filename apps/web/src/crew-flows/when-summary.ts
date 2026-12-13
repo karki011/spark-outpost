@@ -104,7 +104,10 @@ export function agentsLine(
     return words ? [words] : [];
   });
   if (own.length > 0) {
-    return { line: `Steps with their own settings: ${listed([...new Set(own)])}`, differs: true };
+    return {
+      line: `Steps not on the chat’s settings: ${listed([...new Set(own)])}`,
+      differs: true,
+    };
   }
   const line =
     steps.length === 1

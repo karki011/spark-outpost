@@ -58,9 +58,33 @@ describe('approval outcome', () => {
     expect(never.detail).toBe("The command didn't run. Rejected for the rest of this run.");
   });
 
+  it('names the scoped choice the user made, never the option it was sent as', () => {
+    expect(outcome(decided({ status: 'allowed', decisionOptionId: 'yes', scope: 'chat' }))).toEqual(
+      {
+        icon: 'ok',
+        label: 'Chose: Allow for this chat.',
+        detail: '',
+      },
+    );
+    const outside = decided({
+      status: 'allowed',
+      decisionOptionId: 'yes',
+      scope: 'chat',
+      payload: { ...pending.payload, outsideWrite: '/tmp/x' },
+    });
+    expect(outcome(outside).label).toBe('Chose: Allow for this session.');
+    expect(
+      outcome(decided({ status: 'allowed', decisionOptionId: 'yes', scope: 'project' })),
+    ).toEqual({
+      icon: 'ok',
+      label: 'Chose: Always allow in this camp.',
+      detail: 'Added to the allowlist.',
+    });
+  });
+
   it('keeps the harness texts for the project allowlist and for decisions nobody made', () => {
     expect(
-      outcome(decided({ status: 'allowed', decisionOptionId: 'yes', scope: 'project' })).label,
+      outcome(decided({ status: 'allowed', decidedBy: 'allowlist', scope: 'project' })).label,
     ).toBe('Always allowed in this camp.');
     expect(
       outcome(decided({ status: 'allowed', decidedBy: 'allowlist', scope: 'once' })).label,

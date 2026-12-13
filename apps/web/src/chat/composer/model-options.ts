@@ -1,5 +1,6 @@
 import {
   isRetiring,
+  providerName,
   retirementState,
   shortModelLabel,
   unavailableText,
@@ -28,10 +29,11 @@ export function cleanDescription(option: CapabilityOption): string | null {
 
 export function optionLabel(
   option: Pick<CapabilityOption, 'id' | 'label'>,
-  capabilities: Pick<ProviderCapabilities, 'defaultModel'> | undefined,
+  capabilities: Pick<ProviderCapabilities, 'provider' | 'defaultModel' | 'models'> | undefined,
 ): string {
-  const marked = option.id !== AGENT_DEFAULT && option.id === capabilities?.defaultModel;
-  return marked ? `${option.label} (default)` : option.label;
+  if (option.id === AGENT_DEFAULT || option.id !== capabilities?.defaultModel) return option.label;
+  if (capabilities.models.some((model) => model.id === AGENT_DEFAULT)) return option.label;
+  return `${option.label} (${providerName(capabilities.provider)}’s default)`;
 }
 
 export function retiringLabel(model: ModelOption, now: Date): string | null {

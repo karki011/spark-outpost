@@ -45,6 +45,7 @@ export const modelSwitchSchema = z.object({
   from: modelRefSchema,
   to: modelRefSchema.nullable(),
   learned: z.boolean(),
+  unlisted: z.boolean().optional(),
 });
 export type ModelSwitch = z.infer<typeof modelSwitchSchema>;
 
@@ -66,7 +67,13 @@ export function signInName(
   return `${providerName} sign-in`;
 }
 
+function unlistedText(change: ModelSwitch): string {
+  const ran = change.to ? `, so this turn ran on ${change.to.label}` : '';
+  return `${change.from.label} isn't in the model list${ran}.`;
+}
+
 export function modelSwitchText(change: ModelSwitch): string {
+  if (change.unlisted) return unlistedText(change);
   const cannot = `Your ${change.signIn} can't use ${change.from.label}`;
   return change.to ? `${cannot}, so this turn ran on ${change.to.label} instead.` : `${cannot}.`;
 }

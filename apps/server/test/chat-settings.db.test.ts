@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { recordSessionSettings } from '../src/workflow/run-metadata.ts';
 import { FAKE_CLAUDE_MODES } from '../src/providers/fake.ts';
 import { createProject } from '../src/projects/projects.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
@@ -117,6 +118,9 @@ describe('chat settings', () => {
 
   it('sends the default model when the chat has none, and a pin Claude no longer lists as typed', async () => {
     await connectCliProvider(t, 'claude');
+    const pinned = randomUUID();
+    await createConversation(t.db, t.workspaceId, pinned);
+    await send('patch', `/api/conversations/${pinned}/settings`, { model: 'retired' }).expect(200);
     await send('get', '/api/providers/claude/capabilities').expect(200);
     const id = randomUUID();
     await createConversation(t.db, t.workspaceId, id);
@@ -126,12 +130,42 @@ describe('chat settings', () => {
     }).expect(201);
     expect(message.body.run).toMatchObject({ provider: 'claude', model: 'fast' });
 
-    await send('patch', `/api/conversations/${id}/settings`, { model: 'retired' }).expect(200);
-    const retired = await send('post', `/api/conversations/${id}/messages`, {
+    const retired = await send('post', `/api/conversations/${pinned}/messages`, {
       id: randomUUID(),
       content: 'Again',
     }).expect(201);
     expect(retired.body.run).toMatchObject({ model: 'retired', modelSwitch: null });
+    await recordSessionSettings(t.db, retired.body.run.id, {
+      kind: 'session_settings',
+      model: 'fast',
+      effort: null,
+      mode: null,
+      options: {},
+    });
+    const { rows } = await t.db.query('SELECT model_switch FROM runs WHERE id = $1', [
+      retired.body.run.id,
+    ]);
+    expect(rows[0].model_switch).toMatchObject({
+      from: { id: 'retired' },
+      to: { id: 'fast', label: 'Fast' },
+      unlisted: true,
+    });
+  });
+
+  it('refuses a chat model the provider does not list, and takes any while it lists none', async () => {
+    await connectCliProvider(t, 'claude');
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    const path = `/api/conversations/${id}/settings`;
+    await send('patch', path, { model: 'anything' }).expect(200);
+    await send('get', '/api/providers/claude/capabilities').expect(200);
+    const refused = await send('patch', path, { model: 'claude-nope-9' }).expect(400);
+    expect(refused.body.error).toBe('Claude does not offer claude-nope-9.');
+    const kept = await send('get', `/api/conversations/${id}`).expect(200);
+    expect(kept.body.settings.model).toBe('anything');
+    await send('patch', path, { model: 'haiku' }).expect(200);
+    await send('patch', path, { model: 'fast' }).expect(200);
+    await send('patch', path, { model: null }).expect(200);
   });
 
   it('lets a CLI provider pick a default model from its capability snapshot', async () => {

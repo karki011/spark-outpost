@@ -160,3 +160,14 @@ export function effectiveDefaultModel(
   const kept = current.length > 0 ? current : models;
   return kept.find((model) => retirementOf(model, provider, now) === null)?.id ?? null;
 }
+
+export function offeredPin(
+  provider: string,
+  pinned: string,
+  models: readonly { id: string }[],
+): string | null {
+  if (models.some((model) => model.id === pinned)) return pinned;
+  const card = cardFor({ id: pinned }, provider);
+  if (!card) return null;
+  return models.find((model) => cardFor({ id: model.id }, provider)?.id === card.id)?.id ?? null;
+}

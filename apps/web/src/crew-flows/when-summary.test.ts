@@ -97,7 +97,7 @@ describe('agentsLine', () => {
       { id: 's3', sparkId: 'x' },
     ];
     expect(agentsLine(steps, sparks)).toEqual({
-      line: 'Steps with their own settings: Codex (Spark’s own) and s3 (Missing Spark)',
+      line: 'Steps not on the chat’s settings: Codex (Spark’s own) and s3 (Missing Spark)',
       differs: true,
     });
   });
@@ -115,7 +115,7 @@ describe('agentsLine', () => {
       ['s3', 'Ship'],
     ]);
     expect(agentsLine(steps, sparks, labels)).toEqual({
-      line: 'Steps with their own settings: Review (Workflow default) and Check (Step override)',
+      line: 'Steps not on the chat’s settings: Review (workflow default) and Check (step override)',
       differs: true,
     });
   });

@@ -86,7 +86,7 @@ test('the agent offers a move, the user picks the named camp by keyboard, and Un
   await expect(line).not.toContainText('`');
   await expect(page.getByText("That's camp work.")).toBeVisible();
   await expect(page.locator('.col').getByText('Move to a camp:')).toHaveCount(0);
-  const picker = line.getByRole('button', { name: 'Camp', exact: true });
+  const picker = line.getByRole('button', { name: /(^Choose a camp|, camp)$/ });
   await expect(picker).toHaveText('storefront');
   await shot(page, 'offer');
 
@@ -126,7 +126,7 @@ test('a camp with no camp conversation gets the moved chat as its camp conversat
   page,
 }) => {
   const line = offer(page);
-  await line.getByRole('button', { name: 'Camp', exact: true }).click();
+  await line.getByRole('button', { name: /(^Choose a camp|, camp)$/ }).click();
   await page
     .getByRole('menu', { name: 'Camp' })
     .getByRole('menuitemradio', { name: /infra/ })
@@ -152,7 +152,7 @@ test('Not now hides the line for good and the ··· menu still moves the chat',
   await page.getByRole('button', { name: /^Chat actions/ }).click();
   await page
     .getByRole('menu', { name: 'Chat actions' })
-    .getByRole('menuitem', { name: 'Move to camp…' })
+    .getByRole('menuitem', { name: 'Move to camp' })
     .click();
   const move = page.getByRole('menu', { name: 'Move to camp' });
   await expect(move.getByRole('menuitemradio').first()).toBeFocused();
@@ -176,9 +176,11 @@ test('with no camp named, the picker starts empty and Move waits for a pick', as
   await sidebar(page).getByRole('listitem').filter({ hasText: CHAT }).click();
   const line = offer(page);
   await expect(line).toContainText('They ship separately.');
-  await expect(line.getByRole('button', { name: 'Camp', exact: true })).toHaveText('Choose a camp');
+  await expect(line.getByRole('button', { name: /(^Choose a camp|, camp)$/ })).toHaveText(
+    'Choose a camp',
+  );
   await expect(line.getByRole('button', { name: 'Move', exact: true })).toBeDisabled();
-  await line.getByRole('button', { name: 'Camp', exact: true }).click();
+  await line.getByRole('button', { name: /(^Choose a camp|, camp)$/ }).click();
   await page
     .getByRole('menu', { name: 'Camp' })
     .getByRole('menuitemradio', { name: /infra/ })
@@ -191,7 +193,7 @@ test('the ··· Move to camp menu keeps each camp name readable in a narrow win
 }) => {
   await page.setViewportSize({ width: 820, height: 700 });
   await page.getByRole('button', { name: /^Chat actions/ }).click();
-  await page.getByRole('menuitem', { name: 'Move to camp…' }).click();
+  await page.getByRole('menuitem', { name: 'Move to camp' }).click();
   const move = page.getByRole('menu', { name: 'Move to camp' });
   const infraItem = move.getByRole('menuitemradio', { name: /infra/ });
   await expect(infraItem).toContainText('no camp conversation yet');
@@ -226,7 +228,7 @@ test('the Chat actions menu takes Home and End, and Esc in Move to camp returns 
   await page.keyboard.press('Home');
   await expect(items.first()).toBeFocused();
 
-  await menu.getByRole('menuitem', { name: 'Move to camp…' }).focus();
+  await menu.getByRole('menuitem', { name: 'Move to camp' }).focus();
   await page.keyboard.press('Enter');
   const move = page.getByRole('menu', { name: 'Move to camp' });
   await expect(move.getByRole('menuitemradio').first()).toBeFocused();

@@ -6,7 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import { userText, type UserTextInput } from '../../threads/user-asked.ts';
 import type { Queryable } from '../../persistence/db.ts';
-import { commandNames, namesChat, replaceMentions } from './ask-spark-limits.ts';
+import { COMMAND_LEADS, commandNames, namesChat, replaceMentions } from './ask-spark-limits.ts';
 
 export interface ActionFacts {
   posture: ModePosture;
@@ -47,6 +47,14 @@ const SPLIT_REQUEST = asked(
   'threads?|sub-?tasks?|parallel chats?|separate chats?',
 );
 const SEND_VERB = 'send|tell|ask|message|forward|pass|relay|share|notify|ping|reply';
+const SEND_LEADS = [
+  COMMAND_LEADS,
+  String.raw`\b(?:want|need|asking|ask|like)\s+you\s+to\s+`,
+  String.raw`\b(?:can|could|would|will)\s+you\s+(?:please\s+)?`,
+  String.raw`\b(?:now|then|please|just)\s+to\s+`,
+  String.raw`\bgo\s+ahead\s+and\s+`,
+  String.raw`\buse\s+[\w.-]+(?:\s+(?:now|then|please))?\s+to\s+`,
+].join('|');
 
 const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
   open_pr: asked('open|create|make|raise|submit|send|ship|put up', 'pr|prs|pull requests?'),
@@ -279,7 +287,7 @@ export function askedToSend(
   );
   if (!namesChat(withoutOthers, chatTitle)) return false;
   const plain = withoutWaitForReply(replaceMentions(withoutOthers, chatTitle, NAMED_CHAT));
-  return commandNames(plain, SEND_VERB, NAMED_CHAT);
+  return commandNames(plain, SEND_VERB, NAMED_CHAT, SEND_LEADS);
 }
 
 async function titlesContaining(db: Queryable, runId: string, title: string): Promise<string[]> {

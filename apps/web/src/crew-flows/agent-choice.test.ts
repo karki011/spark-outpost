@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { keepLabels, modeSourceApart, runStepAgent, stepAgent } from './agent-choice.ts';
+import {
+  keepLabels,
+  markChosen,
+  modeChoiceLabel,
+  modeSourceApart,
+  runStepAgent,
+  stepAgent,
+} from './agent-choice.ts';
 
 const claudeSpark = {
   provider: 'claude',
@@ -70,7 +77,7 @@ describe('what a step’s agent fields keep', () => {
     expect(keepLabels(planner, workflow, { model: 'haiku' }, 'Claude', names)).toEqual({
       model: 'Model haiku (workflow default)',
       effort: 'Low (workflow default)',
-      mode: 'Mode plan (Spark’s own)',
+      mode: 'Mode plan mode (Spark’s own)',
     });
     expect(keepLabels(undefined, undefined, undefined, 'Claude', names)).toEqual({
       model: 'Claude default',
@@ -89,5 +96,26 @@ describe('what a step’s agent fields keep', () => {
     );
     expect(labels.model).toBe('Light (step override)');
     expect(labels.effort).toBe('Codex default');
+  });
+});
+
+describe('how a step’s chosen fields read', () => {
+  const choices = [
+    { id: 'haiku', label: 'Haiku 5.5' },
+    { id: 'opus', label: 'Opus 5.5' },
+  ];
+
+  it('marks only the value the step chose with where it comes from', () => {
+    expect(markChosen(choices, 'haiku', '(step override)').map((c) => c.label)).toEqual([
+      'Haiku 5.5 (step override)',
+      'Opus 5.5',
+    ]);
+    expect(markChosen(choices, null, '(step override)')).toEqual(choices);
+    expect(markChosen(choices, 'haiku', undefined)).toEqual(choices);
+  });
+
+  it('names a mode the same way as every other place, its default mark kept last', () => {
+    expect(modeChoiceLabel('Plan')).toBe('Plan mode');
+    expect(modeChoiceLabel('Manual (default)')).toBe('Manual mode (default)');
   });
 });

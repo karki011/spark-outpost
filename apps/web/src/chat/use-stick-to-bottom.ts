@@ -48,8 +48,25 @@ export function useStickToBottom() {
     (scroller: HTMLDivElement | null) => {
       element.current = scroller;
       if (!scroller) return;
+      let pressed = false;
+      let held = false;
       const onResize = () => {
-        if (following.current) toBottom(gliding.current);
+        if (!following.current) return;
+        if (pressed) held = true;
+        else toBottom(gliding.current);
+      };
+      const onPress = () => {
+        pressed = true;
+      };
+      const settle = () => {
+        if (pressed) return;
+        if (held && following.current) toBottom(gliding.current);
+        held = false;
+      };
+      const onRelease = () => {
+        if (!pressed) return;
+        pressed = false;
+        window.setTimeout(settle, 0);
       };
       const onScroll = () => {
         following.current = nextFollowing(following.current, scroller, lastTop.current);
@@ -61,10 +78,16 @@ export function useStickToBottom() {
       observer.observe(scroller);
       for (const child of scroller.children) observer.observe(child);
       scroller.addEventListener('scroll', onScroll, { passive: true });
+      scroller.addEventListener('pointerdown', onPress);
+      window.addEventListener('pointerup', onRelease);
+      window.addEventListener('pointercancel', onRelease);
       if (following.current) toBottom(false);
       return () => {
         observer.disconnect();
         scroller.removeEventListener('scroll', onScroll);
+        scroller.removeEventListener('pointerdown', onPress);
+        window.removeEventListener('pointerup', onRelease);
+        window.removeEventListener('pointercancel', onRelease);
       };
     },
     [toBottom],

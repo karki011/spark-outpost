@@ -20,6 +20,7 @@ export interface ConnectionDefaults {
   agentMode: string | null;
   modes: AgentModeOption[];
   options: ConfigOptionInfo[];
+  models: { id: string }[];
   lifecycleOf: (model: string | null) => ModelLifecycle | undefined;
 }
 
@@ -28,7 +29,7 @@ export async function connectionDefaults(
   workspaceId: string,
 ): Promise<Map<ProviderId, ConnectionDefaults>> {
   const { rows } = await db.query<
-    Omit<ConnectionDefaults, 'modes' | 'options' | 'lifecycleOf'> & {
+    Omit<ConnectionDefaults, 'modes' | 'options' | 'models' | 'lifecycleOf'> & {
       reported: CapabilityOption[] | null;
       modes: AgentModeOption[] | null;
       options: ConfigOptionInfo[] | null;
@@ -58,6 +59,7 @@ export async function connectionDefaults(
           effort: firstReportedEffort([row.effort], offered),
           modes: modes ?? [],
           options: options ?? [],
+          models: listed ?? [],
           lifecycleOf: lifecycles(row.provider, listed ?? [], facts, agentDefault),
         },
       ];

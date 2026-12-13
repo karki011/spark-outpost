@@ -27,6 +27,7 @@ import { CrewReviewCard } from './CrewReviewCard.tsx';
 import { isCrewReview } from './crew-review.ts';
 import { SparkActionCard } from './SparkActionCard.tsx';
 import { SparkRuleCard } from './SparkRuleCard.tsx';
+import { SparkStepLine, ranWithoutCard } from './SparkStepLine.tsx';
 import { useLinkedRepoRefresh } from './use-linked-repo-refresh.ts';
 import { McpSettingsButton, isMcpAction } from '../../settings/mcp/McpActionFacts.tsx';
 
@@ -52,11 +53,7 @@ function retired(approval: Approval): boolean {
 }
 
 function startedWithoutCard(approval: Approval): boolean {
-  return (
-    approval.payload.sparkAction?.action === 'start_threads' &&
-    approval.decidedBy === 'level' &&
-    approval.payload.sparkResult?.state === 'done'
-  );
+  return approval.payload.sparkAction?.action === 'start_threads' && ranWithoutCard(approval);
 }
 
 function ResolvedApproval({ approval }: { approval: Approval }) {
@@ -131,6 +128,7 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
   if (approval.payload.sparkRule) return <SparkRuleCard approval={approval} />;
   if (keptPlanning(approval)) return <KeptPlanningLine approval={approval} />;
   if (startedWithoutCard(approval)) return null;
+  if (ranWithoutCard(approval)) return <SparkStepLine approval={approval} />;
   if (approval.status !== 'pending' || retired(approval)) {
     return <ResolvedApproval approval={approval} />;
   }

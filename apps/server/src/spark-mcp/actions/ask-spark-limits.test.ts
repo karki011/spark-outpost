@@ -227,6 +227,13 @@ describe('askedToAnswer', () => {
     expect(askedToAnswer('Allow the deploy card', 'deny', TITLE)).toBe(false);
   });
 
+  it('keeps the strict reading: a request in the middle of a sentence does not answer a card', () => {
+    expect(askedToAnswer('I want you to approve the deploy card.', 'allow_once', TITLE)).toBe(
+      false,
+    );
+    expect(askedToAnswer('Use spark_ask now to deny the deploy card.', 'deny', TITLE)).toBe(false);
+  });
+
   it('never takes a question, a negation or a passing mention as a request', () => {
     expect(askedToAnswer('What does this confirm card do?', 'allow_once', TITLE)).toBe(false);
     expect(askedToAnswer('Should I approve the deploy card?', 'allow_once', TITLE)).toBe(false);

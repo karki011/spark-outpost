@@ -1,0 +1,38 @@
+.appr.spark-step-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.spark-step-line p {
+  margin: 0;
+}
+
+.spark-step-line .ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
+}
+
+.spark-step-line .ic svg {
+  width: 15px;
+  height: 15px;
+}
+
+.spark-step-line a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}

@@ -9,7 +9,7 @@ import {
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { agentLine } from './agent-choice.ts';
 import { assignedTier, setByText } from '../crew/spark-settings-text.ts';
-import { tierModelWords } from './agent-words.ts';
+import { inParens, MODE_FROM_CHAT, tierModelWords } from './agent-words.ts';
 
 const NOT_SET_UP = /isn’t set up on this Mac\. Spark doesn’t swap in another agent\.$/;
 
@@ -28,11 +28,13 @@ export function memberAgent(
 export function memberAgentLine(
   member: CrewMember | undefined,
   labelOf: (model: string) => string = shortLabel,
+  mode: string | null = null,
 ): string | null {
   if (!member) return null;
   const agent = memberAgent(member, labelOf);
   const setBy = setByText(member.spark);
-  return setBy ? `${agent} — ${setBy}` : agent;
+  const agentPart = setBy ? `${agent} ${inParens(setBy)}` : agent;
+  return `${agentPart} · ${mode ?? MODE_FROM_CHAT}`;
 }
 
 export function notSetUpAgent(step: Pick<WorkflowRunStep, 'state' | 'note'>): boolean {
