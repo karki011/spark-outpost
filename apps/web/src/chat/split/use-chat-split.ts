@@ -38,11 +38,10 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
   const narrow = useMediaQuery(TABLET_QUERY);
   const [restored, setRestored] = useState(false);
 
-  useEffect(() => {
-    if (restored || !chats) return;
+  if (!restored && chats) {
     setRestored(true);
     setSplit((current) => restoredSplit(current, chats));
-  }, [chats, restored]);
+  }
 
   useEffect(() => saveSplit(split), [split]);
 
