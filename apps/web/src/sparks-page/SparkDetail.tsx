@@ -70,15 +70,16 @@ export function SparkDetail({
   const saveState = useSparkSaveState(spark.id);
   const talk = useTalkTo(spark);
   const [trying, setTrying] = useState(false);
-  const [start, setStart] = useState<FilesStart | null>(null);
+  const [started, setStarted] = useState<{ sparkId: string; start: FilesStart } | null>(null);
+  const start = started?.sparkId === spark.id ? started.start : null;
   const now = useMinuteClock();
   const busy = spark.running > 0 || spark.needsYou > 0;
   const openFile = (next: FilesStart) => {
-    setStart(next);
+    setStarted({ sparkId: spark.id, start: next });
     onTab(next.kind === 'file' && !inSkillsScope(next.path) ? 'files' : 'skills');
   };
   const pickTab = (next: DetailTab) => {
-    setStart(null);
+    setStarted(null);
     onTab(next);
   };
   return (

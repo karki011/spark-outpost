@@ -33,7 +33,7 @@ export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab
   useLayoutEffect(() => {
     const scroll = places.current.get(openId ?? LIST)?.scroll ?? 0;
     const body = scroller();
-    if (body && scroll > 0) body.scrollTop = scroll;
+    if (body) body.scrollTop = scroll;
     const from = left.current;
     left.current = null;
     if (openId === null && from) document.getElementById(sparkCardId(from))?.focus();

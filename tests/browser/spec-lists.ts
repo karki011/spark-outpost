@@ -20,6 +20,7 @@ export const PERF_SPECS = [
   'project-map-perf',
   'rest-cost-perf',
   'screen-tour-perf',
+  'spark-page-perf',
 ] as const;
 
 export const SHOTS_SPECS = [

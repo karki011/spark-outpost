@@ -149,8 +149,9 @@ export function fakeServer(routes: Record<string, Reply>): FakeServer {
       if (reply === undefined) {
         return new Response(JSON.stringify({ error: 'Not in this test' }), { status: 404 });
       }
-      const body =
-        typeof reply === 'function' ? (reply as (init?: RequestInit) => unknown)(init) : reply;
+      const body = await (typeof reply === 'function'
+        ? (reply as (init?: RequestInit) => unknown)(init)
+        : reply);
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );

@@ -191,6 +191,7 @@ it('a check that could not start says why', async () => {
   show();
 
   const region = await checks();
+  await within(region).findByText('Not run yet');
   fireEvent.click(within(region).getByRole('button', { name: 'Check now: Pip check' }));
 
   expect((await within(region).findByRole('alert')).textContent).toContain(

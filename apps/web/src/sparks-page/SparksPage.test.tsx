@@ -4,9 +4,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { TeammateList, TeammateView } from '@spark-outpost/contracts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
+import { forgetIdentityEdits } from './identity-drafts.ts';
+import type * as SparkFilesModule from './SparkFiles.tsx';
 import { SparksPage } from './SparksPage.tsx';
+import { openSparksPage } from './sparks-route.ts';
 import { fakeServer, sparkView, usage, work } from './spark-test-support.ts';
 
+vi.mock('./SparkFiles.tsx', async (original) => ({
+  ...(await original<typeof SparkFilesModule>()),
+  SparkFiles: ({ sparkName, start }: { sparkName: string; start?: unknown }) => (
+    <p data-testid="files">
+      {sparkName} {JSON.stringify(start ?? null)}
+    </p>
+  ),
+}));
 vi.mock('./BuilderDock.tsx', () => ({ BuilderDock: () => null }));
 vi.mock('./BuilderDrafts.tsx', () => ({ BuilderDrafts: () => null }));
 vi.mock('./ongoing-builder.ts', () => ({ useOngoingBuilder: () => () => {} }));
@@ -59,6 +70,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  forgetIdentityEdits();
 });
 
 it('the Sparks list loads with one request and asks for no Spark’s usage', async () => {
@@ -155,4 +167,135 @@ it('See where opens the Activity tab on the list of places', async () => {
   expect(tab('Activity').getAttribute('aria-selected')).toBe('true');
   expect(screen.getByRole('button', { name: 'Open the chat Chat 1' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^See where/ })).toBeNull();
+});
+
+function change(client: QueryClient, update: Partial<TeammateView>) {
+  act(() => {
+    client.setQueryData<TeammateList>(teammateKeys.all, (list) => ({
+      ...list!,
+      teammates: list!.teammates.map((spark) =>
+        spark.id === pip.id ? { ...spark, ...update } : spark,
+      ),
+    }));
+  });
+}
+
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+
+function saves(server: ReturnType<typeof serve>): unknown[] {
+  const sent: unknown[] = [];
+  server.routes.set(`PATCH /api/teammates/${pip.id}`, (init: RequestInit | undefined) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return pip;
+  });
+  return sent;
+}
+
+async function leaveAndReturnToSetup() {
+  fireEvent.click(tab('Activity'));
+  fireEvent.click(tab('Setup'));
+  await screen.findByRole('textbox', { name: 'Name' });
+}
+
+it('a live rename reaches an untouched form, and saving another field leaves the name alone', async () => {
+  const server = serve([pip, wren]);
+  const sent = saves(server);
+  const client = show();
+
+  await openSpark('Pip');
+  change(client, { name: 'New Pip', section: 'Ops' });
+  await screen.findByRole('heading', { level: 1, name: 'New Pip' });
+  expect(field('Name').value).toBe('New Pip');
+  expect(field('Section').value).toBe('Ops');
+
+  await leaveAndReturnToSetup();
+  expect(field('Name').value).toBe('New Pip');
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
+
+  fireEvent.change(field('Section'), { target: { value: 'Reviewers' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(sent).toEqual([{ section: 'Reviewers' }]));
+});
+
+it('a live rename keeps a role the user typed, and only the role is saved', async () => {
+  const server = serve([pip, wren]);
+  const sent = saves(server);
+  const client = show();
+
+  await openSpark('Pip');
+  fireEvent.change(field('Role'), { target: { value: 'Release reviewer' } });
+  change(client, { name: 'New Pip', role: 'Docs writer' });
+  await screen.findByRole('heading', { level: 1, name: 'New Pip' });
+  expect(field('Name').value).toBe('New Pip');
+  expect(field('Role').value).toBe('Release reviewer');
+
+  await leaveAndReturnToSetup();
+  expect(field('Name').value).toBe('New Pip');
+  expect(field('Role').value).toBe('Release reviewer');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(sent).toEqual([{ role: 'Release reviewer' }]));
+});
+
+it('a live section change keeps a section the user typed', async () => {
+  serve([pip, wren]);
+  const client = show();
+
+  await openSpark('Pip');
+  fireEvent.change(field('Section'), { target: { value: 'Mine' } });
+  change(client, { section: 'Ops', name: 'New Pip' });
+  await screen.findByRole('heading', { level: 1, name: 'New Pip' });
+
+  await leaveAndReturnToSetup();
+  expect(field('Section').value).toBe('Mine');
+  expect(field('Name').value).toBe('New Pip');
+});
+
+it('saved edits are cleared, so a later live change shows', async () => {
+  const server = serve([pip, wren]);
+  saves(server);
+  const client = show();
+
+  await openSpark('Pip');
+  fireEvent.change(field('Role'), { target: { value: 'Release reviewer' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(server.count(/^PATCH /)).toBe(1));
+  change(client, { role: 'Release reviewer' });
+  change(client, { role: 'Docs writer' });
+
+  await waitFor(() => expect(field('Role').value).toBe('Docs writer'));
+});
+
+it('another Spark opened from outside starts on its own file, not the last Spark’s', async () => {
+  serve([pip, wren]);
+  show();
+
+  await openSpark('Wren');
+  fireEvent.click(tab('Instructions and skills'));
+  expect(screen.getByTestId('files').textContent).toBe('Wren null');
+  back();
+
+  await openSpark('Pip');
+  fireEvent.click(screen.getByRole('button', { name: /New skill/ }));
+  expect(screen.getByTestId('files').textContent).toBe('Pip {"kind":"new-skill"}');
+
+  act(() => openSparksPage(wren.id));
+  await screen.findByRole('heading', { level: 1, name: 'Wren' });
+  expect(screen.getByTestId('files').textContent).toBe('Wren null');
+});
+
+it('a Spark opened from Used in starts at the top, not at the last Spark’s scroll', async () => {
+  const server = serve([pip, wren]);
+  server.routes.set(
+    `GET /api/teammates/${pip.id}/usage`,
+    usage({ sparks: [{ id: wren.id, name: 'Wren' }] }),
+  );
+  show();
+
+  await openSpark('Pip');
+  body().scrollTop = 120;
+  fireEvent.click(await screen.findByRole('button', { name: 'Open the Spark Wren' }));
+  await screen.findByRole('heading', { level: 1, name: 'Wren' });
+
+  expect(body().scrollTop).toBe(0);
 });
