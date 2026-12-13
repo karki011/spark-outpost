@@ -18,6 +18,90 @@ function show(shown: Approval, name: RegExp = /^Run pnpm test\?$/) {
 }
 
 describe('ApprovalCard', () => {
+  it('draws a Spark action that ran without a card as one past-tense step line', () => {
+    const ran = (
+      decidedBy: 'level' | 'user',
+      sparkResult: NonNullable<Approval['payload']['sparkResult']> = {
+        state: 'done',
+        message: 'Linked feature-identity.',
+        url: null,
+      },
+    ): Approval => ({
+      ...approval,
+      kind: 'spark_action',
+      title: 'Link feature-identity?',
+      status: 'allowed',
+      decisionOptionId: 'confirm',
+      decidedBy,
+      decidedAt: '2026-11-20T10:00:01.000Z',
+      payload: {
+        ...approval.payload,
+        command: null,
+        sparkAction: {
+          action: 'link_repo',
+          repo: 'feature-identity',
+          path: '/Users/me/code/feature-identity',
+          displayPath: '~/code/feature-identity',
+          origin: null,
+          projectId: null,
+        },
+        sparkResult,
+      },
+    });
+    const quiet = show(ran('level'), /^Linked feature-identity\.$/);
+    expect(quiet.className).toContain('spark-step-line');
+    expect(quiet.textContent).toBe('Linked feature-identity.');
+    expect(quiet.getAttribute('title')).toBe('No card: the agent’s mode allows it.');
+    cleanup();
+    const running = show(ran('level', { state: 'running', message: null, url: null }), /^Linking/);
+    expect(running.textContent).not.toContain('?');
+    cleanup();
+    const failed = show(
+      ran('level', { state: 'failed', message: 'No such folder.', url: null }),
+      /^Link feature-identity to this chat\?/,
+    );
+    expect(failed.textContent).toContain('It failed.');
+    cleanup();
+    const asked = show(ran('user'), /^Link feature-identity to this chat\?/);
+    expect(asked.textContent).toContain('Linked feature-identity.');
+    cleanup();
+    const unknown = ran('level');
+    delete unknown.payload.sparkResult;
+    expect(show(unknown, /^Link feature-identity to this chat\?/)).toBeTruthy();
+  });
+
+  it('shows a threads split while it starts, and leaves it to the split once started', () => {
+    const split = (state: 'running' | 'done'): Approval => ({
+      ...approval,
+      kind: 'spark_action',
+      title: 'Start these threads?',
+      status: 'allowed',
+      decisionOptionId: 'confirm',
+      decidedBy: 'level',
+      decidedAt: '2026-11-20T10:00:01.000Z',
+      payload: {
+        ...approval.payload,
+        command: null,
+        sparkAction: {
+          action: 'start_threads',
+          parent: { id: '7a1f0c1e-6f0e-4d57-9a3e-0d8a53a7b301', title: 'Lead' },
+          pieces: [],
+        },
+        sparkResult: { state, message: state === 'done' ? 'Started 1 thread.' : null, url: null },
+      },
+    });
+    expect(show(split('running'), /^Starting the threads…$/).className).toContain(
+      'spark-step-line',
+    );
+    cleanup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ApprovalCard approval={split('done')} provider="claude" agent="Bolt" repo={null} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
   it('asks the question in its title and shows the command once', () => {
     const card = show(approval);
     expect(within(card).getByText('pnpm test', { selector: 'code' })).toBeTruthy();

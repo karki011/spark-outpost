@@ -129,6 +129,51 @@ describe('reviewItems', () => {
     ]);
   });
 
+  it('keeps a read thread that reported a blocker as Needs you, counted once', () => {
+    const blocked = {
+      ...chat(2),
+      unread: false,
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'succeeded' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [], [blocked, chat(3)], 'h23');
+    expect(rows.map((row) => [row.chat.title, row.word, row.line, row.needsYou])).toEqual([
+      ['Chat 2', 'Needs you', 'It reported a blocker.', true],
+    ]);
+    expect(needsYouCount([], rows)).toBe(1);
+  });
+
+  it('never repeats Needs you as the line when nothing more is known', () => {
+    const waiting = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'outcome_unknown' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [], [waiting], 'h23');
+    expect(rows.map((row) => [row.word, row.line])).toEqual([['Needs you', null]]);
+  });
+
+  it('leaves out a thread the user chose to start fresh', () => {
+    const fresh = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'outcome_unknown', interruptionChoice: 'fresh' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [], [fresh], 'h23');
+    expect(rows).toEqual([]);
+    expect(needsYouCount([], rows)).toBe(0);
+  });
+
+  it('does not list a chat twice when it already waits in Needs you', () => {
+    const waiting = {
+      ...need(2, 'asking'),
+      chat: { ...chat(2), thread: { position: 0, status: 'needs_you' } } as ConversationSummary,
+    };
+    const rows = reviewItems([waiting], [], [waiting.chat], 'h23');
+    expect(rows).toEqual([]);
+    expect(needsYouCount([waiting], rows)).toBe(1);
+  });
+
   it('names each finished row with the word the sidebar uses', () => {
     const thread = (n: number, status: string) =>
       ({ ...need(n, 'done'), chat: { ...chat(n), thread: { position: 0, status } } }) as NeedItem;

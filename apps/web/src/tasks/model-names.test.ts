@@ -16,7 +16,10 @@ describe('model names', () => {
     expect(modelName([], 'opus[1m]')).toBe('Opus');
     expect(prettyModelId('claude-sonnet-5-1')).toBe('Sonnet 5.1');
     expect(prettyModelId('claude-haiku-4')).toBe('Haiku 4');
-    expect(prettyModelId('gpt-6-sol')).toBe('gpt-6-sol');
+    expect(prettyModelId('gpt-6-sol')).toBe('6 Sol');
+    expect(prettyModelId('gpt-6.2-sol')).toBe('6.2 Sol');
+    expect(prettyModelId('gpt-5.1-codex-max')).toBe('5.1 Codex Max');
+    expect(prettyModelId('gpt-5.5')).toBe('gpt-5.5');
   });
 
   it('names the default model plainly', () => {

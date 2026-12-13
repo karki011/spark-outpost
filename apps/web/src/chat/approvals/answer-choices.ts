@@ -4,7 +4,13 @@ import {
   type ApprovalOption,
   type ApprovalScope,
 } from '@spark-outpost/contracts';
-import { isAllow, projectAllowOption, shownOptions } from './approval-outcome.ts';
+import {
+  ALLOW_IN_CAMP,
+  chatChoiceLabel,
+  isAllow,
+  projectAllowOption,
+  shownOptions,
+} from './approval-outcome.ts';
 
 export interface AlwaysChoice {
   label: string;
@@ -44,8 +50,7 @@ function chatChoice(approval: Approval): AlwaysChoice[] {
   if (instructionFiles === undefined && outsideWrite === undefined) return [];
   const once = approval.options.find((option) => option.kind === 'allow_once');
   if (!once) return [];
-  const label = outsideWrite === undefined ? 'Allow for this chat' : 'Allow for this session';
-  return [{ label, optionId: once.optionId, scope: 'chat' }];
+  return [{ label: chatChoiceLabel(approval), optionId: once.optionId, scope: 'chat' }];
 }
 
 function projectChoice(approval: Approval): AlwaysChoice[] {
@@ -53,7 +58,7 @@ function projectChoice(approval: Approval): AlwaysChoice[] {
   if (approval.reason !== null || plan || approval.kind !== 'execute' || !command) return [];
   const option = projectAllowOption(approval.options);
   if (!option) return [];
-  return [{ label: 'Always allow in this camp', optionId: option.optionId, scope: 'project' }];
+  return [{ label: ALLOW_IN_CAMP, optionId: option.optionId, scope: 'project' }];
 }
 
 export function answerChoices(approval: Approval): AnswerChoices {

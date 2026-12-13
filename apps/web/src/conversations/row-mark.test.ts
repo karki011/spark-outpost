@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationSummary, ThreadStatus } from '@spark-outpost/contracts';
-import { busyChats, markOf, rollUp, rowStatusText, tuckDone } from './row-mark.ts';
+import { busyChats, markOf, newNote, rollUp, rowStatusText, tuckDone } from './row-mark.ts';
 
 const NOW = Date.parse('2026-11-18T10:00:00.000Z');
 
@@ -192,7 +192,7 @@ describe('rowStatusText', () => {
 
   it('gives the stop reason and the finished time', () => {
     expect(rowStatusText(failed, false, NOW)).toBe('Stopped: rate limit reached');
-    expect(rowStatusText(finished, false, NOW)).toMatch(/^Finished, not opened yet · Finished /);
+    expect(rowStatusText(finished, false, NOW)).toMatch(/^Finished [^·]+, not opened yet$/);
     expect(rowStatusText(flagged, false, NOW)).toBe('Flagged by Spark · Sent data after reading');
   });
 
@@ -208,6 +208,15 @@ describe('rowStatusText', () => {
     expect(rowStatusText(busy, false, NOW)).toBe('Working · Reading files');
     const asks = sub('asks', 'needs_you', { ...waiting, id: 'asks' });
     expect(rowStatusText(asks, false, NOW)).toBe('Needs you · Asking permission · Waiting 3m');
+  });
+
+  it('says each fact once for a finished thread nobody opened', () => {
+    const review = sub('review', 'ready_for_review', { ...finished, id: 'review' });
+    expect(rowStatusText(review, false, NOW)).toMatch(
+      /^Ready for review · Finished [^·]+, not opened yet$/,
+    );
+    const done = sub('done', 'done', { ...finished, id: 'done' });
+    expect(rowStatusText(done, false, NOW)).toMatch(/^Done · Finished [^·]+, not opened yet$/);
   });
 
   it('calls an idle chat Quiet and names a terminal session state', () => {
@@ -250,5 +259,14 @@ describe('tuckDone', () => {
     expect(tuckDone(done, [], false)).toEqual({ shown: done, done: 0 });
     const single = [...live, done[0]!];
     expect(tuckDone(single, [], false)).toEqual({ shown: single, done: 0 });
+  });
+});
+
+describe('newNote', () => {
+  it('says New only when the status does not already say it', () => {
+    expect(newNote('Done · Finished 10:43, not opened yet', 'Done')).toBeNull();
+    expect(newNote('Stopped: rate limit reached', 'Couldn’t finish')).toBe('New: Couldn’t finish');
+    expect(newNote('Needs you · Waiting for you', 'Waiting for you')).toBe('New');
+    expect(newNote('Quiet', null)).toBeNull();
   });
 });

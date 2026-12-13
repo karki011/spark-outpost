@@ -30,7 +30,7 @@ import { MatchSnippet } from './MatchSnippet.tsx';
 import { recencyLabel } from './recency.ts';
 import { RenameInput } from './RenameInput.tsx';
 import { rowFaceState, rowState } from './row-state.ts';
-import { campHomeMark, rowMark, rowStatusText } from './row-mark.ts';
+import { campHomeMark, newNote, rowMark, rowStatusText, showsFinishTime } from './row-mark.ts';
 import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
@@ -155,8 +155,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const autoArchived =
     history && chat.autoArchivedDays ? archivedInactiveLine(chat.autoArchivedDays) : null;
   const title = shownChatTitle(chat.title);
-  const described =
-    [status, unseen ? `New: ${BLOB_LABELS[unseen]}` : null].filter(Boolean).join('. ') || null;
+  const note = newNote(status, unseen ? BLOB_LABELS[unseen] : null);
+  const described = [status, note].filter(Boolean).join('. ') || null;
   const tooltip = [
     title,
     terminal ? 'Terminal session' : null,
@@ -166,8 +166,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     chat.category ? categoryLabel(chat.category) : null,
     status,
     chat.pullRequest ? PULL_REQUEST_LABELS[chat.pullRequest] : null,
-    unseen ? `New: ${BLOB_LABELS[unseen]}` : null,
-    recencyLabel(chat.updatedAt),
+    note,
+    showsFinishTime(chat, selected) ? null : recencyLabel(chat.updatedAt),
     autoArchived,
   ].filter(Boolean);
   const spoken = spokenName([

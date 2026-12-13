@@ -7,7 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
 import { finishedAt, rowLine, waitingAge } from './row-line.ts';
-import { rowState, type RowState, type RowTone } from './row-state.ts';
+import { FINISHED_UNREAD, NOT_OPENED, rowState, type RowState, type RowTone } from './row-state.ts';
 
 export type RowMark = StatusMarkKind;
 
@@ -100,7 +100,22 @@ function lineWords(chat: ConversationSummary, state: RowState, now: number): str
   if (line.kind === 'plan') return PLAN_NOTES[line.phase];
   if (line.kind === 'doing') return line.text;
   if (line.kind === 'waiting') return waitingAge(line.since, now);
-  return finishedAt(line.at, now);
+  const at = finishedAt(line.at, now);
+  return state.label === FINISHED_UNREAD ? `${at}, ${NOT_OPENED}` : at;
+}
+
+function stateWordsBeside(state: RowState, line: string | null): string[] {
+  const words = stateWords(state);
+  return line?.endsWith(NOT_OPENED) ? words.filter((word) => word !== FINISHED_UNREAD) : words;
+}
+
+export function showsFinishTime(chat: ConversationSummary, open: boolean): boolean {
+  return rowLine(chat, rowState(chat, open))?.kind === 'finished';
+}
+
+export function newNote(status: string, label: string | null): string | null {
+  if (!label || status.includes(NOT_OPENED)) return null;
+  return status.toLowerCase().includes(label.toLowerCase()) ? 'New' : `New: ${label}`;
 }
 
 function withoutRepeats(parts: readonly (string | null)[]): string[] {
@@ -117,7 +132,8 @@ function withoutRepeats(parts: readonly (string | null)[]): string[] {
 export function rowStatusText(chat: ConversationSummary, open: boolean, now: number): string {
   const state = rowState(chat, open);
   const word = chat.thread ? THREAD_STATUS_WORDS[chat.thread.status] : null;
-  const words = withoutRepeats([word, ...stateWords(state), lineWords(chat, state, now)]);
+  const line = lineWords(chat, state, now);
+  const words = withoutRepeats([word, ...stateWordsBeside(state, line), line]);
   const [lead, ...rest] = words;
   if (lead === undefined) return 'Quiet';
   return [lead, ...rest.filter((part) => !GENERIC_STEPS.has(part))].join(' · ');

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ensureLocalWorkspace } from '../../apps/server/src/persistence/conversations.ts';
-import type { Db } from '../../apps/server/src/persistence/db.ts';
+import { withTransaction, type Db } from '../../apps/server/src/persistence/db.ts';
 import { openTestDb } from './database.ts';
 import type { SeedChat } from './sidebar-seed.ts';
 
@@ -44,64 +44,66 @@ export function linkPieces(
   links?: PieceLinks,
 ): Promise<void> {
   const idOf = (name: string) => pieces.find((piece) => piece.title === name)?.id ?? null;
-  return inDb(async (db, workspaceId) => {
-    for (const [position, piece] of pieces.entries()) {
-      await db.query(
-        `INSERT INTO threads (conversation_id, parent_conversation_id, parent_title, position,
+  return inDb((pool, workspaceId) =>
+    withTransaction(pool, async (db) => {
+      for (const [position, piece] of pieces.entries()) {
+        await db.query(
+          `INSERT INTO threads (conversation_id, parent_conversation_id, parent_title, position,
            task, started_at, started_with, stacked_on, starts_after, report, reported_at)
          VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END, $7, $8, $9::uuid[], $10,
            CASE WHEN $10::jsonb IS NULL THEN NULL ELSE now() END)`,
-        [
-          piece.id,
-          parent,
-          title,
-          position,
-          piece.task ?? 'Build this piece.',
-          piece.started ?? true,
-          JSON.stringify({ ...STARTED_WITH, ...piece.startedWith }),
-          piece.stackedOn ? idOf(piece.stackedOn) : null,
-          (piece.startsAfter ?? []).map(idOf),
-          piece.report ? JSON.stringify(piece.report) : null,
-        ],
-      );
-      const agent = { ...STARTED_WITH, ...piece.startedWith };
-      await db.query(
-        `UPDATE conversations SET provider = $2,
+          [
+            piece.id,
+            parent,
+            title,
+            position,
+            piece.task ?? 'Build this piece.',
+            piece.started ?? true,
+            JSON.stringify({ ...STARTED_WITH, ...piece.startedWith }),
+            piece.stackedOn ? idOf(piece.stackedOn) : null,
+            (piece.startsAfter ?? []).map(idOf),
+            piece.report ? JSON.stringify(piece.report) : null,
+          ],
+        );
+        const agent = { ...STARTED_WITH, ...piece.startedWith };
+        await db.query(
+          `UPDATE conversations SET provider = $2,
            overrides = jsonb_build_object($2::text, jsonb_build_object('model', $3::text, 'effort', $4::text))
          WHERE id = $1`,
-        [piece.id, agent.provider, agent.model, agent.effort],
-      );
-      if (piece.branch && links) {
-        await db.query(
-          `INSERT INTO chat_worktrees (id, conversation_id, project_id, repo_root, path, branch,
+          [piece.id, agent.provider, agent.model, agent.effort],
+        );
+        if (piece.branch && links) {
+          await db.query(
+            `INSERT INTO chat_worktrees (id, conversation_id, project_id, repo_root, path, branch,
              base_branch, base_commit, in_place, owns_branch)
            VALUES ($1, $2, $3, $4, $5, $6, 'main', 'seed', false, true)`,
+            [
+              randomUUID(),
+              piece.id,
+              links.projectId,
+              links.folder,
+              `${links.folder}/.spark/worktrees/${piece.id}`,
+              piece.branch,
+            ],
+          );
+        }
+        if (!piece.pullRequest) continue;
+        await db.query(
+          `INSERT INTO pr_watches (id, workspace_id, conversation_id, host, owner, repo, number,
+           url, branch, pr_state, checks)
+         VALUES ($1, $2, $3, 'github.com', 'acme', 'shop', $4, $5, $6, 'open', 'passing')`,
           [
             randomUUID(),
+            workspaceId,
             piece.id,
-            links.projectId,
-            links.folder,
-            `${links.folder}/.spark/worktrees/${piece.id}`,
-            piece.branch,
+            piece.pullRequest,
+            `https://github.com/acme/shop/pull/${piece.pullRequest}`,
+            piece.branch ?? 'spark/piece',
           ],
         );
       }
-      if (!piece.pullRequest) continue;
-      await db.query(
-        `INSERT INTO pr_watches (id, workspace_id, conversation_id, host, owner, repo, number,
-           url, branch, pr_state, checks)
-         VALUES ($1, $2, $3, 'github.com', 'acme', 'shop', $4, $5, $6, 'open', 'passing')`,
-        [
-          randomUUID(),
-          workspaceId,
-          piece.id,
-          piece.pullRequest,
-          `https://github.com/acme/shop/pull/${piece.pullRequest}`,
-          piece.branch ?? 'spark/piece',
-        ],
-      );
-    }
-  });
+    }),
+  );
 }
 
 export interface SeedAsk {

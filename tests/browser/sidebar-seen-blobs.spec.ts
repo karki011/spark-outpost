@@ -82,8 +82,8 @@ test('a row names what each chat did since you last looked, with no dot, and ope
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
 
   await finishRun(chatB!);
-  await expect(open(page, 'Chat B')).toHaveAccessibleDescription(/New: Done$/);
-  await expect(open(page, 'Chat B')).toHaveAttribute('title', /New: Done/);
+  await expect(open(page, 'Chat B')).toHaveAccessibleDescription(/^Finished .+, not opened yet$/);
+  await expect(open(page, 'Chat B')).not.toHaveAttribute('title', /New:/);
   await expect(open(page, 'Chat C')).toHaveAccessibleDescription(/New: Waiting for you$/);
   await expect(open(page, 'Chat D')).toHaveAccessibleDescription(/New: Couldn’t finish$/);
   await expect(row(page, 'Chat E').locator('.status-mark')).toHaveAttribute('data-mark', 'working');

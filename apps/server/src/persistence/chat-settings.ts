@@ -18,6 +18,7 @@ import {
 import {
   cardFor,
   effectiveDefaultModel,
+  offeredPin,
   retirementOf,
   usableDefault,
 } from '../model-cards/cards.ts';
@@ -25,6 +26,7 @@ import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts'
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
+import { spawnName } from '../delegation-tiers/slots.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess } from '../model-access/store.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
@@ -290,6 +292,7 @@ export async function updateChatSettings(
   db: Queryable,
   conversationId: string,
   update: UpdateChatSettingsRequest,
+  { checkModel = false }: { checkModel?: boolean } = {},
 ): Promise<ChatSettings> {
   const row = await settingsRow(db, conversationId);
   const connections = await connectionDefaults(db, row.workspace_id);
@@ -305,6 +308,7 @@ export async function updateChatSettings(
     throw new InvalidDefaultError('Connect this provider before using it in a chat.');
   } else {
     const connection = connections.get(provider)!;
+    if (checkModel) assertModelPick(provider, update.model, connection.models);
     if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
     if (update.options) assertOptionsOffered(provider, update.options, connection.options);
   }
@@ -334,6 +338,17 @@ export async function updateChatSettings(
     connections,
     agents,
   );
+}
+
+function assertModelPick(
+  provider: ProviderId,
+  model: string | null | undefined,
+  models: readonly { id: string }[],
+): void {
+  if (!model || model === AGENT_DEFAULT_MODEL) return;
+  if (models.length === 0 || offeredPin(provider, model, models)) return;
+  if (provider === 'claude' && spawnName(provider, model)) return;
+  throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);
 }
 
 function assertOptionsOffered(

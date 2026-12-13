@@ -21,6 +21,8 @@ Models your sign-in can't use are left out; a pinned one shows **Unavailable** a
 
 A pinned name such as `sonnet` runs the agent's current model of that name; the button shows the model that ran.
 
+The agent's own default is marked, like **6.2 Sol (Codex’s default)**.
+
 The agent picks a model for each sub-agent from your [Light, Medium and Heavy choices](delegated-work-models.md). Their cards show the model and effort each reports, with a **Different model** tag when it isn't the chat's model.
 
 ## Set the effort

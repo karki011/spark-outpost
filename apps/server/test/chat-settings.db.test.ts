@@ -117,6 +117,9 @@ describe('chat settings', () => {
 
   it('sends the default model when the chat has none, and a pin Claude no longer lists as typed', async () => {
     await connectCliProvider(t, 'claude');
+    const pinned = randomUUID();
+    await createConversation(t.db, t.workspaceId, pinned);
+    await send('patch', `/api/conversations/${pinned}/settings`, { model: 'retired' }).expect(200);
     await send('get', '/api/providers/claude/capabilities').expect(200);
     const id = randomUUID();
     await createConversation(t.db, t.workspaceId, id);
@@ -126,12 +129,42 @@ describe('chat settings', () => {
     }).expect(201);
     expect(message.body.run).toMatchObject({ provider: 'claude', model: 'fast' });
 
-    await send('patch', `/api/conversations/${id}/settings`, { model: 'retired' }).expect(200);
-    const retired = await send('post', `/api/conversations/${id}/messages`, {
+    const retired = await send('post', `/api/conversations/${pinned}/messages`, {
       id: randomUUID(),
       content: 'Again',
     }).expect(201);
     expect(retired.body.run).toMatchObject({ model: 'retired', modelSwitch: null });
+  });
+
+  it('refuses a chat model the provider does not list, and takes any while it lists none', async () => {
+    await connectCliProvider(t, 'claude');
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    const path = `/api/conversations/${id}/settings`;
+    await send('patch', path, { model: 'anything' }).expect(200);
+    await send('get', '/api/providers/claude/capabilities').expect(200);
+    const refused = await send('patch', path, { model: 'claude-nope-9' }).expect(400);
+    expect(refused.body.error).toBe('Claude does not offer claude-nope-9.');
+    const kept = await send('get', `/api/conversations/${id}`).expect(200);
+    expect(kept.body.settings.model).toBe('anything');
+    await send('patch', path, { model: 'haiku' }).expect(200);
+    await send('patch', path, { model: 'fast' }).expect(200);
+    await send('patch', path, { model: null }).expect(200);
+    await t.db.query(`UPDATE conversations SET provider = 'codex' WHERE id = $1`, [id]);
+    const fallback = await send('patch', path, { model: 'claude-nope-9' }).expect(400);
+    expect(fallback.body.error).toBe('Claude does not offer claude-nope-9.');
+  });
+
+  it('refuses a model a connected Codex does not list', async () => {
+    await connectCliProvider(t, 'codex');
+    await send('get', '/api/providers/codex/capabilities').expect(200);
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    const path = `/api/conversations/${id}/settings`;
+    const refused = await send('patch', path, { provider: 'codex', model: 'gpt-nope-9' }).expect(
+      400,
+    );
+    expect(refused.body.error).toBe('Codex does not offer gpt-nope-9.');
   });
 
   it('lets a CLI provider pick a default model from its capability snapshot', async () => {

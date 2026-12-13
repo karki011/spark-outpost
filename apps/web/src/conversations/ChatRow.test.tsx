@@ -83,6 +83,11 @@ const finished: ConversationSummary = {
   },
 };
 
+const failed: ConversationSummary = {
+  ...finished,
+  latestRun: { ...finished.latestRun!, status: 'failed', error: 'Rate limit reached' },
+};
+
 describe('ChatRow', () => {
   it('warms only a deliberate focus and cancels preparation on blur or unmount', () => {
     vi.useFakeTimers();
@@ -140,13 +145,15 @@ describe('ChatRow', () => {
     renderRow(finished);
     const open = screen.getByRole('button', {
       name: 'Orders API',
-      description: /^Finished, not opened yet/,
+      description: /^Finished .+, not opened yet$/,
     });
     const mark = open.querySelector('.status-mark');
     expect(mark?.getAttribute('data-mark')).toBe('review');
     expect(mark?.getAttribute('aria-hidden')).toBe('true');
     expect(open.firstElementChild).toBe(mark);
-    expect(open.getAttribute('title')).toContain('Finished, not opened yet · Finished ');
+    const tooltip = open.getAttribute('title') ?? '';
+    expect(tooltip).toMatch(/^Orders API · Finished .+, not opened yet$/);
+    expect(tooltip).not.toContain('New:');
     expect(open.querySelector('.row-line, .row-state, .chat-glyph')).toBeNull();
     cleanup();
     renderRow();
@@ -183,24 +190,24 @@ describe('ChatRow', () => {
   });
 
   it('names a change since the chat was seen in its description, with no dot', () => {
-    renderRow(finished);
+    renderRow(failed);
     expect(
-      screen.getByRole('button', { name: /^Orders API/, description: /New: Done$/ }),
+      screen.getByRole('button', { name: /^Orders API/, description: /New: Couldn’t finish$/ }),
     ).toBeTruthy();
     expect(document.querySelector('.rblob')).toBeNull();
   });
 
   it('names no change on the chat that is on screen, or on a quiet one', () => {
-    renderRow(finished, true, finished.id);
-    expect(screen.queryByRole('button', { description: /New: Done/ })).toBeNull();
+    renderRow(failed, true, failed.id);
+    expect(screen.queryByRole('button', { description: /New:/ })).toBeNull();
     cleanup();
     renderRow();
     expect(screen.queryByRole('button', { description: /New:/ })).toBeNull();
   });
 
   it('names the change on the selected chat while Settings covers it', () => {
-    renderRow(finished, true, null);
-    expect(screen.getByRole('button', { description: /New: Done$/ })).toBeTruthy();
+    renderRow(failed, true, null);
+    expect(screen.getByRole('button', { description: /New: Couldn’t finish$/ })).toBeTruthy();
   });
 
   it.each([

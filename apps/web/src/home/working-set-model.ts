@@ -1,4 +1,5 @@
 import {
+  REPORTED_BLOCKER,
   THREAD_STATUS_WORDS,
   campThreadStatus,
   freshUpdate,
@@ -7,6 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { formatClock, type HourCycle } from '../calendar/clock-format.ts';
 import { FINISHED_SUB } from '../conversations/row-state.ts';
+import { markOf } from '../conversations/row-mark.ts';
 import type { NeedItem } from './home-model.ts';
 
 export interface ReviewItem {
@@ -14,7 +16,7 @@ export interface ReviewItem {
   clean: boolean;
   needsYou: boolean;
   word: string;
-  line: string;
+  line: string | null;
   attentionKey: string | null;
 }
 
@@ -34,8 +36,12 @@ function rowWord(chat: ConversationSummary, clean: boolean): string {
   return THREAD_STATUS_WORDS[status];
 }
 
-function stoppedThread(chat: ConversationSummary): boolean {
-  return chat.thread?.status === 'needs_you' && chat.latestRun?.status === 'cancelled';
+function waitingLine(chat: ConversationSummary): string | null {
+  const run = chat.latestRun;
+  if (run?.status === 'cancelled') return 'Stopped';
+  if (run?.needsYou) return run.needsYou;
+  if (run?.status === 'succeeded' && chat.thread) return REPORTED_BLOCKER;
+  return null;
 }
 
 export function reviewItems(
@@ -73,18 +79,23 @@ export function reviewItems(
       line: finishedLine(item, cycle),
       attentionKey: null,
     }));
-  const listed = new Set([...seen, ...finished.map((entry) => entry.chat.id)]);
-  const stopped = [...byId.values()]
-    .filter((chat) => stoppedThread(chat) && !listed.has(chat.id))
+  const listed = new Set([...seen, ...need.map((item) => item.chat.id)]);
+  const waiting = [...byId.values()]
+    .filter(
+      (chat) =>
+        !listed.has(chat.id) &&
+        chat.latestRun?.interruptionChoice !== 'fresh' &&
+        markOf(chat, false) === 'needs',
+    )
     .map((chat): ReviewItem => ({
       chat,
       clean: false,
       needsYou: true,
       word: THREAD_STATUS_WORDS.needs_you,
-      line: 'Stopped',
+      line: waitingLine(chat),
       attentionKey: null,
     }));
-  return [...clean, ...finished, ...stopped].toSorted(
+  return [...clean, ...finished, ...waiting].toSorted(
     (a, b) => Number(b.needsYou) - Number(a.needsYou),
   );
 }

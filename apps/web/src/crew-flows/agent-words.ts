@@ -28,7 +28,7 @@ export function modeWords(label: string): string {
 }
 
 export function modeSourceWords(source: SparkSettingFrom): string {
-  return `mode: ${SOURCE_WORDS[source]}`;
+  return `Mode: ${inSentence(SOURCE_WORDS[source])}`;
 }
 
 export function tierModelWords(

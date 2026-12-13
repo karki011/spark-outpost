@@ -83,7 +83,7 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
       const saved =
         Object.keys(update).length === 0
           ? await resolveChatSettings(client, id)
-          : await updateChatSettings(client, id, update);
+          : await updateChatSettings(client, id, update, { checkModel: true });
       const reason = changeReason(before, await sessionShape(client, id));
       if (reason) await closeConversationSessions(client, workspaceId, id, reason);
       if (update.agentMode && saved.provider && saved.agentMode) {

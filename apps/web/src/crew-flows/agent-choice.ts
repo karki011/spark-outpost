@@ -11,7 +11,14 @@ import {
   type WorkflowAgent,
 } from '@spark-outpost/contracts';
 import type { PickerChoice } from '../ui/ChoicePicker.tsx';
-import { inParens, MODE_FROM_CHAT, modeSourceWords, SOURCE_WORDS } from './agent-words.ts';
+import {
+  inParens,
+  inSentence,
+  MODE_FROM_CHAT,
+  modeSourceWords,
+  modeWords,
+  SOURCE_WORDS,
+} from './agent-words.ts';
 
 export const NO_AGENT = '';
 
@@ -187,7 +194,7 @@ export function keepLabels(
     model: step?.tier ? `${DELEGATION_TIER_LABELS[step.tier]}${keepSource('step')}` : keptModel,
     effort: kept.effort ? `${capitalized(kept.effort)}${effortFrom}` : fallback,
     mode: kept.agentMode
-      ? `${names.mode(kept.agentMode)}${keepSource(kept.modeSource)}`
+      ? `${modeWords(names.mode(kept.agentMode))}${keepSource(kept.modeSource)}`
       : MODE_FROM_CHAT,
   };
 }
@@ -206,8 +213,8 @@ export function modeSourceApart(
 
 export function sourceWords(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): string {
   const apart = modeSourceApart(resolved);
-  const own = sourceWord(ownSource(resolved));
-  return apart ? `${own}; ${modeSourceTag(apart)}` : own;
+  const own = inSentence(sourceWord(ownSource(resolved)));
+  return apart ? `${own}; ${inSentence(modeSourceTag(apart))}` : own;
 }
 
 export function modeSourceTag(source: AgentSource): string {
@@ -235,6 +242,24 @@ export function agentLine(
   return [agentName(shown.provider, shown.acpAgentId, custom), shown.model ?? tierLabel, effort]
     .filter(Boolean)
     .join(' · ');
+}
+
+const DEFAULT_MARK = ' (default)';
+
+export function modeChoiceLabel(label: string): string {
+  if (!label.endsWith(DEFAULT_MARK)) return modeWords(label);
+  return `${modeWords(label.slice(0, -DEFAULT_MARK.length))}${DEFAULT_MARK}`;
+}
+
+export function markChosen(
+  choices: readonly PickerChoice[],
+  value: string | null | undefined,
+  from: string | undefined,
+): PickerChoice[] {
+  if (!value || !from) return [...choices];
+  return choices.map((choice) =>
+    choice.id === value ? { ...choice, label: `${choice.label} ${from}` } : choice,
+  );
 }
 
 export const NOT_SET_UP = 'Not set up · set it up in Settings → AI providers';

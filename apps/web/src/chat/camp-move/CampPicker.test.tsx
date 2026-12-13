@@ -29,11 +29,37 @@ function picker(onChange = vi.fn(), newCamp: PickerAction[] = []) {
       onChange={onChange}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Camp' }));
+  fireEvent.click(screen.getByRole('button', { name: /camp$/i }));
   return screen.getByRole('menu', { name: 'Camp' });
 }
 
 describe('the Move to a camp? picker', () => {
+  it('names the button starting with the text it shows', () => {
+    const { rerender } = render(
+      <CampPicker
+        projects={[SHOP]}
+        value={null}
+        suggested={null}
+        newCamp={[]}
+        disabled={false}
+        onChange={vi.fn()}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Choose a camp' });
+    expect(button.textContent).toBe('Choose a camp');
+    rerender(
+      <CampPicker
+        projects={[SHOP]}
+        value={SHOP.id}
+        suggested={null}
+        newCamp={[]}
+        disabled={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'shop, camp' }).textContent).toBe('shop');
+  });
+
   it('lists the named camp first, each camp named with its note after a comma', () => {
     const menu = picker();
     const names = [...menu.querySelectorAll('[role="menuitemradio"]')].map(
@@ -46,7 +72,7 @@ describe('the Move to a camp? picker', () => {
     const menu = picker();
     const row = menu.querySelector('[role="menuitemradio"]')!;
     expect(row.getAttribute('title')).toBe(`${INFRA.name}, named by the agent`);
-    expect(screen.getByRole('button', { name: 'Camp' }).getAttribute('title')).toBe(INFRA.name);
+    expect(screen.getByRole('button', { name: /camp$/i }).getAttribute('title')).toBe(INFRA.name);
   });
 
   it('picks a camp and offers no No camp row', () => {
@@ -59,7 +85,7 @@ describe('the Move to a camp? picker', () => {
 
   it('closes when the Camp button is pressed while the menu is open', () => {
     picker();
-    const button = screen.getByRole('button', { name: 'Camp' });
+    const button = screen.getByRole('button', { name: /camp$/i });
     fireEvent.pointerDown(button);
     fireEvent.click(button, { detail: 1 });
     expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
@@ -68,7 +94,7 @@ describe('the Move to a camp? picker', () => {
 
   it('stays closed after a touch tap, whose pointer leaves before the click', () => {
     picker();
-    const button = screen.getByRole('button', { name: 'Camp' });
+    const button = screen.getByRole('button', { name: /camp$/i });
     fireEvent.pointerDown(button);
     fireEvent.pointerUp(button);
     fireEvent.pointerLeave(button);
@@ -78,7 +104,7 @@ describe('the Move to a camp? picker', () => {
 
   it('leaves the menu open on a press of the Camp button until its click, and reopens from the keyboard', () => {
     picker();
-    const button = screen.getByRole('button', { name: 'Camp' });
+    const button = screen.getByRole('button', { name: /camp$/i });
     fireEvent.pointerDown(button);
     expect(screen.getByRole('menu', { name: 'Camp' })).toBeTruthy();
     fireEvent.click(button, { detail: 1 });
@@ -95,6 +121,6 @@ describe('the Move to a camp? picker', () => {
     picker(vi.fn(), [{ id: 'new', label: 'New camp…', onSelect }]);
     fireEvent.click(screen.getByRole('menuitem', { name: 'New camp…' }));
     expect(onSelect).toHaveBeenCalledOnce();
-    expect(focused).toBe(screen.getByRole('button', { name: 'Camp' }));
+    expect(focused).toBe(screen.getByRole('button', { name: /camp$/i }));
   });
 });

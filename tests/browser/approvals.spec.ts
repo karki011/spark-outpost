@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { permissionChip, pickMode } from './permissions-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -94,6 +94,27 @@ async function send(page: Page, text: string) {
 }
 
 const card = (page: Page, name: RegExp) => page.getByRole('group', { name });
+
+async function settled(target: Locator) {
+  await expect(target).toBeVisible({ timeout: 15_000 });
+  await target.evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+  let last = '';
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await target.boundingBox());
+      const steady = box === last;
+      last = box;
+      return steady;
+    })
+    .toBe(true);
+}
 
 test('asks before a command and runs it after Allow, from the keyboard', async ({ page }) => {
   await doChat(page);
@@ -201,7 +222,7 @@ test('"Always allow in this camp" adds the command to the allowlist', async ({ p
   });
   await expect(card(page, /^Run .+\?$/)).toHaveCount(1);
   await expect(card(page, /^Run .+\?$/).getByRole('status')).toContainText(
-    'Always allowed in this camp.',
+    'Chose: Always allow in this camp.',
   );
 
   await page.locator('.ctx-repo').click();
@@ -352,15 +373,19 @@ test('asks before an agent instruction file, with Allow once, for this chat, or 
   expect(existsSync(agents)).toBe(false);
 
   await send(page, 'Try again #instructions');
-  const chatAllow = card(page, /Change agent instructions\?/).getByRole('button', {
-    name: 'Allow for this chat',
-  });
-  await chatAllow.click({ timeout: 15_000 });
-  await expect(
-    card(page, /Change agent instructions\?/)
-      .getByRole('status')
-      .last(),
-  ).toContainText('Allowed for this chat.');
+  const chatAllow = page.getByRole('button', { name: 'Allow for this chat' });
+  const newest = card(page, /Change agent instructions\?/).filter({ has: chatAllow });
+  await settled(newest);
+  const decided = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/decision'),
+  );
+  await newest.getByRole('button', { name: 'Allow for this chat' }).click();
+  const decision = await decided;
+  expect(decision.ok()).toBe(true);
+  const answered = decision.url().split('/').at(-2)!;
+  await expect(page.locator(`[id="approval-${answered}"]`).getByRole('status')).toHaveText(
+    'Chose: Allow for this chat.',
+  );
   await expect(page.locator('.md', { hasText: 'fake-instructions=allowed' })).toBeVisible({
     timeout: 15_000,
   });

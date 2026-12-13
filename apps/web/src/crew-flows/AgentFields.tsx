@@ -11,6 +11,8 @@ import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import {
   agentChoices,
   agentKey,
+  markChosen,
+  modeChoiceLabel,
   patchAgent,
   withAgentKey,
   type KeepLabels,
@@ -26,6 +28,7 @@ interface AgentFieldsProps {
   name: string;
   showMode: boolean;
   modeHint?: string;
+  chosenFrom?: string;
   keep?: (provider: string) => KeepLabels;
   onChange: (agent: WorkflowAgent | undefined) => void;
 }
@@ -77,7 +80,12 @@ export function AgentFields(props: AgentFieldsProps) {
         label,
       }))
     : [];
-  const modes = modeChoices(capabilities.data, agent?.agentMode ?? null);
+  const modes = modeChoices(capabilities.data, agent?.agentMode ?? null).map((choice) => ({
+    ...choice,
+    label: modeChoiceLabel(choice.label),
+  }));
+  const chosen = (choices: readonly PickerChoice[], value: string | null | undefined) =>
+    markChosen(choices, value, props.chosenFrom);
   const fallback = provider ? `${provider.name} default` : 'Default';
   const keep = provider && props.keep ? props.keep(provider.name) : null;
   return (
@@ -106,7 +114,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Model for ${name}`}
             showNote={false}
-            choices={withKeep(keep?.model ?? fallback, models)}
+            choices={withKeep(keep?.model ?? fallback, chosen(models, agent?.model))}
             value={agent?.model ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { model: id || null }))}
           />
@@ -118,7 +126,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Effort for ${name}`}
             showNote={false}
-            choices={withKeep(keep?.effort ?? fallback, efforts)}
+            choices={withKeep(keep?.effort ?? fallback, chosen(efforts, agent?.effort))}
             value={agent?.effort ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { effort: id || null }))}
           />
@@ -130,7 +138,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Mode for ${name}`}
             showNote={false}
-            choices={withKeep(keep?.mode ?? MODE_FROM_CHAT, modes)}
+            choices={withKeep(keep?.mode ?? MODE_FROM_CHAT, chosen(modes, agent?.agentMode))}
             value={agent?.agentMode ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { agentMode: id || null }))}
           />

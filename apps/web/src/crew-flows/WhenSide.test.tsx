@@ -96,13 +96,13 @@ describe('the agents a workflow’s Sparks use', () => {
     const second = (await screen.findByText('Pip 2')).parentElement!;
     expect(await within(second).findByText(/Claude · Ghost Nine · Plan mode/)).toBeTruthy();
     expect(within(second).getByText('Workflow default')).toBeTruthy();
-    expect(within(second).getByText('mode: Step override')).toBeTruthy();
+    expect(within(second).getByText('Mode: step override')).toBeTruthy();
     const first = screen.getByText('Pip').parentElement!;
     expect(within(first).getByText('Spark’s own')).toBeTruthy();
-    expect(within(first).queryByText(/^mode:/)).toBeNull();
+    expect(within(first).queryByText(/^Mode:/)).toBeNull();
     expect(
       screen.getByText(
-        'Steps with their own settings: Pip (Spark’s own) and Pip 2 (Workflow default; mode: Step override)',
+        'Steps not on the chat’s settings: Pip (Spark’s own) and Pip 2 (workflow default; mode: step override)',
       ),
     ).toBeTruthy();
   });

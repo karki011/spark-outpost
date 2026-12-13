@@ -30,6 +30,8 @@ Spark adds no card around a build; the agent's [plan card](plan-card.md) is an a
 
 Kept changes are a **Changes kept** record with **Revert**, not a card.
 
+A Spark action that ran without asking is one line saying what it did, with **Open** for a link; hover it for why. A failed one keeps its card and **Try again**.
+
 | Card                                                                     | Means                                                                                                                                   | Buttons                                                                                                                    | By itself?                                                            |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | **Address PR feedback?**                                                 | PR fixes and replies ready.                                                                                                             | **Push and reply**, **Don't**                                                                                              | Only at **Full auto → PR**                                            |

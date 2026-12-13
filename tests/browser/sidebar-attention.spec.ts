@@ -76,7 +76,7 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
 
   await expect(row(page, 'Ship the notes')).toHaveClass(/st-done/);
   await expect(row(page, 'Ship the notes').locator('.row-open')).toHaveAccessibleDescription(
-    /New: Done$/,
+    /, not opened yet$/,
   );
   await expect(row(page, 'Mock fetch')).toHaveClass(/st-error/);
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
