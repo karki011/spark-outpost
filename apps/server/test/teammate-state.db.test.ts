@@ -1,28 +1,34 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type {
-  AttentionList,
-  RunStatus,
-  Teammate,
-  TeammateList,
-  TeammateView,
-  WorkflowRunSource,
+import {
+  SPARK_JOB_WORKFLOW_ID,
+  workflowTriggersSchema,
+  type AttentionList,
+  type RunStatus,
+  type Teammate,
+  type TeammateList,
+  type TeammateView,
+  type WorkflowRun,
+  type WorkflowRunSource,
 } from '@spark-outpost/contracts';
 import { insertWorkflowRun } from '../src/crew-flows/run-records.ts';
+import { saveTriggers } from '../src/crew-flows/trigger-records.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { insertChildRun } from '../src/persistence/orchestrations.ts';
 import { recoverExpiredLeases } from '../src/workflow/recovery.ts';
 import { createTestApp, localClient } from './app-support.ts';
-import { newSpark, step } from './crew-workflow-support.ts';
+import { newSpark, saveFlow, step, useWorkflowsDir } from './crew-workflow-support.ts';
 import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
 let client: ReturnType<typeof localClient>;
 let pip: Teammate;
 let wren: Teammate;
+let dropWorkflows: () => Promise<void>;
 
 beforeEach(async () => {
   t = await createTestDb();
+  dropWorkflows = await useWorkflowsDir();
   client = localClient(createTestApp(t));
   await connectCliProvider(t, 'claude');
   pip = await newSpark(t, 'Pip');
@@ -31,6 +37,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await t.cleanup();
+  await dropWorkflows();
 });
 
 async function viewOf(spark: Teammate): Promise<TeammateView> {
@@ -113,13 +120,15 @@ async function attentionKeys(): Promise<string[]> {
   return listed.items.map((item) => item.key);
 }
 
-async function workflowStep(source: WorkflowRunSource, spark: Teammate) {
+const MORNING_CHECK = { id: 'morning-check', name: 'Morning check', stepId: 'look' };
+
+async function workflowStep(source: WorkflowRunSource, spark: Teammate, flow = MORNING_CHECK) {
   const chat = await runningChat(`Run from ${source}`);
   const workflowRunId = randomUUID();
   await insertWorkflowRun(t.db, {
     id: workflowRunId,
     workspaceId: t.workspaceId,
-    workflow: { id: 'morning-check', name: 'Morning check', steps: [step('look', spark.id)] },
+    workflow: { id: flow.id, name: flow.name, steps: [step(flow.stepId, spark.id)] },
     kind: 'run',
     source,
     conversationId: chat.conversationId,
@@ -127,7 +136,7 @@ async function workflowStep(source: WorkflowRunSource, spark: Teammate) {
     message: 'Look at this',
     continues: false,
   });
-  const runId = await handOff(chat.runId, spark, { step: 'look' });
+  const runId = await handOff(chat.runId, spark, { step: flow.stepId });
   await t.db.query('UPDATE workflow_run_steps SET run_id = $2 WHERE workflow_run_id = $1', [
     workflowRunId,
     runId,
@@ -214,6 +223,18 @@ describe('a Spark’s state counts work handed to it', () => {
     expect(await viewOf(pip)).toMatchObject({ state: 'working', running: 1 });
     expect((await viewOf(wren)).workingIn).toMatchObject([
       { runId: manual.stepRunId, workflowName: 'Morning check', kind: 'step' },
+    ]);
+  });
+
+  it('calls one job handed over by a chat’s agent a job, with no workflow name', async () => {
+    const job = await workflowStep('agent', pip, {
+      id: SPARK_JOB_WORKFLOW_ID,
+      name: pip.name,
+      stepId: SPARK_JOB_WORKFLOW_ID,
+    });
+
+    expect((await viewOf(pip)).workingIn).toMatchObject([
+      { runId: job.stepRunId, workflowName: null, kind: 'job' },
     ]);
   });
 
@@ -319,6 +340,35 @@ describe('a Spark’s state agrees with the attention state', () => {
     await setStatus(await handOff(other.runId, pip), 'succeeded');
 
     expect((await viewOf(pip)).state).toBe('done');
+  });
+
+  it('stays Done for an unread finished turn after a quiet check in the same chat', async () => {
+    const chat = await linkedChat(pip, 'Fix the crash');
+    await setStatus(chat.runId, 'succeeded');
+    await saveFlow(t, 'morning-check', [step('look', wren.id)]);
+    await saveTriggers(t.db, t.workspaceId, 'morning-check', {
+      ...workflowTriggersSchema.parse({}),
+      quietWhenClean: true,
+    });
+    const started = await client
+      .send('post', '/api/workflows/morning-check/runs', { conversationId: chat.conversationId })
+      .expect(201);
+    const check = (started.body as WorkflowRun).runId!;
+
+    expect(await viewOf(pip)).toMatchObject({
+      state: 'working',
+      running: 1,
+      workingIn: [{ runId: check, kind: 'chat' }],
+    });
+
+    await setStatus(check, 'succeeded');
+
+    expect(await attentionKeys()).toEqual([`run-done:${chat.runId}`]);
+    expect(await viewOf(pip)).toMatchObject({ state: 'done', running: 0 });
+
+    await client.send('post', `/api/attention/run-done:${chat.runId}/read`).expect(204);
+
+    expect((await viewOf(pip)).state).toBe('idle');
   });
 
   it('is not Done after the chat was opened or the item set aside', async () => {
