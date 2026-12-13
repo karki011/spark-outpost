@@ -114,9 +114,7 @@ export async function listAllThreads(
         level: chosen?.level ?? null,
         provider: chat.terminal?.provider ?? chosen?.provider ?? null,
         model: chat.terminal ? (terminals.get(chat.id) ?? null) : (chosen?.model ?? null),
-        ranModel: chat.terminal
-          ? null
-          : ranModelOn(ranModels.get(chat.id), chosen?.provider ?? null),
+        ranModel: chat.terminal ? null : ranModelOn(ranModels.get(chat.id), chosen ?? undefined),
         startedBy: chat.parent ?? null,
         startedByYou: byUser.has(chat.id),
         updatedAt: chat.updatedAt,

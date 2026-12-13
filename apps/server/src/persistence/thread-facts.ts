@@ -35,7 +35,10 @@ export const THREAD_COLUMNS = `sc.position AS thread_position,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_TASK_QUEUED} END AS thread_task_queued,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_PULL_STATE} END AS thread_pull_state,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_KEPT_CHANGES} END AS thread_kept_changes,
-    sc.report AS thread_report,
+    CASE WHEN sc.reported_at >= COALESCE((
+      SELECT max(ended.finished_at) FROM runs ended
+      WHERE ended.conversation_id = c.id AND ended.parent_run_id IS NULL
+    ), sc.reported_at) THEN sc.report END AS thread_report,
     (SELECT count(*)::int FROM threads piece
      WHERE piece.parent_conversation_id = c.id) AS thread_count`;
 

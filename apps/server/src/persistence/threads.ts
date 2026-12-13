@@ -350,11 +350,21 @@ export async function userStartedThreadIds(
 
 export interface RanModel {
   provider: string;
+  picked: string | null;
   model: string;
 }
 
-export function ranModelOn(ran: RanModel | undefined, provider: string | null): string | null {
-  return ran && ran.provider === provider ? ran.model : null;
+function ranOnPick(ran: RanModel, picked: string | null): boolean {
+  if (picked !== AGENT_DEFAULT_MODEL) return true;
+  return ran.picked === null || ran.picked === AGENT_DEFAULT_MODEL;
+}
+
+export function ranModelOn(
+  ran: RanModel | undefined,
+  chosen: { provider: string | null; model: string | null } | undefined,
+): string | null {
+  if (!ran || !chosen || ran.provider !== chosen.provider) return null;
+  return ranOnPick(ran, chosen.model) ? ran.model : null;
 }
 
 export async function lastRanModels(
@@ -363,14 +373,14 @@ export async function lastRanModels(
 ): Promise<Map<string, RanModel>> {
   const { rows } = await db.query<{ id: string } & RanModel>(
     `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.provider,
-       r.used_model AS model
+       r.model AS picked, r.used_model AS model
      FROM runs r
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
        AND r.used_model IS NOT NULL AND r.used_model <> $2
      ORDER BY r.conversation_id, r.created_at DESC`,
     [ids, AGENT_DEFAULT_MODEL],
   );
-  return new Map(rows.map((row) => [row.id, { provider: row.provider, model: row.model }]));
+  return new Map(rows.map(({ id, ...ran }) => [id, ran]));
 }
 
 async function rowsOf(
@@ -401,7 +411,7 @@ async function rowsOf(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
         startedWith: piece.startedWith,
-        ranModel: ranModelOn(ran.get(piece.conversationId), piece.startedWith.provider),
+        ranModel: ranModelOn(ran.get(piece.conversationId), piece.startedWith),
         startedByYou: byUser.has(piece.conversationId),
         stackedOn: refsTo(piece.stackedOn ? [piece.stackedOn] : [], chats)[0] ?? null,
         startsAfter: refsTo(piece.startsAfter, chats),

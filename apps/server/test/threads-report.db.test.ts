@@ -20,7 +20,7 @@ import { threadNeeds } from '../src/threads/availability.ts';
 import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { TURN_REASONS, USER_STARTED_REPORT } from '../src/threads/report.ts';
-import { sendReport } from '../src/threads/reports.ts';
+import { refreshReports, sendReport } from '../src/threads/reports.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { addPullRequest, addThread, emptyChat, turnIn } from './thread-fixtures.ts';
@@ -104,6 +104,24 @@ describe('a thread’s report to its parent', () => {
     expect(await reportOn(t, api.id)).toMatchObject({ result: 'blocked', status: 'needs_you' });
     const [row] = await threadRows(t.db, parent.id);
     expect(row).toMatchObject({ status: 'needs_you', why: REPORTED_BLOCKER });
+  });
+
+  it('lets a later finished turn clear the blocker, in its report and its row', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nBlockers: The API key is missing.',
+    );
+    await pass();
+    const later = await turnIn(t, api.id, 'running');
+    await finishTurn(t, later, 'succeeded', 'Result: done\nChanged: None\nBlockers: None');
+
+    await refreshReports(t.db);
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'done', status: 'done' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'done', why: null });
   });
 
   it('tells the parent when the user started the thread from a suggestion', async () => {

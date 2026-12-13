@@ -123,8 +123,22 @@ describe('All threads', () => {
       [elsewhereRun],
     );
 
+    const repicked = await chatIn([shop.id], 'Back on default');
+    const repickedRun = await turnIn(t, repicked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
+      [repickedRun],
+    );
+    await t.db.query(
+      `UPDATE conversations SET overrides = '{"claude":{"model":"default"}}'::jsonb WHERE id = $1`,
+      [repicked],
+    );
+
     const rows = await listAllThreads(t.db, t.workspaceId, everything);
     const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
+
+    expect(rows.find((row) => row.id === repicked)!.model).toBe('default');
+    expect(ran(repicked)).toBeNull();
 
     expect(rows.find((row) => row.id === elsewhere)!.provider).toBe('claude');
     expect(ran(elsewhere)).toBeNull();

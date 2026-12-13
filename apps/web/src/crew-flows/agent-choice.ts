@@ -1,5 +1,7 @@
 import {
+  providerModeIds,
   providerName,
+  translateMode,
   STEPS_NEED_GATED,
   type AgentLayer,
   type CustomAgent,
@@ -91,6 +93,11 @@ export interface RunStepAgent extends ShownAgent {
   modeSource: AgentSource;
 }
 
+function modeOn(wanted: string, provider: string | null): string | null {
+  if (!provider || providerModeIds(provider).includes(wanted)) return wanted;
+  return translateMode(null, wanted, provider);
+}
+
 export function runStepAgent(
   spark: (AgentLike & { agentMode: string | null }) | undefined,
   layers: readonly AgentLayer[] = [],
@@ -99,9 +106,11 @@ export function runStepAgent(
   let agentMode = spark?.agentMode ?? null;
   let modeSource: AgentSource = agentMode ? 'spark' : 'inherited';
   for (const { from, agent } of [...layers].reverse()) {
+    const before = shown.provider;
     shown = layer(shown, agent, from);
+    if (shown.provider !== before) agentMode = translateMode(before, agentMode, shown.provider);
     if (agent.agentMode) {
-      agentMode = agent.agentMode;
+      agentMode = modeOn(agent.agentMode, shown.provider);
       modeSource = from;
     }
   }

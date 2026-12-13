@@ -56,4 +56,10 @@ describe('a thread report’s result', () => {
     expect(other.result).toBeNull();
     expect(other.said).toContain('tests pass 12/12');
   });
+
+  it('reads common ways of saying nothing changed or nothing blocks', () => {
+    expect(ok('Changed: No changes.\nBlockers: I need the staging URL.').status).toBe('needs_you');
+    expect(ok('Changed: Nothing changed\nBlockers: No blockers.').status).toBe('done');
+    expect(ok('Changed: None\nBlockers: N/A').status).toBe('done');
+  });
 });

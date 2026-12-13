@@ -67,7 +67,8 @@ export type ThreadReport = z.infer<typeof threadReportSchema>;
 export const NONE_STATED = 'None stated';
 export const REPORTED_BLOCKER = 'It reported a blocker.';
 
-const NOTHING = /^(?:none(?: stated)?|nothing)\.?$/i;
+const NOTHING =
+  /^(?:none(?: stated)?|nothing(?: changed)?|no (?:changes?|blockers?|files? changed)|n\/a)\.?$/i;
 
 export function reportBlocked(
   report: Pick<ThreadReport, 'result' | 'changed' | 'blockers'>,
