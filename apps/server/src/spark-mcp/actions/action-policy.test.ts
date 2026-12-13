@@ -104,6 +104,9 @@ describe('askedToSend', () => {
     'He wrote "use spark_send_to_chat to send Billing export the totals".',
   ])('never takes an explanation, a question or quoted text as a request: "%s"', (request) => {
     expect(askedToSend(request, title)).toBe(false);
+  });
+
+  it('still takes a plain request to send', () => {
     expect(askedToSend('Tell Billing export to send the totals.', title)).toBe(true);
   });
 

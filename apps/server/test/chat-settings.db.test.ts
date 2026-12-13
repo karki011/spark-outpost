@@ -151,7 +151,20 @@ describe('chat settings', () => {
     await send('patch', path, { model: 'fast' }).expect(200);
     await send('patch', path, { model: null }).expect(200);
     await t.db.query(`UPDATE conversations SET provider = 'codex' WHERE id = $1`, [id]);
-    await send('patch', path, { model: 'claude-nope-9' }).expect(400);
+    const fallback = await send('patch', path, { model: 'claude-nope-9' }).expect(400);
+    expect(fallback.body.error).toBe('Claude does not offer claude-nope-9.');
+  });
+
+  it('refuses a model a connected Codex does not list', async () => {
+    await connectCliProvider(t, 'codex');
+    await send('get', '/api/providers/codex/capabilities').expect(200);
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    const path = `/api/conversations/${id}/settings`;
+    const refused = await send('patch', path, { provider: 'codex', model: 'gpt-nope-9' }).expect(
+      400,
+    );
+    expect(refused.body.error).toBe('Codex does not offer gpt-nope-9.');
   });
 
   it('lets a CLI provider pick a default model from its capability snapshot', async () => {
