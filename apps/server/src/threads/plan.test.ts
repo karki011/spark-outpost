@@ -312,6 +312,15 @@ describe('the agent’s own default', () => {
     });
     expect(pieces[0]).toMatchObject({ model: 'default', effort: 'low' });
   });
+
+  it('refuses default as a name when the agent offers no model or effort called that', () => {
+    expect(refusal([piece('Web', { model: 'default' })])).toBe(
+      '“Web”: Claude has no model called default. Models: opus, sonnet.',
+    );
+    expect(refusal([piece('Web', { effort: 'default' })])).toBe(
+      '“Web”: Claude has no effort called default. Efforts: low, medium, high.',
+    );
+  });
 });
 
 describe('the choices a piece starts with after the card', () => {
