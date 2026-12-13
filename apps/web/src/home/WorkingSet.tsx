@@ -42,6 +42,24 @@ function ReviewLabel({ item }: { item: ReviewItem }) {
 
 export function WorkingSet({ running, review, loading, ...props }: WorkingSetProps) {
   const empty = running.length === 0 && review.length === 0;
+  const urgent = review.filter((item) => item.needsYou);
+  const later = review.filter((item) => !item.needsYou);
+  const reviewRow = (item: ReviewItem, index: number) => (
+    <HomeRow
+      key={item.chat.id}
+      index={index}
+      label={<ReviewLabel item={item} />}
+      title={markedTitle(item.chat)}
+      line={item.line}
+      trailing={
+        <RowAction
+          label="Review"
+          name={`Review: ${item.chat.title}`}
+          onClick={() => props.onReview(item)}
+        />
+      }
+    />
+  );
   return (
     <HomeCard id="home-working" title="Working set" className="home-set">
       {empty ? (
@@ -52,10 +70,11 @@ export function WorkingSet({ running, review, loading, ...props }: WorkingSetPro
         )
       ) : (
         <HomeRows label="Working set">
+          {urgent.map((item, index) => reviewRow(item, index))}
           {running.map((item, index) => (
             <HomeRow
               key={item.chat.id}
-              index={index}
+              index={urgent.length + index}
               label={<RunLabel item={item} />}
               title={markedTitle(item.chat, true)}
               line={
@@ -75,22 +94,7 @@ export function WorkingSet({ running, review, loading, ...props }: WorkingSetPro
               <Progress percent={item.percent} />
             </HomeRow>
           ))}
-          {review.map((item, index) => (
-            <HomeRow
-              key={item.chat.id}
-              index={running.length + index}
-              label={<ReviewLabel item={item} />}
-              title={markedTitle(item.chat)}
-              line={item.line}
-              trailing={
-                <RowAction
-                  label="Review"
-                  name={`Review: ${item.chat.title}`}
-                  onClick={() => props.onReview(item)}
-                />
-              }
-            />
-          ))}
+          {later.map((item, index) => reviewRow(item, urgent.length + running.length + index))}
         </HomeRows>
       )}
     </HomeCard>
