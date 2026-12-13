@@ -107,11 +107,11 @@ async function handOff(): Promise<WorkflowRun> {
   );
   tools = await startSparkTools(t, assistantScope(assistant, askRun, recorded));
   const result = await tools.call(TOOL, { spark: 'Juniper', request: REQUEST, chat });
-  const json = result.json() as { outcome: string; output: { workflowRunId: string } };
+  const json = result.json() as { outcome: string; workflowRunId: string };
   expect(json.outcome).toBe('done');
   const { rows } = await t.db.query<{ run_id: string }>(
     'SELECT run_id FROM workflow_runs WHERE id = $1',
-    [json.output.workflowRunId],
+    [json.workflowRunId],
   );
   return (await recordOf(t, rows[0]!.run_id))!;
 }
