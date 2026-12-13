@@ -1,6 +1,7 @@
 import {
   providerName,
   STEPS_NEED_GATED,
+  type AgentLayer,
   type CustomAgent,
   type ProviderSetup,
   type WorkflowAgent,
@@ -83,6 +84,32 @@ export function shownAgent(
     source: spark?.provider ? 'spark' : 'inherited',
   };
   return layer(layer(own, workflow, 'workflow'), step, 'step');
+}
+
+export interface RunStepAgent extends ShownAgent {
+  agentMode: string | null;
+  modeSource: AgentSource;
+}
+
+export function runStepAgent(
+  spark: (AgentLike & { agentMode: string | null }) | undefined,
+  layers: readonly AgentLayer[] = [],
+): RunStepAgent {
+  let shown = shownAgent(spark, undefined, undefined);
+  let agentMode = spark?.agentMode ?? null;
+  let modeSource: AgentSource = agentMode ? 'spark' : 'inherited';
+  for (const { from, agent } of [...layers].reverse()) {
+    shown = layer(shown, agent, from);
+    if (agent.agentMode) {
+      agentMode = agent.agentMode;
+      modeSource = from;
+    }
+  }
+  return { ...shown, agentMode, modeSource };
+}
+
+export function ownSource(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): AgentSource {
+  return resolved.source !== 'inherited' ? resolved.source : resolved.modeSource;
 }
 
 export function agentName(

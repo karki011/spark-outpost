@@ -1,4 +1,5 @@
-import { providerIdSchema } from '@spark-outpost/contracts';
+import type { ExpandedStep } from '@spark-outpost/contracts';
+import { ownSource, runStepAgent, SOURCE_BADGES } from './agent-choice.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 import type { ScheduleDraft, TriggersDraft } from './workflow-draft.ts';
 import { listed } from './workflow-model.ts';
@@ -82,22 +83,27 @@ export function whenSummary(state: WhenState): string {
   return `${when} ${writes ? 'Some steps may change files.' : 'Every step reads and reports.'}`;
 }
 
-function fromChat(spark: CrewSpark): boolean {
-  return !providerIdSchema.safeParse(spark.provider).success && spark.agentMode === null;
+type RunStep = Pick<ExpandedStep, 'id' | 'sparkId' | 'agents'>;
+
+function ownWords(step: RunStep, sparkById: ReadonlyMap<string, CrewSpark>, label: string) {
+  const spark = sparkById.get(step.sparkId);
+  if (!spark) return `${label} (Missing Spark)`;
+  const source = ownSource(runStepAgent(spark, step.agents));
+  return source === 'inherited' ? null : `${label} (${SOURCE_BADGES[source]})`;
 }
 
 export function agentsLine(
-  steps: readonly { sparkId: string }[],
+  steps: readonly RunStep[],
   sparkById: ReadonlyMap<string, CrewSpark>,
+  labels: ReadonlyMap<string, string> = new Map(),
 ): { line: string; differs: boolean } {
   if (steps.length === 0) return { line: 'No steps yet', differs: false };
-  const sparkIds = [...new Set(steps.map((step) => step.sparkId))];
-  const own = sparkIds.flatMap((id) => {
-    const spark = sparkById.get(id);
-    if (!spark) return ['Missing Spark'];
-    return fromChat(spark) ? [] : [spark.name];
+  const own = steps.flatMap((step) => {
+    const label = labels.get(step.id) ?? sparkById.get(step.sparkId)?.name ?? step.id;
+    const words = ownWords(step, sparkById, label);
+    return words ? [words] : [];
   });
-  if (own.length > 0) return { line: `Own settings: ${listed(own)}`, differs: true };
+  if (own.length > 0) return { line: `Own settings: ${listed([...new Set(own)])}`, differs: true };
   const line =
     steps.length === 1
       ? 'The step uses the chat’s agent, model and mode'

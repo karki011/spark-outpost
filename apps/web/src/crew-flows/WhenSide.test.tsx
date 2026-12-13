@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { faceFromName } from '@spark-outpost/contracts';
 import { api } from '../api/client.ts';
@@ -35,7 +35,7 @@ describe('the agents a workflow’s Sparks use', () => {
     render(
       <QueryClientProvider client={client}>
         <MoreSettings
-          steps={[{ sparkId: pip.id }]}
+          steps={[{ id: 'review', sparkId: pip.id }]}
           sparkById={new Map([[pip.id, pip]])}
           triggers={triggers}
           onTriggers={vi.fn()}
@@ -44,5 +44,51 @@ describe('the agents a workflow’s Sparks use', () => {
     );
 
     expect(await screen.findByText(/Claude · Ghost Seven · Mode from the chat/)).toBeTruthy();
+  });
+
+  it('shows each step’s resolved agent and where it came from, workflow and step layers included', async () => {
+    vi.spyOn(api, 'getCapabilities').mockResolvedValue({
+      models: [
+        { id: 'ghost-7', label: 'Ghost Seven' },
+        { id: 'ghost-9', label: 'Ghost Nine' },
+      ],
+      modes: [{ id: 'plan', label: 'Plan' }],
+    } as unknown as Awaited<ReturnType<typeof api.getCapabilities>>);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MoreSettings
+          steps={[
+            { id: 'one', sparkId: pip.id },
+            {
+              id: 'two',
+              sparkId: pip.id,
+              agents: [
+                { from: 'step', agent: { agentMode: 'plan' } },
+                { from: 'workflow', agent: { model: 'ghost-9' } },
+              ],
+            },
+          ]}
+          labels={
+            new Map([
+              ['one', 'Pip'],
+              ['two', 'Pip 2'],
+            ])
+          }
+          sparkById={new Map([[pip.id, pip]])}
+          triggers={{ ...defaultTriggers(), debounceMinutes: '0' }}
+          onTriggers={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    const second = (await screen.findByText('Pip 2')).parentElement!;
+    expect(await within(second).findByText(/Claude · Ghost Nine · Plan mode/)).toBeTruthy();
+    expect(within(second).getByText('From workflow')).toBeTruthy();
+    const first = screen.getByText('Pip').parentElement!;
+    expect(within(first).getByText('Spark’s own')).toBeTruthy();
+    expect(
+      screen.getByText(/Own settings: Pip \(Spark’s own\) and Pip 2 \(From workflow\)/),
+    ).toBeTruthy();
   });
 });

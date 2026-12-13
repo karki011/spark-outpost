@@ -72,7 +72,15 @@ describe('folded starts and what runs may do', () => {
 describe('agentsLine', () => {
   it('says every step uses the chat’s settings when no Spark has its own', () => {
     const sparks = new Map([['a', spark('a')]]);
-    expect(agentsLine([{ sparkId: 'a' }, { sparkId: 'a' }], sparks)).toEqual({
+    expect(
+      agentsLine(
+        [
+          { id: 's1', sparkId: 'a' },
+          { id: 's2', sparkId: 'a' },
+        ],
+        sparks,
+      ),
+    ).toEqual({
       line: 'All 2 steps use the chat’s agent, model and mode',
       differs: false,
     });
@@ -83,8 +91,31 @@ describe('agentsLine', () => {
       ['a', spark('a')],
       ['Codex', spark('Codex', { provider: 'codex' })],
     ]);
-    expect(agentsLine([{ sparkId: 'a' }, { sparkId: 'Codex' }, { sparkId: 'x' }], sparks)).toEqual({
-      line: 'Own settings: Codex and Missing Spark',
+    const steps = [
+      { id: 's1', sparkId: 'a' },
+      { id: 's2', sparkId: 'Codex' },
+      { id: 's3', sparkId: 'x' },
+    ];
+    expect(agentsLine(steps, sparks)).toEqual({
+      line: 'Own settings: Codex (Spark’s own) and s3 (Missing Spark)',
+      differs: true,
+    });
+  });
+
+  it('names a step set by the workflow default or its own override, by its run label', () => {
+    const sparks = new Map([['a', spark('a')]]);
+    const steps = [
+      { id: 's1', sparkId: 'a', agents: [{ from: 'workflow' as const, agent: { model: 'opus' } }] },
+      { id: 's2', sparkId: 'a', agents: [{ from: 'step' as const, agent: { agentMode: 'plan' } }] },
+      { id: 's3', sparkId: 'a' },
+    ];
+    const labels = new Map([
+      ['s1', 'Review'],
+      ['s2', 'Check'],
+      ['s3', 'Ship'],
+    ]);
+    expect(agentsLine(steps, sparks, labels)).toEqual({
+      line: 'Own settings: Review (From workflow) and Check (Step override)',
       differs: true,
     });
   });
