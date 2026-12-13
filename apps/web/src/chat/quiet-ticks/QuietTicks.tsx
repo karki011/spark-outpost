@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { QuietTick, Run } from '@spark-outpost/contracts';
 import { CheckIcon, ChevronIcon } from '../../ui/icons.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
-import { quietTicksLine, tickTime } from './quiet-tick-model.ts';
+import { quietTicksLine, tickLine, tickTime } from './quiet-tick-model.ts';
 
 interface QuietTicksProps {
   tick: QuietTick;
@@ -11,12 +11,18 @@ interface QuietTicksProps {
   render: (run: Run) => ReactNode;
 }
 
-export function QuietTicks({ tick, runs, render }: QuietTicksProps) {
+interface FoldProps {
+  id: string;
+  line: string;
+  children: ReactNode;
+  className?: string;
+}
+
+function Fold({ id, line, children, className = '' }: FoldProps) {
   const [open, setOpen] = useState(false);
-  const bodyId = usePaneId(`quiet-ticks-${runs[0]!.id}`);
-  const line = quietTicksLine(tick.workflowName, runs.length, tickTime(runs.at(-1)!));
+  const bodyId = usePaneId(id);
   return (
-    <div className="auto-turn round-group quiet-ticks" data-open={open}>
+    <div className={`auto-turn ${className}`.trim()} data-open={open}>
       <div className="auto-turn-row">
         <button
           type="button"
@@ -33,8 +39,21 @@ export function QuietTicks({ tick, runs, render }: QuietTicksProps) {
         </button>
       </div>
       <div id={bodyId} className="round-group-body" hidden={!open}>
-        {runs.map(render)}
+        {children}
       </div>
     </div>
+  );
+}
+
+export function QuietTicks({ tick, runs, render }: QuietTicksProps) {
+  const line = quietTicksLine(tick.workflowName, runs.length, tickTime(runs.at(-1)!));
+  return (
+    <Fold id={`quiet-ticks-${runs[0]!.id}`} line={line} className="round-group quiet-ticks">
+      {runs.map((run) => (
+        <Fold key={run.id} id={`quiet-tick-${run.id}`} line={tickLine(tickTime(run))}>
+          {render(run)}
+        </Fold>
+      ))}
+    </Fold>
   );
 }
