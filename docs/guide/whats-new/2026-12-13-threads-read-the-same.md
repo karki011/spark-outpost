@@ -1,0 +1,2 @@
+change: Threads read the same everywhere: a thread that reports it is blocked, or a stopped turn, reads **Needs you**; a thread started from a suggestion shows the model it ran on; reports and suggestions wait in the queue with a plain name instead of cutting into a reply; **No camp** hides the move offer; and a workflow's **Agents** setting shows each step's agent and where it comes from.
+do: See [Reports and the wrap-up](thread-reports.md).
