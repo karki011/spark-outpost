@@ -81,7 +81,12 @@ export function reviewItems(
     }));
   const listed = new Set([...seen, ...need.map((item) => item.chat.id)]);
   const waiting = [...byId.values()]
-    .filter((chat) => !listed.has(chat.id) && markOf(chat, false) === 'needs')
+    .filter(
+      (chat) =>
+        !listed.has(chat.id) &&
+        chat.latestRun?.interruptionChoice !== 'fresh' &&
+        markOf(chat, false) === 'needs',
+    )
     .map((chat): ReviewItem => ({
       chat,
       clean: false,

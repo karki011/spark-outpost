@@ -153,6 +153,17 @@ describe('reviewItems', () => {
     expect(rows.map((row) => [row.word, row.line])).toEqual([['Needs you', null]]);
   });
 
+  it('leaves out a thread the user chose to start fresh', () => {
+    const fresh = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'outcome_unknown', interruptionChoice: 'fresh' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [], [fresh], 'h23');
+    expect(rows).toEqual([]);
+    expect(needsYouCount([], rows)).toBe(0);
+  });
+
   it('does not list a chat twice when it already waits in Needs you', () => {
     const waiting = {
       ...need(2, 'asking'),

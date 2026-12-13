@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ConversationDetail, ProviderSetup } from '@spark-outpost/contracts';
+import type {
+  ConversationDetail,
+  ProviderSetup,
+  UpdateChatSettingsRequest,
+} from '@spark-outpost/contracts';
 import { api, newDraftId } from '../api/client.ts';
-import { carriedSettings, isStartedChat } from './carried-settings.ts';
+import { applyCarry, carriedSettings, isStartedChat } from './carried-settings.ts';
 
 const PROJECT = '0b8e7f4c-1d2a-4e5b-8c9d-0a1b2c3d4e5f';
 const AGENT = '00000000-0000-4000-8000-0000000000a1';
@@ -68,5 +72,39 @@ describe('settings carried into the next Home draft', () => {
     expect(isStartedChat(detail)).toBe(false);
     detail.messages = [{} as never];
     expect(isStartedChat(detail)).toBe(true);
+  });
+});
+
+describe('applyCarry', () => {
+  it('keeps the camp and the other settings when only the model is refused', async () => {
+    const carried = {
+      projectIds: [PROJECT],
+      provider: 'claude' as const,
+      model: 'claude-nope-9',
+      effort: 'low',
+      agentMode: 'auto',
+      level: 'full-auto' as const,
+    };
+    const save = vi.fn(async (settings: UpdateChatSettingsRequest) => {
+      if (settings.model) throw new Error('Claude does not offer claude-nope-9.');
+    });
+    expect(await applyCarry(save, carried)).toBe(false);
+    expect(save).toHaveBeenLastCalledWith({
+      projectIds: [PROJECT],
+      provider: 'claude',
+      effort: 'low',
+      agentMode: 'auto',
+      level: 'full-auto',
+    });
+  });
+
+  it('keeps everything it can save, and tries once when no model is carried', async () => {
+    const save = vi.fn(async () => undefined);
+    expect(await applyCarry(save, { model: 'haiku' })).toBe(true);
+    const refused = vi.fn(async () => {
+      throw new Error('no');
+    });
+    expect(await applyCarry(refused, { effort: 'low' })).toBe(false);
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 });

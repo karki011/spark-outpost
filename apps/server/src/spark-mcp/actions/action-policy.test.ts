@@ -101,6 +101,7 @@ describe('askedToSend', () => {
     'Explain why I would want you to send Billing export the logs.',
     'Don’t use tools.spark_send_to_chat to send Billing export the totals.',
     'Should I use spark_send_to_chat to send Billing export the totals?',
+    'Should I now tell Billing export to rebase?',
     'He wrote "use spark_send_to_chat to send Billing export the totals".',
   ])('never takes an explanation, a question or quoted text as a request: "%s"', (request) => {
     expect(askedToSend(request, title)).toBe(false);

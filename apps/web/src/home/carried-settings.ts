@@ -24,6 +24,22 @@ export function carriedSettings(
   return carried;
 }
 
+export async function applyCarry(
+  save: (settings: UpdateChatSettingsRequest) => Promise<unknown>,
+  carried: UpdateChatSettingsRequest,
+): Promise<boolean> {
+  try {
+    await save(carried);
+    return true;
+  } catch {
+    if (carried.model === undefined) return false;
+    const withoutModel = { ...carried };
+    delete withoutModel.model;
+    await save(withoutModel).catch(() => undefined);
+    return false;
+  }
+}
+
 export function isStartedChat(detail: ConversationDetail): boolean {
   return detail.messages.length > 0 || detail.runs.length > 0;
 }

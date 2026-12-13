@@ -292,6 +292,7 @@ export async function updateChatSettings(
   db: Queryable,
   conversationId: string,
   update: UpdateChatSettingsRequest,
+  { checkModel = false }: { checkModel?: boolean } = {},
 ): Promise<ChatSettings> {
   const row = await settingsRow(db, conversationId);
   const connections = await connectionDefaults(db, row.workspace_id);
@@ -307,6 +308,7 @@ export async function updateChatSettings(
     throw new InvalidDefaultError('Connect this provider before using it in a chat.');
   } else {
     const connection = connections.get(provider)!;
+    if (checkModel) assertModelPick(provider, update.model, connection.models);
     if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
     if (update.options) assertOptionsOffered(provider, update.options, connection.options);
   }
@@ -338,19 +340,12 @@ export async function updateChatSettings(
   );
 }
 
-export async function assertModelPick(
-  db: Queryable,
-  conversationId: string,
-  update: UpdateChatSettingsRequest,
-): Promise<void> {
-  const model = update.model;
+function assertModelPick(
+  provider: ProviderId,
+  model: string | null | undefined,
+  models: readonly { id: string }[],
+): void {
   if (!model || model === AGENT_DEFAULT_MODEL) return;
-  const row = await settingsRow(db, conversationId);
-  const connections = await connectionDefaults(db, row.workspace_id);
-  const agents = await agentsFor(db, row.workspace_id, usesAgent(row) || update.provider === 'acp');
-  const provider = update.provider ?? effectiveSettings(row, connections, agents).provider;
-  if (!provider || provider === 'acp') return;
-  const models = connections.get(provider)?.models ?? [];
   if (models.length === 0 || offeredPin(provider, model, models)) return;
   if (provider === 'claude' && spawnName(provider, model)) return;
   throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);
