@@ -1,6 +1,7 @@
 import {
   SPARK_JOB_WORKFLOW_ID,
   TEAMMATE_FAILED_FRESH_MS,
+  TEAMMATE_NEEDS_YOU_KEYS_MAX,
   TEAMMATE_WORKING_IN_MAX,
   teammateState,
   type RunStatus,
@@ -217,6 +218,7 @@ function teammateView(teammate: Teammate, signals: SparkSignals, now: Date): Tea
     lastActivity: lastActivity(chats),
     running: pieces.length,
     needsYou: attention.needsYou,
+    needsYouKeys: attention.needsYouKeys.slice(0, TEAMMATE_NEEDS_YOU_KEYS_MAX),
     workingIn: pieces.slice(0, TEAMMATE_WORKING_IN_MAX).map((piece) => piece.work),
   };
 }

@@ -57,11 +57,29 @@ export const askSparkActionSchema = z.object({
 export type AskSparkAction = z.infer<typeof askSparkActionSchema>;
 
 export const HANDOFF_READ_ONLY = 'Read-only job';
+export const HANDOFF_NO_CAMP = 'A new chat with no camp';
+
+export const homeHandoffRequestSchema = z.object({
+  spark: z.string().trim().min(1).max(100),
+  request: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX),
+  projectId: z.uuid().nullable(),
+  messageId: z.uuid(),
+});
+export type HomeHandoffRequest = z.infer<typeof homeHandoffRequestSchema>;
+
+export const homeHandoffResultSchema = z.object({
+  sparkName: z.string(),
+  conversationId: z.uuid().nullable(),
+  workflowRunId: z.uuid(),
+});
+export type HomeHandoffResult = z.infer<typeof homeHandoffResultSchema>;
 
 export function handoffRunsIn(handoff: AskSparkHandoff): string {
   return handoff.place.kind === 'chat'
     ? `The chat “${handoff.place.name}”`
-    : `A new chat in ${handoff.place.name}`;
+    : handoff.place.name
+      ? `A new chat in ${handoff.place.name}`
+      : HANDOFF_NO_CAMP;
 }
 
 export function handoffReturnsTo(handoff: AskSparkHandoff): string {

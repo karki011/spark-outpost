@@ -2,12 +2,15 @@ import {
   assistantEventsSchema,
   assistantHistorySchema,
   assistantSettingsViewSchema,
+  homeHandoffResultSchema,
   usageSummarySchema,
   type AssistantEvent,
   type AssistantIdentity,
   type AssistantHistory,
   type AssistantSettings,
   type AssistantSettingsView,
+  type HomeHandoffRequest,
+  type HomeHandoffResult,
   type UsageSummary,
 } from '@spark-outpost/contracts';
 import { request } from './client.ts';
@@ -41,6 +44,11 @@ export const assistantApi = {
       assistantHistorySchema,
       `/spark-assistant/history${before ? `?before=${encodeURIComponent(before)}` : ''}`,
     ),
+  handoff: (input: HomeHandoffRequest): Promise<HomeHandoffResult> =>
+    request(homeHandoffResultSchema, '/spark-assistant/handoff', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   events: (): Promise<AssistantEvent[]> =>
     request(assistantEventsSchema, '/spark-assistant/events').then((result) => result.events),
   usage: (): Promise<UsageSummary> => request(usageSummarySchema, '/usage/summary?scope=assistant'),
