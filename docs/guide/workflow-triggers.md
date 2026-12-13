@@ -27,7 +27,7 @@ A triggered workflow runs in the chat that set it off, on its branch. About 2 mi
 
 Spark skips a run when nothing changed. **A chat starts** ignores chats Spark or a workflow started.
 
-Under **More settings**, **Agents** lists each step with the agent, model and mode it runs on and where each comes from: **Step override**, **From workflow**, **Spark's own** or **From the chat**. **What runs may do**: **Tell the chat's agent only when there are findings** sends finding lines, and no update after a clean run.
+Under **More settings**, **What runs may do**: **Tell the chat's agent only when there are findings** sends finding lines, and no update after a clean run.
 
 ## Hold the publish
 

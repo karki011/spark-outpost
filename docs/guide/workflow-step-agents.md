@@ -15,7 +15,7 @@ A workflow can run every step on one agent and model, and one step can use anoth
 3. Select a step and set **Agent for this step**, including its **Mode**.
 4. Select **Save**. Each step card shows the agent it will use and **From workflow**, **Step override** or the Spark's own.
 
-The workflow's read-only view shows the same line for each step.
+The workflow's read-only view and **When it runs** → **More settings** → **Agents** show the same for each step.
 
 **Clear** and **Use the workflow default** remove a setting.
 
