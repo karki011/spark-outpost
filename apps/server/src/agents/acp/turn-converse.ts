@@ -22,7 +22,7 @@ import {
 import { assertProtocolVersion } from './errors.ts';
 import type { LiveConnection } from './live-connection.ts';
 import { watchRanModel } from './ran-model.ts';
-import { changedInstructionsCommand, withChangedInstructions } from './session-prompt.ts';
+import { carriesChangedInstructions, withChangedInstructions } from './session-prompt.ts';
 import { modeAllowed, modeWish, switchMode } from './session-modes.ts';
 import {
   afterOpening,
@@ -328,10 +328,9 @@ async function firstBlocks(
       paths,
     });
   }
-  if (continued && slash.kind === 'command') {
+  if (continued && slash.kind === 'command' && carriesChangedInstructions(sent)) {
     const paths = await folder.prepare(attachments, commandFirstSupport(support));
-    const told = changedInstructionsCommand(sent, slash.text, { ...promptOptions, paths });
-    if (told) return told;
+    return commandFirstBlocks([], sent.turnPreamble ?? '', slash.text, { ...promptOptions, paths });
   }
   const paths = await folder.prepare(attachments, support);
   const withPaths = { ...promptOptions, paths };

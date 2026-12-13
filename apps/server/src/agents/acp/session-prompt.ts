@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProviderTurn } from '../../providers/provider.ts';
-import { commandFirstBlocks, type PromptOptions } from './conversation-prompt.ts';
 import { objectFields } from './object-fields.ts';
 
 export const CHANGED_INSTRUCTIONS_HEADING =
@@ -36,12 +35,6 @@ export function withChangedInstructions(
   return { ...turn, turnPreamble };
 }
 
-export function changedInstructionsCommand(
-  turn: ProviderTurn,
-  command: string,
-  options: PromptOptions = {},
-): acp.ContentBlock[] | null {
-  const preamble = turn.turnPreamble;
-  if (!preamble?.includes(CHANGED_INSTRUCTIONS_HEADING)) return null;
-  return commandFirstBlocks([], preamble, command, options);
+export function carriesChangedInstructions(turn: ProviderTurn): boolean {
+  return turn.turnPreamble?.includes(CHANGED_INSTRUCTIONS_HEADING) === true;
 }
