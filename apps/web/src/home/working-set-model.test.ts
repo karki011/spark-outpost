@@ -143,6 +143,16 @@ describe('reviewItems', () => {
     expect(needsYouCount([], rows)).toBe(1);
   });
 
+  it('never repeats Needs you as the line when nothing more is known', () => {
+    const waiting = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'outcome_unknown' },
+    } as ConversationSummary;
+    const rows = reviewItems([], [], [waiting], 'h23');
+    expect(rows.map((row) => [row.word, row.line])).toEqual([['Needs you', null]]);
+  });
+
   it('does not list a chat twice when it already waits in Needs you', () => {
     const waiting = {
       ...need(2, 'asking'),

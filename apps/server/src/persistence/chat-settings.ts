@@ -309,7 +309,6 @@ export async function updateChatSettings(
     const connection = connections.get(provider)!;
     if (update.agentMode) assertModeOffered(provider, update.agentMode, connection.modes);
     if (update.options) assertOptionsOffered(provider, update.options, connection.options);
-    if (update.model) assertModelOffered(provider, update.model, connection.models);
   }
   const otherAgent = provider === 'acp' && acpAgentId !== row.acp_agent_id;
   const saved = otherAgent ? {} : (row.overrides[provider] ?? {});
@@ -339,13 +338,18 @@ export async function updateChatSettings(
   );
 }
 
-function assertModelOffered(
-  provider: ProviderId,
-  model: string,
-  models: readonly { id: string }[],
-): void {
-  if (model === AGENT_DEFAULT_MODEL || models.length === 0) return;
-  if (offeredPin(provider, model, models)) return;
+export async function assertModelPick(
+  db: Queryable,
+  conversationId: string,
+  update: UpdateChatSettingsRequest,
+): Promise<void> {
+  const model = update.model;
+  if (!model || model === AGENT_DEFAULT_MODEL) return;
+  const row = await settingsRow(db, conversationId);
+  const provider = update.provider ?? row.provider ?? row.default_provider;
+  if (!provider || provider === 'acp') return;
+  const models = (await connectionDefaults(db, row.workspace_id)).get(provider)?.models ?? [];
+  if (models.length === 0 || offeredPin(provider, model, models)) return;
   if (provider === 'claude' && spawnName(provider, model)) return;
   throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);
 }

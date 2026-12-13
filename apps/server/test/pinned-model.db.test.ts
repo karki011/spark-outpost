@@ -3,7 +3,6 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveCapabilities, type CapabilitySnapshot } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
-import { recordSessionSettings } from '../src/workflow/run-metadata.ts';
 import { createTestApp, ORIGIN, LOCAL_HEADERS } from './app-support.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
@@ -41,7 +40,7 @@ async function sendMessage(send: ReturnType<typeof client>, conversationId: stri
     id: randomUUID(),
     content: 'Keep building',
   }).expect(201);
-  return response.body.run as { id: string; model: string | null; modelSwitch: unknown };
+  return response.body.run as { model: string | null; modelSwitch: unknown };
 }
 
 const BEFORE_FIRST_SESSION = [
@@ -64,22 +63,6 @@ async function pinnedChat(send: ReturnType<typeof client>, model: string, provid
     model,
   }).expect(200);
   return id;
-}
-
-const ranOn = (model: string) => ({
-  kind: 'session_settings' as const,
-  model,
-  effort: null,
-  mode: null,
-  options: {},
-});
-
-async function savedSwitch(runId: string): Promise<unknown> {
-  const { rows } = await t.db.query<{ model_switch: unknown }>(
-    'SELECT model_switch FROM runs WHERE id = $1',
-    [runId],
-  );
-  return rows[0]?.model_switch ?? null;
 }
 
 describe('a pinned model across an app restart', () => {
@@ -134,16 +117,9 @@ describe('a pinned model across an app restart', () => {
       t.workspaceId,
       snapshot(AFTER_FIRST_SESSION.filter((model) => model.id !== 'claude-sonnet-5-5')),
     );
-    const run = await sendMessage(client(), id);
-    expect(run).toMatchObject({ model: 'claude-sonnet-5-5', modelSwitch: null });
-    const ranId = run.id;
-    await recordSessionSettings(t.db, ranId, ranOn('claude-sonnet-5-5'));
-    expect(await savedSwitch(ranId)).toBeNull();
-    await recordSessionSettings(t.db, ranId, ranOn('claude-opus-5-5'));
-    expect(await savedSwitch(ranId)).toMatchObject({
-      from: { id: 'claude-sonnet-5-5' },
-      to: { id: 'claude-opus-5-5', label: 'Opus 5.5' },
-      unlisted: true,
+    expect(await sendMessage(client(), id)).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      modelSwitch: null,
     });
   });
 
@@ -168,7 +144,6 @@ describe('a pinned model across an app restart', () => {
       from: { id: 'gpt-6-luna', label: 'gpt-6-luna' },
       to: { id: 'gpt-6-sol', label: '6 Sol' },
       learned: false,
-      unlisted: true,
     });
   });
 });

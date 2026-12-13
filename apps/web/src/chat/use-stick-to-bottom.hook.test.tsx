@@ -35,6 +35,10 @@ function grow(scroller: HTMLElement, height: number) {
   act(() => resize());
 }
 
+function pointer(type: string, pointerId: number): Event {
+  return Object.assign(new Event(type, { bubbles: true }), { pointerId });
+}
+
 describe('useStickToBottom', () => {
   it('holds the view still while a pointer is pressed in it, then catches up after the click', () => {
     const { getByTestId } = render(<Transcript />);
@@ -42,12 +46,28 @@ describe('useStickToBottom', () => {
     grow(scroller, 1000);
     expect(scroller.scrollTop).toBe(1000);
 
-    scroller.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    scroller.dispatchEvent(pointer('pointerdown', 1));
     grow(scroller, 1090);
     expect(scroller.scrollTop).toBe(1000);
 
-    window.dispatchEvent(new Event('pointerup'));
+    window.dispatchEvent(pointer('pointerup', 1));
     expect(scroller.scrollTop).toBe(1000);
+    act(() => vi.runAllTimers());
+    expect(scroller.scrollTop).toBe(1090);
+  });
+
+  it('keeps holding until every pointer pressed in the transcript is released', () => {
+    const { getByTestId } = render(<Transcript />);
+    const scroller = getByTestId('scroller');
+    grow(scroller, 1000);
+    scroller.dispatchEvent(pointer('pointerdown', 1));
+    scroller.dispatchEvent(pointer('pointerdown', 2));
+    grow(scroller, 1090);
+    window.dispatchEvent(pointer('pointerup', 2));
+    window.dispatchEvent(pointer('pointerup', 9));
+    act(() => vi.runAllTimers());
+    expect(scroller.scrollTop).toBe(1000);
+    window.dispatchEvent(pointer('pointercancel', 1));
     act(() => vi.runAllTimers());
     expect(scroller.scrollTop).toBe(1090);
   });
@@ -56,9 +76,9 @@ describe('useStickToBottom', () => {
     const { getByTestId, unmount } = render(<Transcript />);
     const scroller = getByTestId('scroller');
     grow(scroller, 1000);
-    scroller.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    scroller.dispatchEvent(pointer('pointerdown', 1));
     grow(scroller, 1090);
-    window.dispatchEvent(new Event('pointerup'));
+    window.dispatchEvent(pointer('pointerup', 1));
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });

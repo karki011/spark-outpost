@@ -29,9 +29,10 @@ export function cleanDescription(option: CapabilityOption): string | null {
 
 export function optionLabel(
   option: Pick<CapabilityOption, 'id' | 'label'>,
-  capabilities: Pick<ProviderCapabilities, 'provider' | 'defaultModel' | 'models'> | undefined,
+  capabilities: Pick<ProviderCapabilities, 'provider' | 'agentDefaultModel' | 'models'> | undefined,
 ): string {
-  if (option.id === AGENT_DEFAULT || option.id !== capabilities?.defaultModel) return option.label;
+  const own = capabilities?.agentDefaultModel;
+  if (!own || option.id === AGENT_DEFAULT || option.id !== own) return option.label;
   if (capabilities.models.some((model) => model.id === AGENT_DEFAULT)) return option.label;
   return `${option.label} (${providerName(capabilities.provider)}’s default)`;
 }

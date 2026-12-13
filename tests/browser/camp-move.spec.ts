@@ -214,7 +214,7 @@ test('the ··· Move to camp menu keeps each camp name readable in a narrow win
   await shot(page, 'menu-narrow');
 });
 
-test('the Chat actions menu takes Home and End, and Esc in Move to camp returns to Chat actions', async ({
+test('the Chat actions menu takes Home and End, ArrowRight opens Move to camp, and Esc returns to Chat actions', async ({
   page,
 }) => {
   const actions = page.getByRole('button', { name: /^Chat actions/ });
@@ -234,5 +234,12 @@ test('the Chat actions menu takes Home and End, and Esc in Move to camp returns 
   await expect(move.getByRole('menuitemradio').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(move).toHaveCount(0);
+  await expect(actions).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Move to camp' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(move.getByRole('menuitemradio').first()).toBeFocused();
+  await page.keyboard.press('Escape');
   await expect(actions).toBeFocused();
 });

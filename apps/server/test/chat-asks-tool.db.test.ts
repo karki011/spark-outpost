@@ -148,42 +148,6 @@ describe('spark_send_to_chat from a chat', () => {
     expect(rows).toEqual([{ decided_by: 'level', asked: true }]);
   });
 
-  it('takes a request in the middle of the user’s sentence, never the same words sent by Ask Spark or another chat', async () => {
-    const words = 'Use spark_send_to_chat now to send Billing export the totals.';
-    const mine = await turn(own, words, 'default');
-    const sent = (
-      await (
-        await toolsFor(own, mine)
-      ).call('spark_send_to_chat', {
-        chat: other,
-        message: 'Totals: 42.',
-      })
-    ).json<Sent>();
-    expect(sent).toMatchObject({ outcome: 'done', delivered: 'started' });
-    await tools?.close();
-
-    const relayed = await turn(own, words, 'default');
-    await t.db.query(`UPDATE runs SET source = 'assistant' WHERE id = $1`, [relayed]);
-    const asked = (
-      await (
-        await toolsFor(own, relayed)
-      ).call('spark_send_to_chat', {
-        chat: other,
-        message: 'Totals: 42.',
-      })
-    ).json<Sent>();
-    expect(asked.outcome).toBe('waiting_for_user');
-    await tools?.close();
-
-    const chained = await turn(own, words, 'default');
-    await t.db.query(`UPDATE runs SET source = 'chat' WHERE id = $1`, [chained]);
-    const refused = await (
-      await toolsFor(own, chained)
-    ).call('spark_send_to_chat', { chat: other, message: 'Totals: 42.' });
-    expect(refused.isError).toBe(true);
-    expect(await turnsOf(t, other)).toHaveLength(1);
-  });
-
   it('sends when the message names a chat titled after a file and waits for its reply', async () => {
     const notes = await emptyChat(t, 'Create notes.txt containing hello');
     const runId = await turn(

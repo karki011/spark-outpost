@@ -16,7 +16,7 @@ export interface ReviewItem {
   clean: boolean;
   needsYou: boolean;
   word: string;
-  line: string;
+  line: string | null;
   attentionKey: string | null;
 }
 
@@ -36,12 +36,12 @@ function rowWord(chat: ConversationSummary, clean: boolean): string {
   return THREAD_STATUS_WORDS[status];
 }
 
-function waitingLine(chat: ConversationSummary): string {
+function waitingLine(chat: ConversationSummary): string | null {
   const run = chat.latestRun;
   if (run?.status === 'cancelled') return 'Stopped';
   if (run?.needsYou) return run.needsYou;
   if (run?.status === 'succeeded' && chat.thread) return REPORTED_BLOCKER;
-  return THREAD_STATUS_WORDS.needs_you;
+  return null;
 }
 
 export function reviewItems(

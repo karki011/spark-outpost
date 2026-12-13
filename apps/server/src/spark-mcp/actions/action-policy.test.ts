@@ -97,22 +97,13 @@ describe('askedToSend', () => {
   });
 
   it.each([
-    ['Use spark_send_to_chat now to send the chat named "Billing export" the totals.', true],
-    [
-      'Fix the totals. Then use spark_send_to_chat to message Billing export that main moved.',
-      true,
-    ],
-    ['Please use the spark_send_to_chat tool to tell Billing export to rebase.', true],
-    ['Explain how to use spark_send_to_chat to send Billing export the totals.', false],
-    ['How do I use spark_send_to_chat to send Billing export the totals?', false],
-    ['Can you use spark_send_to_chat to send Billing export the totals?', false],
-    ['He wrote "use spark_send_to_chat to send Billing export the totals."', false],
-    ['The docs say to use spark_send_to_chat to send Billing export a note.', false],
-    ['Don’t use spark_send_to_chat to send Billing export anything.', false],
-    ['Use spark_send_to_chat to send the other chat the totals.', false],
-    ['I want you to tell Billing export to rebase on main.', false],
-  ])('takes a directive to use the tool, never an explanation: "%s" is %s', (request, expected) => {
-    expect(askedToSend(request, title)).toBe(expected);
+    'Explain how to use spark_send_to_chat to send Billing export the totals.',
+    'Explain why I would want you to send Billing export the logs.',
+    'Don’t use tools.spark_send_to_chat to send Billing export the totals.',
+    'Should I use spark_send_to_chat to send Billing export the totals?',
+    'He wrote "use spark_send_to_chat to send Billing export the totals".',
+  ])('never takes an explanation, a question or quoted text as a request: "%s"', (request) => {
+    expect(askedToSend(request, title)).toBe(false);
   });
 
   const file = 'Create notes.txt containing hello';

@@ -175,6 +175,12 @@ export function ChatHeaderMenu({
               role="menuitem"
               {...(extra.opensMenu ? { 'aria-haspopup': 'menu' as const } : {})}
               onClick={choose(extra.onSelect)}
+              onKeyDown={(event) => {
+                if (!extra.opensMenu || event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                event.stopPropagation();
+                choose(extra.onSelect)();
+              }}
             >
               {extra.icon}
               {extra.label}

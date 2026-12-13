@@ -10,6 +10,7 @@ import { conversationProjectIds } from '../agent-config/store.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import { createConversation } from '../persistence/conversations.ts';
 import {
+  assertModelPick,
   draftChatSettings,
   getCapabilities,
   resolveChatSettings,
@@ -73,6 +74,7 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
     const id = paramId(req);
     const settings = await withTransaction(db, async (client) => {
       await createConversation(client, workspaceId, id);
+      await assertModelPick(client, id, update);
       const before = await sessionShape(client, id);
       if (projectIds !== undefined) {
         const from = move ? await firstCamp(client, id) : null;

@@ -1,7 +1,6 @@
 import {
   MODEL_SWITCH_ACTIVITY,
   modelSwitchSchema,
-  modelSwitchText,
   providerIdSchema,
   signInName,
   unavailableText,
@@ -107,7 +106,6 @@ export async function settingsAfterSwitch(
 type AppendEvent = (event: RunEvent) => Promise<unknown>;
 
 export function switchNote(change: ModelSwitch): string {
-  if (change.unlisted) return modelSwitchText(change);
   const cannot = `${change.from.label} isn't usable with your ${change.signIn}`;
   return change.to ? `${cannot}; using ${change.to.label}` : `${cannot}; nothing else to switch to`;
 }

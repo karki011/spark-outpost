@@ -15,7 +15,6 @@ import { PLAN_MODE_ID } from '../plans/plan-mode.ts';
 import { estimateCostUsd } from '../usage/prices.ts';
 import { contextWindows, type KnownWindow } from '../usage/context-window.ts';
 import type { RunInput } from './run-input.ts';
-import { noteUnlistedModel } from './unlisted-model.ts';
 
 export async function recordCapabilities(
   db: Db,
@@ -148,7 +147,6 @@ export async function recordSessionSettings(
     [runId, settings.model, settings.effort, settings.mode],
   );
   const label = rows[0] ? labelForRanModel(rows[0], settings.model) : null;
-  if (rows[0]) await noteUnlistedModel(db, runId, settings.model);
   if (label) await db.query('UPDATE runs SET agent_label = $2 WHERE id = $1', [runId, label]);
   if (rows[0] && planModeChanged(rows[0].mode_before, settings.mode)) {
     await db.query(`SELECT pg_notify('changes', $1)`, [

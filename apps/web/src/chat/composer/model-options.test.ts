@@ -121,9 +121,16 @@ describe('composer model options', () => {
 describe('optionLabel', () => {
   it('names whose default the agent’s default model is, never the agent default alias', () => {
     const sol = { id: 'gpt-6-sol', label: '6 Sol', description: null };
-    const capabilities = { provider: 'codex' as const, defaultModel: 'gpt-6-sol', models: [sol] };
-    expect(optionLabel(sol, capabilities)).toBe('6 Sol (Codex’s default)');
-    expect(optionLabel({ id: 'gpt-6-astra', label: '6 Astra' }, capabilities)).toBe('6 Astra');
+    const astra = { id: 'gpt-6-astra', label: '6 Astra', description: null };
+    const capabilities = {
+      provider: 'codex' as const,
+      defaultModel: 'gpt-6-sol',
+      agentDefaultModel: 'gpt-6-astra',
+      models: [sol, astra],
+    };
+    expect(optionLabel(astra, capabilities)).toBe('6 Astra (Codex’s default)');
+    expect(optionLabel(sol, capabilities)).toBe('6 Sol');
+    expect(optionLabel(sol, { ...capabilities, agentDefaultModel: null })).toBe('6 Sol');
     expect(optionLabel(sol, undefined)).toBe('6 Sol');
   });
 
@@ -132,11 +139,11 @@ describe('optionLabel', () => {
     const opus = { id: 'opus', label: 'Opus 5.5', description: null };
     const capabilities = {
       provider: 'claude' as const,
-      defaultModel: 'opus',
+      agentDefaultModel: 'opus',
       models: [recommended, opus],
     };
     expect(optionLabel(opus, capabilities)).toBe('Opus 5.5');
-    expect(optionLabel(recommended, { ...capabilities, defaultModel: 'default' })).toBe(
+    expect(optionLabel(recommended, { ...capabilities, agentDefaultModel: 'default' })).toBe(
       'Default (recommended)',
     );
   });

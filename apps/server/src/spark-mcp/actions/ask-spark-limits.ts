@@ -261,17 +261,13 @@ export function namesChat(text: string, title: string): boolean {
   return mentions(text, title, LINKED_TITLE_MIN);
 }
 
-export const COMMAND_LEADS = String.raw`^|[.!;:,]\s*|\b(?:please|then|and|now|just)\s+`;
-
-export function commandNames(
-  request: string,
-  verbs: string,
-  title: string,
-  leads: string = COMMAND_LEADS,
-): boolean {
+export function commandNames(request: string, verbs: string, title: string): boolean {
   const text = request.trim();
   if (text.includes('?')) return false;
-  const command = new RegExp(`(?:${leads})(${verbs})\\b`, 'gi');
+  const command = new RegExp(
+    `(?:^|[.!;:,]\\s*|\\b(?:please|then|and|now|just)\\s+)(${verbs})\\b`,
+    'gi',
+  );
   return [...text.matchAll(command)].some((match) => {
     const verbAt = match.index + match[0].length - (match[1]?.length ?? 0);
     const sentence = sentenceAround(text, verbAt);

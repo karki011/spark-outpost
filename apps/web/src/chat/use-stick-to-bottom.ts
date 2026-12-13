@@ -48,25 +48,24 @@ export function useStickToBottom() {
     (scroller: HTMLDivElement | null) => {
       element.current = scroller;
       if (!scroller) return;
-      let pressed = false;
+      const pressed = new Set<number>();
       let held = false;
       let settling: number | undefined;
       const onResize = () => {
         if (!following.current) return;
-        if (pressed) held = true;
+        if (pressed.size > 0) held = true;
         else toBottom(gliding.current);
       };
-      const onPress = () => {
-        pressed = true;
+      const onPress = (event: PointerEvent) => {
+        pressed.add(event.pointerId);
       };
       const settle = () => {
-        if (pressed) return;
+        if (pressed.size > 0) return;
         if (held && following.current) toBottom(gliding.current);
         held = false;
       };
-      const onRelease = () => {
-        if (!pressed) return;
-        pressed = false;
+      const onRelease = (event: PointerEvent) => {
+        if (!pressed.delete(event.pointerId) || pressed.size > 0) return;
         window.clearTimeout(settling);
         settling = window.setTimeout(settle, 0);
       };

@@ -7,7 +7,6 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
-import { recordSessionSettings } from '../src/workflow/run-metadata.ts';
 import { FAKE_CLAUDE_MODES } from '../src/providers/fake.ts';
 import { createProject } from '../src/projects/projects.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
@@ -135,21 +134,6 @@ describe('chat settings', () => {
       content: 'Again',
     }).expect(201);
     expect(retired.body.run).toMatchObject({ model: 'retired', modelSwitch: null });
-    await recordSessionSettings(t.db, retired.body.run.id, {
-      kind: 'session_settings',
-      model: 'fast',
-      effort: null,
-      mode: null,
-      options: {},
-    });
-    const { rows } = await t.db.query('SELECT model_switch FROM runs WHERE id = $1', [
-      retired.body.run.id,
-    ]);
-    expect(rows[0].model_switch).toMatchObject({
-      from: { id: 'retired' },
-      to: { id: 'fast', label: 'Fast' },
-      unlisted: true,
-    });
   });
 
   it('refuses a chat model the provider does not list, and takes any while it lists none', async () => {

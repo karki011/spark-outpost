@@ -48,7 +48,13 @@ export function SparkStepLine({ approval }: { approval: Approval }) {
         {text}
       </p>
       {result?.url && (
-        <a href={result.url} target="_blank" rel="noreferrer" aria-label={`Open: ${text}`}>
+        <a
+          className="btn xs ghost"
+          href={result.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open: ${text}`}
+        >
           Open
         </a>
       )}
