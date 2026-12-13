@@ -195,7 +195,7 @@ test('a dropped folder offers a chat there or a project, and Start a chat here l
   expect(await projectNames(page)).toEqual([]);
   await shot(page, '6-choose');
   await page.keyboard.press('Enter');
-  await expect(scene(page)).toContainText('New chat in my-repo');
+  await expect(scene(page)).toContainText('New thread in my-repo');
   await expect(scene(page)).toBeHidden({ timeout: 3000 });
   await expect(island(page).getByRole('button', { name: 'my-repo' })).toBeVisible();
   await expect(island(page).getByRole('textbox', { name: 'Message' })).toBeVisible();

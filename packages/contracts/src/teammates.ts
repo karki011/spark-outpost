@@ -268,7 +268,7 @@ export const TEAMMATE_STARTERS: readonly TeammateStarter[] = [
     role: 'Docs writer',
     face: { shape: 'cloud', color: 'moss' },
     instructions:
-      "Write and update docs in short, plain sentences. Match the project's existing style, lead with the task, and list the files you changed at the end.",
+      "Write and update docs in short, plain sentences. Match the repository's existing style, lead with the task, and list the files you changed at the end.",
   },
   {
     id: 'bolt',

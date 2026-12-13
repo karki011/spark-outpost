@@ -6,6 +6,7 @@ import { api, queryKeys } from '../../api/client.ts';
 import { NO_CONVERSATION_YET } from '../../conversations/CampMoveItems.tsx';
 import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
 import { CampIcon, MoveIcon } from '../../ui/icons.tsx';
+import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 import { turnAnchor } from '../outline/outline-model.ts';
 import { useChatCampMove } from './use-chat-camp-move.tsx';
 
@@ -69,7 +70,15 @@ function OfferLine({ detail, offer, camp }: OfferLineProps) {
         <h3>{CAMP_MOVE_TITLE}</h3>
         <span className="camp-move-by">Suggested by the agent</span>
       </header>
-      <p>This chat keeps its history.{offer.reason ? ` ${offer.reason}` : ''}</p>
+      <p>
+        This chat keeps its history.
+        {offer.reason && (
+          <>
+            {' '}
+            <InlineMarkdown text={offer.reason} />
+          </>
+        )}
+      </p>
       <div className="camp-move-actions">
         {choices.length > 0 && (
           <>

@@ -93,7 +93,7 @@ test('the agent offers a move, the user picks the named camp by keyboard, and Un
   const menu = page.getByRole('menu', { name: 'Camp' });
   await expect(menu.getByRole('menuitemradio', { name: /storefront/ })).toBeFocused();
   await expect(menu.getByRole('menuitemradio', { name: /infra/ })).toContainText(
-    'no conversation yet',
+    'no camp conversation yet',
   );
   await expect(menu.getByRole('menuitem', { name: /New camp…/ })).toBeVisible();
   await shot(page, 'picker');

@@ -76,6 +76,7 @@ export const threadRowSchema = z.object({
   branch: z.string().nullable(),
   pullRequest: threadPullRequestSchema.nullable(),
   startedWith: threadStartedWithSchema,
+  startedByYou: z.boolean().optional(),
   stackedOn: chatRefSchema.nullable(),
   startsAfter: z.array(chatRefSchema),
   startedAt: z.string().nullable(),

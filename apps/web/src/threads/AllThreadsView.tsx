@@ -6,6 +6,7 @@ import {
   THREAD_STATUS_WORDS,
   autonomyLabel,
   shownChatTitle,
+  threadStartedBy,
   type CampThreadRow,
 } from '@spark-outpost/contracts';
 import { SidebarToggle } from '../conversations/sidebar-layout.tsx';
@@ -74,15 +75,14 @@ interface RowProps {
 
 function ThreadRowCells({ row, modelName, onOpenChat }: RowProps) {
   const title = shownChatTitle(row.title);
+  const startedBy = threadStartedBy(row);
   return (
     <tr data-thread={row.id}>
       <td className="at-title">
         <button type="button" className="at-open" onClick={() => onOpenChat(row.id)}>
           {title}
         </button>
-        {row.startedBy && (
-          <span className="at-faint at-started">Started by {row.startedBy.title}</span>
-        )}
+        {startedBy && <span className="at-faint at-started">{startedBy}</span>}
       </td>
       <td>{row.camp.name}</td>
       <td>

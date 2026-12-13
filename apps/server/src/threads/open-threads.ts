@@ -1,7 +1,6 @@
 import { THREAD_STATUS_WORDS, type ThreadRow } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
-import { userStartedThreadIds } from '../persistence/thread-suggestions.ts';
-import { threadRows } from '../persistence/threads.ts';
+import { threadRows, userStartedThreadIds } from '../persistence/threads.ts';
 
 export const RECENT_DONE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;

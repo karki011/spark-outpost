@@ -311,7 +311,9 @@ describe('chatPrompt', () => {
 
   it('keeps projectless chats on the in-session delegation path', () => {
     const prompt = chatPrompt({ ...base, project: null });
-    expect(prompt).toContain('Use separate Spark chats only for parts of a job that ship separately');
+    expect(prompt).toContain(
+      'Use separate Spark chats only for parts of a job that ship separately',
+    );
     expect(prompt).toContain('Use only delegation capabilities actually available');
   });
 
