@@ -34,7 +34,8 @@ export function optionLabel(
   const own = capabilities?.agentDefaultModel;
   if (!own || option.id === AGENT_DEFAULT || option.id !== own) return option.label;
   if (capabilities.models.some((model) => model.id === AGENT_DEFAULT)) return option.label;
-  return `${option.label} (${providerName(capabilities.provider)}’s default)`;
+  const owner = providerName(capabilities.provider).replace(/ \(.*\)$/, '');
+  return `${option.label} (${owner}’s default)`;
 }
 
 export function retiringLabel(model: ModelOption, now: Date): string | null {

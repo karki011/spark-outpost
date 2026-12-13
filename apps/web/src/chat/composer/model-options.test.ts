@@ -134,6 +134,12 @@ describe('optionLabel', () => {
     expect(optionLabel(sol, undefined)).toBe('6 Sol');
   });
 
+  it('names a provider by its short name', () => {
+    const glm = { id: 'glm-5.3', label: 'GLM-5.3', description: null };
+    const capabilities = { provider: 'zai' as const, agentDefaultModel: 'glm-5.3', models: [glm] };
+    expect(optionLabel(glm, capabilities)).toBe('GLM-5.3 (Z.ai’s default)');
+  });
+
   it('marks no model when the list already has the agent’s Default entry', () => {
     const recommended = { id: 'default', label: 'Default (recommended)', description: null };
     const opus = { id: 'opus', label: 'Opus 5.5', description: null };
