@@ -102,6 +102,32 @@ describe('a Terminal session whose CLI shows a menu before any hook', () => {
     }
   });
 
+  it('keeps Needs you when a hook asks a question while the menu is up', async () => {
+    const row = await launchedTerminal();
+    let screen = TRUST_PROMPT;
+    const session = { row: { ...row } } as unknown as LiveSession;
+    const watch = watchScreenWaits({
+      db: t.db,
+      live: new Map([[row.conversation_id, session]]),
+      terminals: { screen: async () => screen },
+      enqueue: (_session, work) => work(),
+      intervalMs: 60_000,
+    });
+    try {
+      for (let poll = 0; poll < MENU_POLLS; poll++) await watch.check();
+      session.hookEvents = 1;
+      screen = PROMPT;
+      await watch.check();
+      await watch.check();
+
+      expect((await nativeTerminalRow(t.db, row.conversation_id))?.state).toBe('waiting_for_input');
+      expect(await statusOf(row.conversation_id)).toBe('needs_you');
+      expect(await attentionKeys(row.conversation_id)).toEqual(['terminal']);
+    } finally {
+      watch.stop();
+    }
+  });
+
   it('leaves a session alone when its screen can’t be read', async () => {
     const row = await launchedTerminal();
     const session = { row } as unknown as LiveSession;

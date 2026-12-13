@@ -41,8 +41,8 @@ function polls(screens: readonly string[], row: Held = LAUNCHED) {
   let current = row;
   const changes: string[] = [];
   for (const screen of screens) {
-    const step = screenWaitStep(current, wait, menuOpen(screen));
-    wait = { held: step.held, seen: step.seen };
+    const step = screenWaitStep(current, wait, menuOpen(screen), 0);
+    wait = { held: step.held, seen: step.seen, hookEvents: step.hookEvents };
     if (step.next) {
       current = { ...current, ...step.next };
       changes.push(step.next.state);
@@ -72,8 +72,19 @@ describe('a CLI menu on a Terminal session’s screen', () => {
   });
 
   it('lets a hook’s newer state stand instead of putting the old one back', () => {
-    const held = { held: { state: 'working' as const, reason: null }, seen: 0 };
-    const step = screenWaitStep({ state: 'ready', reason: null }, held, false);
+    const held = { held: { state: 'working' as const, reason: null }, seen: 0, hookEvents: 0 };
+    const step = screenWaitStep({ state: 'ready', reason: null }, held, false, 0);
     expect(step).toEqual({ next: null, ...NO_SCREEN_WAIT });
+  });
+
+  it('keeps a wait a hook reported while the menu was up, after the menu goes', () => {
+    const held = { held: { state: 'working' as const, reason: null }, seen: 0, hookEvents: 3 };
+    const asked = { state: 'waiting_for_input' as const, reason: null };
+    expect(screenWaitStep(asked, held, false, 4)).toEqual({
+      next: null,
+      ...NO_SCREEN_WAIT,
+      hookEvents: 4,
+    });
+    expect(screenWaitStep(asked, held, false, 3).next).toEqual(held.held);
   });
 });

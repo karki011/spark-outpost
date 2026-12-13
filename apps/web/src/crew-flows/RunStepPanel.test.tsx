@@ -3,11 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkflowRunStep } from '@spark-outpost/contracts';
+import { customAgentsKey } from '../api/custom-agents.ts';
 import { setupKey } from '../api/setup.ts';
 import { RunStepPanel } from './RunStepPanel.tsx';
 
 afterEach(cleanup);
 
+const AIDER = '7b1d2c3e-4f50-4a61-8b72-9c83d4e5f607';
 const NOT_SET_UP = 'Codex isn’t set up on this Mac. Spark doesn’t swap in another agent.';
 
 const failed: WorkflowRunStep = {
@@ -27,6 +29,7 @@ function panel(step: WorkflowRunStep) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(setupKey, { providers: [] });
+  client.setQueryData(customAgentsKey, [{ id: AIDER, name: 'Aider' }]);
   render(
     <QueryClientProvider client={client}>
       <RunStepPanel
@@ -75,6 +78,12 @@ describe('a step that failed before its agent started', () => {
     panel({ ...failed, failedAgent: { provider: 'codex', from: 'assigned' } });
 
     expect(fact('Set by')).toBe("The chat's agent, for this run");
+  });
+
+  it('names the custom agent a step was set to, not the generic provider', () => {
+    panel({ ...failed, failedAgent: { provider: 'acp', acpAgentId: AIDER, from: 'step' } });
+
+    expect(fact('Agent')).toBe('Aider (custom)');
   });
 
   it('still says Not started for a step that never ran', () => {

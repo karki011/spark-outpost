@@ -2,10 +2,12 @@ import {
   DELEGATION_TIER_LABELS,
   providerName,
   type CrewMember,
+  type CustomAgent,
   type FailedStepAgent,
   type WorkflowRunStep,
 } from '@spark-outpost/contracts';
 import { shortLabel } from '../chat/composer/model-options.ts';
+import { agentLine } from './agent-choice.ts';
 import { setByText } from '../crew/spark-settings-text.ts';
 
 const NOT_SET_UP = /isn’t set up on this Mac\. Spark doesn’t swap in another agent\.$/;
@@ -28,21 +30,22 @@ export function notSetUpAgent(step: Pick<WorkflowRunStep, 'state' | 'note'>): bo
   return step.state === 'failed' && step.note !== null && NOT_SET_UP.test(step.note);
 }
 
-function capitalized(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
-
 export function failedAgentLine(
   agent: FailedStepAgent,
+  custom: readonly Pick<CustomAgent, 'id' | 'name'>[],
   labelOf: (model: string) => string = shortLabel,
 ): string {
-  const model = agent.tier
-    ? DELEGATION_TIER_LABELS[agent.tier]
-    : agent.model
-      ? labelOf(agent.model)
-      : null;
-  const effort = agent.effort ? capitalized(agent.effort) : null;
-  return [providerName(agent.provider), model, effort].filter(Boolean).join(' · ');
+  const tier = agent.tier ? DELEGATION_TIER_LABELS[agent.tier] : null;
+  return agentLine(
+    {
+      ...agent,
+      acpAgentId: agent.acpAgentId ?? null,
+      model: agent.model ? labelOf(agent.model) : null,
+      effort: agent.effort ?? null,
+    },
+    custom,
+    tier,
+  );
 }
 
 export function failedAgentSetBy(agent: FailedStepAgent): string | null {

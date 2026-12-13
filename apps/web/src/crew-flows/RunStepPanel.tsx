@@ -8,6 +8,7 @@ import { shortLabel } from '../chat/composer/model-options.ts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { agentSourceWords, setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
 import { failedAgentLine, failedAgentSetBy, notSetUpAgent } from './run-agent-text.ts';
+import { useCustomAgents } from '../api/custom-agents.ts';
 import { useModelLabel } from './AgentFields.tsx';
 import { SetItUp } from './WorkflowAgentRow.tsx';
 import { BellIcon, ForwardIcon } from '../ui/icons.tsx';
@@ -74,7 +75,8 @@ export function RunStepPanel({
   const mode = useSparkModeText(member?.provider ?? '', member?.spark);
   const failedAgent = member ? null : (step.failedAgent ?? null);
   const modelLabel = useModelLabel(failedAgent?.provider ?? null);
-  const failedLine = failedAgent ? failedAgentLine(failedAgent, modelLabel) : null;
+  const { agents: custom } = useCustomAgents(failedAgent?.acpAgentId !== undefined);
+  const failedLine = failedAgent ? failedAgentLine(failedAgent, custom, modelLabel) : null;
   const setBy = setByText(member?.spark) ?? (failedAgent ? failedAgentSetBy(failedAgent) : null);
   return (
     <section className="wf-run-panel" aria-label={`Step ${label}`}>
