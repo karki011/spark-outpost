@@ -37,6 +37,10 @@ export function quietTicksLine(name: string, count: number, lastAt: number): str
   return `${name} checked ${count} times, found nothing · last at ${clock(lastAt)}`;
 }
 
+export function tickLine(at: number): string {
+  return `Found nothing at ${clock(at)}`;
+}
+
 export function tickTime(run: Pick<Run, 'createdAt' | 'finishedAt'>): number {
   return Date.parse(run.finishedAt ?? run.createdAt);
 }

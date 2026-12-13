@@ -73,6 +73,16 @@ describe('which turns are workflow turns', () => {
     const ids = cardTurnIds(detail(runs), new Set([`t${CARD_TURNS_MAX + 1}`]));
     expect(ids).toEqual(['t1', 't2', 't3', 't4', 't5']);
   });
+
+  it('leaves quiet checks off the card', () => {
+    const quietTick = { workflowId: 'wf', workflowName: 'Tally check' };
+    const runs = [
+      { id: 'a', workflowStarted: true, quietTick },
+      { id: 'b', workflowStarted: true },
+      { id: 'c', workflowStarted: true, quietTick },
+    ];
+    expect(cardTurnIds(detail(runs), new Set())).toEqual(['b']);
+  });
 });
 
 describe('findings on the card', () => {
