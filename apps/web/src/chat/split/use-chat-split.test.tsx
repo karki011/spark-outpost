@@ -46,6 +46,17 @@ describe('useChatSplit', () => {
     expect(result.current.secondary).toBeNull();
   });
 
+  it('keeps the chat the user kept by closing the other pane before the chat list loaded', () => {
+    save({ primary: 'a', secondary: 'b', focus: 'primary', ratio: 0.5 });
+    const { result, rerender } = renderHook(({ chats }) => useChatSplit(chats), {
+      initialProps: { chats: undefined as ConversationSummary[] | undefined },
+    });
+    act(() => result.current.close('primary'));
+    rerender({ chats: [summary('other')] });
+    expect(result.current.primary).toBe('b');
+    expect(result.current.secondary).toBeNull();
+  });
+
   it('drops a saved chat missing from a full first page once the server says it is gone', async () => {
     save({ primary: 'deleted', ratio: 0.5 });
     const gone = vi.spyOn(api, 'conversationGone').mockResolvedValue(true);

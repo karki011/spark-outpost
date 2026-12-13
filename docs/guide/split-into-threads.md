@@ -28,8 +28,8 @@ It can split again, also on a [suggested thread](suggested-threads.md). Other ch
 | Its own branch                  | The default branch, or the branch of the piece it is **Stacked on**                                      |
 | **Held** instead of **Working** | A piece that is stacked on another, or starts after others                                               |
 
-Then the thread is yours: change its model, mode or autonomy there. Each publishes under its own mode and [autonomy](spark-autonomy.md), and Spark never merges.
+The thread is then yours: change its model, mode or autonomy there. Each publishes under its own mode and [autonomy](spark-autonomy.md), and Spark never merges.
 
-> **Note:** The camp conversation's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode, and its task can't allow a push or a pull request, only hold one back: write "don't push" or "no pull request" and the thread keeps to it. `spark_chats` and `spark_chat` show a chat's `parent` and `threads`.
+> **Note:** The camp conversation's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode; its task can't allow a push or a pull request, only hold one back: write "don't push" or "no pull request" and the thread is asked to follow it. `spark_chats` and `spark_chat` show a chat's `parent` and `threads`.
 
 **Next:** [Reports and the wrap-up](thread-reports.md)

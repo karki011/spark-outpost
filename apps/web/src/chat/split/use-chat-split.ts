@@ -84,7 +84,14 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     },
     [narrow, pick],
   );
-  const close = useCallback((side: PaneSide) => setSplit((s) => closePane(s, side)), []);
+  const close = useCallback(
+    (side: PaneSide) => {
+      const kept = closePane(latest.current, side).primary;
+      if (kept && latest.current.secondary !== null) pick(kept);
+      setSplit((s) => closePane(s, side));
+    },
+    [pick],
+  );
   const focus = useCallback((side: PaneSide) => setSplit((s) => focusPane(s, side)), []);
   const setRatio = useCallback((ratio: number) => setSplit((s) => ({ ...s, ratio })), []);
   const leave = useCallback((id: string) => {
