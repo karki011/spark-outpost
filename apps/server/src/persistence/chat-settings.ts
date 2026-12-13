@@ -346,9 +346,11 @@ export async function assertModelPick(
   const model = update.model;
   if (!model || model === AGENT_DEFAULT_MODEL) return;
   const row = await settingsRow(db, conversationId);
-  const provider = update.provider ?? row.provider ?? row.default_provider;
+  const connections = await connectionDefaults(db, row.workspace_id);
+  const agents = await agentsFor(db, row.workspace_id, usesAgent(row) || update.provider === 'acp');
+  const provider = update.provider ?? effectiveSettings(row, connections, agents).provider;
   if (!provider || provider === 'acp') return;
-  const models = (await connectionDefaults(db, row.workspace_id)).get(provider)?.models ?? [];
+  const models = connections.get(provider)?.models ?? [];
   if (models.length === 0 || offeredPin(provider, model, models)) return;
   if (provider === 'claude' && spawnName(provider, model)) return;
   throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);

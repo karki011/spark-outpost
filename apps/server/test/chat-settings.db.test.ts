@@ -150,6 +150,8 @@ describe('chat settings', () => {
     await send('patch', path, { model: 'haiku' }).expect(200);
     await send('patch', path, { model: 'fast' }).expect(200);
     await send('patch', path, { model: null }).expect(200);
+    await t.db.query(`UPDATE conversations SET provider = 'codex' WHERE id = $1`, [id]);
+    await send('patch', path, { model: 'claude-nope-9' }).expect(400);
   });
 
   it('lets a CLI provider pick a default model from its capability snapshot', async () => {
