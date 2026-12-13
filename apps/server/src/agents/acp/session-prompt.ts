@@ -27,7 +27,8 @@ export function withChangedInstructions(
   keepsFirstPrompt: boolean,
 ): ProviderTurn {
   const stored = turn.session?.resume;
-  if (!keepsFirstPrompt || !continued || !stored) return turn;
+  if (!keepsFirstPrompt || !continued || !stored || turn.session?.skipsInstructionsNote)
+    return turn;
   const hash = sessionPromptHash(request);
   if (hash === null || stored.promptHash === hash) return turn;
   const note = `${CHANGED_INSTRUCTIONS_HEADING}\n\n${sessionPromptText(request)}`;

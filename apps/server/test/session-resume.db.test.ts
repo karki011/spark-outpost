@@ -95,7 +95,7 @@ async function sessionIds(conversationId: string) {
 describe('chat turns reuse the agent session', { timeout: 60_000 }, () => {
   it('continues the session on turn 2 and starts fresh after Start fresh', async () => {
     const { id } = await createConversation(t.db, t.workspaceId, randomUUID());
-    expect(await say(id, 'Remember PELICAN')).not.toContain('Continued session');
+    expect(await say(id, 'The word is PELICAN')).not.toContain('Continued session');
     const second = await say(id, 'Which word? #recall');
     expect(second).toContain('Continued session');
     expect(second.some((step) => step.startsWith('Recalled'))).toBe(false);

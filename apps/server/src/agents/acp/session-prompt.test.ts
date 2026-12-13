@@ -1,7 +1,12 @@
+import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import type { ProviderTurn } from '../../providers/provider.ts';
 import { commandFirstBlocks } from './conversation-prompt.ts';
-import { CHANGED_INSTRUCTIONS_HEADING, carriesChangedInstructions } from './session-prompt.ts';
+import {
+  CHANGED_INSTRUCTIONS_HEADING,
+  carriesChangedInstructions,
+  withChangedInstructions,
+} from './session-prompt.ts';
 
 const turn = (turnPreamble: string | undefined) => ({ turnPreamble }) as unknown as ProviderTurn;
 
@@ -19,5 +24,34 @@ describe('a resumed command turn that carries changed instructions', () => {
     expect(blocks.at(-1)).toEqual({ type: 'text', text: '/review src' });
     const before = blocks.slice(0, -1).map((block) => (block.type === 'text' ? block.text : ''));
     expect(before.join('\n')).toContain('End every reply: Over.');
+  });
+});
+
+describe('a resumed session told other instructions than it started with', () => {
+  const request = {
+    cwd: '/work',
+    mcpServers: [],
+    _meta: { systemPrompt: { append: 'End every reply: Over.' } },
+  } as unknown as acp.NewSessionRequest;
+  const resumed = (skipsInstructionsNote?: boolean) =>
+    ({
+      prompt: '/compact',
+      session: {
+        workdir: null,
+        resume: { sessionId: 's', cwd: '/work', additionalDirectories: [], promptHash: 'old' },
+        freshReason: null,
+        ...(skipsInstructionsNote ? { skipsInstructionsNote } : {}),
+      },
+    }) as unknown as ProviderTurn;
+
+  it('gets the note on an ordinary turn', () => {
+    expect(
+      carriesChangedInstructions(withChangedInstructions(resumed(), request, true, true)),
+    ).toBe(true);
+  });
+
+  it('gets no note on a turn that will not record the new instructions, such as Spark compacting', () => {
+    const told = withChangedInstructions(resumed(true), request, true, true);
+    expect(carriesChangedInstructions(told)).toBe(false);
   });
 });

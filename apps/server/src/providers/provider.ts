@@ -91,6 +91,7 @@ export interface SessionTarget {
   resume: StoredSession | null;
   freshReason: string | null;
   followUp?: string;
+  skipsInstructionsNote?: boolean;
   interrupted?: boolean;
   handoff?: string;
   missed?: readonly MissedMessage[];
