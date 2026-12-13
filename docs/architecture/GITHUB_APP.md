@@ -63,7 +63,7 @@ For a repository on github.com that the sign-in covers, `app` is the first choic
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Push      | The user's git login, then the app token, then a saved token (HTTPS remotes only, `GIT_ASKPASS` that answers once, username `x-access-token`). |
 | API calls | App sign-in, then saved token, then `gh`, then a compare link.                                                                                 |
-| Clone     | The user's git login, then the app token, then a saved token, the same one-shot `GIT_ASKPASS` as a push. Only from **Add project**.            |
+| Clone     | The user's git login, then the app token, then a saved token, the same one-shot `GIT_ASKPASS` as a push. Only from **Add camp**.               |
 
 Pull requests are opened as the user (user-to-server token). A repository the sign-in does not cover skips `app` entirely. `GET /api/github/connection`, the branch chip tooltip, the Settings **Test** button, `spark_connectors`, `spark_pull_requests` and `spark_pr` name the route. Credentials never enter an agent's environment: an authorized agent asks Spark to push (`spark_push`) and, when `gh` is not signed in, to open the pull request (`spark_pull_request`); Spark runs both.
 
@@ -84,7 +84,7 @@ A `git push` runs the repository's `pre-push` hook, and that hook is repository 
 
 So an agent's own `git push` can fail in a hook that the same push passes from the terminal tab. The design keeps secret-named variables out of the agent and moves the push instead:
 
-- `spark_push` (a Spark tool, offered when the chat has a project) asks Spark to push. `ship/agent-push.ts` checks the turn's publish authorization (the user's message asks, the chat is at Full auto → PR, the mode is Auto or Bypass permissions/Full access, or the turn is a follow-up round on the chat's own open pull request), takes only the chat's own branch (its `spark/` branch or the pull request branch the user adopted for it) and its configured remote, refuses a protected branch and a branch carrying Spark's internal commits, and never passes `--no-verify` or `--force`. There are no arguments to widen it.
+- `spark_push` (a Spark tool, offered when the chat has a camp) asks Spark to push. `ship/agent-push.ts` checks the turn's publish authorization (the user's message asks, the chat is at Full auto → PR, the mode is Auto or Bypass permissions/Full access, or the turn is a follow-up round on the chat's own open pull request), takes only the chat's own branch (its `spark/` branch or the pull request branch the user adopted for it) and its configured remote, refuses a protected branch and a branch carrying Spark's internal commits, and never passes `--no-verify` or `--force`. There are no arguments to widen it.
 - The push runs with the login-shell environment in its own process group, with no time limit shorter than 30 minutes (`PUSH_TIMEOUT_MS`; a build in a hook takes minutes, and the old 120 s limit killed it), and stops with the turn: cancelling the tool call or the run sends `SIGTERM` to the group, then `SIGKILL` after 5 s.
 - The agent gets back the outcome, the hook's name when a hook stopped the push, and the last 40 lines of output. Before anything leaves the push, the exact value of every secret-named variable that was passed (6 characters or longer) and the token are replaced with `[hidden]`, on top of the usual pattern redaction. The audit entry `ship/agent_push` holds the same redacted tail and the names, never the values, of the secret-named variables that were passed. The chat shows a row for the push; a stopped push names the hook and expands to the tail.
 - The agent's own `git push origin <branch>` is still allowed by the gate under the same authorization and is the path when Spark tools are not in the session; its hooks get the agent's environment.
@@ -95,7 +95,7 @@ A hook is code from the repository, and the agent can edit the repository. Whate
 
 - The hook gets what the user's own terminal already gives it: nothing is added beyond the login shell, and Spark's own secrets are never in it.
 - Only an authorized publish of the chat's own branch to the repository's configured remote runs this way; an agent cannot use `spark_push` to run a command of its choosing with the environment.
-- A folder the user marked **Not trusted** in Settings → Projects (`project_trust.trusted = false`) gets the login-shell environment without secret-named variables, and a failed push says so. A folder with no decision gets them, like the terminal; trust is asked only for folders that carry hooks, allow rules or MCP servers for agents, so requiring it would break every other project.
+- A folder the user marked **Not trusted** in Settings → Camps (`project_trust.trusted = false`) gets the login-shell environment without secret-named variables, and a failed push says so. A folder with no decision gets them, like the terminal; trust is asked only for folders that carry hooks, allow rules or MCP servers for agents, so requiring it would break every other project.
 - Edits to git hooks and git config ask with hold-to-confirm in every mode; edits to files a hook calls (a package script, `.husky/pre-push`) are ordinary edits and are the residual risk in modes that do not ask.
 - Stripping secret-named variables from the agent's shell is a guard against casual disclosure (`env`, `printenv`, a logged command line), not a sandbox: a command that starts the user's login shell re-reads the same profile files the terminal does.
 
@@ -106,6 +106,6 @@ On the token route the old `GIT_ASKPASS` script printed `$SPARK_GIT_TOKEN`, whic
 ## Limits
 
 - github.com only. GitHub Enterprise Server is out of scope for the App sign-in; the personal-token option still takes an Enterprise host.
-- Coverage comes from the stored repository list (first 1,000). It is refreshed at sign-in, by **Check again**, and when the Settings window regains focus while a project is uncovered.
+- Coverage comes from the stored repository list (first 1,000). It is refreshed at sign-in, by **Check again**, and when the Settings window regains focus while a camp is uncovered.
 - GitHub rate limits are honoured: after a rate-limited answer the app route pauses until the time GitHub gives (at most an hour) and reports when to try again.
 - Outbound hosts are fixed to `github.com` and `api.github.com`. `GITHUB_LOGIN_URL` and `GITHUB_API_URL` exist for local test stubs and accept only HTTPS or `127.0.0.1`.

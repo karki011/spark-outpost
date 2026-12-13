@@ -36,7 +36,7 @@ export function isEditingPosture(posture: ModePosture): boolean {
 export const CAPABILITY_REASONS = {
   review: 'Reviews only read.',
   beforePublish: 'A Before publish review only reads.',
-  noProject: 'This chat has no project folder.',
+  noProject: 'This chat has no camp folder.',
   readOnlyMode: 'This Spark’s mode only reads.',
   unconfirmed: 'You have not confirmed this Spark’s mode yet.',
   notTyped: 'This job did not come from a message you typed on the Mac.',

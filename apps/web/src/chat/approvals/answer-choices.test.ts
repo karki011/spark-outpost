@@ -77,7 +77,7 @@ describe('answerChoices', () => {
       ],
       {
         kind: 'edit',
-        reason: 'This changes ~/notes.md, which is outside this project',
+        reason: 'This changes ~/notes.md, which is outside the camp folders',
         payload: { ...approval.payload, command: null, outsideWrite: 'session-1' },
       },
     );

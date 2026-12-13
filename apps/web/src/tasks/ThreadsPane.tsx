@@ -1,6 +1,6 @@
 import './threads-pane.css';
 import { useId } from 'react';
-import { shownChatTitle, type ThreadRow } from '@spark-outpost/contracts';
+import { STARTED_BY_YOU, shownChatTitle, type ThreadRow } from '@spark-outpost/contracts';
 import { ThreadStatusWord } from '../conversations/ThreadStatusWord.tsx';
 import { Button } from '../ui/Button.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -65,7 +65,7 @@ function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps)
         {placement && <span> · {placement}</span>}
         <span> · {model}</span>
       </p>
-      <p className="scp-facts">Started by this chat</p>
+      <p className="scp-facts">{row.startedByYou ? STARTED_BY_YOU : 'Started by this chat'}</p>
       {row.why && (
         <p className="scp-why">
           <span>{row.why}</span>

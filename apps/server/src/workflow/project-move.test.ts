@@ -6,7 +6,7 @@ const move = { from: '/work/live-crew', to: '/work/spark-outpost' };
 describe('a project move between turns', () => {
   it('names both folders in the work log and warns the agent about earlier paths', () => {
     expect(projectMoveStep(move)).toBe(
-      'Project changed since the last turn: live-crew → spark-outpost',
+      'Camp changed since the last turn: live-crew → spark-outpost',
     );
     expect(projectMoveNote(move)).toContain('/work/live-crew to /work/spark-outpost');
   });

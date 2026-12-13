@@ -132,16 +132,26 @@ describe('isSparkNote', () => {
       'Continued session',
       'Allowed Edit `a.ts` (you allowed it)',
       'Allowed Run `ls` (you allowed it for this chat)',
-      'Allowed Run `ls` (you always allow it in this project)',
+      'Allowed Run `ls` (you always allow it in this camp)',
       'Allowed `aws sts get-caller-identity --query Arn` (Bypass permissions mode)',
-      'Allowed Run `pnpm lint` (on the project allowlist)',
+      'Allowed Run `pnpm lint` (on the camp allowlist)',
       'Allowed `make build` (allowed for this run)',
-      'Allowed `ls -la` (a read-only command inside the project)',
+      'Allowed `ls -la` (a read-only command inside the camp folders)',
       'Allowed `echo "(x)"` (Automatic in an Ask turn)',
       'Allowed `ls` (Default (recommended) mode)',
       'Denied: Run `rm x` (you denied it)',
       'Using Opus 5.5 · medium effort',
       "Using Claude's defaults",
+    ]) {
+      expect(isSparkNote(note)).toBe(true);
+    }
+  });
+
+  it('still knows notes stored before the camp wording', () => {
+    for (const note of [
+      'Allowed Run `pnpm lint` (on the project allowlist)',
+      'Allowed `ls -la` (a read-only command inside the project)',
+      'Allowed Run `ls` (you always allow it in this project)',
     ]) {
       expect(isSparkNote(note)).toBe(true);
     }

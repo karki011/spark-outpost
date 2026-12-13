@@ -7,6 +7,7 @@ import {
   type ThreadSuggestion,
 } from '@spark-outpost/contracts';
 import { useStartSuggestion } from '../../tasks/use-threads.ts';
+import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 import { Button } from '../../ui/Button.tsx';
 
 interface StartProps {
@@ -75,7 +76,7 @@ export function SuggestedThreads({ suggestions, campChatId, onOpenChat }: Sugges
         <li key={suggestion.id}>
           <div className="sc-suggest-text">
             <strong>{suggestion.title}</strong>
-            {suggestion.line && <span>{suggestion.line}</span>}
+            {suggestion.line && <InlineMarkdown text={suggestion.line} />}
           </div>
           <div className="sc-suggest-acts">
             {suggestion.startedAt ? (

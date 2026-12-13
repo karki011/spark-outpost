@@ -32,6 +32,10 @@ export function isDefaultCampTitle(title: string): boolean {
   return title === CAMP_CONVERSATION_TITLE || title.startsWith(campConversationTitle(''));
 }
 
+export function campChatTitle(title: string): string {
+  return isDefaultCampTitle(title) ? CAMP_CONVERSATION_TITLE : title;
+}
+
 export const createProjectRequestSchema = z.object({
   rootPath: z.string().trim().min(1).max(4096),
 });

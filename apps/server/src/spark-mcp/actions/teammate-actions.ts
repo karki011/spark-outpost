@@ -54,7 +54,7 @@ async function resolveProjects(context: SparkToolContext, references: readonly s
     const found = projects.find(
       (project) => project.id === wanted || project.name.toLowerCase() === wanted,
     );
-    if (!found) throw new SparkToolError(`No project called ${reference}.`);
+    if (!found) throw new SparkToolError(`No camp called ${reference}.`);
     return { id: found.id, name: found.name };
   });
 }
@@ -185,8 +185,7 @@ async function update(
     agentMode: changes.agentMode === undefined ? current.agentMode : changes.agentMode,
     level: changes.level === undefined ? current.level : changes.level,
     instructions: changes.instructions ?? current.instructions,
-    projects:
-      projects ?? current.projectIds.map((id) => ({ id, name: names.get(id) ?? 'Project' })),
+    projects: projects ?? current.projectIds.map((id) => ({ id, name: names.get(id) ?? 'Camp' })),
     changed: Object.keys(changes),
     ...(changes.instructions === undefined ? {} : { instructionsBefore: current.instructions }),
   };

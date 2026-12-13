@@ -4,7 +4,7 @@ import { CampIcon, FolderPlusIcon, MoveIcon } from '../ui/icons.tsx';
 import { MenuItem as Item } from './MenuShell.tsx';
 
 export const MOVE_TO_CAMP = 'Move to camp';
-export const NO_CONVERSATION_YET = 'no conversation yet';
+export const NO_CONVERSATION_YET = 'no camp conversation yet';
 
 interface CampMoveItemsProps {
   projects: readonly Project[];

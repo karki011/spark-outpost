@@ -58,7 +58,7 @@ function DockControls({ onNew, onOpen, onClose }: DockControlsProps) {
       <button type="button" className="icon-btn" aria-label="New chat for this tab" onClick={onNew}>
         <PlusIcon />
       </button>
-      <button type="button" className="icon-btn" aria-label="Open in Chats" onClick={onOpen}>
+      <button type="button" className="icon-btn" aria-label="Open in Camps" onClick={onOpen}>
         <ExternalLinkIcon />
       </button>
       <button type="button" className="icon-btn" aria-label="Close chat" onClick={onClose}>

@@ -45,8 +45,8 @@ describe('repo allow rules against the safety floor', () => {
     ['Read(**/.env*)', 'Could read secret files'],
     ['Read(~/.ssh/id_rsa)', 'Could read secret files'],
     ['Read(certs/*.pem)', 'Could read secret files'],
-    ['Edit(/etc/hosts)', 'Writes outside the project'],
-    ['Write(../other/file.ts)', 'Writes outside the project'],
+    ['Edit(/etc/hosts)', 'Writes outside the camp folders'],
+    ['Write(../other/file.ts)', 'Writes outside the camp folders'],
     ['Edit(.env.local)', 'Could change secret files'],
     ['not a rule(', 'Not a rule Spark Outpost understands'],
   ])('drops %s: %s', (rule, reason) => {

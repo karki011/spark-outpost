@@ -6,7 +6,7 @@ order: 640
 summary: What a thread reports, when a waiting one starts, and the wrap-up.
 ---
 
-When a [thread](threads.md) finishes its task, Spark sends its parent a report. When every thread has ended, the parent writes one wrap-up for you.
+When a [thread](threads.md) finishes its task, Spark sends the camp conversation a report. When every thread has ended, it writes you one wrap-up.
 
 ## The report
 
@@ -19,11 +19,11 @@ When a [thread](threads.md) finishes its task, Spark sends its parent a report. 
 | [**Suggested threads**](suggested-threads.md) | The thread's reply                                           |
 | **Also said**                                 | The rest of its reply                                        |
 
-The parent shows a folded **Report**; **Needs you** starts unfolded. Its words are unchecked.
+The camp conversation shows a folded **Report**; **Needs you** starts unfolded. Its words are unchecked.
 
-A report is for the parent's agent and [never your message](chat-messages.md): it starts a turn there, or joins the running one, and allows no push or pull request. There the agent may message and stop only its own threads.
+A report is for the camp conversation's agent and [never your message](chat-messages.md): it starts a turn there, or joins the running one, and allows no push or pull request. There the agent may message and stop only its own threads.
 
-Typing in a thread later updates its row without waking the parent.
+Typing in a thread later updates its row without waking it.
 
 ## When a Held thread starts
 
@@ -39,10 +39,10 @@ If that commit can't be made, it stays **Held**, even after **Start anyway** (on
 
 ## The wrap-up
 
-Once no thread works or can start, Spark sends the parent a wrap-up of threads since the last.
+Once no thread works or can start, the camp conversation gets a wrap-up of newer threads.
 
-| The wrap-up           | Is                                                                       |
-| --------------------- | ------------------------------------------------------------------------ |
-| What Spark sends      | Each thread's status with Spark's record, and the order to merge         |
-| The parent's answer   | A read-only turn: no file changes, no push, no pull request, in any mode |
-| After you add threads | One more wrap-up when those have ended                                   |
+| The wrap-up                    | Is                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| What Spark sends               | Each thread's status with Spark's record, and the order to merge         |
+| The camp conversation's answer | A read-only turn: no file changes, no push, no pull request, in any mode |
+| After you add threads          | One more wrap-up when those have ended                                   |

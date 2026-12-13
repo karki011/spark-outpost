@@ -116,7 +116,7 @@ describe('decide() reads a git command the same with and without a redirection',
       );
       expect(outside).toMatchObject({
         verdict: 'ask',
-        reason: 'This changes /etc/x, which is outside this project',
+        reason: 'This changes /etc/x, which is outside the camp folders',
       });
     }
   });

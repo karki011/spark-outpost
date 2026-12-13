@@ -176,7 +176,7 @@ describe('ACP provider in a project folder', { timeout: 20_000 }, () => {
   it('fails clearly when the project folder is gone', async () => {
     const { error } = await collect('Hi', join(base, 'deleted'));
     expect(error).toBeInstanceOf(ProviderError);
-    expect((error as Error).message).toMatch(/can't open the project folder/);
+    expect((error as Error).message).toMatch(/can't open the camp folder/);
   });
 });
 

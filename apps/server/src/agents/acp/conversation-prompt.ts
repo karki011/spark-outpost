@@ -14,10 +14,10 @@ import {
 export const HISTORY_BUDGET_BYTES = 36_000;
 
 export const CHAT_ONLY_NOTE =
-  'You are answering in a Spark Outpost chat that has no project folder. You cannot read or change files, run commands, or browse the web here, so do not attempt tool calls. Reply in plain text and Markdown only.';
+  'You are answering in a Spark Outpost chat that has no camp folder. You cannot read or change files, run commands, or browse the web here, so do not attempt tool calls. Reply in plain text and Markdown only.';
 
 export const CHAT_TOOLS_NOTE =
-  "You are answering in a Spark Outpost chat that has no project folder. You cannot read or change files, run shell commands, or browse the web here. You may call the tools this session offers, such as Spark Outpost's own spark_* tools for questions about Spark; do not try any other tools. Reply in plain text and Markdown.";
+  "You are answering in a Spark Outpost chat that has no camp folder. You cannot read or change files, run shell commands, or browse the web here. You may call the tools this session offers, such as Spark Outpost's own spark_* tools for questions about Spark; do not try any other tools. Reply in plain text and Markdown.";
 
 const ASK_COMMANDS =
   'Spark Outpost runs read-only commands directly and may ask the user before other commands, so a command may wait or be denied.';
@@ -49,10 +49,10 @@ export function projectNote(
   const outside = single ? 'it' : 'them';
   const limits = `You must not create, change, or delete files${through}. You may read files outside ${outside} when the task needs it.${crewNote(readOnly)} ${ASK_NO_CHANGES}`;
   if (single) {
-    return `You are answering in a Spark Outpost chat linked to the project folder ${primary} in Ask mode. ${reads} ${limits} Reply in plain text and Markdown.`;
+    return `You are answering in a Spark Outpost chat linked to the camp folder ${primary} in Ask mode. ${reads} ${limits} Reply in plain text and Markdown.`;
   }
   const listed = [`${primary} (primary, your working directory)`, ...others].join(', ');
-  return `You are answering in a Spark Outpost chat linked to these project folders in Ask mode: ${listed}. ${reads} ${limits} Relative paths are inside the primary folder. Reply in plain text and Markdown.`;
+  return `You are answering in a Spark Outpost chat linked to these camp folders in Ask mode: ${listed}. ${reads} ${limits} Relative paths are inside the primary folder. Reply in plain text and Markdown.`;
 }
 
 export function doProjectNote(roots: readonly string[], readOnly: readonly string[] = []): string {
@@ -61,7 +61,7 @@ export function doProjectNote(roots: readonly string[], readOnly: readonly strin
     others.length > 0
       ? ` These folders are linked too, and relative paths are inside the primary folder: ${others.join(', ')}.`
       : '';
-  return `You are working in a Spark Outpost chat linked to the project folder ${primary} (your working directory) in Do mode. You may read and change files and run commands inside the linked folders. Spark Outpost asks the user before each action their settings require, so a request may wait or be denied; if an action is denied, do not retry it another way, explain what you could not do. You may read files outside the linked folders when the task needs it; changing files outside them asks the user first.${crewNote(readOnly)}${extra} Reply in plain text and Markdown.`;
+  return `You are working in a Spark Outpost chat linked to the camp folder ${primary} (your working directory) in Do mode. You may read and change files and run commands inside the linked folders. Spark Outpost asks the user before each action their settings require, so a request may wait or be denied; if an action is denied, do not retry it another way, explain what you could not do. You may read files outside the linked folders when the task needs it; changing files outside them asks the user first.${crewNote(readOnly)}${extra} Reply in plain text and Markdown.`;
 }
 
 export function chatFolderNote(
@@ -72,7 +72,7 @@ export function chatFolderNote(
   const may = changes
     ? 'You may read and change files and run commands inside it.'
     : 'You may read files inside it; you must not create, change, or delete files.';
-  return `You are working in a Spark Outpost chat with no project. Your working directory ${folder} is this chat's own private folder, not the user's code. ${may} Files you create there are shown to the user as attachments of this turn, so save anything they asked for (a CSV, an image, a document) as a file. It is not a git repository and nothing in it is pushed. Spark Outpost asks the user before each action their settings require. Do not read or change files outside this folder.${readOnlyNote(readOnly)} Reply in plain text and Markdown.`;
+  return `You are working in a Spark Outpost chat with no camp. Your working directory ${folder} is this chat's own private folder, not the user's code. ${may} Files you create there are shown to the user as attachments of this turn, so save anything they asked for (a CSV, an image, a document) as a file. It is not a git repository and nothing in it is pushed. Spark Outpost asks the user before each action their settings require. Do not read or change files outside this folder.${readOnlyNote(readOnly)} Reply in plain text and Markdown.`;
 }
 
 export interface PromptOptions {

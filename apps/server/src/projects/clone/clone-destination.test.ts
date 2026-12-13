@@ -82,10 +82,10 @@ describe('clone destination', () => {
 
   it('refuses a folder inside a linked project', async () => {
     await expect(resolve(path.join(home, 'Documents', 'linked'), 'widgets')).rejects.toThrow(
-      /inside the project/,
+      /inside the camp/,
     );
     await expect(resolve(path.join(home, 'Documents', 'linked', 'src'), 'widgets')).rejects.toThrow(
-      /inside the project/,
+      /inside the camp/,
     );
   });
 

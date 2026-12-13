@@ -53,7 +53,7 @@ export const RULE_GROUPS: readonly RuleGroup[] = [
       { row: 'SecretFile(read)', label: 'Read files listed in .sparkignore' },
       { row: 'InstructionFile(edit)', label: 'Agent instruction files' },
       { row: 'GitConfig', label: 'Git hooks and config' },
-      { row: 'WriteOutside', label: 'Write outside the project' },
+      { row: 'WriteOutside', label: 'Write outside the camp folders' },
     ],
   },
   {

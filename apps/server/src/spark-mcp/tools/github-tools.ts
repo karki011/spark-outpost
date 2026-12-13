@@ -24,7 +24,7 @@ const projectInput = z
   .string()
   .max(200)
   .optional()
-  .describe("Project name or id. Defaults to this chat's project.");
+  .describe("Camp name or id. Defaults to this chat's camp.");
 
 async function projectRepo(
   context: SparkToolContext,
@@ -132,7 +132,7 @@ export const githubTools = [
     needs: 'pull_requests',
     title: 'Pull requests',
     description:
-      "Pull requests on a project's GitHub repo (default: this chat's project, open ones): number, title, author, draft, head → base, dates, review state, CI (passing, failing with names, pending, none) and whether it can merge.",
+      "Pull requests on a camp's GitHub repo (default: this chat's camp, open ones): number, title, author, draft, head → base, dates, review state, CI (passing, failing with names, pending, none) and whether it can merge.",
     input: {
       project: projectInput,
       state: z.enum(['open', 'closed', 'all']).default('open').describe('Which pull requests.'),
@@ -146,7 +146,7 @@ export const githubTools = [
     needs: 'pull_requests',
     title: 'Pull request',
     description:
-      "One pull request on a project's GitHub repo: title, body, state, author, branches, size, checks, reviews, and paged changed files, review comments and comments. offset/limit page all three lists together.",
+      "One pull request on a camp's GitHub repo: title, body, state, author, branches, size, checks, reviews, and paged changed files, review comments and comments. offset/limit page all three lists together.",
     input: {
       project: projectInput,
       number: z.number().int().positive().describe('Pull request number.'),

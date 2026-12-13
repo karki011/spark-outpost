@@ -288,14 +288,14 @@ function validateDecision(approval: Approval, decision: UserDecision): ApprovalO
   const chatGrant = approval.payload.instructionFiles || approval.payload.outsideWrite;
   if (decision.scope === 'chat' && !(chatGrant !== undefined && allowing)) {
     throw new ApprovalInputError(
-      'Only agent instruction files and writes outside the project can be allowed for longer.',
+      'Only agent instruction files and writes outside the camp folders can be allowed for longer.',
     );
   }
   if (approval.payload.secretSend && allowing && decision.scope !== 'once') {
     throw new ApprovalInputError('Sending a value from a secret file is allowed one at a time.');
   }
   if (decision.scope === 'project' && (approval.kind !== 'execute' || !approval.payload.command)) {
-    throw new ApprovalInputError('Only commands can be allowed for the whole project.');
+    throw new ApprovalInputError('Only commands can be allowed for the whole camp.');
   }
   if (approval.kind === SPARK_ACTION_KIND) validateSparkDecision(approval, option, decision);
   else if (decision.edits) throw new ApprovalInputError('Only Spark actions take edits.');

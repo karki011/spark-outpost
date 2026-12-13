@@ -61,7 +61,7 @@ export function requestAllowed(value: string, facts: GuardFacts): boolean {
 export const AGENT_OPEN_REFUSALS = {
   address:
     'That is not a web address the browser can open. Use http or https, with no username or password in it.',
-  file: 'Agents can open files inside this chat’s projects only.',
+  file: 'Agents can open files inside this chat’s camps only.',
   sparkPort:
     'That address is on one of Spark’s own ports, which no page in the Browser pane may reach.',
 } as const;

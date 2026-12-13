@@ -183,7 +183,7 @@ describe('ship', { timeout: 60_000 }, () => {
     const pull = stub.github.pulls[0]!;
     expect(pull).toMatchObject({ draft: false, base: 'main', head: before.branch, via: 'gh_cli' });
     expect(pull.body).toContain('- `notes.txt` (modified)');
-    expect(pull.body).toContain('No project checks ran.');
+    expect(pull.body).toContain('No checks ran.');
     expect(pull.body.endsWith('🤖 Generated with Spark Outpost')).toBe(true);
 
     const { rows } = await t.db.query<{ method: string; payload: { pullRequest: unknown } }>(

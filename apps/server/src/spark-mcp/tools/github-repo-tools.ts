@@ -294,7 +294,7 @@ export const researchRepoTool = sparkTool({
   privateData: true,
   title: 'Copy a GitHub repo to read it',
   description:
-    'Makes a shallow copy of a GitHub repo (owner/name) to read with your own tools now, without adding a project, and returns its path. Reused in this chat; refresh=true copies it again.',
+    'Makes a shallow copy of a GitHub repo (owner/name) to read with your own tools now, without adding a camp, and returns its path. Reused in this chat; refresh=true copies it again.',
   input: { repo: repoInput, refresh: z.boolean().default(false) },
   run: ({ repo, refresh }, context) => researchRepo(repo, refresh, context),
 });

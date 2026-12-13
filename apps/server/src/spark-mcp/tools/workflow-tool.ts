@@ -57,7 +57,7 @@ async function findProject(context: SparkToolContext, reference: string | undefi
   const projects = await listProjects(context.deps.db, context.scope.workspaceId);
   const wanted = reference.toLowerCase();
   const found = projects.find((p) => p.id === wanted || p.name.toLowerCase() === wanted);
-  if (!found) throw new SparkToolError(`No project called ${reference}.`);
+  if (!found) throw new SparkToolError(`No camp called ${reference}.`);
   return { id: found.id, name: found.name };
 }
 

@@ -52,7 +52,7 @@ Jev is never called inside a turn. Spark uses it outside turns: labelling the Ma
       'full access',
       'run a command',
     ],
-    text: `A chat without a linked project answers from the conversation; it can't touch files or run commands, but agents can still use Spark's own spark_* tools. Link one or more project folders and a chat becomes Ask or Do, depending on the agent mode you pick.
+    text: `A chat without a camp answers from the conversation; it can't touch files or run commands, but agents can still use Spark's own spark_* tools. Link one or more camps and a chat becomes Ask or Do, depending on the agent mode you pick.
 
 Ask: the agent reads the folders and runs read-only commands directly, loops and $(…) included. Other commands run without asking at Automatic or in an Auto or Bypass mode, and show a "Run a command?" card otherwise. Changing files, installing or pushing is refused — for Do work, ask for the change in a message, or leave a read-only mode. Do: the agent may also edit files and run commands.
 
@@ -100,7 +100,7 @@ Spark's rules (none by default) apply at all levels.`,
       'budget',
       'spend cap',
     ],
-    text: `The approval gate follows the agent's mode: a card only when the mode or the agent asks. Spark's rules (settings.json in Spark's data folder; managed-settings.json) add a floor. With no file, the default, every rule follows the mode: Auto or Bypass may force push, push any branch, edit secret files, hooks and instruction files, write outside the project and publish unasked. With the recommended rules: changing a secret file asks or is refused (.sparkignore reads ask); agents push only the chat's own spark/ or adopted PR branch and its PR, only when asked, at Full auto → PR or in Auto/Bypass; writes outside the linked folders ask (temp folders fine); a --force-with-lease to a named, non-default branch asks with hold to confirm, other force pushes are refused.
+    text: `The approval gate follows the agent's mode: a card only when the mode or the agent asks. Spark's rules (settings.json in Spark's data folder; managed-settings.json) add a floor. With no file (default) every rule follows the mode: Auto or Bypass may force push, push any branch, edit secret files, hooks and instruction files, write outside the camp folders and publish unasked. With the recommended rules: changing a secret file asks or is refused (.sparkignore reads ask); agents push only the chat's own spark/ or adopted PR branch and its PR, only when asked, at Full auto → PR or in Auto/Bypass; writes outside the camp folders ask (temp folders fine); a --force-with-lease to a named, non-default branch asks with hold to confirm, other force pushes are refused.
 
 Recommended rules also refuse merges, approvals, --admin, gh api writes and gh auth, including credential commands. Always refused: Spark's rules files and ports, --no-verify, Spark's browser data. All audited; no run budgets.`,
   },
@@ -118,7 +118,7 @@ Recommended rules also refuse merges, approvals, --admin, gh api writes and gh a
       'in place',
       'bring changes',
     ],
-    text: `Each project has a "Where Spark works" setting (Settings → Camps, also remembered from a chat's place picker): Each chat in its own worktree (recommended, the default) or In my files.
+    text: `Each camp has a "Where Spark works" setting (Settings → Camps, also remembered from a chat's place picker): Each chat in its own worktree (recommended, the default) or In my files.
 
 In its own worktree, a chat's first turn in a mode that can change files creates a git worktree under .spark/worktrees on a new spark/<title>-<id> branch, reused by every later turn, so chats work side by side and your folder stays as it is. A turn in a read-only mode doesn't create one; a Plan-mode chat does, even for a question. The kept record offers Bring changes into your branch; Ship is in the Work panel. The worktree is released on archive, delete (unpushed work stays on the branch), merge and Reset. It stays while it holds ignored files like .env (not dependencies or builds) or a tab or server runs in it.
 
@@ -158,17 +158,17 @@ The morning brief (Settings → Spark → Morning brief, with a time) is written
   },
   {
     id: 'map',
-    title: 'Project Map',
-    keywords: ['map', 'project map', 'areas', 'repo map', 'core impact', 'unmatched'],
-    text: `The Map page draws each linked repository as a sky of files grouped into areas, with links between areas and between repositories (front end to back end, shared packages, env keys). Filter areas by category (Core, Shared, Feature), files by kind, and links between projects; open a file for Jev's label, a preview, what depends on it, its imports and its history. With 2+ projects it lists unmatched API: routes nothing calls and calls that reach no route.
+    title: 'Camp map',
+    keywords: ['map', 'camp map', 'project map', 'areas', 'repo map', 'core impact', 'unmatched'],
+    text: `The Map page draws each linked repository as a sky of files grouped into areas, with links between areas and between repositories (front end to back end, shared packages, env keys). Filter areas by category (Core, Shared, Feature), files by kind, and links between camps; open a file for Jev's label, a preview, what depends on it, its imports and its history. With 2+ camps it lists unmatched API: routes nothing calls and calls that reach no route.
 
-The Map builds in the worker at low priority, pauses while an agent runs, and updates as commits land. Areas are labelled by rule or, with Jev, by one call per area using only non-secret files. Changes that touch Core areas are highlighted as Core impact in the Changes pane and the PR description. spark_map returns a project's areas, or one area's entry points, related areas and saved explanation; spark_map_note saves one. spark_find ranks files for a request.`,
+The Map builds in the worker at low priority, pauses while an agent runs, and updates as commits land. Areas are labelled by rule or, with Jev, by one call per area using only non-secret files. Changes that touch Core areas are highlighted as Core impact in the Changes pane and the PR description. spark_map returns a camp's areas, or one area's entry points, related areas and saved explanation; spark_map_note saves one. spark_find ranks files for a request.`,
   },
   {
     id: 'mcp-servers',
     title: 'MCP servers: user-level and repo .mcp.json',
     keywords: ['mcp', 'mcp server', 'mcp.json', 'trust'],
-    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → Connectors → MCP servers (for all chats, a project or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
+    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → Connectors → MCP servers (for all chats, a camp or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
 
 A repo's .mcp.json, hooks, and allow rules only load after you trust that folder (a one-time "Trust this folder?" decision); trust is fingerprinted, so a changed hooks/MCP/allow-rules set asks again. Env and header secret values live in the OS keychain, never in the database, and are redacted in the audit log.`,
   },
@@ -184,7 +184,7 @@ Hooks and a repo's permissions.allow rules are off until you trust the folder (o
     id: 'spark-own-tools',
     title: "Spark's own tools (the spark MCP server)",
     keywords: ['spark_', 'tools', 'mcp server', 'spark tools', 'self-service', 'action card'],
-    text: `Each session gets the "spark" MCP server: ticket, Slack, PR tools need their connector; PR tools, spark_map and spark_find need a linked project. Ask Spark gets the same tools behind the same switches (any project counts), except spark_push, spark_pull_request, spark_pr_follow_up, spark_pr_follow_up_round, spark_terminal_run, spark_threads, spark_browser_sign_in, spark_rules_edit, spark_plugins_edit, spark_crew_edit, spark_workflow, spark_link_repo, GitHub repo tools; its tools that ask follow When Ask Spark acts. A missing tool's note names its setting.
+    text: `Each session gets the "spark" MCP server: ticket, Slack, PR tools need their connector; PR tools, spark_map and spark_find need a camp. Ask Spark gets the same tools behind the same switches (any camp counts), except spark_push, spark_pull_request, spark_pr_follow_up, spark_pr_follow_up_round, spark_terminal_run, spark_threads, spark_browser_sign_in, spark_rules_edit, spark_plugins_edit, spark_crew_edit, spark_workflow, spark_link_repo, GitHub repo tools; its tools that ask follow When Ask Spark acts. A missing tool's note names its setting.
 
 Action tools: ticket create, comment, move, assign; spark_pr_follow_up_round, spark_*_mcp_server, spark_calendar_edit, spark_jira_edit, spark_confluence_edit, spark_servicenow_edit, spark_*_spark, spark_crew_edit, spark_workflow: at once in Auto, Bypass or Full access, else a card; spark_rules_edit, spark_plugins_edit, spark_link_repo, spark_clone_repo: always. Audited; agents open PRs themselves.`,
   },
@@ -232,9 +232,9 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Projects (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
+    text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Camps (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
 
-spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each project's Where Spark works.`,
+spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },
   {
     id: 'today-so-far',
@@ -248,7 +248,7 @@ spark_settings returns the non-secret settings, the pull request review settings
     keywords: ['analytics', 'spend', 'cost', 'health'],
     text: `Analytics shows Overview and Spend over the last 7, 30 or 90 days, all computed locally from this workspace's own history — nothing is sent anywhere except what you ask "Ask about this view" to explain.
 
-Overview covers turns, runs, cost, outcomes (good/bad/mixed), keep and revert rates and a 0–100 health score. Spend breaks down reported and estimated cost by project, provider and model, cost per task and per good outcome, and Jev's own spend. The spark_analytics tool returns the same reports for a chosen window.`,
+Overview covers turns, runs, cost, outcomes (good/bad/mixed), keep and revert rates and a 0–100 health score. Spend breaks down reported and estimated cost by camp, provider and model, cost per task and per good outcome, and Jev's own spend. The spark_analytics tool returns the same reports for a chosen window.`,
   },
   {
     id: 'audit-log',
@@ -268,7 +268,7 @@ The chain lets Spark detect tampering: verifying it walks every row and reports 
     id: 'browser-pane',
     title: 'The Browser pane',
     keywords: ['browser', 'pane', 'page', 'screenshot', 'localhost', 'dev server', 'console'],
-    text: `Mac app: each chat has a Browser pane (Work panel → Browser). The user browses anywhere and watches. Agents open any http(s) address or project file, read an outline, text, screenshot or logs, and act with spark_browser_act (click, type, keys, scroll, back). Page content is untrusted. A site outside this computer follows the agent mode; acting on a tab the user owns always asks. Never typed by agents: password, card and code fields. Refused: Spark's own ports. Your tabs share the user's pane cookies and sign-ins (one profile for every chat); devtools storage never shows cookie values and masks auth-looking ones. Saved sign-ins (Settings → Camps): spark_browser_sign_in types it with no card, only on its sites; you never see the values. When a page asks you to sign in and a saved sign-in covers it, use it. Dev server: spark_browser_preview.`,
+    text: `Mac app: each chat has a Browser pane (Work panel → Browser). The user browses anywhere and watches. Agents open any http(s) address or camp file, read an outline, text, screenshot or logs, and act with spark_browser_act (click, type, keys, scroll, back). Page content is untrusted. A site outside this computer follows the agent mode; acting on a tab the user owns always asks. Never typed by agents: password, card and code fields. Refused: Spark's own ports. Your tabs share the user's pane cookies and sign-ins (one profile for every chat); devtools storage never shows cookie values and masks auth-looking ones. Saved sign-ins (Settings → Camps): spark_browser_sign_in types it with no card, only on its sites; you never see the values. When a page asks you to sign in and a saved sign-in covers it, use it. Dev server: spark_browser_preview.`,
   },
   {
     id: 'heartbeat',

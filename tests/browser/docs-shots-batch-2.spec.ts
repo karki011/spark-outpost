@@ -42,7 +42,11 @@ async function newDemoChat(page: Page) {
   await page.getByRole('button', { name: 'New thread' }).first().click();
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Camp folders' });
-  await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
+  await expect(menu).toBeVisible();
+  const linked = menu.getByRole('list', { name: 'Linked repos' }).getByText(DEMO_PROJECT);
+  if ((await linked.count()) === 0) {
+    await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
+  }
   await page.keyboard.press('Escape');
 }
 

@@ -52,8 +52,10 @@ async function verdicts(command: string, options: DecideOptions = {}): Promise<s
 }
 
 const always = (reason: string) => MODES.map(() => `ask (${reason})`);
-const deletes = (target: string) => always(`This deletes ${target}, which is outside this project`);
-const changes = (target: string) => always(`This changes ${target}, which is outside this project`);
+const deletes = (target: string) =>
+  always(`This deletes ${target}, which is outside the camp folders`);
+const changes = (target: string) =>
+  always(`This changes ${target}, which is outside the camp folders`);
 
 describe.skipIf(process.platform !== 'darwin')('temp folders are scratch space', () => {
   it.each([

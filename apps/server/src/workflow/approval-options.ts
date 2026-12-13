@@ -64,9 +64,9 @@ export function userNote(approval: Approval, what: string): string {
   if (approval.status === 'denied') return `Denied: ${what} (you denied it)`;
   if (approval.scope === 'run') return `Allowed ${what} (you allowed it for this run)`;
   if (approval.scope === 'chat' && approval.payload.outsideWrite !== undefined) {
-    return `Allowed ${what} (you allowed writes outside the project for this session)`;
+    return `Allowed ${what} (you allowed writes outside the camp folders for this session)`;
   }
   if (approval.scope === 'chat') return `Allowed ${what} (you allowed it for this chat)`;
-  if (approval.scope === 'project') return `Allowed ${what} (you always allow it in this project)`;
+  if (approval.scope === 'project') return `Allowed ${what} (you always allow it in this camp)`;
   return `Allowed ${what} (you allowed it)`;
 }

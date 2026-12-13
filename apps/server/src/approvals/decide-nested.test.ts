@@ -36,13 +36,13 @@ const parsedFullAccess = async (command: string) =>
 const ASKS_DELETE = {
   verdict: 'ask',
   reason: expect.stringMatching(
-    /^(?:This deletes .+, which is outside this project|Deleting outside the repo always asks)$/,
+    /^(?:This deletes .+, which is outside the camp folders|Deleting outside the repo always asks)$/,
   ),
 };
 const ASKS_WRITE = {
   verdict: 'ask',
   reason: expect.stringMatching(
-    /^(?:This changes .+, which is outside this project|Changing files outside the repo always asks)$/,
+    /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
   ),
   outsideWrite: true,
 };

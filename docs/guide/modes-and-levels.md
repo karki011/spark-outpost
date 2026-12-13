@@ -11,13 +11,13 @@ The agent's mode is the provider's own setting, under its names. To change them,
 
 ## Agent modes
 
-| What it allows                  | Claude, Z.ai, custom   | Codex                | Cards you see                                                                    |
-| ------------------------------- | ---------------------- | -------------------- | -------------------------------------------------------------------------------- |
-| Reads only                      | **Plan**               | **Read-only**        | None.                                                                            |
-| Asks before edits and commands  | **Manual**             | **Ask every time**   | One per edit and command.                                                        |
-| Edits freely, asks for commands | **Accept edits**       | **Workspace access** | One per command (Workspace access: only outside the project or for the network). |
-| Decides what to ask             | **Auto**               | **Auto review**      | What the agent asks about.                                                       |
-| Never asks                      | **Bypass permissions** | **Full access**      | None from the agent.                                                             |
+| What it allows                  | Claude, Z.ai, custom   | Codex                | Cards you see                                                                         |
+| ------------------------------- | ---------------------- | -------------------- | ------------------------------------------------------------------------------------- |
+| Reads only                      | **Plan**               | **Read-only**        | None.                                                                                 |
+| Asks before edits and commands  | **Manual**             | **Ask every time**   | One per edit and command.                                                             |
+| Edits freely, asks for commands | **Accept edits**       | **Workspace access** | One per command (Workspace access: only outside the camp folders or for the network). |
+| Decides what to ask             | **Auto**               | **Auto review**      | What the agent asks about.                                                            |
+| Never asks                      | **Bypass permissions** | **Full access**      | None from the agent.                                                                  |
 
 | Provider              | Default mode    | Default effort |
 | --------------------- | --------------- | -------------- |

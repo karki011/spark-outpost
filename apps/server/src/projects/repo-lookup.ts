@@ -135,7 +135,7 @@ function projectNamed(projects: readonly Project[], wanted: string): Project | n
   const named = projects.filter((project) => project.name.toLowerCase() === wanted.toLowerCase());
   if (named.length > 1) {
     throw new LinkRefusedError(
-      `More than one project is named ${wanted}. Use spark_find_repo and pass its path.`,
+      `More than one camp is named ${wanted}. Use spark_find_repo and pass its path.`,
     );
   }
   return named[0] ?? null;

@@ -41,7 +41,7 @@ export function mapRoutes({ db, workspaceId }: MapRouteDeps): Router {
   const selectedProjects = (req: Request) => {
     const query = mapLinksQuerySchema.safeParse(req.query);
     if (!query.success)
-      throw new BadRequestError('Pass 2 to 8 project ids in projects, comma separated.');
+      throw new BadRequestError('Pass 2 to 8 camp ids in projects, comma separated.');
     return Promise.all(query.data.projects.map((id) => getProject(db, workspaceId, id)));
   };
 

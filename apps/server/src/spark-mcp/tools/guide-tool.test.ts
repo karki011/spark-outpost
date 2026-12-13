@@ -9,7 +9,7 @@ const SETTING_LABELS = [
   'AI providers',
   'Models',
   'Usage',
-  'Projects',
+  'Camps',
   'Connectors',
   'MCP servers',
   'Appearance',

@@ -29,7 +29,7 @@ export function chatContextDocument(digest: ChatDigest): string {
   const facts = [
     `Chat id: ${digest.id}`,
     `Link: ${digest.link}`,
-    `Projects: ${digest.projects.join(', ') || 'none'}`,
+    `Camps: ${digest.projects.join(', ') || 'none'}`,
     `State: ${chatShareStateLabels[digest.state]}${digest.archived ? ' (archived)' : ''}. ${digest.live}`,
     digest.error ? `Error: ${digest.error}` : null,
     digest.branch ? `Branch: ${digest.branch}` : null,

@@ -102,7 +102,7 @@ describe('buildDigestPrompt', () => {
     const data = dataOf(prompt);
     expect(data.days.map((day) => day.day)).toEqual(['Yesterday', 'Today']);
     expect(data.days[1]!.threads.map((thread) => thread.project)).toEqual([
-      'No project',
+      'No camp',
       'title-live-repo',
     ]);
     const planned = data.days[1]!.threads[1]!.chats[0]!;

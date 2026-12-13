@@ -80,7 +80,7 @@ function coreImpactSection(impact: CoreImpact): string[] {
   if (impact.keyFiles.length > 0) {
     lines.push(`Key files: ${impact.keyFiles.map((path) => `\`${path}\``).join(', ')}`);
   }
-  lines.push('Highlighted from the project map for review; no extra approval was needed.');
+  lines.push('Highlighted from the camp map for review; no extra approval was needed.');
   return lines;
 }
 
@@ -126,7 +126,7 @@ export function pullRequestBody(summary: ShipSummary): string {
       '## Checks',
       ...(summary.checks.length > 0
         ? summary.checks.map((line) => `- ${line}`)
-        : ['No project checks ran.']),
+        : ['No checks ran.']),
     ],
   ];
   if (summary.review) {

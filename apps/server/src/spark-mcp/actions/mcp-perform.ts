@@ -158,7 +158,7 @@ export async function performSwitchMcpServer(
     action.place === 'all_chats'
       ? 'all chats'
       : action.place === 'project'
-        ? `the project ${action.project!.name}`
+        ? `the camp ${action.project!.name}`
         : 'this chat';
   const did =
     action.state === 'inherit'

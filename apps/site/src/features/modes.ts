@@ -37,7 +37,7 @@ const MODES: Record<'Claude' | 'Codex', Mode[]> = {
     },
     {
       name: 'Workspace access',
-      summary: 'Works in the project without asking',
+      summary: 'Works in the camp without asking',
       edit: 'unreviewed',
       command: 'unreviewed',
     },

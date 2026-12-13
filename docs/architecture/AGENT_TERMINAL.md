@@ -25,7 +25,7 @@ Pinned versions this was checked against: `@agentclientprotocol/sdk` 1.5.0, `@ag
 | One agent process per turn. It is killed with its whole process tree when the turn ends or is stopped        | `acp-provider.ts:143` and `:249` (`agent.kill()`), `agent-process.ts` (`killProcessTree`)                        |
 | The dock has three session kinds: `setup`, `shell` (user shells and native agent CLIs) and `view`            | `apps/server/src/terminal/sessions.ts:46-91`                                                                     |
 | A `view` session shows a process another module owns. The preview server uses it                             | `sessions.ts:215` (`createView`), `api/preview-routes.ts:94`, `preview/servers.ts:141` (`view`)                  |
-| Spark already runs one long-lived process per project outside the agent: the preview server                  | `apps/server/src/preview/servers.ts`, `preview/process.ts` (node-pty, login shell), tool `spark_browser_preview` |
+| Spark already runs one long-lived process per camp outside the agent: the preview server                     | `apps/server/src/preview/servers.ts`, `preview/process.ts` (node-pty, login shell), tool `spark_browser_preview` |
 | Terminals live in the API process. Spark tools run in the worker. They meet through database rows and NOTIFY | `SPARK_TOOLS.md` "Terminal sessions", `preview/requests.ts`                                                      |
 | The gate judges a command from an `ApprovalRequest` (`kind: 'execute'`, command, cwd, roots, mode)           | `apps/server/src/approvals/decide.ts:39-56` and `:271`, `workflow/approval-gate.ts`, `providers/provider.ts:121` |
 | The audit marks a tool call that finished with no permission request as ran without review                   | `apps/server/src/audit/review-tracker.ts`, `workflow/audit-recorder.ts:111-123`                                  |
@@ -67,7 +67,7 @@ A read-only dock tab fed from the output Spark already receives and stores. No n
 - **B next, kept small.** It is the only way to meet "keeps running after the turn ends", because the agent process tree is killed at turn end. One tool, four actions, no input channel.
 - **A not built.** Nothing would use it.
 
-The preview server stays as it is. It is the user's saved command for the project. `spark_terminal_run` is for other long-running commands the agent picks.
+The preview server stays as it is. It is the user's saved command for the camp. `spark_terminal_run` is for other long-running commands the agent picks.
 
 ## What the user sees
 
@@ -127,7 +127,7 @@ One tool with an `action`, like `spark_browser_preview`, so the tool list grows 
 
 Rules of the tool:
 
-- It exists only in a chat with a project folder, in a turn that may run commands. An Ask turn, a read-only mode and a chat with no folder get a refusal in one line.
+- It exists only in a chat with a camp folder, in a turn that may run commands. An Ask turn, a read-only mode and a chat with no folder get a refusal in one line.
 - The chat's own turn uses it. There are no crew turns any more (decision 6 is void; see [SIMPLE_ORCHESTRATION.md](SIMPLE_ORCHESTRATION.md)).
 - There is no cap on how many run at once (decision 7).
 - The command runs in the chat's working folder (the worktree by default), or a folder under a linked root.
@@ -156,7 +156,7 @@ For a command started with `spark_terminal_run`, Spark is the one that runs it, 
 
 1. **Same gate.** The tool builds the same `ApprovalRequest` an agent's own command produces (`kind: 'execute'`, the command, the folder, the linked roots, the agent's current mode) and hands it to the turn's own `PermissionGate.review`. There is no second rule set.
 2. **The agent's mode asks or runs.** It runs at once in Auto, Bypass permissions, Auto review and Full access. In every other mode an ordinary approval card appears, with the command and the line "Runs in a Spark terminal, outside the agent's sandbox, and keeps running after the turn." This is the rule Spark action tools already follow.
-3. **No shortcuts.** The project allowlist and "always allow in this run" do not apply to these commands, and the card offers only Allow once and Reject (decision 2). Those shortcuts were given for commands the agent runs in its own sandbox.
+3. **No shortcuts.** The camp allowlist and "always allow in this run" do not apply to these commands, and the card offers only Allow once and Reject (decision 2). Those shortcuts were given for commands the agent runs in its own sandbox.
 4. **The safety floor holds in every mode.** Changing, moving or deleting a secret file and changing an agent instruction file ask. Git hooks and git config ask with hold-to-confirm. Force pushes are refused. Writes and deletes outside the linked repos ask, except in the system temp folders. A file in `.sparkignore` asks to read.
 5. **Publish rules apply as for the chat agent's own `git push` and `gh`.** A push of anything but the chat's own `spark/*` branch, or the pull request branch the user adopted for it, is refused. Publishing needs one of the existing grounds (the message asked, Full auto → PR, the mode, a follow-up round). `--no-verify` is refused. A push that holds a value from a secret file asks with hold-to-confirm.
 6. **Reading then sending.** If the turn read a secret file or other work data, a command that sends off this computer gets the same note and audit entry as today.
@@ -310,7 +310,7 @@ sparkCommandStarted(scope, review, approvalId | null): void
 - `sync()` reads `liveAgentTerminals` and, one step at a time: spawns a row that is `starting` and wanted `running` (login shell `-ilc`, the row's folder, `commandEnvironment`, which is the preview environment without `PORT`), then `markAgentTerminalRunning`; kills and ends a row wanted `stopped`; kills a process whose row is no longer live or is gone. A second wake finds the process and does nothing. Nothing is ever started again.
 - A stop signals the process tree and its group with TERM, then KILL after 1.5 s (`killProcessTree` with a first signal; the preview and Terminal still send HUP). The row is ended as soon as the signal is sent.
 - A folder that is missing at start, or a spawn that throws, ends the row as `failed` with the reason as its output. A folder that disappears later stops the terminal as `folder_removed` (checked every 3 s).
-- Output: the open tabs get what the process printed, as printed, and a tab that opens later gets the last 256,000 characters first. The saved tail goes through the output sanitizer and the redaction filter the command recorder uses, with the secret values of the chat's linked project roots, its worktrees and the row's folder (`agent-terminal-roots.ts`), and is saved at most once a second and at the end.
+- Output: the open tabs get what the process printed, as printed, and a tab that opens later gets the last 256,000 characters first. The saved tail goes through the output sanitizer and the redaction filter the command recorder uses, with the secret values of the chat's camp folders, its worktrees and the row's folder (`agent-terminal-roots.ts`), and is saved at most once a second and at the end.
 - No count, time or idle limit.
 
 Routes, all under `/api`:
@@ -334,7 +334,7 @@ Not built in 2c: killing a process left behind by a crashed runtime (the row has
 
 - Registered as `spark_terminal_run` with `needs: 'project'` and `acts: true`, so a plain chat and a read-only session are never offered it. An Ask turn is offered it and refused by the gate. A Terminal session has no command scope, so it is refused too.
 - The turn passes its `SparkCommandScope` as `sparkScope.commands` (`workflow/agent-turn.ts`). The tool swaps in the mode the session is in now (`runs.used_mode`).
-- `start` answers `{ action, terminal }`, or `{ action, refused: true, reason }` for every refusal: the gate's, a folder that does not exist or leads outside the project through a link, a card that was rejected, timed out, cancelled or closed by a restart, and a turn that ended. The card is raised with `createApprovalGate(...).raise`, the gate's own insert, wait and settle.
+- `start` answers `{ action, terminal }`, or `{ action, refused: true, reason }` for every refusal: the gate's, a folder that does not exist or leads outside the camp folders through a link, a card that was rejected, timed out, cancelled or closed by a restart, and a turn that ended. The card is raised with `createApprovalGate(...).raise`, the gate's own insert, wait and settle.
 - The tool call id is the MCP request id plus a hash of the command and folder. A second `start` with the same id returns the terminal while it is still live.
 - `output` returns the facts as JSON and the lines in a second `<terminal_output>` block, so the tail is never clipped from the wrong end.
 - It appends the `agent_terminal_started` run event (`runEvents.agentTerminalStarted`) and writes the `spark/terminal_start` audit entry and, for `agent`, `spark/terminal_stop` (`workflow/terminal-audit.ts`).
@@ -397,7 +397,7 @@ Not verified by these tests: real adapter behavior. The claim that no adapter ca
 
 Add to the permissions paragraph, after the sentence about Spark action tools. It lands with the tool lane (2e), not before: until the tool is registered the sentence would describe something an agent cannot do.
 
-> An agent may ask Spark to run one command in a Spark-owned terminal tab that keeps running after the turn (`spark_terminal_run`), in a chat with a project folder and never in an Ask or read-only turn: Spark judges it through the same approval gate as the agent's own commands, in every mode, so it runs at once in Auto, Bypass permissions, Auto review and Full access and shows an ordinary approval card otherwise (Allow once or Reject only; the allowlist and run rules do not apply), the safety floor and the publish rules hold as they do for a solo Builder's own commands and, unlike the agent's own commands in Bypass permissions, Auto review and Full access, a hard-rail crossing asks or is refused before the command starts, a start that no card approved is marked ran without review, and each start and stop is an audit entry. Such a tab takes no input, is labelled as the agent's, has no time, idle or count limit, stops when the user or the agent stops it, when the user stops the turn that started it, when the chat is removed or when Spark quits, is never started again by Spark, and is not a Terminal session; like Terminal, it stays on the Mac, and a paired phone sees its state as text only.
+> An agent may ask Spark to run one command in a Spark-owned terminal tab that keeps running after the turn (`spark_terminal_run`), in a chat with a camp folder and never in an Ask or read-only turn: Spark judges it through the same approval gate as the agent's own commands, in every mode, so it runs at once in Auto, Bypass permissions, Auto review and Full access and shows an ordinary approval card otherwise (Allow once or Reject only; the allowlist and run rules do not apply), the safety floor and the publish rules hold as they do for a solo Builder's own commands and, unlike the agent's own commands in Bypass permissions, Auto review and Full access, a hard-rail crossing asks or is refused before the command starts, a start that no card approved is marked ran without review, and each start and stop is an audit entry. Such a tab takes no input, is labelled as the agent's, has no time, idle or count limit, stops when the user or the agent stops it, when the user stops the turn that started it, when the chat is removed or when Spark quits, is never started again by Spark, and is not a Terminal session; like Terminal, it stays on the Mac, and a paired phone sees its state as text only.
 
 And one line for the product list near the Browser pane and phone bullets:
 
@@ -418,4 +418,4 @@ The owner settled these on October 9, 2026.
 9. **Claude live output inside a turn.** Built for background commands on December 2, 2026 through the AIR `asyncTasks` capability: a read-only tail of the task's output file and a per-task Stop ([PROTOCOL_ALIGNMENT.md](PROTOCOL_ALIGNMENT.md#background-tasks-in-a-chat-december-2-2026)). Foreground commands are unchanged.
 10. **Tool name.** `spark_terminal_run` with `action: start | status | output | stop`. `spark_terminals` stays the read-only list of the user's shells.
 
-It runs only in a chat with a project folder and never in an Ask or read-only turn. It stops when the user or the agent stops it, when the chat is removed or when Spark quits. Spark never restarts it.
+It runs only in a chat with a camp folder and never in an Ask or read-only turn. It stops when the user or the agent stops it, when the chat is removed or when Spark quits. Spark never restarts it.

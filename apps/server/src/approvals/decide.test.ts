@@ -231,7 +231,7 @@ describe('decide() always asks, in every mode', () => {
     [
       'rm in the home folder',
       run('rm ~/notes.txt'),
-      'This deletes ~/notes.txt, which is outside this project',
+      'This deletes ~/notes.txt, which is outside the camp folders',
     ],
     [
       'find -delete outside',
@@ -254,7 +254,7 @@ describe('decide() always asks, in every mode', () => {
     for (const level of EVERY_MODE) {
       expect(decide(level, input, allowing(ruleFor(input)!), [])).toEqual({
         verdict: 'ask',
-        reason: 'This changes /work/other/a.ts, which is outside this project',
+        reason: 'This changes /work/other/a.ts, which is outside the camp folders',
         outsideWrite: true,
       });
     }

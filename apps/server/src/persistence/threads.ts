@@ -332,6 +332,19 @@ export async function threadRows(
   return rowsOf(db, await listThreads(db, parentConversationId), parentConversationId);
 }
 
+export async function userStartedThreadIds(
+  db: Queryable,
+  threadIds: readonly string[],
+): Promise<Set<string>> {
+  if (threadIds.length === 0) return new Set();
+  const { rows } = await db.query<{ conversation_id: string }>(
+    `SELECT conversation_id FROM thread_suggestions
+     WHERE conversation_id = ANY($1::uuid[]) AND started_by = 'user'`,
+    [threadIds],
+  );
+  return new Set(rows.map((row) => row.conversation_id));
+}
+
 async function rowsOf(
   db: Queryable,
   stored: readonly StoredThread[],
@@ -339,10 +352,11 @@ async function rowsOf(
 ): Promise<ThreadRow[]> {
   const ids = stored.map((piece) => piece.conversationId);
   if (ids.length === 0) return [];
-  const [chats, pulls, held] = await Promise.all([
+  const [chats, pulls, held, byUser] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     heldReasons(db, parentConversationId),
+    userStartedThreadIds(db, ids),
   ]);
   return stored.flatMap((piece) => {
     const chat = chats.get(piece.conversationId);
@@ -358,6 +372,7 @@ async function rowsOf(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
         startedWith: piece.startedWith,
+        startedByYou: byUser.has(piece.conversationId),
         stackedOn: refsTo(piece.stackedOn ? [piece.stackedOn] : [], chats)[0] ?? null,
         startsAfter: refsTo(piece.startsAfter, chats),
         startedAt: piece.startedAt ? piece.startedAt.toISOString() : null,

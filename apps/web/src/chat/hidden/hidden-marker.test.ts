@@ -56,7 +56,7 @@ describe('markerPieces', () => {
 describe('hiddenReason', () => {
   it('has a sentence for each kind and a fallback for one it does not know', () => {
     expect(hiddenReason('secret_value')).toBe(
-      "Spark hid a value from one of this project's secret files, such as .env. It is never saved or shown.",
+      "Spark hid a value from one of this camp's secret files, such as .env. It is never saved or shown.",
     );
     expect(hiddenReason('env')).toContain('whose name looks like a key or password');
     expect(hiddenReason('brand_new_kind')).toBe(

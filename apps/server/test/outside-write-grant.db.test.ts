@@ -65,7 +65,7 @@ async function outsideCard(runId: string, outsideWrite: string, kind = 'edit') {
       outsideWrite,
     },
     options: OPTIONS,
-    reason: 'This changes ~/notes.md, which is outside this project',
+    reason: 'This changes ~/notes.md, which is outside the camp folders',
   });
 }
 

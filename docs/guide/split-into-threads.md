@@ -20,16 +20,16 @@ It can split again, also on a [suggested thread](suggested-threads.md). Other ch
 
 ## What each piece starts with
 
-| It gets                         | From                                                                                          |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| Agent, model, effort, autonomy  | The parent chat as it is then, unless the agent chose another for that piece                  |
-| [Mode](agent-mode.md)           | The parent's, never one that asks less often; another agent gets its closest mode at or below |
-| Title, camp and task            | The agent's plan. The task is the agent's text, [never your message](chat-messages.md)        |
-| Its own branch                  | The default branch, or the branch of the piece it is **Stacked on**                           |
-| **Held** instead of **Working** | A piece that is stacked on another, or starts after others                                    |
+| It gets                         | From                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Agent, model, effort, autonomy  | The camp conversation as it is then, unless the agent chose another for that piece                       |
+| [Mode](agent-mode.md)           | The camp conversation's, never one that asks less often; another agent gets its closest mode at or below |
+| Title, camp and task            | The agent's plan. The task is the agent's text, [never your message](chat-messages.md)                   |
+| Its own branch                  | The default branch, or the branch of the piece it is **Stacked on**                                      |
+| **Held** instead of **Working** | A piece that is stacked on another, or starts after others                                               |
 
 After the start the thread is yours: change its model, mode or autonomy there. Each one publishes under its own mode and [autonomy](spark-autonomy.md), and Spark never merges.
 
-> **Note:** The parent's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode, and its task can't allow a push or a pull request. Agents see a chat's `parent` and `threads` in `spark_chats` and `spark_chat`.
+> **Note:** The camp conversation's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode, and its task can't allow a push or a pull request. Agents see a chat's `parent` and `threads` in `spark_chats` and `spark_chat`.
 
 **Next:** [Reports and the wrap-up](thread-reports.md)

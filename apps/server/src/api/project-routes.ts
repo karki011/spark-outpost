@@ -57,8 +57,8 @@ export interface ProjectRouteDeps {
 const TOO_LARGE = `That file is too large. Text files must be ${ATTACHMENT_TEXT_MAX_BYTES / 1024} KB or smaller.`;
 
 const REFUSAL_MESSAGES: Record<RefusalReason, string> = {
-  'not absolute': 'That file is outside the project folder.',
-  'outside the project': 'That file is outside the project folder.',
+  'not absolute': 'That file is outside the camp folder.',
+  'outside the project': 'That file is outside the camp folder.',
   'secret file': "Spark Outpost won't attach secret files like .env.",
   'inside .git': "Spark Outpost won't change files inside .git.",
   'not a file': 'That path is not a file.',
@@ -75,7 +75,7 @@ async function openProject(db: Db, workspaceId: string, id: string): Promise<Pat
   try {
     return await projectPolicy([project.rootPath]);
   } catch {
-    throw new BadRequestError(`The folder ${project.rootPath} is missing. Link the project again.`);
+    throw new BadRequestError(`The folder ${project.rootPath} is missing. Link the camp again.`);
   }
 }
 
@@ -87,7 +87,7 @@ async function readForAttachment(policy: PathPolicy, requested: string) {
       throw new BadRequestError(REFUSAL_MESSAGES[error.reason]);
     }
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new BadRequestError("That file doesn't exist in the project.");
+      throw new BadRequestError("That file doesn't exist in the camp.");
     }
     throw error;
   }
@@ -251,7 +251,7 @@ export function projectRoutes({
     const file = await readForAttachment(policy, path);
     if (file.data.length > ATTACHMENT_TEXT_MAX_BYTES) throw new BadRequestError(TOO_LARGE);
     if (!isUtf8Text(file.data)) {
-      throw new BadRequestError('Only text files can be attached from a project folder.');
+      throw new BadRequestError('Only text files can be attached from a camp folder.');
     }
     const attachment = await saveAttachment(db, workspaceId, {
       name: file.relative,

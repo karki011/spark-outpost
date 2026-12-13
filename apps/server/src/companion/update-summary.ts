@@ -86,7 +86,7 @@ function nextText(key: NextKey, facts: ChatFacts): string {
     case 'finish_step':
       return facts.step ? `finish ${lowerFirst(trimEnd(facts.step))}` : 'finish the current step';
     case 'run_checks':
-      return 'run the project checks';
+      return 'run the camp checks';
     case 'fix_checks':
       return 'fix the failing checks';
     case 'review':

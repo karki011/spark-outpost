@@ -114,4 +114,16 @@ describe('suggested threads', () => {
     expect(screen.queryByRole('button', { name: /Start thread/ })).toBeNull();
     expect(screen.getByText('Not started')).toBeTruthy();
   });
+
+  it('shows code in a suggestion line as code, not backticks', () => {
+    const { container } = wrap(
+      <SuggestionCard
+        from={{ id: THREAD, title: 'Checkout copy' }}
+        suggestions={[{ ...open, line: 'Add `POST /refunds` to the API.' }]}
+        campChatId={null}
+      />,
+    );
+    expect(container.querySelector('code')?.textContent).toBe('POST /refunds');
+    expect(container.textContent).not.toContain('`');
+  });
 });

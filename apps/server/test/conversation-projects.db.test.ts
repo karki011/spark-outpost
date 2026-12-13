@@ -121,7 +121,7 @@ describe('conversation repos', () => {
     const id = randomUUID();
     await patch(id, { projectIds: [appRepo.id], effort: 'high' }).expect(200);
     const unknown = await patch(id, { projectIds: [appRepo.id, randomUUID()] }).expect(404);
-    expect(unknown.body.error).toBe('Project not found.');
+    expect(unknown.body.error).toBe('Camp not found.');
     await patch(id, { projectIds: [appRepo.id, appRepo.id] }).expect(400);
     const tooMany = Array.from({ length: CONVERSATION_PROJECTS_MAX + 1 }, () => randomUUID());
     await patch(id, { projectIds: tooMany }).expect(400);

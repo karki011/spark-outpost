@@ -32,7 +32,7 @@ export const PROJECT_COLUMNS =
 
 export class ProjectNotFoundError extends Error {
   constructor() {
-    super('Project not found.');
+    super('Camp not found.');
   }
 }
 
@@ -98,7 +98,7 @@ export async function getProject(db: Queryable, workspaceId: string, id: string)
 export async function projectRoot(rootPath: string): Promise<string> {
   const root = await realDirectory(rootPath);
   if (root === path.parse(root).root || root === (await realHome())) {
-    throw new FolderError('Choose a project folder, not your whole disk or home folder.');
+    throw new FolderError('Choose a camp folder, not your whole disk or home folder.');
   }
   return root;
 }

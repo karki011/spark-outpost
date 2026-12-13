@@ -54,7 +54,7 @@ export function browserSession(partition: string, guards: SessionGuards): Sessio
       roots: guards.roots(details.webContents ?? null),
     });
     if (!allowed)
-      guards.log('Blocked a page request to a Spark port or a file outside the project.');
+      guards.log('Blocked a page request to a Spark port or a file outside the camp folders.');
     callback({ cancel: !allowed });
   });
   target.webRequest.onBeforeSendHeaders((details, callback) => {

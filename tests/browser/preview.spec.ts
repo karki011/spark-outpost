@@ -120,7 +120,7 @@ test('Settings saves a preview per project, from a suggestion or typed, and chec
   await form.getByLabel(/Working folder/).fill('../elsewhere');
   await form.getByRole('button', { name: 'Save preview' }).click();
   await expect(form).toContainText('Use an address on this Mac');
-  await expect(form).toContainText('Use a folder inside the project');
+  await expect(form).toContainText('Use a folder inside the camp');
   await shoot(page, 'browser-preview-settings-errors.png');
   const axe = await new AxeBuilder({ page }).include('.set-project').analyze();
   expect(axe.violations).toEqual([]);

@@ -93,7 +93,7 @@ describe('the safety floor stops a Spark-run command before it starts, in every 
     async (posture) => {
       const written = await decided('echo hi > /Users/me/notes.txt', inPosture(posture));
       expect(written).toMatchObject({ verdict: 'ask', because: SPARK_COMMAND_NOTE });
-      expect(written).toHaveProperty('reason', expect.stringContaining('outside this project'));
+      expect(written).toHaveProperty('reason', expect.stringContaining('outside the camp folders'));
       const deleted = await decided('rm -rf /Users/me/old-site', inPosture(posture));
       expect(deleted).toMatchObject({ verdict: 'ask', because: SPARK_COMMAND_NOTE });
       expect(deleted).toHaveProperty('reason', expect.stringContaining('This deletes'));

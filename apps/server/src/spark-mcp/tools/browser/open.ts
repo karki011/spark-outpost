@@ -37,7 +37,7 @@ async function open(args: OpenArgs, context: SparkToolContext) {
   const kind = url ? classifyBrowserUrl(url) : 'blocked';
   if (!url || kind === 'blocked' || kind === 'blank') {
     throw new SparkToolError(
-      'That is not an address the browser can open. Use an http or https address with no username or password in it, or a file inside a linked project.',
+      'That is not an address the browser can open. Use an http or https address with no username or password in it, or a file inside a camp.',
     );
   }
   const place = kind === 'external' ? 'external' : 'local';
@@ -105,7 +105,7 @@ export const browserOpenTool = sparkTool({
   needs: 'browser',
   title: 'Open a page in the browser',
   description:
-    "Opens an http(s) address or a project file in this chat's Browser pane while the user watches; returns final address, title, status, tab id. No url: the project's preview. External sites follow the agent mode; Spark's ports and other schemes are refused. Your tabs share the user's pane sign-ins. Never navigates the user's tab.",
+    "Opens an http(s) address or a camp file in this chat's Browser pane while the user watches; returns final address, title, status, tab id. No url: the camp's preview. External sites follow the agent mode; Spark's ports and other schemes are refused. Your tabs share the user's pane sign-ins. Never navigates the user's tab.",
   input: {
     url: z
       .string()

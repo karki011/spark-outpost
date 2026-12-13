@@ -15,10 +15,10 @@ import {
   insertSuggestions,
   newSuggestionIds,
   suggestionIdsOf,
-  userStartedThreadIds,
 } from '../persistence/thread-suggestions.ts';
 import {
   getThread,
+  userStartedThreadIds,
   saveThreadReport,
   saveThreadReportRecord,
   threadRow,

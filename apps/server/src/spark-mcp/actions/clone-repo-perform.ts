@@ -34,7 +34,7 @@ export async function performCloneRepo(
   const where = `Cloned ${action.repo} into ${action.displayPath}`;
   if (linked === 'full') {
     return {
-      message: `${where} and added it as a project. This chat already links the most repositories it can, so it isn't linked here.`,
+      message: `${where} and added it as a camp. This chat already links the most repositories it can, so it isn't linked here.`,
       url: null,
     };
   }

@@ -31,7 +31,7 @@ If the commit can't be made, or the one below failed or was stopped, it stays **
 | A thread pushes only its own `spark/*` branch                   | With the recommended [rules](protected-paths.md#spark-rules) |
 | Its push is refused while the branch below is not on the remote | The push would carry that branch's commits                   |
 | In a mode Spark can't review, that push gets a [flag](cards.md) | Spark never stops the run                                    |
-| Nothing merges; you merge, base first                           | The parent's wrap-up gives the order                         |
+| Nothing merges; you merge, base first                           | The camp conversation's wrap-up gives the order              |
 | Once the pull request below merges or closes                    | A new pull request targets the default branch                |
 
 See [Ship a change](ship-and-pull-requests.md) and [Messages between chats](chat-messages.md).

@@ -76,7 +76,7 @@ describe('turn rows', () => {
       text: '',
       steps: [
         done('Allowed `pnpm a` (Bypass permissions mode)'),
-        done('Allowed `pnpm b` (on the project allowlist)'),
+        done('Allowed `pnpm b` (on the camp allowlist)'),
       ],
       commands: [command('a', 'completed', 0), command('b', 'completed', 10)],
     });

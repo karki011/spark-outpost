@@ -71,7 +71,7 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     const missing = join(dir, 'no-such-project');
     const failed = planLaunch(options, turn({ projectRoots: [missing] }), false);
     await expect(failed).rejects.toBeInstanceOf(ProviderError);
-    await expect(failed).rejects.toThrow(`can't open the project folder ${missing}`);
+    await expect(failed).rejects.toThrow(`can't open the camp folder ${missing}`);
     expect(await scratchFolders()).toEqual([]);
   });
 
