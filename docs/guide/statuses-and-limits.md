@@ -46,11 +46,11 @@ A camp's card counts what its chats are doing (**1 needs you · 2 working**); fo
 
 ## Spark cards
 
-| Status                | Means                                                              |
-| --------------------- | ------------------------------------------------------------------ |
-| **Working**           | A request in one of its chats runs.                                |
-| **Needs you**         | A card in one of its chats waits.                                  |
-| **Done** / **Failed** | Latest request finished in the last hour / failed in the last day. |
+| Status                | Means                                                            |
+| --------------------- | ---------------------------------------------------------------- |
+| **Working**           | Its chat, job, step or check runs.                               |
+| **Needs you**         | Its card waits, not set aside.                                   |
+| **Done** / **Failed** | Chat finished in the last hour, unread / failed in the last day. |
 
 Threads: [five statuses](threads.md#statuses).
 

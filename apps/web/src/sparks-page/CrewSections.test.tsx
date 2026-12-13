@@ -27,6 +27,9 @@ function spark(name: string, section: string | null): TeammateView {
     state: 'idle',
     chatCount: 0,
     lastActivity: null,
+    running: 0,
+    needsYou: 0,
+    workingIn: [],
   };
 }
 
