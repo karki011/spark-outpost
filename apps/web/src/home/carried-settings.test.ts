@@ -4,7 +4,7 @@ import type {
   ProviderSetup,
   UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { api, newDraftId } from '../api/client.ts';
+import { api, ApiError, newDraftId } from '../api/client.ts';
 import { applyCarry, carriedSettings, isStartedChat } from './carried-settings.ts';
 
 const PROJECT = '0b8e7f4c-1d2a-4e5b-8c9d-0a1b2c3d4e5f';
@@ -86,7 +86,7 @@ describe('applyCarry', () => {
       level: 'full-auto' as const,
     };
     const save = vi.fn(async (settings: UpdateChatSettingsRequest) => {
-      if (settings.model) throw new Error('Claude does not offer claude-nope-9.');
+      if (settings.model) throw new ApiError(400, 'Claude does not offer claude-nope-9.');
     });
     expect(await applyCarry(save, carried)).toBe(false);
     expect(save).toHaveBeenLastCalledWith({
@@ -96,6 +96,22 @@ describe('applyCarry', () => {
       agentMode: 'auto',
       level: 'full-auto',
     });
+  });
+
+  it('retries only for the model refusal, never for any other failure', async () => {
+    const carried = { provider: 'claude' as const, model: 'haiku', effort: 'low' };
+    for (const error of [
+      new ApiError(500, 'Claude does not offer haiku.'),
+      new ApiError(400, 'Connect this provider before using it in a chat.'),
+      new ApiError(400, 'Claude does not offer opus.'),
+      new Error('offline'),
+    ]) {
+      const save = vi.fn(async () => {
+        throw error;
+      });
+      expect(await applyCarry(save, carried)).toBe(false);
+      expect(save).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('keeps everything it can save, and tries once when no model is carried', async () => {
