@@ -57,13 +57,20 @@ async function summariesOf(db: Queryable, ids: readonly string[]) {
 
 async function terminalModels(db: Queryable, ids: readonly string[]) {
   const { rows } = await db.query<{ id: string; model: string | null }>(
-    `SELECT c.id, (
-       SELECT COALESCE(r.used_model, r.model) FROM runs r
-       WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
-         AND COALESCE(r.used_model, r.model) IS NOT NULL
-       ORDER BY r.created_at DESC LIMIT 1
-     ) AS model
-     FROM conversations c WHERE c.id = ANY($1::uuid[]) AND c.session_type = 'terminal'`,
+    `SELECT c.id,
+       CASE WHEN s.launched_at IS NULL THEN (
+         SELECT COALESCE(r.used_model, r.model) FROM runs r
+         WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
+         ORDER BY r.created_at DESC LIMIT 1
+       ) ELSE COALESCE((
+         SELECT r.used_model FROM runs r
+         WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL AND r.used_model IS NOT NULL
+           AND (r.finished_at IS NULL OR r.finished_at >= s.launched_at)
+         ORDER BY r.created_at DESC LIMIT 1
+       ), s.launch_model) END AS model
+     FROM conversations c
+     LEFT JOIN native_terminal_sessions s ON s.conversation_id = c.id
+     WHERE c.id = ANY($1::uuid[]) AND c.session_type = 'terminal'`,
     [ids],
   );
   return new Map(rows.map((row) => [row.id, row.model]));

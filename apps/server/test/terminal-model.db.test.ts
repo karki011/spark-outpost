@@ -7,6 +7,7 @@ import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import {
   nativeTerminalTarget,
+  recordTerminalLaunch,
   terminalLaunchModel,
   terminalModel,
 } from '../src/persistence/native-terminal-settings.ts';
@@ -125,5 +126,30 @@ describe('a Terminal session’s model', () => {
 
     expect(await terminalLaunchModel(t.db, chat, 'claude', runId)).toBe('sonnet');
     expect(await terminalLaunchModel(t.db, chat, 'claude', null)).toBe('opus');
+  });
+  it('shows what this launch runs: its model, Default, then what the CLI reports', async () => {
+    const chat = await terminalIn(shop.id);
+    const oldRun = await turn(chat);
+    await t.db.query(
+      `UPDATE runs SET used_model = 'claude-fable-5-2', status = 'succeeded',
+         finished_at = now() - interval '1 minute' WHERE id = $1`,
+      [oldRun],
+    );
+    const session = (
+      await t.db.query<{ id: string; generation: number }>(
+        'SELECT id, generation FROM native_terminal_sessions WHERE conversation_id = $1',
+        [chat],
+      )
+    ).rows[0]!;
+
+    await recordTerminalLaunch(t.db, session, 'hooks', null);
+    expect(await shownModel(chat)).toBeNull();
+
+    await recordTerminalLaunch(t.db, session, 'hooks', 'sonnet');
+    expect(await shownModel(chat)).toBe('sonnet');
+
+    const newRun = await turn(chat);
+    await t.db.query(`UPDATE runs SET used_model = 'claude-sonnet-5-5' WHERE id = $1`, [newRun]);
+    expect(await shownModel(chat)).toBe('claude-sonnet-5-5');
   });
 });

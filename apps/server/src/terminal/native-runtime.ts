@@ -53,6 +53,7 @@ import { writeAdoptRecord } from './tmux/adopt-record.ts';
 import { readoptKeptSessions } from './tmux/readopt.ts';
 import { loginShellLocator } from '../agents/acp/agent-cli.ts';
 import {
+  recordTerminalLaunch,
   terminalLaunchModel,
   terminalLaunchSettings,
 } from '../persistence/native-terminal-settings.ts';
@@ -241,10 +242,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           mcpPort: deps.mcp.port,
           ceiling,
         });
-      await deps.db.query(
-        'UPDATE native_terminal_sessions SET observation = $3 WHERE id = $1 AND generation = $2',
-        [row.id, row.generation, launch.observation],
-      );
+      await recordTerminalLaunch(deps.db, row, launch.observation, model);
       const context = prepared.runId
         ? await nativeTurnContext(deps.db, row, prepared.input, null, waiters)
         : null;

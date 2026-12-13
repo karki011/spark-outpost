@@ -64,6 +64,19 @@ export async function terminalLaunchModel(
   return chosenModel(rows[0]?.model);
 }
 
+export async function recordTerminalLaunch(
+  db: Queryable,
+  session: { id: string; generation: number },
+  observation: string,
+  model: string | null,
+): Promise<void> {
+  await db.query(
+    `UPDATE native_terminal_sessions SET observation = $3, launch_model = $4, launched_at = now()
+     WHERE id = $1 AND generation = $2`,
+    [session.id, session.generation, observation, model],
+  );
+}
+
 export async function nativeTerminalTarget(
   db: Queryable,
   conversationId: string,
