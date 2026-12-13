@@ -110,4 +110,17 @@ describe("the agent's default model", () => {
     expect(await storedModel(next)).toBeNull();
     expect(await turn(next)).toEqual({ stored: null, sentToAgent: 'default' });
   });
+
+  it('leaves a chat continued from one that chose nothing on the Settings model', async () => {
+    const id = await chat();
+    await t.db.query(
+      `UPDATE provider_connections SET model = NULL WHERE workspace_id = $1 AND provider = 'claude'`,
+      [t.workspaceId],
+    );
+    const next = randomUUID();
+    await createConversation(t.db, t.workspaceId, next);
+    await copyChatAgent(t.db, id, next);
+
+    expect(await storedModel(next)).toBe('unset');
+  });
 });

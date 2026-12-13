@@ -240,8 +240,13 @@ export async function gatedDraftSettings(
 export async function copyChatAgent(db: Queryable, fromId: string, toId: string): Promise<void> {
   const from = await resolveChatSettings(db, fromId);
   if (!from.provider) return;
+  const { rows } = await db.query<{ overrides: Overrides }>(
+    'SELECT overrides FROM conversations WHERE id = $1',
+    [fromId],
+  );
+  const choseDefault = 'model' in (rows[0]?.overrides[from.provider] ?? {});
   const choices: ProviderChoices = {
-    model: from.model,
+    ...(from.model !== null || choseDefault ? { model: from.model } : {}),
     ...(from.effort ? { effort: from.effort } : {}),
     ...(from.fast ? { fast: true } : {}),
     ...(from.agentMode ? { agentMode: from.agentMode } : {}),
