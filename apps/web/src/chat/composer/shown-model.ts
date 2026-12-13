@@ -36,7 +36,8 @@ function ranOnDefault(run: Run, provider: string | null): boolean {
     !run.parentRunId &&
     run.provider === provider &&
     (run.model === null || run.model === AGENT_DEFAULT) &&
-    Boolean(run.usedModel)
+    Boolean(run.usedModel) &&
+    run.usedModel !== AGENT_DEFAULT
   );
 }
 

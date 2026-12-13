@@ -90,6 +90,14 @@ describe('the name shown when the agent’s default model is picked', () => {
     expect(pickedModelName(picked, pinned(null), caps, terminal)).toBe('Default · Fable 5.2');
   });
 
+  it('skips a turn that reported only the agent default, never naming it a model', () => {
+    const runs = [ranOn('default', 'claude-fable-5-2'), ranOn('default', 'default')];
+    expect(pickedModelName(picked, pinned(null), caps, runs)).toBe('Default · Fable 5.2');
+    expect(pickedModelName(picked, pinned(null), caps, [ranOn('default', 'default')])).toBe(
+      'Default',
+    );
+  });
+
   it('ignores turns that ran on a model the user picked', () => {
     const runs = [ranOn('claude-opus-5-5', 'claude-opus-5-5')];
     expect(pickedModelName(picked, pinned(null), caps, runs)).toBe('Default');
