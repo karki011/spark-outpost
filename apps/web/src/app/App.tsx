@@ -17,6 +17,7 @@ import { ChatPanes } from '../chat/split/ChatPanes.tsx';
 import { CloudChatView } from '../cloud-chats/CloudChatView.tsx';
 import { closeCloudChat, useOpenCloudChatId } from '../cloud-chats/cloud-selection.ts';
 import { useChatSplit } from '../chat/split/use-chat-split.ts';
+import { useActiveChat } from './use-active-chat.ts';
 import { useChatSelection } from './use-chat-selection.ts';
 import { queueDraft } from '../chat/composer/pending-draft.ts';
 import { StatusCompanion } from '../companion/StatusCompanion.tsx';
@@ -27,7 +28,6 @@ import { JUMP_TRIES, scrollToAnchor, scrollToChatApproval } from '../crew/scroll
 import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { ConversationList } from '../conversations/ConversationList.tsx';
 import { attention, isRunning, rowState } from '../conversations/row-state.ts';
-import { inChatLists } from '../conversations/run-chats.ts';
 import { SidebarLayoutProvider, useSidebarLayoutState } from '../conversations/sidebar-layout.tsx';
 import { useSeenChats } from '../conversations/use-chat-viewed.ts';
 import { OnScreenChat, onScreenChatIds } from '../conversations/on-screen.ts';
@@ -228,10 +228,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     scrollToChatApproval(chat);
   };
 
-  const activeId =
-    split.primary ??
-    chats.find((chat) => !chat.archivedAt && inChatLists(chat))?.id ??
-    (conversations.data ? draftId : null);
+  const activeId = useActiveChat(split, conversations.data, draftId);
   const besideId = activeId ? split.secondary : null;
   const shownIds = useMemo(
     () => [activeId, besideId].filter((id): id is string => id !== null),

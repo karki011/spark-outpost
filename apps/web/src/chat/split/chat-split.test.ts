@@ -104,6 +104,17 @@ describe('a saved split', () => {
     expect(parseSplit('nonsense')).toEqual(NO_SPLIT);
   });
 
+  it('reads back the one open chat, so a reload keeps it open', () => {
+    expect(parseSplit({ primary: 'a', ratio: 0.4 })).toEqual({
+      ...NO_SPLIT,
+      primary: 'a',
+      ratio: 0.4,
+    });
+    const alone = { ...NO_SPLIT, primary: 'a' };
+    expect(restoredSplit(alone, [summary('b'), summary('a')])).toBe(alone);
+    expect(restoredSplit(alone, [summary('b')])).toMatchObject({ primary: null });
+  });
+
   it('drops a chat that is gone or archived since', () => {
     const chats = [summary('a'), summary('b')];
     expect(restoredSplit(PAIR, chats)).toBe(PAIR);

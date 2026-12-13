@@ -209,14 +209,14 @@ export function SoloTurn({
   });
   const publishing = replies.publishText !== '' || commands.publish.length > 0;
   const seenAt = useOutputAt(run.id);
-  const outputAt = stream.lastAt ?? seenAt;
   const lead = leadStep({
     subagents,
     commands: [...commands.reply, ...commands.publish],
     steps,
     publishing: stream.replyEnd || publishing ? { since: stream.replyEnd?.at ?? null } : null,
     sparks: workingSparks(detail.orchestrations?.[run.id]),
-    outputAt,
+    outputAt: stream.lastAt ?? seenAt,
+    writing: stream.writing,
   });
   const stops = useLineStops(detail, run);
   const cardFocus = useWorkflowCardFocus();

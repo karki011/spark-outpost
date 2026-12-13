@@ -75,6 +75,18 @@ describe('a thread’s report', () => {
     );
   });
 
+  it('shows the thread’s current status once it has moved on, and folds', () => {
+    render(
+      <ReportBlock from={from} report={{ ...REPORT, status: 'needs_you' }} currentStatus="done" />,
+    );
+    const header = screen.getByRole('region', { name: 'Report from Payments API v2' });
+    expect(within(header).getByText('Done')).toBeTruthy();
+    expect(within(header).queryByText('Needs you')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report' }).getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+  });
+
   it('reads an older report that changed nothing and names a blocker as Needs you', () => {
     const older = {
       ...REPORT,

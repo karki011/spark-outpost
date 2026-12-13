@@ -17,6 +17,7 @@ import {
 export interface ChatSplitControl {
   primary: string | null;
   secondary: string | null;
+  restored: boolean;
   focus: PaneSide;
   ratio: number;
   canSplit: boolean;
@@ -35,13 +36,13 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     latest.current = split;
   }, [split]);
   const narrow = useMediaQuery(TABLET_QUERY);
-  const restored = useRef(false);
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    if (restored.current || !chats) return;
-    restored.current = true;
+    if (restored || !chats) return;
+    setRestored(true);
     setSplit((current) => restoredSplit(current, chats));
-  }, [chats]);
+  }, [chats, restored]);
 
   useEffect(() => saveSplit(split), [split]);
 
@@ -66,6 +67,7 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     () => ({
       primary: split.primary,
       secondary,
+      restored,
       focus: secondary === null ? 'primary' : split.focus,
       ratio: split.ratio,
       canSplit: !narrow,
@@ -76,6 +78,6 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
       setRatio,
       leave,
     }),
-    [split, secondary, narrow, show, beside, close, focus, setRatio, leave],
+    [split, secondary, restored, narrow, show, beside, close, focus, setRatio, leave],
   );
 }

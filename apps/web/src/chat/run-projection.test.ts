@@ -37,6 +37,23 @@ function replay(list: [number, RunEvent][]): RunProjection {
 }
 
 describe('applyRunEvent', () => {
+  it('marks the turn as writing while its own reply text streams, until a step or the end', () => {
+    const at = (count: number) => replay(events.slice(0, count).map((event, i) => [i + 1, event]));
+    expect(at(4).writing).toBe(false);
+    expect(at(5).writing).toBe(true);
+    expect(at(7).writing).toBe(false);
+    const sub = applyRunEvent(at(4), 9, {
+      type: EventType.TEXT_MESSAGE_CONTENT,
+      messageId: 's',
+      delta: 'x',
+      subagentRunId: 'child',
+    } as RunEvent);
+    expect(sub.writing).toBe(false);
+    expect(
+      applyRunEvent(at(5), 9, { type: EventType.STEP_STARTED, stepName: 'Read' }).writing,
+    ).toBe(false);
+  });
+
   it('notes how much reply text had arrived when each card was asked, once', () => {
     const asked = (id: string): RunEvent => ({
       type: EventType.CUSTOM,

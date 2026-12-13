@@ -2,6 +2,7 @@ import './threads.css';
 import type { ChatAsk } from '@spark-outpost/contracts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLine, turnAskLines, type AskLine } from './ask-lines.ts';
+import { useThreadStatus } from '../../tasks/use-threads.ts';
 import { ReportBlock } from './ReportBlock.tsx';
 import { SuggestionCard } from './SuggestedThreads.tsx';
 
@@ -12,11 +13,13 @@ interface LineProps {
 }
 
 function Line({ line, from, onOpenChat }: LineProps) {
+  const status = useThreadStatus(line.campChatId, line.report ? (from?.id ?? null) : null);
   if (line.report && from) {
     return (
       <ReportBlock
         from={from}
         report={line.report}
+        currentStatus={status}
         suggestions={line.suggestions}
         campChatId={line.campChatId}
         onOpenChat={onOpenChat}

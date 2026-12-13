@@ -4,6 +4,7 @@ import { spokenName } from '../conversations/spoken-name.ts';
 import { useCopyChatLink } from '../conversations/use-copy-chat-link.tsx';
 import { CopyIcon, DotsIcon, RestoreIcon, ShieldIcon, TickIcon } from '../ui/icons.tsx';
 import { Keys, type ShortcutKeys } from '../ui/Keys.tsx';
+import { isMenuKey, moveMenuFocus } from '../ui/menu-keys.ts';
 import { usePopover } from '../ui/use-popover.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { usePaneId } from '../chat/split/chat-pane.ts';
@@ -13,12 +14,9 @@ export const CHAT_MENU_BUTTON_ID = 'chat-menu-button';
 const ITEMS = '[role="menuitem"], [role="menuitemcheckbox"]';
 
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  if (!isMenuKey(event.key)) return;
   event.preventDefault();
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(ITEMS)];
-  const index = items.indexOf(document.activeElement as HTMLElement);
-  const step = event.key === 'ArrowDown' ? 1 : -1;
-  items[(index + step + items.length) % items.length]?.focus();
+  moveMenuFocus([...event.currentTarget.querySelectorAll<HTMLElement>(ITEMS)], event.key);
 }
 
 export interface ChatMenuExtra {

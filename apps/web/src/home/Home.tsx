@@ -9,11 +9,7 @@ import { useVoice } from '../spark/use-voice.ts';
 import { headline, headlineMood, type HeadlineFacts } from '../spark/voice.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { useUpcoming } from '../calendar/use-upcoming.ts';
-import {
-  useAlertingChats,
-  useAttentionItems,
-  useMarkAttention,
-} from '../attention/use-attention.ts';
+import { useAttentionItems, useMarkAttention } from '../attention/use-attention.ts';
 import { SlackMentions } from '../slack/SlackMentions.tsx';
 import { slackMentionRows } from '../slack/slack-mentions-model.ts';
 import { BriefSection } from './BriefSection.tsx';
@@ -28,7 +24,7 @@ import { ProviderNotice } from './ProviderNotice.tsx';
 import { WorkingSet } from './WorkingSet.tsx';
 import { RecapCard, RecapEarly } from './recap/RecapCard.tsx';
 import { useRecap } from './recap/use-recap.ts';
-import { reviewItems } from './working-set-model.ts';
+import { needsYouCount, reviewItems } from './working-set-model.ts';
 import { needsYou, runningNow } from './home-model.ts';
 import { feedRows } from './needs-model.ts';
 import { useBrief } from './use-brief.ts';
@@ -74,7 +70,6 @@ export function Home(props: HomeProps) {
   const now = useMinuteClock();
   const voice = useVoice();
   const attention = useAttentionItems();
-  const alerting = useAlertingChats();
   const markAttention = useMarkAttention();
   const day = useUpcoming(now);
   const meeting = useMeetingLead(day, now);
@@ -98,7 +93,7 @@ export function Home(props: HomeProps) {
   const facts: HeadlineFacts = {
     kind: meeting.event ? 'meeting' : 'board',
     hour: new Date(now).getHours(),
-    waiting: blocked.filter((item) => alerting.has(item.chat.id)).length,
+    waiting: needsYouCount(blocked, review),
     working: running.length,
     meeting: meeting.event?.title ?? null,
     minutes: minutesToStart(meetingStart, now),

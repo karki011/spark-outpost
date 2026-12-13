@@ -80,7 +80,9 @@ function gone(chats: readonly ConversationSummary[], id: string | null): boolean
 }
 
 export function restoredSplit(split: ChatSplit, chats: readonly ConversationSummary[]): ChatSplit {
-  if (split.secondary === null) return split;
+  if (split.secondary === null) {
+    return gone(chats, split.primary) ? { ...split, primary: null } : split;
+  }
   if (gone(chats, split.secondary)) return closePane(split, 'secondary');
   if (gone(chats, split.primary)) return closePane(split, 'primary');
   return split;
@@ -101,6 +103,9 @@ export function parseSplit(value: unknown): ChatSplit {
   const ratio = savedRatio(saved.ratio);
   const primary = chatId(saved.primary);
   const secondary = chatId(saved.secondary);
+  if (primary !== null && saved.secondary === undefined) {
+    return { ...NO_SPLIT, primary, ratio };
+  }
   if (primary === null || secondary === null || primary === secondary) {
     return { ...NO_SPLIT, ratio };
   }
@@ -117,7 +122,8 @@ export function readSavedSplit(): ChatSplit {
 }
 
 export function saveSplit(split: ChatSplit): void {
-  const saved = split.secondary === null ? { ratio: split.ratio } : split;
+  const saved =
+    split.secondary === null ? { primary: split.primary ?? undefined, ratio: split.ratio } : split;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
   } catch {

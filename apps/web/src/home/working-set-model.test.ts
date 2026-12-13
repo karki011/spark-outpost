@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AttentionItem, ConversationSummary } from '@spark-outpost/contracts';
 import { FINISHED_SUB } from '../conversations/row-state.ts';
-import { reviewItems } from './working-set-model.ts';
+import { needsYouCount, reviewItems } from './working-set-model.ts';
 import type { NeedItem, NeedTone } from './home-model.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -88,6 +88,28 @@ describe('reviewItems', () => {
     expect(rows.map((row) => [row.clean, row.needsYou])).toEqual([[true, true]]);
   });
 
+  it('sorts every Needs you row first, a stopped thread included', () => {
+    const stopped = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'cancelled' },
+    } as ConversationSummary;
+    const rows = reviewItems([need(3, 'done')], [clean(1)], [chat(1), stopped, chat(3)], 'h23');
+    expect(rows.map((row) => [row.chat.title, row.needsYou])).toEqual([
+      ['Chat 2', true],
+      ['Chat 1', false],
+      ['Chat 3', false],
+    ]);
+  });
+
+  it('counts each chat Home shows as Needs you once, for the headline', () => {
+    const stopped = { chat: chat(2), needsYou: true };
+    const done = { chat: chat(3), needsYou: false };
+    expect(needsYouCount([], [stopped, done])).toBe(1);
+    expect(needsYouCount([need(2, 'asking'), need(4, 'error')], [stopped, done])).toBe(2);
+    expect(needsYouCount([], [done])).toBe(0);
+  });
+
   it('lists a stopped thread as Needs you · Stopped, which no finished list holds', () => {
     const stopped = {
       ...chat(2),
@@ -96,8 +118,8 @@ describe('reviewItems', () => {
     } as ConversationSummary;
     const rows = reviewItems([need(3, 'done')], [], [stopped, chat(3)], 'h23');
     expect(rows.map((row) => [row.chat.title, row.word, row.line])).toEqual([
-      ['Chat 3', 'Done', 'sub 3'],
       ['Chat 2', 'Needs you', 'Stopped'],
+      ['Chat 3', 'Done', 'sub 3'],
     ]);
   });
 

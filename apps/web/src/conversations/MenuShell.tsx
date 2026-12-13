@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckIcon } from '../ui/icons.tsx';
+import { isMenuKey, moveMenuFocus } from '../ui/menu-keys.ts';
 import { clampStart, VIEWPORT_MARGIN } from '../ui/viewport-clamp.ts';
 
 export interface MenuAnchor {
@@ -72,12 +73,10 @@ export function MenuItem({
 }
 
 function moveFocus(menu: HTMLElement, key: string): void {
-  const items = [...menu.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]')];
-  const index = items.indexOf(document.activeElement as HTMLElement);
-  const last = items.length - 1;
-  const next =
-    key === 'Home' ? 0 : key === 'End' ? last : key === 'ArrowDown' ? index + 1 : index - 1;
-  items[next > last ? 0 : next < 0 ? last : next]?.focus();
+  moveMenuFocus(
+    [...menu.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]')],
+    key,
+  );
 }
 
 interface MenuShellProps {
@@ -142,13 +141,14 @@ export function MenuShell({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const menu = menuRef.current;
     if (!menu || onKey?.(event)) return;
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    if (isMenuKey(event.key)) {
       event.preventDefault();
       moveFocus(menu, event.key);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       onClose();
+      anchor.focusBack?.focus();
     } else if (event.key === 'Tab') {
       onClose();
     }

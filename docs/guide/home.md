@@ -12,7 +12,7 @@ It is one column on every window size.
 
 ## The headline
 
-The headline says how many things need you and how many agents are working. It follows your **Personality** in [Settings](settings.md).
+The headline says how many things need you, counting every chat shown as **Needs you** on Home, and how many agents are working. It follows your **Personality** in [Settings](settings.md).
 
 Beside it, on the Mac with a calendar connected:
 
@@ -35,7 +35,7 @@ A provider that needs attention shows above it with **Fix**. Slack @mentions sho
 
 **Working set** lists running chats with their step and progress, then finished chats you have not opened, with the side panel's word: **Ready** for a clean pull request, **Ready for review** for work to review, **Done** for a finished turn.
 
-A thread whose last turn was stopped stays as **Needs you** · Stopped until it runs again.
+A thread whose last turn was stopped stays as **Needs you** · Stopped until it runs again. **Needs you** rows come first.
 
 **Review** opens the chat and takes it off the list.
 

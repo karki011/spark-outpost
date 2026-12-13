@@ -20,7 +20,7 @@ Or **Start a new chat** on **Home**.
 
 Pick **Terminal** for the native CLI: [Open a terminal](terminals.md).
 
-Drafts stay editable while loading; **Try again** recovers failed loads.
+Drafts stay editable while loading.
 
 ## Link a camp
 
@@ -61,7 +61,7 @@ Split big jobs into [threads](split-into-threads.md).
 
 ## Open two chats side by side
 
-**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click or type in a side to focus it; chats you open, **⌘D** and panels follow. The other dims, still working. **✕** closes.
+**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click or type in a side to focus it; chats you open, **⌘D** and panels follow. The other dims, still working. **✕** closes. A reload keeps them.
 
 ## Jump between sessions
 
