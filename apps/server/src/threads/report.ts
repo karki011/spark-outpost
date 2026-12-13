@@ -30,6 +30,8 @@ const SAID_MAX = 6000;
 const REASON_MAX = 300;
 const OPENING_LINES = 6;
 const LABEL_LINE = /^[\s>*_#-]*(changed|risks|blockers|suggested threads)[*_]*\s*:[*_]*\s*(.*)$/i;
+const HEADING_ONLY = /^[\s>*_#-]*suggested threads[*_]*\s*$/i;
+const BARE_PIECE = /^\s*(?:\*\*|__)?[A-Za-z0-9][^:.!?]{0,78}?(?:\*\*|__)?\s*(?::|\s[—–-])\s+\S/;
 const BULLET = /^\s*[-*+]\s+/;
 const OTHER_LABEL_LINE =
   /^\s*(?:#{1,6}\s+\S|(?:>\s*)?(?:\*\*|__)?[A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}(?:\*\*|__)?\s*:(?:\*\*|__)?(?:\s|$))/;
@@ -67,8 +69,10 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
   let inSection: Section | null = null;
   let bulletList = false;
   let newBlock = true;
+  let barePieces = false;
   for (const line of reply.split('\n')) {
-    const label = LABEL_LINE.exec(line);
+    const heading = HEADING_ONLY.test(line);
+    const label = heading ? (['', 'suggested threads', ''] as const) : LABEL_LINE.exec(line);
     if (label) {
       const section = sectionOf(label[1]!);
       inSection = section;
@@ -79,9 +83,19 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
       newBlock = false;
       current.push(label[2] ?? '');
       bulletList = (label[2] ?? '').trim() === '';
+      barePieces = heading;
       continue;
     }
     const bulleted = BULLET.test(line);
+    if (barePieces && !bulleted && line.trim() !== '') {
+      if (BARE_PIECE.test(line)) {
+        current.push(`- ${line.trim()}`);
+        continue;
+      }
+      barePieces = false;
+      current = rest;
+      inSection = null;
+    }
     const item = bulleted && (bulletList || inSection === 'suggested');
     if (!item && OTHER_LABEL_LINE.test(line.replace(BULLET, ''))) {
       current = rest;
