@@ -61,9 +61,18 @@ describe('the Move to a camp? picker', () => {
     picker();
     const button = screen.getByRole('button', { name: 'Camp' });
     fireEvent.pointerDown(button);
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
     expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens from the keyboard after a press that never became a click', () => {
+    picker();
+    const button = screen.getByRole('button', { name: 'Camp' });
+    fireEvent.pointerDown(button);
+    expect(screen.queryByRole('menu', { name: 'Camp' })).toBeNull();
+    fireEvent.click(button, { detail: 0 });
+    expect(screen.getByRole('menu', { name: 'Camp' })).toBeTruthy();
   });
 
   it('gives focus back to the Camp button before New camp opens its dialog', () => {

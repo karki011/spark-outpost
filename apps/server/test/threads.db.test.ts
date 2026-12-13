@@ -245,11 +245,21 @@ describe('the threads route and the chat list', () => {
       `UPDATE runs SET model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
       [run],
     );
+    await t.db.query(
+      `UPDATE threads SET started_with = started_with || '{"model":"default"}' WHERE conversation_id = $1`,
+      [api],
+    );
     const docs = await addThread(t, parent, 'Docs');
+    await start(docs);
+    const docsRun = await turnIn(t, docs, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [docsRun],
+    );
 
     expect(await rows()).toMatchObject([
       { id: api, ranModel: 'claude-opus-5-5' },
-      { id: docs, ranModel: null },
+      { id: docs, startedWith: { model: 'sonnet' }, ranModel: null },
     ]);
   });
 

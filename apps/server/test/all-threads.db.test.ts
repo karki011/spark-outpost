@@ -145,6 +145,14 @@ describe('All threads', () => {
 
     expect(rows.find((row) => row.id === repicked)!.model).toBe('default');
     expect(ran(repicked)).toBe('claude-opus-5-5');
+    await t.db.query(
+      `UPDATE conversations SET overrides = '{"claude":{"model":"sonnet"}}'::jsonb WHERE id = $1`,
+      [repicked],
+    );
+    const nowPicked = (await listAllThreads(t.db, t.workspaceId, everything)).find(
+      (row) => row.id === repicked,
+    )!;
+    expect(nowPicked).toMatchObject({ model: 'sonnet', ranModel: null });
 
     expect(rows.find((row) => row.id === elsewhere)!.provider).toBe('claude');
     expect(ran(elsewhere)).toBeNull();
@@ -155,11 +163,12 @@ describe('All threads', () => {
 
   it('never names one custom agent’s model for another', () => {
     const ran = { provider: 'acp', acpAgentId: 'agent-y', model: 'y-large' };
-    expect(ranModelOn(ran, { provider: 'acp', acpAgentId: 'agent-x' })).toBeNull();
-    expect(ranModelOn(ran, { provider: 'acp', acpAgentId: 'agent-y' })).toBe('y-large');
-    expect(
-      ranModelOn({ ...ran, provider: 'claude', acpAgentId: null }, { provider: 'claude' }),
-    ).toBe('y-large');
+    const acp = { provider: 'acp', model: null };
+    expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-x' })).toBeNull();
+    expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-y' })).toBe('y-large');
+    const claude = { ...ran, provider: 'claude', acpAgentId: null };
+    expect(ranModelOn(claude, { provider: 'claude', model: 'default' })).toBe('y-large');
+    expect(ranModelOn(claude, { provider: 'claude', model: 'sonnet' })).toBeNull();
   });
 
   it('is not limited by the chat list page', async () => {

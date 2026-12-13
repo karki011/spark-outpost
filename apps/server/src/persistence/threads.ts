@@ -359,14 +359,20 @@ export interface RanModel {
 
 interface ChosenAgent {
   provider: string | null;
+  model: string | null;
   acpAgentId?: string | null | undefined;
+}
+
+function onDefault(model: string | null): boolean {
+  return model === null || model === AGENT_DEFAULT_MODEL;
 }
 
 export function ranModelOn(
   ran: RanModel | undefined,
   chosen: ChosenAgent | undefined,
 ): string | null {
-  if (!ran || !chosen || ran.provider !== chosen.provider) return null;
+  if (!ran || !chosen || !onDefault(chosen.model)) return null;
+  if (ran.provider !== chosen.provider) return null;
   return ran.acpAgentId === (chosen.acpAgentId ?? null) ? ran.model : null;
 }
 

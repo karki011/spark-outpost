@@ -48,8 +48,14 @@ export function CampPicker({
         onPointerDown={(event) => {
           pressedOpen.current = event.currentTarget.getAttribute('aria-expanded') === 'true';
         }}
+        onPointerCancel={() => {
+          pressedOpen.current = false;
+        }}
+        onPointerLeave={() => {
+          pressedOpen.current = false;
+        }}
         onClick={(event) => {
-          const closedByPress = pressedOpen.current;
+          const closedByPress = pressedOpen.current && event.detail > 0;
           pressedOpen.current = false;
           if (disabled || closedByPress) return;
           setAnchor(anchor ? null : anchorFor(event.currentTarget, null));
