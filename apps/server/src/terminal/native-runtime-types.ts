@@ -94,4 +94,5 @@ export interface LiveSession {
   readopted?: { at: string; stepsComplete: boolean };
   chatRecord?: { runId: string; record: ChatRecord | null };
   hookWaits?: number;
+  questionOpen?: boolean;
 }
