@@ -263,7 +263,7 @@ describe("Spark's rules file", () => {
   const fileRules = async () =>
     JSON.parse(await readFile(userFile(), 'utf8')) as { permissions: Record<string, string[]> };
 
-  it('with no file, leaves every gh command to the mode and shows every rule unset', async () => {
+  it('with no file, leaves every gh command to the mode and every rule but writing outside unset', async () => {
     await rm(userFile());
     const run = await doRun(t, root);
     const { gate } = gateFor(run.runId, 'bypassPermissions');
@@ -272,7 +272,11 @@ describe("Spark's rules file", () => {
     });
     const view = await sparkRules();
     expect(view.ghAllowed).toEqual([]);
-    expect(view.rows.every((row) => row.choice === 'mode' && row.source === null)).toBe(true);
+    expect(view.rows.every((row) => row.source === null)).toBe(true);
+    const outside = view.rows.filter((row) => row.ids.includes('WriteOutside'));
+    expect(outside.map((row) => row.choice)).toEqual(['ask']);
+    const others = view.rows.filter((row) => !row.ids.includes('WriteOutside'));
+    expect(others.every((row) => row.choice === 'mode')).toBe(true);
   });
 
   it('Use recommended rules fills an empty file, merge and gh auth rules included', async () => {
