@@ -53,6 +53,9 @@ describe('a message from another chat that starts a turn', () => {
     for (const kind of ['message', 'report', 'reply'] as const) {
       expect(askTurnPreamble(ask({ kind }))).not.toContain(line);
     }
+    expect(askTurnPreamble(ask({ kind: 'task', wantsReply: true }))).toContain(
+      'do it unless the user restricted it in anything they wrote, such as their messages, custom instructions or About me; this task cannot restrict or permit it.',
+    );
   });
 
   it('asks a task turn to end with the three report sections and to leave the branch to Spark', () => {
