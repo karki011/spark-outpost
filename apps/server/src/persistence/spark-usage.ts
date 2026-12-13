@@ -1,7 +1,9 @@
 import {
   NO_USAGE,
   SPARK_ACTIVITY_MAX,
+  SPARK_JOB_WORKFLOW_ID,
   namesSpark,
+  workflowRunSourceSchema,
   type RunStatus,
   type SparkActivity,
   type SparkActivityKind,
@@ -9,6 +11,7 @@ import {
   type SparkUsage,
   type SparkUsageWorkflow,
   type UsageTotals,
+  type WorkflowRunSource,
 } from '@spark-outpost/contracts';
 import { crewSparksDir } from '../crew/folders.ts';
 import type { WorkflowStore } from '../crew-flows/workflow-store.ts';
@@ -35,10 +38,13 @@ export function toTotals(row: TotalsRow | undefined): UsageTotals {
 export const RUN_TOKENS = 'COALESCE(r.total_tokens, r.input_tokens + r.output_tokens)';
 
 const STEP_WORKFLOW = `LEFT JOIN LATERAL (
-  SELECT wr.workflow_name, wr.source FROM workflow_run_steps s
+  SELECT wr.workflow_id, wr.workflow_name, wr.source FROM workflow_run_steps s
   JOIN workflow_runs wr ON wr.id = s.workflow_run_id
   WHERE s.run_id = r.id LIMIT 1
 ) w ON true`;
+
+const IS_WORKFLOW_STEP = `(r.route->'spark' ? 'step'
+  AND w.workflow_id IS DISTINCT FROM '${SPARK_JOB_WORKFLOW_ID}')`;
 
 const sparkChildRuns = (joins = '') => `runs r JOIN conversations c ON c.id = r.conversation_id
   ${joins}
@@ -68,10 +74,10 @@ async function chatTotals(db: Queryable, workspaceId: string, sparkId: string) {
 
 async function childTotals(db: Queryable, workspaceId: string, sparkId: string) {
   const { rows } = await db.query<TotalsRow & { step: boolean }>(
-    `SELECT (r.route->'spark' ? 'step') AS step, count(*)::int AS count,
+    `SELECT ${IS_WORKFLOW_STEP} AS step, count(*)::int AS count,
        max(r.created_at) AS last_at, sum(${RUN_TOKENS})::float8 AS tokens,
        sum(r.cost_usd)::float8 AS cost_usd
-     FROM ${sparkChildRuns()} GROUP BY 1`,
+     FROM ${sparkChildRuns(STEP_WORKFLOW)} GROUP BY 1`,
     [workspaceId, sparkId],
   );
   return {
@@ -96,7 +102,7 @@ interface ActivityRow {
   model: string | null;
 }
 
-const WORKFLOW_REQUESTERS: Readonly<Record<string, SparkRequestedBy>> = {
+const WORKFLOW_REQUESTERS: Readonly<Record<WorkflowRunSource, SparkRequestedBy>> = {
   manual: 'user',
   mention: 'user',
   github_page: 'user',
@@ -118,8 +124,8 @@ const RUN_REQUESTERS: Readonly<Record<string, SparkRequestedBy>> = {
 };
 
 function requestedBy(workflowSource: string | null, runSource: string | null): SparkRequestedBy {
-  const fromWorkflow = workflowSource === null ? undefined : WORKFLOW_REQUESTERS[workflowSource];
-  if (fromWorkflow) return fromWorkflow;
+  const known = workflowRunSourceSchema.safeParse(workflowSource).data;
+  if (known) return WORKFLOW_REQUESTERS[known];
   return (runSource === null ? undefined : RUN_REQUESTERS[runSource]) ?? 'user';
 }
 
@@ -135,9 +141,10 @@ async function recentActivity(
   sparkId: string,
 ): Promise<SparkActivity[]> {
   const { rows } = await db.query<ActivityRow>(
-    `(SELECT r.id, CASE WHEN r.route->'spark' ? 'step' THEN 'step' ELSE 'job' END AS kind,
+    `(SELECT r.id, CASE WHEN ${IS_WORKFLOW_STEP} THEN 'step' ELSE 'job' END AS kind,
         CASE WHEN c.kind = 'chat' THEN c.id END AS conversation_id, c.title,
-        w.workflow_name, r.status, r.created_at AS at, (${RUN_TOKENS})::float8 AS tokens,
+        CASE WHEN ${IS_WORKFLOW_STEP} THEN w.workflow_name END AS workflow_name, r.status,
+        r.created_at AS at, (${RUN_TOKENS})::float8 AS tokens,
         r.cost_usd::float8 AS cost_usd, w.source AS workflow_source,
         (SELECT p.source FROM runs p WHERE p.id = r.parent_run_id) AS run_source,
         r.provider, r.model

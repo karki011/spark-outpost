@@ -18,6 +18,7 @@ import {
   sparkAttention,
   type SparkAttention,
 } from './attention-owners.ts';
+import { QUIET_CLEAN_TICK } from './attention-items.ts';
 import type { Queryable } from './db.ts';
 
 const FIRST_PROJECT = `(SELECT p.name FROM conversation_projects cp
@@ -48,7 +49,8 @@ async function chatSignals(db: Queryable, workspaceId: string): Promise<ChatRow[
      FROM conversations c
      LEFT JOIN LATERAL (
        SELECT id, status, created_at, finished_at FROM runs
-       WHERE conversation_id = c.id AND parent_run_id IS NULL ORDER BY created_at DESC LIMIT 1
+       WHERE conversation_id = c.id AND parent_run_id IS NULL AND NOT (${QUIET_CLEAN_TICK})
+       ORDER BY created_at DESC LIMIT 1
      ) r ON true
      WHERE c.workspace_id = $1 AND c.teammate_id IS NOT NULL AND c.archived_at IS NULL`,
     [workspaceId],

@@ -1,17 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type {
-  SparkUsage,
-  Teammate,
-  WorkflowRunSource,
-  WorkflowUsage,
+import {
+  SPARK_JOB_WORKFLOW_ID,
+  type SparkUsage,
+  type Teammate,
+  type WorkflowRunSource,
+  type WorkflowUsage,
 } from '@spark-outpost/contracts';
 import { insertWorkflowRun } from '../src/crew-flows/run-records.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { ROUTE_RULES } from '../src/remote/route-rules.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { createTestApp, localClient } from './app-support.ts';
+import { fakeTarget, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { newSpark, saveFlow, step, useWorkflowsDir } from './crew-workflow-support.ts';
 import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
+import { emptyChat } from './thread-fixtures.ts';
 
 let t: TestDb;
 let client: ReturnType<typeof localClient>;
@@ -80,13 +84,21 @@ async function usageOf(sparkId: string): Promise<SparkUsage> {
   return response.body as SparkUsage;
 }
 
-async function flowRun(source: WorkflowRunSource, tokens: number, costUsd: number | null) {
+const RISK_REVIEW = { id: 'risk-review', name: 'Risk review', stepId: 'look' };
+const ONE_JOB = { id: SPARK_JOB_WORKFLOW_ID, name: 'Pip', stepId: SPARK_JOB_WORKFLOW_ID };
+
+async function flowRun(
+  source: WorkflowRunSource,
+  tokens: number,
+  costUsd: number | null,
+  flow = RISK_REVIEW,
+) {
   const chat = await startChat(t, `Run ${source}`);
   await spend(chat.runId, tokens, costUsd);
   await insertWorkflowRun(t.db, {
     id: randomUUID(),
     workspaceId: t.workspaceId,
-    workflow: { id: 'risk-review', name: 'Risk review', steps: [step('look', pip.id)] },
+    workflow: { id: flow.id, name: flow.name, steps: [step(flow.stepId, pip.id)] },
     kind: 'run',
     source,
     conversationId: chat.conversationId,
@@ -95,6 +107,42 @@ async function flowRun(source: WorkflowRunSource, tokens: number, costUsd: numbe
     continues: false,
   });
   return chat;
+}
+
+async function stepRun(source: WorkflowRunSource, tokens: number, flow = RISK_REVIEW) {
+  const chat = await flowRun(source, 1, null, flow);
+  const id = await childRun(
+    chat.runId,
+    { id: pip.id, role: '', only: true, step: flow.stepId },
+    tokens,
+    null,
+  );
+  await t.db.query(
+    `UPDATE workflow_run_steps s SET run_id = $2 FROM workflow_runs w
+     WHERE w.id = s.workflow_run_id AND w.run_id = $1`,
+    [chat.runId, id],
+  );
+  return id;
+}
+
+async function typedTurn(content: string, source?: 'ui'): Promise<string> {
+  const sent = await client.send('post', `/api/conversations/${randomUUID()}/messages`, {
+    id: randomUUID(),
+    content,
+    ...(source ? { source } : {}),
+  });
+  expect(sent.status).toBe(201);
+  return (sent.body as { run: { id: string } }).run.id;
+}
+
+async function turnFromAnotherChat(): Promise<string> {
+  const sender = { id: await emptyChat(t, 'Orders API'), title: 'Orders API' };
+  const receiver = await emptyChat(t, 'Billing export');
+  const ask = await messageAsk(t, sender, receiver, 'Have Pip review the export.');
+  expect(await deliverAsk(t.db, ask, fakeTarget)).toBe('started');
+  const [turn] = await turnsOf(t, receiver);
+  expect(turn?.source).toBe('chat');
+  return turn!.id;
 }
 
 describe('where a Spark is used', () => {
@@ -154,29 +202,41 @@ describe('where a Spark is used', () => {
     });
   });
 
+  it('counts one job handed over by a chat’s agent as a job, not a workflow step', async () => {
+    const handedOver = await stepRun('agent', 30, ONE_JOB);
+    const workflowStep = await stepRun('manual', 7);
+
+    const usage = await usageOf(pip.id);
+    const recent = new Map(usage.recent.map((entry) => [entry.id, entry]));
+
+    expect(usage.jobs).toMatchObject({ count: 1, tokens: 30 });
+    expect(usage.steps).toMatchObject({ count: 1, tokens: 7 });
+    expect(recent.get(handedOver)).toMatchObject({
+      kind: 'job',
+      workflowName: null,
+      requestedBy: 'agent',
+    });
+    expect(recent.get(workflowStep)).toMatchObject({
+      kind: 'step',
+      workflowName: 'Risk review',
+      requestedBy: 'user',
+    });
+  });
+
   it('says who asked for each job and which agent and model ran it', async () => {
     const job = { id: pip.id, role: '', only: true };
-    const typed = await startChat(t, '@Pip look at this');
-    const typedJob = await childRun(typed.runId, job, 1, null);
+    const typedJob = await childRun(await typedTurn('@Pip look at this'), job, 1, null);
+    const typedInAppJob = await childRun(await typedTurn('@Pip look again', 'ui'), job, 1, null);
+    const askedJob = await childRun(await turnFromAnotherChat(), job, 1, null);
     const bot = await startChat(t, 'Have Pip look');
     await t.db.query(`UPDATE runs SET source = 'assistant' WHERE id = $1`, [bot.runId]);
     const botJob = await childRun(bot.runId, job, 1, null);
     const lane = await startChat(t, 'Workflow report');
     await t.db.query(`UPDATE runs SET source = 'workflow' WHERE id = $1`, [lane.runId]);
     const laneJob = await childRun(lane.runId, job, 1, null);
-    const stepJob = async (source: WorkflowRunSource) => {
-      const chat = await flowRun(source, 1, null);
-      const id = await childRun(chat.runId, { ...job, step: 'look' }, 1, null);
-      await t.db.query(
-        `UPDATE workflow_run_steps s SET run_id = $2 FROM workflow_runs w
-         WHERE w.id = s.workflow_run_id AND w.run_id = $1`,
-        [chat.runId, id],
-      );
-      return id;
-    };
-    const scheduled = await stepJob('schedule');
-    const triggered = await stepJob('trigger');
-    const fromAgent = await stepJob('agent');
+    const scheduled = await stepRun('schedule', 1);
+    const triggered = await stepRun('trigger', 1);
+    const fromAgent = await stepRun('agent', 1);
     await t.db.query(`UPDATE runs SET provider = 'codex', model = 'gpt-5.2' WHERE id = $1`, [
       scheduled,
     ]);
@@ -184,11 +244,9 @@ describe('where a Spark is used', () => {
 
     const recent = new Map((await usageOf(pip.id)).recent.map((entry) => [entry.id, entry]));
 
-    expect(recent.get(typedJob)).toMatchObject({
-      requestedBy: 'user',
-      provider: 'fake',
-      model: null,
-    });
+    expect(recent.get(typedJob)).toMatchObject({ requestedBy: 'user', model: null });
+    expect(recent.get(typedInAppJob)?.requestedBy).toBe('user');
+    expect(recent.get(askedJob)?.requestedBy).toBe('agent');
     expect(recent.get(botJob)?.requestedBy).toBe('assistant');
     expect(recent.get(laneJob)?.requestedBy).toBe('workflow');
     expect(recent.get(scheduled)).toMatchObject({

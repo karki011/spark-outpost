@@ -35,7 +35,7 @@ const SCHEDULED_TODAY = `w.workspace_id = ws.workspace_id AND w.workflow_id = ws
   AND w.conversation_id = ws.conversation_id
   AND w.source IN ('schedule', 'catch_up') AND w.started_at >= $3`;
 
-const QUIET_CLEAN_TICK = `runs.status = 'succeeded' AND COALESCE(runs.route ? 'workflowLane', false)
+export const QUIET_CLEAN_TICK = `runs.status = 'succeeded' AND COALESCE(runs.route ? 'workflowLane', false)
   AND EXISTS (
     SELECT 1 FROM workflow_runs qw
     JOIN workflow_triggers qt ON qt.workspace_id = qw.workspace_id
