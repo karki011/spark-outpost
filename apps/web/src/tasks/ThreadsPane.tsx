@@ -130,7 +130,9 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
   const threads = useThreads(conversationId, open);
   const start = useStartAnyway(conversationId);
   const rows = threads.data ?? [];
-  const modelName = useModelNamer(rows.map((row) => row.startedWith.provider));
+  const modelName = useModelNamer(
+    rows.flatMap((row) => (row.agent.provider ? [row.agent.provider] : [])),
+  );
   if (!threads.data) {
     return (
       <div className="wsec">

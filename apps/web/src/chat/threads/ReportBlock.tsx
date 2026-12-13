@@ -62,7 +62,7 @@ function Section({ label, text }: { label: string; text: string }) {
 interface ReportBlockProps {
   from: { id: string | null; title: string };
   report: ThreadReport;
-  currentStatus?: ThreadStatus | null | undefined;
+  currentStatus?: ThreadStatus | null | 'loading';
   suggestions?: readonly ThreadSuggestion[] | undefined;
   campChatId?: string | null | undefined;
   onOpenChat?: ((conversationId: string) => void) | undefined;
@@ -109,8 +109,12 @@ export function ReportBlock({
   const bodyId = usePaneId(useId());
   const [chosen, setChosen] = useState<boolean | null>(null);
   const waiting = Boolean(campChatId) && (suggestions ?? []).some((item) => !item.startedAt);
-  const status = currentStatus ?? reportStatus(report);
-  const open = chosen ?? (status === 'needs_you' || waiting);
+  const [settled, setSettled] = useState(currentStatus ?? null);
+  if (settled === 'loading' && currentStatus !== 'loading') setSettled(currentStatus ?? null);
+  const status =
+    currentStatus && currentStatus !== 'loading' ? currentStatus : reportStatus(report);
+  const openStatus = settled === 'loading' ? null : (settled ?? reportStatus(report));
+  const open = chosen ?? (openStatus === 'needs_you' || waiting);
   return (
     <section className="sc-card sc-report" data-open={open} aria-label={`Report from ${title}`}>
       <header className="sc-card-h">

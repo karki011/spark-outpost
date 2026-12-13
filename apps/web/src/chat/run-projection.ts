@@ -260,6 +260,7 @@ function writingAfter(writing: boolean, event: RunEvent): boolean {
       return event.subagentRunId ? writing : false;
     case EventType.STEP_STARTED:
     case EventType.REASONING_START:
+      return event.subagentRunId ? writing : false;
     case EventType.RUN_FINISHED:
     case EventType.RUN_ERROR:
       return false;

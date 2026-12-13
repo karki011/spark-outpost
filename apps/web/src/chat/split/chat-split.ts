@@ -88,6 +88,18 @@ export function restoredSplit(split: ChatSplit, chats: readonly ConversationSumm
   return split;
 }
 
+export function unlistedChats(split: ChatSplit, chats: readonly ConversationSummary[]): string[] {
+  return [split.primary, split.secondary].filter(
+    (id): id is string => id !== null && !chats.some((chat) => chat.id === id),
+  );
+}
+
+export function dropChat(split: ChatSplit, id: string): ChatSplit {
+  if (split.secondary === null) return split.primary === id ? { ...split, primary: null } : split;
+  const side = sideOf(split, id);
+  return side ? closePane(split, side) : split;
+}
+
 function chatId(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX ? value : null;
 }

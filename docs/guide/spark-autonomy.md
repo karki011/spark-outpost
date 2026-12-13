@@ -24,6 +24,8 @@ Choose what Spark does with finished work. About 1 minute.
 
 Explicit publishing restrictions take precedence, also one written in a thread's task or a message from another chat. Such text can hold publishing back but never allow it. For a plan approval, use [Plan mode](plan-card.md).
 
+The agent is asked to follow a restriction, yours included; Spark doesn't check it.
+
 ## For every new chat
 
 Open **Settings → Chats & autonomy** and change **How much Spark does alone**.

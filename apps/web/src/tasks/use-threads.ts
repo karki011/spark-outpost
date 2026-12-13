@@ -45,9 +45,11 @@ export function useThreads(parentId: string | null | undefined, enabled = true) 
 export function useThreadStatus(
   parentId: string | null | undefined,
   threadId: string | null,
-): ThreadStatus | null {
+): ThreadStatus | null | 'loading' {
   const rows = useThreads(parentId, threadId !== null);
-  return rows.data?.find((row) => row.id === threadId)?.status ?? null;
+  if (threadId !== null && !rows.data) return 'loading';
+  if (!rows.data) return null;
+  return rows.data.find((row) => row.id === threadId)?.status ?? null;
 }
 
 export function useStartAnyway(parentId: string) {

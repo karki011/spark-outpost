@@ -52,6 +52,12 @@ describe('applyRunEvent', () => {
     expect(
       applyRunEvent(at(5), 9, { type: EventType.STEP_STARTED, stepName: 'Read' }).writing,
     ).toBe(false);
+    const childStep = {
+      type: EventType.STEP_STARTED,
+      stepName: 'Read',
+      subagentRunId: 'child',
+    } as RunEvent;
+    expect(applyRunEvent(at(5), 9, childStep).writing).toBe(true);
   });
 
   it('notes how much reply text had arrived when each card was asked, once', () => {
