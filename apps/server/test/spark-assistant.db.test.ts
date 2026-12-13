@@ -133,6 +133,7 @@ describe('Ask Spark', () => {
       'spark_clear_finished',
       'spark_set_aside',
       'spark_meeting',
+      'spark_hand_to_spark',
     ]);
     expect(sparkToolsFor({}, EVERYTHING_AVAILABLE).some((tool) => tool.acts)).toBe(true);
   });

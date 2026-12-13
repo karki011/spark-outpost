@@ -21,7 +21,7 @@ import {
   type RecordedHooks,
   type SparkToolsHarness,
 } from './spark-mcp-support.ts';
-import { createTestDb, startChat, type TestDb } from './support.ts';
+import { createTestDb, eventually, startChat, type TestDb } from './support.ts';
 
 const TOOL = 'spark_hand_to_spark';
 const REQUEST = 'Check the README for the phrase zebra-crossing-42.';
@@ -96,11 +96,13 @@ describe('Ask Spark hands a job to a Spark', () => {
     expect(await jobs()).toEqual([]);
 
     const done = await confirmCard(t);
+    const [job] = await jobs();
+    const link = `spark-outpost://chat/${job!.conversation_id}`;
     expect(done.payload.sparkResult).toMatchObject({
       state: 'done',
-      message: `Handed a read-only job to Juniper in a new chat in ${project.name}. Its reply comes back to that chat as a workflow report.`,
+      message: `Handed a read-only job to Juniper in a new chat in ${project.name}. Its reply stays in that chat as a workflow report: ${link}`,
+      output: { conversationId: job!.conversation_id, link },
     });
-    const [job] = await jobs();
     expect(job).toMatchObject({ workflow_id: 'spark-job', source: 'assistant', message: REQUEST });
     expect(job!.conversation_id).not.toBe(assistant);
     const chat = await t.db.query<{ run_chat: boolean; projects: number }>(
@@ -154,8 +156,7 @@ describe('Ask Spark hands a job to a Spark', () => {
     });
     expect(result.json()).toMatchObject({
       outcome: 'done',
-      message:
-        'Handed a read-only job to Juniper in “Billing export”. Its reply comes back to that chat as a workflow report.',
+      message: `Handed a read-only job to Juniper in “Billing export”. Its reply stays in that chat as a workflow report: spark-outpost://chat/${conversationId}`,
     });
     expect(await jobs()).toMatchObject([
       { conversation_id: conversationId, source: 'assistant', workflow_id: 'spark-job' },
@@ -268,11 +269,30 @@ describe('Ask Spark hands a job to a Spark', () => {
     expect(asked.every((line) => line.includes('Ask Spark') && line.includes('Juniper'))).toBe(
       true,
     );
-    const { rows } = await t.db.query<{ payload: unknown }>(
-      `SELECT payload FROM run_protocol_log WHERE method = 'spark/ask_spark'`,
-    );
-    expect(rows.length).toBeGreaterThan(0);
-    const stored = [...live, ...rows.map((row) => JSON.stringify(row.payload))];
+    const persisted = await eventually(async () => {
+      const { rows } = await t.db.query<{ payload: Record<string, unknown> }>(
+        `SELECT payload FROM run_protocol_log WHERE run_id = $1 AND method = 'spark/ask_spark'`,
+        [askRun],
+      );
+      return rows.length > 0 ? rows.map((row) => row.payload) : null;
+    });
+    expect(persisted).toEqual([
+      {
+        action: {
+          action: 'ask_spark',
+          op: 'hand_to_spark',
+          sparkId: juniper.id,
+          spark: 'Juniper',
+          conversationId: null,
+          projectId: project.id,
+          place: 'camp',
+        },
+        by: 'Ask Spark',
+        outcome: 'done',
+        url: null,
+      },
+    ]);
+    const stored = [...live, ...persisted.map((payload) => JSON.stringify(payload))];
     expect(stored.some((line) => line.includes('zebra-crossing-42'))).toBe(false);
     expect(stored.some((line) => line.includes('hand_to_spark'))).toBe(true);
   });

@@ -17,7 +17,7 @@ import {
 } from '../../persistence/spark-results.ts';
 import { shipFailureMessage } from '../../ship/failure-hint.ts';
 import type { SparkToolDeps } from '../deps.ts';
-import { auditedAction } from './confirm.ts';
+import { ASK_SPARK_ACTOR, auditedAction } from './confirm.ts';
 import { performSparkAction } from './perform.ts';
 
 export interface SparkActionFollowThrough {
@@ -41,6 +41,7 @@ async function audit(
   action: SparkAction,
   result: SparkResult,
 ): Promise<void> {
+  const handoff = action.action === 'ask_spark' && action.op === 'hand_to_spark';
   const lean =
     isCalendarAction(action.action) ||
     isAtlassianAction(action.action) ||
@@ -51,13 +52,14 @@ async function audit(
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
     action.action === 'start_threads' ||
-    (action.action === 'ask_spark' && action.op === 'hand_to_spark');
+    handoff;
   const payload =
     action.action === 'share_artifact'
       ? redactValue({ action, outcome: result.state })
       : lean
         ? redactValue({
             action: auditedAction(action),
+            ...(handoff ? { by: ASK_SPARK_ACTOR } : {}),
             outcome: outcomeOf(action, result),
             url: result.url,
           })

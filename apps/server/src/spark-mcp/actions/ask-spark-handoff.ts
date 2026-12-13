@@ -1,4 +1,4 @@
-import type { AskSparkAction } from '@spark-outpost/contracts';
+import { sparkChatLink, type AskSparkAction } from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../../api/run-target.ts';
 import { startSparkJob } from '../../crew-flows/start-run.ts';
 import { workflowStore } from '../../crew-flows/workflow-store.ts';
@@ -90,11 +90,13 @@ export async function handToSpark(
   );
   const where =
     handoff.place.kind === 'chat'
-      ? `in “${handoff.place.name}”. Its reply comes back to that chat as a workflow report.`
-      : `in a new chat in ${handoff.place.name}. Its reply comes back to that chat as a workflow report.`;
+      ? `“${handoff.place.name}”`
+      : `a new chat in ${handoff.place.name}`;
+  const chatId = started.conversationId;
+  const link = chatId ? sparkChatLink(chatId, deps.linkScheme) : null;
   return {
-    message: `Handed a read-only job to ${handoff.sparkName} ${where}`,
+    message: `Handed a read-only job to ${handoff.sparkName} in ${where}. Its reply stays in that chat as a workflow report${link ? `: ${link}` : '.'}`,
     url: null,
-    output: { workflowRunId: started.id, conversationId: started.conversationId },
+    output: { workflowRunId: started.id, conversationId: chatId, ...(link ? { link } : {}) },
   };
 }
