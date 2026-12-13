@@ -10,6 +10,7 @@ import type { NeedItem } from './home-model.ts';
 export interface ReviewItem {
   chat: ConversationSummary;
   clean: boolean;
+  needsYou: boolean;
   line: string;
   attentionKey: string | null;
 }
@@ -39,6 +40,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: byId.get(item.conversationId!)!,
       clean: true,
+      needsYou: false,
       line: 'PR is clean · ready to merge',
       attentionKey: item.key,
     }));
@@ -48,6 +50,7 @@ export function reviewItems(
     .map((item): ReviewItem => ({
       chat: item.chat,
       clean: false,
+      needsYou: item.chat.thread?.status === 'needs_you',
       line: finishedLine(item, cycle),
       attentionKey: null,
     }));
