@@ -68,7 +68,7 @@ Events: `level` (for the meter), `speech`, `partial` and `final` (`text`, `reaso
 
 - **Bounded memory.** Samples are never written to disk or sent over the pipe. Each speech segment VAD closes (or cuts at 30 s, whisper's window) is transcribed at once and dropped, so the helper holds one segment (about 2 MB) plus text.
 - **Whisper invents text on silence** ("Thank you."): only VAD's speech spans are transcribed, and an empty result shows **Didn't catch that**.
-- **Hint** is whisper's initial prompt, built locally from project names, chat titles and ticket prefixes so `spark-outpost` and `CP` are recognised. Parakeet takes no hint; the host still sends it and the helper ignores it.
+- **Hint** is whisper's initial prompt, built locally from camp names, chat titles and ticket prefixes so `spark-outpost` and `CP` are recognised. Parakeet takes no hint; the host still sends it and the helper ignores it.
 
 ### When listening ends
 
@@ -139,10 +139,10 @@ Matching runs locally in TypeScript with a subset of Home Assistant's [hassil](h
 
 ### Slots and fuzzy matching
 
-- **Lists are the user's real names** from the island's query cache: projects (name and folder), chat titles (newest 200) and the Tickets inbox's keys and titles. The matcher never invents one.
+- **Lists are the user's real names** from the island's query cache: camps (name and folder), chat titles (newest 200) and the Tickets inbox's keys and titles. The matcher never invents one.
 - **Normalising:** lower case, filler dropped, number words to digits, spelled letters joined with a sound-alike table (see → C, oh → 0 by digits). "C P four nine zero eight four" becomes `cp49084`, matching `CP-49084`. A key that parses but isn't cached is looked up with the ticket detail route, as typing it would.
 - **Scoring:** token-set similarity, Jaro-Winkler per token; a candidate at 0.85 or above and 0.1 ahead of the next is preselected.
-- **Ambiguity asks which one:** the top three above 0.6, picked by click, ↑↓ and Enter, or by voice ("the first one"). Nothing above 0.6 says **No project called "…"**.
+- **Ambiguity asks which one:** the top three above 0.6, picked by click, ↑↓ and Enter, or by voice ("the first one"). Nothing above 0.6 says **No camp called "…"**.
 
 ### Answers
 
@@ -155,12 +155,12 @@ Matching runs locally in TypeScript with a subset of Home Assistant's [hassil](h
 2. **Working it out** while whisper runs; the transcript then shows above the result.
 3. **The result**, focused on its confirm button or text box:
 
-| Intent       | Screen                                                                      | Confirm                  |
-| ------------ | --------------------------------------------------------------------------- | ------------------------ |
-| `start_chat` | **New chat** with the project chip, a removable ticket chip (new), the task | Enter, Send, or "send"   |
-| `open`       | A result card of what was found, the best match preselected                 | Enter, a click, or "yes" |
-| `reply`      | **Chats** → the chat → **Reply**, text filled                               | Enter, Send, or "send"   |
-| none         | **Ask Spark** with the transcript in the box                                | Enter, Ask, or "send"    |
+| Intent       | Screen                                                                   | Confirm                  |
+| ------------ | ------------------------------------------------------------------------ | ------------------------ |
+| `start_chat` | **New chat** with the camp chip, a removable ticket chip (new), the task | Enter, Send, or "send"   |
+| `open`       | A result card of what was found, the best match preselected              | Enter, a click, or "yes" |
+| `reply`      | **Chats** → the chat → **Reply**, text filled                            | Enter, Send, or "send"   |
+| none         | **Ask Spark** with the transcript in the box                             | Enter, Ask, or "send"    |
 
 With a ticket, Send uses the existing ticket start route (`projectId`, `note` = the task) and shows its **Move to In Progress** choice, since that writes to Jira or Linear. **Confirming by voice** needs a fresh press; Spark never listens on its own after a result, and `confirm` is bound to that result's id.
 
@@ -218,7 +218,7 @@ No Phase 1 PR is done until each check below has run on this Mac and the PR repo
 | Check                          | Evidence                                                                               |
 | ------------------------------ | -------------------------------------------------------------------------------------- |
 | Transcript accurate            | Transcript beside each phrase, `say` and WAV                                           |
-| Fuzzy match right              | 1 picks the orders-web-app project and CP-49084; 2 the Dashboards chat                 |
+| Fuzzy match right              | 1 picks the orders-web-app camp and CP-49084; 2 the Dashboards chat                    |
 | Prefilled card, nothing starts | Screenshot; no run or message until Enter or "send"                                    |
 | Spoken answer plays and stops  | 3 and 4 prefill Ask Spark; once sent, the reply is spoken; Esc and a new press stop it |
 | End rules                      | A command ends after about 0.9 s of silence; 5 runs through its pauses until a press   |
@@ -254,7 +254,7 @@ How Phase 1 settles what the design left open:
 
 ### Verified, and not
 
-Project names in these results are replaced with the demo name `orders-web-app`; the recorded run used another project, so this does not show recognition of the phrase as written. On 2026-10-15 (Apple silicon, macOS 26.5, Electron 44.4.5 in the Developer ID signed **Spark Outpost Dev** shell, throwaway data folder, Claude Code CLI signed in): the helper built for arm64 and x64 (minos 12.0, system libraries only) and its Swift tests passed. Through the helper's file input, `say` WAVs gave: 1 "Start a chat and feature, web apps, for CP49084, at Creator Email.", 2 "Open the Dashboards Chat.", 3 "What tickets do I have pending?", 4 "Who needs me?", 5 as a command "please check the login redirect." (`paused` after the first 2 s gap) and as a dictation all three sentences through both pauses (`stopped`). In the app with `testPress`, 1 opened **New chat** with orders-web-app, CP-49084 and the task and started nothing; 2 showed **Found Dashboards** preselected; 3 and 4 answered at once and were spoken; Esc and a new press each stopped a spoken answer; Esc during a listen gave `cancelled` and no result; a spoken free-form question went to Ask Spark, "send it" sent it, real Claude answered in 19 s and the answer was spoken. `nettop` over the session showed no socket for `spark-voice`. With the media guard, `getUserMedia` in the main window and the island rejects with `NotAllowedError` in 0–1 ms (it hung before the guard, because Chromium asks macOS first).
+Camp names in these results are replaced with the demo name `orders-web-app`; the recorded run used another camp, so this does not show recognition of the phrase as written. On 2026-10-15 (Apple silicon, macOS 26.5, Electron 44.4.5 in the Developer ID signed **Spark Outpost Dev** shell, throwaway data folder, Claude Code CLI signed in): the helper built for arm64 and x64 (minos 12.0, system libraries only) and its Swift tests passed. Through the helper's file input, `say` WAVs gave: 1 "Start a chat and feature, web apps, for CP49084, at Creator Email.", 2 "Open the Dashboards Chat.", 3 "What tickets do I have pending?", 4 "Who needs me?", 5 as a command "please check the login redirect." (`paused` after the first 2 s gap) and as a dictation all three sentences through both pauses (`stopped`). In the app with `testPress`, 1 opened **New chat** with orders-web-app, CP-49084 and the task and started nothing; 2 showed **Found Dashboards** preselected; 3 and 4 answered at once and were spoken; Esc and a new press each stopped a spoken answer; Esc during a listen gave `cancelled` and no result; a spoken free-form question went to Ask Spark, "send it" sent it, real Claude answered in 19 s and the answer was spoken. `nettop` over the session showed no socket for `spark-voice`. With the media guard, `getUserMedia` in the main window and the island rejects with `NotAllowedError` in 0–1 ms (it hung before the guard, because Chromium asks macOS first).
 
 On 2026-10-16, in the same signed **Spark Outpost Dev** shell with Microphone, Input Monitoring and Accessibility granted, through the built-in mic with `say` on the speakers and ⌥⇧V posted as a key event:
 
@@ -272,7 +272,7 @@ On 2026-10-16, in the same signed **Spark Outpost Dev** shell with Microphone, I
 
 Still open: Fn twice (it needs **Press 🌐 key to** set to Do Nothing and Dictation off or on another shortcut); ticket matching by voice (no tracker was connected, so phrase 1's CP-49084 was not run); and short phrases spoken into the mic. "who needs me" was never heard right through the speaker, so the spoken instant answer was checked with "what's running". `dev-app.ts` passes `SPARK_VOICE_FILE_INPUT`, so the WAV `testPress` path runs in the signed shell.
 
-The run found that the island kept the project list it loaded at start, so a project linked later was missing from spoken commands and the hint until a restart. A `command` listen now starts at once with the cached hint and fetches the projects alongside; the transcript is matched against the fresh list (or the cached one after 500 ms), so a hold-to-talk release is never held back by the fetch.
+The run found that the island kept the camp list it loaded at start, so a camp linked later was missing from spoken commands and the hint until a restart. A `command` listen now starts at once with the cached hint and fetches the camps alongside; the transcript is matched against the fresh list (or the cached one after 500 ms), so a hold-to-talk release is never held back by the fetch.
 
 On 2026-10-20 (the island inbox change, signed **Spark Outpost Dev** shell, throwaway data folder, microphone and Input Monitoring already granted, 🌐 set to Emoji so the shortcut was ⌥⇧V; no provider signed in): the base model downloaded through **Turn on** and matched its sha256. With `say` WAVs through `testPress`:
 
@@ -281,7 +281,7 @@ On 2026-10-20 (the island inbox change, signed **Spark Outpost Dev** shell, thro
 - "what tickets do I have pending" and "who needs me" were transcribed exactly, answered at once and spoken. Esc and a new press ("what's running") each stopped a spoken answer (`interrupted: true`).
 - Esc during a listen gave `cancelled` and no result.
 - The paused phrase ended at its first pause as a command (`paused`) and ran through both pauses as a dictation (`stopped`), with "add a test for it" heard as "at a test rate".
-- A start phrase naming a project that didn't exist said so and started nothing, and no chat was created during the run.
+- A start phrase naming a camp that didn't exist said so and started nothing, and no chat was created during the run.
 - `lsof` showed no socket for `spark-voice`.
 
 Not run that day: Fn twice, the mic through the speakers, the Browser pane's `getUserMedia`, and the real Claude chat, Terminal and Ask Spark sends.
@@ -329,7 +329,7 @@ Recorded on 2026-11-02 and 2026-11-03, when the Whisper models were still offere
 | Setup's Voice step               | Parakeet preselected; **Download 549 MB and continue** moved on in about 2 s; the download finished in about 15 s with size and sha256 matching                       |
 | Parakeet commands, no hint       | "start a chat in spark outpost to fix the login redirect on the settings page" opened New chat with **spark-outpost** and the task, nothing sent; 5 of 6 others exact |
 | Live words                       | Parakeet partials from 686 ms ("Start a ch") to 4,240 ms, final at 4,621 ms; about 70 ms a decode                                                                     |
-| Whisper base (removed)           | Downloaded and switched by radio; the project name came through thanks to the hint                                                                                    |
+| Whisper base (removed)           | Downloaded and switched by radio; the camp name came through thanks to the hint                                                                                       |
 | Whisper large v3 turbo (removed) | Cancel at 9% left no file; download and switch about 15 s, sha256 matching; fewer partials, as expected                                                               |
 | Switch during a listen           | The running listen finished on the old model; the next used the new one                                                                                               |
 | Network                          | `lsof` showed no sockets for `spark-voice`                                                                                                                            |

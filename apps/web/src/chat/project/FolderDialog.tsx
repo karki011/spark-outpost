@@ -67,7 +67,7 @@ const COPY: Record<FolderPurpose, { title: string; lede: string; use: string }> 
   },
   project: {
     title: 'Choose a camp folder',
-    lede: "Your AI can read files in this folder to answer questions. It won't change them.",
+    lede: 'Your AI can read files in this folder, and change them when the chat’s agent mode allows.',
     use: 'Use this folder',
   },
   locate: {

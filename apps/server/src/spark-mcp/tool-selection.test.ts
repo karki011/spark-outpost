@@ -162,7 +162,7 @@ describe('what a session is told about tools it was not offered', () => {
     expect(note).toContain('connect Atlassian, Linear or ServiceNow in Settings → Connectors');
     expect(note).toContain('connect Slack in Settings → Connectors');
     expect(note).toContain('GitHub repo tools (connect GitHub in Settings → Connectors');
-    expect(note).toContain('spark_map and spark_find (link a project to the chat)');
+    expect(note).toContain('spark_map and spark_find (link a camp to the chat)');
     expect(note).toContain('next message');
     expect(sparkInstructionsFor(NOTHING)).toContain(note);
   });

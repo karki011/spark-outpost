@@ -322,7 +322,7 @@ export const Rail = memo(function Rail({
           aria-current={view === item.id ? 'page' : undefined}
           title={
             item.id === 'chats' && view === 'chats' && reopens
-              ? `Show chats sidebar (${SIDEBAR_HINT})`
+              ? `Show camps sidebar (${SIDEBAR_HINT})`
               : railTitle(item.label, index + 1)
           }
           aria-keyshortcuts={railAriaKeys(index + 1)}

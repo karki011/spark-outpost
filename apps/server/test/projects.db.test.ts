@@ -144,9 +144,7 @@ describe('projects', () => {
   it('refuses the disk root, the home folder, files, and missing folders', async () => {
     for (const rootPath of ['/', homedir()]) {
       const response = await post('/api/projects', { rootPath }).expect(400);
-      expect(response.body.error).toBe(
-        'Choose a project folder, not your whole disk or home folder.',
-      );
+      expect(response.body.error).toBe('Choose a camp folder, not your whole disk or home folder.');
     }
     await post('/api/projects', { rootPath: join(root, 'README.md') }).expect(400);
     await post('/api/projects', { rootPath: join(base, 'missing') }).expect(400);
@@ -217,9 +215,9 @@ describe('reading project files', () => {
     const project = await linked();
     const cases: [string, string][] = [
       ['.env', "Spark Outpost won't attach secret files like .env."],
-      ['../outside.txt', 'That file is outside the project folder.'],
+      ['../outside.txt', 'That file is outside the camp folder.'],
       ['logo.bin', "That file isn't text, so it can't be shown here."],
-      ['missing.md', "That file doesn't exist in the project."],
+      ['missing.md', "That file doesn't exist in the camp."],
     ];
     for (const [path, message] of cases) {
       const response = await read(project.id, path);
@@ -259,12 +257,12 @@ describe('attaching project files', () => {
     const project = await linked();
     const cases: [string, string][] = [
       ['.env', "Spark Outpost won't attach secret files like .env."],
-      ['escape.txt', 'That file is outside the project folder.'],
-      ['../outside.txt', 'That file is outside the project folder.'],
-      [join(base, 'outside.txt'), 'That file is outside the project folder.'],
+      ['escape.txt', 'That file is outside the camp folder.'],
+      ['../outside.txt', 'That file is outside the camp folder.'],
+      [join(base, 'outside.txt'), 'That file is outside the camp folder.'],
       ['big.txt', 'That file is too large. Text files must be 512 KB or smaller.'],
-      ['logo.bin', 'Only text files can be attached from a project folder.'],
-      ['missing.md', "That file doesn't exist in the project."],
+      ['logo.bin', 'Only text files can be attached from a camp folder.'],
+      ['missing.md', "That file doesn't exist in the camp."],
       ['src', 'That path is not a file.'],
     ];
     for (const [path, message] of cases) {

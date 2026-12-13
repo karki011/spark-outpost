@@ -227,7 +227,7 @@ describe('saving', () => {
       schedule: { ...start.schedule, enabled: true },
       triggers: { ...start.triggers, commit: true },
     }));
-    const { api, calls } = recordingApi({ schedule: 'That project is not in Spark' });
+    const { api, calls } = recordingApi({ schedule: 'That camp is not in Spark' });
     const outcome = await saveDraft('review', draft, saved, 'hash-1', api);
     expect(calls).toEqual(['workflow', 'triggers', 'schedule']);
     expect(outcome.hash).toBe('hash-2');
@@ -237,7 +237,7 @@ describe('saving', () => {
       triggers: false,
     });
     expect(saveFailureText(outcome)).toBe(
-      'The schedule didn’t save: That project is not in Spark. The steps and the triggers are saved. Your changes are still here.',
+      'The schedule didn’t save: That camp is not in Spark. The steps and the triggers are saved. Your changes are still here.',
     );
   });
 });

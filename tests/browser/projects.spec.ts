@@ -220,7 +220,7 @@ test('shows a server refusal on the file chip', async ({ page }) => {
   await newChat(page);
   await addRecent(page, 'app');
   await page.route('**/api/projects/*/attachments', (route) =>
-    route.fulfill({ status: 400, json: { error: 'That file is outside the project folder.' } }),
+    route.fulfill({ status: 400, json: { error: 'That file is outside the camp folder.' } }),
   );
 
   await page.getByRole('button', { name: 'Add files and context' }).click();
@@ -229,6 +229,6 @@ test('shows a server refusal on the file chip', async ({ page }) => {
   await page.getByRole('option', { name: /README\.md/ }).click();
 
   const chips = page.getByRole('group', { name: 'Attachments' });
-  await expect(chips).toContainText('That file is outside the project folder.');
+  await expect(chips).toContainText('That file is outside the camp folder.');
   await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
 });

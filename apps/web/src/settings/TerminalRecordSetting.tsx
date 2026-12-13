@@ -11,7 +11,7 @@ const RECORD_INFO = {
     },
     {
       label: 'Flags',
-      text: 'A push of another branch, a force push, a protected file or a write outside the project gets a flag. Nothing is stopped.',
+      text: 'A push of another branch, a force push, a protected file or a write outside the camp folders gets a flag. Nothing is stopped.',
     },
     {
       label: 'Secrets',

@@ -94,7 +94,7 @@ export const mcpEnableRequestSchema = z
     fingerprint: fingerprintSchema.optional(),
   })
   .refine((body) => body.scope === 'global' || body.scopeId !== undefined, {
-    message: 'Project and chat switches need the project or chat.',
+    message: 'Camp and chat switches need the camp or chat.',
   })
   .refine((body) => body.enabled !== true || body.fingerprint !== undefined, {
     message: SERVER_FINGERPRINT_MESSAGE,

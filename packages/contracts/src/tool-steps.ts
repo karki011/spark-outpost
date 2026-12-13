@@ -238,9 +238,9 @@ export function placeNoteText(branch: string, inPlace: boolean): string {
 
 const ALLOWED_NOTE = /^Allowed .+ \(((?:[^()]|\([^()]*\))+)\)$/s;
 export const ALLOWED_REASONS = {
-  allowlist: 'on the project allowlist',
+  allowlist: 'on the camp allowlist',
   runRule: 'allowed for this run',
-  safeRead: 'a read-only command inside the project',
+  safeRead: 'a read-only command inside the camp folders',
   planning: 'planning changes no files',
   publishAsked: 'you asked to push or open a PR',
   publishFullAuto: 'Full auto → PR',
@@ -248,7 +248,11 @@ export const ALLOWED_REASONS = {
   rerequestReview: "re-requesting review from this pull request's own reviewers",
   askAuto: 'Automatic in an Ask turn',
 } as const;
-const GATE_REASONS: ReadonlySet<string> = new Set(Object.values(ALLOWED_REASONS));
+const STORED_REASONS = ['on the project allowlist', 'a read-only command inside the project'];
+const GATE_REASONS: ReadonlySet<string> = new Set([
+  ...Object.values(ALLOWED_REASONS),
+  ...STORED_REASONS,
+]);
 
 function isGateReason(reason: string): boolean {
   return (

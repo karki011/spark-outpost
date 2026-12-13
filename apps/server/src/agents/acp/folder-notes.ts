@@ -6,5 +6,5 @@ export function primaryOnlyNote(definition: AgentDefinition, primary: string): s
 }
 
 export function noFolderAccessNote(definition: AgentDefinition): string {
-  return `${definition.name} can't browse project folders; attach files with @ instead`;
+  return `${definition.name} can't browse camp folders; attach files with @ instead`;
 }

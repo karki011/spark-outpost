@@ -19,7 +19,7 @@ Non-goals:
 - Nothing runs inside a turn (AGENTS.md: Spark adds nothing to a turn). The review is a separate background run.
 - No writes without the user: a lesson never creates, moves or removes a file on its own.
 - No caps or budgets: the review run's time, tokens and cost are measured and shown, never limited.
-- No sharing across projects and no global skills in phase 1.
+- No sharing across camps and no global skills in phase 1.
 
 ## Constraints in Spark today
 
@@ -27,7 +27,7 @@ Non-goals:
 - **Background child runs exist.** The digest enqueues a run (`digest/service.ts`, `requestDigest`), the worker picks it up through `isDigestRun` (`workflow/worker.ts`), and `executeDigest` runs it with `executeChildRun` and parses the reply (`digest/execute.ts`, `workflow/execute-run.ts`).
 - **The turn hook point.** `changesKept` (`workflow/chat-turn-hooks.ts`, implemented in `chat-turn-steps.ts`) runs inside `afterReply`, before `finishRun` (`workflow/chat-turn.ts`), and only for Do turns with changed files. It misses the strongest signal: a correction in an Ask or Plan turn, or a turn with no edits.
 - **Skill folders.** `agent-config/discovery.ts` scans `.claude/skills`, `.agents/skills` and `.codex/skills`. Claude gets all three through the sanitized plugin built from `scan.skills` (`agent-config/plugin-dir.ts`, `launch.ts`); Z.ai runs on the same Claude adapter (`ACP_AGENTS.md`); Codex reads `.agents/skills` and `.codex/skills` itself (`REPO_AGENT_CONFIG.md`). So today `.agents/skills` reaches every provider.
-- **Trust does not cover skills yet.** The trust fingerprint holds hooks, allow rules and MCP servers only (`executableItems` in `agent-config/trust.ts`); skills follow their own per-project switch (`REPO_AGENT_CONFIG.md`, "Fingerprint").
+- **Trust does not cover skills yet.** The trust fingerprint holds hooks, allow rules and MCP servers only (`executableItems` in `agent-config/trust.ts`); skills follow their own per-camp switch (`REPO_AGENT_CONFIG.md`, "Fingerprint").
 - **Protected paths.** `INSTRUCTION_PREFIXES` in `projects/path-policy.ts` is `.claude/`, `.cursor/rules/` and `.spark/`, plus `AGENTS.md` and `CLAUDE.md` by name. An agent's write under `.agents/` or `.codex/` does not ask today; the separate safety-floor change on branch `spark/protect-agent-folders` adds them and is a prerequisite for phase 1.
 - **Drafts the user starts.** Outpost drafts (removed with outposts on November 20, 2026) and agent plans (`workflow/plan-recorder.ts`, `persistence/plan-documents.ts`) live in the database and take effect only when the user acts.
 - **Remote.** Every route needs a rule in `remote/route-rules.ts` or the policy test fails. When this was written, outpost drafts were readable from a device and starting one stayed on the Mac; outposts are gone since November 20, 2026.
@@ -37,9 +37,9 @@ Non-goals:
 1. The chat's ⋯ menu has **Find a lesson**, which queues a review run for that chat. A chat whose pull request is merged gets one automatically (phase 2). The run shows its time and cost like any run.
 2. With nothing found, one line says "No lesson found". Otherwise a **Lesson** card appears under the last reply: the target ("Patch `.agents/skills/release/SKILL.md`" or "New skill `pnpm-filters`"), a one-line reason, the message it came from, and the diff or new file.
 3. **Accept** writes the file; the click is the approval, so no second card appears. **Edit** opens the text in place first. **Dismiss** is kept so the same lesson is not offered again.
-4. Settings → Projects lists the skills Spark created from a lesson (not ones a lesson only patched), with accept date, last seen use, state (active, stale, archived), Pin and Restore.
+4. Settings → Camps lists the skills Spark created from a lesson (not ones a lesson only patched), with accept date, last seen use, state (active, stale, archived), Pin and Restore.
 
-**Who writes the file.** Spark, on Accept; the agent never does. The file lands in the chat's working folder: its worktree on its own spark/\* branch, or the user's checkout when the chat works there. A chat with no project gets no lesson. The file is an ordinary uncommitted change: it never starts a publish by itself, and it ships with the chat's next commit or pull request like any kept change, so a later turn's publish can include it.
+**Who writes the file.** Spark, on Accept; the agent never does. The file lands in the chat's working folder: its worktree on its own spark/\* branch, or the user's checkout when the chat works there. A chat with no camp gets no lesson. The file is an ordinary uncommitted change: it never starts a publish by itself, and it ships with the chat's next commit or pull request like any kept change, so a later turn's publish can include it.
 
 **Trust on Accept.** In the same step that writes the file, Spark adds the new skill to the folder's trusted fingerprint, so the user's own accepted lesson never asks them to trust the folder again.
 
@@ -113,7 +113,7 @@ Only skills with a `lesson_skills` row are aged. Proposal: count Claude's `Skill
 
 ## Claude vs Codex
 
-- A new skill goes to `.agents/skills/<name>/SKILL.md` when every provider the project's chats use reads that folder, which is true today. Otherwise it goes to the chat's provider folder (`.claude/skills/` or `.codex/skills/`).
+- A new skill goes to `.agents/skills/<name>/SKILL.md` when every provider the camp's chats use reads that folder, which is true today. Otherwise it goes to the chat's provider folder (`.claude/skills/` or `.codex/skills/`).
 - A patch edits the file where it is. A `.claude/skills` skill never reaches Codex, so the card says which agents will see it.
 - Claude's plugin drops `allowed-tools`, `hooks` and similar frontmatter, and inline `!` shell never runs, so a lesson cannot widen permissions.
 
@@ -123,7 +123,7 @@ Only skills with a `lesson_skills` row are aged. Proposal: count Claude's `Skill
 - **Skill file changed since the draft:** Accept refuses (the `base_hash` no longer matches) and offers a fresh review.
 - **Dismissed lesson returns:** past dismissals go into the review as "already declined".
 - **Prompt injection in chat text:** the draft is data; the target is validated as above, the user reads the full text before Accept, and frontmatter is limited to `name` and `description`.
-- **Skills switched off for the project:** the card says the skill won't load until the switch is on.
+- **Skills switched off for the camp:** the card says the skill won't load until the switch is on.
 - **Skill arrives from elsewhere** (a pull, another tool): it changes the fingerprint, and the folder shows "Folder setup changed" with the skill listed.
 - **Paired device:** reading drafts may be `always`; Accept, Edit, Dismiss, Restore and archive are `never` in `route-rules.ts`.
 
@@ -143,7 +143,7 @@ Only skills with a `lesson_skills` row are aged. Proposal: count Claude's `Skill
 1. **Protect `.agents/` and `.codex/` like `.claude/`.** An agent's write to any skill folder should ask the same way. Done in `spark/protect-agent-folders`; this design depends on it and does not implement it.
 2. **Skills count toward the trust fingerprint, and Accept updates it at the same time.** A skill from elsewhere is now visible, and the user's own lesson never asks for re-trust. This is in phase 1.
 3. **The automatic trigger is a merged pull request; Find a lesson stays; a quiet period is deferred.** A merge is a strong, rare and cheap signal.
-4. **New skills go to `.agents/skills/` when the project's agents read it, else the chat's provider folder.** One folder serves Claude, Z.ai and Codex today, per `discovery.ts` and the Codex adapter.
+4. **New skills go to `.agents/skills/` when the camp's agents read it, else the chat's provider folder.** One folder serves Claude, Z.ai and Codex today, per `discovery.ts` and the Codex adapter.
 5. **Archived skills go to Spark's data folder with their original path recorded.** The repo stays clean, and Restore is one click.
 6. **An accepted lesson is an ordinary uncommitted change.** It ships with the chat's next commit or pull request and never starts a publish by itself.
 

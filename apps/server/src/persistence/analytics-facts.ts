@@ -47,7 +47,7 @@ WITH turns AS (
 )
 SELECT t.id,
   to_char(t.created_at AT TIME ZONE $4, 'YYYY-MM-DD') AS day,
-  COALESCE(p.name, 'No project') AS project,
+  COALESCE(p.name, 'No camp') AS project,
   COALESCE(t.category, 'unknown') AS category,
   COALESCE(orc.retries, 0) AS retries,
   COALESCE(crew.roles, '{}') AS roles,

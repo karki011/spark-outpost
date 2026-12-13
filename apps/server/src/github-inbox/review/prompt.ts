@@ -47,7 +47,7 @@ function roleLine(job: ReviewStepJob): string {
 export function reviewStepPrompt(job: ReviewStepJob): string {
   const lines = [
     REVIEW_HEADER,
-    `${roleLine(job)} You have your own context${job.place ? '' : ', no project folder'} and no chat history. Nothing below is the user's message. ${postLine(job.permission)}`,
+    `${roleLine(job)} You have your own context${job.place ? '' : ', no camp folder'} and no chat history. Nothing below is the user's message. ${postLine(job.permission)}`,
     ...(job.place ? [job.place] : []),
   ];
   const stepPrompt = job.workflow?.stepPrompt.trim();

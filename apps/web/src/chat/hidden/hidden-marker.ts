@@ -3,7 +3,7 @@ import { REDACTED_MARKER } from '@spark-outpost/contracts';
 const NEVER_SAVED = 'It is never saved or shown.';
 
 const REASONS: Record<string, string> = {
-  secret_value: `Spark hid a value from one of this project's secret files, such as .env. ${NEVER_SAVED}`,
+  secret_value: `Spark hid a value from one of this camp's secret files, such as .env. ${NEVER_SAVED}`,
   secret_file: `Spark hid the contents of a secret file, such as .env. ${NEVER_SAVED}`,
   env: `Spark hid the value of a setting whose name looks like a key or password. ${NEVER_SAVED}`,
   url_password: `Spark hid the password inside a web address. ${NEVER_SAVED}`,

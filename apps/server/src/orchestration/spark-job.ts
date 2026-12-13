@@ -31,7 +31,7 @@ function contextLines(job: SparkJob): string[] {
   }
   if (job.hasProject) {
     lines.push(
-      '- The change so far: run `git status` and `git diff` in the project folder to see it.',
+      '- The change so far: run `git status` and `git diff` in the camp folder to see it.',
     );
   }
   if (job.lastReply) {
@@ -45,8 +45,8 @@ function contextLines(job: SparkJob): string[] {
 export function sparkJobPrompt(job: SparkJob): string {
   const who = sparkWho(job.spark);
   const access = job.hasProject
-    ? 'You can read the project and run read-only commands. You cannot change files, push or open pull requests.'
-    : 'This chat has no project folder, so work from the message and the context below.';
+    ? 'You can read the camp and run read-only commands. You cannot change files, push or open pull requests.'
+    : 'This chat has no camp folder, so work from the message and the context below.';
   const context = contextLines(job);
   return [
     SPARK_JOB_HEADER,

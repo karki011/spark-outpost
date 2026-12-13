@@ -1,6 +1,6 @@
-# Project Map
+# Camp map
 
-The Project Map is a background, read-mostly model of each linked repository: every indexed file,
+The Camp map is a background, read-mostly model of each camp's repository: every indexed file,
 its resolved imports, the areas the files group into, how important each file is, stable 2D
 positions for a "sky" of areas and the files inside them, Jev labels per area, and links between
 repositories (a front end calling a back end, shared packages, shared env keys). The Map page in
@@ -99,7 +99,7 @@ the web app draws it (see [The UI page](#the-ui-page)).
    the area's 30 most important files are the ones it was labelled with. At most 300 areas per
    build go to Jev. A request identical to one answered in the last 7 days (same policy, model,
    state and questions) is answered from `jev_answer_cache` instead of a call; see
-   [JEV.md](JEV.md#project-map).
+   [JEV.md](JEV.md#camp-map).
 7. **Links** (`map/link-match.ts`, `map/links.ts`). After a repo builds, links are recomputed
    for every pair it forms with another built map whose pair signature (both sides' source
    signatures plus `MAP_LINK_POLICY`) changed:
@@ -140,7 +140,7 @@ the web app draws it (see [The UI page](#the-ui-page)).
   The index phase now reports files read against files to read.
 - `map_labels`: per area label, source, confidence, the basis files and policy version.
 - `map_overrides`: user category overrides keyed by **root path and area id**, not by map row,
-  so they survive rebuilds, rules changes and even removing and re-adding the project. Overrides
+  so they survive rebuilds, rules changes and even removing and re-adding the camp. Overrides
   always win when the API merges labels.
 - `map_jev_calls`: audit of every map Jev call; 0108 adds `from_cache` for answers served from
   the cache.
@@ -205,9 +205,9 @@ and costs no model call.
 
 `spark_map_note` saves the explanation through the `save_map_note` action
 (`spark-mcp/actions/map-note-actions.ts`, `proposeAction`), so the agent's mode decides whether it
-runs at once or waits on a card showing the project, area, text and cited lines; it is not offered
+runs at once or waits on a card showing the camp, area, text and cited lines; it is not offered
 to read-only turns. Sources are checked before any card and again when it is saved
-(`map/area-notes.ts`): each path is normalised and must stay inside the project, be a file on the
+(`map/area-notes.ts`): each path is normalised and must stay inside the camp, be a file on the
 map with a line range inside it, and not be a secret or `.sparkignore` path; at least one must be
 in the area. The card carries the redacted text and each source's `content_hash` as read
 (line counts and hashes both come from the `code_index_files` row); a source whose file changed
@@ -257,7 +257,7 @@ It has:
   (`tree-layout.ts`, `tree-layout-worker.ts`); tall ranks wrap into columns of six and very wide
   chains fold into a grid. Drawn with React Flow (`@xyflow/react`, only visible nodes rendered,
   minimap, zoom, compact cards when zoomed far out). Arrow keys move between cards, Enter opens,
-  Escape closes, F focuses a file; search opens the path to a file and centres it. Two projects sit
+  Escape closes, F focuses a file; search opens the path to a file and centres it. Two camps sit
   in two columns (callers first) with dashed link edges. React Flow and dagre load with the map
   chunk only (the Map page and the tree are lazy chunks);
 - **Focus** (`focus/`): one file's imports on the left and importers on the right, 1 or 2 hops,
@@ -273,13 +273,13 @@ It has:
   (`MapStatusPill.tsx`) and, on a first build, a card with one blob per stage (Reader, Tracer,
   Jev, Linker in combined maps), a segmented bar and a rough time left (`build-stages.ts`,
   `BuildStages.tsx`); "paused while agents run" puts every blob to sleep;
-- an empty state with one lede, **Add a project** (the folder dialog) and one privacy line, and
-  a retry state when the projects list cannot be loaded (`MapEmpty.tsx`);
+- an empty state with one lede, **Add a camp** (the folder dialog) and one privacy line, and
+  a retry state when the camps list cannot be loaded (`MapEmpty.tsx`);
 - an area review with the per-area category override (`ReviewAreas.tsx`, `use-area-review.ts`);
 - a file detail sheet that can open the file in a chat, and highlights for files changed in the
   latest chat and their dependents (`FileDetailSheet.tsx`, `use-chat-changes.ts`,
   `CoreImpactNote.tsx`);
 - a **Running chats** overlay (`use-running-chats.ts`, `running-model.ts`, `RunningChatsPanel.tsx`):
-  active chats of the selected projects come from the conversation list and each one's files from
+  active chats of the selected camps come from the conversation list and each one's files from
   `GET /api/runs/:id/changes`, refetched on run and step events; marks reuse the changed-file ring
   and the tree and outline counts, falling back to the area by folder.

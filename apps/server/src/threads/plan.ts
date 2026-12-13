@@ -60,7 +60,7 @@ export function quoted(title: string): string {
 }
 
 export function folderMissing(project: string): string {
-  return `The folder for ${project} is missing. Restore it or choose another project.`;
+  return `The folder for ${project} is missing. Restore it or choose another camp.`;
 }
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -132,8 +132,8 @@ function projectOf(facts: PlanFacts, piece: ThreadPiece): PlanProject {
     const names = listed(facts.projects.map((project) => project.name));
     throw new PlanRefusal(
       wanted === undefined
-        ? 'This chat’s project no longer exists, so name a project for each piece.'
-        : `${quoted(piece.title)}: no project called ${wanted}. Projects: ${names}.`,
+        ? 'This chat’s camp no longer exists, so name a camp for each piece.'
+        : `${quoted(piece.title)}: no camp called ${wanted}. Camps: ${names}.`,
     );
   }
   if (!found.folderExists) throw new PlanRefusal(folderMissing(found.name));

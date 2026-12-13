@@ -217,7 +217,7 @@ describe('a plan of threads', () => {
 
   it('refuses a project that does not exist or whose folder is gone', () => {
     expect(refusal([piece('Web', { project: 'blog' })])).toBe(
-      '“Web”: no project called blog. Projects: shop, site.',
+      '“Web”: no camp called blog. Camps: shop, site.',
     );
     const projects = [{ id: SHOP, name: 'shop', folderExists: false }];
     expect(refusal([piece('Web')], { projects })).toBe(folderMissing('shop'));

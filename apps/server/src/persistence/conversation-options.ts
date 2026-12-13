@@ -44,7 +44,7 @@ export async function applyConversationOptions(
         JSON.stringify([...new Set(options.projectIds)])
       ) {
         throw new NativeTerminalConflictError(
-          'Change linked projects from this session’s Work panel.',
+          'Change linked camps from this session’s Work panel.',
         );
       }
     }

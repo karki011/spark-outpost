@@ -15,7 +15,7 @@ export function findIssues(outcome: ScanOutcome, found: CodeLeads): string[] {
   }
   if (report?.partial) issues.push('The search ran out of time; some matches may be missing.');
   if (report?.index === 'missing') {
-    issues.push('This project has no code index yet. It is being built; text matches only.');
+    issues.push('This camp has no code index yet. It is being built; text matches only.');
   }
   if (report?.index === 'building') {
     issues.push('The code index is still building; symbols and line ranges may be missing.');

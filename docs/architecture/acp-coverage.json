@@ -68,7 +68,7 @@
   "client-method:fs/read_text_file": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/fs-handlers.ts, apps/server/src/agents/acp/acp-provider.ts",
-    "note": "Registered only when a project folder is linked. Goes through the project path policy, honors line and limit, returns -32002 for a missing file and records a Read step."
+    "note": "Registered only when a camp folder is linked. Goes through the project path policy, honors line and limit, returns -32002 for a missing file and records a Read step."
   },
   "client-method:session/request_permission": {
     "status": "supported",
@@ -295,12 +295,12 @@
   "client-capability:fs.readTextFile": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/client-info.ts",
-    "note": "true only when the run has project folders to read (a linked project, or a chat's own folder when it has none; turn-launch.ts planLaunch). The probe sends false. Neither real adapter calls fs/read_text_file."
+    "note": "true only when the run has folders to read (a camp, or a chat's own folder when it has none; turn-launch.ts planLaunch). The probe sends false. Neither real adapter calls fs/read_text_file."
   },
   "client-capability:fs.writeTextFile": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/client-info.ts",
-    "note": "Advertised true only for Do runs in a linked project or a chat's own folder."
+    "note": "Advertised true only for Do runs in a camp or a chat's own folder."
   },
   "client-capability:terminal": {
     "status": "missing",
@@ -364,7 +364,7 @@
   "permission-option-kind:reject_once": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/permissions.ts, apps/server/src/workflow/approval-gate.ts",
-    "note": "Shown on the approval card with the agent's label and sent straight back. Chosen for refusals (reads outside the project, edits in .git, a Builder publishing), on approval timeout, and for every request outside Do mode. When the gate answers by itself and several reject_once options are offered, the first is used; our codex-acp patch puts decline (continue the turn) before cancel (end the turn)."
+    "note": "Shown on the approval card with the agent's label and sent straight back. Chosen for refusals (reads outside the camp folders, edits in .git, a Builder publishing), on approval timeout, and for every request outside Do mode. When the gate answers by itself and several reject_once options are offered, the first is used; our codex-acp patch puts decline (continue the turn) before cancel (end the turn)."
   },
   "permission-option-kind:reject_always": {
     "status": "supported",

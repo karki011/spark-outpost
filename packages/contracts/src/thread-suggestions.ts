@@ -6,7 +6,7 @@ export const SUGGESTION_TITLE_MAX = 100;
 export const SUGGESTION_LINE_MAX = 300;
 export const THREAD_SUGGESTIONS_MAX = 5;
 export const SUGGESTION_FOOTER =
-  "Written by that chat's agent, not checked by Spark. It can't start threads, so it suggests them here.";
+  "Written by that thread's agent, not checked by Spark. A thread can't start threads, so it suggests them here.";
 
 export const suggestedThreadSchema = z.object({
   title: z.string(),

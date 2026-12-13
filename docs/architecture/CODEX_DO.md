@@ -1,6 +1,6 @@
 # Codex Do: live probe and what shipped
 
-Can Codex build (Do mode) under Spark Outpost's approval gate? Probed live on September 26, 2026 against codex-acp 1.13.1 (with our read-only patch) and the `codex app-server` it bundles, `@openai/codex` 0.156.1. See [ACP agents](ACP_AGENTS.md#do-in-project-folders-m2) and [ACP_COMPLIANCE.md](ACP_COMPLIANCE.md#adapter-capabilities) for the background, and [PATCHES.md](PATCHES.md) for the patch that shipped from this probe.
+Can Codex build (Do mode) under Spark Outpost's approval gate? Probed live on September 26, 2026 against codex-acp 1.13.1 (with our read-only patch) and the `codex app-server` it bundles, `@openai/codex` 0.156.1. See [ACP agents](ACP_AGENTS.md#do-in-camp-folders-m2) and [ACP_COMPLIANCE.md](ACP_COMPLIANCE.md#adapter-capabilities) for the background, and [PATCHES.md](PATCHES.md) for the patch that shipped from this probe.
 
 **Status: implemented September 26, 2026**, then superseded by provider permission modes (September 28) and chat worktrees (September 29): the picker now shows Codex's own modes (Read-only, Ask every time, Workspace access, Auto review, Full access), and a Do chat in a git project works in its own worktree by default ([HARNESS_PLAN.md](HARNESS_PLAN.md#current-architecture-the-lean-harness-round-10-september-27-2026)). Ask every time still sends every action to the gate; Auto review and Full access don't; since October 2 they run wherever the chat works and Spark watches them.
 
@@ -10,7 +10,7 @@ Can Codex build (Do mode) under Spark Outpost's approval gate? Probed live on Se
 - **`approvalPolicy: "untrusted"` makes Codex ask before every action.** It asked before every command we tried, including `ls`, `pwd`, `cat README.md` and `git status`, and before every `apply_patch`, inside or outside the repo. Nothing ran unasked. The adapter doesn't offer this policy, but its per-turn `turn/start` sends whatever policy the mode holds. So adding one mode to our existing patch is enough.
 - **An allowed command may run outside the sandbox.** If the model asks for escalated permissions, one approval runs the command unsandboxed. In the probe that meant writing outside the repo and reaching the network (`curl` returned 200). The approval request doesn't tell us whether a command is escalated. So every allowed Codex command must be treated like Claude's Bash: it's trusted once allowed.
 - **Denying ends Codex's turn.** Under `untrusted`, Codex offers only `accept`, `acceptForSession` or `acceptWithExecpolicyAmendment`, and `cancel`. Our gate's reject answer (`cancel`) aborts the turn: `stopReason: cancelled`, with no Stop from us. The adapter can add Codex's `decline` decision, which the app-server accepts. Codex then continues and says the action was rejected.
-- **Secret reads.** Under `untrusted`, `cat .env` reaches our gate, and `decide()` already treats secret file names in a command as "Secret files always ask". Indirect reads, such as `grep -r KEY .` or a script, are ordinary commands, the same gap as Claude's Bash. Since the B1 fix every Codex mode runs under a permission profile that denies secret file patterns in the project at the OS level (PATCHES.md part 7), so indirect reads fail too. A command the user allows to leave the sandbox is still not bound by the profile.
+- **Secret reads.** Under `untrusted`, `cat .env` reaches our gate, and `decide()` already treats secret file names in a command as "Secret files always ask". Indirect reads, such as `grep -r KEY .` or a script, are ordinary commands, the same gap as Claude's Bash. Since the B1 fix every Codex mode runs under a permission profile that denies secret file patterns in the camp folders at the OS level (PATCHES.md part 7), so indirect reads fail too. A command the user allows to leave the sandbox is still not bound by the profile.
 
 ## How the probe ran
 
@@ -65,7 +65,7 @@ More rows:
 The patch adds two things to `patches/@agentclientprotocol__codex-acp@1.13.1.patch` (full detail in [PATCHES.md](PATCHES.md) parts 2 and 3): a new mode `ask-every-action` (`approvalPolicy: "untrusted"`, workspace-write with no network or `/tmp`), and a `decline` option ahead of `cancel` on command and file-change approvals, so a denial lets Codex continue instead of ending its turn. A third part (usage summed per turn) and a fourth (named permission profiles, closing the indirect secret-read gap above) followed later, also in PATCHES.md.
 
 - **Agent definition** (`agents.ts`): Codex has `doMode: 'ask-every-action'` and `doPrimaryRootOnly`. `session-modes.ts` applies the chat's chosen mode, falls back to the asking mode when the mode is unavailable, and refuses a worktree-only mode outside a worktree.
-- **Decisions** (`approvals/command-kinds.ts`, `decide.ts`): a safe read-only command inside the project is allowed at every level whose requests reach the gate; a package install always asks unless it only restores the lockfile.
+- **Decisions** (`approvals/command-kinds.ts`, `decide.ts`): a safe read-only command inside the camp folders is allowed at every level whose requests reach the gate; a package install always asks unless it only restores the lockfile.
 - **Worktrees** (`orchestration/solo-copy.ts`): a Codex Builder in Auto review or Full access runs as a child in its own worktree, as does every Full auto → PR task; Checks and fixes run there, and the copy merges into the working tree after each Builder turn.
 - **Tests.** Unit: `command-kinds.test.ts`, `decide.test.ts`, `agents.test.ts`, `routing.test.ts`. Fake-agent provider: `test/acp-codex-do.test.ts`. DB: `test/codex-crew.db.test.ts`, `approvals.db.test.ts`, `chat-settings.db.test.ts`. Browser: `approvals.spec.ts`, `permission-modes.spec.ts`.
 
@@ -75,8 +75,8 @@ The patch adds two things to `patches/@agentclientprotocol__codex-acp@1.13.1.pat
 
 ## Still open
 
-- Codex's sandbox can read any file. Indirect secret reads by searches and scripts are now blocked at the OS level for the patterns in `SECRET_FILE_PATTERNS` (PATCHES.md part 7), but not for `.sparkignore` entries or files outside the project roots.
+- Codex's sandbox can read any file. Indirect secret reads by searches and scripts are now blocked at the OS level for the patterns in `SECRET_FILE_PATTERNS` (PATCHES.md part 7), but not for `.sparkignore` entries or files outside the camp folders.
 - An escalated command leaves the sandbox after one approval, and the request doesn't show it.
-- Safe reads are judged lexically. A symlink inside the project that points outside is not resolved, which applies to Claude's Bash too.
+- Safe reads are judged lexically. A symlink inside a camp folder that points outside is not resolved, which applies to Claude's Bash too.
 - `npx`, `pnpm dlx` and similar download-and-run commands aren't treated as installs.
 - The audit view doesn't label a same-provider Critic yet.

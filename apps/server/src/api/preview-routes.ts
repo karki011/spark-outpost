@@ -34,7 +34,7 @@ export function previewRoutes({ db, workspaceId, terminals, previews }: PreviewR
 
   const placeOf = async (conversationId: string) => {
     const place = await chatPreviewPlace(db, workspaceId, conversationId);
-    if (!place) throw new BadRequestError('Link a project to this chat to use its preview.');
+    if (!place) throw new BadRequestError('Link a camp to this chat to use its preview.');
     return place;
   };
 

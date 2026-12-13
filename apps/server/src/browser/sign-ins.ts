@@ -109,7 +109,7 @@ export async function createSignIn(
 ): Promise<SavedSignIn> {
   const origin = originOf(request.origin);
   if ((await countSignInRows(deps.db, projectId)) >= SIGN_INS_PER_PROJECT_MAX) {
-    throw new SignInProblem(`A project can keep ${SIGN_INS_PER_PROJECT_MAX} sign-ins.`);
+    throw new SignInProblem(`A camp can keep ${SIGN_INS_PER_PROJECT_MAX} sign-ins.`);
   }
   const id = newId();
   const secret = { username: request.username, password: request.password };

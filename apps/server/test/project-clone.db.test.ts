@@ -160,7 +160,7 @@ describe('cloning a repository into a new project', () => {
     await mkdir(project);
     await client.send('post', '/api/projects', { rootPath: project }).expect(201);
     expect((await start('inner', world.sourceUrl, project).expect(400)).body.error).toMatch(
-      /inside the project/,
+      /inside the camp/,
     );
     expect((await start('../escape').expect(400)).body.error).toMatch(/slash/);
     expect(await exists(path.join(outside, 'widgets'))).toBe(false);

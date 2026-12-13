@@ -197,7 +197,7 @@ test('a save that half works says which part did not save and keeps the draft', 
   page,
 }) => {
   const { api, open } = await savedWorkflow(page);
-  api.when.scheduleFailure = 'That project is not in Spark.';
+  api.when.scheduleFailure = 'That camp is not in Spark.';
   await open.getByRole('textbox', { name: 'Workflow name' }).fill('Review twice');
   await tab(page, /^When it runs/).click();
   await openFold(page, 'More ways to start');
@@ -207,7 +207,7 @@ test('a save that half works says which part did not save and keeps the draft', 
 
   const renamed = editor(page, 'Review twice');
   await expect(renamed.getByRole('alert')).toContainText(
-    'The schedule didn’t save: That project is not in Spark. The steps and the triggers are saved. Your changes are still here.',
+    'The schedule didn’t save: That camp is not in Spark. The steps and the triggers are saved. Your changes are still here.',
   );
   expect(api.log).toEqual(['workflow', 'triggers', 'schedule']);
   await expect(unsaved(page, '1 unsaved change')).toBeVisible();

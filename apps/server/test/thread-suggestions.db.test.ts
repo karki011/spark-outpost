@@ -3,10 +3,13 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { STARTED_BY_YOU, threadStartedBy } from '@spark-outpost/contracts';
+import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { listChatAsks } from '../src/persistence/chat-asks.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { claimSuggestion, getSuggestion } from '../src/persistence/thread-suggestions.ts';
+import { threadRows } from '../src/persistence/threads.ts';
 import { turnStart } from '../src/threads/asks.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
@@ -142,6 +145,20 @@ describe('suggested threads in a thread’s report', () => {
     const line = (title: string) => lines.find((text) => text.startsWith(`“${title}”`));
     expect(line('Refund endpoint')).toContain(USER_STARTED_SUGGESTION);
     expect(line('Docs')).not.toContain(USER_STARTED_SUGGESTION);
+  });
+
+  it('say the user started it in the Threads tab and in All threads', async () => {
+    const [refund, docs] = await reported();
+    await startSuggestion(deps(), camp.id, refund!.id);
+    await agentStarts(docs!.id, 'Docs');
+
+    const byTitle = new Map((await threadRows(t.db, camp.id)).map((row) => [row.title, row]));
+    expect(byTitle.get('Refund endpoint')?.startedByYou).toBe(true);
+    expect(byTitle.get('Docs')?.startedByYou).toBe(false);
+    const listed = await listAllThreads(t.db, t.workspaceId, { statuses: [], camp: null });
+    const shown = new Map(listed.map((row) => [row.title, threadStartedBy(row)]));
+    expect(shown.get('Refund endpoint')).toBe(STARTED_BY_YOU);
+    expect(shown.get('Docs')).not.toBe(STARTED_BY_YOU);
   });
 
   it('cannot be started from a chat it was not sent to', async () => {

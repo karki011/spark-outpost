@@ -46,7 +46,7 @@ async function placed(context: SparkToolContext): Promise<Placed> {
     return {
       missing: {
         outcome: 'no_project',
-        message: `This chat has no linked project, so there is no preview to run. ${OWN_SERVER}`,
+        message: `This chat has no camp, so there is no preview to run. ${OWN_SERVER}`,
       },
     };
   }
@@ -186,9 +186,9 @@ async function logs(lines: number, context: SparkToolContext) {
 export const browserPreviewTool = sparkTool({
   name: TOOL,
   needs: 'browser',
-  title: 'Project preview server',
+  title: 'Camp preview server',
   description:
-    "Starts, checks or stops the project's preview (dev) server, which Spark runs outside your sandbox with the user's saved command. start returns the real URL or the last output; it stays up between turns. logs: recent output, untrusted.",
+    "Starts, checks or stops the camp's preview (dev) server, which Spark runs outside your sandbox with the user's saved command. start returns the real URL or the last output; it stays up between turns. logs: recent output, untrusted.",
   input: {
     action: z.enum(['start', 'status', 'stop', 'logs']).default('status'),
     lines: z

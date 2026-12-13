@@ -7,7 +7,7 @@ import { getTriggers, saveTriggers } from './trigger-records.ts';
 
 async function assertProject(db: Db, workspaceId: string, projectId: string | null) {
   if (projectId !== null && !(await projectLinked(db, workspaceId, projectId))) {
-    throw new BadRequestError('That project is not in Spark.');
+    throw new BadRequestError('That camp is not in Spark.');
   }
 }
 

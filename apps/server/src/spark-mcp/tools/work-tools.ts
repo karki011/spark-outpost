@@ -216,7 +216,7 @@ export const workTools = [
     name: 'spark_analytics',
     title: 'Analytics',
     description:
-      'Spark analytics for the last N days. overview: turns, runs, cost, outcomes (good, bad, mixed), keep and revert rates, checks and a health score. spend: reported and estimated cost by project, provider and model, cost per task and per good outcome, Jev spend, top cost drivers. outcomes: how turns turned out (good, bad, mixed, unclear, score), thumbs up and down from feedback, kept, reverted, committed and corrected, grouped by groupBy.',
+      'Spark analytics for the last N days. overview: turns, runs, cost, outcomes (good, bad, mixed), keep and revert rates, checks and a health score. spend: reported and estimated cost by camp, provider and model, cost per task and per good outcome, Jev spend, top cost drivers. outcomes: how turns turned out (good, bad, mixed, unclear, score), thumbs up and down from feedback, kept, reverted, committed and corrected, grouped by groupBy.',
     input: {
       report: z.enum(REPORTS).default('overview'),
       days: z.number().int().min(1).max(90).default(7),

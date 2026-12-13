@@ -39,9 +39,9 @@ describe('the prompt a reviewer gets', () => {
   });
 
   it('says there is no project folder, or where the checkout is when there is one', () => {
-    expect(reviewStepPrompt(job)).toContain('no project folder');
+    expect(reviewStepPrompt(job)).toContain('no camp folder');
     const placed = reviewStepPrompt({ ...job, place: 'Your working folder is a checkout.' });
-    expect(placed).not.toContain('no project folder');
+    expect(placed).not.toContain('no camp folder');
     expect(placed.indexOf('Your working folder is a checkout.')).toBeLessThan(
       placed.indexOf(MATERIAL_START),
     );

@@ -99,7 +99,7 @@ describe('POST /api/conversations/:id/update', () => {
     const update = chatUpdateSchema.parse(response.body);
     expect(update.by).toBe('jev');
     expect(update.lines[0]).toMatch(/^Seems stuck\./);
-    expect(update.lines.at(-1)).toBe('Next: run the project checks.');
+    expect(update.lines.at(-1)).toBe('Next: run the camp checks.');
     expect(update.lines.join(' ')).toContain('No files changed yet; checks haven’t run yet');
     expect(jevBodies).toHaveLength(1);
     expect(Object.keys(jevBodies[0]!.questions as object)).toEqual(['update_state', 'update_next']);

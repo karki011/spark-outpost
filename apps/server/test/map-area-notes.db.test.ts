@@ -148,7 +148,7 @@ describe('area explanations', () => {
       /outside it/,
     );
     await expect(save([{ path: '../outside.ts', startLine: 1, endLine: 1 }])).rejects.toThrow(
-      /outside the project/,
+      /outside the camp folders/,
     );
     await expect(
       save([{ path: 'server/../store/.env', startLine: 1, endLine: 1 }]),

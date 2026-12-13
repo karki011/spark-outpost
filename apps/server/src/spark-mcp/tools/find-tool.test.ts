@@ -6,8 +6,8 @@ describe('spark_find input', () => {
 
   it('refuses folders outside the project and empty queries', () => {
     const run = (args: unknown) => () => findTool.run(args, context);
-    expect(run({ query: 'route', under: '../other' })).toThrow(/inside the project/);
-    expect(run({ query: 'route', under: '/etc' })).toThrow(/inside the project/);
+    expect(run({ query: 'route', under: '../other' })).toThrow(/inside the camp/);
+    expect(run({ query: 'route', under: '/etc' })).toThrow(/inside the camp/);
     expect(run({ query: ' ' })).toThrow();
     expect(run({ query: 'route', limit: 500 })).toThrow();
   });

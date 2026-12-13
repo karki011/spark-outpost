@@ -110,7 +110,7 @@ export const mcpServersTool = sparkTool({
   name: 'spark_mcp_servers',
   title: 'MCP servers',
   description:
-    "List the user's MCP servers: name, where each came from, transport, the exact command and arguments or URL, the NAMES of its environment variables and headers (never values) and which still need a value, where it is on (all chats, this chat, projects), whether it changed since it was reviewed, and the last connection test. Pass server (name or id) for one. Use it to check whether a server already exists before adding one.",
+    "List the user's MCP servers: name, where each came from, transport, the exact command and arguments or URL, the NAMES of its environment variables and headers (never values) and which still need a value, where it is on (all chats, this chat, camps), whether it changed since it was reviewed, and the last connection test. Pass server (name or id) for one. Use it to check whether a server already exists before adding one.",
   input: {
     server: z.string().trim().min(1).max(100).optional().describe('An MCP server name or id.'),
   },

@@ -87,7 +87,7 @@ const rowButton = (page: Page, title: string) =>
     .locator('.row-open')
     .and(page.getByRole('button', { name: new RegExp(`^${title}`) }));
 const header = (page: Page) => page.locator('header.chat-head');
-const crumb = (page: Page) => header(page).getByRole('navigation', { name: 'Parent chat' });
+const crumb = (page: Page) => header(page).getByRole('navigation', { name: 'Camp conversation' });
 
 async function deleteFromMenu(page: Page, title: string): Promise<void> {
   await rowButton(page, title).hover();

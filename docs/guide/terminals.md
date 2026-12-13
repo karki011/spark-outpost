@@ -12,7 +12,7 @@ Open an AI terminal. About 1 minute.
 
 ## Start a Terminal session
 
-1. Select **New chat**, then **Chat** → **Terminal** below the box.
+1. Select **New thread**, then **Session type** → **Terminal**.
 2. Select **Choose camp**, then a camp or **Add folder…**.
 3. Beside **Start terminal**, pick **Claude Code** or **Codex** and permissions, or an installed **Gemini CLI**, **OpenCode** or **Amp**.
 4. Claude Code or Codex: describe the work; press **Enter**. Others start empty, untracked.

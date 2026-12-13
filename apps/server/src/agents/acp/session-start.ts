@@ -18,7 +18,7 @@ export async function openProject(
   } catch (error) {
     const root = error instanceof RootMissingError ? error.root : roots.join(', ');
     throw new ProviderError(
-      `${definition.name} can't open the project folder ${root}. Check that it still exists, or link the project again.`,
+      `${definition.name} can't open the camp folder ${root}. Check that it still exists, or link the camp again.`,
     );
   }
 }

@@ -41,7 +41,7 @@ Provider authentication methods, terms, model options, and supported capabilitie
 
 ## 3. First user journey
 
-1. Open the app, connect an available provider, and choose a project or a standalone conversation.
+1. Open the app, connect an available provider, and choose a camp or a standalone conversation.
 2. Enter a goal, desired outcome, and any permission limits.
 3. The message goes to the chat's agent as typed. The agent asks what it needs, plans when asked to (`/plan` or its Plan mode), and decides whether to use its own sub-agents or split the job into threads (`spark_threads`), which start at once or after one card, as its mode says.
 4. The agent executes permitted work in the chat's worktree. Every tool call, a sub-agent's included, passes the same approval gate and audit.
@@ -207,11 +207,11 @@ Begin with deterministic behavior and an explicit provider selection. Evaluate a
 
 ## 11. Interface requirements
 
-The main workspace combines a project/conversation sidebar, a conversation and activity area, a composer, and an optional context/files/review panel. Preserve mounted views, theme, focus, selection, scroll position, and popover anchors.
+The main workspace combines a camp/conversation sidebar, a conversation and activity area, a composer, and an optional context/files/review panel. Preserve mounted views, theme, focus, selection, scroll position, and popover anchors.
 
 - Apply the saved theme before first paint; match loading and desktop window backgrounds to avoid a white flash.
-- List project conversations first, then standalone conversations below a divider without a forced Projectless folder.
-- Adding a project starts a conversation in it. Removing its sidebar registration preserves conversations and local files; retain provenance independently of an optional grouping link. Handle active runs explicitly without deleting their workspace.
+- List camps first, then conversations with no camp in a **Chats** group below them.
+- Adding a camp starts a conversation in it. Removing its sidebar registration preserves conversations and local files; retain provenance independently of an optional grouping link. Handle active runs explicitly without deleting their workspace.
 - Show local and remote branches in a compact picker. Block checkout changes while a run or uncommitted changes make switching unsafe; explain the reason.
 - Keep Context, Files, and Review actions near the title. Add a user terminal only when the first workflow requires it; provider tools are not user terminal sessions.
 - Make side panels resizable with subtle boundaries and resize cursors. Persist widths after gestures rather than per frame.
@@ -307,7 +307,7 @@ Status note: this table is the original forward plan and is not kept current pha
 | 1 — One complete workflow          | Claude via ACP, durable conversation, streaming, one tool action, approval card, cancellation, reconnect, app-wide status stream                                                                                                                         | A real bounded task completes; reconnect replays events without duplicating execution; a crash produces recovery or an honest uncertain outcome             |
 | 2 — Provider independence          | Codex via ACP, capability cache from config options, background refresh, session recovery with `session/load`                                                                                                                                            | New/reopened conversations reuse metadata; provider changes preserve drafts; unsupported capabilities are handled honestly                                  |
 | 3 — Coordinated work               | Built as a coordinator with specialists and a reviewer, then removed (2026-10-10). What remains: the agent's own sub-agents, and threads the agent starts to split a job (outposts over a loopback A2A boundary from 2026-10-09 to 2026-11-20)           | Several chats work on one job, each in its own worktree with its own gate; unavailable agents do not silently lose work                                     |
-| 4 — Product quality                | Long history, relevant activities, context panel, project organization, accessibility, cost reporting; CopilotKit headless-hook evaluation                                                                                                               | Responsive operation with 5–10 long conversations; scrolling and focus survive streaming and failure cases                                                  |
+| 4 — Product quality                | Long history, relevant activities, context panel, camp organization, accessibility, cost reporting; CopilotKit headless-hook evaluation                                                                                                                  | Responsive operation with 5–10 long conversations; scrolling and focus survive streaming and failure cases                                                  |
 | 5 — Optional decisions and desktop | Jev evaluation; Electron shell with embedded PostgreSQL, tray, auto-update, keychain, signing; secure local-service lifecycle                                                                                                                            | Jev improves measured decisions or stays disabled; packaged app passes startup, close/reopen, update with migration, approval, signing, and recovery checks |
 | Later — Hosted execution           | Hybrid local runner first, then cloud sandboxes; AWS containers, RDS or Aurora, S3, account isolation, operational monitoring                                                                                                                            | Explicit threat model, cost model, deployment and migration plan; local paths and credentials remain correctly scoped                                       |
 

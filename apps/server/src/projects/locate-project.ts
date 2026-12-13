@@ -17,7 +17,7 @@ import { folderRepo } from './folder-remote.ts';
 import { linkedRepos, sameRemote } from './repo-identity.ts';
 
 const UNIQUE_VIOLATION = '23505';
-const TAKEN = 'That folder is already linked as another project';
+const TAKEN = 'That folder is already linked as another camp';
 
 export interface LocateDeps {
   db: Db;
@@ -37,7 +37,7 @@ export async function locateProject(
   );
   if (!linked) {
     throw new FolderError(
-      `Spark doesn’t know which repository ${project.name} was, so it can’t check that folder. Link the folder as a new project.`,
+      `Spark doesn’t know which repository ${project.name} was, so it can’t check that folder. Link the folder as a new camp.`,
     );
   }
   const found = await folderRepo(root);

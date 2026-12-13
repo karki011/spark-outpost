@@ -34,7 +34,7 @@ Spark needs Git to change code. The Mac app adds optional **Mac access** ([Full 
 ## Send your first message
 
 1. On **You're all set**, select **Open Spark Outpost**.
-2. Select **New chat** (**⌘⇧O**).
+2. Select **New thread** (**⌘⇧O**).
 3. Select **Choose camp** and pick a folder.
 4. Type a small task, such as `Add a dark mode toggle`, and press **Enter**.
 

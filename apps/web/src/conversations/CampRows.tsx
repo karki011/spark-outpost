@@ -2,11 +2,11 @@ import './camp-rows.css';
 import { PinIcon } from '../ui/icons.tsx';
 import { StatusMark } from '../ui/status-marks.tsx';
 
-export function OpenCampRow({ onOpen }: { onOpen: () => void }) {
+export function OpenCampRow({ exists, onOpen }: { exists: boolean; onOpen: () => void }) {
   return (
     <button type="button" className="camp-open" onClick={onOpen}>
       <PinIcon />
-      <span>Open camp conversation</span>
+      <span>{exists ? 'Camp conversation' : 'Open camp conversation'}</span>
     </button>
   );
 }

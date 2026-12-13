@@ -90,12 +90,12 @@ const PLUGINS_HOW_TO: Partial<Record<RulesRefusedRun, string>> = {
     'spark_plugins_edit (from a paired device only when Plugins cards can be answered there: Remote control on the Mac)',
 };
 
-const NO_PROJECT_PULL_REQUESTS = 'pull request tools (link a project to the chat)';
+const NO_PROJECT_PULL_REQUESTS = 'pull request tools (link a camp to the chat)';
 
 const ASK_SPARK_HOW_TO: Partial<Record<SparkToolNeed, string>> = {
-  project: 'spark_map and spark_find (add a project in Spark first)',
+  project: 'spark_map and spark_find (add a camp in Spark first)',
   pull_requests:
-    'pull request tools (connect GitHub in Settings → Connectors and add a project with a GitHub remote)',
+    'pull request tools (connect GitHub in Settings → Connectors and add a camp with a GitHub remote)',
 };
 
 async function gitHubReach(deps: SparkToolDeps, scope: SparkScope) {
@@ -218,8 +218,8 @@ const HOW_TO_GET: Record<
     'spark_confluence and spark_confluence_edit (connect Atlassian in Settings → Connectors and turn on its Confluence switch)',
   slack: 'Slack tools (connect Slack in Settings → Connectors)',
   pull_requests:
-    'pull request and GitHub repo tools (connect GitHub in Settings → Connectors; PRs also need a linked project)',
-  project: 'spark_map and spark_find (link a project to the chat)',
+    'pull request and GitHub repo tools (connect GitHub in Settings → Connectors; PRs also need a camp)',
+  project: 'spark_map and spark_find (link a camp to the chat)',
 };
 
 export function unavailableNote(available: SparkAvailability): string {

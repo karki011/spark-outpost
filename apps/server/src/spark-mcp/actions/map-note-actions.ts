@@ -13,7 +13,7 @@ export async function performSaveMapNote(
 ): Promise<Performed> {
   const projects = await listProjects(context.deps.db, context.scope.workspaceId);
   const project = projects.find((each) => each.id === action.projectId);
-  if (!project) throw new Error(`${action.project} is no longer a project in Spark.`);
+  if (!project) throw new Error(`${action.project} is no longer a camp in Spark.`);
   await saveAreaNote(context.deps.db, {
     root: project.rootPath,
     areaId: action.areaId,

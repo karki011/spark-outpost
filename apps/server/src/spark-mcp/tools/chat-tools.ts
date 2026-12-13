@@ -332,14 +332,14 @@ export const chatTools = [
     privateData: true,
     title: 'Chats',
     description:
-      'List or search chats (title and message text): title, projects, last update, state (working, needs_you, failed, done, idle), provider, model, mode and autonomy. Newest first, paged; a query puts the best match first, with a snippet.',
+      'List or search chats (title and message text): title, camps, last update, state (working, needs_you, failed, done, idle), provider, model, mode and autonomy. Newest first, paged; a query puts the best match first, with a snippet.',
     input: {
       query: z
         .string()
         .max(CONVERSATION_SEARCH_MAX_LENGTH)
         .optional()
         .describe('Text to find in titles or messages.'),
-      project: z.string().max(200).optional().describe('Only chats in this project (name or id).'),
+      project: z.string().max(200).optional().describe('Only chats in this camp (name or id).'),
       state: z.enum(CHAT_SHARE_STATES).optional(),
       filter: z.enum(['my_threads']).optional(),
       includeArchived: z.boolean().default(false),

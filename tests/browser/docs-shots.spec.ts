@@ -91,7 +91,11 @@ async function newProjectChat(page: Page) {
 async function linkProject(page: Page) {
   await page.locator('.ctx-repo').click();
   const menu = page.getByRole('dialog', { name: 'Camp folders' });
-  await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
+  await expect(menu).toBeVisible();
+  const linked = menu.getByRole('list', { name: 'Linked repos' }).getByText(DEMO_PROJECT);
+  if ((await linked.count()) === 0) {
+    await menu.getByRole('button', { name: new RegExp(`^${DEMO_PROJECT}`) }).click();
+  }
   await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText(DEMO_PROJECT);
   return menu;
 }

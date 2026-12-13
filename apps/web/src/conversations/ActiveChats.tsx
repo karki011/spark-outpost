@@ -102,7 +102,12 @@ export function ActiveChats({
                     sortable: false,
                     enabled: false,
                   })
-                : !searching && <OpenCampRow onOpen={() => onOpenCamp(project)} />}
+                : !searching && (
+                    <OpenCampRow
+                      exists={project.campConversationId != null}
+                      onOpen={() => onOpenCamp(project)}
+                    />
+                  )}
               {renderRows(pinnedIn(project.id), pinned, { sortable: true, enabled: open })}
               {renderRows(listIn(project.id), rest, { sortable: true, enabled: open })}
               {camp.tucked > 0 && (

@@ -96,7 +96,11 @@ describe('decide() while the agent plans in a chat whose mode runs without askin
   it.each([
     ['a changed secret file', `sed -i '' 's/a/b/' .env`, /secret file/],
     ['a read .sparkignore lists', `cat ${DASHBOARDS}/private/notes.md`, /\.sparkignore lists/],
-    ['a delete outside the linked repos', 'rm -rf /Users/me/Documents/x', /outside this project/],
+    [
+      'a delete outside the linked repos',
+      'rm -rf /Users/me/Documents/x',
+      /outside the camp folders/,
+    ],
     ['a write outside the linked repos', 'cp a.ts /Users/me/Desktop/a.ts', /outside/],
     ['a changed instruction file', 'echo x >> AGENTS.md', /instruction files/],
     ['a changed git hook', 'echo x > .git/hooks/pre-commit', /hooks and settings/],

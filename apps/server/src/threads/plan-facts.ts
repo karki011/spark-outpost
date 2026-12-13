@@ -12,7 +12,7 @@ import { modeChoices } from './proposed-mode.ts';
 
 const PARENT_HAS_NO_AGENT = 'This chat has no connected agent to start threads with.';
 const PARENT_HAS_NO_PROJECT =
-  'Link a project to this chat first: threads start from a chat with a project.';
+  'Link a camp to this chat first: threads start from a chat in a camp.';
 
 export type FolderExists = (path: string) => Promise<boolean>;
 

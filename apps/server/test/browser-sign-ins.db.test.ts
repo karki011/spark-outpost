@@ -148,7 +148,7 @@ describe('saved sign-ins of a project', () => {
     await add();
     const again = await client.send('post', url(), { ...STAGING, label: 'staging ADMIN' });
     expect(again.status).toBe(400);
-    expect(again.body.error).toBe('This project already has a sign-in with that label.');
+    expect(again.body.error).toBe('This camp already has a sign-in with that label.');
     const short = await client.send('post', url(), { ...STAGING, label: 'Other', password: 'abc' });
     expect(short.status).toBe(400);
     expect(short.body.error).toBe('Invalid request: password.');
