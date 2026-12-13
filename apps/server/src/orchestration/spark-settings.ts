@@ -1,4 +1,4 @@
-import { translateMode, type SparkSettingFrom } from '@spark-outpost/contracts';
+import { translateMode, type DelegationTier, type SparkSettingFrom } from '@spark-outpost/contracts';
 import type { MentionableSpark } from '../persistence/spark-mentions.ts';
 
 export interface InheritedPlace {
@@ -18,6 +18,7 @@ export interface SparkRunSettings {
   agentMode: string | null;
   agentFrom: SparkSettingFrom;
   modeFrom: SparkSettingFrom;
+  tier?: DelegationTier;
 }
 
 type SparkChoices = Pick<

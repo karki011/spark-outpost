@@ -203,8 +203,8 @@ describe('the read-only workflow view', () => {
     view({ workflow: overridden });
 
     const steps = screen.getByRole('list', { name: 'Steps' });
-    expect(steps.textContent).toContain('CodexStep override');
-    expect(steps.textContent).toContain('Claude · HaikuFrom workflow');
+    expect(steps.textContent).toContain('Codex · Mode from the chatStep override');
+    expect(steps.textContent).toContain('Claude · Haiku · Mode from the chatWorkflow default');
     const problem = screen.getByText('Codex isn’t set up').closest('p')!;
     expect(problem.textContent).toContain('Steps that use it fail until it is.');
     expect(within(problem).getByRole('button', { name: 'Set it up' })).toBeTruthy();

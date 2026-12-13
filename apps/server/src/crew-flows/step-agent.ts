@@ -92,6 +92,7 @@ async function applyLayer(
       effort: null,
       agentMode: translateMode(current.provider, current.agentMode, agent.provider!),
     };
+    delete next.tier;
   }
   const picksModel = agent.tier !== undefined || agent.model !== undefined;
   if (picksModel || agent.effort !== undefined) {
@@ -102,6 +103,7 @@ async function applyLayer(
       return modelProblem(agent, next.provider);
     }
     if (picked) next.model = picked.model;
+    if (picked && from !== 'assigned') next = withTier(next, agent.tier);
     const efforts = facts.models.find((model) => model.id === next.model)?.efforts;
     const wanted = agent.effort?.toLowerCase();
     next.effort = firstReportedEffort([wanted, next.effort], efforts ?? facts.efforts);
@@ -112,6 +114,13 @@ async function applyLayer(
     next.agentMode = modeFor(agent.agentMode, next.provider);
     next.modeFrom = from;
   }
+  return next;
+}
+
+function withTier(settings: SparkRunSettings, tier: WorkflowAgent['tier']): SparkRunSettings {
+  const next: SparkRunSettings = { ...settings };
+  if (tier) next.tier = tier;
+  else delete next.tier;
   return next;
 }
 

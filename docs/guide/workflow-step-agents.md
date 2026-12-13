@@ -13,9 +13,9 @@ A workflow can run every step on one agent and model, and one step can use anoth
 1. Open **Sparks**, then **Workflows**, and open a workflow.
 2. In **Steps**, set **Agent for every step**: the agent, then **Model** and **Effort**. **Each Spark's own** keeps each Spark's choice.
 3. Select a step and set **Agent for this step**, including its **Mode**.
-4. Select **Save**. Each step card shows its agent and **From workflow**, **Step override** or the Spark's own.
+4. Select **Save**. Each step card shows its agent, model or tier, effort and mode, and where they come from: **Workflow default**, **Step override**, **Spark's own** or **From the chat**. A mode from elsewhere adds a second tag, such as **mode: Spark's own**.
 
-The read-only view and **When it runs** → **More settings** → **Agents** show the same, plus the mode's source when it differs.
+The read-only view, **When it runs** → **More settings** → **Agents** and a run's step use the same words. A mode left blank reads **Mode from the chat**.
 
 **Clear** and **Use the workflow default** remove a setting.
 

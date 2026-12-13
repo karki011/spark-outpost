@@ -1,29 +1,14 @@
 import { useId } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-  DELEGATION_TIER_LABELS,
-  providerIdSchema,
-  type ExpandedStep,
-} from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import type { ExpandedStep } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
-import { modeLabel } from '../chat/composer/mode-summary.ts';
-import { modelName } from '../tasks/model-names.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { FoldRow } from './FoldRow.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { agentsLine, mayDoChanged, mayDoLine } from './when-summary.ts';
-import {
-  agentLine,
-  modeSourceApart,
-  modeSourceTag,
-  ownSource,
-  runStepAgent,
-  SOURCE_BADGES,
-} from './agent-choice.ts';
-import { useCustomAgents } from '../api/custom-agents.ts';
+import { runStepAgent } from './agent-choice.ts';
+import { StepAgentTags, useStepAgentLine } from './StepAgentBadge.tsx';
 import {
   ANY_PROJECT,
   MIXED_PROJECTS,
@@ -95,25 +80,10 @@ export function WhereCard({ draft, onChange }: WhereCardProps) {
 }
 
 function StepAgentWords({ spark, step }: { spark: CrewSpark; step: RunStep }) {
-  const { agents: custom } = useCustomAgents();
   const resolved = runStepAgent(spark, step.agents);
-  const known = providerIdSchema.safeParse(resolved.provider);
-  const capabilities = useQuery({
-    ...capabilitiesQuery(known.data ?? 'claude'),
-    staleTime: CAPABILITIES_STALE_MS,
-    enabled: known.success && (resolved.agentMode !== null || resolved.model !== null),
-  });
-  const model = resolved.model && modelName(capabilities.data?.models ?? [], resolved.model);
-  const tier = resolved.tier ? DELEGATION_TIER_LABELS[resolved.tier] : null;
-  const agent = agentLine({ ...resolved, model }, custom, tier);
-  const mode = resolved.agentMode
-    ? `${modeLabel(capabilities.data?.modes ?? [], resolved.agentMode)} mode`
-    : 'Mode from the chat';
-  const apart = modeSourceApart(resolved);
   return (
     <>
-      {agent} · {mode} <span className="wf-tag">{SOURCE_BADGES[ownSource(resolved)]}</span>
-      {apart && <span className="wf-tag">{modeSourceTag(apart)}</span>}
+      {useStepAgentLine(resolved)} <StepAgentTags resolved={resolved} />
     </>
   );
 }

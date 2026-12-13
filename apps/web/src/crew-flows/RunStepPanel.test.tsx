@@ -78,7 +78,7 @@ describe('a step that failed before its agent started', () => {
   it('says the chat’s agent chose it for this run', () => {
     panel({ ...failed, failedAgent: { provider: 'codex', from: 'assigned' } });
 
-    expect(fact('Set by')).toBe("The chat's agent, for this run");
+    expect(fact('Set by')).toBe('Set by the chat’s agent');
   });
 
   it('names the custom agent a step was set to, not the generic provider', () => {
@@ -111,6 +111,35 @@ describe('the agent a step ran on', () => {
     );
 
     expect(fact('Agent')).toMatch(/^Claude · Sonnet · High/);
+  });
+
+  it('names the tier first, then who set it, the agent mode and the access apart', () => {
+    const member = {
+      runId: '11111111-1111-4111-8111-111111111111',
+      provider: 'codex',
+      model: 'gpt-6-luna',
+      modelLabel: '6 Luna',
+      effort: 'low',
+      mode: 'chat',
+      spark: {
+        id: '3f0c5a52-6f5e-4c0e-9a39-0e5a4a3d7c01',
+        role: 'Checker',
+        only: true,
+        agentMode: 'auto',
+        agentFrom: 'step',
+        modeFrom: 'default',
+        tier: 'light',
+      },
+    } as CrewMember;
+    panel(
+      { ...failed, state: 'succeeded', note: 'Done.', failedAgent: null, runId: member.runId },
+      member,
+    );
+
+    expect(fact('Agent')).toBe('Codex · Light (6 Luna) · Low');
+    expect(fact('Set by')).toBe('Step override');
+    expect(fact('Mode')).toBe('auto mode (your default)');
+    expect(fact('Access')).toBe('No tools');
   });
 
   it('lists a failed step’s agent under All steps', () => {

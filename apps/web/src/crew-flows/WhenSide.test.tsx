@@ -4,6 +4,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { faceFromName } from '@spark-outpost/contracts';
 import { api } from '../api/client.ts';
+import { setupKey } from '../api/setup.ts';
+import { customAgentsKey } from '../api/custom-agents.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 import { defaultTriggers } from './triggers-model.ts';
 import { MoreSettings } from './WhenSide.tsx';
@@ -24,13 +26,22 @@ const pip: CrewSpark = {
   agentMode: null,
 };
 
+function readyClient(): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(setupKey, {
+    providers: [{ id: 'claude', name: 'Claude', connection: { method: 'cli' } }],
+  });
+  client.setQueryData(customAgentsKey, []);
+  return client;
+}
+
 describe('the agents a workflow’s Sparks use', () => {
   it('names a Spark’s model by its display name when its mode comes from the chat', async () => {
     vi.spyOn(api, 'getCapabilities').mockResolvedValue({
       models: [{ id: 'ghost-7', label: 'Ghost Seven' }],
       modes: [],
     } as unknown as Awaited<ReturnType<typeof api.getCapabilities>>);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = readyClient();
     const triggers = { ...defaultTriggers(), debounceMinutes: '0' };
     render(
       <QueryClientProvider client={client}>
@@ -54,7 +65,7 @@ describe('the agents a workflow’s Sparks use', () => {
       ],
       modes: [{ id: 'plan', label: 'Plan' }],
     } as unknown as Awaited<ReturnType<typeof api.getCapabilities>>);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = readyClient();
     render(
       <QueryClientProvider client={client}>
         <MoreSettings
@@ -84,14 +95,14 @@ describe('the agents a workflow’s Sparks use', () => {
 
     const second = (await screen.findByText('Pip 2')).parentElement!;
     expect(await within(second).findByText(/Claude · Ghost Nine · Plan mode/)).toBeTruthy();
-    expect(within(second).getByText('From workflow')).toBeTruthy();
-    expect(within(second).getByText('Step override for the mode')).toBeTruthy();
+    expect(within(second).getByText('Workflow default')).toBeTruthy();
+    expect(within(second).getByText('mode: Step override')).toBeTruthy();
     const first = screen.getByText('Pip').parentElement!;
     expect(within(first).getByText('Spark’s own')).toBeTruthy();
-    expect(within(first).queryByText(/for the mode/)).toBeNull();
+    expect(within(first).queryByText(/^mode:/)).toBeNull();
     expect(
       screen.getByText(
-        /Own settings: Pip · Spark’s own and Pip 2 · From workflow, Step override for the mode/,
+        'Steps with their own settings: Pip (Spark’s own) and Pip 2 (Workflow default; mode: Step override)',
       ),
     ).toBeTruthy();
   });
@@ -101,7 +112,7 @@ describe('the agents a workflow’s Sparks use', () => {
       models: [],
       modes: [],
     } as unknown as Awaited<ReturnType<typeof api.getCapabilities>>);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = readyClient();
     render(
       <QueryClientProvider client={client}>
         <MoreSettings

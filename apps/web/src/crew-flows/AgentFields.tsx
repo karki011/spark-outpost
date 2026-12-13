@@ -15,6 +15,7 @@ import {
   withAgentKey,
   type KeepLabels,
 } from './agent-choice.ts';
+import { MODE_FROM_CHAT } from './agent-words.ts';
 
 const KEEP = '';
 
@@ -129,7 +130,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Mode for ${name}`}
             showNote={false}
-            choices={withKeep(keep?.mode ?? 'The run’s mode', modes)}
+            choices={withKeep(keep?.mode ?? MODE_FROM_CHAT, modes)}
             value={agent?.agentMode ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { agentMode: id || null }))}
           />

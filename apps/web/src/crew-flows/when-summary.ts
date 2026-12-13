@@ -87,9 +87,9 @@ type RunStep = Pick<ExpandedStep, 'id' | 'sparkId' | 'agents'>;
 
 function ownWords(step: RunStep, sparkById: ReadonlyMap<string, CrewSpark>, label: string) {
   const spark = sparkById.get(step.sparkId);
-  if (!spark) return `${label} · Missing Spark`;
+  if (!spark) return `${label} (Missing Spark)`;
   const resolved = runStepAgent(spark, step.agents);
-  return ownSource(resolved) === 'inherited' ? null : `${label} · ${sourceWords(resolved)}`;
+  return ownSource(resolved) === 'inherited' ? null : `${label} (${sourceWords(resolved)})`;
 }
 
 export function agentsLine(
@@ -103,7 +103,9 @@ export function agentsLine(
     const words = ownWords(step, sparkById, label);
     return words ? [words] : [];
   });
-  if (own.length > 0) return { line: `Own settings: ${listed([...new Set(own)])}`, differs: true };
+  if (own.length > 0) {
+    return { line: `Steps with their own settings: ${listed([...new Set(own)])}`, differs: true };
+  }
   const line =
     steps.length === 1
       ? 'The step uses the chat’s agent, model and mode'

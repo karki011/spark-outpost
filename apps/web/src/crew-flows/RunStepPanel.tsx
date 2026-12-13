@@ -1,6 +1,7 @@
 import { type CrewMember, type RunMode, type WorkflowRunStep } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
-import { agentSourceWords, setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
+import { setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
+import { MODE_FROM_CHAT } from './agent-words.ts';
 import { failedAgentLine, failedAgentSetBy, memberAgent, notSetUpAgent } from './run-agent-text.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { useModelLabel } from './AgentFields.tsx';
@@ -11,9 +12,9 @@ import { RunStepState } from './RunState.tsx';
 import { StepResult } from './StepResult.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 
-const MODE_WORDS: Record<RunMode, string> = {
-  ask: 'Read-only: reads and runs commands, changes no files',
-  chat: 'Chat only: no tools',
+const ACCESS_WORDS: Record<RunMode, string> = {
+  ask: 'Reads and runs commands, changes no files',
+  chat: 'No tools',
   do: 'May change files',
 };
 
@@ -42,14 +43,16 @@ interface RunStepPanelProps {
 
 function agentText(
   member: CrewMember | undefined,
-  mode: string | null,
   failed: string | null,
   labelOf: (model: string) => string,
 ): string {
   if (!member) return failed ?? 'Not started';
-  const agent = memberAgent(member, labelOf);
-  const source = agentSourceWords(member.spark);
-  return [source ? `${agent} ${source}` : agent, mode].filter(Boolean).join(' · ');
+  return memberAgent(member, labelOf);
+}
+
+function modeFact(member: CrewMember | undefined, mode: string | null): string {
+  if (!member) return 'Not started';
+  return mode ?? MODE_FROM_CHAT;
 }
 
 export function RunStepPanel({
@@ -94,11 +97,13 @@ export function RunStepPanel({
         <dt>Spark</dt>
         <dd>{spark ? [spark.name, spark.role].filter(Boolean).join(' · ') : 'Missing Spark'}</dd>
         <dt>Agent</dt>
-        <dd>{agentText(member, mode, failedLine, modelLabel)}</dd>
+        <dd>{agentText(member, failedLine, modelLabel)}</dd>
         <dt>Set by</dt>
         <dd>{setBy ?? 'Not started'}</dd>
         <dt>Mode</dt>
-        <dd>{member?.mode ? MODE_WORDS[member.mode] : 'Not started'}</dd>
+        <dd>{modeFact(member, mode)}</dd>
+        <dt>Access</dt>
+        <dd>{member?.mode ? ACCESS_WORDS[member.mode] : 'Not started'}</dd>
         <dt>Time</dt>
         <dd>{elapsed ?? 'Not started'}</dd>
       </dl>
