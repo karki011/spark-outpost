@@ -1,4 +1,10 @@
-import { providerName, type CrewMember, type WorkflowRunStep } from '@spark-outpost/contracts';
+import {
+  DELEGATION_TIER_LABELS,
+  providerName,
+  type CrewMember,
+  type FailedStepAgent,
+  type WorkflowRunStep,
+} from '@spark-outpost/contracts';
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { setByText } from '../crew/spark-settings-text.ts';
 
@@ -20,4 +26,27 @@ export function memberAgentLine(
 
 export function notSetUpAgent(step: Pick<WorkflowRunStep, 'state' | 'note'>): boolean {
   return step.state === 'failed' && step.note !== null && NOT_SET_UP.test(step.note);
+}
+
+function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+export function failedAgentLine(
+  agent: FailedStepAgent,
+  labelOf: (model: string) => string = shortLabel,
+): string {
+  const model = agent.tier
+    ? DELEGATION_TIER_LABELS[agent.tier]
+    : agent.model
+      ? labelOf(agent.model)
+      : null;
+  const effort = agent.effort ? capitalized(agent.effort) : null;
+  return [providerName(agent.provider), model, effort].filter(Boolean).join(' · ');
+}
+
+export function failedAgentSetBy(agent: FailedStepAgent): string | null {
+  return agent.from === 'assigned'
+    ? setByText({ assigned: 'agent' })
+    : setByText({ agentFrom: agent.from });
 }

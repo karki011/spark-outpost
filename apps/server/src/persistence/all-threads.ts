@@ -55,6 +55,20 @@ async function summariesOf(db: Queryable, ids: readonly string[]) {
   return withChatBranches(db, summaries);
 }
 
+async function terminalModels(db: Queryable, ids: readonly string[]) {
+  const { rows } = await db.query<{ id: string; model: string | null }>(
+    `SELECT c.id, (
+       SELECT COALESCE(r.used_model, r.model) FROM runs r
+       WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
+         AND COALESCE(r.used_model, r.model) IS NOT NULL
+       ORDER BY r.created_at DESC LIMIT 1
+     ) AS model
+     FROM conversations c WHERE c.id = ANY($1::uuid[]) AND c.session_type = 'terminal'`,
+    [ids],
+  );
+  return new Map(rows.map((row) => [row.id, row.model]));
+}
+
 function newestFirst(a: ConversationSummary, b: ConversationSummary): number {
   return b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id);
 }
@@ -68,10 +82,11 @@ export async function listAllThreads(
   if (chats.length === 0) return [];
   const ids = chats.map((chat) => chat.id);
   const camps = new Map(chats.map((chat) => [chat.id, { id: chat.camp_id, name: chat.camp_name }]));
-  const [summaries, pulls, settings] = await Promise.all([
+  const [summaries, pulls, settings, terminals] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     resolveChatSettingsOf(db, workspaceId, ids),
+    terminalModels(db, ids),
   ]);
   const wanted = new Set(filter.statuses);
   return summaries.toSorted(newestFirst).flatMap((chat) => {
@@ -88,7 +103,7 @@ export async function listAllThreads(
         pullRequest: pulls.get(chat.id) ?? null,
         level: chosen?.level ?? null,
         provider: chat.terminal?.provider ?? chosen?.provider ?? null,
-        model: chosen?.model ?? null,
+        model: chat.terminal ? (terminals.get(chat.id) ?? null) : (chosen?.model ?? null),
         startedBy: chat.parent ?? null,
         updatedAt: chat.updatedAt,
       },

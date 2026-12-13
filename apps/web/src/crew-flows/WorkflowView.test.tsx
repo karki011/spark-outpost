@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -10,6 +11,8 @@ import {
   type WorkflowRun,
   type WorkflowUsage,
 } from '@spark-outpost/contracts';
+import { customAgentsKey } from '../api/custom-agents.ts';
+import { setupKey } from '../api/setup.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 import { WorkflowViewBody } from './WorkflowView.tsx';
 
@@ -75,31 +78,43 @@ function view(extra: Partial<Parameters<typeof WorkflowViewBody>[0]> = {}) {
     onRun: vi.fn(),
     onOpenRun: vi.fn(),
   };
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(setupKey, {
+    providers: [
+      { id: 'claude', name: 'Claude', connection: { method: 'cli' } },
+      { id: 'codex', name: 'Codex', connection: null },
+    ],
+  });
+  client.setQueryData(customAgentsKey, []);
   render(
-    <WorkflowViewBody
-      workflow={workflow}
-      problems={0}
-      sparks={sparks}
-      sparkById={sparkById}
-      schedule={workflowScheduleSchema.parse({
-        enabled: true,
-        every: 1,
-        unit: 'days',
-        from: '09:00',
-        anchor: '2026-12-01',
-        projectId: null,
-      })}
-      triggers={workflowTriggersSchema.parse({ pullRequest: true })}
-      usage={usage}
-      usedIn={[{ id: 'nightly', name: 'Nightly' }]}
-      otherNames={[]}
-      runs={[run('7f0c5a52-6f5e-4c0e-9a39-0e5a4a3d7c11', 'failed')]}
-      running={false}
-      runError={null}
-      now={new Date('2026-12-10T10:00:00.000Z').getTime()}
-      {...handlers}
-      {...extra}
-    />,
+    <QueryClientProvider client={client}>
+      <WorkflowViewBody
+        workflow={workflow}
+        problems={0}
+        sparks={sparks}
+        sparkById={sparkById}
+        schedule={workflowScheduleSchema.parse({
+          enabled: true,
+          every: 1,
+          unit: 'days',
+          from: '09:00',
+          anchor: '2026-12-01',
+          projectId: null,
+        })}
+        triggers={workflowTriggersSchema.parse({ pullRequest: true })}
+        usage={usage}
+        usedIn={[{ id: 'nightly', name: 'Nightly' }]}
+        otherNames={[]}
+        runs={[run('7f0c5a52-6f5e-4c0e-9a39-0e5a4a3d7c11', 'failed')]}
+        running={false}
+        runError={null}
+        now={new Date('2026-12-10T10:00:00.000Z').getTime()}
+        {...handlers}
+        {...extra}
+      />
+    </QueryClientProvider>,
   );
   return handlers;
 }
@@ -177,5 +192,21 @@ describe('the read-only workflow view', () => {
     ).toBeTruthy();
     expect(screen.getByText('No other workflow uses it.')).toBeTruthy();
     expect(screen.getByText('Not run yet. Runs show here, newest first.')).toBeTruthy();
+  });
+
+  it('shows each step’s agent with where it comes from, and an agent that isn’t set up', () => {
+    const overridden = workflowSchema.parse({
+      ...workflow,
+      agent: { provider: 'claude', model: 'haiku' },
+      steps: [{ ...workflow.steps[0], agent: { provider: 'codex' } }, workflow.steps[1]],
+    });
+    view({ workflow: overridden });
+
+    const steps = screen.getByRole('list', { name: 'Steps' });
+    expect(steps.textContent).toContain('CodexStep override');
+    expect(steps.textContent).toContain('Claude · haikuFrom workflow');
+    const problem = screen.getByText('Codex isn’t set up').closest('p')!;
+    expect(problem.textContent).toContain('Steps that use it fail until it is.');
+    expect(within(problem).getByRole('button', { name: 'Set it up' })).toBeTruthy();
   });
 });

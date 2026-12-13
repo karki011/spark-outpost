@@ -43,6 +43,7 @@ import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
 import { stepJobPrompt, type StepNote } from './step-prompt.ts';
 import { previousRunsFor } from './previous-runs.ts';
 import { assignmentFor } from './assigned-settings.ts';
+import { recordFailedStepAgent } from './failed-step-agent.ts';
 import { resolveStepAgent, type StepAgentDeps } from './step-agent.ts';
 import { stepAgentDeps } from './step-agent-deps.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
@@ -215,7 +216,10 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
     settingsFor(h, spark, { inChat, appliesOwnMode: !reviewRun, place }),
     reviewRun,
   );
-  if (resolved.failed !== null) return { id: step.id, state: 'failed', note: resolved.failed };
+  if (resolved.failed !== null) {
+    await recordFailedStepAgent(h.deps.db, turn.run.id, step.id, resolved.attempted);
+    return { id: step.id, state: 'failed', note: resolved.failed };
+  }
   const { settings, assigned } = resolved;
   const testRun = turn.run.kind === 'test';
   const access = await stepAccess(run, settings.provider);

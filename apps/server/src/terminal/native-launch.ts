@@ -21,6 +21,7 @@ export interface NativeLaunchInput {
   cwd: string;
   prompt: string;
   agentMode: string;
+  model?: string | null;
   resumeSessionId?: string;
   dataDir: string;
   channel: string;
@@ -50,6 +51,7 @@ export interface NativeLaunch {
 const exec = promisify(execFile);
 const SESSION_ID = /^[a-zA-Z0-9_-]{1,100}$/;
 const CHANNEL = /^[a-zA-Z0-9_-]{1,40}$/;
+const MODEL = /^[a-zA-Z0-9][a-zA-Z0-9._:/[\]-]{0,199}$/;
 const CLAUDE_THEME_FOLLOWS_TERMINAL = 'auto';
 const SPARK_RESUME_HINT = 'Resume session in Spark Outpost';
 
@@ -145,6 +147,15 @@ async function privateJson(path: string, value: unknown): Promise<void> {
   await writeFile(path, JSON.stringify(value), { mode: 0o600, flag: 'wx' });
 }
 
+async function modelOption(
+  input: NativeLaunchInput,
+  command: string,
+  version: string,
+): Promise<boolean> {
+  if (!MODEL.test(input.model ?? '')) return false;
+  return (input.verifyOption ?? verifyNativeOption)(command, version, '--model');
+}
+
 export async function prepareNativeLaunch(input: NativeLaunchInput): Promise<NativeLaunch> {
   if (
     !SESSION_ID.test(input.sessionId) ||
@@ -218,6 +229,8 @@ export async function prepareNativeLaunch(input: NativeLaunchInput): Promise<Nat
           ? ['--append-system-prompt', input.instructions]
           : ['-c', `developer_instructions=${tomlValue(input.instructions)}`]),
       );
+    if (input.model && (await modelOption(input, command, version)))
+      args.push('--model', input.model);
     const attachments = await nativeAttachments(input.attachments ?? [], directory);
     if (input.provider === 'codex') {
       for (const image of attachments.images) args.push('--image', image);

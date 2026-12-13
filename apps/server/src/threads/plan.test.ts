@@ -180,6 +180,25 @@ describe('a plan of threads', () => {
     ).toHaveLength(2);
   });
 
+  it('takes a model’s full id for the alias that runs it', () => {
+    const current: PlanAgent = {
+      ...claude,
+      models: [
+        { id: 'default', label: 'Default (recommended)' },
+        { id: 'opus', label: 'Opus 5.5' },
+        { id: 'haiku', label: 'Haiku 5.5' },
+      ],
+    };
+    const pieces = plan(
+      [piece('Web', { model: 'claude-haiku-5-5' }), piece('API', { model: 'claude-opus-5-5' })],
+      { agents: [current, codex] },
+    );
+    expect(pieces.map((item) => item.model)).toEqual(['haiku', 'opus']);
+    expect(refusal([piece('Web', { model: 'claude-haiku-4-5' })], { agents: [current] })).toBe(
+      '“Web”: Claude has no model called claude-haiku-4-5. Models: default, opus, haiku.',
+    );
+  });
+
   it('refuses a project that does not exist or whose folder is gone', () => {
     expect(refusal([piece('Web', { project: 'blog' })])).toBe(
       '“Web”: no project called blog. Projects: shop, site.',

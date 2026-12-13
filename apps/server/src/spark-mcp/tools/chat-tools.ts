@@ -38,6 +38,7 @@ import {
 } from '../tool.ts';
 import { findProject } from './project-tools.ts';
 import { reportedModel } from '../../providers/reported-model.ts';
+import { threadModels } from '../../threads/thread-models.ts';
 
 export function chatIdFor(scope: SparkScope, requested: string | undefined): string {
   if (requested === undefined) {
@@ -239,7 +240,9 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
     },
     costUsd: round(detail.usageTotals.costUsd),
     parent: conversation.parent ?? null,
-    ...(conversation.threadCount ? await threadLines(deps.db, id, nowOf(deps)) : {}),
+    ...(conversation.threadCount
+      ? await threadLines(deps.db, scope.workspaceId, id, nowOf(deps))
+      : {}),
     workspace: tree
       ? {
           branch: tree.branch,
@@ -284,10 +287,11 @@ async function chat({ deps, scope }: SparkToolContext, args: ChatArgs) {
   };
 }
 
-async function threadLines(db: Queryable, parentId: string, now: Date) {
+async function threadLines(db: Queryable, workspaceId: string, parentId: string, now: Date) {
   const all = await threadRows(db, parentId);
   const rows = shownThreads(all, now);
   const leftOut = all.length - rows.length;
+  const models = await threadModels(db, workspaceId, rows);
   return {
     threads: rows.map((row) => ({
       id: row.id,
@@ -295,8 +299,7 @@ async function threadLines(db: Queryable, parentId: string, now: Date) {
       status: row.status,
       branch: row.branch,
       pullRequest: row.pullRequest,
-      model: row.startedWith.model,
-      effort: row.startedWith.effort,
+      ...models.get(row.id),
       stackedOn: row.stackedOn,
       startsAfter: row.startsAfter,
       waitingOn: row.why,

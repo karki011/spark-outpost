@@ -41,6 +41,16 @@ export const agentLayerSchema = z.object({
 });
 export type AgentLayer = z.infer<typeof agentLayerSchema>;
 
+export const failedStepAgentSchema = z.object({
+  provider: providerIdSchema,
+  acpAgentId: z.uuid().optional(),
+  model: z.string().max(200).optional(),
+  tier: delegationTierSchema.optional(),
+  effort: z.string().max(40).optional(),
+  from: z.enum(['step', 'workflow', 'assigned']),
+});
+export type FailedStepAgent = z.infer<typeof failedStepAgentSchema>;
+
 export interface AgentModels {
   models(provider: string): readonly { id: string; label: string }[];
 }

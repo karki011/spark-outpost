@@ -111,9 +111,10 @@ describe('workflow agent overrides', () => {
     const { runId, record } = await runFlow('@gone go');
 
     expect(statesOf(record)).toEqual({ first: 'failed', second: 'succeeded' });
-    expect(record?.steps.find((entry) => entry.stepId === 'first')?.note).toBe(
-      notSetUp('Z.ai (GLM)'),
-    );
+    const first = record?.steps.find((entry) => entry.stepId === 'first');
+    expect(first?.note).toBe(notSetUp('Z.ai (GLM)'));
+    expect(first?.failedAgent).toEqual({ provider: 'zai', from: 'step' });
+    expect(record?.steps.find((entry) => entry.stepId === 'second')?.failedAgent).toBeNull();
     expect(Object.keys(await stepRuns(runId))).toEqual(['second']);
   }, 90_000);
 });

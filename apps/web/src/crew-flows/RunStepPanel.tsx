@@ -7,7 +7,8 @@ import {
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { agentSourceWords, setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
-import { notSetUpAgent } from './run-agent-text.ts';
+import { failedAgentLine, failedAgentSetBy, notSetUpAgent } from './run-agent-text.ts';
+import { useModelLabel } from './AgentFields.tsx';
 import { SetItUp } from './WorkflowAgentRow.tsx';
 import { BellIcon, ForwardIcon } from '../ui/icons.tsx';
 import { stepElapsed } from './run-model.ts';
@@ -44,8 +45,12 @@ interface RunStepPanelProps {
   onOpenCard: (approvalId: string) => void;
 }
 
-function agentText(member: CrewMember | undefined, mode: string | null): string {
-  if (!member) return 'Not started';
+function agentText(
+  member: CrewMember | undefined,
+  mode: string | null,
+  failed: string | null,
+): string {
+  if (!member) return failed ?? 'Not started';
   const model = member.modelLabel ?? (member.model ? shortLabel(member.model) : null);
   const agent = [providerName(member.provider), model].filter(Boolean).join(' · ');
   const source = agentSourceWords(member.spark);
@@ -67,6 +72,10 @@ export function RunStepPanel({
 }: RunStepPanelProps) {
   const elapsed = stepElapsed(step, now);
   const mode = useSparkModeText(member?.provider ?? '', member?.spark);
+  const failedAgent = member ? null : (step.failedAgent ?? null);
+  const modelLabel = useModelLabel(failedAgent?.provider ?? null);
+  const failedLine = failedAgent ? failedAgentLine(failedAgent, modelLabel) : null;
+  const setBy = setByText(member?.spark) ?? (failedAgent ? failedAgentSetBy(failedAgent) : null);
   return (
     <section className="wf-run-panel" aria-label={`Step ${label}`}>
       <header className="wf-run-panel-head">
@@ -89,9 +98,9 @@ export function RunStepPanel({
         <dt>Spark</dt>
         <dd>{spark ? [spark.name, spark.role].filter(Boolean).join(' · ') : 'Missing Spark'}</dd>
         <dt>Agent</dt>
-        <dd>{agentText(member, mode)}</dd>
+        <dd>{agentText(member, mode, failedLine)}</dd>
         <dt>Set by</dt>
-        <dd>{setByText(member?.spark) ?? 'Not started'}</dd>
+        <dd>{setBy ?? 'Not started'}</dd>
         <dt>Mode</dt>
         <dd>{member?.mode ? MODE_WORDS[member.mode] : 'Not started'}</dd>
         <dt>Time</dt>

@@ -4,6 +4,7 @@ import {
   providerName,
   translateMode,
   type AgentLayer,
+  type FailedStepAgent,
   type SparkAssigned,
   type SparkAssignment,
   type SparkSettingFrom,
@@ -31,7 +32,7 @@ interface Layer {
 
 export type StepAgent =
   | { settings: SparkRunSettings; assigned: SparkAssigned | null; failed: null }
-  | { settings: null; assigned: null; failed: string };
+  | { settings: null; assigned: null; failed: string; attempted: FailedStepAgent };
 
 export function notSetUp(name: string): string {
   return `${name} isn’t set up on this Mac. ${NO_SWAP}`;
@@ -114,6 +115,24 @@ async function applyLayer(
   return next;
 }
 
+function attemptedAgent(current: SparkRunSettings, layer: Layer): FailedStepAgent {
+  const { agent, from } = layer;
+  const provider = agent.provider ?? current.provider;
+  const same = provider === current.provider;
+  return {
+    provider: provider as FailedStepAgent['provider'],
+    ...(agent.acpAgentId ? { acpAgentId: agent.acpAgentId } : {}),
+    ...(agent.tier ? { tier: agent.tier } : {}),
+    ...(agent.model
+      ? { model: agent.model }
+      : !agent.tier && same && current.model
+        ? { model: current.model }
+        : {}),
+    ...(agent.effort ? { effort: agent.effort.toLowerCase() } : {}),
+    from: from === 'assigned' ? 'assigned' : from === 'workflow' ? 'workflow' : 'step',
+  };
+}
+
 function modelProblem(agent: WorkflowAgent, provider: string): string {
   const name = providerName(provider);
   if (agent.tier) {
@@ -133,7 +152,14 @@ export async function resolveStepAgent(
   let assigned: SparkAssigned | null = null;
   for (const layer of ordered) {
     const next = await applyLayer(settings, layer, deps);
-    if (typeof next === 'string') return { settings: null, assigned: null, failed: next };
+    if (typeof next === 'string') {
+      return {
+        settings: null,
+        assigned: null,
+        failed: next,
+        attempted: attemptedAgent(settings, layer),
+      };
+    }
     if (layer.from === 'assigned' && next !== settings) assigned = assignedOf(layer.agent);
     settings = next;
   }

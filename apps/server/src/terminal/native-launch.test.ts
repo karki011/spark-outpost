@@ -63,6 +63,30 @@ describe('native terminal launch', () => {
     await expect(stat(mcpPath)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
+  it('starts the CLI on the chosen model, before a resume, and only when the CLI takes --model', async () => {
+    const claude = await prepareNativeLaunch({ ...(await input()), model: 'sonnet' });
+    expect(
+      claude.args.slice(claude.args.indexOf('--model'), claude.args.indexOf('--model') + 2),
+    ).toEqual(['--model', 'sonnet']);
+    const codex = await prepareNativeLaunch({
+      ...(await input('codex')),
+      model: 'gpt-6.2-sol',
+      resumeSessionId: '1f7c50a0-6ed9-48db-b1ea-683e216e3d35',
+    });
+    expect(codex.args.indexOf('--model')).toBeLessThan(codex.args.indexOf('resume'));
+    const old = await prepareNativeLaunch({
+      ...(await input()),
+      model: 'sonnet',
+      verifyOption: async (_command: string, _version: string, option: string) =>
+        option !== '--model',
+    });
+    expect(old.args).not.toContain('--model');
+    for (const model of [null, '-p', '--dangerously-skip-permissions'])
+      expect((await prepareNativeLaunch({ ...(await input()), model })).args).not.toContain(
+        '--model',
+      );
+  });
+
   it('keeps a parked Claude session from being summarised and names Spark in its exit hint', async () => {
     const launch = await prepareNativeLaunch(await input());
     expect(launch.env).toEqual({
