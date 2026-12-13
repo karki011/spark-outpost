@@ -52,7 +52,10 @@ import { terminalAgents } from './terminal-agents.ts';
 import { writeAdoptRecord } from './tmux/adopt-record.ts';
 import { readoptKeptSessions } from './tmux/readopt.ts';
 import { loginShellLocator } from '../agents/acp/agent-cli.ts';
-import { terminalLaunchSettings, terminalModel } from '../persistence/native-terminal-settings.ts';
+import {
+  terminalLaunchModel,
+  terminalLaunchSettings,
+} from '../persistence/native-terminal-settings.ts';
 
 export type { NativeRuntime, NativeRuntimeDeps } from './native-runtime-types.ts';
 import type { NativeRuntime, NativeRuntimeDeps, LiveSession } from './native-runtime-types.ts';
@@ -208,7 +211,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
       const prepareLaunch = deps.prepareLaunch ?? prepareNativeLaunch;
       const settings = await terminalLaunchSettings(deps.db, conversationId);
       const record = provider === 'claude' && settings.recordLikeChat;
-      const model = await terminalModel(deps.db, conversationId, provider);
+      const model = await terminalLaunchModel(deps.db, conversationId, provider, prepared.runId);
       launch = await timer.time('prepare_launch', () =>
         prepareLaunch({
           provider,

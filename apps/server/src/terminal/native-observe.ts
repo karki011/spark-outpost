@@ -206,8 +206,8 @@ export function nativeObserver({
         });
     }
     if (event.kind === 'session_start') session.nativeSessionEnded = false;
-    session.hookEvents = (session.hookEvents ?? 0) + 1;
     const state = nativeActivity(event, session.context !== null);
+    if (state.startsWith('waiting_')) session.hookWaits = (session.hookWaits ?? 0) + 1;
     const nativeSessionId = event.nativeSessionId ?? session.row.native_session_id;
     const nativeTurnId = event.nativeTurnId ?? session.observedTurnId;
     if (

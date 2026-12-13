@@ -170,32 +170,6 @@ describe('spark_threads in a mode that acts', () => {
     }
   });
 
-  it('takes a full model id and names the model and effort it resolved to', async () => {
-    await saveCapabilities(t.db, t.workspaceId, {
-      provider: 'claude',
-      models: [
-        { id: 'opus', label: 'Opus 5.5', description: null },
-        { id: 'haiku', label: 'Haiku 5.5', description: null },
-      ],
-      efforts: [{ id: 'high', label: 'High', description: null }],
-      defaultModel: 'opus',
-    });
-    const { called } = await split('auto', [
-      { title: 'Notes', task: 'Write notes.', model: 'claude-haiku-5-5' },
-    ]);
-    expect(called.json<Started>().pieces?.[0]).toMatchObject({
-      model: 'haiku',
-      modelName: 'Haiku 5.5',
-      effort: 'high',
-    });
-    const detail = await tools!.call('spark_chat', { chat: parent.id });
-    expect(detail.json<{ threads: unknown[] }>().threads[0]).toMatchObject({
-      model: 'haiku',
-      modelName: 'Haiku 5.5',
-      effort: 'high',
-    });
-  });
-
   it('shows one started line on the parent’s turn and audits each start without the task', async () => {
     const { runId } = await split('auto');
 

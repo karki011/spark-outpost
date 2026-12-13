@@ -199,6 +199,22 @@ describe('a plan of threads', () => {
     );
   });
 
+  it('takes a full id for an alias offered with a context size, but not another generation', () => {
+    const current: PlanAgent = {
+      ...claude,
+      models: [
+        { id: 'default', label: 'Default (recommended)' },
+        { id: 'opus[1m]', label: 'Opus 5.5 (1M context)' },
+        { id: 'sonnet[1m]', label: 'Sonnet 5 (1M context)' },
+      ],
+    };
+    const pieces = plan([piece('API', { model: 'claude-opus-5-5' })], { agents: [current] });
+    expect(pieces.map((item) => item.model)).toEqual(['opus[1m]']);
+    expect(refusal([piece('Web', { model: 'claude-sonnet-5-5' })], { agents: [current] })).toMatch(
+      /has no model called claude-sonnet-5-5/,
+    );
+  });
+
   it('refuses a project that does not exist or whose folder is gone', () => {
     expect(refusal([piece('Web', { project: 'blog' })])).toBe(
       '“Web”: no project called blog. Projects: shop, site.',

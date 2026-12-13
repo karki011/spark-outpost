@@ -48,6 +48,20 @@ export async function terminalModel(
   return chosenModel(defaults.get(provider)?.model);
 }
 
+export async function terminalLaunchModel(
+  db: Queryable,
+  conversationId: string,
+  provider: TrackedTerminalProvider,
+  runId: string | null,
+): Promise<string | null> {
+  if (!runId) return terminalModel(db, conversationId, provider);
+  const { rows } = await db.query<{ model: string | null }>(
+    'SELECT model FROM runs WHERE id = $1',
+    [runId],
+  );
+  return chosenModel(rows[0]?.model);
+}
+
 export async function nativeTerminalTarget(
   db: Queryable,
   conversationId: string,

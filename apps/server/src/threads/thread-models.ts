@@ -58,16 +58,11 @@ export async function threadModels(
   return new Map(
     threads.map(({ id, startedWith }) => {
       const current = settings.get(id);
-      const model = startedWith.model ?? current?.model ?? null;
+      const chosen = startedWith.model
+        ? { model: startedWith.model, effort: startedWith.effort ?? null }
+        : { model: current?.model ?? null, effort: current?.effort ?? null };
       const offered = models.get(startedWith.provider) ?? [];
-      return [
-        id,
-        {
-          model,
-          modelName: modelNameIn(offered, model),
-          effort: startedWith.effort ?? current?.effort ?? null,
-        },
-      ];
+      return [id, { ...chosen, modelName: modelNameIn(offered, chosen.model) }];
     }),
   );
 }

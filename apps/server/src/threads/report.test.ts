@@ -233,11 +233,12 @@ describe('a thread’s report', () => {
       'Changed:',
       '- New file `cart.test.js` (uncommitted).',
       '- Edited cart.js (not committed, not pushed).',
+      '- Edited tax.js ( uncommitted ).',
       'Risks: None',
       'Blockers: None',
     ].join('\n');
     const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
-    expect(report.changed).toBe('- New file `cart.test.js`.\n- Edited cart.js.');
+    expect(report.changed).toBe('- New file `cart.test.js`.\n- Edited cart.js.\n- Edited tax.js.');
     expect(reportText(report)).toContain(
       'Branch and pull request: branch spark/orders-api · committed · pushed',
     );

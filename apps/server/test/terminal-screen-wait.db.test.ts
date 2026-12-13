@@ -8,6 +8,7 @@ import { listAttentionItems } from '../src/persistence/attention-items.ts';
 import { nativeTerminalRow, type NativeTerminalRow } from '../src/persistence/native-terminals.ts';
 import type { LiveSession } from '../src/terminal/native-runtime-types.ts';
 import { MENU_POLLS, watchScreenWaits } from '../src/terminal/native-screen-wait.ts';
+import { setNativeTerminalState } from '../src/persistence/native-terminal-turns.ts';
 import { projectAt } from './thread-plan-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
@@ -115,7 +116,7 @@ describe('a Terminal session whose CLI shows a menu before any hook', () => {
     });
     try {
       for (let poll = 0; poll < MENU_POLLS; poll++) await watch.check();
-      session.hookEvents = 1;
+      session.hookWaits = 1;
       screen = PROMPT;
       await watch.check();
       await watch.check();
@@ -126,6 +127,58 @@ describe('a Terminal session whose CLI shows a menu before any hook', () => {
     } finally {
       watch.stop();
     }
+  });
+
+  it('leaves a question a hook reported first to the hooks, before and after its menu', async () => {
+    const row = await launchedTerminal();
+    await setNativeTerminalState(t.db, { ...row, state: 'waiting_for_input' });
+    let screen = TRUST_PROMPT;
+    const session = { row: { ...row, state: 'waiting_for_input' }, hookWaits: 1 };
+    const watch = watchScreenWaits({
+      db: t.db,
+      live: new Map([[row.conversation_id, session as unknown as LiveSession]]),
+      terminals: { screen: async () => screen },
+      enqueue: (_session, work) => work(),
+      intervalMs: 60_000,
+    });
+    for (let poll = 0; poll < MENU_POLLS; poll++) await watch.check();
+    screen = PROMPT;
+    await watch.check();
+    watch.stop();
+
+    expect((await nativeTerminalRow(t.db, row.conversation_id))?.state).toBe('waiting_for_input');
+  });
+
+  it('tries the restore again when writing it failed', async () => {
+    const row = await launchedTerminal();
+    let screen = TRUST_PROMPT;
+    let failConnect = false;
+    const db = new Proxy(t.db, {
+      get(target, key, receiver) {
+        if (key === 'connect' && failConnect)
+          return () => Promise.reject(new Error('connection lost'));
+        const value = Reflect.get(target, key, receiver);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const session = { row: { ...row } } as unknown as LiveSession;
+    const watch = watchScreenWaits({
+      db,
+      live: new Map([[row.conversation_id, session]]),
+      terminals: { screen: async () => screen },
+      enqueue: (_session, work) => work(),
+      intervalMs: 60_000,
+    });
+    for (let poll = 0; poll < MENU_POLLS; poll++) await watch.check();
+    screen = PROMPT;
+    failConnect = true;
+    await watch.check();
+    expect((await nativeTerminalRow(t.db, row.conversation_id))?.state).toBe('waiting_for_input');
+    failConnect = false;
+    await watch.check();
+    watch.stop();
+
+    expect((await nativeTerminalRow(t.db, row.conversation_id))?.state).toBe('unknown');
   });
 
   it('leaves a session alone when its screen can’t be read', async () => {

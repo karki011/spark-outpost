@@ -155,7 +155,12 @@ function agentOf(facts: PlanFacts, piece: ThreadPiece): PlanAgent {
 function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number] | undefined {
   const card = cardFor({ id: wanted }, agent.id);
   if (!card) return undefined;
-  return agent.models.find((model) => card.match.labels.includes(model.label));
+  const same = (label: string) =>
+    card.match.labels.some((base) => label === base || label.startsWith(`${base} (`));
+  return (
+    agent.models.find((model) => card.match.labels.includes(model.label)) ??
+    agent.models.find((model) => same(model.label))
+  );
 }
 
 function modelOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {

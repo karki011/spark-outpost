@@ -100,7 +100,7 @@ const SPLIT = /\s*(?::|\s[—–-])\s+/;
 const NONE = /^none\.?$/i;
 const CLAIM = String.raw`(?:still\s+|left\s+)?(?:un|not\s+(?:yet\s+)?)?(?:committed|pushed)(?:\s+(?:yet|locally))?`;
 const RECORD_CLAIM = new RegExp(
-  String.raw`\s*\(${CLAIM}(?:(?:\s*[,;]\s*|\s+and\s+)${CLAIM})*\)`,
+  String.raw`\s*\(\s*${CLAIM}(?:(?:\s*[,;]\s*|\s+and\s+)${CLAIM})*\s*\)`,
   'gi',
 );
 

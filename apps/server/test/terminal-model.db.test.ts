@@ -7,6 +7,7 @@ import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import {
   nativeTerminalTarget,
+  terminalLaunchModel,
   terminalModel,
 } from '../src/persistence/native-terminal-settings.ts';
 import { projectAt } from './thread-plan-fixtures.ts';
@@ -100,5 +101,15 @@ describe('a Terminal session’s model', () => {
 
     expect(await shownModel(chat)).toBe('claude-fable-5-2');
     expect(await terminalModel(t.db, chat, 'claude')).toBe('claude-fable-5-2');
+  });
+
+  it('launches a turn on the model its run recorded, even if the default changed since', async () => {
+    const chat = await terminalIn(shop.id);
+    await setDefaultModel('sonnet');
+    const runId = await turn(chat);
+    await setDefaultModel('opus');
+
+    expect(await terminalLaunchModel(t.db, chat, 'claude', runId)).toBe('sonnet');
+    expect(await terminalLaunchModel(t.db, chat, 'claude', null)).toBe('opus');
   });
 });
