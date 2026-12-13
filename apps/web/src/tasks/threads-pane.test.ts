@@ -16,6 +16,7 @@ function row(status: ThreadStatus, position: number, overrides: Partial<ThreadRo
     branch: null,
     pullRequest: null,
     ranModel: null,
+    agent: { provider: null, model: null, ranModel: null },
     startedWith: {
       provider: 'claude',
       model: 'sonnet',

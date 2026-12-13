@@ -37,6 +37,13 @@ export const threadStartedWithSchema = z.object({
 });
 export type ThreadStartedWith = z.infer<typeof threadStartedWithSchema>;
 
+export const chatAgentModelSchema = z.object({
+  provider: z.string().nullable(),
+  model: z.string().nullable(),
+  ranModel: z.string().nullable(),
+});
+export type ChatAgentModel = z.infer<typeof chatAgentModelSchema>;
+
 export const threadPullRequestSchema = z.object({
   number: z.number().int().positive(),
   url: z.string(),
@@ -107,6 +114,7 @@ export const threadRowSchema = z.object({
   pullRequest: threadPullRequestSchema.nullable(),
   startedWith: threadStartedWithSchema,
   ranModel: z.string().nullable().default(null),
+  agent: chatAgentModelSchema.default({ provider: null, model: null, ranModel: null }),
   startedByYou: z.boolean().optional(),
   stackedOn: chatRefSchema.nullable(),
   startsAfter: z.array(chatRefSchema),

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AllThreadsResponse } from '@spark-outpost/contracts';
 import { listAllThreads, type AllThreadsFilter } from '../src/persistence/all-threads.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
-import { ranModelOn } from '../src/persistence/threads.ts';
+import { ranModelOn } from '../src/persistence/chat-models.ts';
+import { threadRows } from '../src/persistence/threads.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { addPullRequest, addThread, turnIn } from './thread-fixtures.ts';
 import { parentChat, projectAt } from './thread-plan-fixtures.ts';
@@ -193,6 +194,31 @@ describe('All threads', () => {
       provider: 'claude',
       ranModel: 'claude-opus-5-5',
     });
+  });
+
+  it('gives the Threads tab the same model as All threads, after the thread picks another', async () => {
+    const camp = await parentChat(t, shop);
+    const api = await addThread(t, camp.id, 'API');
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)',
+      [api, shop.id],
+    );
+    await t.db.query(
+      `UPDATE conversations SET provider = 'claude', overrides = '{"claude":{"model":"haiku"}}'::jsonb WHERE id = $1`,
+      [api],
+    );
+
+    const listed = (await listAllThreads(t.db, t.workspaceId, everything)).find(
+      (row) => row.id === api,
+    )!;
+    const tab = (await threadRows(t.db, camp.id)).find((row) => row.id === api)!;
+
+    expect(tab.agent).toEqual({
+      provider: listed.provider,
+      model: listed.model,
+      ranModel: listed.ranModel,
+    });
+    expect(tab.agent.model).toBe('haiku');
   });
 
   it('is not limited by the chat list page', async () => {

@@ -46,7 +46,7 @@ function PullRequestFact({ row }: { row: ThreadRow }) {
 function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps) {
   const title = shownChatTitle(row.title);
   const placement = placementFact(row);
-  const model = threadModelText({ ...row.startedWith, ranModel: row.ranModel }, modelName);
+  const model = threadModelText(row.agent, modelName);
   return (
     <li className="scp-row" data-status={row.status}>
       <div className="scp-head">

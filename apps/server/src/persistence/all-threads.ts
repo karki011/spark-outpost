@@ -11,7 +11,8 @@ import type { Queryable } from './db.ts';
 import { withNativeTerminals } from './native-terminals.ts';
 import { toConversationSummary, type ConversationSummaryRow } from './rows.ts';
 import { summaryQuery } from './summary-query.ts';
-import { lastRanModels, pullRequestsOf, ranModelOn, userStartedThreadIds } from './threads.ts';
+import { chatAgentsOf } from './chat-models.ts';
+import { pullRequestsOf, userStartedThreadIds } from './threads.ts';
 
 export interface AllThreadsFilter {
   statuses: readonly ThreadStatus[];
@@ -90,19 +91,20 @@ export async function listAllThreads(
   if (chats.length === 0) return [];
   const ids = chats.map((chat) => chat.id);
   const camps = new Map(chats.map((chat) => [chat.id, { id: chat.camp_id, name: chat.camp_name }]));
-  const [summaries, pulls, settings, terminals, byUser, ranModels] = await Promise.all([
+  const [summaries, pulls, settings, terminals, byUser, agents] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     resolveChatSettingsOf(db, workspaceId, ids),
     terminalModels(db, ids),
     userStartedThreadIds(db, ids),
-    lastRanModels(db, ids),
+    chatAgentsOf(db, ids),
   ]);
   const wanted = new Set(filter.statuses);
   return summaries.toSorted(newestFirst).flatMap((chat) => {
     const status = campThreadStatus(chat);
     if (wanted.size > 0 && !wanted.has(status)) return [];
     const chosen = chat.terminal ? null : settings.get(chat.id);
+    const agent = chat.terminal ? null : agents.get(chat.id);
     return [
       {
         id: chat.id,
@@ -112,9 +114,9 @@ export async function listAllThreads(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(chat.id) ?? null,
         level: chosen?.level ?? null,
-        provider: chat.terminal?.provider ?? chosen?.provider ?? null,
-        model: chat.terminal ? (terminals.get(chat.id) ?? null) : (chosen?.model ?? null),
-        ranModel: chat.terminal ? null : ranModelOn(ranModels.get(chat.id), chosen ?? undefined),
+        provider: chat.terminal?.provider ?? agent?.provider ?? null,
+        model: chat.terminal ? (terminals.get(chat.id) ?? null) : (agent?.model ?? null),
+        ranModel: agent?.ranModel ?? null,
         startedBy: chat.parent ?? null,
         startedByYou: byUser.has(chat.id),
         updatedAt: chat.updatedAt,
