@@ -2,7 +2,7 @@ import type { ThreadPiece } from '@spark-outpost/contracts';
 import { resolveChatSettingsOf } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { suggestionsById } from '../persistence/thread-suggestions.ts';
-import type { PlanFacts } from './plan.ts';
+import { AGENT_DEFAULT_CHOICE, type PlanFacts } from './plan.ts';
 
 type Choice = Pick<ThreadPiece, 'agent' | 'model' | 'effort'>;
 type Piece = Choice & Pick<ThreadPiece, 'suggestion'>;
@@ -15,10 +15,11 @@ function choiceFor(
   if (!settings || !agent) return {};
   const { model, effort } = settings;
   const offered = model !== null && agent.models.some((entry) => entry.id === model);
+  const effortOffered = effort !== null && agent.efforts.includes(effort);
   return {
     agent: agent.id,
-    ...(offered ? { model } : {}),
-    ...(effort && agent.efforts.includes(effort) ? { effort } : {}),
+    model: offered ? model : AGENT_DEFAULT_CHOICE,
+    effort: effortOffered ? effort : AGENT_DEFAULT_CHOICE,
   };
 }
 

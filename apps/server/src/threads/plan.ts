@@ -163,9 +163,16 @@ function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number
   );
 }
 
+export const AGENT_DEFAULT_CHOICE = 'default';
+
+function isDefaultChoice(wanted: string): boolean {
+  return wanted.trim().toLowerCase() === AGENT_DEFAULT_CHOICE;
+}
+
 function modelOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {
   const wanted = piece.model;
   if (wanted === undefined) return agent.id === parent.provider ? parent.model : null;
+  if (isDefaultChoice(wanted)) return null;
   if (agent.models.length === 0) return wanted;
   const found =
     agent.models.find((model) => model.id === wanted || sameText(model.label, wanted)) ??
@@ -183,6 +190,7 @@ function effortOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): str
     if (parent.effort === null) return null;
     return firstReportedEffort([parent.effort, agent.efforts[0]], agent.efforts);
   }
+  if (isDefaultChoice(wanted)) return null;
   const found = firstReportedEffort([wanted.toLowerCase()], agent.efforts);
   if (found) return found;
   throw new PlanRefusal(
