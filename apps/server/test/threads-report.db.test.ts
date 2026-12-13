@@ -128,14 +128,16 @@ describe('a thread’s report to its parent', () => {
     expect(input.chatAsk).toMatchObject({ kind: 'report', fromTitle: 'Orders API' });
   });
 
-  it('is steered into a parent that is busy', async () => {
-    const busy = await turnIn(t, parent.id, 'running');
+  it('waits in the queue of a busy parent, never steered into its running turn', async () => {
+    await turnIn(t, parent.id, 'running');
     await endTask(t, api);
 
     await pass();
 
     const [sent] = await asksOf(t, parent.id, 'report');
-    expect(await getMemberMessage(t.db, sent!.id)).toMatchObject({ runId: busy, urgency: 'now' });
+    expect(await getMemberMessage(t.db, sent!.id)).toBeNull();
+    const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
+    expect(queued.rowCount).toBe(1);
     expect(await turnsOf(t, parent.id)).toHaveLength(1);
   });
 

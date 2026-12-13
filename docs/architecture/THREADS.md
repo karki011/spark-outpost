@@ -191,11 +191,11 @@ A prompt reply from a busy chat therefore depends on its agent calling `replyTo`
 ### Delivery rules for a message from another chat
 
 - Receiver idle: add to `chat_queue` with origin `chat` and drain; the message starts a turn (run source `chat`).
-- Receiver mid-turn: insert a `member_messages` row (urgency `now`) whose id is the ask id. The inbox steers it with a different wrapper: `## Message from the chat "<title>" (not from the user)`, the text marked as data, and the reply instruction when a reply is wanted. The ask is marked delivered (`steer`) only when the agent took the steer; until then its `member_messages` or `chat_queue` row is the hand-over record. Ask rows are left out of the conversation's `memberMessages`, so the web draws no user steer bubble for them.
+- Receiver mid-turn (a task, a message or a reply): insert a `member_messages` row (urgency `now`) whose id is the ask id. The inbox steers it with a different wrapper: `## Message from the chat "<title>" (not from the user)`, the text marked as data, and the reply instruction when a reply is wanted. The ask is marked delivered (`steer`) only when the agent took the steer; until then its `member_messages` or `chat_queue` row is the hand-over record. Ask rows are left out of the conversation's `memberMessages`, so the web draws no user steer bubble for them.
 - If the agent cannot take it now: the row goes to the front of the chat queue (`queueForLater`). A message from another chat **never** takes the `interrupt` path; another chat cannot stop a turn by messaging it. Rows that belong to an ask skip `interrupt` and skip `missed` in `member-inbox.ts` (`threads/steered-ask.ts`): a steer the stopped turn never read goes back to the front of the queue and the ask returns to undelivered.
 - Spark pause, an archived receiver and a stopped last turn hold a queued message exactly as they hold other queue items; the ask stays Waiting and the sender's line says why.
 - The user can remove a queued message from another chat in the receiving chat's queue strip (not edit it); the ask then ends No reply. A removed message that wanted no reply keeps `state` null and gets `settled_at` and `no_reply_reason`, which is what stops redelivery.
-- A wrap-up is always queued, never steered.
+- A report, a suggestion and a wrap-up are always queued, never steered (`ALWAYS_QUEUED` in `deliver-ask.ts`): they start their own turn once the receiver is free, so they never land inside, or cut short, the reply a running turn is still writing. Steering is kept for a task, a message and a reply.
 
 ### Ask states
 

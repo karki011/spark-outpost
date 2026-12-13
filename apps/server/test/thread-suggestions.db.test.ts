@@ -346,6 +346,19 @@ describe('suggested threads from a chat the user started', () => {
     });
   });
 
+  it('wait in the queue of a busy camp conversation, never steered into its turn', async () => {
+    await turnIn(t, camp.id, 'running');
+    const chat = await userChat(camp.projectId);
+    await endTurn(chat, SUGGESTING);
+
+    await pass();
+
+    const [sent] = await asksOf(t, camp.id, 'suggestion');
+    const steered = await t.db.query('SELECT 1 FROM member_messages WHERE id = $1', [sent!.id]);
+    const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
+    expect([steered.rowCount, queued.rowCount]).toEqual([0, 1]);
+  });
+
   it('show on the chat that suggested them once the camp conversation starts one', async () => {
     const chat = await userChat(camp.projectId);
     await endTurn(chat, SUGGESTING);
