@@ -192,7 +192,7 @@ export const api = {
   },
   conversationGone: (id: string): Promise<boolean> =>
     fetchConversationDetail(id).then(
-      () => false,
+      (detail) => detail.conversation.archivedAt !== null,
       (error: unknown) => {
         if (error instanceof ApiError && error.status === 404) return true;
         throw error;

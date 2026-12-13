@@ -47,7 +47,7 @@ export function useThreadStatus(
   threadId: string | null,
 ): ThreadStatus | null | 'loading' {
   const rows = useThreads(parentId, threadId !== null);
-  if (threadId !== null && !rows.data) return 'loading';
+  if (threadId !== null && rows.isPending) return 'loading';
   if (!rows.data) return null;
   return rows.data.find((row) => row.id === threadId)?.status ?? null;
 }
