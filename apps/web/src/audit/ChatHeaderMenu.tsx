@@ -113,7 +113,14 @@ export function ChatHeaderMenu({
         {signals.length > 0 && <i className={signalDot(signals)} aria-hidden="true" />}
       </button>
       {open && (
-        <div ref={panelRef} id={menuId} className="head-menu-pop" role="menu" onKeyDown={moveFocus}>
+        <div
+          ref={panelRef}
+          id={menuId}
+          className="head-menu-pop"
+          role="menu"
+          aria-label="Chat actions"
+          onKeyDown={moveFocus}
+        >
           {panes.map((pane) => (
             <button
               key={pane.label}

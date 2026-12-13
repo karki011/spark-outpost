@@ -51,6 +51,14 @@ function retired(approval: Approval): boolean {
   return approval.payload.sparkAction?.action === 'open_pr';
 }
 
+function startedWithoutCard(approval: Approval): boolean {
+  return (
+    approval.payload.sparkAction?.action === 'start_threads' &&
+    approval.decidedBy === 'level' &&
+    approval.payload.sparkResult?.state === 'done'
+  );
+}
+
 function ResolvedApproval({ approval }: { approval: Approval }) {
   const headingId = useId();
   const result = outcome(approval);
@@ -122,6 +130,7 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
   const reviewPlan = usePlanReview(approval);
   if (approval.payload.sparkRule) return <SparkRuleCard approval={approval} />;
   if (keptPlanning(approval)) return <KeptPlanningLine approval={approval} />;
+  if (startedWithoutCard(approval)) return null;
   if (approval.status !== 'pending' || retired(approval)) {
     return <ResolvedApproval approval={approval} />;
   }

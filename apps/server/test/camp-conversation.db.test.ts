@@ -8,7 +8,7 @@ import {
   openCampConversation,
 } from '../src/persistence/camp-conversations.ts';
 import { deleteConversation, updateConversation } from '../src/persistence/conversation-actions.ts';
-import { pruneEmptyConversations } from '../src/persistence/conversations.ts';
+import { listConversations, pruneEmptyConversations } from '../src/persistence/conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
 import { ProjectNotFoundError, updateProject } from '../src/projects/projects.ts';
@@ -71,6 +71,13 @@ describe('a camp’s conversation', () => {
     });
     expect(await isCampConversation(t.db, id)).toBe(true);
     expect(await openCampConversation(t.db, t.workspaceId, shop.id)).toBe(id);
+  });
+
+  it('stays out of the chat list until it has a message, like any empty chat', async () => {
+    const id = await openCampConversation(t.db, t.workspaceId, shop.id);
+
+    const listed = (await listConversations(t.db, t.workspaceId)).map((chat) => chat.id);
+    expect(listed).not.toContain(id);
   });
 
   it('follows a camp rename, unless the user named it', async () => {

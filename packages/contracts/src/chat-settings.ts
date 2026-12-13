@@ -50,6 +50,17 @@ export function shortModelLabel(label: string): string {
 
 export const AGENT_DEFAULT_MODEL = 'default';
 
+export function savedModel(model: string | null | undefined): string | null {
+  return !model || model === AGENT_DEFAULT_MODEL ? null : model;
+}
+
+export function unpinnedModel(
+  capabilities: { models: readonly { id: string }[]; defaultModel: string | null } | null,
+): string | null {
+  const offersDefault = capabilities?.models.some((option) => option.id === AGENT_DEFAULT_MODEL);
+  return offersDefault ? AGENT_DEFAULT_MODEL : (capabilities?.defaultModel ?? null);
+}
+
 export function shownModelName(option: Pick<ModelOption, 'id' | 'label' | 'description'>): string {
   const described = option.description?.split('·')[0]?.trim();
   if (option.id === AGENT_DEFAULT_MODEL && described) return shortModelLabel(described);

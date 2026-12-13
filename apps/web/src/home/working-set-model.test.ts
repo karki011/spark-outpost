@@ -87,4 +87,29 @@ describe('reviewItems', () => {
     const rows = reviewItems([], [clean(1)], [blocked], 'h23');
     expect(rows.map((row) => [row.clean, row.needsYou])).toEqual([[true, true]]);
   });
+
+  it('lists a stopped thread as Needs you · Stopped, which no finished list holds', () => {
+    const stopped = {
+      ...chat(2),
+      thread: { position: 0, status: 'needs_you' },
+      latestRun: { status: 'cancelled' },
+    } as ConversationSummary;
+    const rows = reviewItems([need(3, 'done')], [], [stopped, chat(3)], 'h23');
+    expect(rows.map((row) => [row.chat.title, row.word, row.line])).toEqual([
+      ['Chat 3', 'Done', 'sub 3'],
+      ['Chat 2', 'Needs you', 'Stopped'],
+    ]);
+  });
+
+  it('names each finished row with the word the sidebar uses', () => {
+    const thread = (n: number, status: string) =>
+      ({ ...need(n, 'done'), chat: { ...chat(n), thread: { position: 0, status } } }) as NeedItem;
+    const rows = reviewItems(
+      [thread(1, 'ready_for_review'), thread(2, 'done'), need(3, 'done')],
+      [],
+      chats,
+      'h23',
+    );
+    expect(rows.map((row) => row.word)).toEqual(['Ready for review', 'Done', 'Done']);
+  });
 });

@@ -27,7 +27,6 @@ export function CampPicker({
   onChange,
 }: CampPickerProps) {
   const button = useRef<HTMLButtonElement>(null);
-  const pressedOpen = useRef(false);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const current = projects.find((project) => project.id === value) ?? null;
   const close = () => {
@@ -45,16 +44,8 @@ export function CampPicker({
         aria-expanded={anchor !== null}
         aria-disabled={disabled || undefined}
         title={current?.name}
-        onPointerDown={(event) => {
-          pressedOpen.current = event.currentTarget.getAttribute('aria-expanded') === 'true';
-        }}
-        onPointerCancel={() => {
-          pressedOpen.current = false;
-        }}
         onClick={(event) => {
-          const closedByPress = pressedOpen.current && event.detail > 0;
-          pressedOpen.current = false;
-          if (disabled || closedByPress) return;
+          if (disabled) return;
           setAnchor(anchor ? null : anchorFor(event.currentTarget, null));
         }}
       >
@@ -65,7 +56,13 @@ export function CampPicker({
         <ChevronIcon />
       </button>
       {anchor && (
-        <MenuShell anchor={anchor} label={CAMP_PICKER_LABEL} page="camp" onClose={close}>
+        <MenuShell
+          anchor={anchor}
+          label={CAMP_PICKER_LABEL}
+          page="camp"
+          trigger={button}
+          onClose={close}
+        >
           <CampMoveItems
             projects={projects}
             current={value}

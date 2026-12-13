@@ -182,6 +182,31 @@ describe('suggested threads in a thread’s report', () => {
     expect(rows[0]?.started_with).toMatchObject({ model: 'opus', effort: onDefault.effort });
   });
 
+  it('store a Default pick as no model on the thread and in its settings', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'claude',
+      models: [
+        { id: 'default', label: 'Default (recommended)', description: 'Opus 5.5' },
+        { id: 'opus', label: 'Opus 5.5', description: null },
+        { id: 'haiku', label: 'Haiku 5.5', description: null },
+      ],
+      efforts: [{ id: 'low', label: 'Low', description: null }],
+      defaultModel: 'opus',
+    });
+    await updateChatSettings(t.db, camp.id, { model: 'haiku' });
+    await updateChatSettings(t.db, api.id, { model: 'default' });
+    const [refund] = await reported();
+
+    await startSuggestion(deps(), camp.id, refund!.id);
+
+    const { rows } = await t.db.query<{ started_with: { model: string | null }; id: string }>(
+      `SELECT th.started_with, c.id FROM threads th JOIN conversations c ON c.id = th.conversation_id
+       WHERE c.title = 'Refund endpoint'`,
+    );
+    expect(rows[0]?.started_with.model).toBeNull();
+    expect((await resolveChatSettings(t.db, rows[0]!.id)).model).toBeNull();
+  });
+
   it('give the camp conversation’s agent the same default, and keep what it chose', async () => {
     await updateChatSettings(t.db, api.id, { effort: 'low' });
     const [refund, docs] = await reported();

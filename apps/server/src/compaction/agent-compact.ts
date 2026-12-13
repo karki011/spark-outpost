@@ -121,6 +121,7 @@ export async function compactInSession(
       },
       freshReason: null,
       followUp: prompt,
+      skipsInstructionsNote: true,
     },
     ...(extras.repo.length > 0 ? { repo: extras.repo } : {}),
     ...(extras.userMcp.length > 0 ? { userMcp: extras.userMcp } : {}),

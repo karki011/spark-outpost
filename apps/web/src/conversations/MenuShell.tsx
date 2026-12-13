@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckIcon } from '../ui/icons.tsx';
@@ -86,6 +87,7 @@ interface MenuShellProps {
   onClose: () => void;
   onKey?: (event: KeyboardEvent<HTMLDivElement>) => boolean;
   className?: string;
+  trigger?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
@@ -96,6 +98,7 @@ export function MenuShell({
   onClose,
   onKey,
   className,
+  trigger,
   children,
 }: MenuShellProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -121,7 +124,9 @@ export function MenuShell({
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) onClose();
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || trigger?.current?.contains(target)) return;
+      onClose();
     };
     const onViewportChange = () => onClose();
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -132,7 +137,7 @@ export function MenuShell({
       window.removeEventListener('resize', onViewportChange);
       window.removeEventListener('blur', onViewportChange);
     };
-  }, [onClose]);
+  }, [onClose, trigger]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const menu = menuRef.current;

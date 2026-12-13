@@ -50,6 +50,6 @@ A save that breaks a limit, repeats a row or holds something that looks like a p
 
 Longer guidance belongs in **Custom instructions** ([Settings](settings.md#work)).
 
-> **Note:** A new line reaches a chat that is already open on its next message, which starts that chat's agent session again and keeps its history.
+> **Note:** A new line reaches a chat that is already open on its next message, which starts that chat's agent session again and keeps its history. A Claude chat gets it as a one-time note.
 
 **Next:** [Manage a long chat](compaction.md)

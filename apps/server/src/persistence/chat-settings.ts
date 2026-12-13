@@ -1,7 +1,9 @@
 import {
   DEFAULT_INVOLVEMENT_LEVEL,
+  AGENT_DEFAULT_MODEL,
   defaultModeFor,
   isGatedProvider,
+  savedModel,
   permissionFor,
   type AgentModeOption,
   type CapabilityOption,
@@ -39,7 +41,7 @@ import {
 } from './custom-agent-settings.ts';
 
 interface ProviderChoices {
-  model?: string;
+  model?: string | null;
   effort?: string;
   fast?: boolean;
   agentMode?: string;
@@ -127,7 +129,7 @@ function effectiveSettings(
   const connection = connections.get(provider)!;
   const chosen = row.overrides[provider] ?? {};
   const agentMode = chosen.agentMode ?? connection.agentMode ?? defaultModeFor(provider);
-  const model = chosen.model ?? connection.model;
+  const model = 'model' in chosen ? savedModel(chosen.model) : savedModel(connection.model);
   const fastOption = fastOptionOf(provider);
   const saved = chosen.options ?? {};
   const options = Object.fromEntries(Object.entries(saved).filter(([id]) => id !== fastOption));
@@ -238,8 +240,13 @@ export async function gatedDraftSettings(
 export async function copyChatAgent(db: Queryable, fromId: string, toId: string): Promise<void> {
   const from = await resolveChatSettings(db, fromId);
   if (!from.provider) return;
+  const { rows } = await db.query<{ overrides: Overrides }>(
+    'SELECT overrides FROM conversations WHERE id = $1',
+    [fromId],
+  );
+  const choseDefault = 'model' in (rows[0]?.overrides[from.provider] ?? {});
   const choices: ProviderChoices = {
-    ...(from.model ? { model: from.model } : {}),
+    ...(from.model !== null || choseDefault ? { model: from.model } : {}),
     ...(from.effort ? { effort: from.effort } : {}),
     ...(from.fast ? { fast: true } : {}),
     ...(from.agentMode ? { agentMode: from.agentMode } : {}),
@@ -313,6 +320,7 @@ export async function updateChatSettings(
     if (value === null) delete choices[key];
     else choices[key] = value;
   }
+  if (update.model === AGENT_DEFAULT_MODEL) choices.model = null;
   if (update.level === null) delete choices.level;
   else if (update.level !== undefined) choices.level = update.level;
   if (update.options) choices.options = { ...choices.options, ...update.options };

@@ -28,6 +28,7 @@ export interface SessionFinish {
   lastMessageId: string | null;
   replyHash: string;
   context: ContextReading | null;
+  promptHash?: string;
 }
 
 export interface RunSessions {

@@ -34,8 +34,11 @@ describe('All threads', () => {
       model === null || model === 'default' ? 'Default model' : `${provider}:${model}`;
     const shop = { provider: 'claude', model: 'default', ranModel: 'claude-opus-5-5' };
     expect(threadModelText(shop, named)).toBe('Default · claude:claude-opus-5-5');
-    expect(threadModelText({ ...shop, model: null }, named)).toBe('claude:claude-opus-5-5');
-    expect(threadModelText({ ...shop, ranModel: null }, named)).toBe('Default model');
+    expect(threadModelText({ ...shop, model: null }, named)).toBe(
+      'Default · claude:claude-opus-5-5',
+    );
+    expect(threadModelText({ ...shop, ranModel: null }, named)).toBe('Default');
+    expect(threadModelText({ ...shop, model: null, ranModel: null }, named)).toBe('Default');
     expect(threadModelText({ ...shop, model: 'sonnet' }, named)).toBe('claude:sonnet');
     expect(threadModelText({ ...shop, provider: null }, named)).toBe('—');
   });

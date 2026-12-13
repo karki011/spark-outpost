@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modeSourceApart, runStepAgent } from './agent-choice.ts';
+import { keepLabels, modeSourceApart, runStepAgent, stepAgent } from './agent-choice.ts';
 
 const claudeSpark = {
   provider: 'claude',
@@ -48,5 +48,46 @@ describe('runStepAgent', () => {
     ]);
     expect(modeSourceApart(mixed)).toBe('step');
     expect(modeSourceApart(runStepAgent(claudeSpark))).toBeNull();
+  });
+});
+
+describe('what a step’s agent fields keep', () => {
+  const planner = { provider: 'claude', model: 'sonnet', effort: null, agentMode: 'plan' };
+  const workflow = { provider: 'claude' as const, model: 'haiku', effort: 'low' };
+  const names = { model: (id: string) => `Model ${id}`, mode: (id: string) => `Mode ${id}` };
+
+  it('resolves a step with every layer, its tier included, as the summary does', () => {
+    const codex = stepAgent(planner, workflow, { provider: 'codex', tier: 'light', effort: 'low' });
+    expect(codex).toMatchObject({ provider: 'codex', model: null, tier: 'light', effort: 'low' });
+    expect(stepAgent(planner, workflow, undefined)).toMatchObject({
+      model: 'haiku',
+      effort: 'low',
+      agentMode: 'plan',
+    });
+  });
+
+  it('names what a blank field takes and where it comes from', () => {
+    expect(keepLabels(planner, workflow, { model: 'haiku' }, 'Claude', names)).toEqual({
+      model: 'Model haiku (from workflow)',
+      effort: 'Low (from workflow)',
+      mode: 'Mode plan (Spark’s own)',
+    });
+    expect(keepLabels(undefined, undefined, undefined, 'Claude', names)).toEqual({
+      model: 'Claude default',
+      effort: 'Claude default',
+      mode: 'The run’s mode',
+    });
+  });
+
+  it('keeps the tier the step names in its file while its model stays blank', () => {
+    const labels = keepLabels(
+      planner,
+      workflow,
+      { provider: 'codex', tier: 'light' },
+      'Codex',
+      names,
+    );
+    expect(labels.model).toBe('Light (set in the file)');
+    expect(labels.effort).toBe('Codex default');
   });
 });

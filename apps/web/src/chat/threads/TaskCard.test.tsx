@@ -87,6 +87,18 @@ describe('the task card at the top of a thread', () => {
         undefined,
         'spark/x',
       ),
-    ).toBe('Started with Default model · branch spark/x');
+    ).toBe('Started with Default · branch spark/x');
+  });
+
+  it('names the model the agent’s default ran on, as the model chip does', () => {
+    const onDefault = (model: string | null) =>
+      startedWithLine(
+        { provider: 'claude', model, effort: 'low', agentMode: null, level: null },
+        undefined,
+        null,
+        'claude-opus-5-5',
+      );
+    expect(onDefault(null)).toBe('Started with Default · Opus 5.5 · low effort');
+    expect(onDefault('default')).toBe('Started with Default · Opus 5.5 · low effort');
   });
 });

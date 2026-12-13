@@ -101,6 +101,11 @@ test('the agent offers a move, the user picks the named camp by keyboard, and Un
   await shot(page, 'picker');
   await page.keyboard.press('Escape');
   await expect(picker).toBeFocused();
+  await picker.click();
+  await expect(menu).toBeVisible();
+  await picker.click();
+  await expect(menu).toHaveCount(0);
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
 
   await line.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(toast(page, 'Moved to storefront as a thread')).toBeVisible();
@@ -145,7 +150,10 @@ test('Not now hides the line for good and the ··· menu still moves the chat',
   await expect(offer(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Chat actions/ }).click();
-  await page.getByRole('menuitem', { name: 'Move to camp…' }).click();
+  await page
+    .getByRole('menu', { name: 'Chat actions' })
+    .getByRole('menuitem', { name: 'Move to camp…' })
+    .click();
   const move = page.getByRole('menu', { name: 'Move to camp' });
   await expect(move.getByRole('menuitemradio').first()).toBeFocused();
   await shot(page, 'menu');

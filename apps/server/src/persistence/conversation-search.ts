@@ -19,6 +19,13 @@ export const LISTED_CHAT = `c.workspace_id = $1 AND c.kind = 'chat'
     OR EXISTS (SELECT 1 FROM native_terminal_sessions t WHERE t.conversation_id = c.id)
     OR EXISTS (SELECT 1 FROM threads listed WHERE listed.conversation_id = c.id))`;
 
+export const CHAT_LIST_ORDER = `ORDER BY c.pinned_at DESC NULLS LAST, c.updated_at DESC, c.id DESC
+  LIMIT ${CHAT_LIST_PAGE}`;
+
+export function chatListPage(after: string): string {
+  return `SELECT c.id FROM conversations c WHERE ${LISTED_CHAT} ${after} ${CHAT_LIST_ORDER}`;
+}
+
 interface ChatHit {
   conversationId: string;
   match: SearchMatch | null;

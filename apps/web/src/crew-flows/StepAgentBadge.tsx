@@ -1,6 +1,6 @@
-import type { WorkflowAgent } from '@spark-outpost/contracts';
+import { DELEGATION_TIER_LABELS, type WorkflowAgent } from '@spark-outpost/contracts';
 import { useCustomAgents } from '../api/custom-agents.ts';
-import { agentLine, shownAgent, SOURCE_BADGES } from './agent-choice.ts';
+import { agentLine, SOURCE_BADGES, stepAgent } from './agent-choice.ts';
 import { useModelLabel } from './AgentFields.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 
@@ -13,10 +13,11 @@ interface StepAgentBadgeProps {
 
 export function StepAgentBadge({ spark, workflowAgent, agent, nested }: StepAgentBadgeProps) {
   const { agents: custom } = useCustomAgents();
-  const shown = shownAgent(nested ? undefined : spark, workflowAgent, agent);
+  const shown = stepAgent(nested ? undefined : spark, workflowAgent, agent);
   const modelLabel = useModelLabel(shown.provider);
   if (nested && !agent) return null;
-  const line = agentLine({ ...shown, model: shown.model && modelLabel(shown.model) }, custom);
+  const tier = shown.tier ? DELEGATION_TIER_LABELS[shown.tier] : null;
+  const line = agentLine({ ...shown, model: shown.model && modelLabel(shown.model) }, custom, tier);
   return (
     <span className="wf-step-agent-badge" data-source={shown.source}>
       <span className="wf-step-agent-line">{line}</span>

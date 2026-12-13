@@ -14,6 +14,7 @@ describe('the model a Claude agent process starts on', () => {
 
   it('is left alone when the chat uses the default model', () => {
     expect(withStartingModel(agentDefinitions.claude, inherited, null)).toBe(inherited);
+    expect(withStartingModel(agentDefinitions.claude, inherited, 'default')).toBe(inherited);
   });
 
   it('is left alone for other agents and endpoints, which map models themselves', () => {

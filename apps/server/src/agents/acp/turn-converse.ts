@@ -22,6 +22,7 @@ import {
 import { assertProtocolVersion } from './errors.ts';
 import type { LiveConnection } from './live-connection.ts';
 import { watchRanModel } from './ran-model.ts';
+import { carriesChangedInstructions, withChangedInstructions } from './session-prompt.ts';
 import { modeAllowed, modeWish, switchMode } from './session-modes.ts';
 import {
   afterOpening,
@@ -234,9 +235,10 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
         sparkAcpServer(context.tools, definition, init) !== null ||
         (definition.repoStyle === 'codex' && workspace.spark !== null),
     };
+    const told = withChangedInstructions(turn, newSession, continued, definition.cli === 'claude');
     const blocks = turn.live?.continuation
       ? null
-      : await firstBlocks(turn, continued, promptOptions, folder, mapper, push, definition);
+      : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
     if (signal.aborted) {
       stopRequests();
       signal.removeEventListener('abort', cancel);
@@ -325,6 +327,10 @@ async function firstBlocks(
       ...promptOptions,
       paths,
     });
+  }
+  if (continued && slash.kind === 'command' && carriesChangedInstructions(sent)) {
+    const paths = await folder.prepare(attachments, commandFirstSupport(support));
+    return commandFirstBlocks([], sent.turnPreamble ?? '', slash.text, { ...promptOptions, paths });
   }
   const paths = await folder.prepare(attachments, support);
   const withPaths = { ...promptOptions, paths };

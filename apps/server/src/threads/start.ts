@@ -7,6 +7,8 @@ import {
   type StartThreadsAction,
   type ThreadsStartedActivity,
   type ThreadStartedWith,
+  savedModel,
+  unpinnedModel,
 } from '@spark-outpost/contracts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import { insertChatAsk } from '../persistence/chat-asks.ts';
@@ -135,7 +137,7 @@ async function startedWith(
 ): Promise<ThreadStartedWith> {
   const chosen = await resolveChatSettings(db, conversationId);
   const defaults = chosen.provider ? await getCapabilities(db, workspaceId, chosen.provider) : null;
-  const pin = chosen.model === null ? (defaults?.defaultModel ?? null) : null;
+  const pin = chosen.model === null ? savedModel(unpinnedModel(defaults)) : null;
   const settings =
     pin === null ? chosen : await updateChatSettings(db, conversationId, { model: pin });
   return {

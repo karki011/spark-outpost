@@ -37,8 +37,7 @@ function RunLabel({ item }: { item: RunItem }) {
 }
 
 function ReviewLabel({ item }: { item: ReviewItem }) {
-  if (item.needsYou) return <StatusLabel word="Needs you" tone="warn" />;
-  return <StatusLabel word={item.clean ? 'Ready' : 'Done'} tone="ok" />;
+  return <StatusLabel word={item.word} tone={item.needsYou ? 'warn' : 'ok'} />;
 }
 
 export function WorkingSet({ running, review, loading, ...props }: WorkingSetProps) {

@@ -106,8 +106,14 @@ describe('the model a turn really ran on', () => {
     expect(watching('claude-opus-5-5', FULL_IDS).see(usage('claude-opus-5-5[1m]'))).toEqual([]);
   });
 
+  it('records the model the agent’s default ran on, without calling it a mismatch', () => {
+    const watch = watching('default', FULL_IDS);
+    expect(watch.see(usage('claude-opus-5-5[1m]'))).toEqual([ran('claude-opus-5-5')]);
+    expect(watch.see(usage('claude-opus-5-5[1m]'))).toEqual([]);
+  });
+
   it('makes no claim about a model it has no card for, or when none is reported', () => {
-    expect(watching('default').see(usage('claude-opus-5-5'))).toEqual([]);
+    expect(watching('default').see(usage('some-new-model'))).toEqual([]);
     const zai = watchRanModel(
       'zai',
       'Z.ai',

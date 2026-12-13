@@ -160,7 +160,8 @@ export function currentModel(
 ): CapabilityOption | null {
   const models = capabilities?.models ?? [];
   const find = (id: string | null | undefined) => models.find((model) => model.id === id);
-  return find(settings.model) ?? find(capabilities?.defaultModel) ?? null;
+  const unset = settings.model === null ? find(AGENT_DEFAULT) : undefined;
+  return find(settings.model) ?? unset ?? find(capabilities?.defaultModel) ?? null;
 }
 
 const EFFORT_NOTES: Record<string, string> = {

@@ -1,5 +1,5 @@
 import * as acp from '@agentclientprotocol/sdk/unstable';
-import type { ConfigValues } from '@spark-outpost/contracts';
+import { AGENT_DEFAULT_MODEL, type ConfigValues } from '@spark-outpost/contracts';
 import {
   ProviderError,
   type AgentSettings,
@@ -235,7 +235,8 @@ export async function applySessionSettings(
     { category: 'thought_level', value: settings.effort },
   ];
   for (const wish of wishes) {
-    const plan = planConfig(live.options(), [wish], resumed && reasserted(live.options(), wish));
+    const reassert = resumed || wish.value === AGENT_DEFAULT_MODEL;
+    const plan = planConfig(live.options(), [wish], reassert && reasserted(live.options(), wish));
     if (plan.unmatched.length > 0) {
       if (await resolvedByAgent(live, definition, wish)) continue;
       notes.push(

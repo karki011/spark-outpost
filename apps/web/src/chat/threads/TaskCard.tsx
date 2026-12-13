@@ -15,7 +15,7 @@ function useStartedWith(row: ThreadRow | undefined, branch: string | null): stri
     enabled: provider.success,
   });
   if (!row) return null;
-  return startedWithLine(row.startedWith, capabilities.data, row.branch ?? branch);
+  return startedWithLine(row.startedWith, capabilities.data, row.branch ?? branch, row.ranModel);
 }
 
 interface TaskCardProps {

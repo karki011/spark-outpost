@@ -1,8 +1,4 @@
-import {
-  CONVERSATION_PROJECTS_MAX,
-  type ConversationSummary,
-  type Project,
-} from '@spark-outpost/contracts';
+import type { ConversationSummary, Project } from '@spark-outpost/contracts';
 import { recencyBuckets } from './recency.ts';
 
 export interface ProjectGroup {
@@ -106,7 +102,7 @@ export function looseBuckets(
 
 export function movedProjectIds(current: readonly string[], target: string | null): string[] {
   if (target === null) return [];
-  return [target, ...current.filter((id) => id !== target)].slice(0, CONVERSATION_PROJECTS_MAX);
+  return [target, ...current.slice(1).filter((id) => id !== target)];
 }
 
 export function projectsWithChats(groups: readonly ProjectGroup[]): Set<string> {

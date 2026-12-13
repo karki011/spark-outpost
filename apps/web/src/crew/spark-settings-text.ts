@@ -32,6 +32,11 @@ function sourceWords(from: SparkSettingFrom | undefined): string | null {
   return from && from !== 'spark' ? SOURCE_WORDS[from] : null;
 }
 
+function modeSourceWords(spark: SparkSettings): string | null {
+  const ownApart = spark.modeFrom === 'spark' && spark.agentFrom && spark.agentFrom !== 'spark';
+  return ownApart ? '(Spark’s own)' : sourceWords(spark.modeFrom);
+}
+
 function assignedWords(assigned: NonNullable<SparkSettings['assigned']>): string {
   if (assigned === 'model' || assigned === 'agent') return `(${ASSIGNED_WORDS})`;
   return `(${DELEGATION_TIER_LABELS[assigned]} · ${ASSIGNED_WORDS})`;
@@ -53,7 +58,7 @@ export function modeText(
   modes: readonly AgentModeOption[],
 ): string | null {
   if (!spark?.agentMode) return null;
-  const source = sourceWords(spark.modeFrom);
+  const source = modeSourceWords(spark);
   const label = modeLabel(modes, spark.agentMode);
   return source ? `${label} ${source}` : label;
 }

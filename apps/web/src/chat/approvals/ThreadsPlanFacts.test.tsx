@@ -98,15 +98,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show() {
+function mount(shown: Approval) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <ApprovalCard approval={approval} provider="claude" agent="Claude" repo={null} />
+      <ApprovalCard approval={shown} provider="claude" agent="Claude" repo={null} />
     </QueryClientProvider>,
   );
-  return screen.getByRole('group', { name: /^Start 3 threads\?/ });
+  return screen.queryByRole('group', { name: /^Start 3 threads\?/ });
+}
+
+function show() {
+  return mount(approval)!;
 }
 
 async function choose(card: HTMLElement, picker: string, choice: RegExp) {
@@ -211,5 +215,24 @@ describe('the threads plan card', () => {
         { id: API_PIECE, model: 'haiku' },
       ]),
     ).toEqual({});
+  });
+
+  it('leaves no card behind when the agent’s mode started them, only the Started line', () => {
+    const started = (decidedBy: 'level' | 'user', state: 'done' | 'failed'): Approval => ({
+      ...approval,
+      status: 'allowed',
+      decisionOptionId: 'confirm',
+      decidedBy,
+      decidedAt: '2026-11-20T10:00:01.000Z',
+      payload: {
+        ...approval.payload,
+        sparkResult: { state, message: 'Started 3 threads.', url: null },
+      },
+    });
+    expect(mount(started('level', 'done'))).toBeNull();
+    cleanup();
+    expect(mount(started('user', 'done'))).not.toBeNull();
+    cleanup();
+    expect(mount(started('level', 'failed'))).not.toBeNull();
   });
 });

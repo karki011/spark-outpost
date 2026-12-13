@@ -34,6 +34,7 @@ export function sessionOf(outputs: readonly ProviderOutput[]): StoredSession | n
     sessionId: opened.sessionId,
     cwd: opened.cwd,
     additionalDirectories: opened.additionalDirectories,
+    ...(opened.promptHash ? { promptHash: opened.promptHash } : {}),
   };
 }
 

@@ -1,3 +1,4 @@
+import { AGENT_DEFAULT_MODEL } from '@spark-outpost/contracts';
 import { resolveChatSettingsOf } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { suggestionsById } from '../persistence/thread-suggestions.ts';
@@ -17,6 +18,11 @@ function kept(value: string | null, offered: readonly string[]): string | null {
   return offered.length === 0 || offered.includes(value) ? value : null;
 }
 
+function keptModel(value: string | null, offered: readonly string[]): string | null {
+  const agentDefault = offered.includes(AGENT_DEFAULT_MODEL) ? AGENT_DEFAULT_MODEL : null;
+  return kept(value, offered) ?? agentDefault;
+}
+
 export function suggesterChoice(
   settings: SuggesterSettings | undefined,
   agents: PlanFacts['agents'],
@@ -25,7 +31,7 @@ export function suggesterChoice(
   if (!settings || !agent) return {};
   return {
     agent: agent.id,
-    model: kept(
+    model: keptModel(
       settings.model,
       agent.models.map((entry) => entry.id),
     ),

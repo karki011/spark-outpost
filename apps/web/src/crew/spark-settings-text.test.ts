@@ -26,6 +26,11 @@ describe('the inherited agent and mode a step shows', () => {
     expect(agentSourceWords(mixed)).toBeNull();
   });
 
+  it('names the Spark’s own mode when its agent came from elsewhere', () => {
+    const planner = { agentMode: 'default', agentFrom: 'step', modeFrom: 'spark' } as const;
+    expect(modeText(planner, modes)).toBe('Manual (Spark’s own)');
+  });
+
   it('names the tier when the chat’s agent assigned the model for the run', () => {
     const tier = { agentFrom: 'spark', modeFrom: 'spark', assigned: 'light' } as const;
     expect(agentSourceWords(tier)).toBe("(Light · set by the chat's agent)");

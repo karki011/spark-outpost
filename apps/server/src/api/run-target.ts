@@ -7,6 +7,7 @@ import {
   type ModelSwitch,
   type ProviderCapabilities,
   type ProviderId,
+  unpinnedModel,
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
@@ -123,7 +124,9 @@ async function targetOf(
       : offeredPin(settings.provider, settings.model, capabilities.models);
   const resolvesNames = agentDefinitions[settings.provider].resolvesModelNames === true;
   const kept = offered ?? (resolvesNames ? settings.model : null);
-  const model = kept ?? capabilities?.defaultModel ?? null;
+  const model =
+    kept ??
+    (settings.model === null ? unpinnedModel(capabilities) : (capabilities?.defaultModel ?? null));
   return {
     provider: settings.provider,
     model,

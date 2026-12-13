@@ -143,7 +143,7 @@ describe('All threads', () => {
     const rows = await listAllThreads(t.db, t.workspaceId, everything);
     const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
 
-    expect(rows.find((row) => row.id === repicked)!.model).toBe('default');
+    expect(rows.find((row) => row.id === repicked)!.model).toBeNull();
     expect(ran(repicked)).toBe('claude-opus-5-5');
     await t.db.query(
       `UPDATE conversations SET overrides = '{"claude":{"model":"sonnet"}}'::jsonb WHERE id = $1`,

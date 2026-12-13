@@ -16,7 +16,7 @@ You'll pick the models a chat's agent uses when it hands parts of a job to sub-a
 3. Pick a model for **Light**, **Medium** and **Heavy**. **Suggested** uses Spark's pick.
 4. Select **Reset to suggested** to undo your choices.
 
-This is set on the Mac. A slot that says **Chat's model** runs on the chat's model. A chat picks up a changed choice on its next message.
+This is set on the Mac. A slot that says **Chat's model** runs on the chat's model. A chat picks up a changed choice on its next message, as a short note once in a Claude chat.
 
 ## How the agent uses them
 

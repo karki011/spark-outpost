@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chatAgent } from './chat-agent.ts';
+import { modelLabel } from './crew-model.ts';
 import { crewJob } from '../chat/rail/rail-model.ts';
 import { run } from './test-run.ts';
 
@@ -65,7 +66,7 @@ describe("the chat's own agent on Agent TV and in the rail", () => {
       'Agent · Sonnet · Medium',
     );
     expect(crewJob(chatAgent(run({ model: 'default', usedModel: 'claude-opus-5-5[1m]' })))).toBe(
-      'Agent · Opus 5.5 · Medium',
+      'Agent · Default · Opus 5.5 · Medium',
     );
   });
 
@@ -91,5 +92,14 @@ describe("the chat's own agent on Agent TV and in the rail", () => {
     expect(chatAgent(live, [], true, 0, null, quiet).quietSince).toBeUndefined();
     const reading = { label: 'Reading a.ts', since: 5 };
     expect(chatAgent(live, [], false, 0, null, reading).quietSince).toBeUndefined();
+  });
+
+  it('names the model the agent’s default ran on, as the model chip does', () => {
+    const onDefault = (model: string | null, usedModel: string | null) =>
+      modelLabel(chatAgent(run({ model, usedModel, effort: 'low' })));
+    expect(onDefault('default', 'claude-opus-5-5')).toBe('Default · Opus 5.5 · Low');
+    expect(onDefault(null, 'claude-opus-5-5')).toBe('Default · Opus 5.5 · Low');
+    expect(onDefault(null, null)).toBe('Default · Low');
+    expect(onDefault('claude-haiku-5-5', 'claude-haiku-5-5')).toBe('Haiku 5.5 · Low');
   });
 });

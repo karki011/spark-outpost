@@ -4,10 +4,17 @@ import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { effortOptions, modeChoices, modelChoices } from '../providers/ProviderDefaults.tsx';
+import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { modelName } from '../tasks/model-names.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
-import { agentChoices, agentKey, patchAgent, withAgentKey } from './agent-choice.ts';
+import {
+  agentChoices,
+  agentKey,
+  patchAgent,
+  withAgentKey,
+  type KeepLabels,
+} from './agent-choice.ts';
 
 const KEEP = '';
 
@@ -18,6 +25,7 @@ interface AgentFieldsProps {
   name: string;
   showMode: boolean;
   modeHint?: string;
+  keep?: (provider: string) => KeepLabels;
   onChange: (agent: WorkflowAgent | undefined) => void;
 }
 
@@ -26,15 +34,24 @@ export function useProviderSetups(): readonly ProviderSetup[] {
   return setup.data?.providers ?? [];
 }
 
-export function useModelLabel(provider: string | null): (model: string) => string {
+function useReadyCapabilities(provider: string | null) {
   const providers = useProviderSetups();
   const ready = providers.find((entry) => entry.id === provider && entry.connection);
-  const capabilities = useQuery({
+  return useQuery({
     ...capabilitiesQuery(ready?.id ?? 'claude'),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: ready?.connection?.method === 'cli',
   });
+}
+
+export function useModelLabel(provider: string | null): (model: string) => string {
+  const capabilities = useReadyCapabilities(provider);
   return (model) => modelName(capabilities.data?.models ?? [], model);
+}
+
+export function useModeLabel(provider: string | null): (mode: string) => string {
+  const capabilities = useReadyCapabilities(provider);
+  return (mode) => modeLabel(capabilities.data?.modes ?? [], mode);
 }
 
 function withKeep(label: string, choices: readonly PickerChoice[]): PickerChoice[] {
@@ -60,7 +77,8 @@ export function AgentFields(props: AgentFieldsProps) {
       }))
     : [];
   const modes = modeChoices(capabilities.data, agent?.agentMode ?? null);
-  const keep = provider ? `${provider.name} default` : 'Default';
+  const fallback = provider ? `${provider.name} default` : 'Default';
+  const keep = provider && props.keep ? props.keep(provider.name) : null;
   return (
     <div className="wf-agent-fields">
       <div className="field">
@@ -87,7 +105,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Model for ${name}`}
             showNote={false}
-            choices={withKeep(keep, models)}
+            choices={withKeep(keep?.model ?? fallback, models)}
             value={agent?.model ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { model: id || null }))}
           />
@@ -99,7 +117,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Effort for ${name}`}
             showNote={false}
-            choices={withKeep(keep, efforts)}
+            choices={withKeep(keep?.effort ?? fallback, efforts)}
             value={agent?.effort ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { effort: id || null }))}
           />
@@ -111,7 +129,7 @@ export function AgentFields(props: AgentFieldsProps) {
           <ChoicePicker
             label={`Mode for ${name}`}
             showNote={false}
-            choices={withKeep('The run’s mode', modes)}
+            choices={withKeep(keep?.mode ?? 'The run’s mode', modes)}
             value={agent?.agentMode ?? KEEP}
             onChange={(id) => onChange(patchAgent(agent, { agentMode: id || null }))}
           />

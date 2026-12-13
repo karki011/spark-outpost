@@ -1,6 +1,5 @@
 import { promptCacheFor } from './prompt-cache.ts';
 import {
-  CHAT_LIST_PAGE,
   PERMISSION_DO,
   UNTITLED_CONVERSATION,
   titleFromMessage,
@@ -15,6 +14,8 @@ import {
   type SendMessageResponse,
   type StartAs,
   type CreateConversationRequest,
+  AGENT_DEFAULT_MODEL,
+  savedModel,
 } from '@spark-outpost/contracts';
 import { conversationSubagents } from './subagents.ts';
 import { conversationBackgroundTasks } from './background-tasks.ts';
@@ -37,7 +38,7 @@ import { listBrowserShots } from './browser-screenshots.ts';
 import { listCommands } from './run-commands.ts';
 import { listRailFlags } from './rail-flags.ts';
 import { newId } from './ids.ts';
-import { LISTED_CHAT, searchConversations } from './conversation-search.ts';
+import { CHAT_LIST_ORDER, chatListPage, searchConversations } from './conversation-search.ts';
 import { summaryQuery } from './summary-query.ts';
 import { taskForNewRun } from './tasks.ts';
 import { listQueue } from './chat-queue.ts';
@@ -90,13 +91,6 @@ export async function ensureLocalWorkspace(db: Queryable): Promise<string> {
     [newId(), LOCAL_WORKSPACE_SLUG],
   );
   return rows[0]!.id;
-}
-
-const CHAT_LIST_ORDER = `ORDER BY c.pinned_at DESC NULLS LAST, c.updated_at DESC, c.id DESC
-  LIMIT ${CHAT_LIST_PAGE}`;
-
-function chatListPage(after: string): string {
-  return `SELECT c.id FROM conversations c WHERE ${LISTED_CHAT} ${after} ${CHAT_LIST_ORDER}`;
 }
 
 export async function listConversations(
@@ -412,16 +406,16 @@ export async function sendInTransaction(
     `INSERT INTO runs (id, conversation_id, user_message_id, provider, model, effort, status,
        task_id, plan_version, mode, level, agent_mode, config_values,
        picked_mode, start_as, source, continues_run_id, model_switch, remote_device_id,
-       queued_plan_change, acp_agent_id)
+       queued_plan_change, acp_agent_id, agent_default)
      VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12, $9, $13, $14, $15, $16,
-       $17, $18, $19)
+       $17, $18, $19, $20)
      RETURNING *`,
     [
       runId,
       conversationId,
       request.id,
       target.provider,
-      target.model ?? null,
+      savedModel(target.model),
       target.effort ?? null,
       task?.taskId ?? null,
       task?.planVersion ?? null,
@@ -436,6 +430,7 @@ export async function sendInTransaction(
       device,
       request.queuedPlanChange === true,
       target.acpAgentId ?? null,
+      target.model === AGENT_DEFAULT_MODEL,
     ],
   );
   if (!terminal) {
