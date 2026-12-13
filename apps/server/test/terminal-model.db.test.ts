@@ -91,6 +91,20 @@ describe('a Terminal session’s model', () => {
     expect(await terminalModel(t.db, chat, 'claude')).toBe('opus');
   });
 
+  it('leaves the model to the agent when the chat picked its Default, over the last model used', async () => {
+    const chat = await terminalIn(shop.id);
+    await setDefaultModel('sonnet');
+    const runId = await turn(chat);
+    await t.db.query(`UPDATE runs SET used_model = 'claude-fable-5-2' WHERE id = $1`, [runId]);
+    await t.db.query(`UPDATE conversations SET overrides = $2::jsonb WHERE id = $1`, [
+      chat,
+      JSON.stringify({ claude: { model: 'default' } }),
+    ]);
+    expect(await terminalModel(t.db, chat, 'claude')).toBeNull();
+    await t.db.query(`UPDATE conversations SET overrides = '{}'::jsonb WHERE id = $1`, [chat]);
+    expect(await terminalModel(t.db, chat, 'claude')).toBe('claude-fable-5-2');
+  });
+
   it('shows the model it launched with, then the one the CLI reported using', async () => {
     const chat = await terminalIn(shop.id);
     await setDefaultModel('sonnet');

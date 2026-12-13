@@ -40,7 +40,9 @@ export async function terminalModel(
   }>('SELECT workspace_id, overrides FROM conversations WHERE id = $1', [conversationId]);
   const row = rows[0];
   if (!row) return null;
-  const saved = chosenModel(row.overrides[provider]?.model);
+  const picked = row.overrides[provider]?.model;
+  if (picked === AGENT_DEFAULT_MODEL) return null;
+  const saved = chosenModel(picked);
   if (saved) return saved;
   const used = await lastUsedModel(db, conversationId, provider);
   if (used) return used;
