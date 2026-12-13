@@ -70,7 +70,9 @@ function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined
       sending.current = false;
     },
   });
-  const unseen = startedId !== null && !runs?.some((run) => run.id === startedId);
+  const shown = startedId !== null && runs?.some((run) => run.id === startedId) === true;
+  if (shown) setStartedId(null);
+  const unseen = startedId !== null && !shown;
   const busy = runs === undefined || start.isPending || unseen || checkIsRunning(runs);
   const send = () => {
     if (sending.current || busy) return;

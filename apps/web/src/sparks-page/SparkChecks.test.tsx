@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { WorkflowRun } from '@spark-outpost/contracts';
 import { SparkChecks } from './SparkChecks.tsx';
@@ -177,6 +177,25 @@ it('a double click starts one check, and the button stays off until that run sho
   fireEvent.click(await checkNow());
   await pause();
   expect(server.count(/^POST /)).toBe(1);
+});
+
+it('Check now comes back once the started run has shown, even after it leaves the list', async () => {
+  const server = serve([]);
+  show();
+  await within(await region()).findByText('Not run yet');
+  server.routes.set(RUNS, { runs: [workflowRun(9, { source: 'manual' })] });
+
+  fireEvent.click(await checkNow());
+  await waitFor(async () => expect((await checkNow()).disabled).toBe(false));
+
+  const seen = server.count(/^GET .*\/runs$/);
+  server.routes.set(RUNS, { runs: [] });
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+  await waitFor(() => expect(server.count(/^GET .*\/runs$/)).toBeGreaterThan(seen));
+  await within(await region()).findByText('Not run yet');
+  expect((await checkNow()).disabled).toBe(false);
+  focusManager.setFocused(undefined);
 });
 
 it('a last result that could not load says so, keeps Check now off and loads on Try again', async () => {
