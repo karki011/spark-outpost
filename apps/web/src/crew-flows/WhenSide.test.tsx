@@ -88,7 +88,7 @@ describe('the agents a workflow’s Sparks use', () => {
     const first = screen.getByText('Pip').parentElement!;
     expect(within(first).getByText('Spark’s own')).toBeTruthy();
     expect(
-      screen.getByText(/Own settings: Pip \(Spark’s own\) and Pip 2 \(From workflow\)/),
+      screen.getByText(/Own settings: Pip · Spark’s own and Pip 2 · From workflow/),
     ).toBeTruthy();
   });
 });

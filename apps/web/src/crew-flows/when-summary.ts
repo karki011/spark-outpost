@@ -87,9 +87,9 @@ type RunStep = Pick<ExpandedStep, 'id' | 'sparkId' | 'agents'>;
 
 function ownWords(step: RunStep, sparkById: ReadonlyMap<string, CrewSpark>, label: string) {
   const spark = sparkById.get(step.sparkId);
-  if (!spark) return `${label} (Missing Spark)`;
+  if (!spark) return `${label} · Missing Spark`;
   const source = ownSource(runStepAgent(spark, step.agents));
-  return source === 'inherited' ? null : `${label} (${SOURCE_BADGES[source]})`;
+  return source === 'inherited' ? null : `${label} · ${SOURCE_BADGES[source]}`;
 }
 
 export function agentsLine(
