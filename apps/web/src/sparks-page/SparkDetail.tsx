@@ -11,7 +11,7 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { SparkActivity } from './SparkActivity.tsx';
 import { SparkSummary } from './SparkDetails.tsx';
 import { SparkFiles, inSkillsScope, type FilesStart } from './SparkFiles.tsx';
-import { SparkStatePill } from './SparkNow.tsx';
+import { SparkStatePill, SparkStateSaid } from './SparkNow.tsx';
 import { SparkSetup } from './SparkSetup.tsx';
 import { statusLine } from './spark-live-model.ts';
 import { useFollowSparkFolder, useSparkFolder } from './use-crew-files.ts';
@@ -65,21 +65,28 @@ export function SparkDetail({
   onBack,
 }: SparkDetailProps) {
   const titleId = useId();
+  const tabsId = useId();
   const folder = useSparkFolder(spark.id);
   useFollowSparkFolder(spark.id, chatOpen);
   const saveState = useSparkSaveState(spark.id);
   const talk = useTalkTo(spark);
   const [trying, setTrying] = useState(false);
-  const [start, setStart] = useState<FilesStart | null>(null);
+  const [started, setStarted] = useState<{ sparkId: string; start: FilesStart } | null>(null);
+  const start = started?.sparkId === spark.id ? started.start : null;
   const now = useMinuteClock();
   const busy = spark.running > 0 || spark.needsYou > 0;
   const openFile = (next: FilesStart) => {
-    setStart(next);
+    setStarted({ sparkId: spark.id, start: next });
     onTab(next.kind === 'file' && !inSkillsScope(next.path) ? 'files' : 'skills');
   };
   const pickTab = (next: DetailTab) => {
-    setStart(null);
+    setStarted(null);
     onTab(next);
+  };
+  const panelId = `${tabsId}-panel-${tab}`;
+  const seeWhere = () => {
+    pickTab('activity');
+    document.getElementById(`${tabsId}-tab-activity`)?.focus();
   };
   return (
     <>
@@ -140,8 +147,9 @@ export function SparkDetail({
         </div>
         <p className="spk-status">
           <span>{statusLine(spark, now)}</span>
+          <SparkStateSaid spark={spark} />
           {busy && tab !== 'activity' && (
-            <button type="button" className="btn ghost xs" onClick={() => pickTab('activity')}>
+            <button type="button" className="btn ghost xs" onClick={seeWhere}>
               See where<span className="sr-only"> {spark.name} is working</span>
             </button>
           )}
@@ -153,6 +161,7 @@ export function SparkDetail({
         )}
         <PageTabs
           ariaLabel={`${spark.name}: setup, instructions, files and activity`}
+          idBase={tabsId}
           options={[
             { id: 'setup', label: TAB_LABELS.setup },
             { id: 'skills', label: TAB_LABELS.skills, count: folder.data?.skills.length ?? null },
@@ -168,11 +177,11 @@ export function SparkDetail({
         />
       </header>
       {tab === 'setup' && locked ? (
-        <div className="spk-body" role="tabpanel" aria-label={TAB_LABELS.setup}>
+        <div id={panelId} className="spk-body" role="tabpanel" aria-label={TAB_LABELS.setup}>
           <SparkSummary spark={spark} />
         </div>
       ) : tab === 'setup' ? (
-        <div className="spk-body" role="tabpanel" aria-label={TAB_LABELS.setup}>
+        <div id={panelId} className="spk-body" role="tabpanel" aria-label={TAB_LABELS.setup}>
           <SparkSetup
             key={spark.id}
             spark={spark}
@@ -183,11 +192,16 @@ export function SparkDetail({
           />
         </div>
       ) : tab === 'activity' ? (
-        <div className="spk-body" role="tabpanel" aria-label={TAB_LABELS.activity}>
+        <div id={panelId} className="spk-body" role="tabpanel" aria-label={TAB_LABELS.activity}>
           <SparkActivity key={spark.id} spark={spark} />
         </div>
       ) : (
-        <div className="spk-body spk-body-files" role="tabpanel" aria-label={TAB_LABELS[tab]}>
+        <div
+          id={panelId}
+          className="spk-body spk-body-files"
+          role="tabpanel"
+          aria-label={TAB_LABELS[tab]}
+        >
           <SparkFiles
             key={`${spark.id}-${tab}-${start ? JSON.stringify(start) : ''}`}
             sparkId={spark.id}

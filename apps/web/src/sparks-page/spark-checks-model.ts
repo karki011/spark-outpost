@@ -2,11 +2,12 @@ import {
   nextRuns,
   type SparkUsageWorkflow,
   type WorkflowRun,
+  type WorkflowRunSource,
   type WorkflowSchedule,
   type WorkflowTriggers,
 } from '@spark-outpost/contracts';
 import type { HourCycle } from '../calendar/clock-format.ts';
-import { RUN_WORDS, latestRun } from '../crew-flows/run-model.ts';
+import { RUN_WORDS } from '../crew-flows/run-model.ts';
 import { scheduleProblem, whenLine } from '../crew-flows/schedule-model.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 
@@ -14,7 +15,7 @@ export interface SparkCheck {
   workflowId: string;
   name: string;
   schedule: WorkflowSchedule;
-  quiet: boolean;
+  quiet: boolean | null;
 }
 
 interface SavedSchedule {
@@ -30,17 +31,19 @@ interface SavedTriggers {
 export function sparkChecks(
   workflows: readonly Pick<SparkUsageWorkflow, 'id' | 'name'>[],
   schedules: readonly SavedSchedule[],
-  triggers: readonly SavedTriggers[],
+  triggers: readonly SavedTriggers[] | null,
 ): SparkCheck[] {
   const scheduleOf = new Map(schedules.map((entry) => [entry.workflowId, entry.schedule]));
-  const quiet = new Set(
-    triggers.filter((entry) => entry.triggers.quietWhenClean).map((entry) => entry.workflowId),
-  );
+  const quiet = triggers
+    ? new Set(
+        triggers.filter((entry) => entry.triggers.quietWhenClean).map((entry) => entry.workflowId),
+      )
+    : null;
   return workflows.flatMap((workflow) => {
     const schedule = scheduleOf.get(workflow.id);
-    return schedule
-      ? [{ workflowId: workflow.id, name: workflow.name, schedule, quiet: quiet.has(workflow.id) }]
-      : [];
+    if (!schedule) return [];
+    const name = workflow.name;
+    return [{ workflowId: workflow.id, name, schedule, quiet: quiet?.has(workflow.id) ?? null }];
   });
 }
 
@@ -51,7 +54,7 @@ export function nextCheckLine(schedule: WorkflowSchedule, now: Date, cycle: Hour
   return next ? `Next · ${whenLine(next, now, cycle)}` : 'No next time';
 }
 
-export type CheckTone = 'running' | 'succeeded' | 'failed' | 'quiet';
+export type CheckTone = 'running' | 'succeeded' | 'failed' | 'found' | 'quiet';
 
 export interface CheckResult {
   word: string;
@@ -60,20 +63,30 @@ export interface CheckResult {
   run: WorkflowRun;
 }
 
-function resultWord(run: WorkflowRun, quiet: boolean): [string, CheckTone] {
+const CHECK_SOURCES: ReadonlySet<WorkflowRunSource> = new Set(['schedule', 'catch_up', 'manual']);
+
+function checkRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
+  return runs.filter((run) => run.kind === 'run' && CHECK_SOURCES.has(run.source));
+}
+
+export function checkIsRunning(runs: readonly WorkflowRun[]): boolean {
+  return checkRuns(runs).some((run) => run.status === 'running');
+}
+
+function resultWord(run: WorkflowRun, quiet: boolean | null): [string, CheckTone] {
   if (run.status === 'running') return [RUN_WORDS.running, 'running'];
   if (run.status === 'failed') return [RUN_WORDS.failed, 'failed'];
   if (run.status !== 'succeeded') return [RUN_WORDS[run.status], 'quiet'];
-  if (!quiet) return [RUN_WORDS.succeeded, 'succeeded'];
-  return run.reportMessageId ? ['Found something', 'succeeded'] : ['Nothing found', 'succeeded'];
+  if (quiet !== true) return [RUN_WORDS.succeeded, 'succeeded'];
+  return run.reportMessageId ? ['Found something', 'found'] : ['Nothing found', 'succeeded'];
 }
 
 export function lastCheckResult(
   runs: readonly WorkflowRun[],
-  quiet: boolean,
+  quiet: boolean | null,
   now: number,
 ): CheckResult | null {
-  const run = latestRun(runs);
+  const [run] = checkRuns(runs);
   if (!run) return null;
   const [word, tone] = resultWord(run, quiet);
   return { word, tone, when: relativeTime(run.finishedAt ?? run.startedAt, now), run };

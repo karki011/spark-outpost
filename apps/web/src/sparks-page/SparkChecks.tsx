@@ -1,7 +1,8 @@
 import '../crew-flows/wf-state.css';
 import './spark-live.css';
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { WorkflowRun } from '@spark-outpost/contracts';
 import { openWorkflowRun } from '../crew-flows/run-route.ts';
 import { workflowRunKeys } from '../crew-flows/runs-api.ts';
 import { scheduleSummary } from '../crew-flows/schedule-model.ts';
@@ -13,6 +14,7 @@ import { hourCycle } from '../desktop/hour-cycle.ts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { CheckIcon, ClockIcon, MinusIcon, ResumeIcon, WarnIcon, XIcon } from '../ui/icons.tsx';
 import {
+  checkIsRunning,
   lastCheckResult,
   nextCheckLine,
   sparkChecks,
@@ -25,6 +27,7 @@ import { useSparkUsage } from './use-spark-save.ts';
 function ToneIcon({ tone }: { tone: CheckTone }) {
   if (tone === 'running') return <ResumeIcon />;
   if (tone === 'succeeded') return <CheckIcon className="wf-state-ic" />;
+  if (tone === 'found') return <WarnIcon />;
   return tone === 'failed' ? <XIcon /> : <MinusIcon />;
 }
 
@@ -46,28 +49,44 @@ export function LastResult({ name, result }: { name: string; result: CheckResult
   );
 }
 
-function useCheckNow(check: SparkCheck) {
+function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
   const client = useQueryClient();
-  return useMutation({
+  const sending = useRef(false);
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const start = useMutation({
     mutationFn: () =>
       workflowsApi.startRun(check.workflowId, {
         projectId: check.schedule.projectId,
         message: check.schedule.message,
       }),
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: workflowRunKeys.all }),
+    onSuccess: (run) => {
+      setStartedId(run.id);
+      return Promise.all([
+        client.invalidateQueries({ queryKey: workflowRunKeys.list(check.workflowId) }),
         client.invalidateQueries({ queryKey: teammateKeys.all }),
-      ]),
+      ]);
+    },
+    onSettled: () => {
+      sending.current = false;
+    },
   });
+  const shown = startedId !== null && runs?.some((run) => run.id === startedId) === true;
+  if (shown) setStartedId(null);
+  const unseen = startedId !== null && !shown;
+  const busy = runs === undefined || start.isPending || unseen || checkIsRunning(runs);
+  const send = () => {
+    if (sending.current || busy) return;
+    sending.current = true;
+    start.mutate();
+  };
+  return { busy, send, error: start.error };
 }
 
 function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
   const runs = useWorkflowRuns(check.workflowId);
-  const start = useCheckNow(check);
+  const start = useCheckNow(check, runs.data);
   const cycle = hourCycle();
   const result = runs.data ? lastCheckResult(runs.data, check.quiet, now) : null;
-  const busy = start.isPending || result?.tone === 'running';
   return (
     <li className="spk-chk">
       <div className="spk-row">
@@ -82,17 +101,30 @@ function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
           </small>
         </span>
         {runs.data && <LastResult name={check.name} result={result} />}
+        {!runs.data && runs.isError && (
+          <span className="spk-chk-last spk-chk-lost">
+            <WarnIcon /> Couldn’t load the last result.
+            <button
+              type="button"
+              className="btn ghost sm"
+              aria-label={`Try loading the last result of ${check.name} again`}
+              onClick={() => void runs.refetch()}
+            >
+              Try again
+            </button>
+          </span>
+        )}
         <button
           type="button"
           className="btn line sm"
           aria-label={`Check now: ${check.name}`}
-          disabled={busy}
-          onClick={() => start.mutate()}
+          disabled={start.busy}
+          onClick={start.send}
         >
           Check now
         </button>
       </div>
-      {start.isError && (
+      {start.error && (
         <p className="spk-problem" role="alert">
           <WarnIcon /> Couldn’t start the check. {start.error.message}
         </p>
@@ -101,12 +133,25 @@ function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
   );
 }
 
-function useSparkChecks(sparkId: string): readonly SparkCheck[] {
+interface LoadedChecks {
+  checks: readonly SparkCheck[];
+  problem: string | null;
+  retry: () => void;
+}
+
+function useSparkChecks(sparkId: string): LoadedChecks {
   const usage = useSparkUsage(sparkId);
   const schedules = useWorkflowSchedules();
   const triggers = useWorkflowTriggersList();
-  if (!usage.data || !schedules.data) return [];
-  return sparkChecks(usage.data.workflows, schedules.data, triggers.data ?? []);
+  const retry = () => void schedules.refetch();
+  const used = usage.data?.workflows ?? [];
+  if (used.length === 0) return { checks: [], problem: null, retry };
+  if (!schedules.data) {
+    return { checks: [], problem: schedules.error?.message ?? null, retry };
+  }
+  if (triggers.isPending) return { checks: [], problem: null, retry };
+  const checks = sparkChecks(used, schedules.data, triggers.data ?? null);
+  return { checks, problem: null, retry };
 }
 
 export function SparkChecks({
@@ -119,7 +164,27 @@ export function SparkChecks({
   now: number;
 }) {
   const titleId = useId();
-  const checks = useSparkChecks(sparkId);
+  const { checks, problem, retry } = useSparkChecks(sparkId);
+  if (problem !== null) {
+    return (
+      <section className="spk-box" aria-labelledby={titleId}>
+        <div className="spk-box-h">
+          <h2 id={titleId}>Checks</h2>
+        </div>
+        <p className="spk-problem" role="alert">
+          <WarnIcon /> Couldn’t load this Spark’s checks. {problem}
+        </p>
+        <button
+          type="button"
+          className="btn ghost sm"
+          aria-label="Try loading the checks again"
+          onClick={retry}
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
   if (checks.length === 0) return null;
   return (
     <section className="spk-box" aria-labelledby={titleId}>

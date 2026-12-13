@@ -18,7 +18,16 @@ import { useTeammates } from '../teammates/use-teammates.ts';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { LaptopIcon } from '../ui/icons.tsx';
 import { sectionNames } from './crew-sections.ts';
-import { identityDraft, keepIdentityDraft } from './identity-drafts.ts';
+import {
+  editIdentity,
+  identityEdits,
+  identityOf,
+  keepIdentityEdits,
+  shownIdentity,
+  withoutSaved,
+  type IdentityEdits,
+  type IdentityValues,
+} from './identity-drafts.ts';
 import { useAgentLine } from './SparkCard.tsx';
 import { DeleteUsedIn } from './SparkUsedIn.tsx';
 import { useSparkSave } from './use-spark-save.ts';
@@ -59,14 +68,15 @@ function SectionField({ value, onChange }: SectionFieldProps) {
 
 export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
   const titleId = useId();
-  const [kept] = useState(() => identityDraft(spark.id));
-  const [draft, setDraft] = useState<TeammateDraft>(() => kept?.draft ?? draftOf(spark));
-  const [section, setSection] = useState(kept?.section ?? spark.section ?? '');
+  const [edits, setEdits] = useState<IdentityEdits>(() => identityEdits(spark.id));
   const [touched, setTouched] = useState(false);
   const save = useSparkSave(spark.id);
-  const parsedSection = teammateSectionSchema.safeParse(section);
+  const saved = identityOf(spark);
+  const shown = shownIdentity(saved, edits);
+  const draft: TeammateDraft = { ...draftOf(spark), ...shown };
+  const parsedSection = teammateSectionSchema.safeParse(shown.section);
   const problem = draftProblem(draft) ?? parsedSection.error?.issues[0]?.message ?? null;
-  const nextSection = section.trim() || null;
+  const nextSection = shown.section.trim() || null;
   const { name, role, face } = changesFrom(spark, draft);
   const changes = {
     ...(name !== undefined ? { name } : {}),
@@ -76,13 +86,21 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
   };
   const unchanged = Object.keys(changes).length === 0;
   useEffect(() => {
-    keepIdentityDraft(spark.id, unchanged ? null : { draft, section });
-  }, [spark.id, draft, section, unchanged]);
+    keepIdentityEdits(spark.id, edits);
+  }, [spark.id, edits]);
+  const edit = (next: Partial<IdentityValues>) => {
+    save.reset();
+    setEdits(editIdentity(saved, edits, { ...shown, ...next }));
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
     if (problem || unchanged) return;
-    save.mutate(changes, { onSuccess: (saved) => setSection(saved.section ?? '') });
+    const sent = shown;
+    void save.mutateAsync(changes).then(
+      () => setEdits((current) => withoutSaved(current, sent)),
+      () => {},
+    );
   };
   const shownProblem = (touched && problem) || save.error?.message;
   return (
@@ -92,18 +110,9 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
         <TeammateIdentityFields
           draft={draft}
           nameInvalid={touched && !draft.name.trim()}
-          onChange={(next) => {
-            save.reset();
-            setDraft(next);
-          }}
+          onChange={(next) => edit({ name: next.name, role: next.role, face: next.face })}
         />
-        <SectionField
-          value={section}
-          onChange={(next) => {
-            save.reset();
-            setSection(next);
-          }}
-        />
+        <SectionField value={shown.section} onChange={(section) => edit({ section })} />
         <div className="spk-details-acts">
           {shownProblem && (
             <p className="spk-problem" role="alert">
