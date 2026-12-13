@@ -299,3 +299,138 @@ it('a Spark opened from Used in starts at the top, not at the last Spark’s scr
 
   expect(body().scrollTop).toBe(0);
 });
+
+it('See where moves focus to the Activity tab', async () => {
+  serve([sparkView('Pip', { state: 'working', running: 1, workingIn: [work(1)] })]);
+  show();
+
+  await openSpark('Pip');
+  const where = screen.getByRole('button', { name: /^See where/ });
+  where.focus();
+  fireEvent.click(where);
+
+  expect(document.activeElement).toBe(tab('Activity'));
+  expect(tab('Activity').getAttribute('aria-controls')).toBe(
+    screen.getByRole('tabpanel', { name: 'Activity' }).id,
+  );
+});
+
+it('a change of state is announced once, politely; a count tick and another Spark are not', async () => {
+  serve([pip, wren]);
+  const client = show();
+  const said = () => document.querySelector('main.sparks .spk-said')!;
+
+  await openSpark('Pip');
+  expect(said().getAttribute('role')).toBe('status');
+  expect(said().textContent).toBe('');
+
+  change(client, { state: 'working', running: 1, workingIn: [work(1)] });
+  await waitFor(() => expect(said().textContent).toBe('Pip: Working'));
+  const region = said();
+
+  change(client, { state: 'working', running: 2, workingIn: [work(1), work(2)] });
+  await screen.findByText('Working · 2 running');
+  expect(said().textContent).toBe('Pip: Working');
+
+  change(client, { state: 'needs_you', needsYou: 1, running: 2 });
+  await waitFor(() => expect(said().textContent).toBe('Pip: Needs you'));
+  expect(said()).toBe(region);
+
+  back();
+  await openSpark('Wren');
+  expect(said().textContent).toBe('');
+});
+
+it('text typed while a save is on its way is kept, and what was saved stops being an edit', async () => {
+  const server = serve([pip, wren]);
+  let land = () => {};
+  const landed = new Promise<typeof pip>((resolve) => {
+    land = () => resolve(pip);
+  });
+  server.routes.set(`PATCH /api/teammates/${pip.id}`, () => landed);
+  const client = show();
+
+  await openSpark('Pip');
+  fireEvent.change(field('Role'), { target: { value: 'Release reviewer' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(server.count(/^PATCH /)).toBe(1));
+  fireEvent.change(field('Name'), { target: { value: 'Pippin' } });
+
+  await act(async () => {
+    land();
+    await landed;
+  });
+  change(client, { role: 'Release reviewer' });
+  change(client, { role: 'Docs writer' });
+
+  await waitFor(() => expect(field('Role').value).toBe('Docs writer'));
+  expect(field('Name').value).toBe('Pippin');
+});
+
+it('the remembered scroll is restored once Activity has loaded enough to hold it', async () => {
+  const offsets = new WeakMap<Element, number>();
+  let room = Infinity;
+  const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+  Object.defineProperty(Element.prototype, 'scrollTop', {
+    configurable: true,
+    get(this: Element) {
+      return offsets.get(this) ?? 0;
+    },
+    set(this: Element, value: number) {
+      offsets.set(this, Math.min(value, room));
+    },
+  });
+  try {
+    const server = serve([pip, wren]);
+    const client = show();
+
+    await openSpark('Pip');
+    fireEvent.click(tab('Activity'));
+    await screen.findByRole('region', { name: 'Recent activity' });
+    body().scrollTop = 300;
+    back();
+    await card('Pip');
+
+    client.removeQueries({ queryKey: teammateKeys.usage(pip.id) });
+    let load = () => {};
+    const loaded = new Promise((resolve) => {
+      load = () => resolve(usage());
+    });
+    server.routes.set(`GET /api/teammates/${pip.id}/usage`, () => loaded);
+    room = 40;
+    await openSpark('Pip');
+    expect(tab('Activity').getAttribute('aria-selected')).toBe('true');
+    expect(body().scrollTop).toBe(40);
+
+    room = 1_000;
+    await act(async () => {
+      load();
+      await loaded;
+    });
+    await screen.findByRole('region', { name: 'Recent activity' });
+    await waitFor(() => expect(body().scrollTop).toBe(300));
+
+    back();
+    await card('Pip');
+    client.removeQueries({ queryKey: teammateKeys.usage(pip.id) });
+    let reload = () => {};
+    const reloaded = new Promise((resolve) => {
+      reload = () => resolve(usage());
+    });
+    server.routes.set(`GET /api/teammates/${pip.id}/usage`, () => reloaded);
+    room = 40;
+    await openSpark('Pip');
+    fireEvent.wheel(body());
+    body().scrollTop = 10;
+    room = 1_000;
+    await act(async () => {
+      reload();
+      await reloaded;
+    });
+    await screen.findByRole('region', { name: 'Recent activity' });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(body().scrollTop).toBe(10);
+  } finally {
+    Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
+  }
+});

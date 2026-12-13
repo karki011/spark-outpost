@@ -13,13 +13,14 @@ const CHECK = { id: 'pip-check', name: 'Pip check', steps: [1], stepCount: 1 };
 const RUNS = `GET /api/workflows/${CHECK.id}/runs`;
 const START = `POST /api/workflows/${CHECK.id}/runs`;
 const TRIGGERS = 'GET /api/workflow-triggers';
+const SCHEDULES = 'GET /api/workflow-schedules';
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const REPORT = workflowRun(70).id;
 
 function serve(runs: WorkflowRun[], quiet = true) {
   return fakeServer({
     [`GET /api/teammates/${pip.id}/usage`]: usage({ workflows: [CHECK] }),
-    'GET /api/workflow-schedules': { schedules: [{ workflowId: CHECK.id, schedule: schedule() }] },
+    [SCHEDULES]: { schedules: [{ workflowId: CHECK.id, schedule: schedule() }] },
     [TRIGGERS]: { triggers: [{ workflowId: CHECK.id, triggers: { quietWhenClean: quiet } }] },
     [RUNS]: { runs },
     [START]: workflowRun(9, { status: 'running', source: 'manual', finishedAt: null }),
@@ -176,4 +177,53 @@ it('a double click starts one check, and the button stays off until that run sho
   fireEvent.click(await checkNow());
   await pause();
   expect(server.count(/^POST /)).toBe(1);
+});
+
+it('a last result that could not load says so, keeps Check now off and loads on Try again', async () => {
+  const server = serve([workflowRun(1)]);
+  server.routes.delete(RUNS);
+  show();
+
+  const row = await region();
+  expect(await within(row).findByText('Couldn’t load the last result.')).toBeTruthy();
+  expect(within(row).queryByText('Not run yet')).toBeNull();
+  const button = await checkNow();
+  expect(button.disabled).toBe(true);
+  fireEvent.click(button);
+  await pause();
+  expect(server.count(/^POST /)).toBe(0);
+
+  server.routes.set(RUNS, { runs: [workflowRun(1)] });
+  fireEvent.click(
+    within(row).getByRole('button', { name: 'Try loading the last result of Pip check again' }),
+  );
+  expect((await lastResult()).getAttribute('aria-label')).toMatch(/: Nothing found, /);
+  expect((await checkNow()).disabled).toBe(false);
+});
+
+it('checks that could not load say so, and load on Try again', async () => {
+  const server = serve([workflowRun(1)]);
+  const schedules = server.routes.get(SCHEDULES);
+  server.routes.delete(SCHEDULES);
+  show();
+
+  const section = await region();
+  expect((await within(section).findByRole('alert')).textContent).toContain(
+    'Couldn’t load this Spark’s checks. Not in this test',
+  );
+
+  server.routes.set(SCHEDULES, schedules);
+  fireEvent.click(within(section).getByRole('button', { name: 'Try loading the checks again' }));
+  expect((await lastResult()).getAttribute('aria-label')).toMatch(/: Nothing found, /);
+});
+
+it('a Spark no workflow uses shows no Checks section, even when schedules could not load', async () => {
+  const server = serve([]);
+  server.routes.set(`GET /api/teammates/${pip.id}/usage`, usage());
+  server.routes.delete(SCHEDULES);
+  show();
+
+  await waitFor(() => expect(server.count(SCHEDULES.slice(4))).toBeGreaterThan(0));
+  await pause();
+  expect(screen.queryByRole('region', { name: 'Checks' })).toBeNull();
 });

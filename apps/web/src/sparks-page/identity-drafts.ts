@@ -73,6 +73,13 @@ function unsaved(edits: IdentityEdits): IdentityEdits | null {
   return kept.length > 0 ? (Object.fromEntries(kept) as IdentityEdits) : null;
 }
 
+export function withoutSaved(edits: IdentityEdits, sent: IdentityValues): IdentityEdits {
+  const left = Object.entries(edits).filter(
+    ([field, edit]) => JSON.stringify(edit.value) !== JSON.stringify(sent[field as Field]),
+  );
+  return Object.fromEntries(left) as IdentityEdits;
+}
+
 const drafts = new Map<string, IdentityEdits>();
 
 export function identityEdits(sparkId: string): IdentityEdits {

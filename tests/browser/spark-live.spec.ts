@@ -147,6 +147,7 @@ test('a Spark’s page shows its state, where it works and who asked, by keyboar
     'true',
   );
   await expect(where).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: /^Activity/ })).toBeFocused();
 
   const working = page.getByRole('region', { name: 'Working in' });
   await expect(working).toContainText('2 running');
@@ -230,6 +231,9 @@ test('a live change updates the open Spark’s page without moving focus or losi
 
   await expect(main(page).locator('.spk-state-pill')).toHaveText('Working');
   await expect(main(page).locator('.spk-status')).toContainText('I’m working in Fix the crash.');
+  await expect(main(page).getByRole('status').filter({ hasText: 'Pip' })).toHaveText(
+    'Pip: Working',
+  );
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Pip the second');
   await expect(name).toHaveAttribute('data-mounted', 'before');

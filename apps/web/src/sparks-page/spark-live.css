@@ -71,6 +71,18 @@
   color: var(--warn);
 }
 
+.spk-chk-lost {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.spk-chk-lost svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--warn);
+}
+
 .spk-chk-when {
   color: var(--muted);
   font-size: 12px;

@@ -99,6 +99,19 @@ function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
           </small>
         </span>
         {runs.data && <LastResult name={check.name} result={result} />}
+        {!runs.data && runs.isError && (
+          <span className="spk-chk-last spk-chk-lost">
+            <WarnIcon /> Couldn’t load the last result.
+            <button
+              type="button"
+              className="btn ghost sm"
+              aria-label={`Try loading the last result of ${check.name} again`}
+              onClick={() => void runs.refetch()}
+            >
+              Try again
+            </button>
+          </span>
+        )}
         <button
           type="button"
           className="btn line sm"
@@ -118,12 +131,25 @@ function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
   );
 }
 
-function useSparkChecks(sparkId: string): readonly SparkCheck[] {
+interface LoadedChecks {
+  checks: readonly SparkCheck[];
+  problem: string | null;
+  retry: () => void;
+}
+
+function useSparkChecks(sparkId: string): LoadedChecks {
   const usage = useSparkUsage(sparkId);
   const schedules = useWorkflowSchedules();
   const triggers = useWorkflowTriggersList();
-  if (!usage.data || !schedules.data || triggers.isPending) return [];
-  return sparkChecks(usage.data.workflows, schedules.data, triggers.data ?? null);
+  const retry = () => void schedules.refetch();
+  const used = usage.data?.workflows ?? [];
+  if (used.length === 0) return { checks: [], problem: null, retry };
+  if (!schedules.data) {
+    return { checks: [], problem: schedules.error?.message ?? null, retry };
+  }
+  if (triggers.isPending) return { checks: [], problem: null, retry };
+  const checks = sparkChecks(used, schedules.data, triggers.data ?? null);
+  return { checks, problem: null, retry };
 }
 
 export function SparkChecks({
@@ -136,7 +162,27 @@ export function SparkChecks({
   now: number;
 }) {
   const titleId = useId();
-  const checks = useSparkChecks(sparkId);
+  const { checks, problem, retry } = useSparkChecks(sparkId);
+  if (problem !== null) {
+    return (
+      <section className="spk-box" aria-labelledby={titleId}>
+        <div className="spk-box-h">
+          <h2 id={titleId}>Checks</h2>
+        </div>
+        <p className="spk-problem" role="alert">
+          <WarnIcon /> Couldn’t load this Spark’s checks. {problem}
+        </p>
+        <button
+          type="button"
+          className="btn ghost sm"
+          aria-label="Try loading the checks again"
+          onClick={retry}
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
   if (checks.length === 0) return null;
   return (
     <section className="spk-box" aria-labelledby={titleId}>

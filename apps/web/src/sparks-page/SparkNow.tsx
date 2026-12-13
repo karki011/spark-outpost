@@ -1,6 +1,11 @@
 import './spark-live.css';
-import { useId } from 'react';
-import type { TeammateState, TeammateView, TeammateWorkKind } from '@spark-outpost/contracts';
+import { useId, useState } from 'react';
+import {
+  TEAMMATE_STATE_LABELS,
+  type TeammateState,
+  type TeammateView,
+  type TeammateWorkKind,
+} from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
 import {
   BellIcon,
@@ -35,6 +40,20 @@ export function SparkStatePill({ spark }: { spark: Pick<TeammateView, 'state' | 
     <span className="spk-state-pill" data-state={spark.state}>
       <StateIcon state={spark.state} />
       {stateLine(spark)}
+    </span>
+  );
+}
+
+export function SparkStateSaid({ spark }: { spark: Pick<TeammateView, 'id' | 'name' | 'state'> }) {
+  const [heard, setHeard] = useState({ id: spark.id, state: spark.state, said: '' });
+  if (heard.id !== spark.id) setHeard({ id: spark.id, state: spark.state, said: '' });
+  else if (heard.state !== spark.state) {
+    const said = `${spark.name}: ${TEAMMATE_STATE_LABELS[spark.state]}`;
+    setHeard({ id: spark.id, state: spark.state, said });
+  }
+  return (
+    <span className="sr-only spk-said" role="status">
+      {heard.said}
     </span>
   );
 }

@@ -24,6 +24,7 @@ import {
   identityOf,
   keepIdentityEdits,
   shownIdentity,
+  withoutSaved,
   type IdentityEdits,
   type IdentityValues,
 } from './identity-drafts.ts';
@@ -95,7 +96,11 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
     event.preventDefault();
     setTouched(true);
     if (problem || unchanged) return;
-    save.mutate(changes, { onSuccess: () => setEdits({}) });
+    const sent = shown;
+    void save.mutateAsync(changes).then(
+      () => setEdits((current) => withoutSaved(current, sent)),
+      () => {},
+    );
   };
   const shownProblem = (touched && problem) || save.error?.message;
   return (
