@@ -83,7 +83,7 @@ export function leadStep({
     };
   }
   const open = steps.findLast((step) => !step.done && !step.subagent && !step.waits);
-  if (writing && (!open || stepKind(open.name) === 'think'))
+  if (writing && !publishing && (!open || stepKind(open.name) === 'think'))
     return { label: 'Writing', since: null };
   if (open) {
     const label = friendlyStep(open.name).replaceAll('`', '').trim();

@@ -12,7 +12,7 @@ It is one column on every window size.
 
 ## The headline
 
-The headline says how many things need you, counting every chat shown as **Needs you** on Home, and how many agents are working. It follows your **Personality** in [Settings](settings.md).
+The headline says how many things need you (waiting cards and **Needs you** rows) and how many agents are working. It follows your **Personality** in [Settings](settings.md).
 
 Beside it, on the Mac with a calendar connected:
 

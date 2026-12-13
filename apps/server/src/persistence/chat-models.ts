@@ -52,13 +52,14 @@ export async function lastRanModels(
 export async function chatAgentsOf(
   db: Queryable,
   ids: readonly string[],
+  ranModels?: Map<string, RanModel[]>,
 ): Promise<Map<string, ChatAgentModel>> {
   if (ids.length === 0) return new Map();
   const { rows } = await db.query<{ workspace_id: string }>(
     'SELECT DISTINCT workspace_id FROM conversations WHERE id = ANY($1::uuid[])',
     [ids],
   );
-  const ran = await lastRanModels(db, ids);
+  const ran = ranModels ?? (await lastRanModels(db, ids));
   const byChat = new Map<string, ChatAgentModel>();
   for (const { workspace_id: workspaceId } of rows) {
     const settings = await resolveChatSettingsOf(db, workspaceId, ids);

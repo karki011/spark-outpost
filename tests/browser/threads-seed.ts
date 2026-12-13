@@ -64,6 +64,13 @@ export function linkPieces(
           piece.report ? JSON.stringify(piece.report) : null,
         ],
       );
+      const agent = { ...STARTED_WITH, ...piece.startedWith };
+      await db.query(
+        `UPDATE conversations SET provider = $2,
+           overrides = jsonb_build_object($2::text, jsonb_build_object('model', $3::text, 'effort', $4::text))
+         WHERE id = $1`,
+        [piece.id, agent.provider, agent.model, agent.effort],
+      );
       if (piece.branch && links) {
         await db.query(
           `INSERT INTO chat_worktrees (id, conversation_id, project_id, repo_root, path, branch,

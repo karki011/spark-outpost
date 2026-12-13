@@ -103,7 +103,7 @@ async function applyLayer(
       return modelProblem(agent, next.provider);
     }
     if (picked) next.model = picked.model;
-    if (picked && from !== 'assigned') next = withTier(next, agent.tier);
+    if (picked) next = withTier(next, from === 'assigned' ? undefined : agent.tier);
     const efforts = facts.models.find((model) => model.id === next.model)?.efforts;
     const wanted = agent.effort?.toLowerCase();
     next.effort = firstReportedEffort([wanted, next.effort], efforts ?? facts.efforts);

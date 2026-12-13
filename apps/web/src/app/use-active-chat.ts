@@ -17,6 +17,5 @@ export function useActiveChat(
   useEffect(() => {
     if (latch !== null) split.show(latch);
   }, [latch, split]);
-  if (!split.restored && split.secondary === null) return null;
   return split.primary ?? fallback ?? (chats ? draftId : null);
 }

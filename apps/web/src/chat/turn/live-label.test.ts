@@ -89,6 +89,7 @@ describe('leadStep', () => {
     expect(leadStep({ ...none, steps: [thinking], writing: true }).label).toBe('Writing');
     const reading = { name: 'Read `a.ts`', done: false, startedAt: 4 };
     expect(leadStep({ ...none, steps: [reading], writing: true }).label).toBe('Read a.ts');
+    expect(leadStep({ ...none, publishing: { since: 9 }, writing: true }).label).toBe('Publishing');
     expect(leadStep({ ...none, commands: [command('running')], writing: true }).label).toBe(
       'Running python3…',
     );

@@ -76,6 +76,14 @@ describe('resolveStepAgent precedence', () => {
     const result = await resolveStepAgent(own, named, null, deps());
     expect(result.settings).toMatchObject({ model: 'sonnet', agentFrom: 'step' });
     expect(result.settings).not.toHaveProperty('tier');
+    const assigned = await resolveStepAgent(
+      own,
+      [step({ tier: 'light' })],
+      assign({ model: 'sonnet' }),
+      deps(),
+    );
+    expect(assigned.settings).toMatchObject({ model: 'sonnet' });
+    expect(assigned.settings).not.toHaveProperty('tier');
   });
 
   it('lets the chat agent’s assign beat the step and keeps its source words', async () => {

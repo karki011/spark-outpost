@@ -376,13 +376,13 @@ async function rowsOf(
 ): Promise<ThreadRow[]> {
   const ids = stored.map((piece) => piece.conversationId);
   if (ids.length === 0) return [];
-  const [chats, pulls, held, byUser, ran, agents] = await Promise.all([
+  const ran = await lastRanModels(db, ids);
+  const [chats, pulls, held, byUser, agents] = await Promise.all([
     summariesOf(db, ids, withoutReport),
     pullRequestsOf(db, ids),
     heldReasons(db, parentConversationId),
     userStartedThreadIds(db, ids),
-    lastRanModels(db, ids),
-    chatAgentsOf(db, ids),
+    chatAgentsOf(db, ids, ran),
   ]);
   return stored.flatMap((piece) => {
     const chat = chats.get(piece.conversationId);
