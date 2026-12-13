@@ -41,8 +41,15 @@
   margin-top: var(--space-3);
 }
 
-.camp-move-actions .choice-picker {
+.camp-move-actions .camp-picker {
   min-width: 200px;
+  max-width: 100%;
+}
+
+.camp-picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .camp-move-error {
@@ -65,4 +72,5 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
