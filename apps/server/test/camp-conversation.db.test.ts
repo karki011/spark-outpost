@@ -73,13 +73,11 @@ describe('a camp’s conversation', () => {
     expect(await openCampConversation(t.db, t.workspaceId, shop.id)).toBe(id);
   });
 
-  it('is listed with the chats while it has no message yet, so its camp shows', async () => {
+  it('stays out of the chat list until it has a message, like any empty chat', async () => {
     const id = await openCampConversation(t.db, t.workspaceId, shop.id);
-    const other = await emptyChat(t, 'Unsent');
 
     const listed = (await listConversations(t.db, t.workspaceId)).map((chat) => chat.id);
-    expect(listed).toContain(id);
-    expect(listed).not.toContain(other);
+    expect(listed).not.toContain(id);
   });
 
   it('follows a camp rename, unless the user named it', async () => {
