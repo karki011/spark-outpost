@@ -24,6 +24,16 @@ export type SparkUsageWorkflow = z.infer<typeof sparkUsageWorkflowSchema>;
 export const sparkActivityKindSchema = z.enum(['chat', 'job', 'step']);
 export type SparkActivityKind = z.infer<typeof sparkActivityKindSchema>;
 
+export const sparkRequestedBySchema = z.enum([
+  'user',
+  'agent',
+  'assistant',
+  'workflow',
+  'trigger',
+  'schedule',
+]);
+export type SparkRequestedBy = z.infer<typeof sparkRequestedBySchema>;
+
 export const sparkActivitySchema = z.object({
   id: z.uuid(),
   kind: sparkActivityKindSchema,
@@ -34,6 +44,9 @@ export const sparkActivitySchema = z.object({
   at: z.string(),
   tokens: z.number().nonnegative(),
   costUsd: z.number().nonnegative().nullable(),
+  requestedBy: sparkRequestedBySchema,
+  provider: z.string().nullable(),
+  model: z.string().nullable(),
 });
 export type SparkActivity = z.infer<typeof sparkActivitySchema>;
 

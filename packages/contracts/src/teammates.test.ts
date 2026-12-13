@@ -73,6 +73,23 @@ describe('teammateState', () => {
     expect(teammateState(doneLast, now)).toBe('done');
   });
 
+  it('is idle, not failed, once the most recent finished run was seen', () => {
+    const seen = [
+      chat({ status: 'failed', finishedAt: ago(10 * 60_000) }),
+      chat({ status: 'succeeded', finishedAt: ago(60_000), doneSeen: true }),
+    ];
+    expect(teammateState(seen, now)).toBe('idle');
+    expect(teammateState([...seen, chat({ status: 'running' })], now)).toBe('working');
+  });
+
+  it('stays done for an unseen finished run when a later one was already seen', () => {
+    const unseen = chat({ status: 'succeeded', finishedAt: ago(10 * 60_000) });
+    const seenLater = chat({ status: 'succeeded', finishedAt: ago(60_000), doneSeen: true });
+    const stale = chat({ status: 'succeeded', finishedAt: ago(TEAMMATE_DONE_FRESH_MS + 1) });
+    expect(teammateState([unseen, seenLater], now)).toBe('done');
+    expect(teammateState([stale, seenLater], now)).toBe('idle');
+  });
+
   it('settles back to idle once done or failed is no longer recent', () => {
     const oldDone = chat({ status: 'succeeded', finishedAt: ago(TEAMMATE_DONE_FRESH_MS + 1) });
     const oldFail = chat({ status: 'failed', finishedAt: ago(TEAMMATE_FAILED_FRESH_MS + 1) });

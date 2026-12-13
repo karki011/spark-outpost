@@ -90,6 +90,21 @@ function teammate(name: string, state: TeammateState): TeammateView {
       title: SECRET_TITLE,
       at: '2026-10-02T09:00:00.000Z',
     },
+    running: state === 'working' ? 1 : 0,
+    needsYou: state === 'needs_you' ? 1 : 0,
+    workingIn:
+      state === 'working'
+        ? [
+            {
+              runId: '0b9f2a3e-5c1d-4e7a-9f00-000000000004',
+              conversationId: '0b9f2a3e-5c1d-4e7a-9f00-000000000003',
+              conversationTitle: SECRET_TITLE,
+              projectName: SECRET_PROJECT,
+              workflowName: null,
+              kind: 'chat',
+            },
+          ]
+        : [],
   };
 }
 
