@@ -86,7 +86,7 @@ function ModeWords({ spark }: { spark: CrewSpark }) {
   const capabilities = useQuery({
     ...capabilitiesQuery(known.data ?? 'claude'),
     staleTime: CAPABILITIES_STALE_MS,
-    enabled: known.success && spark.agentMode !== null,
+    enabled: known.success && (spark.agentMode !== null || spark.model !== null),
   });
   const agent = known.success
     ? [
