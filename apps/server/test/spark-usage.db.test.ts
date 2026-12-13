@@ -154,6 +154,54 @@ describe('where a Spark is used', () => {
     });
   });
 
+  it('says who asked for each job and which agent and model ran it', async () => {
+    const job = { id: pip.id, role: '', only: true };
+    const typed = await startChat(t, '@Pip look at this');
+    const typedJob = await childRun(typed.runId, job, 1, null);
+    const bot = await startChat(t, 'Have Pip look');
+    await t.db.query(`UPDATE runs SET source = 'assistant' WHERE id = $1`, [bot.runId]);
+    const botJob = await childRun(bot.runId, job, 1, null);
+    const lane = await startChat(t, 'Workflow report');
+    await t.db.query(`UPDATE runs SET source = 'workflow' WHERE id = $1`, [lane.runId]);
+    const laneJob = await childRun(lane.runId, job, 1, null);
+    const stepJob = async (source: WorkflowRunSource) => {
+      const chat = await flowRun(source, 1, null);
+      const id = await childRun(chat.runId, { ...job, step: 'look' }, 1, null);
+      await t.db.query(
+        `UPDATE workflow_run_steps s SET run_id = $2 FROM workflow_runs w
+         WHERE w.id = s.workflow_run_id AND w.run_id = $1`,
+        [chat.runId, id],
+      );
+      return id;
+    };
+    const scheduled = await stepJob('schedule');
+    const triggered = await stepJob('trigger');
+    const fromAgent = await stepJob('agent');
+    await t.db.query(`UPDATE runs SET provider = 'codex', model = 'gpt-5.2' WHERE id = $1`, [
+      scheduled,
+    ]);
+    const linked = await linkedChat(1, null);
+
+    const recent = new Map((await usageOf(pip.id)).recent.map((entry) => [entry.id, entry]));
+
+    expect(recent.get(typedJob)).toMatchObject({
+      requestedBy: 'user',
+      provider: 'fake',
+      model: null,
+    });
+    expect(recent.get(botJob)?.requestedBy).toBe('assistant');
+    expect(recent.get(laneJob)?.requestedBy).toBe('workflow');
+    expect(recent.get(scheduled)).toMatchObject({
+      requestedBy: 'schedule',
+      provider: 'codex',
+      model: 'gpt-5.2',
+      workflowName: 'Risk review',
+    });
+    expect(recent.get(triggered)?.requestedBy).toBe('trigger');
+    expect(recent.get(fromAgent)?.requestedBy).toBe('agent');
+    expect(recent.get(linked)).toMatchObject({ requestedBy: 'user', provider: 'claude' });
+  });
+
   it('answers 404 for a deleted Spark', async () => {
     await client.send('delete', `/api/teammates/${pip.id}`);
     expect((await client.get(`/api/teammates/${pip.id}/usage`)).status).toBe(404);

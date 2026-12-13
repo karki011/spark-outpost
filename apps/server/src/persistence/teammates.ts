@@ -5,18 +5,15 @@ import {
   teammateFaceSchema,
   teammateLevelSchema,
   gatedProviderIdSchema,
-  teammateState,
   type NewTeammate,
   type Teammate,
-  type TeammateActivity,
-  type TeammateChatSignal,
   type TeammateList,
   type TeammateStarterId,
-  type TeammateView,
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
 import { newId } from './ids.ts';
+import { teammateViews } from './teammate-signals.ts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
 import { crewSparksDir } from '../crew/folders.ts';
 import {
@@ -284,67 +281,6 @@ export async function deleteTeammate(
   await removeSparkFolder(sparksDir, id);
 }
 
-interface SignalRow {
-  teammate_id: string;
-  conversation_id: string;
-  title: string;
-  updated_at: Date;
-  status: TeammateChatSignal['status'];
-  finished_at: Date | null;
-  needs_input: boolean;
-  has_messages: boolean;
-}
-
-async function chatSignals(db: Queryable, workspaceId: string): Promise<SignalRow[]> {
-  const { rows } = await db.query<SignalRow>(
-    `SELECT c.teammate_id, c.id AS conversation_id, c.title, c.updated_at, r.status,
-       r.finished_at,
-       COALESCE(r.status = 'awaiting_approval' OR EXISTS (
-         SELECT 1 FROM approvals a JOIN runs ar ON ar.id = a.run_id
-         WHERE a.status = 'pending' AND (ar.id = r.id OR ar.parent_run_id = r.id)
-       ), false) AS needs_input,
-       EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id) AS has_messages
-     FROM conversations c
-     LEFT JOIN LATERAL (
-       SELECT id, status, finished_at FROM runs
-       WHERE conversation_id = c.id AND parent_run_id IS NULL ORDER BY created_at DESC LIMIT 1
-     ) r ON true
-     WHERE c.workspace_id = $1 AND c.teammate_id IS NOT NULL AND c.archived_at IS NULL`,
-    [workspaceId],
-  );
-  return rows;
-}
-
-function lastActivity(rows: readonly SignalRow[]): TeammateActivity | null {
-  const latest = rows
-    .filter((row) => row.has_messages)
-    .reduce<SignalRow | null>(
-      (best, row) => (!best || row.updated_at > best.updated_at ? row : best),
-      null,
-    );
-  return latest
-    ? {
-        conversationId: latest.conversation_id,
-        title: latest.title,
-        at: latest.updated_at.toISOString(),
-      }
-    : null;
-}
-
-function teammateView(teammate: Teammate, rows: readonly SignalRow[], now: Date): TeammateView {
-  const signals = rows.map((row) => ({
-    status: row.status,
-    needsInput: row.needs_input,
-    finishedAt: row.finished_at?.toISOString() ?? null,
-  }));
-  return {
-    ...teammate,
-    state: teammateState(signals, now),
-    chatCount: rows.filter((row) => row.has_messages).length,
-    lastActivity: lastActivity(rows),
-  };
-}
-
 async function dismissedStarters(db: Queryable, workspaceId: string): Promise<string[]> {
   const { rows } = await db.query<{ dismissed: string[] }>(
     'SELECT dismissed_teammate_starters AS dismissed FROM profiles WHERE workspace_id = $1',
@@ -369,21 +305,14 @@ export async function teammateList(
   workspaceId: string,
   now = new Date(),
 ): Promise<TeammateList> {
-  const [teammates, signals, dismissed, defaultId] = await Promise.all([
+  const [teammates, dismissed, defaultId] = await Promise.all([
     listTeammates(db, workspaceId),
-    chatSignals(db, workspaceId),
     dismissedStarters(db, workspaceId),
     defaultTeammateId(db, workspaceId),
   ]);
   const taken = new Set(teammates.map((teammate) => teammate.name.toLowerCase()));
   return {
-    teammates: teammates.map((teammate) =>
-      teammateView(
-        teammate,
-        signals.filter((row) => row.teammate_id === teammate.id),
-        now,
-      ),
-    ),
+    teammates: await teammateViews(db, workspaceId, teammates, now),
     starters: TEAMMATE_STARTER_IDS.filter(
       (id) => !dismissed.includes(id) && !taken.has(id.toLowerCase()),
     ),

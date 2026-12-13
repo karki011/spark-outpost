@@ -45,6 +45,9 @@ describe('activityLine', () => {
     at: '2026-11-22T11:30:00Z',
     tokens: 900,
     costUsd: null,
+    requestedBy: 'schedule',
+    provider: 'claude',
+    model: null,
   };
 
   it('names the kind, the workflow, the status in words and the time', () => {

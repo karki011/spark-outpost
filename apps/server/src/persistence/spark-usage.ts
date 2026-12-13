@@ -5,6 +5,7 @@ import {
   type RunStatus,
   type SparkActivity,
   type SparkActivityKind,
+  type SparkRequestedBy,
   type SparkUsage,
   type SparkUsageWorkflow,
   type UsageTotals,
@@ -33,11 +34,19 @@ export function toTotals(row: TotalsRow | undefined): UsageTotals {
 
 export const RUN_TOKENS = 'COALESCE(r.total_tokens, r.input_tokens + r.output_tokens)';
 
-const SPARK_CHILD_RUNS = `runs r JOIN conversations c ON c.id = r.conversation_id
+const STEP_WORKFLOW = `LEFT JOIN LATERAL (
+  SELECT wr.workflow_name, wr.source FROM workflow_run_steps s
+  JOIN workflow_runs wr ON wr.id = s.workflow_run_id
+  WHERE s.run_id = r.id LIMIT 1
+) w ON true`;
+
+const sparkChildRuns = (joins = '') => `runs r JOIN conversations c ON c.id = r.conversation_id
+  ${joins}
   WHERE c.workspace_id = $1 AND r.parent_run_id IS NOT NULL
     AND r.route->'spark'->>'id' = $2::text AND NOT (r.route->'spark' ? 'test')`;
 
-const LINKED_CHATS = `conversations c
+const linkedChats = (joins = '') => `conversations c
+  ${joins}
   WHERE c.workspace_id = $1 AND c.teammate_id = $2::uuid AND c.kind = 'chat'
     AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)`;
 
@@ -50,7 +59,7 @@ async function chatTotals(db: Queryable, workspaceId: string, sparkId: string) {
        sum(linked.tokens)::float8 AS tokens, sum(linked.cost_usd)::float8 AS cost_usd
      FROM (
        SELECT c.updated_at, ${CHAT_TOKENS} AS tokens, ${CHAT_COST} AS cost_usd
-       FROM ${LINKED_CHATS}
+       FROM ${linkedChats()}
      ) linked`,
     [workspaceId, sparkId],
   );
@@ -62,7 +71,7 @@ async function childTotals(db: Queryable, workspaceId: string, sparkId: string) 
     `SELECT (r.route->'spark' ? 'step') AS step, count(*)::int AS count,
        max(r.created_at) AS last_at, sum(${RUN_TOKENS})::float8 AS tokens,
        sum(r.cost_usd)::float8 AS cost_usd
-     FROM ${SPARK_CHILD_RUNS} GROUP BY 1`,
+     FROM ${sparkChildRuns()} GROUP BY 1`,
     [workspaceId, sparkId],
   );
   return {
@@ -81,7 +90,44 @@ interface ActivityRow {
   at: Date;
   tokens: number | null;
   cost_usd: number | null;
+  workflow_source: string | null;
+  run_source: string | null;
+  provider: string | null;
+  model: string | null;
 }
+
+const WORKFLOW_REQUESTERS: Readonly<Record<string, SparkRequestedBy>> = {
+  manual: 'user',
+  mention: 'user',
+  github_page: 'user',
+  schedule: 'schedule',
+  catch_up: 'schedule',
+  trigger: 'trigger',
+  github_auto: 'trigger',
+  agent: 'agent',
+};
+
+const RUN_REQUESTERS: Readonly<Record<string, SparkRequestedBy>> = {
+  assistant: 'assistant',
+  workflow: 'workflow',
+  chat: 'agent',
+  hosted_agent: 'agent',
+  agent_cycle: 'agent',
+  pr_follow_up: 'trigger',
+  digest: 'schedule',
+};
+
+function requestedBy(workflowSource: string | null, runSource: string | null): SparkRequestedBy {
+  const fromWorkflow = workflowSource === null ? undefined : WORKFLOW_REQUESTERS[workflowSource];
+  if (fromWorkflow) return fromWorkflow;
+  return (runSource === null ? undefined : RUN_REQUESTERS[runSource]) ?? 'user';
+}
+
+const LATEST_TURN = `LEFT JOIN LATERAL (
+  SELECT lr.status, lr.source, lr.provider, lr.model FROM runs lr
+  WHERE lr.conversation_id = c.id AND lr.parent_run_id IS NULL
+  ORDER BY lr.created_at DESC LIMIT 1
+) turn ON true`;
 
 async function recentActivity(
   db: Queryable,
@@ -91,18 +137,17 @@ async function recentActivity(
   const { rows } = await db.query<ActivityRow>(
     `(SELECT r.id, CASE WHEN r.route->'spark' ? 'step' THEN 'step' ELSE 'job' END AS kind,
         CASE WHEN c.kind = 'chat' THEN c.id END AS conversation_id, c.title,
-        (SELECT w.workflow_name FROM workflow_run_steps s
-           JOIN workflow_runs w ON w.id = s.workflow_run_id
-         WHERE s.run_id = r.id LIMIT 1) AS workflow_name,
-        r.status, r.created_at AS at, (${RUN_TOKENS})::float8 AS tokens,
-        r.cost_usd::float8 AS cost_usd
-      FROM ${SPARK_CHILD_RUNS} ORDER BY r.created_at DESC LIMIT $3)
+        w.workflow_name, r.status, r.created_at AS at, (${RUN_TOKENS})::float8 AS tokens,
+        r.cost_usd::float8 AS cost_usd, w.source AS workflow_source,
+        (SELECT p.source FROM runs p WHERE p.id = r.parent_run_id) AS run_source,
+        r.provider, r.model
+      FROM ${sparkChildRuns(STEP_WORKFLOW)} ORDER BY r.created_at DESC LIMIT $3)
      UNION ALL
      (SELECT c.id, 'chat' AS kind, c.id AS conversation_id, c.title, NULL AS workflow_name,
-        (SELECT r.status FROM runs r WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
-         ORDER BY r.created_at DESC LIMIT 1) AS status,
-        c.updated_at AS at, ${CHAT_TOKENS}::float8 AS tokens, ${CHAT_COST}::float8 AS cost_usd
-      FROM ${LINKED_CHATS} ORDER BY c.updated_at DESC LIMIT $3)
+        turn.status, c.updated_at AS at, ${CHAT_TOKENS}::float8 AS tokens,
+        ${CHAT_COST}::float8 AS cost_usd, NULL AS workflow_source, turn.source AS run_source,
+        turn.provider, turn.model
+      FROM ${linkedChats(LATEST_TURN)} ORDER BY c.updated_at DESC LIMIT $3)
      ORDER BY at DESC LIMIT $3`,
     [workspaceId, sparkId, SPARK_ACTIVITY_MAX],
   );
@@ -116,6 +161,9 @@ async function recentActivity(
     at: row.at.toISOString(),
     tokens: row.tokens ?? 0,
     costUsd: row.cost_usd,
+    requestedBy: requestedBy(row.workflow_source, row.run_source),
+    provider: row.provider,
+    model: row.model,
   }));
 }
 

@@ -162,10 +162,28 @@ export const teammateActivitySchema = z.object({
 });
 export type TeammateActivity = z.infer<typeof teammateActivitySchema>;
 
+export const teammateWorkKindSchema = z.enum(['chat', 'job', 'step', 'check']);
+export type TeammateWorkKind = z.infer<typeof teammateWorkKindSchema>;
+
+export const teammateWorkSchema = z.object({
+  runId: z.uuid(),
+  conversationId: z.uuid(),
+  conversationTitle: z.string(),
+  projectName: z.string().nullable(),
+  workflowName: z.string().nullable(),
+  kind: teammateWorkKindSchema,
+});
+export type TeammateWork = z.infer<typeof teammateWorkSchema>;
+
+export const TEAMMATE_WORKING_IN_MAX = 20;
+
 export const teammateViewSchema = teammateSchema.extend({
   state: teammateStateSchema,
   chatCount: z.number().int().nonnegative(),
   lastActivity: teammateActivitySchema.nullable(),
+  running: z.number().int().nonnegative(),
+  needsYou: z.number().int().nonnegative(),
+  workingIn: z.array(teammateWorkSchema).max(TEAMMATE_WORKING_IN_MAX),
 });
 export type TeammateView = z.infer<typeof teammateViewSchema>;
 
@@ -296,6 +314,7 @@ export interface TeammateChatSignal {
   status: RunStatus | null;
   needsInput: boolean;
   finishedAt: string | null;
+  doneSeen?: boolean;
 }
 
 const WORKING: readonly RunStatus[] = ['queued', 'running'];
@@ -310,6 +329,10 @@ function latestFinished(chats: readonly TeammateChatSignal[]): TeammateChatSigna
   return latest;
 }
 
+function unseenSuccess(chat: TeammateChatSignal): boolean {
+  return chat.status === 'succeeded' && !chat.doneSeen;
+}
+
 export function teammateState(chats: readonly TeammateChatSignal[], now: Date): TeammateState {
   if (chats.some((chat) => chat.needsInput || chat.status === 'awaiting_approval')) {
     return 'needs_you';
@@ -321,7 +344,13 @@ export function teammateState(chats: readonly TeammateChatSignal[], now: Date): 
   if (!latest?.status) return 'idle';
   const age = now.getTime() - Date.parse(latest.finishedAt!);
   if (FAILED.includes(latest.status)) return age <= TEAMMATE_FAILED_FRESH_MS ? 'failed' : 'idle';
-  if (latest.status === 'succeeded') return age <= TEAMMATE_DONE_FRESH_MS ? 'done' : 'idle';
+  if (latest.status === 'succeeded') {
+    const unseen = latest.doneSeen ? latestFinished(chats.filter(unseenSuccess)) : latest;
+    if (!unseen) return 'idle';
+    return now.getTime() - Date.parse(unseen.finishedAt!) <= TEAMMATE_DONE_FRESH_MS
+      ? 'done'
+      : 'idle';
+  }
   return 'idle';
 }
 
