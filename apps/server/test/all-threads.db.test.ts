@@ -100,14 +100,14 @@ describe('All threads', () => {
   it('names the model each chat last ran on, which the agent default and an unset model show', async () => {
     const onDefault = await chatIn([shop.id], 'On default');
     const run = await turnIn(t, onDefault, 'succeeded');
-    await t.db.query(`UPDATE runs SET model = 'default', used_model = $2 WHERE id = $1`, [
-      run,
-      'claude-opus-5-5',
-    ]);
+    await t.db.query(
+      `UPDATE runs SET provider = 'claude', model = 'default', used_model = $2 WHERE id = $1`,
+      [run, 'claude-opus-5-5'],
+    );
     const picked = await chatIn([shop.id], 'Picked');
     const pickedRun = await turnIn(t, picked, 'succeeded');
     await t.db.query(
-      `UPDATE runs SET model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
+      `UPDATE runs SET provider = 'claude', model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
       [pickedRun],
     );
     const unreported = await chatIn([shop.id], 'Unreported');
@@ -116,9 +116,18 @@ describe('All threads', () => {
       unreportedRun,
     ]);
 
+    const elsewhere = await chatIn([shop.id], 'Ran on another agent');
+    const elsewhereRun = await turnIn(t, elsewhere, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'codex', model = 'default', used_model = 'gpt-5.5' WHERE id = $1`,
+      [elsewhereRun],
+    );
+
     const rows = await listAllThreads(t.db, t.workspaceId, everything);
     const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
 
+    expect(rows.find((row) => row.id === elsewhere)!.provider).toBe('claude');
+    expect(ran(elsewhere)).toBeNull();
     expect(ran(onDefault)).toBe('claude-opus-5-5');
     expect(ran(picked)).toBe('claude-sonnet-5');
     expect(ran(unreported)).toBeNull();

@@ -348,16 +348,29 @@ export async function userStartedThreadIds(
   return new Set(rows.map((row) => row.conversation_id));
 }
 
-export async function lastRanModels(db: Queryable, ids: readonly string[]) {
-  const { rows } = await db.query<{ id: string; model: string }>(
-    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.used_model AS model
+export interface RanModel {
+  provider: string;
+  model: string;
+}
+
+export function ranModelOn(ran: RanModel | undefined, provider: string | null): string | null {
+  return ran && ran.provider === provider ? ran.model : null;
+}
+
+export async function lastRanModels(
+  db: Queryable,
+  ids: readonly string[],
+): Promise<Map<string, RanModel>> {
+  const { rows } = await db.query<{ id: string } & RanModel>(
+    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.provider,
+       r.used_model AS model
      FROM runs r
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
        AND r.used_model IS NOT NULL AND r.used_model <> $2
      ORDER BY r.conversation_id, r.created_at DESC`,
     [ids, AGENT_DEFAULT_MODEL],
   );
-  return new Map(rows.map((row) => [row.id, row.model]));
+  return new Map(rows.map((row) => [row.id, { provider: row.provider, model: row.model }]));
 }
 
 async function rowsOf(
@@ -388,7 +401,7 @@ async function rowsOf(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
         startedWith: piece.startedWith,
-        ranModel: ran.get(piece.conversationId) ?? null,
+        ranModel: ranModelOn(ran.get(piece.conversationId), piece.startedWith.provider),
         startedByYou: byUser.has(piece.conversationId),
         stackedOn: refsTo(piece.stackedOn ? [piece.stackedOn] : [], chats)[0] ?? null,
         startsAfter: refsTo(piece.startsAfter, chats),

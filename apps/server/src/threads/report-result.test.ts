@@ -47,4 +47,13 @@ describe('a thread report’s result', () => {
   it('keeps the opening lines as Changed when the reply has only a Result line', () => {
     expect(ok('I added the route.\n\nResult: done').changed).toBe('I added the route.');
   });
+
+  it('keeps what the Result line says beyond the word in Also said', () => {
+    const report = ok('Result: done, but staging is flaky\nChanged: Added the route.');
+    expect(report.result).toBe('done');
+    expect(report.said).toContain('but staging is flaky');
+    const other = ok('Result: tests pass 12/12\nChanged: Added the route.');
+    expect(other.result).toBeNull();
+    expect(other.said).toContain('tests pass 12/12');
+  });
 });

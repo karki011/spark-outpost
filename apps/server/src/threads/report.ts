@@ -190,20 +190,26 @@ export function replySuggestions(reply: string): SuggestedThread[] {
   return suggestedThreads(sectionsOf(reply).found.get('suggested') ?? '');
 }
 
-function resultOf(text: string | undefined): ThreadResult | null {
-  const word = /^[*_\s]*(done|partial|blocked)\b/i.exec(text ?? '')?.[1];
-  return word ? threadResultSchema.parse(word.toLowerCase()) : null;
+const RESULT_WORD = /^[*_\s]*(done|partial|blocked)\b[*_]*[\s,.;:—-]*/i;
+
+function resultOf(text: string): { result: ThreadResult | null; more: string } {
+  const match = RESULT_WORD.exec(text);
+  if (!match) return { result: null, more: text.trim() };
+  const result = threadResultSchema.parse(match[1]!.toLowerCase());
+  return { result, more: text.slice(match[0].length).trim() };
 }
 
 export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport {
   const { found, rest } = sectionsOf(turn.reply);
   const reason = turnReason(turn);
+  const { result, more } = resultOf(found.get('result') ?? '');
   const labelled = [...found.keys()].some((section) => section !== 'result');
+  const kept = more === '' ? rest : [...rest, more];
   const loose = labelled
-    ? { changed: '', said: clipped(rest.join('\n'), SAID_MAX) }
-    : unlabelled(rest);
+    ? { changed: '', said: clipped(kept.join('\n'), SAID_MAX) }
+    : unlabelled(kept);
   const sections = {
-    result: resultOf(found.get('result')),
+    result,
     changed: withoutRecordClaims(found.get('changed') ?? loose.changed) || NONE_STATED,
     blockers: found.get('blockers') ?? NONE_STATED,
   };
