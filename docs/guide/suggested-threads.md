@@ -33,6 +33,8 @@ A chat with no camp uses helpers. When its work splits into pieces that ship sep
 1. Pick a camp, then **Move**; or **New camp…** to add a folder or clone one. **Not now** hides it.
 2. The chat keeps its history and becomes the camp conversation only if the camp has none. **Undo** moves it back.
 
+Once you move the chat, the line stays away for that reply, even after you move it out again; a later reply that asks shows it again.
+
 **Move to camp** in **Chat actions** or a row's menu does the same any time.
 
 **Next:** [Reports and the wrap-up](thread-reports.md)

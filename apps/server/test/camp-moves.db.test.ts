@@ -200,6 +200,25 @@ describe('the Move to a camp? line', () => {
     expect((await detail(other)).campMoveOffer).toBeUndefined();
   });
 
+  it('stays away after the user moves the chat out of a camp, until a later turn asks again', async () => {
+    const chat = await emptyChat(t, 'Apple Pay');
+    await replied(chat, 'Move to a camp: two pieces in infra.');
+    await move(chat, [infra.id]);
+    await move(chat, []);
+    expect((await detail(chat)).campMoveOffer).toBeUndefined();
+
+    const later = await replied(chat, 'Move to a camp: still two pieces.');
+    expect((await detail(chat)).campMoveOffer).toMatchObject({ runId: later });
+  });
+
+  it('comes back when the move into a camp is undone', async () => {
+    const chat = await emptyChat(t, 'Apple Pay');
+    const runId = await replied(chat, 'Move to a camp: two pieces in infra.');
+    await move(chat, [infra.id]);
+    await move(chat, [], 'undo');
+    expect((await detail(chat)).campMoveOffer).toMatchObject({ runId });
+  });
+
   it('is never offered to a thread or a chat in a camp', async () => {
     const lead = await parentChat(t, shop);
     const thread = await addThread(t, lead.id, 'Receipts');
