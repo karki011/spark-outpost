@@ -248,7 +248,11 @@ export const ALLOWED_REASONS = {
   rerequestReview: "re-requesting review from this pull request's own reviewers",
   askAuto: 'Automatic in an Ask turn',
 } as const;
-const GATE_REASONS: ReadonlySet<string> = new Set(Object.values(ALLOWED_REASONS));
+const STORED_REASONS = ['on the project allowlist', 'a read-only command inside the project'];
+const GATE_REASONS: ReadonlySet<string> = new Set([
+  ...Object.values(ALLOWED_REASONS),
+  ...STORED_REASONS,
+]);
 
 function isGateReason(reason: string): boolean {
   return (

@@ -14,7 +14,7 @@ const REPLY = [
   '',
   "The receipts email and the refund page each ship on their own, with their own pull requests. That's camp work.",
   '',
-  'Move to a camp: in storefront, the receipts email and refund page can become threads with their own pull requests.',
+  'Move to a camp: in storefront, the `receipts` email and refund page can become threads with their own pull requests.',
 ].join('\n');
 
 let base = '';
@@ -82,6 +82,8 @@ test('the agent offers a move, the user picks the named camp by keyboard, and Un
   await expect(line).toBeVisible();
   await expect(line).toContainText('Suggested by the agent');
   await expect(line).toContainText('This chat keeps its history. In storefront');
+  await expect(line.locator('p code')).toHaveText('receipts');
+  await expect(line).not.toContainText('`');
   await expect(page.getByText("That's camp work.")).toBeVisible();
   await expect(page.locator('.col').getByText('Move to a camp:')).toHaveCount(0);
   const picker = line.getByRole('button', { name: 'Camp', exact: true });

@@ -301,7 +301,7 @@ export const projectTools = [
     needs: 'project',
     title: 'Camp map',
     description:
-      "A camp's Map: its main areas (name, category, what it does, size, top files) and counts per category. With area: that area's page, its entry points with line ranges, the areas it depends on and is used by, and a saved explanation if one exists; read it before opening files there. With file: that file's neighbors on the Map, what it imports and what imports it (1 or 2 hops), and what breaks if it changes (how many files and which core areas depend on it). Defaults to this chat's project.",
+      "A camp's Map: its main areas (name, category, what it does, size, top files) and counts per category. With area: that area's page, its entry points with line ranges, the areas it depends on and is used by, and a saved explanation if one exists; read it before opening files there. With file: that file's neighbors on the Map, what it imports and what imports it (1 or 2 hops), and what breaks if it changes (how many files and which core areas depend on it). Defaults to this chat's camp.",
     input: {
       project: z.string().max(200).optional().describe('Camp name or id.'),
       file: z

@@ -205,6 +205,10 @@ test('threads sit flat under the camp conversation with their status word', asyn
 
   await open.click();
   await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  await expect(
+    storefront.getByRole('button', { name: 'Camp conversation', exact: true }),
+  ).toBeVisible();
+  await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
   const [campId] = await seedChats([
     { title: 'Camp conversation · storefront', projectIds: [storefrontId] },
   ]);

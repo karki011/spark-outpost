@@ -42,10 +42,10 @@ function chatRoots(context: SparkToolContext): string[] {
 
 async function attach(context: SparkToolContext, session: AtlassianSession, args: JiraEditArgs) {
   const facts = await session.jira.facts(needs(args.key, 'key'));
-  const requested = needs(args.path, "path: a file in the chat's project or kept files");
+  const requested = needs(args.path, "path: a file in the chat's camp folders or kept files");
   const roots = chatRoots(context);
   if (roots.length === 0)
-    throw new SparkToolError('This chat has no project or kept files to upload from.');
+    throw new SparkToolError('This chat has no camp folder or kept files to upload from.');
   const policy = await projectPolicy(roots).catch(() => null);
   if (!policy) throw new SparkToolError("Spark couldn't open the chat's folders.");
   const real = path.isAbsolute(requested)
@@ -57,7 +57,7 @@ async function attach(context: SparkToolContext, session: AtlassianSession, args
     }
     if (error instanceof PathRefusedError) {
       throw new SparkToolError(
-        `Spark uploads only files inside the chat's projects or kept files (${error.reason}).`,
+        `Spark uploads only files inside the chat's camp folders or kept files (${error.reason}).`,
       );
     }
     throw error;

@@ -147,6 +147,16 @@ describe('isSparkNote', () => {
     }
   });
 
+  it('still knows notes stored before the camp wording', () => {
+    for (const note of [
+      'Allowed Run `pnpm lint` (on the project allowlist)',
+      'Allowed `ls -la` (a read-only command inside the project)',
+      'Allowed Run `ls` (you always allow it in this project)',
+    ]) {
+      expect(isSparkNote(note)).toBe(true);
+    }
+  });
+
   it('keeps tool steps and warnings', () => {
     for (const step of [
       'Read `a.ts`',
