@@ -15,6 +15,7 @@ import {
   type SparkAction,
 } from '@spark-outpost/contracts';
 import { approvalsApi } from '../../api/approvals.ts';
+import { useAssistantSpeaker } from '../../api/assistant-identity.ts';
 import { formatBytes } from '../../api/attachments.ts';
 import { WarnIcon } from '../../ui/icons.tsx';
 import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
@@ -27,6 +28,7 @@ import { CalendarFacts, calendarByline, calendarNote } from './CalendarFacts.tsx
 import { AtlassianFacts, atlassianByline, atlassianNote } from './AtlassianFacts.tsx';
 import { ServiceNowFacts, serviceNowByline, serviceNowNote } from './ServiceNowFacts.tsx';
 import { SiteFacts } from './SiteFacts.tsx';
+import { SparkJobFacts } from './SparkJobFacts.tsx';
 import {
   ThreadsPlanFacts,
   threadsByline,
@@ -254,8 +256,9 @@ function Facts({ action }: { action: SparkAction }) {
     case 'open_pr':
     case 'pr_follow_up':
     case 'start_threads':
-    case 'ask_spark':
       return null;
+    case 'ask_spark':
+      return <SparkJobFacts action={action} />;
   }
 }
 
@@ -336,6 +339,9 @@ export function SparkActionCard({
 }) {
   const action = approval.payload.sparkAction!;
   const headingId = useId();
+  const fromAssistant = action.action === 'ask_spark';
+  const speaker = useAssistantSpeaker(fromAssistant);
+  const question = fromAssistant ? `${speaker} wants to:` : sparkActionQuestion(action);
   const [draft, setDraft] = useState(() => draftOf(action));
   const plan = useThreadsPlanDraft();
   const place = useCardPlace(approval);
@@ -415,7 +421,7 @@ export function SparkActionCard({
           {callerSees ? <WarnIcon /> : <i className="appr-dia" />}
         </span>
         <span id={headingId}>
-          <b>{secretFiles ? 'Send a secret value?' : sparkActionQuestion(action)}</b>{' '}
+          <b>{secretFiles ? 'Send a secret value?' : question}</b>{' '}
           {byline(action, agent, secretFiles)}
         </span>
       </div>

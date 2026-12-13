@@ -44,6 +44,15 @@ describe('commandAnswers', () => {
       ['d', 'You always allow it in this camp · 16:58'],
       ['e', 'Ask Spark allowed it once · 16:58'],
     ]);
+    const named = commandAnswers(
+      [approval('e', { note: ANSWERED_BY_ASK_SPARK }), approval('a')],
+      'h23',
+      'Juniper',
+    );
+    expect([...named.values()].map((answer) => answer.line)).toEqual([
+      'Juniper allowed it once · 16:58',
+      'You allowed it once · 16:58',
+    ]);
     expect(commandAnswers([approval('a')], 'h12').get('a')?.line).toBe(
       'You allowed it once · 4:58 PM',
     );

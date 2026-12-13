@@ -73,6 +73,10 @@ function routeOf(action: SparkAction): Route | null {
   switch (action.op) {
     case 'start_chat':
       return { method: 'POST', path: '/api/conversations' };
+    case 'hand_to_spark':
+      return action.conversationId
+        ? { method: 'POST', path: `/api/conversations/${PLACEHOLDER}/queue` }
+        : { method: 'POST', path: '/api/conversations' };
     case 'send_message':
       return { method: 'POST', path: `/api/conversations/${PLACEHOLDER}/queue` };
     case 'stop_turn':
@@ -295,6 +299,11 @@ export async function assistantPath(
 ): Promise<ActionPath> {
   if ((await assistantActs(db, workspaceId)) !== 'act') return 'confirm';
   if (await tabQuestionRun(db, runId)) return 'confirm';
+  if (action.action === 'ask_spark' && action.op === 'hand_to_spark') {
+    if (!action.conversationId) return 'perform';
+    const named = namesChat(await questionOf(db, runId), action.handoff?.place.name ?? '');
+    return named ? 'perform' : 'confirm';
+  }
   if (action.action !== 'ask_spark' || action.op !== 'answer_card') return 'perform';
   const question = await questionOf(db, runId);
   const { chat } = await cardRefusalFor(db, workspaceId, action.approvalId ?? PLACEHOLDER);

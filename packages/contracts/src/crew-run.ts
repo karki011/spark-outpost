@@ -34,6 +34,7 @@ export const workflowRunSourceSchema = z.enum([
   'catch_up',
   'trigger',
   'agent',
+  'assistant',
   'github_page',
   'github_auto',
 ]);

@@ -25,9 +25,9 @@ import { ChatFiles } from './files/ChatFiles.tsx';
 import { ArtifactCards } from './artifacts/ArtifactCards.tsx';
 import { CheckpointCard } from './checkpoints/CheckpointCard.tsx';
 import { turnAgentTerminals } from './commands/agent-terminal-model.ts';
-import { cardsLeft, commandAnswers } from './commands/command-answers.ts';
+import { cardsLeft } from './commands/command-answers.ts';
+import { useCommandAnswers } from './commands/use-command-answers.ts';
 import { askedCalls } from './rows/asked-steps.ts';
-import { hourCycle } from '../desktop/hour-cycle.ts';
 import { AgentTerminalsRunning } from './commands/AgentTerminalRow.tsx';
 import { runCommands, shownCommands } from './commands/command-model.ts';
 import { useChatAgentTerminals } from './commands/use-agent-terminals.ts';
@@ -266,7 +266,7 @@ export function SoloTurn({
     : null;
   const changes = useTurnChanges(changeTask?.id ?? null, changeRunIds);
   const todoEntries = turnTodo(detail.runs, run.id, todo);
-  const answers = commandAnswers(approvals, hourCycle());
+  const answers = useCommandAnswers(approvals);
   const commandCalls = new Set(
     [...commands.reply, ...commands.publish].flatMap((command) =>
       command.toolCallId ? [command.toolCallId] : [],

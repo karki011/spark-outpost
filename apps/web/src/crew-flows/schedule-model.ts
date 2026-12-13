@@ -179,6 +179,7 @@ const HOW: Record<WorkflowRunSource, string> = {
   mention: 'In a chat',
   trigger: 'Triggered',
   agent: 'By an agent',
+  assistant: 'By Ask Spark',
   github_page: 'From the Reviews page',
   github_auto: 'Automatic review',
 };

@@ -25,6 +25,7 @@ import { InvalidDefaultError } from '../persistence/setup.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { reportedEfforts } from '../providers/efforts.ts';
 import { recordAssistantEvent } from './assistant-events.ts';
+import { assistantIdentity } from './assistant-identity.ts';
 import { assistantPick, type AssistantPick } from './assistant-model.ts';
 
 interface PrefsRow {
@@ -202,6 +203,7 @@ export async function assistantView(
     settings,
     runsOn: runsOnOf(target),
     conversationId: prefs.conversation_id,
+    identity: await assistantIdentity(db, workspaceId),
     session: await sessionOf(db, prefs.conversation_id, target?.provider ?? null),
     notice: prefs.notice,
     busy: await answering(db, prefs.conversation_id),

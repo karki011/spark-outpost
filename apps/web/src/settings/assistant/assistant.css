@@ -1,3 +1,19 @@
+.assistant-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.assistant-identity .inp {
+  width: 200px;
+  max-width: 100%;
+}
+
+.assistant-face-picker {
+  padding: 0 0 12px;
+}
+
 .assistant-session {
   display: flex;
   flex-wrap: wrap;

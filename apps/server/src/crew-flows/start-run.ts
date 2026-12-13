@@ -48,7 +48,10 @@ export class SparkNotFoundError extends Error {
 export interface StartRun extends StartWorkflowRun {
   workflowId: string;
   messageId: string;
-  source: Extract<WorkflowRunSource, 'manual' | 'schedule' | 'catch_up' | 'trigger' | 'agent'>;
+  source: Extract<
+    WorkflowRunSource,
+    'manual' | 'schedule' | 'catch_up' | 'trigger' | 'agent' | 'assistant'
+  >;
   trigger?: { kind: WorkflowTriggerKind; diffHash: string | null };
   edits?: boolean;
   settingsFrom?: string | null;
@@ -122,9 +125,11 @@ export async function startWorkflowRun(deps: StartRunDeps, start: StartRun): Pro
 
 export interface StartSparkJob {
   sparkId: string;
-  conversationId: string;
+  conversationId: string | null;
+  projectId?: string | null;
   messageId: string;
   message: string;
+  source?: 'agent' | 'assistant';
   assignments?: readonly SparkAssignment[];
 }
 
@@ -143,9 +148,9 @@ export async function startSparkJob(deps: StartRunDeps, job: StartSparkJob): Pro
     kind: 'run',
     workflowId: SPARK_JOB_WORKFLOW_ID,
     messageId: job.messageId,
-    source: 'agent',
+    source: job.source ?? 'agent',
     conversationId: job.conversationId,
-    projectId: null,
+    projectId: job.projectId ?? null,
     message: job.message,
     ...(job.assignments ? { assignments: job.assignments } : {}),
   });

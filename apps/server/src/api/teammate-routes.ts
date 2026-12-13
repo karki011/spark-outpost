@@ -10,6 +10,7 @@ import {
   type ProviderId,
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
+import { assistantNameClash } from '../crew/crew-drafts.ts';
 import { crewSparksDir } from '../crew/folders.ts';
 import {
   CrewFileConflictError,
@@ -105,6 +106,12 @@ export function teammateRoutes({
     throw new BadRequestError('Connect this provider before giving it to a Spark.');
   };
 
+  const assertNotAssistantName = async (name: string | undefined) => {
+    if (name === undefined) return;
+    const clash = await assistantNameClash(db, workspaceId, name);
+    if (clash) throw new TeammateConflictError(clash);
+  };
+
   router.get('/teammates', async (_req, res) => {
     res.json(await teammateList(db, workspaceId));
   });
@@ -119,6 +126,7 @@ export function teammateRoutes({
     const input = parseTeammateBody(createTeammateRequestSchema, req);
     await assertConnected(input.provider);
     await assertInstructionsFile(input.instructionsPath);
+    await assertNotAssistantName(input.name);
     res.status(201).json(await createTeammate(db, workspaceId, input, sparksDir));
   });
 
@@ -127,6 +135,7 @@ export function teammateRoutes({
     const update = parseTeammateBody(updateTeammateRequestSchema, req);
     await assertConnected(update.provider);
     await assertInstructionsFile(update.instructionsPath);
+    await assertNotAssistantName(update.name);
     const saved = await updateTeammate(db, workspaceId, id, update, sparksDir);
     if (BRIEF_FIELDS.some((field) => update[field] !== undefined)) {
       await closeTeammateSessions(db, workspaceId, id);

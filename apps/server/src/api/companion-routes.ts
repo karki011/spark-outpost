@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import {
   assistantHistoryQuerySchema,
+  assistantIdentitySchema,
   assistantSettingsSchema,
   type IslandRequests,
 } from '@spark-outpost/contracts';
@@ -14,13 +15,14 @@ import {
   saveAssistantSettings,
   startAssistantTopic,
 } from '../companion/assistant-settings.ts';
+import { AssistantNameTakenError, saveAssistantIdentity } from '../companion/assistant-identity.ts';
 import { chatUpdate } from '../companion/chat-update.ts';
 import { claimIslandRequest, listIslandRequests } from '../companion/island-requests.ts';
 import { chatFileView } from '../companion/file-view.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import type { ApiEndpoints } from '../setup/verify.ts';
-import { paramId, parseBody, parseQuery } from './validation.ts';
+import { BadRequestError, paramId, parseBody, parseQuery } from './validation.ts';
 
 export interface CompanionRouteDeps {
   db: Db;
@@ -59,7 +61,9 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
       res.json(await work());
     } catch (error) {
       const unavailable =
-        error instanceof AssistantUnavailableError || error instanceof AssistantSettingsError;
+        error instanceof AssistantUnavailableError ||
+        error instanceof AssistantSettingsError ||
+        error instanceof AssistantNameTakenError;
       if (!unavailable) throw error;
       res.status(409).json({ error: error.message });
     }
@@ -81,6 +85,19 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
       withTransaction(deps.db, (client) =>
         saveAssistantSettings(client, deps.workspaceId, settings),
       ),
+    );
+  });
+
+  router.put('/spark-assistant/identity', async (req, res) => {
+    const result = assistantIdentitySchema.safeParse(req.body);
+    if (!result.success) {
+      throw new BadRequestError(result.error.issues[0]?.message ?? 'Check the name and face.');
+    }
+    await answer(res, () =>
+      withTransaction(deps.db, async (client) => {
+        await saveAssistantIdentity(client, deps.workspaceId, result.data);
+        return assistantView(client, deps.workspaceId);
+      }),
     );
   });
 

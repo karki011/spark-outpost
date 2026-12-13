@@ -115,7 +115,25 @@ export interface NameCheck {
   teammateId?: string | undefined;
 }
 
+export async function assistantNameClash(
+  db: Queryable,
+  workspaceId: string,
+  name: string,
+): Promise<string | null> {
+  const { rows } = await db.query<{ name: string | null }>(
+    'SELECT assistant_name AS name FROM profiles WHERE workspace_id = $1',
+    [workspaceId],
+  );
+  const taken = rows[0]?.name ?? null;
+  if (taken === null || nameKey(taken) !== nameKey(name)) return null;
+  return `${taken} is the name you gave Ask Spark. Pick another name.`;
+}
+
 export async function sparkNameClash(db: Queryable, check: NameCheck): Promise<string | null> {
+  return (await assistantNameClash(db, check.workspaceId, check.name)) ?? sparkNameTaken(db, check);
+}
+
+export async function sparkNameTaken(db: Queryable, check: NameCheck): Promise<string | null> {
   const wanted = nameKey(check.name);
   const { rows } = await db.query<{ id: string; name: string }>(
     'SELECT id, name FROM teammates WHERE workspace_id = $1',

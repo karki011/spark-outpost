@@ -1,3 +1,4 @@
+import { handToSparkTool } from './tools/ask-spark-handoff.ts';
 import { askSparkIslandTools } from './tools/ask-spark-island-tools.ts';
 import { askSparkTools } from './tools/ask-spark-tools.ts';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -130,6 +131,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   linkRepoTool,
   cloneRepoTool,
   ...askSparkTools,
+  handToSparkTool,
   ...askSparkIslandTools,
 ];
 

@@ -6,7 +6,7 @@ order: 1210
 summary: Every Settings section by group, its rows and defaults, and the page that explains each one.
 ---
 
-**Settings…**: left bar → **More**, or **⌘,**. **Search settings** finds rows.
+**Settings…**: left bar → **More**, **⌘,**. **Search settings** finds rows.
 
 ## General
 
@@ -37,7 +37,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ### Spark assistant
 
-**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.5), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
+**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Assistant name**, **Assistant face**, **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.5), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
 
 ## Agents
 
@@ -49,7 +49,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ## Work
 
-**Camps**: linked folders, **Add folder…** and [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins** and **Preview**.
+**Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins**, **Preview**.
 
 **Chats & autonomy**:
 
@@ -104,7 +104,7 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 
 **Hosted Spark**: [Cloud chats](cloud-chats.md).
 
-**Mac control** (Mac app): **Let agents control other Mac apps** and Accessibility ([more](mac-control.md)).
+**Mac control** (Mac app): **Let agents control other Mac apps**, Accessibility ([more](mac-control.md)).
 
 **Browser pane** (Mac app): **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
 

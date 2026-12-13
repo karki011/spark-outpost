@@ -50,7 +50,8 @@ async function audit(
     action.action === 'github_read' ||
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
-    action.action === 'start_threads';
+    action.action === 'start_threads' ||
+    (action.action === 'ask_spark' && action.op === 'hand_to_spark');
   const payload =
     action.action === 'share_artifact'
       ? redactValue({ action, outcome: result.state })
