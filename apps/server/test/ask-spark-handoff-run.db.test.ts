@@ -1,13 +1,19 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { modeForLegacy, type Teammate, type WorkflowRun } from '@spark-outpost/contracts';
+import {
+  modeForLegacy,
+  type SparkUsage,
+  type Teammate,
+  type WorkflowRun,
+} from '@spark-outpost/contracts';
 import { ensureAssistantChat } from '../src/companion/assistant.ts';
 import { STEP_TICKETS_INTRO } from '../src/crew-flows/step-prompt.ts';
 import { updateChatSettings } from '../src/persistence/chat-settings.ts';
 import { publishReason } from '../src/workflow/publish-step-reason.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import type { Worker } from '../src/workflow/worker.ts';
+import { createTestApp, localClient } from './app-support.ts';
 import { assistantRun, assistantScope, setActs } from './ask-spark-support.ts';
 import { newSpark, recordOf, stepReply, useWorkflowsDir } from './crew-workflow-support.ts';
 import {
@@ -195,5 +201,28 @@ describe('a job Ask Spark hands off into a Full auto chat', { timeout: 180_000 }
     expect(prompt).toContain('- ENG-42 Export fails on empty months https://linear.app/x');
     expect(prompt).not.toContain('vendor token');
     expect(prompt).not.toContain('Payroll');
+  });
+
+  it('shows in the Spark’s usage as a job Ask Spark asked for', async () => {
+    worker = startTurnWorker(t);
+    const done = await settled(await handOff());
+
+    const client = localClient(createTestApp(t, { fixedRunProvider: null }));
+    const response = await client.get(`/api/teammates/${juniper.id}/usage`);
+    expect(response.status).toBe(200);
+    const usage = response.body as SparkUsage;
+    const stepRunId = done.steps[0]!.runId;
+    expect(usage.recent.find((entry) => entry.id === stepRunId)).toMatchObject({
+      kind: 'job',
+      requestedBy: 'assistant',
+      conversationId: chat,
+    });
+    expect(usage.jobs.count).toBe(1);
+    expect(usage.steps.count).toBe(0);
+    const parent = await t.db.query<{ source: string | null }>(
+      'SELECT source FROM runs WHERE id = $1',
+      [done.runId],
+    );
+    expect(parent.rows[0]!.source).toBe('workflow');
   });
 });
