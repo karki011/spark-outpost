@@ -123,4 +123,28 @@ describe("the agent's default model", () => {
 
     expect(await storedModel(next)).toBe('unset');
   });
+
+  it('leaves a chat continued from one that chose nothing following later Settings changes', async () => {
+    const id = await chat();
+    const next = randomUUID();
+    await createConversation(t.db, t.workspaceId, next);
+    await copyChatAgent(t.db, id, next);
+    expect(await storedModel(next)).toBe('unset');
+
+    await t.db.query(
+      `UPDATE provider_connections SET model = 'opus' WHERE workspace_id = $1 AND provider = 'claude'`,
+      [t.workspaceId],
+    );
+    expect(await turn(next)).toEqual({ stored: 'opus', sentToAgent: 'opus' });
+  });
+
+  it('carries a named model pick to a chat continued from it', async () => {
+    const id = await chat();
+    await send('patch', `/api/conversations/${id}/settings`, { model: 'opus' }).expect(200);
+    const next = randomUUID();
+    await createConversation(t.db, t.workspaceId, next);
+    await copyChatAgent(t.db, id, next);
+
+    expect(await storedModel(next)).toBe('opus');
+  });
 });

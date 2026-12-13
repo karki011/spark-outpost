@@ -244,9 +244,9 @@ export async function copyChatAgent(db: Queryable, fromId: string, toId: string)
     'SELECT overrides FROM conversations WHERE id = $1',
     [fromId],
   );
-  const choseDefault = 'model' in (rows[0]?.overrides[from.provider] ?? {});
+  const choseModel = 'model' in (rows[0]?.overrides[from.provider] ?? {});
   const choices: ProviderChoices = {
-    ...(from.model !== null || choseDefault ? { model: from.model } : {}),
+    ...(choseModel ? { model: from.model } : {}),
     ...(from.effort ? { effort: from.effort } : {}),
     ...(from.fast ? { fast: true } : {}),
     ...(from.agentMode ? { agentMode: from.agentMode } : {}),

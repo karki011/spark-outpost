@@ -22,7 +22,7 @@ Choose what Spark does with finished work. About 1 minute.
 | **Automatic**                | Keeps changes. You ship.                               |
 | **Full auto → PR** (default) | Keeps changes, then has the agent open a pull request. |
 
-Explicit publishing restrictions take precedence. For a plan approval, use [Plan mode](plan-card.md).
+Explicit publishing restrictions take precedence, also one written in a thread's task or a message from another chat. Such text can hold publishing back but never allow it. For a plan approval, use [Plan mode](plan-card.md).
 
 ## For every new chat
 

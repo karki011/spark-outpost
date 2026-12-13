@@ -30,6 +30,6 @@ It can split again, also on a [suggested thread](suggested-threads.md). Other ch
 
 After the start the thread is yours: change its model, mode or autonomy there. Each one publishes under its own mode and [autonomy](spark-autonomy.md), and Spark never merges.
 
-> **Note:** The camp conversation's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode, and its task can't allow a push or a pull request. Agents see a chat's `parent` and `threads` in `spark_chats` and `spark_chat`.
+> **Note:** The camp conversation's agent can stop a thread's turn (`spark_stop_chat`) and message it. It can't raise a thread's mode, and its task can't allow a push or a pull request. A task can still hold one back: when you write "don't push" or "no pull request" in your request, the agent copies it into the task, and the thread keeps to it. Agents see a chat's `parent` and `threads` in `spark_chats` and `spark_chat`.
 
 **Next:** [Reports and the wrap-up](thread-reports.md)
