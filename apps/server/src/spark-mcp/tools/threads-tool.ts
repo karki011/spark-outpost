@@ -124,7 +124,7 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Split this job into threads: each a chat with its own worktree, branch and pull request, nested under this one. Use it only for parts that ship separately, or when the user says so. Each copies this chat’s agent, model, effort, mode and autonomy unless you set them; never a higher mode. The task is your text, never the user’s. Runs at once or after a card, by your mode. Reports and a wrap-up come back as messages; don’t poll.',
+    'Split this job into threads: chats with their own worktree, branch and PR, under this one. Only for parts that ship separately or when the user asks. Each copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. The task is your text, not the user’s; copy the user’s publishing limits (no push, no PR) into it. Runs now or after a card, by your mode. Reports and a wrap-up come back; don’t poll.',
   input: {
     pieces: z
       .array(

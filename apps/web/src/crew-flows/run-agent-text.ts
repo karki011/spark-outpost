@@ -8,7 +8,8 @@ import {
 } from '@spark-outpost/contracts';
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { agentLine } from './agent-choice.ts';
-import { setByText } from '../crew/spark-settings-text.ts';
+import { assignedTier, setByText } from '../crew/spark-settings-text.ts';
+import { tierModelWords } from './agent-words.ts';
 
 const NOT_SET_UP = /isn’t set up on this Mac\. Spark doesn’t swap in another agent\.$/;
 
@@ -16,7 +17,8 @@ export function memberAgent(
   member: CrewMember,
   labelOf: (model: string) => string = shortLabel,
 ): string {
-  const model = member.modelLabel ?? (member.model ? labelOf(member.model) : null);
+  const named = member.modelLabel ?? (member.model ? labelOf(member.model) : null);
+  const model = tierModelWords(assignedTier(member.spark), named);
   const effort = member.effort
     ? member.effort.charAt(0).toUpperCase() + member.effort.slice(1)
     : null;

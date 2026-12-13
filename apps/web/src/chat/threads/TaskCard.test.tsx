@@ -22,6 +22,7 @@ const ROW: ThreadRow = {
   branch: 'spark/cart-totals',
   pullRequest: null,
   ranModel: null,
+  agent: { provider: null, model: null, ranModel: null },
   startedWith: {
     provider: 'claude',
     model: 'sonnet',

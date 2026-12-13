@@ -109,7 +109,11 @@ export function ProjectGroup({
             <ChevronIcon />
             <span className="proj-text">
               <span className="nm">{project.name}</span>
-              {rollUp && <span className="proj-roll">{rollUp}</span>}
+              {rollUp && (
+                <span className="proj-roll" title={rollUp}>
+                  {rollUp}
+                </span>
+              )}
             </span>
             <span className="c" aria-hidden="true">
               {count || ''}

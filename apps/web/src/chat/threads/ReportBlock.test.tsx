@@ -75,6 +75,43 @@ describe('a thread’s report', () => {
     );
   });
 
+  it('shows the thread’s current status once it has moved on, and folds', () => {
+    render(
+      <ReportBlock from={from} report={{ ...REPORT, status: 'needs_you' }} currentStatus="done" />,
+    );
+    const header = screen.getByRole('region', { name: 'Report from Payments API v2' });
+    expect(within(header).getByText('Done')).toBeTruthy();
+    expect(within(header).queryByText('Needs you')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report' }).getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+  });
+
+  it('keeps its fold when the thread’s status changes while it is shown', () => {
+    const view = render(<ReportBlock from={from} report={REPORT} currentStatus="needs_you" />);
+    const toggle = screen.getByRole('button', { name: 'Report' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    view.rerender(<ReportBlock from={from} report={REPORT} currentStatus="done" />);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getAllByText('Done').length).toBeGreaterThan(0);
+  });
+
+  it('waits for the thread’s status before choosing to unfold', () => {
+    const view = render(
+      <ReportBlock
+        from={from}
+        report={{ ...REPORT, status: 'needs_you' }}
+        currentStatus="loading"
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: 'Report' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    view.rerender(
+      <ReportBlock from={from} report={{ ...REPORT, status: 'needs_you' }} currentStatus="done" />,
+    );
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('reads an older report that changed nothing and names a blocker as Needs you', () => {
     const older = {
       ...REPORT,

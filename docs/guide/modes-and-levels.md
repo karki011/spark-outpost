@@ -56,11 +56,11 @@ The level doesn't choose [where the chat works](where-spark-works.md).
 
 [A workflow can pick a step's agent](workflow-step-agents.md). Otherwise, where the Spark says **Default**:
 
-| The run                                                               | Takes                                        |
-| --------------------------------------------------------------------- | -------------------------------------------- |
-| Trigger, **Before publish**, `@` in a chat, a run in an existing chat | The chat's; the step says **(from chat)**    |
-| Started by an agent                                                   | The agent's chat's, copied to the run's chat |
-| **Run** into a new chat, a schedule's first run, a review, a test run | Yours; the step says **(your default)**      |
+| The run                                                               | Takes                                         |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| Trigger, **Before publish**, `@` in a chat, a run in an existing chat | The chat's; the step says **(from the chat)** |
+| Started by an agent                                                   | The agent's chat's, copied to the run's chat  |
+| **Run** into a new chat, a schedule's first run, a review, a test run | Yours; the step says **(your default)**       |
 
 A step in a Bypass permissions chat runs reads and other commands without asking. Spark tools that act or send, like posting to Slack or changing a ticket, don't take the chat's mode.
 

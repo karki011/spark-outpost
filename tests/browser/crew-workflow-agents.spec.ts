@@ -62,7 +62,7 @@ test('a workflow default and a step override are saved, shown on the cards and n
   await expect(agents.getByRole('menuitemradio', { name: /^Codex/ })).toContainText('Not set up');
   await agents.getByRole('menuitemradio', { name: /^Claude/ }).click();
   await choose(page, 'Model for every step', 'Sonnet 5');
-  await expect(stepRow(page, 'security')).toContainText('From workflow');
+  await expect(stepRow(page, 'security')).toContainText('Workflow default');
   await expect(stepRow(page, 'security')).toContainText('Claude · Sonnet 5');
 
   const lint = await selectStep(page, 'lint', 'Lint');
@@ -73,7 +73,7 @@ test('a workflow default and a step override are saved, shown on the cards and n
   await choose(page, 'Effort for Lint', 'high');
   await expect(stepRow(page, 'lint')).toContainText('Step override');
   await expect(stepRow(page, 'lint')).toContainText('Claude · Opus 5.5 · High');
-  await expect(stepRow(page, 'security')).toContainText('From workflow');
+  await expect(stepRow(page, 'security')).toContainText('Workflow default');
   const results = await new AxeBuilder({ page }).include('.wf-panel').analyze();
   expect(results.violations).toEqual([]);
   await shots(page, 'overrides');
@@ -86,7 +86,7 @@ test('a workflow default and a step override are saved, shown on the cards and n
   expect(saved?.steps[1]?.agent).toEqual({ model: 'opus[1m]', effort: 'high' });
 
   await lint.getByRole('button', { name: 'Use the workflow default' }).click();
-  await expect(stepRow(page, 'lint')).toContainText('From workflow');
+  await expect(stepRow(page, 'lint')).toContainText('Workflow default');
   await row.getByRole('button', { name: 'Clear' }).click();
   await expect(stepRow(page, 'lint')).toContainText('The chat’s agent');
   await saveButton(page, 'Review').click();

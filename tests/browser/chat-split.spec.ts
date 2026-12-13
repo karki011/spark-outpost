@@ -230,6 +230,24 @@ test('the pair, focus and divider come back after a reload, and narrow windows s
   }
 });
 
+test('the open chat stays open after a reload, even when another chat moves to the top', async ({
+  page,
+}) => {
+  await openChats(page);
+  const shown = await left(page).getByRole('heading', { level: 1 }).textContent();
+  await seedChats([{ title: 'Newest chat', run: { status: 'succeeded' } }]);
+  await page.reload();
+  await expect(row(page, 'Newest chat')).toBeVisible();
+  await expect(left(page).getByRole('heading', { level: 1 })).toHaveText(shown!);
+
+  await rowButton(page, 'Write the notes').click();
+  await expect(left(page).getByRole('heading', { level: 1 })).toHaveText('Write the notes');
+  await seedChats([{ title: 'Even newer chat', run: { status: 'succeeded' } }]);
+  await page.reload();
+  await expect(row(page, 'Even newer chat')).toBeVisible();
+  await expect(left(page).getByRole('heading', { level: 1 })).toHaveText('Write the notes');
+});
+
 test('a pane keeps its chat mounted and room for the column with its Work panel open', async ({
   page,
 }) => {

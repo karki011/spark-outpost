@@ -190,6 +190,14 @@ export const api = {
       return draftConversation(id, await api.getChatDefaults());
     });
   },
+  conversationGone: (id: string): Promise<boolean> =>
+    fetchConversationDetail(id).then(
+      (detail) => detail.conversation.archivedAt !== null,
+      (error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) return true;
+        throw error;
+      },
+    ),
   getConversationRuns: (id: string): Promise<ConversationRuns> =>
     request(conversationRunsSchema, `/conversations/${id}/runs`),
   getChatDefaults: (): Promise<ChatSettings> =>

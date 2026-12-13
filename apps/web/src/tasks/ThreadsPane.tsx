@@ -46,7 +46,7 @@ function PullRequestFact({ row }: { row: ThreadRow }) {
 function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps) {
   const title = shownChatTitle(row.title);
   const placement = placementFact(row);
-  const model = threadModelText({ ...row.startedWith, ranModel: row.ranModel }, modelName);
+  const model = threadModelText(row.agent, modelName);
   return (
     <li className="scp-row" data-status={row.status}>
       <div className="scp-head">
@@ -130,7 +130,9 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
   const threads = useThreads(conversationId, open);
   const start = useStartAnyway(conversationId);
   const rows = threads.data ?? [];
-  const modelName = useModelNamer(rows.map((row) => row.startedWith.provider));
+  const modelName = useModelNamer(
+    rows.flatMap((row) => (row.agent.provider ? [row.agent.provider] : [])),
+  );
   if (!threads.data) {
     return (
       <div className="wsec">

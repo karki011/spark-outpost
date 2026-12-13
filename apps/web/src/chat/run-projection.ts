@@ -212,6 +212,7 @@ export interface RunProjection extends ReplyStream {
   error: string | null;
   lastSeq: number;
   lastAt: number | null;
+  writing: boolean;
   approvals: readonly Approval[];
   approvalAt: Readonly<Record<string, number>>;
   orchestration: Orchestration | null;
@@ -230,6 +231,7 @@ export const initialRunProjection: RunProjection = {
   error: null,
   lastSeq: 0,
   lastAt: null,
+  writing: false,
   approvals: [],
   approvalAt: {},
   orchestration: null,
@@ -250,12 +252,30 @@ function withApprovalAt(
   return { ...state.approvalAt, [id]: state.text.length };
 }
 
+function writingAfter(writing: boolean, event: RunEvent): boolean {
+  switch (event.type) {
+    case EventType.TEXT_MESSAGE_CONTENT:
+      return event.subagentRunId ? writing : true;
+    case EventType.TEXT_MESSAGE_END:
+      return event.subagentRunId ? writing : false;
+    case EventType.STEP_STARTED:
+    case EventType.REASONING_START:
+      return event.subagentRunId ? writing : false;
+    case EventType.RUN_FINISHED:
+    case EventType.RUN_ERROR:
+      return false;
+    default:
+      return writing;
+  }
+}
+
 export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent): RunProjection {
   if (seq <= state.lastSeq) return state;
   const subagents = applySubagentEvent(state.subagents, event);
   const backgroundTasks = applyBackgroundTaskEvent(state.backgroundTasks, event);
   const lastAt = typeof event.timestamp === 'number' ? event.timestamp : null;
-  const next = { ...state, lastSeq: seq, lastAt, subagents, backgroundTasks };
+  const writing = writingAfter(state.writing, event);
+  const next = { ...state, lastSeq: seq, lastAt, writing, subagents, backgroundTasks };
   switch (event.type) {
     case EventType.RUN_STARTED:
       return { ...next, status: 'running' };

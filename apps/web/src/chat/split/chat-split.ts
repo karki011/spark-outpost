@@ -72,18 +72,41 @@ export function leaveChat(split: ChatSplit, id: string): ChatSplit | null {
   return side ? closePane(split, side) : null;
 }
 
-function gone(chats: readonly ConversationSummary[], id: string | null): boolean {
+function gone(
+  chats: readonly ConversationSummary[],
+  id: string | null,
+  picked: readonly string[],
+): boolean {
   if (id === null) return true;
+  if (picked.includes(id)) return false;
   const chat = chats.find((candidate) => candidate.id === id);
   if (chat) return Boolean(chat.archivedAt);
   return chats.length < CHAT_LIST_PAGE;
 }
 
-export function restoredSplit(split: ChatSplit, chats: readonly ConversationSummary[]): ChatSplit {
-  if (split.secondary === null) return split;
-  if (gone(chats, split.secondary)) return closePane(split, 'secondary');
-  if (gone(chats, split.primary)) return closePane(split, 'primary');
+export function restoredSplit(
+  split: ChatSplit,
+  chats: readonly ConversationSummary[],
+  picked: readonly string[] = [],
+): ChatSplit {
+  if (split.secondary === null) {
+    return gone(chats, split.primary, picked) ? { ...split, primary: null } : split;
+  }
+  if (gone(chats, split.secondary, picked)) return closePane(split, 'secondary');
+  if (gone(chats, split.primary, picked)) return closePane(split, 'primary');
   return split;
+}
+
+export function unlistedChats(split: ChatSplit, chats: readonly ConversationSummary[]): string[] {
+  return [split.primary, split.secondary].filter(
+    (id): id is string => id !== null && !chats.some((chat) => chat.id === id),
+  );
+}
+
+export function dropChat(split: ChatSplit, id: string): ChatSplit {
+  if (split.secondary === null) return split.primary === id ? { ...split, primary: null } : split;
+  const side = sideOf(split, id);
+  return side ? closePane(split, side) : split;
 }
 
 function chatId(value: unknown): string | null {
@@ -101,6 +124,9 @@ export function parseSplit(value: unknown): ChatSplit {
   const ratio = savedRatio(saved.ratio);
   const primary = chatId(saved.primary);
   const secondary = chatId(saved.secondary);
+  if (primary !== null && saved.secondary === undefined) {
+    return { ...NO_SPLIT, primary, ratio };
+  }
   if (primary === null || secondary === null || primary === secondary) {
     return { ...NO_SPLIT, ratio };
   }
@@ -117,7 +143,8 @@ export function readSavedSplit(): ChatSplit {
 }
 
 export function saveSplit(split: ChatSplit): void {
-  const saved = split.secondary === null ? { ratio: split.ratio } : split;
+  const saved =
+    split.secondary === null ? { primary: split.primary ?? undefined, ratio: split.ratio } : split;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
   } catch {

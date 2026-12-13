@@ -49,6 +49,7 @@ const ROW: ThreadRow = {
   branch: 'spark/orders-api-1a2b',
   pullRequest: REPORT.pullRequest,
   ranModel: null,
+  agent: { provider: 'claude', model: 'sonnet', ranModel: null },
   startedWith: {
     provider: 'claude',
     model: 'sonnet',

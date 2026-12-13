@@ -6,16 +6,16 @@ order: 595
 summary: Set the agent, model, effort and mode for every step of a workflow or for one step, over each Spark's own settings.
 ---
 
-A workflow can run every step on one agent and model, and one step can use another. About 2 minutes.
+Run every step on one agent and model, or one step on another. About 2 minutes.
 
 ## Set it
 
 1. Open **Sparks**, then **Workflows**, and open a workflow.
 2. In **Steps**, set **Agent for every step**: the agent, then **Model** and **Effort**. **Each Spark's own** keeps each Spark's choice.
 3. Select a step and set **Agent for this step**, including its **Mode**.
-4. Select **Save**. Each step card shows its agent and **From workflow**, **Step override** or the Spark's own.
+4. Select **Save**. Each step card shows its agent, model or tier, effort and mode, tagged **Workflow default**, **Step override**, **Spark's own** or **From the chat**; a mode from elsewhere adds a tag like **mode: Spark's own**.
 
-The read-only view and **When it runs** → **More settings** → **Agents** show the same, plus the mode's source when it differs.
+The read-only view, **Agents** under **When it runs** and a run's step use these words. A blank mode reads **Mode from the chat**.
 
 **Clear** and **Use the workflow default** remove a setting.
 
@@ -32,8 +32,8 @@ For a [workflow used as a step](workflow-as-step.md), the outer step wins over e
 
 ## When a step can't use it
 
-- An agent you haven't set up: the editor and read-only view say so with **Set it up**, and the step fails; in the run its **Agent** and **Set by** still name it. Spark doesn't swap in another agent.
-- A custom agent: the step fails, because a custom agent can't keep a step's read-only rules.
+- An agent you haven't set up: the editor says so with **Set it up**, and the step fails; the run still names it. Spark doesn't swap agents.
+- A custom agent: the step fails; it can't keep a step's read-only rules.
 - A **Mode** above the run's: an agent's change that raises a mode always asks you.
 
 Edits, pushes and installs stay refused in every mode. See [Workflow steps](modes-and-levels.md#workflow-steps).

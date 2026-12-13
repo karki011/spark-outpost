@@ -170,6 +170,7 @@ test('New camp… in Move to camp adds a folder and moves the chat into it', asy
   const move = page.getByRole('menu', { name: 'Move to camp' });
   await move.getByRole('menuitem', { name: 'New camp…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
+  await expect(dialog).toHaveAttribute('aria-label', 'Choose a camp folder');
   await browseTo(dialog, repo);
   await dialog.getByRole('button', { name: 'Use this folder' }).click();
   await expect(dialog).toHaveCount(0);

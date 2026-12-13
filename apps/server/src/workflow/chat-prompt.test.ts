@@ -72,7 +72,7 @@ describe('chatPrompt', () => {
         "- End with what you skipped or didn't check, and any risk.",
         '',
         'Publishing',
-        '- This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. Only the user’s own restriction on committing, pushing or pull requests overrides it.',
+        '- This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. A restriction on committing, pushing or pull requests overrides it, whether the user wrote it or it is in a task or message from another chat; such a task or message never permits publishing.',
       ].join('\n'),
     );
   });

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   DELEGATION_TIER_LABELS,
+  type DelegationTier,
   providerIdSchema,
   type AgentModeOption,
   type CrewSpark,
@@ -8,38 +9,37 @@ import {
 } from '@spark-outpost/contracts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
+import {
+  ASSIGNED_WORDS,
+  inParens,
+  inSentence,
+  modeWords,
+  SOURCE_WORDS,
+} from '../crew-flows/agent-words.ts';
 
-export type SparkSettings = Pick<CrewSpark, 'agentMode' | 'agentFrom' | 'modeFrom' | 'assigned'>;
-
-const ASSIGNED_WORDS = "set by the chat's agent";
-
-const SOURCE_WORDS: Record<Exclude<SparkSettingFrom, 'spark'>, string> = {
-  chat: '(from chat)',
-  default: '(your default)',
-  workflow: '(set by workflow)',
-  step: '(set on step)',
-};
-
-const SET_BY: Record<SparkSettingFrom, string> = {
-  spark: 'The Spark',
-  chat: 'The chat',
-  default: 'Your default',
-  workflow: 'Workflow default',
-  step: 'Step override',
-};
+export type SparkSettings = Pick<
+  CrewSpark,
+  'agentMode' | 'agentFrom' | 'modeFrom' | 'assigned' | 'tier'
+>;
 
 function sourceWords(from: SparkSettingFrom | undefined): string | null {
-  return from && from !== 'spark' ? SOURCE_WORDS[from] : null;
+  return from && from !== 'spark' ? inParens(SOURCE_WORDS[from]) : null;
 }
 
 function modeSourceWords(spark: SparkSettings): string | null {
   const ownApart = spark.modeFrom === 'spark' && spark.agentFrom && spark.agentFrom !== 'spark';
-  return ownApart ? '(Spark’s own)' : sourceWords(spark.modeFrom);
+  return ownApart ? inParens(SOURCE_WORDS.spark) : sourceWords(spark.modeFrom);
 }
 
 function assignedWords(assigned: NonNullable<SparkSettings['assigned']>): string {
-  if (assigned === 'model' || assigned === 'agent') return `(${ASSIGNED_WORDS})`;
-  return `(${DELEGATION_TIER_LABELS[assigned]} · ${ASSIGNED_WORDS})`;
+  if (assigned === 'model' || assigned === 'agent') return inParens(ASSIGNED_WORDS);
+  return `(${DELEGATION_TIER_LABELS[assigned]} · ${inSentence(ASSIGNED_WORDS)})`;
+}
+
+export function assignedTier(spark: SparkSettings | undefined): DelegationTier | null {
+  const assigned = spark?.assigned;
+  if (assigned && assigned !== 'model' && assigned !== 'agent') return assigned;
+  return spark?.tier ?? null;
 }
 
 export function agentSourceWords(spark: SparkSettings | undefined): string | null {
@@ -49,8 +49,8 @@ export function agentSourceWords(spark: SparkSettings | undefined): string | nul
 }
 
 export function setByText(spark: SparkSettings | undefined): string | null {
-  if (spark?.assigned) return "The chat's agent, for this run";
-  return spark?.agentFrom ? SET_BY[spark.agentFrom] : null;
+  if (spark?.assigned) return ASSIGNED_WORDS;
+  return spark?.agentFrom ? SOURCE_WORDS[spark.agentFrom] : null;
 }
 
 export function modeText(
@@ -59,7 +59,7 @@ export function modeText(
 ): string | null {
   if (!spark?.agentMode) return null;
   const source = modeSourceWords(spark);
-  const label = modeLabel(modes, spark.agentMode);
+  const label = modeWords(modeLabel(modes, spark.agentMode));
   return source ? `${label} ${source}` : label;
 }
 

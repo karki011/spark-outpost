@@ -9,6 +9,7 @@ import { agentPickSchema, routeSourceSchema } from './checkpoints.ts';
 import { pieceListSchema, piecePlacementSchema } from './pieces.ts';
 import { agentRoleSchema } from './roles.ts';
 import { sparkAssignedSchema } from './spark-assignment.ts';
+import { delegationTierSchema } from './delegation-tiers.ts';
 
 export const orchestrationPhaseSchema = z.enum([
   'intake',
@@ -86,6 +87,7 @@ export const crewSparkSchema = z.object({
   agentFrom: sparkSettingFromSchema.optional(),
   modeFrom: sparkSettingFromSchema.optional(),
   assigned: sparkAssignedSchema.optional(),
+  tier: delegationTierSchema.optional(),
 });
 export type CrewSpark = z.infer<typeof crewSparkSchema>;
 

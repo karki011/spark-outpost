@@ -68,18 +68,18 @@ describe('what a step’s agent fields keep', () => {
 
   it('names what a blank field takes and where it comes from', () => {
     expect(keepLabels(planner, workflow, { model: 'haiku' }, 'Claude', names)).toEqual({
-      model: 'Model haiku (from workflow)',
-      effort: 'Low (from workflow)',
+      model: 'Model haiku (workflow default)',
+      effort: 'Low (workflow default)',
       mode: 'Mode plan (Spark’s own)',
     });
     expect(keepLabels(undefined, undefined, undefined, 'Claude', names)).toEqual({
       model: 'Claude default',
       effort: 'Claude default',
-      mode: 'The run’s mode',
+      mode: 'Mode from the chat',
     });
   });
 
-  it('keeps the tier the step names in its file while its model stays blank', () => {
+  it('names the tier the step picks while its model stays blank', () => {
     const labels = keepLabels(
       planner,
       workflow,
@@ -87,7 +87,7 @@ describe('what a step’s agent fields keep', () => {
       'Codex',
       names,
     );
-    expect(labels.model).toBe('Light (set in the file)');
+    expect(labels.model).toBe('Light (step override)');
     expect(labels.effort).toBe('Codex default');
   });
 });

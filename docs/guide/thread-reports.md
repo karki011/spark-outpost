@@ -6,7 +6,7 @@ order: 640
 summary: What a thread reports, when a waiting one starts, and the wrap-up.
 ---
 
-When a [thread](threads.md) finishes its task, Spark sends the camp conversation a report. When every thread has ended, it writes you one wrap-up.
+When a [thread](threads.md) finishes its task, Spark sends the camp conversation a report. When every thread ends, it writes one wrap-up.
 
 ## The report
 
@@ -19,11 +19,11 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 | [**Suggested threads**](suggested-threads.md) | The thread's reply                                                      |
 | **Also said**                                 | The rest of its reply                                                   |
 
-The camp conversation shows a folded **Report**, unfolded for **Needs you**. Its words are unchecked.
+The camp conversation shows a folded **Report** with the thread's current status, unfolded for **Needs you**; its words are unchecked.
 
 A report is for the camp conversation's agent and [never your message](chat-messages.md): it starts a turn there after any running one and allows no push or pull request. There the agent may message and stop only its own threads.
 
-Typing in a thread updates its row without waking it.
+Typing in a thread updates its row only.
 
 ## When a Held thread starts
 

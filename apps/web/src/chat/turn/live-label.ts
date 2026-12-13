@@ -21,6 +21,7 @@ export interface LeadInput {
   publishing: { since: number | null } | null;
   sparks?: readonly string[];
   outputAt?: number | null;
+  writing?: boolean;
 }
 
 function liveThought(step: Pick<RunStep, 'name' | 'thought'>): { thought?: string } {
@@ -63,6 +64,7 @@ export function leadStep({
   publishing,
   sparks = [],
   outputAt,
+  writing = false,
 }: LeadInput): LeadStep {
   const agents = subagents.filter((row) => row.state === 'working').length;
   if (agents > 0) {
@@ -81,6 +83,8 @@ export function leadStep({
     };
   }
   const open = steps.findLast((step) => !step.done && !step.subagent && !step.waits);
+  if (writing && !publishing && (!open || stepKind(open.name) === 'think'))
+    return { label: 'Writing', since: null };
   if (open) {
     const label = friendlyStep(open.name).replaceAll('`', '').trim();
     const thinking = stepKind(open.name) === 'think';

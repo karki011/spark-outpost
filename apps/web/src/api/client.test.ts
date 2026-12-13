@@ -130,3 +130,30 @@ describe('fetching a chat that did not change', () => {
     expect(server.calls).toEqual([null, 'W/"v1"', null]);
   });
 });
+
+describe('a saved chat that left the chat list', () => {
+  async function chatOnServer(archivedAt: string | null) {
+    serverWithoutChats();
+    const draft = await api.getConversation(newDraftId());
+    const id = crypto.randomUUID();
+    const body = { ...draft, conversation: { ...draft.conversation, id, archivedAt } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(body)),
+    );
+    return id;
+  }
+
+  it('is gone when the server no longer has it', async () => {
+    serverWithoutChats();
+    expect(await api.conversationGone(crypto.randomUUID())).toBe(true);
+  });
+
+  it('is gone when it was archived', async () => {
+    expect(await api.conversationGone(await chatOnServer('2026-12-13T10:00:00Z'))).toBe(true);
+  });
+
+  it('stays when it is still active', async () => {
+    expect(await api.conversationGone(await chatOnServer(null))).toBe(false);
+  });
+});

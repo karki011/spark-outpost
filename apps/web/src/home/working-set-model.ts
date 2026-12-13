@@ -84,5 +84,15 @@ export function reviewItems(
       line: 'Stopped',
       attentionKey: null,
     }));
-  return [...clean, ...finished, ...stopped];
+  return [...clean, ...finished, ...stopped].toSorted(
+    (a, b) => Number(b.needsYou) - Number(a.needsYou),
+  );
+}
+
+export function needsYouCount(
+  blocked: readonly Pick<NeedItem, 'chat'>[],
+  review: readonly Pick<ReviewItem, 'chat' | 'needsYou'>[],
+): number {
+  const shown = [...blocked, ...review.filter((item) => item.needsYou)];
+  return new Set(shown.map((item) => item.chat.id)).size;
 }

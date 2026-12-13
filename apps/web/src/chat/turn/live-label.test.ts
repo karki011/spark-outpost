@@ -83,6 +83,18 @@ describe('leadStep', () => {
     expect(leadStep(none)).toEqual({ label: 'Thinking', since: null });
   });
 
+  it('says Writing while reply text streams, also over an open Thinking step, never over a tool', () => {
+    expect(leadStep({ ...none, writing: true })).toEqual({ label: 'Writing', since: null });
+    const thinking = { name: 'Thinking', done: false, startedAt: 3 };
+    expect(leadStep({ ...none, steps: [thinking], writing: true }).label).toBe('Writing');
+    const reading = { name: 'Read `a.ts`', done: false, startedAt: 4 };
+    expect(leadStep({ ...none, steps: [reading], writing: true }).label).toBe('Read a.ts');
+    expect(leadStep({ ...none, publishing: { since: 9 }, writing: true }).label).toBe('Publishing');
+    expect(leadStep({ ...none, commands: [command('running')], writing: true }).label).toBe(
+      'Running python3…',
+    );
+  });
+
   it('names the Sparks the turn waits on when it has no step of its own', () => {
     expect(leadStep({ ...none, sparks: ['Docs'], outputAt: 40 })).toEqual({
       label: 'Waiting on Docs',

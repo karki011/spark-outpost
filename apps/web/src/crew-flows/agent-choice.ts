@@ -11,6 +11,7 @@ import {
   type WorkflowAgent,
 } from '@spark-outpost/contracts';
 import type { PickerChoice } from '../ui/ChoicePicker.tsx';
+import { inParens, MODE_FROM_CHAT, modeSourceWords, SOURCE_WORDS } from './agent-words.ts';
 
 export const NO_AGENT = '';
 
@@ -151,12 +152,13 @@ interface KeepNames {
   mode: (id: string) => string;
 }
 
-const KEEP_SOURCES: Record<AgentSource, string> = {
-  step: ' (set on step)',
-  workflow: ' (from workflow)',
-  spark: ' (Spark’s own)',
-  inherited: '',
-};
+export function sourceWord(source: AgentSource): string {
+  return SOURCE_WORDS[source === 'inherited' ? 'chat' : source];
+}
+
+function keepSource(source: AgentSource): string {
+  return source === 'inherited' ? '' : ` ${inParens(sourceWord(source))}`;
+}
 
 function capitalized(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
@@ -174,19 +176,19 @@ export function keepLabels(
     : undefined;
   const kept = stepAgent(spark, workflow, switched);
   const fallback = `${provider} default`;
-  const modelFrom = KEEP_SOURCES[workflow?.model || workflow?.tier ? 'workflow' : 'spark'];
-  const effortFrom = KEEP_SOURCES[workflow?.effort ? 'workflow' : 'spark'];
+  const modelFrom = keepSource(workflow?.model || workflow?.tier ? 'workflow' : 'spark');
+  const effortFrom = keepSource(workflow?.effort ? 'workflow' : 'spark');
   const keptModel = kept.model
     ? `${names.model(kept.model)}${modelFrom}`
     : kept.tier
       ? `${DELEGATION_TIER_LABELS[kept.tier]}${modelFrom}`
       : fallback;
   return {
-    model: step?.tier ? `${DELEGATION_TIER_LABELS[step.tier]} (set in the file)` : keptModel,
+    model: step?.tier ? `${DELEGATION_TIER_LABELS[step.tier]}${keepSource('step')}` : keptModel,
     effort: kept.effort ? `${capitalized(kept.effort)}${effortFrom}` : fallback,
     mode: kept.agentMode
-      ? `${names.mode(kept.agentMode)}${KEEP_SOURCES[kept.modeSource]}`
-      : 'The run’s mode',
+      ? `${names.mode(kept.agentMode)}${keepSource(kept.modeSource)}`
+      : MODE_FROM_CHAT,
   };
 }
 
@@ -204,12 +206,12 @@ export function modeSourceApart(
 
 export function sourceWords(resolved: Pick<RunStepAgent, 'source' | 'modeSource'>): string {
   const apart = modeSourceApart(resolved);
-  const own = SOURCE_BADGES[ownSource(resolved)];
-  return apart ? `${own}, ${modeSourceTag(apart)}` : own;
+  const own = sourceWord(ownSource(resolved));
+  return apart ? `${own}; ${modeSourceTag(apart)}` : own;
 }
 
 export function modeSourceTag(source: AgentSource): string {
-  return `${SOURCE_BADGES[source]} for the mode`;
+  return modeSourceWords(source === 'inherited' ? 'chat' : source);
 }
 
 export function agentName(
@@ -234,13 +236,6 @@ export function agentLine(
     .filter(Boolean)
     .join(' · ');
 }
-
-export const SOURCE_BADGES: Record<AgentSource, string> = {
-  step: 'Step override',
-  workflow: 'From workflow',
-  spark: 'Spark’s own',
-  inherited: 'From the chat',
-};
 
 export const NOT_SET_UP = 'Not set up · set it up in Settings → AI providers';
 

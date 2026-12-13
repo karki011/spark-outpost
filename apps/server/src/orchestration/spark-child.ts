@@ -71,6 +71,7 @@ export function settingsRoute(settings: SparkRunSettings) {
     agentMode: settings.agentMode,
     agentFrom: settings.agentFrom,
     modeFrom: settings.modeFrom,
+    ...(settings.tier ? { tier: settings.tier } : {}),
   };
 }
 

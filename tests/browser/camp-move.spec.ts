@@ -211,3 +211,26 @@ test('the ··· Move to camp menu keeps each camp name readable in a narrow win
   expect(detail.y).toBeGreaterThanOrEqual(label.y + label.height - 1);
   await shot(page, 'menu-narrow');
 });
+
+test('the Chat actions menu takes Home and End, and Esc in Move to camp returns to Chat actions', async ({
+  page,
+}) => {
+  const actions = page.getByRole('button', { name: /^Chat actions/ });
+  await actions.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Chat actions' });
+  const items = menu.locator('[role="menuitem"], [role="menuitemcheckbox"]');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(items.first()).toBeFocused();
+
+  await menu.getByRole('menuitem', { name: 'Move to camp…' }).focus();
+  await page.keyboard.press('Enter');
+  const move = page.getByRole('menu', { name: 'Move to camp' });
+  await expect(move.getByRole('menuitemradio').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(move).toHaveCount(0);
+  await expect(actions).toBeFocused();
+});

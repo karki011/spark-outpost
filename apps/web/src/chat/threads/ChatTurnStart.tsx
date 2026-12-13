@@ -1,5 +1,5 @@
 import { fromChatLine, type ConversationDetail, type Message } from '@spark-outpost/contracts';
-import { useThreads } from '../../tasks/use-threads.ts';
+import { useThreadStatus, useThreads } from '../../tasks/use-threads.ts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLabel, turnStartAsk } from './ask-lines.ts';
 import { ReportBlock } from './ReportBlock.tsx';
@@ -34,6 +34,7 @@ interface ChatTurnStartProps {
 
 export function ChatTurnStart({ detail, fromChat, message, onOpenChat }: ChatTurnStartProps) {
   const ask = turnStartAsk(detail.asks, detail.conversation.id, message.id);
+  const status = useThreadStatus(ask?.to.id, ask?.kind === 'report' ? ask.from.id : null);
   if (ask?.kind === 'task') {
     return <ThreadTask detail={detail} parentTitle={ask.from.title} task={message.content} />;
   }
@@ -42,6 +43,7 @@ export function ChatTurnStart({ detail, fromChat, message, onOpenChat }: ChatTur
       <ReportBlock
         from={ask.from}
         report={ask.report}
+        currentStatus={status}
         suggestions={ask.suggestions}
         campChatId={ask.to.id}
         onOpenChat={onOpenChat}

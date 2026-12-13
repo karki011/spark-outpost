@@ -384,6 +384,7 @@ export function FolderDialog({
     ref: panelRef,
     tabIndex: -1,
     role: 'dialog',
+    'aria-label': copy.title,
     'aria-labelledby': `${ids}title`,
     'aria-describedby': `${ids}lede`,
   } as const;

@@ -61,7 +61,8 @@ export function WorkflowAgentRow({ agent, stepAgents, onChange }: WorkflowAgentR
         </button>
       )}
       <p className="wf-hint">
-        Beats each Spark’s own settings. Leave it on Each Spark’s own to keep each Spark’s choice.
+        Used instead of each Spark’s own agent, model and effort. Leave it on Each Spark’s own to
+        keep them.
       </p>
       <MissingAgents agents={[agent, ...stepAgents]} />
     </section>
