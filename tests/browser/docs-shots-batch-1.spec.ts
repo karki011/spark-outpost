@@ -7,7 +7,14 @@ import { repoWithRemote } from '../../apps/server/test/ship-support.ts';
 import { connectorCard, connectorHead } from './connector-cards.ts';
 import { pickPermission } from './permissions-kit.ts';
 import { card, send, turnDone } from './project-chat-kit.ts';
-import { demoRepo, seedDemo, shoot, useSystemTheme, type DemoRepo } from './docs-seed.ts';
+import {
+  DEMO_PROJECT,
+  demoRepo,
+  seedDemo,
+  shoot,
+  useSystemTheme,
+  type DemoRepo,
+} from './docs-seed.ts';
 import { openChats } from './navigation.ts';
 import { seedPrFollowUp } from './pr-follow-up-seed.ts';
 import { FAKE_GH_STATE, STUB_PORT } from './stub-config.ts';
@@ -125,7 +132,11 @@ test('Ship screenshot', async ({ page }) => {
     await page.locator('.ctx-repo').click();
     const menu = page.getByRole('dialog', { name: 'Camp folders' });
     await menu.getByRole('button', { name: /^acme-shop/ }).click();
-    await expect(menu.getByRole('list', { name: 'Linked repos' })).toContainText('acme-shop');
+    const linked = menu.getByRole('list', { name: 'Linked repos' });
+    await expect(linked).toContainText('acme-shop');
+    const removeDemo = menu.getByRole('button', { name: `Remove ${DEMO_PROJECT}` });
+    if (await removeDemo.isVisible()) await removeDemo.press('Enter');
+    await expect(linked).not.toContainText(DEMO_PROJECT);
     await page.keyboard.press('Escape');
     await pickPermission(page, 'Ask before edits');
     await page.keyboard.press('Escape');
