@@ -162,7 +162,7 @@ describe('All threads', () => {
   });
 
   it('never names one custom agent’s model for another', () => {
-    const ran = { provider: 'acp', acpAgentId: 'agent-y', model: 'y-large' };
+    const ran = { provider: 'acp', acpAgentId: 'agent-y', chatAgentId: null, model: 'y-large' };
     const acp = { provider: 'acp', model: null };
     expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-x' })).toBeNull();
     expect(ranModelOn(ran, { ...acp, acpAgentId: 'agent-y' })).toBe('y-large');

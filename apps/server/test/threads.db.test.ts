@@ -263,6 +263,31 @@ describe('the threads route and the chat list', () => {
     ]);
   });
 
+  it('names the model a custom agent’s thread ran on', async () => {
+    const agent = randomUUID();
+    await t.db.query(
+      `INSERT INTO custom_agents (id, workspace_id, name, source, command)
+       VALUES ($1, $2, 'Gemini', 'command', 'gemini')`,
+      [agent, t.workspaceId],
+    );
+    const api = await addThread(t, parent, 'Orders API');
+    await start(api);
+    await t.db.query(`UPDATE conversations SET acp_agent_id = $2 WHERE id = $1`, [api, agent]);
+    await t.db.query(
+      `UPDATE threads SET started_with = started_with || '{"provider":"acp","model":"default"}'
+       WHERE conversation_id = $1`,
+      [api],
+    );
+    const run = await turnIn(t, api, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET provider = 'acp', acp_agent_id = $2, model = 'default', used_model = 'gemini-3'
+       WHERE id = $1`,
+      [run, agent],
+    );
+
+    expect(await rows()).toMatchObject([{ id: api, ranModel: 'gemini-3' }]);
+  });
+
   it('uses the parent’s current title after a rename', async () => {
     const api = await addThread(t, parent, 'Orders API');
     await t.db.query(`UPDATE conversations SET title = 'Checkout v2' WHERE id = $1`, [parent]);

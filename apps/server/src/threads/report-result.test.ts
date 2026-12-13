@@ -72,6 +72,7 @@ describe('a thread report’s result', () => {
 
   it('reads list markers and emphasis around None as nothing', () => {
     expect(ok('Changed: None\nBlockers:\n- None').status).toBe('done');
+    expect(ok('Changed: None\nBlockers: 1) None').status).toBe('done');
     expect(ok('Changed:\n- **None**\nBlockers: I need the staging URL.').status).toBe('needs_you');
   });
 

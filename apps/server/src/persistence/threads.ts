@@ -354,6 +354,7 @@ export async function userStartedThreadIds(
 export interface RanModel {
   provider: string;
   acpAgentId: string | null;
+  chatAgentId: string | null;
   model: string;
 }
 
@@ -376,14 +377,18 @@ export function ranModelOn(
   return ran.acpAgentId === (chosen.acpAgentId ?? null) ? ran.model : null;
 }
 
+function threadRanModel(ran: RanModel | undefined, startedWith: ThreadStartedWith): string | null {
+  return ranModelOn(ran, { ...startedWith, acpAgentId: ran?.chatAgentId ?? null });
+}
+
 export async function lastRanModels(
   db: Queryable,
   ids: readonly string[],
 ): Promise<Map<string, RanModel>> {
   const { rows } = await db.query<{ id: string } & RanModel>(
     `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.provider,
-       r.acp_agent_id AS "acpAgentId", r.used_model AS model
-     FROM runs r
+       r.acp_agent_id AS "acpAgentId", c.acp_agent_id AS "chatAgentId", r.used_model AS model
+     FROM runs r JOIN conversations c ON c.id = r.conversation_id
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
        AND (r.model IS NULL OR r.model = $2)
        AND r.used_model IS NOT NULL AND r.used_model <> $2
@@ -421,7 +426,7 @@ async function rowsOf(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
         startedWith: piece.startedWith,
-        ranModel: ranModelOn(ran.get(piece.conversationId), piece.startedWith),
+        ranModel: threadRanModel(ran.get(piece.conversationId), piece.startedWith),
         startedByYou: byUser.has(piece.conversationId),
         stackedOn: refsTo(piece.stackedOn ? [piece.stackedOn] : [], chats)[0] ?? null,
         startsAfter: refsTo(piece.startsAfter, chats),

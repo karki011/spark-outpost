@@ -73,7 +73,7 @@ const NOTHING =
 function saysNothing(text: string): boolean {
   const plain = text
     .trim()
-    .replace(/^(?:[-*+]|\d+\.)\s+/, '')
+    .replace(/^(?:[-*+]|\d+[.)])\s+/, '')
     .replace(/[*_`]/g, '')
     .trim();
   return NOTHING.test(plain);
