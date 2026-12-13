@@ -11,7 +11,7 @@ import { setupApi, setupKey } from '../api/setup.ts';
 import { useAttachments } from '../chat/attachments/use-attachments.ts';
 import { Composer } from '../chat/Composer.tsx';
 import { useLinkedProjects } from '../chat/project/use-chat-repos.ts';
-import { carriedSettings, isStartedChat } from './carried-settings.ts';
+import { applyCarry, carriedSettings, isStartedChat } from './carried-settings.ts';
 
 const NO_REPOS: string[] = [];
 const STARTED_MS = 6000;
@@ -36,10 +36,7 @@ interface Started {
 async function nextDraft(carried: UpdateChatSettingsRequest | null) {
   const next = newDraftId();
   if (!carried) return { next, kept: true };
-  const kept = await api.updateChatSettings(next, carried).then(
-    () => true,
-    () => false,
-  );
+  const kept = await applyCarry((settings) => api.updateChatSettings(next, settings), carried);
   return { next, kept };
 }
 

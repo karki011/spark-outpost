@@ -13,9 +13,9 @@ Run every step on one agent and model, or one step on another. About 2 minutes.
 1. Open **Sparks**, then **Workflows**, and open a workflow.
 2. In **Steps**, set **Agent for every step**: the agent, then **Model** and **Effort**. **Each Spark's own** keeps each Spark's choice.
 3. Select a step and set **Agent for this step**, including its **Mode**.
-4. Select **Save**. Each step card shows its agent, model or tier, effort and mode, tagged **Workflow default**, **Step override**, **Spark's own** or **From the chat**; a mode from elsewhere adds a tag like **mode: Spark's own**.
+4. Select **Save**. Step cards tag each setting **Workflow default**, **Step override**, **Spark's own** or **From the chat**, such as **Mode: Spark's own** or **Haiku 5.5 (step override)**.
 
-The read-only view, **Agents** under **When it runs** and a run's step use these words. A blank mode reads **Mode from the chat**.
+The read-only view, **Agents** (steps not on the chat's settings) and a run's step list use these words. A mode reads like **Plan mode**; a blank one, **Mode from the chat**.
 
 **Clear** and **Use the workflow default** remove a setting.
 

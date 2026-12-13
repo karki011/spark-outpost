@@ -3,6 +3,7 @@ import type { WorkflowAgent } from '@spark-outpost/contracts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { agentLine, keepLabels, runStepAgent } from './agent-choice.ts';
 import { AgentFields, useModeLabel, useModelLabel } from './AgentFields.tsx';
+import { inParens, modeWords, SOURCE_WORDS } from './agent-words.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 
 interface StepAgentProps {
@@ -31,7 +32,7 @@ export function StepAgent({
   const ownMode = useModeLabel(own.provider);
   const ownLine = [
     agentLine({ ...own, model: own.model && modelLabel(own.model) }, custom),
-    own.agentMode && `${ownMode(own.agentMode)} mode`,
+    own.agentMode && modeWords(ownMode(own.agentMode)),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -57,6 +58,7 @@ export function StepAgent({
         empty={workflowAgent ? 'Workflow default' : 'The Spark’s own'}
         name={label}
         showMode
+        chosenFrom={inParens(SOURCE_WORDS.step)}
         modeHint="The run’s limits on edits, pushes and installs and your Spark rules hold in any mode."
         keep={(provider) =>
           keepLabels(nested ? undefined : spark, workflowAgent, agent, provider, names)

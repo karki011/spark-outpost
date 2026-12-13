@@ -9,6 +9,10 @@ import { CampIcon, ChevronIcon } from '../../ui/icons.tsx';
 export const CAMP_PICKER_LABEL = 'Camp';
 const PLACEHOLDER = 'Choose a camp';
 
+export function campPickerName(current: Pick<Project, 'name'> | null): string {
+  return current ? `${current.name}, camp` : PLACEHOLDER;
+}
+
 interface CampPickerProps {
   projects: readonly Project[];
   value: string | null;
@@ -39,7 +43,7 @@ export function CampPicker({
         ref={button}
         type="button"
         className="field-button camp-picker"
-        aria-label={CAMP_PICKER_LABEL}
+        aria-label={campPickerName(current)}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         aria-disabled={disabled || undefined}

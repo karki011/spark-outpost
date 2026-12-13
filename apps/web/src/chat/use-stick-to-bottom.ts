@@ -48,8 +48,26 @@ export function useStickToBottom() {
     (scroller: HTMLDivElement | null) => {
       element.current = scroller;
       if (!scroller) return;
+      const pressed = new Set<number>();
+      let held = false;
+      let settling: number | undefined;
       const onResize = () => {
-        if (following.current) toBottom(gliding.current);
+        if (!following.current) return;
+        if (pressed.size > 0) held = true;
+        else toBottom(gliding.current);
+      };
+      const onPress = (event: PointerEvent) => {
+        pressed.add(event.pointerId);
+      };
+      const settle = () => {
+        if (pressed.size > 0) return;
+        if (held && following.current) toBottom(gliding.current);
+        held = false;
+      };
+      const onRelease = (event: PointerEvent) => {
+        if (!pressed.delete(event.pointerId) || pressed.size > 0) return;
+        window.clearTimeout(settling);
+        settling = window.setTimeout(settle, 0);
       };
       const onScroll = () => {
         following.current = nextFollowing(following.current, scroller, lastTop.current);
@@ -61,10 +79,17 @@ export function useStickToBottom() {
       observer.observe(scroller);
       for (const child of scroller.children) observer.observe(child);
       scroller.addEventListener('scroll', onScroll, { passive: true });
+      scroller.addEventListener('pointerdown', onPress);
+      window.addEventListener('pointerup', onRelease);
+      window.addEventListener('pointercancel', onRelease);
       if (following.current) toBottom(false);
       return () => {
+        window.clearTimeout(settling);
         observer.disconnect();
         scroller.removeEventListener('scroll', onScroll);
+        scroller.removeEventListener('pointerdown', onPress);
+        window.removeEventListener('pointerup', onRelease);
+        window.removeEventListener('pointercancel', onRelease);
       };
     },
     [toBottom],

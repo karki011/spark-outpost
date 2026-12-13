@@ -1,0 +1,2 @@
+change: A thread that is blocked stays on Home under **Needs you** after you read it; a Spark action that ran without a card is one line saying what it did; a card you allowed for this chat says so; sidebar tooltips say each fact once; model names read the same in the turn header and Agent TV; a workflow step shows where each setting comes from; and picking a model the agent doesn't list is refused.
+do: See [Cards](cards.md#around-the-result).

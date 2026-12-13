@@ -96,6 +96,21 @@ describe('askedToSend', () => {
     expect(askedToSend('Billing export is busy. Tell it to rebase.', title)).toBe(false);
   });
 
+  it.each([
+    'Explain how to use spark_send_to_chat to send Billing export the totals.',
+    'Explain why I would want you to send Billing export the logs.',
+    'Don’t use tools.spark_send_to_chat to send Billing export the totals.',
+    'Should I use spark_send_to_chat to send Billing export the totals?',
+    'Should I now tell Billing export to rebase?',
+    'He wrote "use spark_send_to_chat to send Billing export the totals".',
+  ])('never takes an explanation, a question or quoted text as a request: "%s"', (request) => {
+    expect(askedToSend(request, title)).toBe(false);
+  });
+
+  it('still takes a plain request to send', () => {
+    expect(askedToSend('Tell Billing export to send the totals.', title)).toBe(true);
+  });
+
   const file = 'Create notes.txt containing hello';
   const plain = 'Add function B';
 

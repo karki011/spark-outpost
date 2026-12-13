@@ -5,6 +5,7 @@ import { AGENT_DEFAULT, shortLabel } from '../chat/composer/model-options.ts';
 
 const CLAUDE_ID = /^(?:claude-)?(opus|sonnet|haiku|fable)(?:-(\d+))?(?:-(\d+))?/i;
 const GLM_ID = /^glm-([\d.]+)(-flashx?)?$/i;
+const GPT_ID = /^gpt-(\d[\d.]*)((?:-[a-z]+)+)$/i;
 
 export type ModelNamer = (provider: string, model: string | null) => string;
 
@@ -16,6 +17,11 @@ export function prettyModelId(model: string): string {
   const bare = model.replace(/\[[^\]]*\]$/, '');
   const glm = GLM_ID.exec(bare);
   if (glm) return `GLM-${glm[1]}${glm[2] ? `-${capitalize(glm[2].slice(1))}` : ''}`;
+  const gpt = GPT_ID.exec(bare);
+  if (gpt) {
+    const words = gpt[2]!.split('-').filter(Boolean).map(capitalize);
+    return [gpt[1], ...words].join(' ');
+  }
   const claude = CLAUDE_ID.exec(bare);
   if (claude) {
     const version = [claude[2], claude[3]].filter(Boolean).join('.');

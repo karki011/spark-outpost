@@ -115,7 +115,7 @@ describe('costSummary', () => {
       modelName: namer,
     });
     expect(summary.rows.map((row) => [row.name, row.model, row.turns, row.estimated])).toEqual([
-      ['Codex', 'gpt-6-luna', 2, true],
+      ['Codex', '6 Luna', 2, true],
       ['Claude', 'Haiku', 1, false],
     ]);
     expect(summary.source).toBe('mixed');

@@ -1,3 +1,4 @@
+import { ApiError } from '../api/client.ts';
 import type {
   ConversationDetail,
   ProviderSetup,
@@ -22,6 +23,27 @@ export function carriedSettings(
   if (settings.level) carried.level = settings.level;
   if (Object.keys(settings.options).length > 0) carried.options = settings.options;
   return carried;
+}
+
+function refusedModel(error: unknown, model: string | null | undefined): boolean {
+  if (!model || !(error instanceof ApiError) || error.status !== 400) return false;
+  return error.message.endsWith(` does not offer ${model}.`);
+}
+
+export async function applyCarry(
+  save: (settings: UpdateChatSettingsRequest) => Promise<unknown>,
+  carried: UpdateChatSettingsRequest,
+): Promise<boolean> {
+  try {
+    await save(carried);
+    return true;
+  } catch (error) {
+    if (!refusedModel(error, carried.model)) return false;
+    const withoutModel = { ...carried };
+    delete withoutModel.model;
+    await save(withoutModel).catch(() => undefined);
+    return false;
+  }
 }
 
 export function isStartedChat(detail: ConversationDetail): boolean {

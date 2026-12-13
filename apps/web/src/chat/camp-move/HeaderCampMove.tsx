@@ -26,8 +26,9 @@ export function useHeaderCampMove(
     chat.assistant !== true;
   const extra: ChatMenuExtra | null = movable
     ? {
-        label: `${MOVE_TO_CAMP}…`,
+        label: MOVE_TO_CAMP,
         icon: <MoveIcon />,
+        opensMenu: true,
         onSelect: () => {
           if (button.current) setAnchor(anchorFor(button.current, null));
         },

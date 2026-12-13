@@ -50,10 +50,11 @@ export function workerModel(
 }
 
 function comparable(model: string): string {
-  return model
-    .replace(/\[[^\]]*\]$/, '')
+  const bare = model.replace(/\[[^\]]*\]$/, '');
+  return (/\s/.test(bare) ? bare : prettyModelId(bare))
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/^gpt(?=\d)/, '');
 }
 
 function aliasOf(alias: string, model: string): boolean {

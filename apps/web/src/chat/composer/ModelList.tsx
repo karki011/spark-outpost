@@ -58,6 +58,7 @@ export function ModelList({
               <span>
                 <b>
                   {optionLabel(option, capabilities)}
+                  {(option.legacy || retiring || access) && ' '}
                   {option.legacy && (
                     <span className="mtag mtag-icon">
                       <ClockIcon />
@@ -65,6 +66,7 @@ export function ModelList({
                     </span>
                   )}
                   {retiring && <span className="mtag">{retiring}</span>}
+                  {retiring && access && ' '}
                   {access && <span className="mtag">{access}</span>}
                 </b>
                 {description && <small title={description}>{description}</small>}

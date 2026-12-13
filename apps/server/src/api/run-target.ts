@@ -1,17 +1,15 @@
 import {
   isGatedProvider,
   needsGatedProvider,
-  type CapabilityOption,
   type ChatSettings,
   type ConfigValues,
   type ModelSwitch,
   type ProviderCapabilities,
-  type ProviderId,
   unpinnedModel,
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
-import { cardFor } from '../model-cards/cards.ts';
+import { offeredPin } from '../model-cards/cards.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { RunTarget } from '../persistence/conversations.ts';
 import {
@@ -162,15 +160,4 @@ function droppedPin(
     to: { id: used, label },
     learned: false,
   };
-}
-
-function offeredPin(
-  provider: ProviderId,
-  pinned: string,
-  models: readonly CapabilityOption[],
-): string | null {
-  if (models.some((model) => model.id === pinned)) return pinned;
-  const card = cardFor({ id: pinned }, provider);
-  if (!card) return null;
-  return models.find((model) => cardFor({ id: model.id }, provider)?.id === card.id)?.id ?? null;
 }

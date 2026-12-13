@@ -22,6 +22,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 export interface ChatMenuExtra {
   label: string;
   icon: ReactNode;
+  opensMenu?: boolean;
   onSelect: () => void;
 }
 
@@ -172,7 +173,14 @@ export function ChatHeaderMenu({
               key={extra.label}
               type="button"
               role="menuitem"
+              {...(extra.opensMenu ? { 'aria-haspopup': 'menu' as const } : {})}
               onClick={choose(extra.onSelect)}
+              onKeyDown={(event) => {
+                if (!extra.opensMenu || event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                event.stopPropagation();
+                choose(extra.onSelect)();
+              }}
             >
               {extra.icon}
               {extra.label}

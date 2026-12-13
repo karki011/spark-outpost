@@ -163,6 +163,9 @@ it('says when a worker runs a model other than the lead, and never guesses', () 
   expect(runsOtherModel({ model: 'claude-haiku-5-5' }, 'Opus 5.5')).toBe(true);
   expect(runsOtherModel({ model: 'claude-opus-5-5[1m]' }, 'Opus 5.5')).toBe(false);
   expect(runsOtherModel({ model: 'GPT-6 Luna' }, 'gpt-6-luna')).toBe(false);
+  expect(runsOtherModel({ model: 'GPT-6 Luna' }, '6 Luna')).toBe(false);
+  expect(runsOtherModel({ model: 'gpt-6-luna' }, '6 Luna')).toBe(false);
+  expect(runsOtherModel({ model: 'GPT-6 Sol' }, '6 Luna')).toBe(true);
   expect(runsOtherModel({ model: 'claude-sonnet-5-5' }, 'Sonnet')).toBe(false);
   expect(runsOtherModel({ model: 'sonnet' }, 'Sonnet 5.5')).toBe(false);
   expect(runsOtherModel({ model: 'claude-sonnet-5' }, 'Sonnet 5.5')).toBe(true);

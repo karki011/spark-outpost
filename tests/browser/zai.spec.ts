@@ -100,7 +100,7 @@ test('Z.ai connects with an API key, says who bills it, and runs a chat', async 
   );
   const models = page.getByRole('radiogroup', { name: 'Z.ai (GLM) model' });
   await expect(models.getByRole('radio', { name: /^Auto/ })).toHaveCount(0);
-  await expect(models.getByRole('radio', { name: /^GLM-5\.3 \(default\)/ })).toBeChecked();
+  await expect(models.getByRole('radio', { name: /^GLM-5\.3 \(Z\.ai’s default\)/ })).toBeChecked();
   await expect(page.getByRole('button', { name: /^Model and effort/ })).toHaveAccessibleName(
     'Model and effort: GLM-5.3',
   );

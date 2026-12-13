@@ -119,14 +119,39 @@ describe('composer model options', () => {
 });
 
 describe('optionLabel', () => {
-  it('marks the effective default model, never the agent default alias', () => {
-    const capabilities = { defaultModel: 'gpt-6-sol' };
-    expect(optionLabel({ id: 'gpt-6-sol', label: '6 Sol' }, capabilities)).toBe('6 Sol (default)');
-    expect(optionLabel({ id: 'gpt-6-astra', label: '6 Astra' }, capabilities)).toBe('6 Astra');
-    expect(
-      optionLabel({ id: 'default', label: 'Default (recommended)' }, { defaultModel: 'default' }),
-    ).toBe('Default (recommended)');
-    expect(optionLabel({ id: 'gpt-6-sol', label: '6 Sol' }, undefined)).toBe('6 Sol');
+  it('names whose default the agent’s default model is, never the agent default alias', () => {
+    const sol = { id: 'gpt-6-sol', label: '6 Sol', description: null };
+    const astra = { id: 'gpt-6-astra', label: '6 Astra', description: null };
+    const capabilities = {
+      provider: 'codex' as const,
+      defaultModel: 'gpt-6-sol',
+      agentDefaultModel: 'gpt-6-astra',
+      models: [sol, astra],
+    };
+    expect(optionLabel(astra, capabilities)).toBe('6 Astra (Codex’s default)');
+    expect(optionLabel(sol, capabilities)).toBe('6 Sol');
+    expect(optionLabel(sol, { ...capabilities, agentDefaultModel: null })).toBe('6 Sol');
+    expect(optionLabel(sol, undefined)).toBe('6 Sol');
+  });
+
+  it('names a provider by its short name', () => {
+    const glm = { id: 'glm-5.3', label: 'GLM-5.3', description: null };
+    const capabilities = { provider: 'zai' as const, agentDefaultModel: 'glm-5.3', models: [glm] };
+    expect(optionLabel(glm, capabilities)).toBe('GLM-5.3 (Z.ai’s default)');
+  });
+
+  it('marks no model when the list already has the agent’s Default entry', () => {
+    const recommended = { id: 'default', label: 'Default (recommended)', description: null };
+    const opus = { id: 'opus', label: 'Opus 5.5', description: null };
+    const capabilities = {
+      provider: 'claude' as const,
+      agentDefaultModel: 'opus',
+      models: [recommended, opus],
+    };
+    expect(optionLabel(opus, capabilities)).toBe('Opus 5.5');
+    expect(optionLabel(recommended, { ...capabilities, agentDefaultModel: 'default' })).toBe(
+      'Default (recommended)',
+    );
   });
 });
 

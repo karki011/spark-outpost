@@ -34,7 +34,8 @@
   place-items: center;
   color: var(--muted);
 }
-.appr.resolved .appr-busy {
+.appr.resolved .appr-busy,
+.spark-step-line .appr-busy {
   border: 2px solid var(--line);
   border-top-color: var(--accent);
   border-radius: 50%;
@@ -363,7 +364,8 @@
   .appr-dia::after {
     animation: none;
   }
-  .appr.resolved .appr-busy {
+  .appr.resolved .appr-busy,
+  .spark-step-line .appr-busy {
     animation: none;
   }
   .appr-det .chev {

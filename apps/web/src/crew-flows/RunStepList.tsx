@@ -1,5 +1,6 @@
 import type { CrewMember, FailedStepAgent, WorkflowRunStep } from '@spark-outpost/contracts';
 import { useCustomAgents } from '../api/custom-agents.ts';
+import { useSparkModeText } from '../crew/spark-settings-text.ts';
 import { useModelLabel } from './AgentFields.tsx';
 import { failedAgentLine, memberAgentLine } from './run-agent-text.ts';
 import { stepElapsed } from './run-model.ts';
@@ -26,9 +27,10 @@ function MemberAgent({
   failed: FailedStepAgent | null;
 }) {
   const labelOf = useModelLabel(member?.provider ?? failed?.provider ?? null);
+  const mode = useSparkModeText(member?.provider ?? '', member?.spark);
   const { agents: custom } = useCustomAgents(failed?.acpAgentId !== undefined);
   const line = member
-    ? memberAgentLine(member, labelOf)
+    ? memberAgentLine(member, labelOf, mode)
     : failed
       ? failedAgentLine(failed, custom, labelOf)
       : null;
