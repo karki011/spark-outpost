@@ -108,6 +108,12 @@ describe('reviewItems', () => {
     expect(needsYouCount([], [stopped, done])).toBe(1);
     expect(needsYouCount([need(2, 'asking'), need(4, 'error')], [stopped, done])).toBe(2);
     expect(needsYouCount([], [done])).toBe(0);
+    const failed = need(5, 'error');
+    const readStopped = {
+      chat: { ...chat(6), seenAt: 'x' } as ConversationSummary,
+      needsYou: true,
+    };
+    expect(needsYouCount([failed], [readStopped, done])).toBe(2);
   });
 
   it('lists a stopped thread as Needs you · Stopped, which no finished list holds', () => {
