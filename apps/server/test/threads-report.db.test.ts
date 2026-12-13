@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NONE_STATED, REPORT_FOOTER } from '@spark-outpost/contracts';
 import { waitingAsksWithEndedTurn } from '../src/persistence/chat-asks.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
+import { listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import {
   NO_REPLY_REASONS,
@@ -139,6 +140,8 @@ describe('a thread’s report to its parent', () => {
     const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
     expect(queued.rowCount).toBe(1);
     expect(await turnsOf(t, parent.id)).toHaveLength(1);
+    const [item] = await listQueue(t.db, parent.id);
+    expect(item).toMatchObject({ content: 'Report', fromChat: 'Orders API' });
   });
 
   it('is delivered once when Spark stopped between writing it and delivering it', async () => {

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STARTED_BY_YOU, threadStartedBy } from '@spark-outpost/contracts';
 import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { listChatAsks } from '../src/persistence/chat-asks.ts';
+import { listQueue } from '../src/persistence/chat-queue.ts';
 import {
   resolveChatSettings,
   saveCapabilities,
@@ -357,6 +358,8 @@ describe('suggested threads from a chat the user started', () => {
     const steered = await t.db.query('SELECT 1 FROM member_messages WHERE id = $1', [sent!.id]);
     const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
     expect([steered.rowCount, queued.rowCount]).toEqual([0, 1]);
+    const [item] = await listQueue(t.db, camp.id);
+    expect(item!.content).toBe('Suggested threads: Refund endpoint, Docs');
   });
 
   it('show on the chat that suggested them once the camp conversation starts one', async () => {
