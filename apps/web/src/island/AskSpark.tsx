@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { assistantSpeaker } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../api/client.ts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { useAssistantIdentity } from '../api/assistant-identity.ts';
+import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import type { Voice } from '../spark/voice.ts';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
@@ -162,6 +165,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     },
   );
 
+  const identity = useAssistantIdentity();
+  const speaker = assistantSpeaker(identity);
   const pages = history.data?.pages;
   const stored = new Set(pages?.flatMap((page) => page.exchanges.map((entry) => entry.id)));
   if (asks.some((entry) => stored.has(entry.id))) {
@@ -183,12 +188,18 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   return (
     <div className="isl-panel">
       <div className="isl-ask-head">
+        {(identity.name ?? identity.face) && (
+          <span className="isl-ask-who">
+            {identity.face && <TeammateFace face={identity.face} size={20} />}
+            <b>{speaker}</b>
+          </span>
+        )}
         <span className="isl-sp" />
         <button
           type="button"
           className="isl-btn"
           disabled={busy || newTopic.isPending}
-          title={busy ? 'Wait for Ask Spark to finish answering first' : undefined}
+          title={busy ? `Wait for ${speaker} to finish answering first` : undefined}
           onClick={() => newTopic.mutate()}
         >
           New topic
@@ -226,7 +237,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       <div className="isl-qc">
         <SecretWarning guard={secrets} input={inputRef} onText={setText} onSendAnyway={submit} />
         <label className="sr-only" htmlFor="isl-ask-text">
-          Ask Spark
+          {identity.name ? `Ask ${identity.name}` : speaker}
         </label>
         <textarea
           id="isl-ask-text"

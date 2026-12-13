@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { holdsToConfirm, SPARK_ACTION_OPTION, type Approval } from '@spark-outpost/contracts';
 import { approvalsApi } from '../api/approvals.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { SparkJobFacts } from '../chat/approvals/SparkJobFacts.tsx';
 
 function outcome(approval: Approval): string {
   if (approval.status !== 'allowed' || approval.decisionOptionId === SPARK_ACTION_OPTION.decline) {
@@ -47,11 +48,14 @@ export function AskCard({ approval, conversationId, onOpen }: AskCardProps) {
     onSettled: () => invalidateChatDetail(queryClient, conversationId),
   });
   const pending = approval.status === 'pending';
+  const action = approval.payload.sparkAction;
+  const job = action?.action === 'ask_spark' && action.op === 'hand_to_spark' ? action : null;
   const confirm = approval.options.find((option) => option.kind === 'allow_once');
   const decline = approval.options.find((option) => option.kind === 'reject_once');
   return (
     <div className="isl-ask-card" role="group" aria-label={approval.title}>
       <p className="isl-ask-card-title">{approval.title}</p>
+      {job && pending && <SparkJobFacts action={job} />}
       {pending && !answeredInIsland(approval) ? (
         <div className="isl-acts">
           <button type="button" className="isl-btn primary" onClick={onOpen}>

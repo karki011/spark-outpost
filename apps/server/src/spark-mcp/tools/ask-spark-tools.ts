@@ -43,6 +43,7 @@ export function action(fields: Partial<AskSparkAction> & Pick<AskSparkAction, 'o
     ticket: null,
     text: null,
     meeting: null,
+    handoff: null,
     ...fields,
   };
 }

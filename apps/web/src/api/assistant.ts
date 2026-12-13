@@ -4,6 +4,7 @@ import {
   assistantSettingsViewSchema,
   usageSummarySchema,
   type AssistantEvent,
+  type AssistantIdentity,
   type AssistantHistory,
   type AssistantSettings,
   type AssistantSettingsView,
@@ -25,6 +26,11 @@ export const assistantApi = {
     request(assistantSettingsViewSchema, '/spark-assistant/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
+    }),
+  saveIdentity: (identity: AssistantIdentity): Promise<AssistantSettingsView> =>
+    request(assistantSettingsViewSchema, '/spark-assistant/identity', {
+      method: 'PUT',
+      body: JSON.stringify(identity),
     }),
   clear: (): Promise<AssistantSettingsView> =>
     request(assistantSettingsViewSchema, '/spark-assistant/clear', { method: 'POST', body: '{}' }),

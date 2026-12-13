@@ -13,6 +13,7 @@ import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { SettingRow } from '../SettingRow.tsx';
+import { AssistantIdentityRow, IDENTITY_ROWS } from './AssistantIdentityRow.tsx';
 import { AssistantSessionRow, SESSION_LABEL } from './AssistantSessionRow.tsx';
 import { effortHint, modelHint } from './assistant-hints.ts';
 import './assistant.css';
@@ -22,7 +23,7 @@ const MODEL = 'Model';
 const EFFORT = 'Effort';
 const ACTS = 'When Ask Spark acts';
 
-export const ASSISTANT_ROWS = [PROVIDER, MODEL, EFFORT, ACTS, SESSION_LABEL];
+export const ASSISTANT_ROWS = [...IDENTITY_ROWS, PROVIDER, MODEL, EFFORT, ACTS, SESSION_LABEL];
 
 const ACTS_CHOICES: PickerChoice[] = [
   { id: 'manual', label: 'Manual (recommended)' },
@@ -130,6 +131,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
 
   return (
     <>
+      <AssistantIdentityRow identity={view.identity} />
       <SettingRow
         label={PROVIDER}
         hint="Ask Spark keeps its read-only mode."

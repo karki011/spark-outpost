@@ -236,6 +236,7 @@ export const SPEC_GROUPS = {
     'settings-sheet',
     'settings-lists',
     'spark-assistant-settings',
+    'assistant-identity',
     'spark-rule-card',
     'spark-rules-edit',
     'spark-plugins-edit',

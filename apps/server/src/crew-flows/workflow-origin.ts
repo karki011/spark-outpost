@@ -8,6 +8,7 @@ const STARTED_BY: Record<WorkflowRunSource, string> = {
   catch_up: 'its schedule started it to catch up on a missed time',
   trigger: 'one of its triggers started it',
   agent: 'a chat’s agent started it with spark_workflow',
+  assistant: 'Ask Spark started it as a job for one Spark',
   github_page: 'the user started it as a review from the Reviews page',
   github_auto: 'an automatic review from the Reviews page started it',
 };

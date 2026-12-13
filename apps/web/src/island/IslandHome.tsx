@@ -4,6 +4,7 @@ import './island-strip.css';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Approval, ConversationDetail, ConversationSummary } from '@spark-outpost/contracts';
+import { useAssistantSpeaker } from '../api/assistant-identity.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import { homeApi, homeKeys } from '../home/home-api.ts';
@@ -136,6 +137,7 @@ export function IslandHome({ home, calendar, now, onOpenChat }: IslandHomeProps)
   const card = cards[index];
   const strip = soonMeeting(upcoming, calendar.at);
   const askId = home.ask.conversationId;
+  const speaker = useAssistantSpeaker();
   const askCards = askId ? home.ask.cards : [];
   const requestShown = (focus.kind === 'request' || showRequest) && card;
   return (
@@ -168,10 +170,10 @@ export function IslandHome({ home, calendar, now, onOpenChat }: IslandHomeProps)
       )}
       {focus.kind === 'clear' && askCards.length === 0 && <AllClear calendar={calendar} />}
       {askCards.length > 0 && (
-        <section className="isl-askcards" aria-label="Ask Spark needs you">
+        <section className="isl-askcards" aria-label={`${speaker} needs you`}>
           {askCards.map((approval) => (
             <div key={approval.id} className="isl-inbox-ask">
-              <span className="isl-inbox-ask-from">Ask Spark</span>
+              <span className="isl-inbox-ask-from">{speaker}</span>
               <AskCard
                 approval={approval}
                 conversationId={askId!}

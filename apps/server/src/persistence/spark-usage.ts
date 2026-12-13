@@ -111,6 +111,7 @@ const WORKFLOW_REQUESTERS: Readonly<Record<WorkflowRunSource, SparkRequestedBy>>
   trigger: 'trigger',
   github_auto: 'trigger',
   agent: 'agent',
+  assistant: 'assistant',
 };
 
 const RUN_REQUESTERS: Readonly<Record<string, SparkRequestedBy>> = {
