@@ -12,7 +12,6 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  shownModelName,
   type ArtifactPage,
   type ConversationDetail,
   type InvolvementLevel,
@@ -28,7 +27,7 @@ import { useTooltip } from '../../ui/Tooltip.tsx';
 import { contextPercent, latestContext } from '../../usage/format.ts';
 import { currentModel } from '../composer/model-options.ts';
 import { useChatAgent } from '../composer/use-chat-agent.ts';
-import { unlistedPinName } from '../composer/shown-model.ts';
+import { pickedModelName, unlistedPinName } from '../composer/shown-model.ts';
 import { permissionState } from '../composer/mode-summary.ts';
 import { requestProjectMenu } from '../project/project-menu-request.ts';
 import { useChatWorkspace } from '../project/use-chat-workspace.ts';
@@ -200,7 +199,7 @@ function OpenRail({
   const branch = workspace.data?.current ?? null;
   const reading = latestContext(detail.runs, settings.provider);
   const picked = currentModel(settings, agent.capabilities);
-  const listed = picked ? shownModelName(picked) : null;
+  const listed = picked ? pickedModelName(picked, settings, agent.capabilities, detail.runs) : null;
   const unlisted = unlistedPinName(settings, agent.capabilities, detail.runs);
   const mode = permissionState(settings, agent.capabilities).label;
   const rows = railRows({

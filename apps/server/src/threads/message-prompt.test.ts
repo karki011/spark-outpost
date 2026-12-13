@@ -47,6 +47,14 @@ describe('a message from another chat that starts a turn', () => {
     expect(text).not.toContain('replyTo');
   });
 
+  it('tells a task turn that this chat’s own level still decides publishing, and no other kind', () => {
+    const line = 'This chat’s own autonomy level and mode still decide publishing';
+    expect(askTurnPreamble(ask({ kind: 'task', wantsReply: true }))).toContain(line);
+    for (const kind of ['message', 'report', 'reply'] as const) {
+      expect(askTurnPreamble(ask({ kind }))).not.toContain(line);
+    }
+  });
+
   it('asks a task turn to end with the three report sections and to leave the branch to Spark', () => {
     const text = askTurnPreamble(ask({ kind: 'task', wantsReply: true }));
     expect(text).toContain('"Changed:"');

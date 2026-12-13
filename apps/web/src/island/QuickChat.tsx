@@ -11,6 +11,7 @@ import {
 } from '@spark-outpost/contracts';
 import { api, capabilitiesQuery } from '../api/client.ts';
 import { shortLabel } from '../chat/composer/model-options.ts';
+import { prettyModelId } from '../tasks/model-names.ts';
 import { permissionState } from '../chat/composer/mode-summary.ts';
 import { PermissionIcon } from '../chat/composer/PermissionChip.tsx';
 import { PICK_PROJECT_HINT } from '../chat/project/repo-list.ts';
@@ -68,7 +69,7 @@ function useDefaults() {
     settings: defaults.data ?? null,
     capabilities: capabilities.data,
     level: defaults.data?.level ?? null,
-    modelLabel: model ? shortLabel(model.label) : modelId,
+    modelLabel: model ? shortLabel(model.label) : modelId && prettyModelId(modelId),
   };
 }
 

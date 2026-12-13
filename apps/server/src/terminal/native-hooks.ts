@@ -43,6 +43,8 @@ export function isNativeSessionId(value: unknown): value is string {
   return typeof value === 'string' && NATIVE_SESSION_ID.test(value);
 }
 
+const QUESTION_TOOLS = ['AskUserQuestion', 'request_user_input', 'ExitPlanMode'];
+
 const COMMON_EVENTS: Record<string, NativeHookKind> = {
   SessionStart: 'session_start',
   UserPromptSubmit: 'prompt',
@@ -159,8 +161,8 @@ function hookKind(payload: Record<string, unknown>): NativeHookKind | null {
     return null;
   }
   if (
-    name === 'PreToolUse' &&
-    ['AskUserQuestion', 'request_user_input', 'ExitPlanMode'].includes(String(payload.tool_name))
+    (name === 'PreToolUse' || name === 'PermissionRequest') &&
+    QUESTION_TOOLS.includes(String(payload.tool_name))
   ) {
     return 'question';
   }

@@ -39,8 +39,12 @@ export function floorRuling(set: SparkRuleSet, id: FloorRuleId): RuleRuling | nu
 
 const FLOOR_DEFAULTS: Partial<Record<FloorRuleId, RuleEffect>> = { WriteOutside: 'ask' };
 
+export function floorDefault(id: FloorRuleId): RuleEffect | null {
+  return FLOOR_DEFAULTS[id] ?? null;
+}
+
 export function floorEffect(set: SparkRuleSet, id: FloorRuleId): RuleEffect | null {
-  return floorRuling(set, id)?.effect ?? FLOOR_DEFAULTS[id] ?? null;
+  return floorRuling(set, id)?.effect ?? floorDefault(id);
 }
 
 export function ghExactRuling(set: SparkRuleSet, prefix: string): RuleRuling | null {

@@ -78,7 +78,7 @@ test('removes a project after one confirmation and undo brings its chats back @p
   await menu.getByRole('menuitem', { name: 'Remove camp' }).click();
   const confirm = page.getByRole('menu', { name: 'Remove live-crew?' });
   await expect(confirm).toContainText(
-    'Remove live-crew? Its chats move to Chats. Nothing on disk is deleted.',
+    'Remove live-crew? Its chats stay in the list with no camp. Nothing on disk is deleted.',
   );
   await confirm.getByRole('menuitem', { name: 'Cancel' }).click();
   await expect(group(page, 'live-crew')).toBeVisible();

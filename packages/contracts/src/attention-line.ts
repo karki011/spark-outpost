@@ -19,7 +19,7 @@ export function terminalLabel(state: NativeTerminalSession['state']): string {
     starting: 'Starting',
     working: 'Running',
     waiting_for_permission: 'Waiting for permission',
-    waiting_for_input: 'Waiting for input',
+    waiting_for_input: 'Waiting for your answer',
     ready: 'Idle',
     exited: 'Exited',
     error: 'Stopped with an error',

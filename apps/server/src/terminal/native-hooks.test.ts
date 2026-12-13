@@ -71,6 +71,15 @@ describe('native terminal observation', () => {
     });
     expect(
       parseNativeHook('claude', {
+        hook_event_name: 'PermissionRequest',
+        tool_name: 'AskUserQuestion',
+      }),
+    ).toEqual({ kind: 'question' });
+    expect(
+      parseNativeHook('claude', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' }),
+    ).toEqual({ kind: 'permission' });
+    expect(
+      parseNativeHook('claude', {
         hook_event_name: 'Notification',
         notification_type: 'idle_prompt',
       }),
@@ -81,6 +90,32 @@ describe('native terminal observation', () => {
     expect(parseNativeHook('claude', { hook_event_name: 'ElicitationResult' })).toEqual({
       kind: 'tool_start',
     });
+  });
+
+  it('keeps a question waiting for the answer when a permission prompt follows it', () => {
+    const question = parseNativeHook('claude', {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'AskUserQuestion',
+    })!;
+    const prompt = parseNativeHook('claude', {
+      hook_event_name: 'Notification',
+      notification_type: 'permission_prompt',
+    })!;
+    const asked = nativeActivity(question, true);
+    expect(asked).toBe('waiting_for_input');
+    expect(nativeActivity(prompt, true, asked)).toBe('waiting_for_input');
+    expect(nativeActivity(prompt, true, 'working')).toBe('waiting_for_permission');
+    const answered = parseNativeHook('claude', {
+      hook_event_name: 'PostToolUse',
+      tool_name: 'AskUserQuestion',
+    })!;
+    const bash = parseNativeHook('claude', {
+      hook_event_name: 'PermissionRequest',
+      tool_name: 'Bash',
+    })!;
+    const working = nativeActivity(answered, true, asked);
+    expect(working).toBe('working');
+    expect(nativeActivity(bash, true, working)).toBe('waiting_for_permission');
   });
 
   it('reads the Interrupt Codex 0.162.1 sends after Esc in its approval menu', () => {

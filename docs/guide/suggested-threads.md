@@ -11,7 +11,7 @@ Start a piece that a thread, or a chat you started in a camp, suggested. About 1
 Those chats can't start threads. When one finds a separate piece that should ship on its own, it lists it under **Suggested threads**: up to 5, a title and a line each.
 
 1. Open the camp conversation. A thread's pieces sit in its **Report**; a chat you started sends **Suggested threads from** that chat.
-2. Select **Start thread** on a piece. It starts with the camp conversation's agent, model and mode.
+2. Select **Start thread** on a piece. It starts on the suggesting chat's model and effort.
 3. The piece reads **Started**. Select **Open ›** to go to the thread.
 
 The camp conversation's agent may start a piece too, with `spark_threads`, following its [mode](agent-mode.md).

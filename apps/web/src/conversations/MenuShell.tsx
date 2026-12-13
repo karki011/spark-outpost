@@ -20,6 +20,7 @@ export interface MenuAnchor {
 interface ItemProps {
   icon?: ReactNode;
   label: string;
+  detail?: string;
   danger?: boolean;
   checked?: boolean;
   trailing?: ReactNode;
@@ -31,6 +32,7 @@ interface ItemProps {
 export function MenuItem({
   icon,
   label,
+  detail,
   danger,
   checked,
   trailing,
@@ -43,13 +45,21 @@ export function MenuItem({
       type="button"
       role={checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={checked}
+      aria-label={detail ? `${label}, ${detail}` : undefined}
       className={danger ? 'danger' : undefined}
       disabled={disabled}
       title={title}
       onClick={onSelect}
     >
       {icon}
-      <span>{label}</span>
+      {detail ? (
+        <span className="menu-text">
+          <span className="menu-label">{label}</span>
+          <span className="menu-detail">{detail}</span>
+        </span>
+      ) : (
+        <span>{label}</span>
+      )}
       {checked && (
         <span className="tk">
           <CheckIcon className="tick" />

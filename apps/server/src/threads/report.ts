@@ -66,13 +66,17 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
   let current: string[] = rest;
   let inSection: Section | null = null;
   let bulletList = false;
+  let newBlock = true;
   for (const line of reply.split('\n')) {
     const label = LABEL_LINE.exec(line);
     if (label) {
       const section = sectionOf(label[1]!);
       inSection = section;
-      current = lines.get(section) ?? [];
+      const earlier = lines.get(section) ?? [];
+      if (newBlock) rest.push(...earlier);
+      current = newBlock ? [] : earlier;
       lines.set(section, current);
+      newBlock = false;
       current.push(label[2] ?? '');
       bulletList = (label[2] ?? '').trim() === '';
       continue;
@@ -84,6 +88,7 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
       inSection = null;
     }
     if (!bulleted && line.trim() !== '') bulletList = false;
+    if (line.trim() === '') newBlock = true;
     current.push(line);
   }
   const found = new Map<Section, string>();

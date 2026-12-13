@@ -37,6 +37,7 @@ import { RowTitle, useMarquee } from './RowTitle.tsx';
 import { useSortableMotion } from './use-sortable-motion.ts';
 import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
+import { spokenName } from './spoken-name.ts';
 import { ParentMark } from './ParentMark.tsx';
 import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
 import { parentMarkText } from './thread-tree.ts';
@@ -169,6 +170,16 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     recencyLabel(chat.updatedAt),
     autoArchived,
   ].filter(Boolean);
+  const spoken = spokenName([
+    title,
+    chat.pullRequest && PULL_REQUEST_LABELS[chat.pullRequest],
+    parentShown && chat.parent ? `thread of ${chat.parent.title}` : null,
+    parentShown && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
+    terminal && 'Terminal session',
+    chat.match?.parts.map((part) => part.text).join(''),
+    chat.teammate && `with ${chat.teammate.name}`,
+    autoArchived,
+  ]);
   const text = (
     <span className="rt">
       <span className="row-title-line">
@@ -181,10 +192,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
         {chat.pullRequest && <PullRequestMark state={chat.pullRequest} />}
       </span>
       {parentShown && <ParentMark chat={chat} />}
-      {terminal && <span className="sr-only">, Terminal session</span>}
       {chat.match && <MatchSnippet match={chat.match} />}
-      {chat.teammate && <span className="sr-only">with {chat.teammate.name}</span>}
-      {autoArchived && <span className="sr-only">, {autoArchived}</span>}
     </span>
   );
   const content = (
@@ -205,6 +213,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
         <button
           type="button"
           className="row-open"
+          aria-label={spoken}
           aria-current={selected ? 'page' : undefined}
           aria-describedby={described ? describedId : undefined}
           title={tooltip.join(' · ')}

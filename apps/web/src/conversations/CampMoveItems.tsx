@@ -22,12 +22,9 @@ export function CampMoveItems({ projects, current, newCamp, onMove }: CampMoveIt
           key={project.id}
           icon={<CampIcon />}
           label={project.name}
+          title={project.name}
           checked={project.id === current}
-          trailing={
-            project.campConversationId === null ? (
-              <span className="menu-note">{NO_CONVERSATION_YET}</span>
-            ) : undefined
-          }
+          {...(project.campConversationId === null ? { detail: NO_CONVERSATION_YET } : {})}
           onSelect={() => onMove(project.id)}
         />
       ))}

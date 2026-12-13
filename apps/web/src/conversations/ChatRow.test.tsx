@@ -116,6 +116,17 @@ describe('ChatRow', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
+  it('reads its parts with one comma and space between them', () => {
+    renderRow({
+      ...chat,
+      sessionType: 'terminal',
+      teammate: { id: 't', name: 'Pip', face: { shape: 'round', color: 'ember' } },
+    } as ConversationSummary);
+    expect(screen.getByRole('button', { name: /^Orders API/ }).getAttribute('aria-label')).toBe(
+      'Orders API, Terminal session, with Pip',
+    );
+  });
+
   it('shows only the title', () => {
     renderRow();
     const open = screen.getByRole('button', { name: /^Orders API/ });

@@ -4,7 +4,7 @@ import { providerIdSchema, providerName, type ExpandedStep } from '@spark-outpos
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
-import { shortLabel } from '../chat/composer/model-options.ts';
+import { modelName } from '../tasks/model-names.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
@@ -89,7 +89,10 @@ function ModeWords({ spark }: { spark: CrewSpark }) {
     enabled: known.success && spark.agentMode !== null,
   });
   const agent = known.success
-    ? [providerName(known.data), spark.model ? shortLabel(spark.model) : null]
+    ? [
+        providerName(known.data),
+        spark.model ? modelName(capabilities.data?.models ?? [], spark.model) : null,
+      ]
         .filter(Boolean)
         .join(' · ')
     : 'Agent and model from the chat';

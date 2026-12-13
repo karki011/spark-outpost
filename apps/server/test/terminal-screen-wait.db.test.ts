@@ -7,7 +7,8 @@ import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { listAttentionItems } from '../src/persistence/attention-items.ts';
 import { nativeTerminalRow, type NativeTerminalRow } from '../src/persistence/native-terminals.ts';
 import type { LiveSession } from '../src/terminal/native-runtime-types.ts';
-import { MENU_POLLS, watchScreenWaits } from '../src/terminal/native-screen-wait.ts';
+import { MENU_POLLS, MENU_REASON, watchScreenWaits } from '../src/terminal/native-screen-wait.ts';
+import { STARTING_REASON } from '../src/terminal/native-launch-checks.ts';
 import { setNativeTerminalState } from '../src/persistence/native-terminal-turns.ts';
 import { projectAt } from './thread-plan-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
@@ -19,7 +20,7 @@ const TRUST_PROMPT = [
   'enter to confirm · esc to cancel',
 ].join('\n');
 const PROMPT = '❯ \n? for shortcuts';
-const REASON = 'Waiting for native lifecycle events.';
+const REASON = STARTING_REASON;
 
 let t: TestDb;
 let scratch: string;
@@ -85,7 +86,7 @@ describe('a Terminal session whose CLI shows a menu before any hook', () => {
 
       expect(await nativeTerminalRow(t.db, row.conversation_id)).toMatchObject({
         state: 'waiting_for_input',
-        reason: REASON,
+        reason: MENU_REASON,
       });
       expect(await statusOf(row.conversation_id)).toBe('needs_you');
       expect(await attentionKeys(row.conversation_id)).toEqual(['terminal']);

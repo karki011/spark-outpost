@@ -59,9 +59,9 @@ export const REPORTING = [
 
 export const PUBLISHING_HEADING = 'Publishing';
 export const PUBLISH_FULL_AUTO =
-  'Full auto is the publishing default, not an override of the user’s instructions. Spark may ask you to publish when done; honor any current restriction on committing, pushing or pull requests.';
+  'This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. Only the user’s own restriction on committing, pushing or pull requests overrides it.';
 export const PUBLISH_NO_REMOTE =
-  "There is no remote: commit on this branch only when the user’s current instructions permit it; don't try to push.";
+  "There is no remote. This chat is at Full auto → PR: when you finish, Spark asks you to commit on this branch, and that is the user’s standing permission, also for a task from another chat; only the user’s own restriction on committing overrides it. Don't try to push.";
 export const PUBLISH_CHECKOUT =
   "This chat works in your checkout and has no branch of its own to push. Keep the change; don't push.";
 export const PUBLISH_NOT_GIT =

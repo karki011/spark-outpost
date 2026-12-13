@@ -2,9 +2,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { WorkflowRunStep } from '@spark-outpost/contracts';
+import type { CrewMember, WorkflowRunStep } from '@spark-outpost/contracts';
 import { customAgentsKey } from '../api/custom-agents.ts';
 import { setupKey } from '../api/setup.ts';
+import { RunStepList } from './RunStepList.tsx';
 import { RunStepPanel } from './RunStepPanel.tsx';
 
 afterEach(cleanup);
@@ -24,7 +25,7 @@ const failed: WorkflowRunStep = {
   finishedAt: '2026-12-12T19:12:00.000Z',
 };
 
-function panel(step: WorkflowRunStep) {
+function panel(step: WorkflowRunStep, member?: CrewMember) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -36,7 +37,7 @@ function panel(step: WorkflowRunStep) {
         step={step}
         label="Pip"
         spark={undefined}
-        member={undefined}
+        member={member}
         approvalId={null}
         passedTo={[]}
         now={Date.parse('2026-12-12T19:13:00.000Z')}
@@ -91,5 +92,48 @@ describe('a step that failed before its agent started', () => {
 
     expect(fact('Agent')).toBe('Not started');
     expect(fact('Set by')).toBe('Not started');
+  });
+});
+
+describe('the agent a step ran on', () => {
+  it('names the model by its display name and shows the effort', () => {
+    const member = {
+      runId: '11111111-1111-4111-8111-111111111111',
+      provider: 'claude',
+      model: 'sonnet',
+      modelLabel: null,
+      effort: 'high',
+      mode: 'ask',
+    } as CrewMember;
+    panel(
+      { ...failed, state: 'succeeded', note: 'Done.', failedAgent: null, runId: member.runId },
+      member,
+    );
+
+    expect(fact('Agent')).toMatch(/^Claude · Sonnet · High/);
+  });
+
+  it('lists a failed step’s agent under All steps', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(setupKey, { providers: [] });
+    client.setQueryData(customAgentsKey, []);
+    render(
+      <QueryClientProvider client={client}>
+        <RunStepList
+          members={[]}
+          steps={[
+            { ...failed, failedAgent: { provider: 'codex', model: 'gpt-9', from: 'workflow' } },
+          ]}
+          labels={new Map([['pip', 'Pip']])}
+          sparkById={new Map()}
+          asking={new Set()}
+          selected={null}
+          now={0}
+          onSelect={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('list', { name: 'All steps' }).textContent).toContain('Codex · gpt-9');
   });
 });

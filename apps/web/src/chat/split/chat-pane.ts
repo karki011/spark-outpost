@@ -1,4 +1,4 @@
-import { UNTITLED_CONVERSATION } from '@spark-outpost/contracts';
+import { UNTITLED_CONVERSATION, campChatTitle } from '@spark-outpost/contracts';
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface ChatPane {
@@ -48,7 +48,9 @@ export function paneLabel(pane: ChatPane, title: string): string | undefined {
 
 export function chatHeading(title: string, inCamp: boolean, terminal: boolean): string {
   const trimmed = title.trim();
-  if (trimmed !== '' && trimmed !== UNTITLED_CONVERSATION) return title;
+  if (trimmed !== '' && trimmed !== UNTITLED_CONVERSATION) {
+    return inCamp ? campChatTitle(title) : title;
+  }
   if (terminal) return 'New Terminal session';
   return inCamp ? 'New thread' : UNTITLED_CONVERSATION;
 }

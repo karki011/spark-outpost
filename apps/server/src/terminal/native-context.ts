@@ -1,4 +1,4 @@
-import { modePosture } from '@spark-outpost/contracts';
+import { modePosture, type NativeTerminalSession } from '@spark-outpost/contracts';
 import { createRunObservations } from '../observations/run-observations.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
@@ -43,7 +43,12 @@ export function boundedNativeMode(
   return rank[reported] < rank[selected] ? observed : selectedMode;
 }
 
-export function nativeActivity(event: NativeHookEvent, active: boolean) {
+export function nativeActivity(
+  event: NativeHookEvent,
+  active: boolean,
+  current?: NativeTerminalSession['state'],
+) {
+  if (event.kind === 'permission' && current === 'waiting_for_input') return current;
   const states = {
     session_start: active ? 'working' : 'ready',
     prompt: 'working',

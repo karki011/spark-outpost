@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Project } from '@spark-outpost/contracts';
 import { CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
+import { CAMP_CHATS_MOVED, campConversationLabel } from './CampRows.tsx';
 import { MenuItem, MenuShell, type MenuAnchor } from './MenuShell.tsx';
 
 interface ProjectMenuProps {
@@ -30,7 +31,11 @@ export function ProjectMenu({
 
   const mainItems = (
     <>
-      <MenuItem icon={<CommentIcon />} label="Open camp conversation" onSelect={run(onOpenCamp)} />
+      <MenuItem
+        icon={<CommentIcon />}
+        label={campConversationLabel(project.campConversationId != null)}
+        onSelect={run(onOpenCamp)}
+      />
       <MenuItem icon={<PlusIcon />} label="New thread" onSelect={run(onNewThread)} />
       <MenuItem icon={<PenIcon />} label="Rename" onSelect={run(onRename)} />
       <hr />
@@ -46,7 +51,7 @@ export function ProjectMenu({
   const confirmItems = (
     <>
       <p className="ctx-note">
-        Remove <b>{project.name}</b>? Its chats move to Chats. Nothing on disk is deleted.
+        Remove <b>{project.name}</b>? {CAMP_CHATS_MOVED} Nothing on disk is deleted.
       </p>
       <MenuItem icon={<TrashIcon />} label="Remove" danger onSelect={run(onRemove)} />
       <MenuItem label="Cancel" onSelect={onClose} />
