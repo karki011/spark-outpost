@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CampThreadRow, ThreadStatus } from '@spark-outpost/contracts';
 import { toggledStatuses } from './all-threads-filter.ts';
-import { campThreadGroups, countBy, threadCountText } from './all-threads-model.ts';
+import {
+  campThreadGroups,
+  countBy,
+  threadCountText,
+  threadModelText,
+} from './all-threads-model.ts';
 import { allThreadsPath } from './use-all-threads.ts';
 
 const CAMP = '00000000-0000-4000-8000-0000000000aa';
@@ -17,12 +22,28 @@ function row(id: string, status: ThreadStatus): CampThreadRow {
     level: null,
     provider: null,
     model: null,
+    ranModel: null,
     startedBy: null,
     updatedAt: '2026-12-11T00:00:00.000Z',
   };
 }
 
 describe('All threads', () => {
+  it('names a chat on the agent default the way the chat chip does', () => {
+    const named = (provider: string, model: string | null) =>
+      model === null || model === 'default' ? 'Default model' : `${provider}:${model}`;
+    const shop = { provider: 'claude', model: 'default', ranModel: 'claude-opus-5-5' };
+    expect(threadModelText(shop, named)).toBe('Default · claude:claude-opus-5-5');
+    expect(threadModelText({ ...shop, model: null }, named)).toBe(
+      'Default · claude:claude-opus-5-5',
+    );
+    expect(threadModelText({ ...shop, ranModel: null }, named)).toBe('Default model');
+    expect(threadModelText({ ...shop, model: 'sonnet', ranModel: null }, named)).toBe(
+      'claude:sonnet',
+    );
+    expect(threadModelText({ ...shop, provider: null }, named)).toBe('—');
+  });
+
   it('groups rows in the shared status order and leaves out empty groups', () => {
     const groups = campThreadGroups([row('1', 'done'), row('2', 'needs_you'), row('3', 'done')]);
     expect(groups.map((group) => [group.label, group.rows.length])).toEqual([

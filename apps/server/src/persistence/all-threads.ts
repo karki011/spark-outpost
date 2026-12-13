@@ -1,4 +1,5 @@
 import {
+  AGENT_DEFAULT_MODEL,
   campThreadStatus,
   type CampThreadRow,
   type ConversationSummary,
@@ -77,6 +78,19 @@ async function terminalModels(db: Queryable, ids: readonly string[]) {
   return new Map(rows.map((row) => [row.id, row.model]));
 }
 
+async function defaultRanModels(db: Queryable, ids: readonly string[]) {
+  const { rows } = await db.query<{ id: string; model: string }>(
+    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.used_model AS model
+     FROM runs r
+     WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
+       AND (r.model IS NULL OR r.model = $2)
+       AND r.used_model IS NOT NULL AND r.used_model <> $2
+     ORDER BY r.conversation_id, r.created_at DESC`,
+    [ids, AGENT_DEFAULT_MODEL],
+  );
+  return new Map(rows.map((row) => [row.id, row.model]));
+}
+
 function newestFirst(a: ConversationSummary, b: ConversationSummary): number {
   return b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id);
 }
@@ -90,12 +104,13 @@ export async function listAllThreads(
   if (chats.length === 0) return [];
   const ids = chats.map((chat) => chat.id);
   const camps = new Map(chats.map((chat) => [chat.id, { id: chat.camp_id, name: chat.camp_name }]));
-  const [summaries, pulls, settings, terminals, byUser] = await Promise.all([
+  const [summaries, pulls, settings, terminals, byUser, ranOnDefault] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     resolveChatSettingsOf(db, workspaceId, ids),
     terminalModels(db, ids),
     userStartedThreadIds(db, ids),
+    defaultRanModels(db, ids),
   ]);
   const wanted = new Set(filter.statuses);
   return summaries.toSorted(newestFirst).flatMap((chat) => {
@@ -113,6 +128,7 @@ export async function listAllThreads(
         level: chosen?.level ?? null,
         provider: chat.terminal?.provider ?? chosen?.provider ?? null,
         model: chat.terminal ? (terminals.get(chat.id) ?? null) : (chosen?.model ?? null),
+        ranModel: chat.terminal ? null : (ranOnDefault.get(chat.id) ?? null),
         startedBy: chat.parent ?? null,
         startedByYou: byUser.has(chat.id),
         updatedAt: chat.updatedAt,

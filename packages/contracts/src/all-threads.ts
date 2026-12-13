@@ -25,6 +25,7 @@ export const campThreadRowSchema = z.object({
   level: involvementLevelSchema.nullable(),
   provider: z.string().nullable(),
   model: z.string().nullable(),
+  ranModel: z.string().nullable().default(null),
   startedBy: chatRefSchema.nullable(),
   startedByYou: z.boolean().optional(),
   updatedAt: z.string(),

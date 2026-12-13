@@ -97,6 +97,33 @@ describe('All threads', () => {
     expect(await titles({ statuses: [], camp: docs.id })).toEqual(['Failed']);
   });
 
+  it('names the model a chat on the agent default last ran on', async () => {
+    const onDefault = await chatIn([shop.id], 'On default');
+    const run = await turnIn(t, onDefault, 'succeeded');
+    await t.db.query(`UPDATE runs SET model = 'default', used_model = $2 WHERE id = $1`, [
+      run,
+      'claude-opus-5-5',
+    ]);
+    const picked = await chatIn([shop.id], 'Picked');
+    const pickedRun = await turnIn(t, picked, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET model = 'sonnet', used_model = 'claude-sonnet-5' WHERE id = $1`,
+      [pickedRun],
+    );
+    const unreported = await chatIn([shop.id], 'Unreported');
+    const unreportedRun = await turnIn(t, unreported, 'succeeded');
+    await t.db.query(`UPDATE runs SET model = 'default', used_model = 'default' WHERE id = $1`, [
+      unreportedRun,
+    ]);
+
+    const rows = await listAllThreads(t.db, t.workspaceId, everything);
+    const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
+
+    expect(ran(onDefault)).toBe('claude-opus-5-5');
+    expect(ran(picked)).toBeNull();
+    expect(ran(unreported)).toBeNull();
+  });
+
   it('is not limited by the chat list page', async () => {
     await t.db.query(
       `WITH made AS (

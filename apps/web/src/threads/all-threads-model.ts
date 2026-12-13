@@ -4,6 +4,9 @@ import {
   type CampThreadRow,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
+import { AGENT_DEFAULT } from '../chat/composer/model-options.ts';
+import { onAgentDefaultName } from '../chat/composer/shown-model.ts';
+import type { ModelNamer } from '../tasks/model-names.ts';
 
 export interface CampThreadGroup {
   status: ThreadStatus;
@@ -29,4 +32,14 @@ export function countBy<K extends string>(
 
 export function threadCountText(count: number): string {
   return count === 1 ? '1 thread' : `${count} threads`;
+}
+
+export function threadModelText(
+  row: Pick<CampThreadRow, 'provider' | 'model' | 'ranModel'>,
+  modelName: ModelNamer,
+): string {
+  if (!row.provider) return '—';
+  const onDefault = row.model === null || row.model === AGENT_DEFAULT;
+  if (onDefault && row.ranModel) return onAgentDefaultName(modelName(row.provider, row.ranModel));
+  return modelName(row.provider, row.model);
 }

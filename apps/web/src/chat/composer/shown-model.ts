@@ -31,6 +31,10 @@ export function unlistedPinName(
 
 export const AGENT_DEFAULT_NAME = 'Default';
 
+export function onAgentDefaultName(ranName: string | null): string {
+  return ranName ? `${AGENT_DEFAULT_NAME} · ${ranName}` : AGENT_DEFAULT_NAME;
+}
+
 function ranOnDefault(run: Run, provider: string | null): boolean {
   return (
     !run.parentRunId &&
@@ -49,6 +53,7 @@ export function pickedModelName(
 ): string {
   if (option.id !== AGENT_DEFAULT) return shownModelName(option);
   const ran = runs.findLast((run) => ranOnDefault(run, settings.provider));
-  if (!ran?.usedModel) return AGENT_DEFAULT_NAME;
-  return `${AGENT_DEFAULT_NAME} · ${modelName(capabilities?.models ?? [], ran.usedModel)}`;
+  return onAgentDefaultName(
+    ran?.usedModel ? modelName(capabilities?.models ?? [], ran.usedModel) : null,
+  );
 }

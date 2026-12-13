@@ -16,7 +16,12 @@ import { pullRequestFact } from '../tasks/threads-pane.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-filter.ts';
-import { campThreadGroups, countBy, threadCountText } from './all-threads-model.ts';
+import {
+  campThreadGroups,
+  countBy,
+  threadCountText,
+  threadModelText,
+} from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
 const COLUMNS = ['Thread', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
@@ -93,7 +98,7 @@ function ThreadRowCells({ row, modelName, onOpenChat }: RowProps) {
         <PullRequestCell row={row} />
       </td>
       <td>{row.level ? autonomyLabel(row.level) : <span className="at-none">None</span>}</td>
-      <td>{row.provider ? modelName(row.provider, row.model) : '—'}</td>
+      <td>{threadModelText(row, modelName)}</td>
     </tr>
   );
 }

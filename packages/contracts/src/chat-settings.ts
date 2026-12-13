@@ -48,7 +48,7 @@ export function shortModelLabel(label: string): string {
   return label.replace(/\s*\(.*\)\s*$/, '').trim() || label;
 }
 
-const AGENT_DEFAULT_MODEL = 'default';
+export const AGENT_DEFAULT_MODEL = 'default';
 
 export function shownModelName(option: Pick<ModelOption, 'id' | 'label' | 'description'>): string {
   const described = option.description?.split('·')[0]?.trim();
