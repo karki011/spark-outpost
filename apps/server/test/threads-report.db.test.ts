@@ -2,11 +2,12 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NONE_STATED, REPORT_FOOTER } from '@spark-outpost/contracts';
+import { NONE_STATED, REPORT_FOOTER, REPORTED_BLOCKER } from '@spark-outpost/contracts';
 import { waitingAsksWithEndedTurn } from '../src/persistence/chat-asks.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
 import { listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { threadRows } from '../src/persistence/threads.ts';
 import {
   NO_REPLY_REASONS,
   SEND_REFUSALS,
@@ -88,6 +89,21 @@ describe('a thread’s report to its parent', () => {
     const [turn, ...others] = await turnsOf(t, parent.id);
     expect(others).toEqual([]);
     expect(turn).toMatchObject({ source: 'chat', user_message_id: sent!.id });
+  });
+
+  it('marks a thread whose report says it is blocked as Needs you, with the reason', async () => {
+    await endTask(
+      t,
+      api,
+      'succeeded',
+      'Result: blocked\nChanged: None\nRisks: None\nBlockers: The API key is missing.',
+    );
+
+    await pass();
+
+    expect(await reportOn(t, api.id)).toMatchObject({ result: 'blocked', status: 'needs_you' });
+    const [row] = await threadRows(t.db, parent.id);
+    expect(row).toMatchObject({ status: 'needs_you', why: REPORTED_BLOCKER });
   });
 
   it('tells the parent when the user started the thread from a suggestion', async () => {

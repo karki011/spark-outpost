@@ -45,9 +45,13 @@ export const threadPullRequestSchema = z.object({
 });
 export type ThreadPullRequest = z.infer<typeof threadPullRequestSchema>;
 
+export const threadResultSchema = z.enum(['done', 'partial', 'blocked']);
+export type ThreadResult = z.infer<typeof threadResultSchema>;
+
 export const threadReportSchema = z.object({
   status: threadStatusSchema,
   reason: z.string().nullable(),
+  result: threadResultSchema.nullable().default(null),
   changed: z.string(),
   risks: z.string(),
   blockers: z.string(),
@@ -61,6 +65,16 @@ export const threadReportSchema = z.object({
 export type ThreadReport = z.infer<typeof threadReportSchema>;
 
 export const NONE_STATED = 'None stated';
+export const REPORTED_BLOCKER = 'It reported a blocker.';
+
+const NOTHING = /^(?:none(?: stated)?|nothing)\.?$/i;
+
+export function reportBlocked(
+  report: Pick<ThreadReport, 'result' | 'changed' | 'blockers'>,
+): boolean {
+  if (report.result !== null) return report.result === 'blocked';
+  return NOTHING.test(report.changed.trim()) && !NOTHING.test(report.blockers.trim());
+}
 export const ALSO_SAID = 'Also said';
 export const REPORT_FOR = "For this chat's agent · not your message";
 export const REPORT_FOOTER =

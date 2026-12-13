@@ -10,18 +10,20 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 
 ## The report
 
-| Part                                          | Comes from                                                   |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| **Status**                                    | Spark. A failed or stopped turn reads **Needs you** with why |
-| **Changed**                                   | The thread's reply                                           |
-| **Branch and pull request**                   | Spark's own record: branch, committed, pushed, pull request  |
-| **Risks**, **Blockers**                       | The thread's reply; **None stated** when it named none       |
-| [**Suggested threads**](suggested-threads.md) | The thread's reply                                           |
-| **Also said**                                 | The rest of its reply                                        |
+| Part                                          | Comes from                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Status**                                    | Spark. A failed or stopped turn, or a thread that says it is blocked, reads **Needs you** with why |
+| **Changed**                                   | The thread's reply                                                                                 |
+| **Branch and pull request**                   | Spark's own record: branch, committed, pushed, pull request                                        |
+| **Risks**, **Blockers**                       | The thread's reply; **None stated** when it named none                                             |
+| [**Suggested threads**](suggested-threads.md) | The thread's reply                                                                                 |
+| **Also said**                                 | The rest of its reply                                                                              |
+
+A thread ends its reply with **Result:** done, partial or blocked. **Blocked** (or, with no Result line, changing nothing and naming a blocker) shows the thread as **Needs you** everywhere, with "It reported a blocker.", until a later turn reports otherwise. A check or review that found problems is done.
 
 The camp conversation shows a folded **Report**; **Needs you** starts unfolded. Its words are unchecked.
 
-A report is for the camp conversation's agent and [never your message](chat-messages.md): it starts a turn there, or joins the running one, and allows no push or pull request. There the agent may message and stop only its own threads.
+A report is for the camp conversation's agent and [never your message](chat-messages.md): it starts a turn there, waiting in the queue while a turn runs, and allows no push or pull request. There the agent may message and stop only its own threads.
 
 Typing in a thread later updates its row without waking it.
 

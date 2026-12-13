@@ -41,6 +41,7 @@ afterEach(async () => {
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'Added the endpoint.',
   risks: 'None stated',
   blockers: 'None stated',

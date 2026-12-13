@@ -22,6 +22,7 @@ const ASK = '33333333-3333-4333-8333-333333333333';
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'Added the orders endpoint.',
   risks: 'None stated',
   blockers: 'None stated',

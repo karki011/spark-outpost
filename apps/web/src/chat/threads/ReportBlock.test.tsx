@@ -16,6 +16,7 @@ const THREAD = '22222222-2222-4222-8222-222222222222';
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
   reason: null,
+  result: null,
   changed: 'New payments/v2 client, 14 files.',
   risks: 'Refund path is untested.',
   blockers: '',

@@ -1,4 +1,5 @@
 import {
+  REPORTED_BLOCKER,
   THREADS_STARTED_ACTIVITY,
   heldReason,
   threadsStartSchema,
@@ -290,6 +291,7 @@ function whyNeedsUser(summary: ConversationSummary): string | null {
   if (summary.thread?.status !== 'needs_you') return null;
   if (summary.attention) return summary.attention.title;
   const run = summary.latestRun;
+  if (run?.status === 'succeeded') return REPORTED_BLOCKER;
   if (run?.status === 'cancelled') return TURN_STOPPED;
   return run?.error ?? TURN_FAILED;
 }
