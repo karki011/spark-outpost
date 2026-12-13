@@ -142,18 +142,43 @@ describe('a step that can’t run as set', () => {
       null,
       deps(['claude']),
     );
-    expect(result).toEqual({ settings: null, assigned: null, failed: notSetUp('Codex') });
+    expect(result).toEqual({
+      settings: null,
+      assigned: null,
+      failed: notSetUp('Codex'),
+      attempted: { provider: 'codex', from: 'step' },
+    });
   });
 
   it('fails a custom agent step, which can’t keep the read-only gate', async () => {
     const layers = [step({ provider: 'acp', acpAgentId: AIDER })];
     const result = await resolveStepAgent(own, layers, null, deps());
     expect(result.failed).toBe(customAgentStep('Aider'));
+    expect(result.failed && result.attempted).toEqual({
+      provider: 'acp',
+      acpAgentId: AIDER,
+      from: 'step',
+    });
   });
 
   it('fails a model the step’s agent doesn’t offer', async () => {
     const layers = [step({ model: 'opus' }), flow({ provider: 'codex' })];
     const result = await resolveStepAgent(own, layers, null, deps());
     expect(result.failed).toMatch(/Codex doesn’t offer the model opus/);
+    expect(result.failed && result.attempted).toEqual({
+      provider: 'codex',
+      model: 'opus',
+      from: 'step',
+    });
+  });
+
+  it('names the workflow default when that is the agent that isn’t set up', async () => {
+    const layers = [step({ effort: 'Low' }), flow({ provider: 'codex', model: 'gpt-5.5' })];
+    const result = await resolveStepAgent(own, layers, null, deps(['claude']));
+    expect(result.failed && result.attempted).toEqual({
+      provider: 'codex',
+      model: 'gpt-5.5',
+      from: 'workflow',
+    });
   });
 });

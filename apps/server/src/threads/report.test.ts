@@ -227,4 +227,26 @@ describe('a thread’s report', () => {
     const failed = reportText(buildReport({ status: 'cancelled', reply: '', error: null }, FACTS));
     expect(failed.split('\n')[0]).toBe(`Status: Needs you (${TURN_REASONS.stopped})`);
   });
+
+  it('drops the agent’s commit and push claims from Changed, so Spark’s record stands', () => {
+    const reply = [
+      'Changed:',
+      '- New file `cart.test.js` (uncommitted).',
+      '- Edited cart.js (not committed, not pushed).',
+      '- Edited tax.js ( uncommitted ).',
+      'Risks: None',
+      'Blockers: None',
+    ].join('\n');
+    const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
+    expect(report.changed).toBe('- New file `cart.test.js`.\n- Edited cart.js.\n- Edited tax.js.');
+    expect(reportText(report)).toContain(
+      'Branch and pull request: branch spark/orders-api · committed · pushed',
+    );
+  });
+
+  it('keeps the agent’s prose about committing, outside the record claims', () => {
+    const reply = 'Changed: I left the commit to Spark.\nRisks: None\nBlockers: None';
+    const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
+    expect(report.changed).toBe('I left the commit to Spark.');
+  });
 });

@@ -17,7 +17,7 @@ import {
 export const SUGGEST_SHAPE =
   'You can\'t start threads. When a separate piece of work should ship on its own, add a "Suggested threads:" section with one line per piece, "- Title: what it does".';
 
-export const REPORT_SHAPE = `End your reply with three labelled sections, each on its own line: "Changed:" (what you changed), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch or pull request: Spark adds its own record of them.`;
+export const REPORT_SHAPE = `End your reply with three labelled sections, each on its own line: "Changed:" (what you changed), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch, the pull request or whether the change is committed or pushed: Spark adds its own record of them.`;
 
 export const TURN_REASONS = {
   failed: 'Its turn failed.',
@@ -98,6 +98,15 @@ const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
 const EMPHASIS = /^(?:\*\*|__)(.+?)(?:\*\*|__)\s*/;
 const SPLIT = /\s*(?::|\s[—–-])\s+/;
 const NONE = /^none\.?$/i;
+const CLAIM = String.raw`(?:still\s+|left\s+)?(?:un|not\s+(?:yet\s+)?)?(?:committed|pushed)(?:\s+(?:yet|locally))?`;
+const RECORD_CLAIM = new RegExp(
+  String.raw`\s*\(\s*${CLAIM}(?:(?:\s*[,;]\s*|\s+and\s+)${CLAIM})*\s*\)`,
+  'gi',
+);
+
+export function withoutRecordClaims(text: string): string {
+  return text.replace(RECORD_CLAIM, '');
+}
 
 function suggestionOf(text: string): SuggestedThread | null {
   const plain = text.trim();
@@ -160,7 +169,7 @@ export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport 
   return {
     status: reason === null ? facts.status : 'needs_you',
     reason,
-    changed: found.get('changed') ?? (loose.changed || NONE_STATED),
+    changed: withoutRecordClaims(found.get('changed') ?? loose.changed) || NONE_STATED,
     risks: found.get('risks') ?? NONE_STATED,
     blockers: found.get('blockers') ?? NONE_STATED,
     suggested: suggestedThreads(found.get('suggested') ?? ''),

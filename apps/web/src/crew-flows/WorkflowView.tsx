@@ -1,4 +1,5 @@
 import './workflow-editor.css';
+import './workflow-agent.css';
 import './run-view.css';
 import './workflow-view.css';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
@@ -16,9 +17,11 @@ import { runWhen, sourceLine } from './run-model.ts';
 import { RunState } from './RunState.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { SparkDot } from './StagePreview.tsx';
+import { StepAgentBadge } from './StepAgentBadge.tsx';
 import { useWorkflowSchedule } from './use-schedule.ts';
 import { useWorkflowTriggers } from './use-triggers.ts';
 import { useOtherWorkflows } from './use-other-workflows.ts';
+import { MissingAgents } from './WorkflowAgentRow.tsx';
 import { useNow, useWorkflowRuns } from './use-workflow-runs.ts';
 import { useStartWorkflowRun, useWorkflowUsage } from './use-workflows.ts';
 import { afterLabel, stepLabels, type SparkName } from './workflow-model.ts';
@@ -111,6 +114,7 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
           </span>
         </p>
       )}
+      <MissingAgents agents={[workflow.agent, ...workflow.steps.map((step) => step.agent)]} />
       {props.runError !== null && (
         <p className="wf-problem wf-error" role="alert">
           <WarnIcon />
@@ -155,6 +159,12 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
                   <small>
                     {afterLabel(workflow.steps, step.id, labels)} · {failureWords(step)}
                   </small>
+                  <StepAgentBadge
+                    spark={sparkById.get(step.sparkId ?? '')}
+                    workflowAgent={workflow.agent}
+                    agent={step.agent}
+                    nested={step.workflowId !== undefined}
+                  />
                   {step.prompt.trim() === '' ? (
                     <small>No extra instructions</small>
                   ) : (

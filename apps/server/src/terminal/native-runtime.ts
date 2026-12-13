@@ -26,6 +26,7 @@ import { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import { stopRun as cancelRun } from '../workflow/stop-run.ts';
 import { nativeControl, nativeLaunchError, NativeRuntimeError } from './native-control.ts';
 import { nativeObserver, hookTokenDigest as digest } from './native-observe.ts';
+import { watchScreenWaits } from './native-screen-wait.ts';
 import { nativeModHost } from './native-mod-host.ts';
 import { attachNativeSession } from './native-attach.ts';
 import { isCancelRequested } from '../persistence/run-events.ts';
@@ -51,7 +52,11 @@ import { terminalAgents } from './terminal-agents.ts';
 import { writeAdoptRecord } from './tmux/adopt-record.ts';
 import { readoptKeptSessions } from './tmux/readopt.ts';
 import { loginShellLocator } from '../agents/acp/agent-cli.ts';
-import { terminalLaunchSettings } from '../persistence/native-terminal-settings.ts';
+import {
+  recordTerminalLaunch,
+  terminalLaunchModel,
+  terminalLaunchSettings,
+} from '../persistence/native-terminal-settings.ts';
 
 export type { NativeRuntime, NativeRuntimeDeps } from './native-runtime-types.ts';
 import type { NativeRuntime, NativeRuntimeDeps, LiveSession } from './native-runtime-types.ts';
@@ -101,6 +106,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
     hook,
     telemetry,
   });
+  const screenWaits = watchScreenWaits({ db: deps.db, live, terminals: deps.terminals, enqueue });
   const exited = (running: LiveSession) => (exit: { exitCode: number }) => {
     const state = exit.exitCode === 0 ? 'exited' : 'error';
     remote.ended(running.row.conversation_id);
@@ -206,6 +212,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
       const prepareLaunch = deps.prepareLaunch ?? prepareNativeLaunch;
       const settings = await terminalLaunchSettings(deps.db, conversationId);
       const record = provider === 'claude' && settings.recordLikeChat;
+      const model = await terminalLaunchModel(deps.db, conversationId, provider, prepared.runId);
       launch = await timer.time('prepare_launch', () =>
         prepareLaunch({
           provider,
@@ -214,6 +221,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           prompt: prepared.prompt,
           instructions: prepared.instructions,
           agentMode: prepared.input.agentMode ?? (provider === 'claude' ? 'auto' : 'agent'),
+          model,
           ...(request.resume && row.native_session_id
             ? { resumeSessionId: row.native_session_id }
             : {}),
@@ -234,10 +242,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           mcpPort: deps.mcp.port,
           ceiling,
         });
-      await deps.db.query(
-        'UPDATE native_terminal_sessions SET observation = $3 WHERE id = $1 AND generation = $2',
-        [row.id, row.generation, launch.observation],
-      );
+      await recordTerminalLaunch(deps.db, row, launch.observation, launch.model ?? null);
       const context = prepared.runId
         ? await nativeTurnContext(deps.db, row, prepared.input, null, waiters)
         : null;
@@ -452,6 +457,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
     },
     async detach() {
       disposed = true;
+      screenWaits.stop();
       try {
         await dependencies.stopAll();
         for (const session of [...live.values()]) {
@@ -470,6 +476,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
     },
     async dispose() {
       disposed = true;
+      screenWaits.stop();
       try {
         await dependencies.stopAll();
         await stopAll();

@@ -93,4 +93,5 @@ export interface LiveSession {
   transcript: SessionTranscript | null;
   readopted?: { at: string; stepsComplete: boolean };
   chatRecord?: { runId: string; record: ChatRecord | null };
+  hookWaits?: number;
 }

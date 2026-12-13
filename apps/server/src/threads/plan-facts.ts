@@ -34,7 +34,11 @@ async function agentFacts(
   return {
     id: provider,
     name: catalogEntry(provider).name,
-    models: (capabilities?.models ?? []).map(({ id, label }) => ({ id, label })),
+    models: (capabilities?.models ?? []).map(({ id, label, description }) => ({
+      id,
+      label,
+      ...(description ? { description } : {}),
+    })),
     efforts: reportedEfforts(provider, capabilities?.efforts ?? null).map((effort) => effort.id),
     modes: modeChoices(provider, capabilities?.modes ?? []),
     capabilities,

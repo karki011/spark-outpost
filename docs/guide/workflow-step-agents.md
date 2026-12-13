@@ -15,6 +15,8 @@ A workflow can run every step on one agent and model, and one step can use anoth
 3. Select a step and set **Agent for this step**, including its **Mode**.
 4. Select **Save**. Each step card shows the agent it will use and **From workflow**, **Step override** or the Spark's own.
 
+The workflow's read-only view shows the same line for each step.
+
 **Clear** and **Use the workflow default** remove a setting.
 
 ## Which one wins
@@ -30,7 +32,7 @@ For a [workflow used as a step](workflow-as-step.md), the outer step wins over e
 
 ## When a step can't use it
 
-- An agent you haven't set up: the editor says so with **Set it up**, and the step fails with the reason. Spark doesn't swap in another agent.
+- An agent you haven't set up: the editor and the read-only view say so with **Set it up**, and the step fails with the reason; in the run its **Agent** and **Set by** still name it. Spark doesn't swap in another agent.
 - A custom agent: the step fails, because a custom agent can't keep a step's read-only rules.
 - A **Mode** above the run's: an agent's change that raises a mode always asks you.
 

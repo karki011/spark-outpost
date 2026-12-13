@@ -217,7 +217,7 @@ A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `re
 
 - The task is an ask from the camp conversation to the thread. Its answer is the **report**: a `chat_asks` row of kind `report` from the thread to its camp conversation, `reply_to` the task, with the structured report in `chat_asks.report`; the latest report is also on `threads.report`. The task ask ends `replied` for a succeeded turn and `no_reply` with the reason otherwise. A later message from the camp conversation with `reply: true` is reported the same way when it started its own turn in the thread; steered and answered with `replyTo`, or settled by the tail fallback, it stays a plain reply.
 - Spark builds the report when the turn the task started ends. Fixed shape:
-  - **Changed**: from the thread's reply.
+  - **Changed**: from the thread's reply, with any commit or push status the agent wrote in parentheses ("(uncommitted)", "(not pushed)") removed: the reply is written before the publish step commits, so its own words would contradict the record below. The task wrapper also asks the agent not to report commit or push state.
   - **Branch and pull request**: Spark's own record (branch, committed, pushed, pull request number, state and checks), never the agent's claim.
   - **Risks** and **Blockers**: from the thread's reply.
   - **Also said**: everything else the thread's reply says (`ThreadReport.said`), shown only when there is something.

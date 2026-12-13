@@ -3,6 +3,7 @@ import { totalCostSourceSchema } from './audit.ts';
 import { crewSlugSchema } from './crew-files.ts';
 import type { WorkflowStep } from './crew-workflow.ts';
 import { runStepIdSchema } from './crew-workflow-nesting.ts';
+import { failedStepAgentSchema } from './workflow-agent.ts';
 
 export const workflowStepStateSchema = z.enum([
   'waiting',
@@ -176,6 +177,7 @@ export const workflowRunStepSchema = z.object({
   outcome: workflowStepOutcomeSchema.nullable().optional(),
   notChecked: z.array(z.string().max(STEP_RESULT_TEXT_MAX)).optional(),
   refused: z.array(stepRefusalSchema).optional(),
+  failedAgent: failedStepAgentSchema.nullable().optional(),
   startedAt: z.iso.datetime({ offset: true }).nullable(),
   finishedAt: z.iso.datetime({ offset: true }).nullable(),
 });

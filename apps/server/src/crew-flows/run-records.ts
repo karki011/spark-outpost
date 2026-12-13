@@ -14,6 +14,7 @@ import {
   type WorkflowRunStep,
   type WorkflowStepState,
 } from '@spark-outpost/contracts';
+import { storedFailedStepAgent } from './failed-step-agent.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { storedNotChecked, storedOutcome, storedRefusals } from './step-results.ts';
 
@@ -151,6 +152,7 @@ interface StepRow {
   outcome: unknown;
   not_checked: unknown;
   refused: unknown;
+  failed_agent?: unknown;
   started_at: Date | null;
   finished_at: Date | null;
 }
@@ -168,6 +170,7 @@ function toStep(row: StepRow): WorkflowRunStep {
     outcome: storedOutcome(row.outcome),
     notChecked: storedNotChecked(row.not_checked),
     refused: storedRefusals(row.refused),
+    failedAgent: storedFailedStepAgent(row.failed_agent),
     startedAt: iso(row.started_at),
     finishedAt: iso(row.finished_at),
   };

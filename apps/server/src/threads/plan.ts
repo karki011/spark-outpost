@@ -11,6 +11,7 @@ import {
   type ProviderId,
   type ThreadPiece,
 } from '@spark-outpost/contracts';
+import { cardFor } from '../model-cards/cards.ts';
 import { firstReportedEffort } from '../providers/efforts.ts';
 import { proposedAboveOwnMode } from './mode-cap.ts';
 import { proposedModeId, unknownProposedMode, type ModeChoice } from './proposed-mode.ts';
@@ -24,7 +25,7 @@ export interface PlanProject {
 export interface PlanAgent {
   id: ProviderId;
   name: string;
-  models: readonly { id: string; label: string }[];
+  models: readonly { id: string; label: string; description?: string }[];
   efforts: readonly string[];
   modes: readonly ModeChoice[];
   capabilities: ProviderCapabilities | undefined;
@@ -151,11 +152,24 @@ function agentOf(facts: PlanFacts, piece: ThreadPiece): PlanAgent {
   );
 }
 
+function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number] | undefined {
+  const card = cardFor({ id: wanted }, agent.id);
+  if (!card) return undefined;
+  const same = (label: string) =>
+    card.match.labels.some((base) => label === base || label.startsWith(`${base} (`));
+  return (
+    agent.models.find((model) => card.match.labels.includes(model.label)) ??
+    agent.models.find((model) => same(model.label))
+  );
+}
+
 function modelOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {
   const wanted = piece.model;
   if (wanted === undefined) return agent.id === parent.provider ? parent.model : null;
   if (agent.models.length === 0) return wanted;
-  const found = agent.models.find((model) => model.id === wanted || sameText(model.label, wanted));
+  const found =
+    agent.models.find((model) => model.id === wanted || sameText(model.label, wanted)) ??
+    offeredAs(agent, wanted);
   if (found) return found.id;
   const names = listed(agent.models.map((model) => model.id));
   throw new PlanRefusal(

@@ -8,7 +8,8 @@ import { redactText, storableText } from '../../audit/redact.ts';
 import { THREAD_CANNOT_BE_PARENT } from '../../persistence/threads.ts';
 import { coordinatesOwnThreads, turnStart } from '../../threads/asks.ts';
 import { planFacts, PlanFactsError } from '../../threads/plan-facts.ts';
-import { planThreads } from '../../threads/plan.ts';
+import { planThreads, type PlanFacts } from '../../threads/plan.ts';
+import { AGENT_DEFAULT_EFFORT, modelNameIn } from '../../threads/thread-models.ts';
 import { SuggestionError, suggestionThreadIds } from '../../threads/suggestions.ts';
 import { deviceRefusal } from '../actions/ask-spark-limits.ts';
 import { actionRun, auditAction, proposeAction } from '../actions/confirm.ts';
@@ -48,7 +49,12 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
   return { id: conversationId, title: row.title };
 }
 
-async function planned(context: SparkToolContext, pieces: Pieces): Promise<StartThreadsAction> {
+interface Planned {
+  action: StartThreadsAction;
+  agents: PlanFacts['agents'];
+}
+
+async function planned(context: SparkToolContext, pieces: Pieces): Promise<Planned> {
   const parent = await parentOf(context);
   const facts = await planFacts(context.deps.db, context.scope.workspaceId, parent.id).catch(
     (error: unknown) => {
@@ -67,24 +73,32 @@ async function planned(context: SparkToolContext, pieces: Pieces): Promise<Start
     { ...facts, suggestionThreads },
   );
   if (plan.kind === 'refusal') throw new SparkToolError(plan.message);
-  return { action: 'start_threads', parent, pieces: plan.pieces };
+  return {
+    action: { action: 'start_threads', parent, pieces: plan.pieces },
+    agents: facts.agents,
+  };
 }
 
-function pieceLines(action: StartThreadsAction) {
+function pieceLines({ action, agents }: Planned) {
   return action.pieces.map((piece) => ({
     title: piece.title,
     chat: piece.conversationId,
     project: piece.project.name,
     agent: piece.provider,
     model: piece.model,
-    effort: piece.effort,
+    modelName: modelNameIn(
+      agents.find((agent) => agent.id === piece.provider)?.models ?? [],
+      piece.model,
+    ),
+    effort: piece.effort ?? AGENT_DEFAULT_EFFORT,
     mode: piece.agentMode,
     starts: threadPlacement(piece, action.pieces),
   }));
 }
 
 async function start(context: SparkToolContext, pieces: Pieces) {
-  const action = await planned(context, pieces);
+  const plan = await planned(context, pieces);
+  const { action } = plan;
   const { db } = context.deps;
   const run = actionRun(context.scope);
   const refusal = await deviceRefusal(db, context.scope.workspaceId, run.runId, action);
@@ -94,7 +108,7 @@ async function start(context: SparkToolContext, pieces: Pieces) {
   }
   const result = await proposeAction(context, action, { sendsTo: null, declineName: 'Discard' });
   return {
-    pieces: pieceLines(action),
+    pieces: pieceLines(plan),
     ...result,
     ...(result.outcome === 'done' ? { next: STARTED_NEXT } : {}),
   };
