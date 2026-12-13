@@ -51,4 +51,15 @@ describe('useStickToBottom', () => {
     act(() => vi.runAllTimers());
     expect(scroller.scrollTop).toBe(1090);
   });
+
+  it('drops a pending catch-up when the transcript goes away', () => {
+    const { getByTestId, unmount } = render(<Transcript />);
+    const scroller = getByTestId('scroller');
+    grow(scroller, 1000);
+    scroller.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    grow(scroller, 1090);
+    window.dispatchEvent(new Event('pointerup'));
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

@@ -12,9 +12,11 @@ interface PinnedRun {
   switched: boolean;
 }
 
-function knownName(provider: string, model: string): boolean {
-  if (provider === 'claude' && spawnName(provider, model) !== null) return true;
-  return cardFor({ id: model }, provider) !== null;
+function sameModel(provider: string, pinned: string, ran: string): boolean {
+  if (pinned === ran) return true;
+  if (provider === 'claude' && spawnName(provider, pinned) !== null) return true;
+  const card = cardFor({ id: pinned }, provider);
+  return card !== null && cardFor({ id: ran }, provider)?.id === card.id;
 }
 
 export async function noteUnlistedModel(
@@ -28,8 +30,8 @@ export async function noteUnlistedModel(
     [runId],
   );
   const run = rows[0];
-  if (!run?.model || !ran || run.switched || ran === run.model) return;
-  if (knownName(run.provider, run.model)) return;
+  if (!run?.model || !ran || run.switched) return;
+  if (sameModel(run.provider, run.model, ran)) return;
   const provider = providerIdSchema.safeParse(run.provider);
   if (!provider.success || !isGatedProvider(provider.data)) return;
   const capabilities = await getCapabilities(db, run.workspace_id, provider.data);

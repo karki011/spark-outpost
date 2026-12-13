@@ -9,7 +9,7 @@ import {
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
-import { cardFor, offeredPin } from '../model-cards/cards.ts';
+import { offeredPin } from '../model-cards/cards.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { RunTarget } from '../persistence/conversations.ts';
 import {
@@ -152,8 +152,6 @@ function droppedPin(
   capabilities: ProviderCapabilities | null,
 ): ModelSwitch | null {
   if (pinned === null || offered !== null || used === null || !capabilities) return null;
-  const unknown = cardFor({ id: pinned }, capabilities.provider) === null;
-  if (!capabilities.access && !unknown) return null;
   const label = capabilities.models.find((option) => option.id === used)?.label ?? used;
   return {
     provider: capabilities.provider,
@@ -161,6 +159,6 @@ function droppedPin(
     from: { id: pinned, label: pinned },
     to: { id: used, label },
     learned: false,
-    ...(unknown ? { unlisted: true } : {}),
+    unlisted: true,
   };
 }

@@ -98,17 +98,20 @@ describe('askedToSend', () => {
 
   it.each([
     ['Use spark_send_to_chat now to send the chat named "Billing export" the totals.', true],
-    ['Use spark_send_to_chat to message Billing export that main moved.', true],
-    ['I want you to tell Billing export to rebase on main.', true],
-    ['Could you message Billing export that the schema changed.', true],
-    ['Go ahead and ask Billing export which column it reads.', true],
-    ['I forgot to send Billing export the totals.', false],
-    ['Explain how to send Billing export a message.', false],
-    ['Billing export wants you to send it the logs.', false],
+    [
+      'Fix the totals. Then use spark_send_to_chat to message Billing export that main moved.',
+      true,
+    ],
+    ['Please use the spark_send_to_chat tool to tell Billing export to rebase.', true],
+    ['Explain how to use spark_send_to_chat to send Billing export the totals.', false],
+    ['How do I use spark_send_to_chat to send Billing export the totals?', false],
+    ['Can you use spark_send_to_chat to send Billing export the totals?', false],
+    ['He wrote "use spark_send_to_chat to send Billing export the totals."', false],
+    ['The docs say to use spark_send_to_chat to send Billing export a note.', false],
     ['Don’t use spark_send_to_chat to send Billing export anything.', false],
-    ['I want you to tell the other chat to rebase.', false],
-    ['Could you message Billing export?', false],
-  ])('finds the ask mid-sentence, still naming the chat: "%s" is %s', (request, expected) => {
+    ['Use spark_send_to_chat to send the other chat the totals.', false],
+    ['I want you to tell Billing export to rebase on main.', false],
+  ])('takes a directive to use the tool, never an explanation: "%s" is %s', (request, expected) => {
     expect(askedToSend(request, title)).toBe(expected);
   });
 

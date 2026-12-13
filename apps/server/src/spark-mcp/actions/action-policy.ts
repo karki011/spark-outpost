@@ -47,14 +47,8 @@ const SPLIT_REQUEST = asked(
   'threads?|sub-?tasks?|parallel chats?|separate chats?',
 );
 const SEND_VERB = 'send|tell|ask|message|forward|pass|relay|share|notify|ping|reply';
-const SEND_LEADS = [
-  COMMAND_LEADS,
-  String.raw`\b(?:want|need|asking|ask|like)\s+you\s+to\s+`,
-  String.raw`\b(?:can|could|would|will)\s+you\s+(?:please\s+)?`,
-  String.raw`\b(?:now|then|please|just)\s+to\s+`,
-  String.raw`\bgo\s+ahead\s+and\s+`,
-  String.raw`\buse\s+[\w.-]+(?:\s+(?:now|then|please))?\s+to\s+`,
-].join('|');
+const SEND_TOOL_LEAD = String.raw`(?:^|[.!;:]\s+)(?:(?:please|then|now)\s+)?use\s+(?:the\s+)?spark_send_to_chat(?:\s+tool)?(?:\s+(?:now|then))?\s+to\s+`;
+const SEND_LEADS = `${COMMAND_LEADS}|${SEND_TOOL_LEAD}`;
 
 const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
   open_pr: asked('open|create|make|raise|submit|send|ship|put up', 'pr|prs|pull requests?'),

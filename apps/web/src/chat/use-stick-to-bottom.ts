@@ -50,6 +50,7 @@ export function useStickToBottom() {
       if (!scroller) return;
       let pressed = false;
       let held = false;
+      let settling: number | undefined;
       const onResize = () => {
         if (!following.current) return;
         if (pressed) held = true;
@@ -66,7 +67,8 @@ export function useStickToBottom() {
       const onRelease = () => {
         if (!pressed) return;
         pressed = false;
-        window.setTimeout(settle, 0);
+        window.clearTimeout(settling);
+        settling = window.setTimeout(settle, 0);
       };
       const onScroll = () => {
         following.current = nextFollowing(following.current, scroller, lastTop.current);
@@ -83,6 +85,7 @@ export function useStickToBottom() {
       window.addEventListener('pointercancel', onRelease);
       if (following.current) toBottom(false);
       return () => {
+        window.clearTimeout(settling);
         observer.disconnect();
         scroller.removeEventListener('scroll', onScroll);
         scroller.removeEventListener('pointerdown', onPress);

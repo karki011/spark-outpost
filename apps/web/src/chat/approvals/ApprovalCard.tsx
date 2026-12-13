@@ -53,7 +53,11 @@ function retired(approval: Approval): boolean {
 }
 
 function startedWithoutCard(approval: Approval): boolean {
-  return approval.payload.sparkAction?.action === 'start_threads' && ranWithoutCard(approval);
+  return (
+    approval.payload.sparkAction?.action === 'start_threads' &&
+    ranWithoutCard(approval) &&
+    approval.payload.sparkResult?.state === 'done'
+  );
 }
 
 function ResolvedApproval({ approval }: { approval: Approval }) {

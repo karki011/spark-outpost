@@ -12,8 +12,7 @@ export function ranWithoutCard(approval: Approval): boolean {
     approval.payload.sparkAction !== undefined &&
     approval.decidedBy === 'level' &&
     approval.status === 'allowed' &&
-    state !== 'failed' &&
-    state !== 'unknown'
+    (state === 'done' || state === 'running')
   );
 }
 
