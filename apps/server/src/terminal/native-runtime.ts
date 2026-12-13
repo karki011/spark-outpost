@@ -242,7 +242,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           mcpPort: deps.mcp.port,
           ceiling,
         });
-      await recordTerminalLaunch(deps.db, row, launch.observation, model);
+      await recordTerminalLaunch(deps.db, row, launch.observation, launch.model ?? null);
       const context = prepared.runId
         ? await nativeTurnContext(deps.db, row, prepared.input, null, waiters)
         : null;

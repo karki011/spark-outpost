@@ -81,6 +81,8 @@ describe('native terminal launch', () => {
         option !== '--model',
     });
     expect(old.args).not.toContain('--model');
+    expect(old.model).toBeNull();
+    expect(claude.model).toBe('sonnet');
     for (const model of [null, '-p', '--dangerously-skip-permissions'])
       expect((await prepareNativeLaunch({ ...(await input()), model })).args).not.toContain(
         '--model',

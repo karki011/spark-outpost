@@ -61,6 +61,7 @@ async function terminalModels(db: Queryable, ids: readonly string[]) {
        CASE WHEN s.launched_at IS NULL THEN (
          SELECT COALESCE(r.used_model, r.model) FROM runs r
          WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
+           AND COALESCE(r.used_model, r.model) IS NOT NULL
          ORDER BY r.created_at DESC LIMIT 1
        ) ELSE COALESCE((
          SELECT r.used_model FROM runs r

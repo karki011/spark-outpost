@@ -152,4 +152,26 @@ describe('a Terminal session’s model', () => {
     await t.db.query(`UPDATE runs SET used_model = 'claude-sonnet-5-5' WHERE id = $1`, [newRun]);
     expect(await shownModel(chat)).toBe('claude-sonnet-5-5');
   });
+  it('relaunches with no new turn on the last model the CLI reported when nothing was picked', async () => {
+    const chat = await terminalIn(shop.id);
+    await setDefaultModel('sonnet');
+    const runId = await turn(chat);
+    await t.db.query(`UPDATE runs SET used_model = 'claude-fable-5-2' WHERE id = $1`, [runId]);
+
+    expect(await terminalLaunchModel(t.db, chat, 'claude', null)).toBe('claude-fable-5-2');
+  });
+
+  it('shows a session launched before the launch model was stored by its newest run with a model', async () => {
+    const chat = await terminalIn(shop.id);
+    await setDefaultModel('sonnet');
+    const older = await turn(chat);
+    await t.db.query(
+      `UPDATE runs SET used_model = 'claude-fable-5-2', created_at = now() - interval '1 minute' WHERE id = $1`,
+      [older],
+    );
+    await setDefaultModel('default');
+    await turn(chat);
+
+    expect(await shownModel(chat)).toBe('claude-fable-5-2');
+  });
 });

@@ -45,6 +45,7 @@ export interface NativeLaunch {
   observation: 'hooks' | 'unsupported';
   version: string;
   directory?: string;
+  model?: string | null;
   dispose(): Promise<void>;
 }
 
@@ -229,8 +230,8 @@ export async function prepareNativeLaunch(input: NativeLaunchInput): Promise<Nat
           ? ['--append-system-prompt', input.instructions]
           : ['-c', `developer_instructions=${tomlValue(input.instructions)}`]),
       );
-    if (input.model && (await modelOption(input, command, version)))
-      args.push('--model', input.model);
+    const model = input.model && (await modelOption(input, command, version)) ? input.model : null;
+    if (model) args.push('--model', model);
     const attachments = await nativeAttachments(input.attachments ?? [], directory);
     if (input.provider === 'codex') {
       for (const image of attachments.images) args.push('--image', image);
@@ -245,7 +246,7 @@ export async function prepareNativeLaunch(input: NativeLaunchInput): Promise<Nat
     }
     const prompt = [input.prompt, attachments.note].filter(Boolean).join('\n\n');
     if (prompt) args.push('--', prompt);
-    return { command, args, env: config.env, observation, version, directory, dispose };
+    return { command, args, env: config.env, observation, version, directory, model, dispose };
   } catch (error) {
     await dispose();
     throw error;
