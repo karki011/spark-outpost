@@ -78,12 +78,11 @@ async function terminalModels(db: Queryable, ids: readonly string[]) {
   return new Map(rows.map((row) => [row.id, row.model]));
 }
 
-async function defaultRanModels(db: Queryable, ids: readonly string[]) {
+async function lastRanModels(db: Queryable, ids: readonly string[]) {
   const { rows } = await db.query<{ id: string; model: string }>(
     `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.used_model AS model
      FROM runs r
      WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
-       AND (r.model IS NULL OR r.model = $2)
        AND r.used_model IS NOT NULL AND r.used_model <> $2
      ORDER BY r.conversation_id, r.created_at DESC`,
     [ids, AGENT_DEFAULT_MODEL],
@@ -110,7 +109,7 @@ export async function listAllThreads(
     resolveChatSettingsOf(db, workspaceId, ids),
     terminalModels(db, ids),
     userStartedThreadIds(db, ids),
-    defaultRanModels(db, ids),
+    lastRanModels(db, ids),
   ]);
   const wanted = new Set(filter.statuses);
   return summaries.toSorted(newestFirst).flatMap((chat) => {

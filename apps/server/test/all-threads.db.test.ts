@@ -97,7 +97,7 @@ describe('All threads', () => {
     expect(await titles({ statuses: [], camp: docs.id })).toEqual(['Failed']);
   });
 
-  it('names the model a chat on the agent default last ran on', async () => {
+  it('names the model each chat last ran on, which the agent default and an unset model show', async () => {
     const onDefault = await chatIn([shop.id], 'On default');
     const run = await turnIn(t, onDefault, 'succeeded');
     await t.db.query(`UPDATE runs SET model = 'default', used_model = $2 WHERE id = $1`, [
@@ -120,7 +120,7 @@ describe('All threads', () => {
     const ran = (id: string) => rows.find((row) => row.id === id)!.ranModel;
 
     expect(ran(onDefault)).toBe('claude-opus-5-5');
-    expect(ran(picked)).toBeNull();
+    expect(ran(picked)).toBe('claude-sonnet-5');
     expect(ran(unreported)).toBeNull();
   });
 

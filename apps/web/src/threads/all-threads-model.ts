@@ -39,7 +39,8 @@ export function threadModelText(
   modelName: ModelNamer,
 ): string {
   if (!row.provider) return '—';
-  const onDefault = row.model === null || row.model === AGENT_DEFAULT;
-  if (onDefault && row.ranModel) return onAgentDefaultName(modelName(row.provider, row.ranModel));
+  const ran = row.ranModel && modelName(row.provider, row.ranModel);
+  if (row.model === AGENT_DEFAULT && ran) return onAgentDefaultName(ran);
+  if (row.model === null && ran) return ran;
   return modelName(row.provider, row.model);
 }
