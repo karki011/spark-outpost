@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { spokenName } from '../../conversations/spoken-name.ts';
 import { SparkleIcon, StrokeIcon } from '../../ui/icons.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
 
@@ -66,6 +67,7 @@ export function ToolsGroupFrame({
       <button
         type="button"
         className="crail-row crail-group-row"
+        aria-label={spokenName([title, scope, summary])}
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => rail.toggle(groupKey)}
@@ -73,10 +75,7 @@ export function ToolsGroupFrame({
         <span className="crail-ico" aria-hidden="true">
           {ICONS[kind]}
         </span>
-        <span className="crail-main">
-          {title}
-          <span className="sr-only">, {scope}</span>
-        </span>
+        <span className="crail-main">{title}</span>
         {summary && <span className="crail-detail">{summary}</span>}
         <span className="crail-chevron" data-open={open || undefined} aria-hidden="true">
           ›

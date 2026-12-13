@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export type HeaderPane = 'Agent TV' | 'Browser' | 'Terminal';
 
 export const chatMenuButton = (page: Page): Locator =>
-  page.locator('.head-r').getByRole('button', { name: /^Chat actions\./ });
+  page.locator('.head-r').getByRole('button', { name: /^Chat actions(,|$)/ });
 
 export const chatMenuDot = (page: Page): Locator => chatMenuButton(page).locator('.head-menu-dot');
 

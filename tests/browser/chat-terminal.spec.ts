@@ -152,7 +152,7 @@ test('a project chat opens in its folder, keeps tabs while hidden and per chat',
 
   await dock(page).getByRole('button', { name: 'Hide terminal' }).click();
   await expect(dock(page)).toHaveCount(0);
-  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions. Terminal running.');
+  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions, Terminal running');
   await expect(chatMenuDot(page)).toBeVisible();
   await openChatMenu(page);
   await expect(headerPaneItem(page, 'Terminal')).toContainText('Running');
@@ -238,7 +238,7 @@ test('closing a tab that is running something asks first @packaged', async ({ pa
 
   await tabs.getByRole('button', { name: 'Close ~', exact: true }).click();
   await expect(dock(page)).toHaveCount(0);
-  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions.');
+  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions');
   await expect(chatMenuDot(page)).toHaveCount(0);
 });
 

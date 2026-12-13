@@ -73,7 +73,7 @@ test('the chat menu says one agent is working and opens Agent TV', async ({ page
   test.setTimeout(60_000);
   await projectChat(page, repo, 'Auto-edit');
   await send(page, `${BUILD_REQUEST} #build #slowbuild`);
-  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions. 1 agent working.', {
+  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions, 1 agent working', {
     timeout: 30_000,
   });
   await expect(chatMenuDot(page)).toHaveClass(/live/);
@@ -86,7 +86,7 @@ test('the chat menu says one agent is working and opens Agent TV', async ({ page
   await expect(agent(page)).toHaveCount(1);
   await tvOf(page).getByRole('button', { name: 'Close Agent TV' }).click();
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
-  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions.', { timeout: 30_000 });
+  await expect(chatMenuButton(page)).toHaveAccessibleName('Chat actions', { timeout: 30_000 });
 });
 
 test('clicking the agent shows its status, Go to scrolls, and Esc steps back', async ({ page }) => {
