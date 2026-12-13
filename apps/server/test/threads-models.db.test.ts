@@ -90,4 +90,18 @@ describe('the model and effort spark_threads reports', () => {
       effort: null,
     });
   });
+  it('keeps the effort a thread started with when it started on no model of its own', async () => {
+    const { called } = await split([{ title: 'Notes', task: 'Write notes.', effort: 'high' }]);
+    const id = called.json<Started>().pieces?.[0]?.chat;
+    await t.db.query(
+      `UPDATE threads SET started_with = jsonb_set(started_with, '{model}', 'null') WHERE conversation_id = $1`,
+      [id],
+    );
+    await t.db.query(`UPDATE conversations SET overrides = $2::jsonb WHERE id = $1`, [
+      id,
+      JSON.stringify({ claude: { model: 'opus', effort: 'low' } }),
+    ]);
+    const detail = await tools!.call('spark_chat', { chat: parent.id });
+    expect(detail.json<{ threads: unknown[] }>().threads[0]).toMatchObject({ effort: 'high' });
+  });
 });

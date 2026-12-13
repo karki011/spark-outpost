@@ -60,7 +60,7 @@ export async function threadModels(
       const current = settings.get(id);
       const chosen = startedWith.model
         ? { model: startedWith.model, effort: startedWith.effort ?? null }
-        : { model: current?.model ?? null, effort: current?.effort ?? null };
+        : { model: current?.model ?? null, effort: startedWith.effort ?? current?.effort ?? null };
       const offered = models.get(startedWith.provider) ?? [];
       return [id, { ...chosen, modelName: modelNameIn(offered, chosen.model) }];
     }),
