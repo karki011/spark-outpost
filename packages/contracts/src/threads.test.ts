@@ -48,6 +48,7 @@ const ROW: ThreadRow = {
   task: 'Build the orders endpoint.',
   branch: 'spark/orders-api-1a2b',
   pullRequest: REPORT.pullRequest,
+  ranModel: null,
   startedWith: {
     provider: 'claude',
     model: 'sonnet',

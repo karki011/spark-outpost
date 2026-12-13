@@ -21,6 +21,7 @@ const ROW: ThreadRow = {
   task: 'Move cart totals into their own service.',
   branch: 'spark/cart-totals',
   pullRequest: null,
+  ranModel: null,
   startedWith: {
     provider: 'claude',
     model: 'sonnet',

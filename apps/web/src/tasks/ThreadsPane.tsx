@@ -5,6 +5,7 @@ import { ThreadStatusWord } from '../conversations/ThreadStatusWord.tsx';
 import { Button } from '../ui/Button.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import { threadModelText } from '../threads/all-threads-model.ts';
 import { useModelNamer, type ModelNamer } from './model-names.ts';
 import {
   THREADS_FOOTER,
@@ -45,7 +46,7 @@ function PullRequestFact({ row }: { row: ThreadRow }) {
 function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps) {
   const title = shownChatTitle(row.title);
   const placement = placementFact(row);
-  const model = modelName(row.startedWith.provider, row.startedWith.model);
+  const model = threadModelText({ ...row.startedWith, ranModel: row.ranModel }, modelName);
   return (
     <li className="scp-row" data-status={row.status}>
       <div className="scp-head">

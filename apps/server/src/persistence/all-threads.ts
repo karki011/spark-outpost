@@ -1,5 +1,4 @@
 import {
-  AGENT_DEFAULT_MODEL,
   campThreadStatus,
   type CampThreadRow,
   type ConversationSummary,
@@ -12,7 +11,7 @@ import type { Queryable } from './db.ts';
 import { withNativeTerminals } from './native-terminals.ts';
 import { toConversationSummary, type ConversationSummaryRow } from './rows.ts';
 import { summaryQuery } from './summary-query.ts';
-import { pullRequestsOf, userStartedThreadIds } from './threads.ts';
+import { lastRanModels, pullRequestsOf, userStartedThreadIds } from './threads.ts';
 
 export interface AllThreadsFilter {
   statuses: readonly ThreadStatus[];
@@ -74,18 +73,6 @@ async function terminalModels(db: Queryable, ids: readonly string[]) {
      LEFT JOIN native_terminal_sessions s ON s.conversation_id = c.id
      WHERE c.id = ANY($1::uuid[]) AND c.session_type = 'terminal'`,
     [ids],
-  );
-  return new Map(rows.map((row) => [row.id, row.model]));
-}
-
-async function lastRanModels(db: Queryable, ids: readonly string[]) {
-  const { rows } = await db.query<{ id: string; model: string }>(
-    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.used_model AS model
-     FROM runs r
-     WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
-       AND r.used_model IS NOT NULL AND r.used_model <> $2
-     ORDER BY r.conversation_id, r.created_at DESC`,
-    [ids, AGENT_DEFAULT_MODEL],
   );
   return new Map(rows.map((row) => [row.id, row.model]));
 }

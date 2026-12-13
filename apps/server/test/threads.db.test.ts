@@ -237,6 +237,22 @@ describe('the threads route and the chat list', () => {
     });
   });
 
+  it('names the model each thread last ran on, for the Threads tab', async () => {
+    const api = await addThread(t, parent, 'Orders API');
+    await start(api);
+    const run = await turnIn(t, api, 'succeeded');
+    await t.db.query(
+      `UPDATE runs SET model = 'default', used_model = 'claude-opus-5-5' WHERE id = $1`,
+      [run],
+    );
+    const docs = await addThread(t, parent, 'Docs');
+
+    expect(await rows()).toMatchObject([
+      { id: api, ranModel: 'claude-opus-5-5' },
+      { id: docs, ranModel: null },
+    ]);
+  });
+
   it('uses the parent’s current title after a rename', async () => {
     const api = await addThread(t, parent, 'Orders API');
     await t.db.query(`UPDATE conversations SET title = 'Checkout v2' WHERE id = $1`, [parent]);

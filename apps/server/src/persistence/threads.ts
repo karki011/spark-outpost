@@ -1,4 +1,5 @@
 import {
+  AGENT_DEFAULT_MODEL,
   REPORTED_BLOCKER,
   THREADS_STARTED_ACTIVITY,
   heldReason,
@@ -347,6 +348,18 @@ export async function userStartedThreadIds(
   return new Set(rows.map((row) => row.conversation_id));
 }
 
+export async function lastRanModels(db: Queryable, ids: readonly string[]) {
+  const { rows } = await db.query<{ id: string; model: string }>(
+    `SELECT DISTINCT ON (r.conversation_id) r.conversation_id AS id, r.used_model AS model
+     FROM runs r
+     WHERE r.conversation_id = ANY($1::uuid[]) AND r.parent_run_id IS NULL
+       AND r.used_model IS NOT NULL AND r.used_model <> $2
+     ORDER BY r.conversation_id, r.created_at DESC`,
+    [ids, AGENT_DEFAULT_MODEL],
+  );
+  return new Map(rows.map((row) => [row.id, row.model]));
+}
+
 async function rowsOf(
   db: Queryable,
   stored: readonly StoredThread[],
@@ -354,11 +367,12 @@ async function rowsOf(
 ): Promise<ThreadRow[]> {
   const ids = stored.map((piece) => piece.conversationId);
   if (ids.length === 0) return [];
-  const [chats, pulls, held, byUser] = await Promise.all([
+  const [chats, pulls, held, byUser, ran] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
     heldReasons(db, parentConversationId),
     userStartedThreadIds(db, ids),
+    lastRanModels(db, ids),
   ]);
   return stored.flatMap((piece) => {
     const chat = chats.get(piece.conversationId);
@@ -374,6 +388,7 @@ async function rowsOf(
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
         startedWith: piece.startedWith,
+        ranModel: ran.get(piece.conversationId) ?? null,
         startedByYou: byUser.has(piece.conversationId),
         stackedOn: refsTo(piece.stackedOn ? [piece.stackedOn] : [], chats)[0] ?? null,
         startsAfter: refsTo(piece.startsAfter, chats),
