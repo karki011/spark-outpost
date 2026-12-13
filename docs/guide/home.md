@@ -12,7 +12,7 @@ It is one column on every window size.
 
 ## The headline
 
-The headline says how many things need you (waiting cards and **Needs you** rows) and how many agents are working. It follows your **Personality** in [Settings](settings.md).
+The headline says how many things need you (waiting cards, and **Working set** rows marked **Needs you**; a failed turn is an update) and how many agents are working. It follows your **Personality** in [Settings](settings.md).
 
 Beside it, on the Mac with a calendar connected:
 
