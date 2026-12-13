@@ -177,3 +177,29 @@ test('with no camp named, the picker starts empty and Move waits for a pick', as
     .click();
   await expect(line.getByRole('button', { name: 'Move', exact: true })).toBeEnabled();
 });
+
+test('the ··· Move to camp menu keeps each camp name readable in a narrow window', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 700 });
+  await page.getByRole('button', { name: /^Chat actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Move to camp…' }).click();
+  const move = page.getByRole('menu', { name: 'Move to camp' });
+  const infraItem = move.getByRole('menuitemradio', { name: /infra/ });
+  await expect(infraItem).toContainText('no camp conversation yet');
+  await expect(
+    move.getByRole('menuitemradio', { name: 'infra, no camp conversation yet', exact: true }),
+  ).toHaveCount(1);
+  const menuBox = (await move.boundingBox())!;
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(820);
+  for (const name of ['storefront', 'infra']) {
+    const item = move.getByRole('menuitemradio', { name: new RegExp(name) });
+    const text = item.getByText(name, { exact: true });
+    expect((await text.boundingBox())!.width).toBeGreaterThan(40);
+    expect(await text.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
+  const label = (await infraItem.getByText('infra', { exact: true }).boundingBox())!;
+  const detail = (await infraItem.getByText('no camp conversation yet').boundingBox())!;
+  expect(detail.y).toBeGreaterThanOrEqual(label.y + label.height - 1);
+  await shot(page, 'menu-narrow');
+});

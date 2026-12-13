@@ -1,9 +1,18 @@
 import { sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { nativeActivity } from './native-context.ts';
+import type { NativeTerminalSession } from '@spark-outpost/contracts';
+import { hookActivity, nativeActivity, type ObservedSession } from './native-context.ts';
 import { parseNativeHook } from './native-hooks.ts';
 
 const native = (posix: string) => posix.split('/').join(sep);
+
+const observed = (state: NativeTerminalSession['state']): ObservedSession => ({ row: { state } });
+const hookEvent = (name: string, tool: string) =>
+  parseNativeHook('claude', { hook_event_name: name, tool_name: tool })!;
+const permissionPrompt = parseNativeHook('claude', {
+  hook_event_name: 'Notification',
+  notification_type: 'permission_prompt',
+})!;
 
 describe('native terminal observation', () => {
   it('records lifecycle identity without copying tool arguments or results', () => {
@@ -71,6 +80,15 @@ describe('native terminal observation', () => {
     });
     expect(
       parseNativeHook('claude', {
+        hook_event_name: 'PermissionRequest',
+        tool_name: 'AskUserQuestion',
+      }),
+    ).toEqual({ kind: 'question' });
+    expect(
+      parseNativeHook('claude', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' }),
+    ).toEqual({ kind: 'permission' });
+    expect(
+      parseNativeHook('claude', {
         hook_event_name: 'Notification',
         notification_type: 'idle_prompt',
       }),
@@ -81,6 +99,35 @@ describe('native terminal observation', () => {
     expect(parseNativeHook('claude', { hook_event_name: 'ElicitationResult' })).toEqual({
       kind: 'tool_start',
     });
+  });
+
+  it('keeps a question waiting for the answer when a permission prompt follows it', () => {
+    const session = observed('working');
+    const question = hookEvent('PreToolUse', 'AskUserQuestion');
+    expect(hookActivity(session, question, true)).toBe('waiting_for_input');
+    session.row.state = 'waiting_for_input';
+    expect(hookActivity(session, permissionPrompt, true)).toBe('waiting_for_input');
+    expect(hookActivity(session, hookEvent('PermissionRequest', 'Bash'), true)).toBe(
+      'waiting_for_input',
+    );
+    expect(hookActivity(session, hookEvent('PostToolUse', 'AskUserQuestion'), true)).toBe(
+      'working',
+    );
+    session.row.state = 'working';
+    expect(hookActivity(session, hookEvent('PermissionRequest', 'Bash'), true)).toBe(
+      'waiting_for_permission',
+    );
+  });
+
+  it('lets a permission hook replace a wait Spark read from the screen', () => {
+    const session = observed('waiting_for_input');
+    expect(hookActivity(session, hookEvent('PermissionRequest', 'Bash'), true)).toBe(
+      'waiting_for_permission',
+    );
+    const after = observed('working');
+    expect(hookActivity(after, hookEvent('PostToolUse', 'Bash'), true)).toBe('working');
+    after.row.state = 'waiting_for_input';
+    expect(hookActivity(after, permissionPrompt, true)).toBe('waiting_for_permission');
   });
 
   it('reads the Interrupt Codex 0.162.1 sends after Esc in its approval menu', () => {

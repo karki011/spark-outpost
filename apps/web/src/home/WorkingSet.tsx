@@ -53,7 +53,7 @@ export function WorkingSet({ running, review, loading, ...props }: WorkingSetPro
               key={item.chat.id}
               index={index}
               label={<RunLabel item={item} />}
-              title={markedTitle(item.chat)}
+              title={markedTitle(item.chat, true)}
               line={
                 <>
                   <span className="pj">{props.projectName(item.chat)}</span>

@@ -387,7 +387,7 @@ describe('a Terminal session waiting', () => {
     expect(payloads().map((payload) => (payload as { body?: string }).body ?? 'close')).toEqual([
       'Waiting for permission in the terminal',
       'close',
-      'Waiting for input in the terminal',
+      'Waiting for your answer in the terminal',
     ]);
     expect(sent.some((delivery) => delivery.payload.includes('secret-project'))).toBe(false);
   });

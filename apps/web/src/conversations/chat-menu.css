@@ -100,9 +100,19 @@
   color: var(--accent-text);
 }
 
-.ctx .menu-note {
-  margin-left: auto;
-  padding-left: var(--space-3);
+.ctx button > .menu-text {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+
+.ctx .menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx .menu-detail {
   font-size: 12px;
   color: var(--faint);
 }

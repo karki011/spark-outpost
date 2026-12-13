@@ -1,4 +1,5 @@
 import {
+  campChatTitle,
   exchangesLine,
   fromChatLine,
   sentToChatLine,
@@ -65,7 +66,7 @@ function sentNote(ask: ChatAsk): string | null {
 }
 
 function sentText(ask: ChatAsk): string {
-  if (ask.kind === 'suggestion') return `Sent suggested threads to ${ask.to.title}`;
+  if (ask.kind === 'suggestion') return `Sent suggested threads to ${campChatTitle(ask.to.title)}`;
   return sentToChatLine(ask.to.title, ask.body, ask.state);
 }
 

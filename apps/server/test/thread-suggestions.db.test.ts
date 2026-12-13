@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STARTED_BY_YOU, threadStartedBy } from '@spark-outpost/contracts';
 import { listAllThreads } from '../src/persistence/all-threads.ts';
 import { listChatAsks } from '../src/persistence/chat-asks.ts';
+import {
+  resolveChatSettings,
+  saveCapabilities,
+  updateChatSettings,
+} from '../src/persistence/chat-settings.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { claimSuggestion, getSuggestion } from '../src/persistence/thread-suggestions.ts';
@@ -16,6 +21,7 @@ import { deliveryPass } from '../src/threads/delivery.ts';
 import { planFacts } from '../src/threads/plan-facts.ts';
 import { planThreads } from '../src/threads/plan.ts';
 import { openThreadLines, USER_STARTED_SUGGESTION } from '../src/threads/open-threads.ts';
+import { withSuggesterChoices } from '../src/threads/suggester-choice.ts';
 import { startSuggestion } from '../src/threads/suggestion-start.ts';
 import {
   SUGGESTION_NOT_HERE,
@@ -119,6 +125,86 @@ describe('suggested threads in a thread’s report', () => {
     expect(clicks.some((click) => click.suggestion.startedAt !== null)).toBe(true);
     expect(later).toMatchObject({ already: true, suggestion: { startedBy: 'user' } });
     expect(later.suggestion.thread?.title).toBe('Refund endpoint');
+  });
+
+  it('start the thread on the model and effort of the thread that suggested it', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'claude',
+      models: [
+        { id: 'opus', label: 'Opus 5.5', description: null },
+        { id: 'haiku', label: 'Haiku 5.5', description: null },
+      ],
+      efforts: [
+        { id: 'low', label: 'Low', description: null },
+        { id: 'high', label: 'High', description: null },
+      ],
+      defaultModel: 'opus',
+    });
+    await updateChatSettings(t.db, camp.id, { model: 'opus', effort: 'high' });
+    await updateChatSettings(t.db, api.id, { model: 'haiku', effort: 'low' });
+    const [refund] = await reported();
+
+    await startSuggestion(deps(), camp.id, refund!.id);
+
+    const { rows } = await t.db.query<{ started_with: { model: string; effort: string } }>(
+      `SELECT th.started_with FROM threads th JOIN conversations c ON c.id = th.conversation_id
+       WHERE c.title = 'Refund endpoint'`,
+    );
+    expect(rows[0]?.started_with).toMatchObject({ model: 'haiku', effort: 'low' });
+  });
+
+  it('start the thread on Default when the thread that suggested it is on Default', async () => {
+    await saveCapabilities(t.db, t.workspaceId, {
+      provider: 'claude',
+      models: [
+        { id: 'opus', label: 'Opus 5.5', description: null },
+        { id: 'haiku', label: 'Haiku 5.5', description: null },
+      ],
+      efforts: [
+        { id: 'low', label: 'Low', description: null },
+        { id: 'high', label: 'High', description: null },
+      ],
+      defaultModel: 'opus',
+    });
+    await updateChatSettings(t.db, camp.id, { model: 'haiku', effort: 'high' });
+    await updateChatSettings(t.db, api.id, { model: null, effort: null });
+    const onDefault = await resolveChatSettings(t.db, api.id);
+    const [refund] = await reported();
+
+    await startSuggestion(deps(), camp.id, refund!.id);
+
+    const { rows } = await t.db.query<{ started_with: { model: string; effort: string } }>(
+      `SELECT th.started_with FROM threads th JOIN conversations c ON c.id = th.conversation_id
+       WHERE c.title = 'Refund endpoint'`,
+    );
+    expect(onDefault.effort).not.toBe('high');
+    expect(rows[0]?.started_with).toMatchObject({ model: 'opus', effort: onDefault.effort });
+  });
+
+  it('give the camp conversation’s agent the same default, and keep what it chose', async () => {
+    await updateChatSettings(t.db, api.id, { effort: 'low' });
+    const [refund, docs] = await reported();
+    const facts = await planFacts(t.db, t.workspaceId, camp.id, async () => true);
+
+    const pieces = await withSuggesterChoices(
+      t.db,
+      t.workspaceId,
+      [
+        { title: 'Refunds', task: 'Build it.', suggestion: refund!.id },
+        { title: 'Docs', task: 'Write it.', suggestion: docs!.id, effort: 'high' },
+        { title: 'Other', task: 'Other work.' },
+      ],
+      facts.agents,
+    );
+
+    expect(pieces[0]).toMatchObject({ agent: 'claude', effort: 'low' });
+    expect(pieces[1]).toEqual({
+      title: 'Docs',
+      task: 'Write it.',
+      suggestion: docs!.id,
+      effort: 'high',
+    });
+    expect(pieces[2]).toEqual({ title: 'Other', task: 'Other work.' });
   });
 
   it('does nothing on a click after the camp conversation’s agent started it', async () => {

@@ -13,6 +13,11 @@ describe('the heading of a chat that has no title yet', () => {
     expect(chatHeading('Fix the login', true, false)).toBe('Fix the login');
   });
 
+  it('heads a camp conversation without its camp name, which the crumb already shows', () => {
+    expect(chatHeading('Camp conversation · shop', true, false)).toBe('Camp conversation');
+    expect(chatHeading('Camp conversation · shop', false, false)).toBe('Camp conversation · shop');
+  });
+
   it('names a camp conversation without its camp where the camp is already shown', () => {
     expect(campChatTitle('Camp conversation · shop')).toBe('Camp conversation');
     expect(campChatTitle('Refund endpoint')).toBe('Refund endpoint');

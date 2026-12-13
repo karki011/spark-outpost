@@ -70,6 +70,16 @@ describe('lines for messages between chats', () => {
     });
   });
 
+  it('names the camp conversation without the camp the chat is already in', () => {
+    const sent = ask({
+      kind: 'suggestion',
+      state: null,
+      to: { id: WEB, title: 'Camp conversation · shop' },
+    });
+    const [group] = turnAskLines([sent], PARENT, [RUN]);
+    expect(group?.lines[0]?.text).toBe('Sent suggested threads to Camp conversation');
+  });
+
   it('adds why there was no reply', () => {
     const [group] = turnAskLines(
       [ask({ state: 'no_reply', noReplyReason: 'Its turn was stopped.' })],

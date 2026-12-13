@@ -12,6 +12,7 @@ export const SCREEN_POLL_MS = 1500;
 export const MENU_POLLS = 2;
 
 const SCREEN_WAIT: State = 'waiting_for_input';
+export const MENU_REASON = 'Answer it in the terminal.';
 const BUSY_OR_IDLE: ReadonlySet<State> = new Set(['unknown', 'starting', 'working', 'ready']);
 
 export interface Held {
@@ -47,7 +48,7 @@ export function screenWaitStep(
   const seen = wait.seen + 1;
   if (seen < MENU_POLLS) return { ...idle, seen };
   const held = { state: row.state, reason: row.reason };
-  return { next: { state: SCREEN_WAIT, reason: row.reason }, held, seen: 0, hookWaits };
+  return { next: { state: SCREEN_WAIT, reason: MENU_REASON }, held, seen: 0, hookWaits };
 }
 
 export function watchScreenWaits({

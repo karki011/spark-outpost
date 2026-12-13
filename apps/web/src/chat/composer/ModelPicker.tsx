@@ -6,7 +6,6 @@ import {
   DEFAULT_INVOLVEMENT_LEVEL,
   combinationLine,
   modeKind,
-  shownModelName,
   type ChatSettings,
   type ProviderId,
   type ProviderSetup,
@@ -47,7 +46,7 @@ import {
 } from './model-options.ts';
 import { useChatSettingsUpdate, type PickerRequest } from './use-picker-command.ts';
 import { permissionState } from './mode-summary.ts';
-import { unlistedPinName } from './shown-model.ts';
+import { pickedModelName, unlistedPinName } from './shown-model.ts';
 import { PermissionChip } from './PermissionChip.tsx';
 import './model-picker.css';
 import { FreezeWhileHidden } from '../../ui/FreezeWhileHidden.tsx';
@@ -147,7 +146,9 @@ export function ModelPicker({
   });
   const configOptions = capabilities?.options ?? [];
   const unusable = unusableChoice(settings.model, capabilities) !== null;
-  const listedLabel = model ? shownModelName(model) : `${agentName} default`;
+  const listedLabel = model
+    ? pickedModelName(model, settings, capabilities ?? undefined, runs)
+    : `${agentName} default`;
   const pinnedLabel = unlistedPinName(settings, capabilities, runs) ?? listedLabel;
   const modelName = unusable ? `${pinnedLabel} (unavailable)` : pinnedLabel;
 

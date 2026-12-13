@@ -10,6 +10,7 @@ import {
 } from '@spark-outpost/contracts';
 import { filesLabel } from '../changes/change-rules.ts';
 import { shortLabel } from '../composer/model-options.ts';
+import { prettyModelId } from '../../tasks/model-names.ts';
 
 export interface CheckpointApproval extends Approval {
   payload: Approval['payload'] & { checkpoint: CheckpointPayload };
@@ -261,7 +262,9 @@ export function waitingLabel(payload: CheckpointPayload): string {
 
 export function pickLabel(pick: AgentPick | null): string | null {
   if (!pick) return null;
-  const model = pick.modelLabel ? shortLabel(pick.modelLabel) : pick.model;
+  const model = pick.modelLabel
+    ? shortLabel(pick.modelLabel)
+    : pick.model && prettyModelId(pick.model);
   return [model, pick.effort].filter(Boolean).join(' · ') || null;
 }
 

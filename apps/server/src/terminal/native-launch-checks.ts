@@ -68,13 +68,15 @@ export async function launchMessageId(
   return rows[0]!.user_message_id;
 }
 
+export const STARTING_REASON = 'Starting. If the agent asks something, answer it in the terminal.';
+
 export function launchReason(
   observation: 'hooks' | 'unsupported',
   provider: TrackedTerminalProvider,
 ): string {
   if (observation === 'unsupported')
-    return 'Lifecycle hook compatibility could not be verified. Native terminal permissions still apply.';
+    return 'Spark couldn’t check this agent’s hooks, so it can’t follow the session’s state. The agent’s own permissions still apply.';
   if (provider === 'codex')
-    return 'Waiting for trusted lifecycle events. Review Spark hooks with /hooks in Codex.';
-  return 'Waiting for native lifecycle events.';
+    return 'Starting. If Codex asks you to review Spark’s hooks, use /hooks in Codex.';
+  return STARTING_REASON;
 }

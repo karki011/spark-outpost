@@ -19,7 +19,7 @@ Open an AI terminal. About 1 minute.
 
 The lead [delegates implementation](how-spark-works.md#how-work-is-split). Pull requests aren't automatic.
 
-**Running**, **Waiting for input** (also a CLI menu), **Waiting for permission** and **Idle** follow agent events; idle Claude shows its [cache](statuses-and-limits.md#prompt-cache). **Open**: no tracking. Drops insert paths.
+**Running**, **Waiting for your answer** (a question or CLI menu), **Waiting for permission** and **Idle** follow agent events; idle Claude shows its [cache](statuses-and-limits.md#prompt-cache). **Open**: no tracking. Drops insert paths.
 
 Selection copies; **Add to terminal**, **Ask about this**, **Comment** and **New chat with this** reuse it (hold Option). [Browser picks](use-the-browser.md#point-at-something) land there.
 

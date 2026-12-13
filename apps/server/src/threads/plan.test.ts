@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ProviderCapabilities, ThreadPiece } from '@spark-outpost/contracts';
+import type { ProviderCapabilities } from '@spark-outpost/contracts';
 import { FAKE_CLAUDE_MODES, FAKE_CODEX_MODES } from '../providers/fake.ts';
 import { proposedAboveOwnMode } from './mode-cap.ts';
 import {
@@ -9,6 +9,7 @@ import {
   type PlanAgent,
   type PlanFacts,
   type PlanParent,
+  type PlanPiece,
 } from './plan.ts';
 import { modeChoices } from './proposed-mode.ts';
 
@@ -78,17 +79,17 @@ function facts(overrides: Partial<PlanFacts> = {}): PlanFacts {
   };
 }
 
-function piece(title: string, plan: Partial<ThreadPiece> = {}): ThreadPiece {
+function piece(title: string, plan: Partial<PlanPiece> = {}): PlanPiece {
   return { title, task: `Build ${title}.`, startsAfter: [], ...plan };
 }
 
-function plan(pieces: ThreadPiece[], overrides: Partial<PlanFacts> = {}) {
+function plan(pieces: PlanPiece[], overrides: Partial<PlanFacts> = {}) {
   const result = planThreads(pieces, facts(overrides));
   if (result.kind === 'refusal') throw new Error(result.message);
   return result.pieces;
 }
 
-function refusal(pieces: ThreadPiece[], overrides: Partial<PlanFacts> = {}): string {
+function refusal(pieces: PlanPiece[], overrides: Partial<PlanFacts> = {}): string {
   const result = planThreads(pieces, facts(overrides));
   return result.kind === 'refusal' ? result.message : '';
 }
@@ -286,6 +287,39 @@ describe('effort', () => {
 
   it('stays the agent’s default when the parent has none', () => {
     expect(plan([piece('Web')], { parent: { ...parent, effort: null } })[0]?.effort).toBeNull();
+  });
+});
+
+describe('the agent’s own default', () => {
+  it('starts a piece set to null on the agent’s default, not the parent’s choice', () => {
+    expect(plan([piece('Web', { agent: 'claude', model: null, effort: null })])[0]).toMatchObject({
+      model: null,
+      effort: null,
+    });
+    expect(plan([piece('Web', { agent: 'claude' })])[0]).toMatchObject({
+      model: 'opus',
+      effort: 'high',
+    });
+  });
+
+  it('keeps a model whose id is default as that model', () => {
+    const offersDefault = {
+      ...claude,
+      models: [{ id: 'default', label: 'Default (recommended)' }, ...claude.models],
+    };
+    const pieces = plan([piece('Web', { model: 'default', effort: 'low' })], {
+      agents: [offersDefault, codex],
+    });
+    expect(pieces[0]).toMatchObject({ model: 'default', effort: 'low' });
+  });
+
+  it('refuses default as a name when the agent offers no model or effort called that', () => {
+    expect(refusal([piece('Web', { model: 'default' })])).toBe(
+      '“Web”: Claude has no model called default. Models: opus, sonnet.',
+    );
+    expect(refusal([piece('Web', { effort: 'default' })])).toBe(
+      '“Web”: Claude has no effort called default. Efforts: low, medium, high.',
+    );
   });
 });
 

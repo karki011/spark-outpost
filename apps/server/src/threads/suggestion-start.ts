@@ -10,6 +10,7 @@ import {
 import { getThread, ThreadError } from '../persistence/threads.ts';
 import { planFacts, PlanFactsError } from './plan-facts.ts';
 import { planThreads, quoted } from './plan.ts';
+import { withSuggesterChoices } from './suggester-choice.ts';
 import type { StartDeps } from './start.ts';
 import { SUGGESTION_NOT_HERE, startThreadsWithSuggestions } from './suggestions.ts';
 
@@ -57,7 +58,9 @@ export async function startSuggestion(
       throw error;
     },
   );
-  const plan = planThreads(
+  const pieces = await withSuggesterChoices(
+    db,
+    deps.workspaceId,
     [
       {
         title: suggestion.title,
@@ -66,8 +69,12 @@ export async function startSuggestion(
         suggestion: suggestion.id,
       },
     ],
-    { ...facts, suggestionThreads: new Map([[suggestion.id, suggestion.conversationId]]) },
+    facts.agents,
   );
+  const plan = planThreads(pieces, {
+    ...facts,
+    suggestionThreads: new Map([[suggestion.id, suggestion.conversationId]]),
+  });
   if (plan.kind === 'refusal') throw new ThreadError(plan.message);
   const started = await startThreadsWithSuggestions(deps, {
     action: {

@@ -1,13 +1,7 @@
-import {
-  providerName,
-  type CrewMember,
-  type RunMode,
-  type WorkflowRunStep,
-} from '@spark-outpost/contracts';
-import { shortLabel } from '../chat/composer/model-options.ts';
+import { type CrewMember, type RunMode, type WorkflowRunStep } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { agentSourceWords, setByText, useSparkModeText } from '../crew/spark-settings-text.ts';
-import { failedAgentLine, failedAgentSetBy, notSetUpAgent } from './run-agent-text.ts';
+import { failedAgentLine, failedAgentSetBy, memberAgent, notSetUpAgent } from './run-agent-text.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { useModelLabel } from './AgentFields.tsx';
 import { SetItUp } from './WorkflowAgentRow.tsx';
@@ -50,10 +44,10 @@ function agentText(
   member: CrewMember | undefined,
   mode: string | null,
   failed: string | null,
+  labelOf: (model: string) => string,
 ): string {
   if (!member) return failed ?? 'Not started';
-  const model = member.modelLabel ?? (member.model ? shortLabel(member.model) : null);
-  const agent = [providerName(member.provider), model].filter(Boolean).join(' · ');
+  const agent = memberAgent(member, labelOf);
   const source = agentSourceWords(member.spark);
   return [source ? `${agent} ${source}` : agent, mode].filter(Boolean).join(' · ');
 }
@@ -74,7 +68,7 @@ export function RunStepPanel({
   const elapsed = stepElapsed(step, now);
   const mode = useSparkModeText(member?.provider ?? '', member?.spark);
   const failedAgent = member ? null : (step.failedAgent ?? null);
-  const modelLabel = useModelLabel(failedAgent?.provider ?? null);
+  const modelLabel = useModelLabel(member?.provider ?? failedAgent?.provider ?? null);
   const { agents: custom } = useCustomAgents(failedAgent?.acpAgentId !== undefined);
   const failedLine = failedAgent ? failedAgentLine(failedAgent, custom, modelLabel) : null;
   const setBy = setByText(member?.spark) ?? (failedAgent ? failedAgentSetBy(failedAgent) : null);
@@ -100,7 +94,7 @@ export function RunStepPanel({
         <dt>Spark</dt>
         <dd>{spark ? [spark.name, spark.role].filter(Boolean).join(' · ') : 'Missing Spark'}</dd>
         <dt>Agent</dt>
-        <dd>{agentText(member, mode, failedLine)}</dd>
+        <dd>{agentText(member, mode, failedLine, modelLabel)}</dd>
         <dt>Set by</dt>
         <dd>{setBy ?? 'Not started'}</dd>
         <dt>Mode</dt>

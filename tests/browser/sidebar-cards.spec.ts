@@ -123,9 +123,9 @@ test.beforeEach(async ({ page }) => {
 test('a camp is a filled card with a roll-up of what its threads are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
-    ', 2 need you · 3 working · 2 held · 1 ready for review',
+    '2 need you · 3 working · 2 held · 1 ready for review',
   );
-  await expect(card(page, 'docs-site').locator('.proj-roll')).toHaveText(', 1 working · 1 held');
+  await expect(card(page, 'docs-site').locator('.proj-roll')).toHaveText('1 working · 1 held');
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
   await expect(storefront.locator('.proj-head svg')).toHaveCount(1);
   const look = await storefront.evaluate((element) => {
@@ -204,7 +204,7 @@ test('threads sit flat under the camp conversation with their status word', asyn
   expect(new Set(marks).size).toBe(1);
 
   await open.click();
-  await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  await expect(heading(page)).toHaveText('Camp conversation');
   await expect(
     storefront.getByRole('button', { name: 'Camp conversation', exact: true }),
   ).toBeVisible();
@@ -231,7 +231,7 @@ test('threads sit flat under the camp conversation with their status word', asyn
   expect(numbers[0]).toBe(Math.min(...numbers));
   await page.keyboard.press(`Digit${numbers[0]}`);
   await page.keyboard.up('ControlOrMeta');
-  await expect(heading(page)).toHaveText('Camp conversation · storefront');
+  await expect(heading(page)).toHaveText('Camp conversation');
   await inBothThemes(page, 'camp-open', false);
 });
 
@@ -247,7 +247,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
     'Terraform plan, Working',
   ]);
   await expect(busy.locator('.status-mark')).toHaveCount(2);
-  await expect(infra.locator('.proj-roll')).toHaveText(', 1 needs you · 1 working · 1 held');
+  await expect(infra.locator('.proj-roll')).toHaveText('1 needs you · 1 working · 1 held');
   await inBothThemes(page, 'folded', true);
   await page.reload();
   await openChats(page);

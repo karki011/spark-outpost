@@ -320,7 +320,7 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   page,
 }) => {
   const roll = project(page).locator('.proj-roll');
-  await expect(roll).toHaveText(', 1 needs you · 1 working · 2 held · 1 ready for review');
+  await expect(roll).toHaveText('1 needs you · 1 working · 2 held · 1 ready for review');
   const [camp] = await seedChats([
     { title: 'Camp talk', projectIds: [projectId], run: { status: 'succeeded' }, unread: true },
   ]);
@@ -330,7 +330,7 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   const home = project(page).locator('li.row', { hasText: 'Camp talk' });
   await expect(home.locator('.status-mark')).toHaveAttribute('data-mark', 'quiet');
   await expect(home.locator('.row-word')).toHaveCount(0);
-  await expect(roll).toHaveText(', 1 needs you · 1 working · 2 held · 1 ready for review');
+  await expect(roll).toHaveText('1 needs you · 1 working · 2 held · 1 ready for review');
 });
 
 test('New thread from Home or Sparks starts with no camp, even after a camp chat was open', async ({

@@ -72,7 +72,7 @@ describe('chatPrompt', () => {
         "- End with what you skipped or didn't check, and any risk.",
         '',
         'Publishing',
-        '- Full auto is the publishing default, not an override of the user’s instructions. Spark may ask you to publish when done; honor any current restriction on committing, pushing or pull requests.',
+        '- This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. Only the user’s own restriction on committing, pushing or pull requests overrides it.',
       ].join('\n'),
     );
   });

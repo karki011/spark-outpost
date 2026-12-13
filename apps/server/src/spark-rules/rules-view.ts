@@ -8,7 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { outsideView } from './outside-view.ts';
 import { RECOMMENDED_RULES, WORKFLOW_RULES } from './recommended.ts';
-import { ghCommandRuling, NO_SPARK_RULES, type SparkRuleSet } from './resolve.ts';
+import { floorDefault, ghCommandRuling, NO_SPARK_RULES, type SparkRuleSet } from './resolve.ts';
 import { ghPrefixOfRule, ghRuleId, isFloorRuleId } from './rule-ids.ts';
 import { namesOneEntry, RULE_EFFECTS, type RuleChange, type RuleLists } from './rules-file.ts';
 import type { LoadedRules } from './rules-store.ts';
@@ -29,7 +29,11 @@ function effectiveChoice(rules: SparkRuleSet, id: string): SparkRuleChoice {
   for (const effect of ['deny', 'ask', 'allow'] as const) {
     if (rules.managed[effect].includes(id) || rules.user[effect].includes(id)) return effect;
   }
-  return 'mode';
+  return (isFloorRuleId(id) ? floorDefault(id) : null) ?? 'mode';
+}
+
+function hasFloorDefault(id: string): boolean {
+  return isFloorRuleId(id) && floorDefault(id) !== null;
 }
 
 function rowState(rules: SparkRuleSet, row: SparkRuleRow): SparkRuleRowState {
@@ -88,7 +92,10 @@ export function sparkRulesView(loaded: LoadedRules): SparkRules {
 export function choiceChange(row: SparkRuleRow, choice: SparkRuleChoice): RuleChange {
   const ids = rowRuleIds(row);
   const remove: Pair[] = RULE_EFFECTS.flatMap((effect) => ids.map((id) => [effect, id] as const));
-  const add: Pair[] = choice === 'mode' ? [] : ids.map((id) => [choice, id] as const);
+  const add: Pair[] =
+    choice === 'mode'
+      ? ids.filter(hasFloorDefault).map((id) => ['allow', id] as const)
+      : ids.map((id) => [choice, id] as const);
   return { add, remove };
 }
 

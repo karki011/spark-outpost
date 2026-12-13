@@ -4,7 +4,7 @@ import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { effortOptions, modeChoices, modelChoices } from '../providers/ProviderDefaults.tsx';
-import { shortLabel } from '../chat/composer/model-options.ts';
+import { modelName } from '../tasks/model-names.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { agentChoices, agentKey, patchAgent, withAgentKey } from './agent-choice.ts';
@@ -34,8 +34,7 @@ export function useModelLabel(provider: string | null): (model: string) => strin
     staleTime: CAPABILITIES_STALE_MS,
     enabled: ready?.connection?.method === 'cli',
   });
-  return (model) =>
-    shortLabel(capabilities.data?.models.find((entry) => entry.id === model)?.label ?? model);
+  return (model) => modelName(capabilities.data?.models ?? [], model);
 }
 
 function withKeep(label: string, choices: readonly PickerChoice[]): PickerChoice[] {

@@ -65,7 +65,7 @@ describe('pushMessage', () => {
     const message = pushMessage({ conversationId: CHAT, title: 'Build' }, [
       { key: 't', source: 't', kind: 'terminal', detail: 'waiting_for_input' },
     ]);
-    expect(message.body).toBe('Waiting for input in the terminal');
+    expect(message.body).toBe('Waiting for your answer in the terminal');
   });
 
   it('removes secrets from the title and shortens it', () => {

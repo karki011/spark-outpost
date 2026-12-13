@@ -8,6 +8,7 @@ import { redactText, storableText } from '../../audit/redact.ts';
 import { THREAD_CANNOT_BE_PARENT } from '../../persistence/threads.ts';
 import { coordinatesOwnThreads, turnStart } from '../../threads/asks.ts';
 import { planFacts, PlanFactsError } from '../../threads/plan-facts.ts';
+import { withSuggesterChoices } from '../../threads/suggester-choice.ts';
 import { planThreads, type PlanFacts } from '../../threads/plan.ts';
 import { AGENT_DEFAULT_EFFORT, modelNameIn } from '../../threads/thread-models.ts';
 import { SuggestionError, suggestionThreadIds } from '../../threads/suggestions.ts';
@@ -68,10 +69,13 @@ async function planned(context: SparkToolContext, pieces: Pieces): Promise<Plann
       throw error;
     },
   );
-  const plan = planThreads(
+  const chosen = await withSuggesterChoices(
+    context.deps.db,
+    context.scope.workspaceId,
     pieces.map((piece) => ({ ...piece, task: storableText(redactText(piece.task)) })),
-    { ...facts, suggestionThreads },
+    facts.agents,
   );
+  const plan = planThreads(chosen, { ...facts, suggestionThreads });
   if (plan.kind === 'refusal') throw new SparkToolError(plan.message);
   return {
     action: { action: 'start_threads', parent, pieces: plan.pieces },

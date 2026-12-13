@@ -249,4 +249,23 @@ describe('a thread’s report', () => {
     const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
     expect(report.changed).toBe('I left the commit to Spark.');
   });
+
+  it('keeps only the last section when the agent repeats a label, as its final report', () => {
+    const reply = [
+      'Changed: `price.js` now has `export function discount(n) { return n * 0.9; }` after `price`. Nothing else was touched.',
+      '',
+      'Check: I read the file back and the export is there.',
+      '',
+      'Suggested threads:',
+      '- Add a test for discount(): cover `discount(10)` returning 9 with a unit test.',
+      '',
+      'Changed: `price.js` gains the `discount` export (uncommitted).',
+      'Risks: None beyond the change itself.',
+      'Blockers: None.',
+    ].join('\n');
+    const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
+    expect(report.changed).toBe('`price.js` gains the `discount` export.');
+    expect(report.said).toContain('`price.js` now has `export function discount(n)');
+    expect(report.suggested).toHaveLength(1);
+  });
 });

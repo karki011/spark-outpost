@@ -66,6 +66,11 @@ describe('the Spark rules page view', () => {
     expect(await row('Push')).toMatchObject({ choice: 'mode', source: null });
   });
 
+  it('shows a rule that asks with no file as asking', async () => {
+    await writeUser({ permissions: { allow: [], ask: [], deny: [] } });
+    expect(await row('WriteOutside')).toMatchObject({ choice: 'ask', source: null });
+  });
+
   it('shows a row whose rules disagree as mixed', async () => {
     await writeUser({ permissions: { allow: ['Gh(workflow run)'], deny: ['Gh(run rerun)'] } });
     expect(await row('workflows')).toMatchObject({ choice: null, source: 'user' });
@@ -128,6 +133,17 @@ describe('changes the page writes', () => {
     await changeSparkRules(files, () => choiceChange('workflows', 'mode'));
     permissions = (await fileJson()).permissions;
     expect(JSON.stringify(permissions)).not.toMatch(/workflow run|run rerun|run cancel/);
+  });
+
+  it("leaves a rule that asks with no file to the agent's mode with an allow entry", async () => {
+    await writeUser({ permissions: { allow: [], ask: [], deny: [] } });
+    await changeSparkRules(files, () => choiceChange('WriteOutside', 'mode'));
+    expect((await fileJson()).permissions.allow).toEqual(['WriteOutside']);
+    expect(await row('WriteOutside')).toMatchObject({ choice: 'allow', source: 'user' });
+    expect((await view()).unused).toEqual([]);
+    await changeSparkRules(files, () => choiceChange('WriteOutside', 'ask'));
+    expect((await fileJson()).permissions.allow).toEqual([]);
+    expect(await row('WriteOutside')).toMatchObject({ choice: 'ask', source: 'user' });
   });
 
   it('removes only the allow entry for a gh command', async () => {

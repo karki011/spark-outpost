@@ -22,8 +22,10 @@ import { untrackedSession } from '../untracked-launch.ts';
 import { readStoredLaunch, sessionRoot, writeObserver } from './adopt-record.ts';
 import type { KeptSessions } from '../kept-sessions.ts';
 
+const REOPENED_REASON =
+  'Spark restarted while this session ran. If the agent asks something, answer it in the terminal.';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const WAITING = 'Waiting for native lifecycle events.';
 
 export interface ReadoptInput {
   kept: KeptSessions;
@@ -181,7 +183,10 @@ async function readoptOne(input: ReadoptInput, row: NativeTerminalRow): Promise<
   try {
     adoptPane(input, session);
     const idle = turnInput === null && row.state === 'ready';
-    if (!idle && (await setNativeTerminalState(db, { ...row, state: 'unknown', reason: WAITING })))
+    if (
+      !idle &&
+      (await setNativeTerminalState(db, { ...row, state: 'unknown', reason: REOPENED_REASON }))
+    )
       row.state = 'unknown';
     session.readopted!.stepsComplete = turnInput === null || input.resumeUsage(session);
   } catch (error) {

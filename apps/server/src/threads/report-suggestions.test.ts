@@ -96,4 +96,76 @@ describe('suggested threads in a report', () => {
     );
     expect(reportText({ ...report, suggested: [] })).not.toContain('Suggested threads');
   });
+
+  it('reads a heading with no colon followed by bare title lines', () => {
+    for (const heading of ['Suggested threads', '**Suggested threads**', '## Suggested threads']) {
+      expect(
+        replySuggestions(
+          reply(
+            heading,
+            'Docs: Describe discount in README.md.',
+            'Refund endpoint — Add POST /refunds.',
+            '',
+            'Blockers: None',
+          ),
+        ),
+      ).toEqual([
+        { title: 'Docs', line: 'Describe discount in README.md.' },
+        { title: 'Refund endpoint', line: 'Add POST /refunds.' },
+      ]);
+    }
+    expect(replySuggestions(reply('Suggested threads', '', '- Docs: Describe discount'))).toEqual([
+      { title: 'Docs', line: 'Describe discount' },
+    ]);
+  });
+
+  it('stops a heading with no colon at the first line that is not a piece', () => {
+    const text = reply(
+      'Suggested threads',
+      'Docs: Describe discount in README.md.',
+      'That is all for now, thanks for reading.',
+      'Cleanup: remove the old helper.',
+    );
+    expect(replySuggestions(text)).toEqual([
+      { title: 'Docs', line: 'Describe discount in README.md.' },
+    ]);
+    const report = buildReport({ status: 'succeeded', reply: text, error: null }, FACTS);
+    expect(report.said).toContain('That is all for now');
+  });
+
+  it('ends the bare pieces at the first blank line after a piece', () => {
+    const text = reply(
+      'Suggested threads',
+      'Docs: Describe discount in README.md.',
+      '',
+      'Next step: run the tests locally.',
+    );
+    expect(replySuggestions(text)).toEqual([
+      { title: 'Docs', line: 'Describe discount in README.md.' },
+    ]);
+    const report = buildReport({ status: 'succeeded', reply: text, error: null }, FACTS);
+    expect(report.said).toContain('Next step: run the tests locally.');
+  });
+
+  it('reads no suggestions from prose that only mentions suggested threads', () => {
+    expect(
+      replySuggestions(
+        [
+          'Suggested threads are a way to split the work.',
+          'Docs: Describe discount in README.md.',
+          'I suggested threads to the camp last time.',
+          'Refund endpoint: Add POST /refunds.',
+        ].join('\n'),
+      ),
+    ).toEqual([]);
+    expect(
+      replySuggestions(reply('Suggested threads', 'Nothing else is worth splitting out.')),
+    ).toEqual([]);
+  });
+
+  it('keeps bare lines after a colon label out of the suggestions', () => {
+    expect(
+      replySuggestions(reply('Suggested threads: None', 'Note: the README already covers it.')),
+    ).toEqual([]);
+  });
 });

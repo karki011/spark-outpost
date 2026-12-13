@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatSettings, ProviderCapabilities, Run } from '@spark-outpost/contracts';
 import { run } from '../../crew/test-run.ts';
-import { unlistedPinName } from './shown-model.ts';
+import { pickedModelName, unlistedPinName } from './shown-model.ts';
 
 const option = (id: string, label: string) => ({ id, label, description: null });
 
@@ -72,5 +72,32 @@ describe('the name shown for a pinned model the agent no longer lists', () => {
     });
     const settings = { provider: 'codex', model: 'gpt-6-luna' } as ChatSettings;
     expect(unlistedPinName(settings, codex, [fellBack])).toBe('6 Sol');
+  });
+});
+
+describe('the name shown when the agent’s default model is picked', () => {
+  const picked = { id: 'default', label: 'Default (recommended)', description: 'Opus 5.5 · Best' };
+  const caps = offering(AFTER_FIRST_SESSION);
+
+  it('says Default, never the model the agent suggests, before a turn ran', () => {
+    expect(pickedModelName(picked, pinned(null), caps, [])).toBe('Default');
+  });
+
+  it('names the model the agent reported running on its default', () => {
+    const runs = [ranOn('default', 'claude-fable-5-2')];
+    expect(pickedModelName(picked, pinned(null), caps, runs)).toBe('Default · Fable 5.2');
+    const terminal = [run({ model: null, usedModel: 'claude-fable-5-2' })];
+    expect(pickedModelName(picked, pinned(null), caps, terminal)).toBe('Default · Fable 5.2');
+  });
+
+  it('ignores turns that ran on a model the user picked', () => {
+    const runs = [ranOn('claude-opus-5-5', 'claude-opus-5-5')];
+    expect(pickedModelName(picked, pinned(null), caps, runs)).toBe('Default');
+  });
+
+  it('keeps a picked model’s own name', () => {
+    expect(pickedModelName(option('claude-sonnet-5-5', 'Sonnet 5.5'), pinned(null), caps, [])).toBe(
+      'Sonnet 5.5',
+    );
   });
 });

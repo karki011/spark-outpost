@@ -6,7 +6,9 @@ import {
   screenWaitStep,
   type Held,
   type ScreenWait,
+  MENU_REASON,
 } from './native-screen-wait.ts';
+import { STARTING_REASON } from './native-launch-checks.ts';
 
 const TRUST_PROMPT = [
   'Accessing workspace:',
@@ -34,7 +36,7 @@ const WORKING = [
   '❯ ',
 ].join('\n');
 
-const LAUNCHED: Held = { state: 'unknown', reason: 'Waiting for native lifecycle events.' };
+const LAUNCHED: Held = { state: 'unknown', reason: STARTING_REASON };
 
 function polls(screens: readonly string[], row: Held = LAUNCHED) {
   let wait: ScreenWait = NO_SCREEN_WAIT;
@@ -61,6 +63,7 @@ describe('a CLI menu on a Terminal session’s screen', () => {
     const shown = Array.from({ length: MENU_POLLS }, () => TRUST_PROMPT);
     expect(polls([TRUST_PROMPT]).changes).toEqual([]);
     expect(polls(shown).changes).toEqual(['waiting_for_input']);
+    expect(polls(shown).current.reason).toBe(MENU_REASON);
     const answered = polls([...shown, TRUST_PROMPT, WORKING]);
     expect(answered.changes).toEqual(['waiting_for_input', 'unknown']);
     expect(answered.current).toEqual(LAUNCHED);

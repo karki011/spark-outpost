@@ -68,7 +68,7 @@ export function useProjectActions(
       patchProjects(client, (list) => list.filter((entry) => entry.id !== project.id));
       unlinkChats(client, project.id);
       toaster.show({
-        text: `Removed ${project.name}. Its chats moved to Chats.`,
+        text: `Removed ${project.name}. Its chats have no camp now.`,
         undo: () => void restore(removed),
       });
     } catch (error) {

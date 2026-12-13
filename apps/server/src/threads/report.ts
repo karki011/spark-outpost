@@ -30,6 +30,8 @@ const SAID_MAX = 6000;
 const REASON_MAX = 300;
 const OPENING_LINES = 6;
 const LABEL_LINE = /^[\s>*_#-]*(changed|risks|blockers|suggested threads)[*_]*\s*:[*_]*\s*(.*)$/i;
+const HEADING_ONLY = /^[\s>*_#-]*suggested threads[*_]*\s*$/i;
+const BARE_PIECE = /^\s*(?:\*\*|__)?[A-Za-z0-9][^:.!?]{0,78}?(?:\*\*|__)?\s*(?::|\s[—–-])\s+\S/;
 const BULLET = /^\s*[-*+]\s+/;
 const OTHER_LABEL_LINE =
   /^\s*(?:#{1,6}\s+\S|(?:>\s*)?(?:\*\*|__)?[A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}(?:\*\*|__)?\s*:(?:\*\*|__)?(?:\s|$))/;
@@ -66,24 +68,46 @@ function sectionsOf(reply: string): { found: Map<Section, string>; rest: string[
   let current: string[] = rest;
   let inSection: Section | null = null;
   let bulletList = false;
+  let newBlock = true;
+  let barePieces = false;
+  let barePieceRead = false;
   for (const line of reply.split('\n')) {
-    const label = LABEL_LINE.exec(line);
+    const heading = HEADING_ONLY.test(line);
+    const label = heading ? (['', 'suggested threads', ''] as const) : LABEL_LINE.exec(line);
     if (label) {
       const section = sectionOf(label[1]!);
       inSection = section;
-      current = lines.get(section) ?? [];
+      const earlier = lines.get(section) ?? [];
+      if (newBlock) rest.push(...earlier);
+      current = newBlock ? [] : earlier;
       lines.set(section, current);
+      newBlock = false;
       current.push(label[2] ?? '');
       bulletList = (label[2] ?? '').trim() === '';
+      barePieces = heading;
+      barePieceRead = false;
       continue;
     }
     const bulleted = BULLET.test(line);
+    const blank = line.trim() === '';
+    if (barePieces && (bulleted || (!blank && BARE_PIECE.test(line)))) {
+      barePieceRead = true;
+      if (!bulleted) {
+        current.push(`- ${line.trim()}`);
+        continue;
+      }
+    } else if (barePieces && (!blank || barePieceRead)) {
+      barePieces = false;
+      current = rest;
+      inSection = null;
+    }
     const item = bulleted && (bulletList || inSection === 'suggested');
     if (!item && OTHER_LABEL_LINE.test(line.replace(BULLET, ''))) {
       current = rest;
       inSection = null;
     }
     if (!bulleted && line.trim() !== '') bulletList = false;
+    if (line.trim() === '') newBlock = true;
     current.push(line);
   }
   const found = new Map<Section, string>();

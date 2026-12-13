@@ -13,6 +13,7 @@ import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
 import { threadCountLabel } from './thread-tree.ts';
 import { pointerStart, projectDragId } from './sidebar-dnd-geometry.ts';
+import { spokenName } from './spoken-name.ts';
 
 interface ProjectGroupProps {
   project: Project;
@@ -98,6 +99,7 @@ export function ProjectGroup({
             ref={headRef}
             type="button"
             className="proj-head"
+            aria-label={spokenName([project.name, rollUp, threadCountLabel(count)])}
             aria-expanded={open}
             aria-controls={bodyId}
             title={rollUp ? `${project.displayPath}\n${rollUp}` : project.displayPath}
@@ -107,14 +109,9 @@ export function ProjectGroup({
             <ChevronIcon />
             <span className="proj-text">
               <span className="nm">{project.name}</span>
-              {rollUp && (
-                <span className="proj-roll">
-                  <span className="sr-only">, </span>
-                  {rollUp}
-                </span>
-              )}
+              {rollUp && <span className="proj-roll">{rollUp}</span>}
             </span>
-            <span className="c" aria-label={threadCountLabel(count)}>
+            <span className="c" aria-hidden="true">
               {count || ''}
             </span>
           </button>
