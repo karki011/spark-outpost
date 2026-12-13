@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantSpeaker } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../api/client.ts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
@@ -10,16 +10,15 @@ import { ExternalLinkIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { SecretWarning } from '../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../ui/use-secret-guard.ts';
-import { askRows, lastExchange, type PendingAsk } from './ask-history-model.ts';
+import { askRows, lastExchange } from './ask-history-model.ts';
 import { AskLog, type AskLinks } from './AskLog.tsx';
-import { assistantCards, assistantQuery, useAssistant } from './ask-assistant.ts';
-import { queueApi } from '../chat/queue/queue-api.ts';
+import { assistantCards, useAssistant } from './ask-assistant.ts';
+import { useAsk } from '../ask/use-ask.ts';
 import { plainLine } from './plain-line.ts';
 import type { AskSession } from './use-ask-session.ts';
 import { MicButton } from '../voice/MicButton.tsx';
 import { useSeed, useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
-import { invalidateChatDetail } from '../api/chat-detail.ts';
 
 interface AskSparkProps {
   voice: Voice;
@@ -30,21 +29,6 @@ interface AskSparkProps {
 
 const CHEER_MS = 1_400;
 const ASKED_CHIPS = ['Who needs me?', 'What’s running?'];
-
-function useHistory() {
-  return useInfiniteQuery({
-    queryKey: assistantKeys.history,
-    queryFn: ({ pageParam }) => assistantApi.history(pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.older,
-  });
-}
-
-interface PendingQuestion {
-  id: string;
-  question: string;
-  spoken: boolean;
-}
 
 function useCheer(thinking: boolean, latest: string | null): string | null {
   const [cheer, setCheer] = useState<string | null>(null);
@@ -66,11 +50,10 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
 export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const queryClient = useQueryClient();
   const assistant = useAssistant();
-  const history = useHistory();
+  const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
   const [dictated, setDictated] = useState(false);
-  const [asks, setAsks] = useState<PendingAsk[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const secrets = useSecretGuard(text);
   const detail = assistant.detail;
@@ -97,20 +80,6 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
   }, [answered, queryClient]);
 
-  const ask = useMutation({
-    mutationFn: async ({ id, question, spoken }: PendingQuestion) => {
-      setAsks((list) => [...list, { id, question, at: Date.now() }]);
-      const assistantId = await queryClient.ensureQueryData(assistantQuery);
-      await queueApi.add(assistantId, id, question, spoken ? 'voice' : undefined);
-      return assistantId;
-    },
-    onError: (_error, { id }) => setAsks((list) => list.filter((entry) => entry.id !== id)),
-    onSuccess: (assistantId) => {
-      void invalidateChatDetail(queryClient, assistantId);
-      void queryClient.invalidateQueries({ queryKey: assistantKeys.settings, exact: true });
-    },
-  });
-
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
     onSuccess: (view) => {
@@ -124,10 +93,6 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       inputRef.current?.focus({ preventScroll: true });
     },
   });
-
-  const send = (question: string, spoken = false) => {
-    ask.mutate({ id: crypto.randomUUID(), question, spoken });
-  };
 
   const submit = () => {
     const question = text.trim();
@@ -167,11 +132,6 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
 
   const identity = useAssistantIdentity();
   const speaker = assistantSpeaker(identity);
-  const pages = history.data?.pages;
-  const stored = new Set(pages?.flatMap((page) => page.exchanges.map((entry) => entry.id)));
-  if (asks.some((entry) => stored.has(entry.id))) {
-    setAsks(asks.filter((entry) => !stored.has(entry.id)));
-  }
   const rows = askRows(pages ?? [], session.answers, asks, now);
   const latest = lastExchange(rows);
   useEffect(() => {
@@ -183,8 +143,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const cheer = useCheer(thinking, latest?.answer ? latest.key : null);
   const step = run?.step ? plainLine(run.step) : null;
   const cards = assistantCards(detail);
-  const busy = thinking || ask.isPending || latest?.status === 'waiting';
-  const error = ask.error ?? newTopic.error ?? assistant.error ?? history.error;
+  const busy = thinking || sending || latest?.status === 'waiting';
+  const error = askError ?? newTopic.error ?? assistant.error ?? history.error;
   return (
     <div className="isl-panel">
       <div className="isl-ask-head">
