@@ -35,6 +35,17 @@ describe('useChatSplit', () => {
     expect(result.current.primary).toBe('draft');
   });
 
+  it('still drops a deleted saved chat beside the one the user picked while loading', () => {
+    save({ primary: 'a', secondary: 'b', focus: 'primary', ratio: 0.5 });
+    const { result, rerender } = renderHook(({ chats }) => useChatSplit(chats), {
+      initialProps: { chats: undefined as ConversationSummary[] | undefined },
+    });
+    act(() => result.current.show('draft'));
+    rerender({ chats: [summary('other')] });
+    expect(result.current.primary).toBe('draft');
+    expect(result.current.secondary).toBeNull();
+  });
+
   it('drops a saved chat missing from a full first page once the server says it is gone', async () => {
     save({ primary: 'deleted', ratio: 0.5 });
     const gone = vi.spyOn(api, 'conversationGone').mockResolvedValue(true);

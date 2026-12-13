@@ -41,12 +41,13 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
   const narrow = useMediaQuery(TABLET_QUERY);
   const [restored, setRestored] = useState(false);
   const [unchecked, setUnchecked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<readonly string[]>([]);
 
   if (!restored && chats) {
     setRestored(true);
-    const next = restoredSplit(split, chats);
+    const next = restoredSplit(split, chats, picked);
     setSplit(next);
-    setUnchecked(unlistedChats(next, chats));
+    setUnchecked(unlistedChats(next, chats).filter((id) => !picked.includes(id)));
   }
 
   useEffect(() => {
@@ -62,24 +63,28 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
 
   useEffect(() => saveSplit(split), [split]);
 
+  const pick = useCallback(
+    (id: string) => {
+      if (!restored) setPicked((ids) => [...ids, id]);
+    },
+    [restored],
+  );
   const show = useCallback(
     (id: string) => {
-      setRestored(true);
+      pick(id);
       setSplit((s) => showChat(s, id, narrow));
     },
-    [narrow],
+    [narrow, pick],
   );
   const beside = useCallback(
     (id: string, current: string | null) => {
-      setRestored(true);
-      if (!narrow) setSplit((s) => openBeside(s, id, current));
+      if (narrow) return;
+      pick(id);
+      setSplit((s) => openBeside(s, id, current));
     },
-    [narrow],
+    [narrow, pick],
   );
-  const close = useCallback((side: PaneSide) => {
-    setRestored(true);
-    setSplit((s) => closePane(s, side));
-  }, []);
+  const close = useCallback((side: PaneSide) => setSplit((s) => closePane(s, side)), []);
   const focus = useCallback((side: PaneSide) => setSplit((s) => focusPane(s, side)), []);
   const setRatio = useCallback((ratio: number) => setSplit((s) => ({ ...s, ratio })), []);
   const leave = useCallback((id: string) => {

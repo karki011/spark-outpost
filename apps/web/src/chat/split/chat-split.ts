@@ -72,19 +72,28 @@ export function leaveChat(split: ChatSplit, id: string): ChatSplit | null {
   return side ? closePane(split, side) : null;
 }
 
-function gone(chats: readonly ConversationSummary[], id: string | null): boolean {
+function gone(
+  chats: readonly ConversationSummary[],
+  id: string | null,
+  picked: readonly string[],
+): boolean {
   if (id === null) return true;
+  if (picked.includes(id)) return false;
   const chat = chats.find((candidate) => candidate.id === id);
   if (chat) return Boolean(chat.archivedAt);
   return chats.length < CHAT_LIST_PAGE;
 }
 
-export function restoredSplit(split: ChatSplit, chats: readonly ConversationSummary[]): ChatSplit {
+export function restoredSplit(
+  split: ChatSplit,
+  chats: readonly ConversationSummary[],
+  picked: readonly string[] = [],
+): ChatSplit {
   if (split.secondary === null) {
-    return gone(chats, split.primary) ? { ...split, primary: null } : split;
+    return gone(chats, split.primary, picked) ? { ...split, primary: null } : split;
   }
-  if (gone(chats, split.secondary)) return closePane(split, 'secondary');
-  if (gone(chats, split.primary)) return closePane(split, 'primary');
+  if (gone(chats, split.secondary, picked)) return closePane(split, 'secondary');
+  if (gone(chats, split.primary, picked)) return closePane(split, 'primary');
   return split;
 }
 
