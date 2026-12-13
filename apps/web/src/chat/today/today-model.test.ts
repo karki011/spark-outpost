@@ -64,6 +64,11 @@ describe('chatNote', () => {
     expect(chatNote({ ...CHAT, tickets: 2 })).toBe('2 tickets');
   });
 
+  it('says a stopped turn needs you, as the thread status does', () => {
+    expect(chatNote({ ...CHAT, state: 'stalled' })).toBe('Needs you · Stopped');
+    expect(chatGlyphState('stalled')).toBe('needs_you');
+  });
+
   it('falls back to the project for a finished chat with nothing to count', () => {
     expect(chatNote(CHAT)).toBe('app');
     expect(chatNote({ ...CHAT, project: null })).toBe('Done');

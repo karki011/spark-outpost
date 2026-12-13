@@ -253,6 +253,8 @@ One pure function in `packages/contracts/src/thread-status.ts` maps a thread to 
 
 The order `threadStatus` checks is Held, Needs you, Working, archived (Done), Ready for review, Done: an archived thread with an open pull request or kept changes reads Done, and an archived one whose last turn failed still reads Needs you.
 
+A turn the user stopped (Esc or Stop) reads Needs you on every surface that uses this vocabulary (the Camps panel, All threads, the Threads tab, the camp roll-up), and Home's Today list says **Needs you · Stopped** for it: the job was left unfinished, so it is never Done.
+
 Chats that are not threads keep the ordinary sidebar row states. Thread approvals, questions, finished and failed turns are ordinary attention items; no new attention kind is added.
 
 ## 10. Data model
