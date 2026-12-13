@@ -1,10 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
+import { askBox, home, homeSection as section } from './home-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
-
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
-const section = (page: Page, name: string | RegExp) => home(page).getByRole('region', { name });
-const composer = (page: Page) => home(page).getByRole('region', { name: 'Start a new chat' });
 
 async function seedMix() {
   await seedChats([
@@ -20,89 +17,74 @@ async function seedMix() {
   ]);
 }
 
-async function backHome(page: Page) {
-  const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Camps/ }).click();
-  await rail.getByRole('button', { name: /^Home/ }).click();
-  await expect(home(page)).toBeVisible();
-}
-
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 10, 11, 0, 0));
   await resetTestDatabase({ onboarded: true });
 });
 
-test('Home is the message box, then what needs you, then the working set', async ({ page }) => {
+test('Home is the strip, the message box, what needs you, then what is working now', async ({
+  page,
+}) => {
   await seedMix();
   await page.goto('/');
 
-  await expect(home(page).getByRole('heading', { level: 1 })).toHaveText(
-    'Good morning, Test. 2 things need you and 1 agent is working.',
-  );
+  await expect(home(page).getByRole('heading', { level: 1 })).toHaveText('Ask Spark');
+  await expect(home(page).locator('.hside-line')).toHaveText('2 items need you; 1 job is running.');
   const needs = section(page, /^Needs you/);
   await expect(needs.locator('.hrow-m b')).toHaveText(['Deploy the site', 'Mock fetch']);
   await expect(needs.locator('.hstat')).toHaveText(['Waiting', 'Failed']);
   await expect(needs.getByRole('button', { name: 'Allow once: Deploy the site' })).toBeVisible();
   await expect(needs.getByRole('button', { name: 'Deny: Deploy the site' })).toBeVisible();
+  await expect(home(page).locator('.btn.primary')).toHaveCount(1);
 
-  const set = section(page, 'Working set');
-  await expect(set.locator('.hrow-m b')).toHaveText(['Filter chips overflow', 'Ship the notes']);
-  await expect(set.locator('.hstat')).toHaveText(['Working', 'Done']);
+  const working = section(page, /^Working now/);
+  await expect(working.locator('.hrow-m b')).toHaveText(['Filter chips overflow']);
+  await expect(working.locator('.hrow-m small')).toHaveText(['Chat · No camp · No Spark']);
+  await expect(home(page).locator('.hrow', { hasText: 'Ship the notes' })).toHaveCount(0);
 
   const order = await home(page).evaluate((root) =>
-    [...root.querySelectorAll('h1, .home-compose, .home-needs, .home-set')].map((node) =>
-      node.tagName === 'H1' ? 'headline' : node.className.split(' ')[0],
+    [...root.querySelectorAll('.hstrip, .hbox, .home-needs, .home-working')].map((node) =>
+      node.className.split(' ').at(-1),
     ),
   );
-  expect(order).toEqual(['headline', 'home-compose', 'hcard2', 'hcard2']);
-  await expect(home(page).getByText(/Pick up next|Since you left|Before you go/)).toHaveCount(0);
+  expect(order).toEqual(['hstrip', 'hbox', 'home-needs', 'home-working']);
 });
 
 test('Needs you is left out when nothing waits', async ({ page }) => {
   await seedChats([{ title: 'Filter chips overflow', run: { status: 'running' } }]);
   await page.goto('/');
-  await expect(home(page).getByRole('heading', { level: 1 })).toHaveText(
-    'Good morning, Test. 1 agent is working.',
-  );
+
+  await expect(section(page, /^Working now/)).toContainText('Filter chips overflow');
   await expect(section(page, /^Needs you/)).toHaveCount(0);
-  await expect(section(page, 'Working set')).toContainText('Filter chips overflow');
+  await expect(home(page).locator('.hside-line')).toHaveText(
+    'Nothing needs you; 1 job is running.',
+  );
 });
 
-test('reviewing a finished chat reads it and takes it off the working set', async ({ page }) => {
-  await seedMix();
-  await page.goto('/');
-  await section(page, 'Working set')
-    .getByRole('button', { name: 'Review: Ship the notes' })
-    .click();
-  await expect(page.locator('.chat-title')).toHaveText('Ship the notes');
-
-  await backHome(page);
-  await expect(section(page, 'Working set')).toBeVisible();
-  await expect(home(page).getByText('Ship the notes')).toHaveCount(0);
-});
-
-test('keyboard order runs from the message box to what needs you, then the working set', async ({
+test('keyboard order runs from the strip to the message box, then what needs you', async ({
   page,
 }) => {
   await seedMix();
   await page.goto('/');
-  await composer(page).getByRole('textbox', { name: 'Message' }).focus();
+  await expect(section(page, /^Needs you/)).toBeVisible();
+  await home(page).getByRole('button', { name: 'New Spark' }).focus();
 
   const seen: string[] = [];
   for (let press = 0; press < 40; press += 1) {
     const where = await page.evaluate(() => {
       const active = document.activeElement;
-      if (active?.closest('.home-compose')) return 'composer';
+      if (active?.closest('.hstrip')) return 'strip';
+      if (active?.closest('.hbox')) return 'box';
       if (active?.closest('.home-needs')) return 'needs';
-      if (active?.closest('.home-set')) return 'set';
+      if (active?.closest('.home-working')) return 'working';
       return 'outside';
     });
     seen.push(where);
-    if (where === 'set') break;
+    if (where === 'working') break;
     await page.keyboard.press('Tab');
   }
   const order = seen.filter((place, index) => place !== seen[index - 1] && place !== 'outside');
-  expect(order).toEqual(['composer', 'needs', 'set']);
+  expect(order).toEqual(['strip', 'box', 'needs', 'working']);
 });
 
 test('the message box keeps its text and focus when a card starts waiting', async ({ page }) => {
@@ -110,7 +92,7 @@ test('the message box keeps its text and focus when a card starts waiting', asyn
   await page.goto('/');
   await expect(section(page, /^Needs you/)).toHaveCount(0);
 
-  const input = composer(page).getByRole('textbox', { name: 'Message' });
+  const input = askBox(page);
   await input.click();
   await input.fill('half a thought');
   await seedChats([
@@ -123,4 +105,24 @@ test('the message box keeps its text and focus when a card starts waiting', asyn
   await expect(section(page, /^Needs you/)).toContainText('Deploy the site', { timeout: 15_000 });
   await expect(input).toHaveValue('half a thought');
   await expect(input).toBeFocused();
+});
+
+test('on a phone Needs you comes before the message box and nothing scrolls sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMix();
+  await page.goto('/');
+  await expect(section(page, /^Needs you/)).toBeVisible();
+
+  const tops = await home(page).evaluate((root) =>
+    ['.home-needs', '.hbox'].map(
+      (selector) => root.querySelector(selector)!.getBoundingClientRect().top,
+    ),
+  );
+  expect(tops[0]).toBeLessThan(tops[1]!);
+  const overflow = await home(page)
+    .locator('.home')
+    .evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

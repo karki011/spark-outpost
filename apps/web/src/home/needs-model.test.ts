@@ -74,12 +74,10 @@ const titleOf = (id: string) => titles.get(id) ?? null;
 describe('feedRows', () => {
   it('turns each flagged chat into a lean row with a severity, a compact age and one action', () => {
     const rows = feedRows(needsYou([finished, stopped, asking, idle]), NOW);
-    expect(
-      rows.map((row) => [row.item.chat.title, row.severity, row.item.action, row.primary]),
-    ).toEqual([
-      ['Fix login redirect', 'warn', 'Answer', true],
-      ['Migrate billing', 'bad', 'See error', false],
-      ['Dark mode tokens', 'done', 'Review', false],
+    expect(rows.map((row) => [row.item.chat.title, row.severity, row.item.action])).toEqual([
+      ['Fix login redirect', 'warn', 'Answer'],
+      ['Migrate billing', 'bad', 'See error'],
+      ['Dark mode tokens', 'done', 'Review'],
     ]);
     expect(rows[1]).toMatchObject({ age: '20m', ageTitle: 'Updated 20 min ago' });
     expect(rows[1]!.item.sub).toBe('Stopped: rate limit reached');

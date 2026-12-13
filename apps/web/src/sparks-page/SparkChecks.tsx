@@ -28,7 +28,7 @@ function ToneIcon({ tone }: { tone: CheckTone }) {
   return tone === 'failed' ? <XIcon /> : <MinusIcon />;
 }
 
-function LastResult({ name, result }: { name: string; result: CheckResult | null }) {
+export function LastResult({ name, result }: { name: string; result: CheckResult | null }) {
   if (!result) return <span className="spk-chk-last spk-hint">Not run yet</span>;
   return (
     <button

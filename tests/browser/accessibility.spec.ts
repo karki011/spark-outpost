@@ -137,8 +137,7 @@ for (const theme of THEMES) {
       .getByRole('button', { name: /^Home/ })
       .click();
     await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Working set' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Start a new chat' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Ask Spark' })).toBeVisible();
     found.push(...(await blockingViolations(page, 'home')));
 
     expect(found).toEqual([]);
@@ -184,6 +183,7 @@ test('the Tickets screen has no serious colour-contrast or ARIA issues in any th
 test('Home and the Tickets brief strip have no serious issues with a brief and a row action showing', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('spark-outpost.home-brief-open', '1'));
   test.setTimeout(120_000);
   await resetTicketFakes();
   await page.emulateMedia({ reducedMotion: 'reduce' });

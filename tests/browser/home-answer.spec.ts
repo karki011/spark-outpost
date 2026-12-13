@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
+import { home, newChatBox } from './home-kit.ts';
 import { seedChats, type SeedApproval } from './sidebar-seed.ts';
 
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
 const needs = (page: Page) => home(page).getByRole('list', { name: 'Needs you' });
 
 const command: SeedApproval = { kind: 'execute', title: 'Deploy', command: 'pnpm deploy' };
@@ -31,7 +31,7 @@ test('an ordinary command card is allowed from its Home row and the run continue
   });
   expect(response.ok()).toBe(true);
   await page.goto('/');
-  const composer = home(page).getByRole('textbox', { name: 'Message' });
+  const composer = (await newChatBox(page)).getByRole('textbox', { name: 'Message' });
   await composer.fill('Run the tests #approve');
   await composer.press('Enter');
 

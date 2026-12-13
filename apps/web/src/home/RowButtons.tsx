@@ -17,17 +17,16 @@ function focusAfter(row: Element | null) {
 interface RowButtonsProps {
   chat: ConversationSummary;
   label: string;
-  primary?: boolean;
   onOpen: () => void;
 }
 
-export function RowButtons({ chat, label, primary, onOpen }: RowButtonsProps) {
+export function RowButtons({ chat, label, onOpen }: RowButtonsProps) {
   const { answer } = useHomeAnswers();
   const open = (
     <RowAction
       label={label}
       name={`${label}: ${chat.title}`}
-      primary={primary === true && !rowAnswer(chat)}
+      quiet={rowAnswer(chat) !== null}
       onClick={onOpen}
     />
   );
@@ -41,7 +40,7 @@ export function RowButtons({ chat, label, primary, onOpen }: RowButtonsProps) {
     <>
       <button
         type="button"
-        className="btn sm primary"
+        className="btn sm line"
         aria-label={`Allow once: ${chat.title}`}
         onClick={respond('allow')}
       >
@@ -49,7 +48,7 @@ export function RowButtons({ chat, label, primary, onOpen }: RowButtonsProps) {
       </button>
       <button
         type="button"
-        className="btn sm line"
+        className="btn sm ghost"
         aria-label={`Deny: ${chat.title}`}
         onClick={respond('deny')}
       >

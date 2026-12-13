@@ -231,6 +231,7 @@ test('Start from a ticket creates a linked chat', async ({ page }) => {
 test('the Tickets strip shows the Home brief, and each side links to the other', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('spark-outpost.home-brief-open', '1'));
   await connectTickets(page);
   await seedAssignedSince([['WEB-433', 3]]);
   await openTickets(page);

@@ -89,8 +89,7 @@ export function sparkAttention(owned: readonly OwnedAttentionItem[]): Map<string
     if (item.blocking) {
       entry.needsYou += 1;
       entry.needsYouKeys.push(item.key);
-    }
-    else if (item.kind === 'run-done' && item.readAt === null) {
+    } else if (item.kind === 'run-done' && item.readAt === null) {
       entry.doneRunIds.add(item.key.slice(RUN_DONE_PREFIX.length));
     }
   }

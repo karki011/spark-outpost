@@ -69,7 +69,7 @@ test('Home screenshots', async ({ page }) => {
   await expect(page.locator('li[data-ticket$=":WEB-433"]')).toBeVisible({ timeout: 15_000 });
   await goHome(page);
   await expect(page.getByRole('region', { name: /^Needs you/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Working set' })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Working now/ })).toBeVisible();
   await shoot(page, 'busy');
 
   await page

@@ -1,0 +1,33 @@
+.hhand {
+  max-width: 460px;
+}
+
+.hhand h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hhand-lead {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hhand-camp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 12.5px;
+}
+
+.hhand-camp > span {
+  color: var(--muted);
+}
+
+.hhand-foot {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}

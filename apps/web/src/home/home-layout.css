@@ -1,0 +1,122 @@
+.home-live .home-cols {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+.home-side {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.home-main {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hrow:has(.hrow-face) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.hrow:has(.hrow-face) .hrow-l {
+  grid-column: auto;
+}
+
+.hrow-face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--muted);
+}
+
+.hrow-owner {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--text);
+  vertical-align: bottom;
+}
+
+.hbrief {
+  min-width: 0;
+}
+
+.hbrief-h {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hbrief-toggle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hbrief-toggle:hover {
+  color: var(--text);
+}
+
+.hbrief-toggle svg {
+  transition: transform 0.15s ease;
+}
+
+.hbrief[data-open='true'] .hbrief-toggle svg {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hbrief-toggle svg {
+    transition: none;
+  }
+}
+
+@container home (max-width: 760px) {
+  .home-live .home-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .home-side,
+  .home-main {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .home-main .home-sections {
+    display: contents;
+  }
+
+  .home-main > *,
+  .home-main .home-sections > * {
+    margin-top: var(--space-4);
+  }
+
+  .home-main .home-needs {
+    order: -1;
+    margin-top: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .hbrief-toggle {
+    min-height: 44px;
+  }
+}
