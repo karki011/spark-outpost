@@ -69,7 +69,12 @@ function listed(names: readonly string[]): string {
   return names.join(', ') || 'none';
 }
 
-function refuseDuplicateTitles(pieces: readonly ThreadPiece[], existing: readonly string[]) {
+export type PlanPiece = Omit<ThreadPiece, 'model' | 'effort'> & {
+  model?: string | null | undefined;
+  effort?: string | null | undefined;
+};
+
+function refuseDuplicateTitles(pieces: readonly PlanPiece[], existing: readonly string[]) {
   const seen: string[] = [];
   for (const { title } of pieces) {
     if (seen.some((other) => sameText(other, title))) {
@@ -84,11 +89,11 @@ function refuseDuplicateTitles(pieces: readonly ThreadPiece[], existing: readonl
   }
 }
 
-function pieceNamed(pieces: readonly ThreadPiece[], title: string): number {
+function pieceNamed(pieces: readonly PlanPiece[], title: string): number {
   return pieces.findIndex((piece) => sameText(piece.title, title));
 }
 
-function waitsOn(pieces: readonly ThreadPiece[], piece: ThreadPiece): number[] {
+function waitsOn(pieces: readonly PlanPiece[], piece: PlanPiece): number[] {
   const named = [...(piece.stackedOn ? [piece.stackedOn] : []), ...piece.startsAfter];
   return named.map((title) => {
     const index = pieceNamed(pieces, title);
@@ -104,7 +109,7 @@ function waitsOn(pieces: readonly ThreadPiece[], piece: ThreadPiece): number[] {
   });
 }
 
-function refuseCycles(pieces: readonly ThreadPiece[], waits: readonly number[][]): void {
+function refuseCycles(pieces: readonly PlanPiece[], waits: readonly number[][]): void {
   const done = new Set<number>();
   const visit = (index: number, path: readonly number[]): void => {
     if (path.includes(index)) {
@@ -121,7 +126,7 @@ function refuseCycles(pieces: readonly ThreadPiece[], waits: readonly number[][]
   pieces.forEach((_piece, index) => visit(index, []));
 }
 
-function projectOf(facts: PlanFacts, piece: ThreadPiece): PlanProject {
+function projectOf(facts: PlanFacts, piece: PlanPiece): PlanProject {
   const wanted = piece.project;
   const found = facts.projects.find((project) =>
     wanted === undefined
@@ -140,7 +145,7 @@ function projectOf(facts: PlanFacts, piece: ThreadPiece): PlanProject {
   return found;
 }
 
-function agentOf(facts: PlanFacts, piece: ThreadPiece): PlanAgent {
+function agentOf(facts: PlanFacts, piece: PlanPiece): PlanAgent {
   const wanted = piece.agent ?? facts.parent.provider;
   const found = facts.agents.find(
     (agent) => agent.id === wanted.toLowerCase() || sameText(agent.name, wanted),
@@ -163,16 +168,10 @@ function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number
   );
 }
 
-export const AGENT_DEFAULT_CHOICE = 'default';
-
-function isDefaultChoice(wanted: string): boolean {
-  return wanted.trim().toLowerCase() === AGENT_DEFAULT_CHOICE;
-}
-
-function modelOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {
+function modelOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string | null {
   const wanted = piece.model;
   if (wanted === undefined) return agent.id === parent.provider ? parent.model : null;
-  if (isDefaultChoice(wanted)) return null;
+  if (wanted === null) return null;
   if (agent.models.length === 0) return wanted;
   const found =
     agent.models.find((model) => model.id === wanted || sameText(model.label, wanted)) ??
@@ -184,13 +183,13 @@ function modelOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): stri
   );
 }
 
-function effortOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {
+function effortOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string | null {
   const wanted = piece.effort;
   if (wanted === undefined) {
     if (parent.effort === null) return null;
     return firstReportedEffort([parent.effort, agent.efforts[0]], agent.efforts);
   }
-  if (isDefaultChoice(wanted)) return null;
+  if (wanted === null) return null;
   const found = firstReportedEffort([wanted.toLowerCase()], agent.efforts);
   if (found) return found;
   throw new PlanRefusal(
@@ -203,14 +202,14 @@ function postureOf(agent: PlanAgent, mode: string | null): ModePosture {
   return modePosture(agent.id, effective, modeKind(agent.capabilities?.modes ?? [], effective));
 }
 
-function proposedMode(agent: PlanAgent, piece: ThreadPiece, wanted: string): string {
+function proposedMode(agent: PlanAgent, piece: PlanPiece, wanted: string): string {
   if (agent.modes.length === 0) return wanted;
   const found = proposedModeId(agent.modes, wanted);
   if (found) return found;
   throw new PlanRefusal(unknownProposedMode(quoted(piece.title), wanted, agent.modes));
 }
 
-function modeOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): string | null {
+function modeOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string | null {
   if (piece.mode !== undefined) {
     const mode = proposedMode(agent, piece, piece.mode);
     if (aboveParentMode(parent.posture, postureOf(agent, mode))) {
@@ -228,15 +227,15 @@ function modeOf(parent: PlanParent, agent: PlanAgent, piece: ThreadPiece): strin
   return mode;
 }
 
-function inheritsAll(piece: ThreadPiece): boolean {
+function inheritsAll(piece: PlanPiece): boolean {
   return piece.agent === undefined && piece.model === undefined && piece.effort === undefined;
 }
 
-function planned(facts: PlanFacts, pieces: readonly ThreadPiece[]): PlannedThread[] {
+function planned(facts: PlanFacts, pieces: readonly PlanPiece[]): PlannedThread[] {
   refuseDuplicateTitles(pieces, facts.existingTitles);
   const waits = pieces.map((piece) => waitsOn(pieces, piece));
   refuseCycles(pieces, waits);
-  const fixed = (piece: ThreadPiece) =>
+  const fixed = (piece: PlanPiece) =>
     piece.suggestion ? facts.suggestionThreads?.get(piece.suggestion) : undefined;
   const ids = pieces.map((piece) => fixed(piece) ?? facts.newId());
   const projects = pieces.map((piece) => projectOf(facts, piece));
@@ -269,7 +268,7 @@ function planned(facts: PlanFacts, pieces: readonly ThreadPiece[]): PlannedThrea
   });
 }
 
-export function planThreads(pieces: readonly ThreadPiece[], facts: PlanFacts): ThreadPlan {
+export function planThreads(pieces: readonly PlanPiece[], facts: PlanFacts): ThreadPlan {
   try {
     return { kind: 'plan', pieces: planned(facts, pieces) };
   } catch (error) {

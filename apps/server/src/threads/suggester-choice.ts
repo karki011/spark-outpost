@@ -1,25 +1,35 @@
-import type { ThreadPiece } from '@spark-outpost/contracts';
 import { resolveChatSettingsOf } from '../persistence/chat-settings.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { suggestionsById } from '../persistence/thread-suggestions.ts';
-import { AGENT_DEFAULT_CHOICE, type PlanFacts } from './plan.ts';
+import type { PlanFacts, PlanPiece } from './plan.ts';
 
-type Choice = Pick<ThreadPiece, 'agent' | 'model' | 'effort'>;
-type Piece = Choice & Pick<ThreadPiece, 'suggestion'>;
+type Choice = Pick<PlanPiece, 'agent' | 'model' | 'effort'>;
+type Piece = Partial<Choice> & Pick<PlanPiece, 'suggestion'>;
 
-function choiceFor(
-  settings: { provider: string | null; model: string | null; effort: string | null } | undefined,
+interface SuggesterSettings {
+  provider: string | null;
+  model: string | null;
+  effort: string | null;
+}
+
+function kept(value: string | null, offered: readonly string[]): string | null {
+  if (value === null) return null;
+  return offered.length === 0 || offered.includes(value) ? value : null;
+}
+
+export function suggesterChoice(
+  settings: SuggesterSettings | undefined,
   agents: PlanFacts['agents'],
 ): Choice {
   const agent = agents.find((entry) => entry.id === settings?.provider);
   if (!settings || !agent) return {};
-  const { model, effort } = settings;
-  const offered = model !== null && agent.models.some((entry) => entry.id === model);
-  const effortOffered = effort !== null && agent.efforts.includes(effort);
   return {
     agent: agent.id,
-    model: offered ? model : AGENT_DEFAULT_CHOICE,
-    effort: effortOffered ? effort : AGENT_DEFAULT_CHOICE,
+    model: kept(
+      settings.model,
+      agent.models.map((entry) => entry.id),
+    ),
+    effort: kept(settings.effort, agent.efforts),
   };
 }
 
@@ -32,7 +42,7 @@ export async function withSuggesterChoices<T extends Piece>(
   workspaceId: string,
   pieces: readonly T[],
   agents: PlanFacts['agents'],
-): Promise<T[]> {
+): Promise<(Omit<T, keyof Choice> & Choice)[]> {
   const ids = pieces.flatMap((piece) =>
     piece.suggestion && choosesNothing(piece) ? [piece.suggestion] : [],
   );
@@ -44,6 +54,6 @@ export async function withSuggesterChoices<T extends Piece>(
   const settings = await resolveChatSettingsOf(db, workspaceId, chats);
   return pieces.map((piece) => {
     const chat = piece.suggestion && choosesNothing(piece) ? from.get(piece.suggestion) : null;
-    return chat ? { ...piece, ...choiceFor(settings.get(chat), agents) } : piece;
+    return chat ? { ...piece, ...suggesterChoice(settings.get(chat), agents) } : piece;
   });
 }
