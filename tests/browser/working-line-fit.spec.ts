@@ -22,6 +22,7 @@ async function send(page: Page, text: string) {
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   await input.fill(text);
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
   await input.press('Enter');
 }
 
@@ -116,7 +117,10 @@ test('a turn waiting on a background task keeps a working line with a stop', asy
   await send(page, 'Run the tests #build #backgroundshell');
 
   const strip = page.locator('.msg.ai').last().getByRole('region', { name: 'Background tasks' });
-  await expect(strip.locator('.bgt-tally')).toHaveText('1 running', { timeout: 30_000 });
+  await expect(strip.getByRole('button', { name: 'Background task details' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(strip.locator('.bgt-tally')).toHaveCount(0);
   const line = page.locator('.turn-working');
   await expect(line.locator('b')).toHaveText('Waiting on 1 background task');
   await expect(line.getByRole('button', { name: 'Esc to stop' })).toBeEnabled();

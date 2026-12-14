@@ -1,7 +1,8 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import { useEffect, useRef } from 'react';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import type { RowTone } from '../../conversations/row-state.ts';
-import { CheckIcon, ClockIcon, SpinnerIcon, TerminalIcon, WarnIcon } from '../../ui/icons.tsx';
+import { CheckIcon, ClockIcon, TerminalIcon, WarnIcon } from '../../ui/icons.tsx';
 import { Keys } from '../../ui/Keys.tsx';
 import { paletteEntry, type PaletteEntry } from '../palette-model.ts';
 import { isTerminalSession, lineText, type LinePart } from '../session-line.ts';
@@ -10,7 +11,7 @@ import { useSessionLine } from '../use-session-line.ts';
 const ACTIVITY_PARTS: readonly LinePart[] = ['step', 'steps'];
 
 function ToneIcon({ tone, terminal }: { tone: RowTone; terminal: boolean }) {
-  if (tone === 'running') return <SpinnerIcon />;
+  if (tone === 'running') return <Firefly />;
   if (tone === 'done') return <CheckIcon className="sw-icon" />;
   if (tone === 'idle') return terminal ? <TerminalIcon /> : <ClockIcon />;
   return <WarnIcon />;

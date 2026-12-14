@@ -29,7 +29,6 @@
 }
 
 .ac-top > svg,
-.ac-top > .spin,
 .ac-top > .step-open {
   flex-shrink: 0;
 }

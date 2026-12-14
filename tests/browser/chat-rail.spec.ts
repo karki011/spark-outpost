@@ -322,6 +322,7 @@ test.describe('working chats', () => {
     let before!: { x: number; width: number };
     try {
       await expect(crew.getByRole('listitem')).toContainText('Claude', { timeout: 30_000 });
+      await expect(crew.locator('.crail-agent-state.active')).toHaveCount(0);
       await expect(rail(page).locator('.tv-stage, .tv-n')).toHaveCount(0);
       await expect(rail(page).getByRole('list', { name: 'This chat' })).toContainText(
         'Full auto → PR',

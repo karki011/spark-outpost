@@ -35,8 +35,9 @@ it('shows individual workers below the running status and opens Work', () => {
       />
     </OpenAgentsContext>,
   );
-  expect(document.querySelector('.turn-working b')?.textContent).toBe('Working');
-  expect(screen.queryByText('Running 2 agents')).toBeNull();
+  expect(screen.getByText('Running 2 agents')).toBeTruthy();
+  expect(screen.queryByText('Working')).toBeNull();
+  expect(container.querySelector('.activity-scout')).toBeNull();
   expect(screen.getByText('Builder')).toBeTruthy();
   expect(screen.getByText('Verifier')).toBeTruthy();
   expect(container.querySelector('.turn-working .sl')).toBeNull();

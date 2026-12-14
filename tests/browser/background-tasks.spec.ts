@@ -48,18 +48,19 @@ test('a background shell task shows what it runs, its live output and how it end
 }) => {
   await ask(page, 'Run the tests #build #backgroundshell');
   const tasks = strip(page);
-  await expect(tasks.locator('.bgt-head')).toContainText('Working in the background', {
+  await expect(tasks.locator('.bgt-head')).toContainText('Background task details', {
     timeout: 30_000,
   });
-  await expect(tasks.locator('.bgt-tally')).toHaveText('1 running');
+  await expect(tasks.locator('.bgt-tally')).toHaveCount(0);
   await expect(head(tasks)).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle(tasks)).toHaveCount(0);
-  await expect(tasks.getByRole('button', { name: 'Stop all' })).toBeVisible();
+  await expect(tasks.getByRole('button', { name: 'Stop all' })).toHaveCount(0);
   await expect(page.locator('.msg.ai').last().locator('.background-work')).toHaveCount(0);
   await expect(page.locator('.cs-line.run')).toHaveCount(0);
   await head(tasks).focus();
   await page.keyboard.press('Enter');
   await expect(head(tasks)).toHaveAttribute('aria-expanded', 'true');
+  await expect(tasks.getByRole('button', { name: 'Stop all' })).toBeVisible();
   const row = toggle(tasks);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(row.locator('.bgt-status')).toHaveText('Running');

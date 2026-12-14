@@ -66,7 +66,7 @@ describe('SubagentsLine', () => {
     expect(container.querySelectorAll('.sl-worker .chat-face')).toHaveLength(6);
     expect(
       [...container.querySelectorAll('.sl-state')].map((element) => element.textContent),
-    ).toEqual(['Working', 'Failed', 'Stopped', 'Working']);
+    ).toEqual(['Failed', 'Stopped']);
     expect(screen.getByRole('status').classList.contains('sr-only')).toBe(true);
   });
 
@@ -172,7 +172,7 @@ describe('SubagentsLine', () => {
       expect(within(list).getAllByRole('button')).toHaveLength(6);
       expect(within(items[0]!).getByRole('button').textContent).toBe('');
       expect(within(items[0]!).getByRole('button', { name: 'Builder, Done' })).toBeTruthy();
-      expect(within(items[4]!).getByText('Working')).toBeTruthy();
+      expect(within(items[4]!).getByRole('button', { name: 'Builder, Working' })).toBeTruthy();
       expect(within(items[5]!).getByText('Failed')).toBeTruthy();
       expect(within(items[5]!).getByText('Reviewer')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'View agents' })).toBeTruthy();

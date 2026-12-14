@@ -1,5 +1,6 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { CloudChat } from '@spark-outpost/contracts';
-import { SpinnerIcon, WarnIcon } from '../ui/icons.tsx';
+import { WarnIcon } from '../ui/icons.tsx';
 import { useCloudRetry } from './use-cloud-chat.ts';
 
 export function CloudStartLine({ chat }: { chat: CloudChat }) {
@@ -7,7 +8,7 @@ export function CloudStartLine({ chat }: { chat: CloudChat }) {
   if (chat.start === 'starting') {
     return (
       <p className="cloud-working" role="status">
-        <SpinnerIcon />
+        <Firefly />
         Starting on {chat.sparkName}… cloning the repository can take a few minutes.
       </p>
     );

@@ -136,12 +136,12 @@ export function AutomatedTurn({ run, detail, message, children }: AutomatedTurnP
         <AgentSteps open={stepsOpen} onToggle={setStepsChosen}>
           {children}
         </AgentSteps>
-        <p className="auto-turn-foot">
+        <div className="auto-turn-foot">
           {message && <SentBySpark text={message} />}
           <button type="button" className="hlink" onClick={() => requestSettings('pulls')}>
             Follow-up settings
           </button>
-        </p>
+        </div>
       </div>
     </div>
   );

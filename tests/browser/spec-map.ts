@@ -9,6 +9,7 @@ export const SPEC_GROUPS = {
     'artifact-share',
     'artifacts',
     'camp-move',
+    'camp-nesting',
     'attachments',
     'chat',
     'chat-clean',

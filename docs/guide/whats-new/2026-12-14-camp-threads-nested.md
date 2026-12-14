@@ -1,0 +1,2 @@
+change: In the **Camps** side panel a thread now sits indented under the chat that started it, instead of flat with every other chat in the camp. The camp conversation's threads come first, then any other chat that has threads of its own, each with its threads beneath it. A thread whose chat is not listed stays at the camp's own level. A camp showing an indented thread no longer reorders by dragging inside itself; its rows still drag to another camp.
+do: See [Threads](threads.md#find-a-thread).

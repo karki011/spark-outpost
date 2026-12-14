@@ -8,7 +8,8 @@ import {
   type BrowserShot,
   type StepDiff,
 } from '@spark-outpost/contracts';
-import { anchorIndex, outsideFence, type TextAnchor } from '../../browser/shot-order.ts';
+import { placeAt, sentenceSafe, stepAt, steerPlace } from './row-placement.ts';
+import type { TextAnchor } from '../../browser/shot-order.ts';
 import type { AgentTerminalView } from '../commands/agent-terminal-model.ts';
 import type { CommandView } from '../commands/command-model.ts';
 import type { StepStatus, StepTimes, StepView } from '../run-projection.ts';
@@ -16,10 +17,11 @@ import { stepCallout, type Callout } from './callouts.ts';
 import { askedStepKeys, type CardSteps } from './asked-steps.ts';
 import { groupRows } from './group-rows.ts';
 import { cardAt, type CardMark } from './card-place.ts';
+import { hideSecrets } from '../status/status-text.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
 
 const THINKING = 'Thinking';
-const SENTENCE_END = /[.!?:]\s*$/;
+const WORKER_WAIT = friendlyStep('wait');
 
 export type ToolTone = 'read' | 'search' | 'edit' | 'run' | 'web' | 'tool' | 'other';
 
@@ -43,6 +45,7 @@ export interface ThoughtItem {
   kind: 'thought';
   key: string;
   step: StepView;
+  detailsOnly?: true;
 }
 
 export interface CommandItem {
@@ -102,6 +105,7 @@ export interface TurnRowInput {
   cards?: readonly CardMark[];
   asked?: CardSteps;
   todo?: boolean;
+  liveLabel?: string | undefined;
 }
 
 type Placed =
@@ -236,52 +240,17 @@ function isThought(step: StepView): boolean {
 function stepItems(steps: readonly StepView[], ranCommands: boolean): RowItem[] {
   return steps.flatMap((step, index): RowItem[] => {
     if (step.subagent || isSparkNote(step.name)) return [];
+    if (
+      (step.waits || step.name === WORKER_WAIT) &&
+      step.status !== 'failed' &&
+      !step.diffs?.length
+    )
+      return [];
     const key = `step-${index}`;
     if (isThought(step)) return [{ kind: 'thought', key, step }];
     const item = toolItem(step, key, ranCommands);
     return item ? [item] : [];
   });
-}
-
-function placeAt(text: string, anchor: Parameters<typeof anchorIndex>[1]): number {
-  return outsideFence(text, anchorIndex(text, anchor) ?? text.length);
-}
-
-function stepAt(text: string, step: StepView): number {
-  if (step.textOffset === undefined) return 0;
-  return placeAt(text, {
-    textOffset: step.textOffset,
-    textBefore: step.textBefore ?? null,
-    textHeld: step.textHeld ?? null,
-  });
-}
-
-function paragraphEnd(text: string, at: number): number {
-  if (at === 0 || at >= text.length || text[at - 1] === '\n') return at;
-  const end = text.indexOf('\n\n', at);
-  return outsideFence(text, end === -1 ? text.length : end);
-}
-
-function sentenceSafe(text: string, at: number): number {
-  return SENTENCE_END.test(text.slice(0, at)) ? at : paragraphEnd(text, at);
-}
-
-function atParagraphEnd(text: string, at: number): boolean {
-  return at > 0 && (at >= text.length || text.startsWith('\n\n', at));
-}
-
-function shownAt(text: string, anchor: TextAnchor): number {
-  const held = anchor.textHeld ?? 0;
-  if (held === 0 || anchor.textOffset === null) return placeAt(text, anchor);
-  const shown = placeAt(text, { ...anchor, textOffset: anchor.textOffset - held, textHeld: 0 });
-  return atParagraphEnd(text, shown) ? shown : placeAt(text, anchor);
-}
-
-function steerPlace(text: string, steer: SteerMark): { at: number; wroteAfter: boolean } {
-  if (!steer.anchor) return { at: text.length, wroteAfter: false };
-  const anchor = shownAt(text, steer.anchor);
-  const at = paragraphEnd(text, anchor);
-  return { at, wroteAfter: text.slice(anchor, at).trim() !== '' };
 }
 
 function itemUntil(item: RowItem): number | null {
@@ -302,10 +271,30 @@ function placedUntil(placed: Placed): number | null {
   return placed.kind === 'item' ? itemUntil(placed.item) : null;
 }
 
+function repeatsLiveLine(item: RowItem, label: string | undefined): boolean {
+  if (!label) return false;
+  if (item.kind === 'thought') return item.step.status === 'open' && label === THINKING;
+  return (
+    item.kind === 'tool' &&
+    item.status === 'open' &&
+    !item.callout &&
+    !item.diffs &&
+    !item.detail &&
+    (!item.target || label.includes(hideSecrets(item.target))) &&
+    hideSecrets(item.label.trim()) === label
+  );
+}
+
 function placedItems(input: TurnRowInput): Placed[] {
   const { text, steps, commands, shots = [], terminals = [], steers = [], cards = [] } = input;
   const asks = input.asks ?? [];
   const items = stepItems(steps, commands.length > 0);
+  const last = items.at(-1);
+  if (last && repeatsLiveLine(last, input.liveLabel)) {
+    if (last.kind === 'thought' && last.step.reasoningId && !last.step.thought?.trim()) {
+      last.detailsOnly = true;
+    } else items.pop();
+  }
   const stepsByKey = new Map(steps.map((step, index) => [`step-${index}`, step]));
   const placed: Placed[] = [
     ...items.map((item): Placed => {

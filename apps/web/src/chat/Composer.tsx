@@ -362,7 +362,9 @@ export function Composer({
             }
             title={hint || undefined}
           >
-            {hint}
+            {ready && !memory.hint && queueing && busyFacts.wait.kind === 'agents'
+              ? composerHint(attachments, queueing, busyEnter, busyFacts, true)
+              : hint}
           </span>
           {settings && (
             <ModelPicker

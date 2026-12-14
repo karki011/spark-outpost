@@ -135,7 +135,7 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(found).toEqual([]);
 }
 
-test('threads sit flat in their camp, each with its status mark and word', async ({ page }) => {
+test('threads sit under their parent, each with its status mark and word', async ({ page }) => {
   for (const [title, mark, word] of [
     ['Payments API v2', 'review', 'Ready for review'],
     ['Cart totals service', 'needs', 'Needs you'],
@@ -168,12 +168,18 @@ test('threads sit flat in their camp, each with its status mark and word', async
   }
 });
 
-test('a camp draws no tree line, and hover colours the title without a fill', async ({ page }) => {
+test('only an indented thread draws a line, and hover colours the title without a fill', async ({
+  page,
+}) => {
   const plain = threadRow(page, 'Fix flaky login spec');
   const drawn = (row: typeof plain, pseudo: string) =>
     row.evaluate((element, which) => getComputedStyle(element, which).borderLeftWidth, pseudo);
   expect(await drawn(plain, '::after')).toBe('0px');
   expect(await drawn(threadRow(page, 'Checkout UI').locator('.row-open'), '::before')).toBe('0px');
+  const ownBorder = (row: typeof plain) =>
+    row.evaluate((element) => getComputedStyle(element).borderLeftWidth);
+  expect(await ownBorder(plain)).toBe('0px');
+  expect(await ownBorder(threadRow(page, 'Checkout UI'))).toBe('1px');
   await expect(sidebar(page).locator('.chat-glyph')).toHaveCount(0);
   const title = plain.locator('.tt');
   const before = await title.evaluate((element) => getComputedStyle(element).color);

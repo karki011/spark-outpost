@@ -33,7 +33,10 @@ function useTerminalUi(command: CommandView) {
   useEffect(() => {
     if (refocus.current && document.activeElement === document.body) toggleRef.current?.focus();
   }, []);
-  const open = ui.open ?? (command.status === 'failed' || command.status === 'interrupted');
+  const open =
+    ui.open ??
+    (command.status === 'interrupted' ||
+      (command.status === 'failed' && (command.outputChars > 0 || Boolean(command.output))));
   return {
     open,
     tall: ui.tall,

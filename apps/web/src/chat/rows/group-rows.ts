@@ -15,7 +15,7 @@ function isCallout(row: Row): boolean {
 
 function isLive(item: RowItem): item is LiveItem {
   if (item.kind === 'command') return item.command.status === 'running';
-  if (item.kind === 'thought') return item.step.status === 'open';
+  if (item.kind === 'thought') return !item.detailsOnly && item.step.status === 'open';
   if (item.kind === 'tool') return item.status === 'open';
   return false;
 }

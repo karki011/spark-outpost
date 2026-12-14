@@ -17,7 +17,6 @@ function command(
   extra: Partial<CommandView> = {},
 ): CommandView {
   return {
-    ...extra,
     id,
     runId: 'run',
     command: `pnpm ${id}`,
@@ -35,6 +34,7 @@ function command(
     received: 0,
     appended: 0,
     epoch: 0,
+    ...extra,
   };
 }
 
@@ -114,8 +114,23 @@ describe('command rows', () => {
     expect(screen.getByText('Reviews · failed')).toBeTruthy();
   });
 
+  it('keeps the failure visible but opens empty output only on request', () => {
+    render(<Turn commands={[command('search', 'failed', 0)]} />);
+    const row = toggle(/pnpm search/);
+    expect(row.textContent).toContain('failed');
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(row);
+    expect(screen.getByText('No output.')).toBeTruthy();
+  });
   it('keeps a blocked command folded and words it apart from a failure', () => {
-    render(<Turn commands={[command('wait', 'blocked', 0), command('test', 'failed', 10)]} />);
+    render(
+      <Turn
+        commands={[
+          command('wait', 'blocked', 0),
+          command('test', 'failed', 10, { outputChars: 4, output: 'oops' }),
+        ]}
+      />,
+    );
     expect(toggle(/pnpm wait/).getAttribute('aria-expanded')).toBe('false');
     expect(toggle(/pnpm wait/).textContent).toContain('blocked');
     expect(toggle(/pnpm test/).getAttribute('aria-expanded')).toBe('true');
@@ -165,7 +180,10 @@ describe('command rows', () => {
     render(
       <Turn
         steps={[thought]}
-        commands={[command('lint', 'failed', 0), command('test', 'completed', 10)]}
+        commands={[
+          command('lint', 'failed', 0, { outputChars: 4, output: 'oops' }),
+          command('test', 'completed', 10),
+        ]}
       />,
     );
     const group = toggle(/Ran 2 commands, thought once/);
@@ -188,6 +206,8 @@ describe('command rows', () => {
     expect(head.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('button', { name: /pnpm lint/ })).toBeNull();
     fireEvent.click(head);
+    expect(head.textContent).not.toContain('Running pnpm build');
+    expect(head.textContent).toContain('Ran 2 commands');
     expect(toggle(/^Ran pnpm lint/)).toBeTruthy();
     expect(toggle(/^Running pnpm build/).closest('.trow-card')).toBeTruthy();
   });

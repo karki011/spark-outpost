@@ -20,22 +20,6 @@
   display: block;
 }
 
-.rv-spin {
-  animation: rv-turn 0.9s linear infinite;
-}
-
-@keyframes rv-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rv-spin {
-    animation: none;
-  }
-}
-
 .rv-n {
   font-weight: 500;
   color: var(--faint);
