@@ -180,7 +180,9 @@ function CampPanel({ id }: { id: string }) {
               </button>
               {data.enabled && data.lessons.length === 0 && (
                 <p className="mh-line mh-muted">
-                  No lessons verified. Check the packageManager field in package.json.
+                  {data.timedOut
+                    ? 'The camp took too long to check. Your choices are unchanged. Try again.'
+                    : 'No lessons verified. Check the packageManager field in package.json.'}
                 </p>
               )}
             </div>

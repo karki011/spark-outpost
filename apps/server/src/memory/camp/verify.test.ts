@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { verifyCamp } from './verify.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CampReadTimeout, verifyCamp } from './verify.ts';
 
 let home: string;
 let root: string;
@@ -24,6 +24,18 @@ function put(scripts: unknown = {}, packageManager = 'pnpm@10.2.0') {
 }
 
 describe('verified camp lessons', () => {
+  it('distinguishes a timeout from missing evidence', async () => {
+    await put();
+    vi.useFakeTimers();
+    try {
+      const result = verifyCamp(root);
+      vi.advanceTimersByTime(501);
+      await expect(result).rejects.toThrow(CampReadTimeout);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ['npm', 'package-lock.json'],
     ['npm', 'npm-shrinkwrap.json'],

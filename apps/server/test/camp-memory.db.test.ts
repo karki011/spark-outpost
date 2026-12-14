@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { campMemoryStateSchema, type CampMemoryAction } from '@spark-outpost/contracts';
+import * as verification from '../src/memory/camp/verify.ts';
 import { campTurnNote } from '../src/memory/camp/note.ts';
 import { withChatPrompt } from '../src/workflow/chat-turn-prompt.ts';
 import type { Provider, ProviderTurn } from '../src/providers/provider.ts';
@@ -177,4 +178,25 @@ it('does not let delayed writes reverse removal or disabling', async () => {
   await send({ action: 'disable' });
   await api.send('post', url(), { action: 'enable', revision: original.revision }).expect(409);
   expect((await current()).enabled).toBe(false);
+});
+
+it('preserves decisions and allows disabling while the camp is slow', async () => {
+  const item = await pending();
+  const kept = await send({ ...item, action: 'keep' });
+  const read = vi
+    .spyOn(verification, 'verifyCamp')
+    .mockRejectedValue(new verification.CampReadTimeout());
+  try {
+    expect(await current()).toMatchObject({ enabled: true, timedOut: true, lessons: [] });
+    expect(await campTurnNote(t.db, input(), '')).toBe('');
+    await api
+      .send('post', url(), { action: 'remove', ...item, revision: kept.revision })
+      .expect(503);
+    expect((await send({ action: 'disable' })).enabled).toBe(false);
+  } finally {
+    read.mockRestore();
+  }
+  expect((await send({ action: 'enable' })).lessons).toContainEqual(
+    expect.objectContaining({ ...item, status: 'kept' }),
+  );
 });

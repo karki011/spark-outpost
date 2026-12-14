@@ -107,10 +107,12 @@ async function readCamp(root: string): Promise<CampLesson[]> {
   }
 }
 
+export class CampReadTimeout extends Error {}
+
 export async function verifyCamp(root: string): Promise<CampLesson[]> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<CampLesson[]>((resolve) => {
-    timer = setTimeout(() => resolve([]), 500);
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new CampReadTimeout()), 500);
   });
   try {
     return await Promise.race([readCamp(root), timeout]);

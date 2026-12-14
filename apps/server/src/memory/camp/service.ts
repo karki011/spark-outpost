@@ -6,7 +6,7 @@ import type {
   CampMemoryState,
 } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
-import { verifyCamp } from './verify.ts';
+import { CampReadTimeout, verifyCamp } from './verify.ts';
 
 interface Decision {
   kind: CampLessonKind;
@@ -114,7 +114,16 @@ export async function campMemory(
   if (!camp) return null;
   if (change && change.revision !== camp.revision) throw new CampChanged();
   const enabled = change && !('kind' in change) ? change.action === 'enable' : camp.enabled;
-  const facts = enabled ? await verifyCamp(camp.root_path) : [];
+  let facts: CampLesson[] = [];
+  if (enabled) {
+    try {
+      facts = await verifyCamp(camp.root_path);
+    } catch (error) {
+      if (!(error instanceof CampReadTimeout)) throw error;
+      if (change) throw error;
+      return { enabled, revision: camp.revision, timedOut: true, lessons: [] };
+    }
+  }
   if (!change)
     return enabled
       ? state(db, id, facts, camp.revision)

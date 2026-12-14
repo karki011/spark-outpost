@@ -15,6 +15,7 @@ export const campMemoryListSchema = z.object({
 export const campMemoryStateSchema = z.object({
   revision: z.uuid(),
   enabled: z.boolean(),
+  timedOut: z.literal(true).optional(),
   lessons: z.array(item).max(5),
 });
 export const campMemoryActionSchema = z.union([
