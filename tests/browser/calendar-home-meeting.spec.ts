@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const MINUTE = 60_000;
 
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
+const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-title') });
 const lead = (page: Page) => home(page).getByRole('group', { name: 'Meeting: Standup' });
 
 function startEventsIn(minutes: number) {
@@ -35,7 +35,7 @@ test.afterAll(() => {
   rmSync(FAKE_CALENDAR_STATE, { force: true });
 });
 
-test('a meeting at its Join time sits beside the headline with Join, Snooze and Dismiss', async ({
+test('a meeting at its Join time sits under the assistant’s card with Join, Snooze and Dismiss', async ({
   page,
 }) => {
   await seedChats([
@@ -48,9 +48,6 @@ test('a meeting at its Join time sits beside the headline with Join, Snooze and 
   await openHomeInMeeting(page, 4);
 
   await expect(lead(page)).toContainText('Standup');
-  await expect(home(page).getByRole('heading', { level: 1 })).toHaveText(
-    /^Standup starts in [34] minutes\. 1 thing needs you first\.$/,
-  );
   await expect(lead(page).getByRole('button', { name: 'Join Standup' })).toBeEnabled();
   await expect(lead(page).getByRole('button', { name: 'Snooze 1 min' })).toBeVisible();
   await expect(home(page).getByRole('region', { name: /^Needs you/ })).toContainText(
@@ -65,7 +62,6 @@ test('Dismiss ends the meeting line for good', async ({ page }) => {
   await expect(lead(page)).toHaveCount(0);
   const next = home(page).getByRole('button', { name: /^Next meeting: Standup/ });
   await expect(next).toHaveCount(0);
-  await expect(home(page).getByRole('heading', { level: 1 })).not.toContainText('Standup');
   await page.reload();
   await expect(home(page)).toBeVisible();
   await expect(lead(page)).toHaveCount(0);

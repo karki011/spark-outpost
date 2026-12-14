@@ -5,6 +5,7 @@ import { resetTestDatabase } from './database.ts';
 import { openSparksPage } from './crew-files-kit.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
+import { newChatBox } from './home-kit.ts';
 
 const SHOTS = 'test-results/sparks';
 
@@ -16,7 +17,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, catalog: true });
 });
 
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
+const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-title') });
 const sparksMain = (page: Page) => page.locator('main.sparks');
 const roster = (page: Page) => sparksMain(page).getByRole('list', { name: 'Your Sparks' });
 const sparkCard = (page: Page, name: string) =>
@@ -176,7 +177,7 @@ test('Talk to on Home starts the next chat with a Spark, then goes back to plain
 }) => {
   await addSpark(page, { name: 'Bolt', role: 'Bug fixer', level: 'full-auto' });
   await openHome(page);
-  const compose = home(page).getByRole('region', { name: 'Start a new chat' });
+  const compose = await newChatBox(page);
   const bar = compose.locator('.ctxbar');
   await expect(bar.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   const talk = bar.getByRole('button', { name: 'Talk to…' });

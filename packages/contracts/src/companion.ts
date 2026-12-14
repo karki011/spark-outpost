@@ -44,6 +44,13 @@ export const assistantIdentitySchema = z.object({
 });
 export type AssistantIdentity = z.infer<typeof assistantIdentitySchema>;
 
+export const assistantIdentityPatchSchema = assistantIdentitySchema
+  .partial()
+  .refine((patch) => patch.name !== undefined || patch.face !== undefined, {
+    message: 'Send a name or a face.',
+  });
+export type AssistantIdentityPatch = z.infer<typeof assistantIdentityPatchSchema>;
+
 export const DEFAULT_ASSISTANT_IDENTITY: AssistantIdentity = { name: null, face: null };
 
 export function assistantSpeaker(identity: Pick<AssistantIdentity, 'name'> | null): string {

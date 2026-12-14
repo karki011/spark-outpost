@@ -16,7 +16,7 @@ export function AssistantReadOnly() {
   const shown = events.data ?? [];
   return (
     <section className="assistant-readonly" aria-label="Ask Spark activity">
-      <p>Ask Spark’s conversation is read-only here. Ask your questions from the island.</p>
+      <p>Ask Spark’s conversation is read-only here. Ask your questions from Home or the island.</p>
       {shown.length > 0 && (
         <ul aria-label="Ask Spark events">
           {shown.map((event) => (

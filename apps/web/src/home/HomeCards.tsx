@@ -112,16 +112,16 @@ export function HomeRow({
 interface RowActionProps {
   label: string;
   name?: string;
-  primary?: boolean;
+  quiet?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
 
-export function RowAction({ label, name, primary, disabled, onClick }: RowActionProps) {
+export function RowAction({ label, name, quiet, disabled, onClick }: RowActionProps) {
   return (
     <button
       type="button"
-      className={primary ? 'btn sm primary' : 'btn sm line'}
+      className={quiet ? 'btn sm ghost' : 'btn sm line'}
       aria-label={name}
       disabled={disabled}
       onClick={onClick}
@@ -135,52 +135,6 @@ export function HomeRows({ label, children }: { label: string; children: ReactNo
   return (
     <ul className="hrows" aria-label={label}>
       {children}
-    </ul>
-  );
-}
-
-export function Quiet({ children }: { children: ReactNode }) {
-  return <p className="hquiet">{children}</p>;
-}
-
-export function Progress({ percent }: { percent: number | null }) {
-  if (percent === null) {
-    return (
-      <span className="hprog wait" role="progressbar" aria-label="Progress, no plan yet">
-        <i />
-      </span>
-    );
-  }
-  return (
-    <span
-      className="hprog"
-      role="progressbar"
-      aria-label="Plan progress"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-    >
-      <i style={{ transform: `scaleX(${percent / 100})` }} />
-    </span>
-  );
-}
-
-const SKELETON_WIDTHS = [62, 48, 70];
-
-export function RowsSkeleton() {
-  return (
-    <ul className="hrows" aria-hidden="true">
-      {SKELETON_WIDTHS.map((width) => (
-        <li key={width} className="hrow">
-          <span className="hrow-l">
-            <span className="hsk" style={{ width: 64 }} />
-          </span>
-          <span className="hrow-m">
-            <span className="hsk" style={{ width: `${width}%` }} />
-            <span className="hsk" style={{ width: '40%', marginTop: 6 }} />
-          </span>
-        </li>
-      ))}
     </ul>
   );
 }

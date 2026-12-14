@@ -29,6 +29,7 @@ function spark(name: string, section: string | null): TeammateView {
     lastActivity: null,
     running: 0,
     needsYou: 0,
+    needsYouKeys: [],
     workingIn: [],
     foundSomething: 0,
   };

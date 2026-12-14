@@ -76,7 +76,7 @@ function BriefLine(props: { ticket: InboxTicket; text: string; index: number } &
 
 export function BriefStrip(props: BriefStripProps) {
   const { tickets, now } = props;
-  const brief = useBrief({ writeOnOpen: false });
+  const brief = useBrief({ writeOnOpen: true });
   if (!brief.available) return null;
   if (brief.view === 'loading') return <StripSkeleton status="Loading the brief" />;
   if (!brief.enabled) {

@@ -7,6 +7,7 @@ import type {
   SetupState,
 } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { keepSettingsReply } from '../../api/assistant-cache.ts';
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
 import { effortOptions, modelChoices } from '../../providers/ProviderDefaults.tsx';
 import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
@@ -55,7 +56,7 @@ function useAssistantSave() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: assistantApi.save,
-    onSuccess: (view) => queryClient.setQueryData(assistantKeys.settings, view),
+    onSuccess: (view) => keepSettingsReply(queryClient, view),
   });
 }
 

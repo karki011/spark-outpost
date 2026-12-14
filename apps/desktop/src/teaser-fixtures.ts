@@ -92,6 +92,7 @@ function teammate(name: string, state: TeammateState): TeammateView {
     },
     running: state === 'working' ? 1 : 0,
     needsYou: state === 'needs_you' ? 1 : 0,
+    needsYouKeys: [],
     workingIn:
       state === 'working'
         ? [

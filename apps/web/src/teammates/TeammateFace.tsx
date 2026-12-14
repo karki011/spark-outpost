@@ -6,6 +6,7 @@ import type { TeammateFace as Face, TeammateState } from '@spark-outpost/contrac
 import { useReducedMotion } from '../ui/motion.ts';
 import { LOOK_EXPRESSIONS } from './face-looks.ts';
 import { faceRender, foundBadge, lookMoves, sparkLook } from './face-style.ts';
+import { useFaceAwake } from './face-wake.ts';
 
 const SMALL_FACE = 48;
 
@@ -29,6 +30,7 @@ export function TeammateFace({
   awake = false,
 }: TeammateFaceProps) {
   const reduced = useReducedMotion();
+  const woken = useFaceAwake();
   const render = faceRender(face);
   const look = sparkLook(state, { found: found > 0, listening });
   const blob = {
@@ -42,7 +44,7 @@ export function TeammateFace({
   };
   return (
     <span
-      className="tm-face"
+      className={woken ? 'tm-face' : 'tm-face asleep'}
       data-look={look}
       data-shape={face.shape}
       data-small={size < SMALL_FACE || undefined}

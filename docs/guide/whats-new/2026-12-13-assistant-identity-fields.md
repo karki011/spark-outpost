@@ -1,0 +1,1 @@
+change: Your assistant's name and face are now saved separately: a face picked after leaving and reopening Settings no longer puts an old name back, other Spark assistant settings saved at the same moment no longer undo it, and an error from an earlier try clears once a later one saves or you type the saved name back.

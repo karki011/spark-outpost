@@ -59,6 +59,21 @@ describe('the name and face of Ask Spark', () => {
     expect((await view()).identity).toEqual({ name: null, face: null });
   });
 
+  it('changes only the field it is sent and refuses a save that names neither', async () => {
+    await api().send('put', IDENTITY_ROUTE, { name: 'Juniper', face: FACE });
+    const named = await api().send('put', IDENTITY_ROUTE, { name: 'Sorrel' });
+    expect(named.status).toBe(200);
+    expect((await view()).identity).toEqual({ name: 'Sorrel', face: FACE });
+    const faced = await api().send('put', IDENTITY_ROUTE, { face: null });
+    expect(faced.status).toBe(200);
+    expect((await view()).identity).toEqual({ name: 'Sorrel', face: null });
+    const cleared = await api().send('put', IDENTITY_ROUTE, { name: null });
+    expect(cleared.status).toBe(200);
+    expect((await view()).identity).toEqual({ name: null, face: null });
+    const empty = await api().send('put', IDENTITY_ROUTE, {});
+    expect([empty.status, empty.body.error]).toEqual([400, 'Send a name or a face.']);
+  });
+
   it('refuses a name that is empty, too long or holds an @', async () => {
     for (const name of ['   ', 'x'.repeat(41), 'Jun@iper']) {
       const response = await api().send('put', IDENTITY_ROUTE, { name, face: null });
