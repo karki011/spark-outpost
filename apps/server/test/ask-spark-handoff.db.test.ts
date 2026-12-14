@@ -100,7 +100,7 @@ describe('Ask Spark hands a job to a Spark', () => {
     const link = `spark-outpost://chat/${job!.conversation_id}`;
     expect(done.payload.sparkResult).toMatchObject({
       state: 'done',
-      message: `Handed a read-only job to Juniper in a new chat in ${project.name}. Its reply stays in that chat as a workflow report: ${link}`,
+      message: `Handed a read-only job to Juniper in a new chat in ${project.name}. Its reply stays in the run and goes to no chat’s agent: open the run under Sparks → Runs, or at ${link}`,
       output: { conversationId: job!.conversation_id, link },
     });
     expect(job).toMatchObject({ workflow_id: 'spark-job', source: 'assistant', message: REQUEST });
@@ -156,7 +156,7 @@ describe('Ask Spark hands a job to a Spark', () => {
     });
     expect(result.json()).toMatchObject({
       outcome: 'done',
-      message: `Handed a read-only job to Juniper in “Billing export”. Its reply stays in that chat as a workflow report: spark-outpost://chat/${conversationId}`,
+      message: `Handed a read-only job to Juniper in “Billing export”. Its reply stays in the run and goes to no chat’s agent: open the run under Sparks → Runs, or at spark-outpost://chat/${conversationId}`,
     });
     expect(await jobs()).toMatchObject([
       { conversation_id: conversationId, source: 'assistant', workflow_id: 'spark-job' },
