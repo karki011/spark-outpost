@@ -10,23 +10,6 @@
   height: 13px;
 }
 
-.spk-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  min-height: var(--control-xs);
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.spk-status > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .spk-now-needs {
   display: flex;
   align-items: center;
@@ -94,7 +77,6 @@
 }
 
 @media (pointer: coarse) {
-  .spk-status .btn,
   .spk-chk .btn {
     min-height: 44px;
   }

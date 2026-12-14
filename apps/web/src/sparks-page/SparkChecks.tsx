@@ -1,7 +1,7 @@
 import '../crew-flows/wf-state.css';
 import './spark-live.css';
-import { useId, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowRun } from '@spark-outpost/contracts';
 import { openWorkflowRun } from '../crew-flows/run-route.ts';
 import { workflowRunKeys } from '../crew-flows/runs-api.ts';
@@ -49,10 +49,23 @@ export function LastResult({ name, result }: { name: string; result: CheckResult
   );
 }
 
-function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
+const checkNowKey = (workflowId: string) => ['check-now', workflowId] as const;
+
+const checkNowErrorKey = (workflowId: string) => ['check-now-error', workflowId] as const;
+
+const SENDING = 'sending';
+
+type CheckNowMark = string | null;
+
+export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
   const client = useQueryClient();
-  const sending = useRef(false);
-  const [startedId, setStartedId] = useState<string | null>(null);
+  const key = checkNowKey(check.workflowId);
+  const mark =
+    useQuery<CheckNowMark>({ queryKey: key, queryFn: () => null, enabled: false }).data ?? null;
+  const errorKey = checkNowErrorKey(check.workflowId);
+  const error =
+    useQuery<Error | null>({ queryKey: errorKey, queryFn: () => null, enabled: false }).data ??
+    null;
   const start = useMutation({
     mutationFn: () =>
       workflowsApi.startRun(check.workflowId, {
@@ -60,26 +73,31 @@ function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined
         message: check.schedule.message,
       }),
     onSuccess: (run) => {
-      setStartedId(run.id);
+      client.setQueryData<CheckNowMark>(key, run.id);
       return Promise.all([
         client.invalidateQueries({ queryKey: workflowRunKeys.list(check.workflowId) }),
         client.invalidateQueries({ queryKey: teammateKeys.all }),
       ]);
     },
-    onSettled: () => {
-      sending.current = false;
+    onError: (failure) => {
+      client.setQueryData<Error | null>(errorKey, failure);
+      client.setQueryData<CheckNowMark>(key, null);
     },
   });
+  const startedId = mark === SENDING ? null : mark;
   const shown = startedId !== null && runs?.some((run) => run.id === startedId) === true;
-  if (shown) setStartedId(null);
-  const unseen = startedId !== null && !shown;
-  const busy = runs === undefined || start.isPending || unseen || checkIsRunning(runs);
+  useEffect(() => {
+    if (shown) client.setQueryData<CheckNowMark>(key, null);
+  });
+  const waiting = mark !== null && !shown;
+  const busy = runs === undefined || waiting || checkIsRunning(runs);
   const send = () => {
-    if (sending.current || busy) return;
-    sending.current = true;
+    if (busy || client.getQueryData<CheckNowMark>(key)) return;
+    client.setQueryData<CheckNowMark>(key, SENDING);
+    client.setQueryData<Error | null>(errorKey, null);
     start.mutate();
   };
-  return { busy, send, error: start.error };
+  return { busy, send, error };
 }
 
 function CheckRow({ check, now }: { check: SparkCheck; now: number }) {
@@ -139,12 +157,18 @@ interface LoadedChecks {
   retry: () => void;
 }
 
-function useSparkChecks(sparkId: string): LoadedChecks {
+export function useSparkChecks(sparkId: string): LoadedChecks {
   const usage = useSparkUsage(sparkId);
   const schedules = useWorkflowSchedules();
   const triggers = useWorkflowTriggersList();
-  const retry = () => void schedules.refetch();
-  const used = usage.data?.workflows ?? [];
+  const retry = () => {
+    if (usage.isError) void usage.refetch();
+    if (schedules.isError) void schedules.refetch();
+  };
+  if (!usage.data) {
+    return { checks: [], problem: usage.error?.message ?? null, retry };
+  }
+  const used = usage.data.workflows;
   if (used.length === 0) return { checks: [], problem: null, retry };
   if (!schedules.data) {
     return { checks: [], problem: schedules.error?.message ?? null, retry };

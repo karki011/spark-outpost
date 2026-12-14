@@ -4,7 +4,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ADD_FOLDER, keepPlainFolder } from './add-folder-kit.ts';
-import { openSparksPage } from './crew-files-kit.ts';
+import { openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 
@@ -154,7 +154,7 @@ test('a picked look survives editing and Use name puts the blob back on the name
   await sparksMain(page)
     .getByRole('button', { name: /^Open Pip\./ })
     .click();
-  const form = sparksMain(page).getByRole('tabpanel', { name: 'Setup' });
+  const form = await openSparkEditor(page, 'Pip', 'Setup');
   const save = form.getByRole('button', { name: 'Save' });
   await expect(form).toContainText('You picked this blob.');
   await form.getByRole('textbox', { name: 'Role' }).fill('Reviewer');
@@ -165,10 +165,12 @@ test('a picked look survives editing and Use name puts the blob back on the name
     face: { shape: 'sun', color: 'gold' },
   });
 
+  await sparksMain(page).getByRole('button', { name: 'Back to Pip' }).click();
   await sparksMain(page).getByRole('button', { name: 'All Sparks' }).click();
   await sparksMain(page)
     .getByRole('button', { name: /^Open Pip\./ })
     .click();
+  await openSparkEditor(page, 'Pip', 'Setup');
   await expect(form).toContainText('You picked this blob.');
   await form.getByRole('button', { name: 'Use name' }).click();
   await expect(form).toContainText('Its blob comes from its name.');

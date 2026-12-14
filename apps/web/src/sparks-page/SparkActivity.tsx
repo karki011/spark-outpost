@@ -46,56 +46,62 @@ function SparkHistory({ sparkId, now }: { sparkId: string; now: number }) {
   }
   const { recent } = usage.data;
   return (
-    <>
-      <ul className="spk-totals" aria-label="How this Spark has been used">
-        {KINDS.map((kind) => {
-          const totals = totalsOf(usage.data, kind);
-          return (
-            <li key={kind} className="spk-box spk-total">
-              <span className="spk-total-kind">
-                <KindIcon kind={kind} /> {countLabel(kind, totals.count)}
+    <section className="spk-box" aria-label="Recent activity">
+      <h2>Recent</h2>
+      {recent.length === 0 ? (
+        <p className="spk-hint">
+          Nothing yet. Chats with this Spark, @ jobs and workflow steps show here.
+        </p>
+      ) : (
+        <ul className="spk-rows">
+          {recent.map((entry) => (
+            <li key={`${entry.kind}-${entry.id}`} className="spk-row">
+              <span className="spk-row-icon">
+                <KindIcon kind={entry.kind} />
               </span>
-              <small>{totalsLine(totals, now)}</small>
+              <span className="spk-row-text">
+                <b>{entry.title}</b>
+                <small>{activityLine(entry, now)}</small>
+                <small>
+                  {requestedByLine(entry.requestedBy)} · {agentLine(entry, nameModel)}
+                </small>
+              </span>
+              {entry.conversationId && (
+                <button
+                  type="button"
+                  className="btn ghost sm spk-row-open"
+                  aria-label={`Open the chat ${entry.title}`}
+                  onClick={() => requestChat(entry.conversationId!)}
+                >
+                  Open chat
+                </button>
+              )}
             </li>
-          );
-        })}
-      </ul>
-      <section className="spk-box" aria-label="Recent activity">
-        <h2>Recent</h2>
-        {recent.length === 0 ? (
-          <p className="spk-hint">
-            Nothing yet. Chats with this Spark, @ jobs and workflow steps show here.
-          </p>
-        ) : (
-          <ul className="spk-rows">
-            {recent.map((entry) => (
-              <li key={`${entry.kind}-${entry.id}`} className="spk-row">
-                <span className="spk-row-icon">
-                  <KindIcon kind={entry.kind} />
-                </span>
-                <span className="spk-row-text">
-                  <b>{entry.title}</b>
-                  <small>{activityLine(entry, now)}</small>
-                  <small>
-                    {requestedByLine(entry.requestedBy)} · {agentLine(entry, nameModel)}
-                  </small>
-                </span>
-                {entry.conversationId && (
-                  <button
-                    type="button"
-                    className="btn ghost sm spk-row-open"
-                    aria-label={`Open the chat ${entry.title}`}
-                    onClick={() => requestChat(entry.conversationId!)}
-                  >
-                    Open chat
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export function SparkTotals({ sparkId }: { sparkId: string }) {
+  const usage = useSparkUsage(sparkId);
+  const now = useMinuteClock();
+  if (!usage.data) return null;
+  return (
+    <ul className="spk-box spk-totals" aria-label="How this Spark has been used">
+      {KINDS.map((kind) => {
+        const totals = totalsOf(usage.data, kind);
+        return (
+          <li key={kind} className="spk-total">
+            <span className="spk-total-kind">
+              <KindIcon kind={kind} /> {countLabel(kind, totals.count)}
+            </span>
+            <small>{totalsLine(totals, now)}</small>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

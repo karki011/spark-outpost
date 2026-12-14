@@ -34,7 +34,19 @@ async function openHome(page: Page) {
   await expect(home(page)).toBeVisible();
 }
 
+async function openSetup(page: Page, name: string) {
+  await sparksMain(page)
+    .getByRole('button', { name: `More for ${name}` })
+    .click();
+  await page.getByRole('menuitem', { name: 'Setup' }).click();
+  const setup = sparksMain(page).getByRole('region', { name: 'Setup', exact: true });
+  await expect(setup).toBeVisible();
+  return setup;
+}
+
 async function backToRoster(page: Page) {
+  const toSpark = sparksMain(page).getByRole('button', { name: /^Back to / });
+  if ((await toSpark.count()) > 0) await toSpark.click();
   await sparksMain(page).getByRole('button', { name: 'All Sparks' }).click();
   await expect(roster(page)).toBeVisible();
 }
@@ -109,7 +121,9 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(form).toHaveCount(0);
 
   await expect(page.getByRole('heading', { level: 1, name: 'Ada' })).toBeVisible();
-  await expect(sparksMain(page)).toContainText('Release manager');
+  await expect(sparksMain(page).getByRole('textbox', { name: 'Role' })).toHaveValue(
+    'Release manager',
+  );
   await backToRoster(page);
   await expect(sparkCard(page, 'Ada')).toContainText('Release manager');
   await page.screenshot({ path: `${SHOTS}/sparks-roster.png` });
@@ -204,7 +218,7 @@ test('edit a Spark, then hold to delete with Undo; its chats stay @packaged', as
   await openSparksPage(page);
 
   await sparkCard(page, 'Wren').click();
-  const details = sparksMain(page).getByRole('tabpanel', { name: 'Setup' });
+  const details = await openSetup(page, 'Wren');
   await details.getByRole('textbox', { name: 'Role' }).fill('Docs and guides');
   await details.getByRole('button', { name: 'Save' }).click();
   await expect(sparksMain(page).getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
@@ -212,6 +226,7 @@ test('edit a Spark, then hold to delete with Undo; its chats stay @packaged', as
   await expect(sparkCard(page, 'Wren')).toContainText('Docs and guides');
 
   await sparkCard(page, 'Wren').click();
+  await openSetup(page, 'Wren');
   await holdToDelete(page, 'Wren');
   const grace = page.locator('.grace');
   await expect(grace).toContainText('Deleting Wren');
@@ -220,6 +235,7 @@ test('edit a Spark, then hold to delete with Undo; its chats stay @packaged', as
   await expect(sparkCard(page, 'Wren')).toBeVisible();
 
   await sparkCard(page, 'Wren').click();
+  await openSetup(page, 'Wren');
   await holdToDelete(page, 'Wren');
   await expect(grace).toHaveCount(0, { timeout: 15_000 });
   await expect
@@ -244,6 +260,7 @@ test('the Sparks page deletes a Spark with hold to delete and Undo @packaged', a
   const list = section.getByRole('list', { name: 'Your Sparks' });
 
   await list.getByRole('button', { name: /^Open Pip\./ }).click();
+  await openSetup(page, 'Pip');
   const hold = section.getByRole('button', { name: 'Hold to delete Pip' });
   await hold.focus();
   await page.keyboard.down('Space');
@@ -261,6 +278,7 @@ test('the Sparks page deletes a Spark with hold to delete and Undo @packaged', a
     { timeout: 20_000 },
   );
   await list.getByRole('button', { name: /^Open Pip\./ }).click();
+  await openSetup(page, 'Pip');
   await holdToDelete(page, 'Pip');
   await expect(grace).toContainText('Deleting Pip');
   expect((await removed).status()).toBe(204);
@@ -283,6 +301,7 @@ test('a Spark that cannot be deleted comes back with the reason', async ({ page 
   await openFromMore(page, 'Sparks');
   const list = page.locator('main.sparks').getByRole('list', { name: 'Your Sparks' });
   await list.getByRole('button', { name: /^Open Pip\./ }).click();
+  await openSetup(page, 'Pip');
   await page.clock.install();
   const hold = page.getByRole('button', { name: 'Hold to delete Pip' });
   await hold.hover();

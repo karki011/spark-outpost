@@ -6,7 +6,7 @@ import type {
   TeammateView,
   TeammateWork,
 } from '../../packages/contracts/src/index.ts';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 
@@ -134,20 +134,14 @@ test('a Spark’s page shows its state, where it works and who asked, by keyboar
   await expect(page.getByRole('heading', { level: 1, name: 'Pip' })).toBeVisible();
   await expect(main(page).locator('.spk-state-pill')).toHaveText('Needs you · 2 running');
   await expect(main(page).locator('.spk-state-pill svg')).toHaveCount(1);
-  await expect(main(page).locator('.spk-status')).toContainText('I’m waiting for you.');
-  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toHaveText(/2/);
-
-  const where = page.getByRole('button', { name: 'See where Pip is working' });
-  await tallEnough(where, 28);
-  await where.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(where).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toBeFocused();
+  const who = page.getByRole('complementary', { name: 'Pip' });
+  await expect(who.locator('.spk-say')).toHaveText('I’m waiting for you.');
+  await expect(who.locator('.tm-face')).toHaveAttribute('data-look', 'needs_you');
+  await expect(who.locator('.tm-face')).toHaveAttribute('aria-hidden', 'true');
+  await expect(main(page).getByRole('tab')).toHaveCount(0);
+  await expect(main(page).locator('.btn.primary')).toHaveText(['Talk to Pip']);
+  await tallEnough(who.getByRole('button', { name: 'Talk to Pip' }), 28);
+  await tallEnough(page.getByRole('button', { name: 'More for Pip' }), 28);
 
   const working = page.getByRole('region', { name: 'Working in' });
   await expect(working).toContainText('2 running');
@@ -187,10 +181,7 @@ test('a Spark’s page shows its state, where it works and who asked, by keyboar
   await page.keyboard.press('Enter');
   await expect(card(page, 'Pip')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(working).toContainText('2 running');
 
   await working.getByRole('button', { name: 'Open the chat Fix the crash' }).click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
@@ -206,7 +197,8 @@ test('a live change updates the open Spark’s page without moving focus or losi
   await card(page, 'Pip').click();
   await expect(main(page).locator('.spk-state-pill')).toHaveText('Idle');
 
-  const name = page.getByRole('tabpanel', { name: 'Setup' }).getByRole('textbox', { name: 'Name' });
+  const setup = await openSparkEditor(page, 'Pip', 'Setup');
+  const name = setup.getByRole('textbox', { name: 'Name' });
   await name.fill('Pip the second');
   await name.evaluate((input: HTMLInputElement) => {
     input.dataset.mounted = 'before';
@@ -230,7 +222,6 @@ test('a live change updates the open Spark’s page without moving focus or losi
   await page.request.patch(`/api/teammates/${pip}`, { data: { role: 'Reviewer' } });
 
   await expect(main(page).locator('.spk-state-pill')).toHaveText('Working');
-  await expect(main(page).locator('.spk-status')).toContainText('I’m working in Fix the crash.');
   await expect(main(page).getByRole('status').filter({ hasText: 'Pip' })).toHaveText(
     'Pip: Working',
   );
@@ -238,4 +229,10 @@ test('a live change updates the open Spark’s page without moving focus or losi
   await expect(name).toHaveValue('Pip the second');
   await expect(name).toHaveAttribute('data-mounted', 'before');
   expect(await name.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(3);
+
+  await page.getByRole('button', { name: 'Back to Pip' }).click();
+  await expect(page.getByRole('complementary', { name: 'Pip' }).locator('.spk-say')).toHaveText(
+    'I’m working in Fix the crash.',
+  );
+  await expect(page.getByRole('button', { name: 'More for Pip' })).toBeFocused();
 });

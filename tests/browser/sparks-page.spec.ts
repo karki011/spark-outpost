@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   addSpark,
   fakeCrewFiles,
+  openSparkEditor,
   openSparksPage,
   SKILL_TEXT,
   type FakeCrewFiles,
@@ -57,8 +58,15 @@ async function openSpark(page: Page, name: string) {
 }
 
 async function openFiles(page: Page) {
-  await page.getByRole('tab', { name: /^Files/ }).click();
+  await openSparkEditor(page, 'Security', 'Files');
   await expect(tree(page)).toBeVisible();
+}
+
+const sparkMenu = (page: Page) => page.getByRole('menu', { name: 'More for Security' });
+
+async function openSparkMenu(page: Page) {
+  await page.getByRole('button', { name: 'More for Security' }).click();
+  await expect(sparkMenu(page)).toBeVisible();
 }
 
 async function tallEnough(locator: Locator, min: number) {
@@ -102,8 +110,8 @@ test('New Spark creates one and opens it; its card shows agent, mode and skills'
   await sheet.getByRole('button', { name: 'Create Spark' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Security' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
-  const details = page.getByRole('tabpanel', { name: 'Setup' });
+  const details = page.getByRole('region', { name: 'Setup', exact: true });
+  await expect(details).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await expect(details.getByRole('textbox', { name: 'Name' })).toHaveValue('Security');
   await passesAxe(page);
@@ -119,6 +127,8 @@ test('New Spark creates one and opens it; its card shows agent, mode and skills'
   expect(list.teammates[0]?.role).toBe('Finds security holes');
   files.put(list.teammates[0]!.id, 'skills/dependency-audit/SKILL.md', SKILL_TEXT);
 
+  await page.getByRole('button', { name: 'Back to Security' }).click();
+  await expect(page.getByRole('button', { name: 'More for Security' })).toBeFocused();
   await page.getByRole('button', { name: 'All Sparks' }).click();
   const card = pageMain(page).getByRole('button', { name: /^Open Security\./ });
   await expect(card).toContainText('Finds security holes');
@@ -137,6 +147,7 @@ test('add a skill and a script, edit, save, rename and delete', async ({ page })
   const id = await addSpark(page, { name: 'Security', role: 'Finds vulnerabilities' });
   await openSparksPage(page);
   await openSpark(page, 'Security');
+  await openSparkEditor(page, 'Security', 'Setup');
   await page.getByRole('button', { name: 'Edit instructions' }).click();
   await expect(tree(page).getByRole('treeitem', { name: 'SPARK.md' })).toHaveAttribute(
     'aria-selected',
@@ -167,8 +178,15 @@ test('add a skill and a script, edit, save, rename and delete', async ({ page })
   await expect(editor(page)).toHaveValue(
     /^---\nname: dependency-audit\ndescription: Check changed/,
   );
-  await expect(page.getByRole('tab', { name: 'Instructions and skills 1' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Files 2' })).toBeVisible();
+  await openSparkMenu(page);
+  await expect(
+    sparkMenu(page).getByRole('menuitem', { name: /^Instructions and skills/ }),
+  ).toHaveText('Instructions and skills1 skill');
+  await expect(sparkMenu(page).getByRole('menuitem', { name: /^Files/ })).toHaveText(
+    'Files2 files',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'More for Security' })).toBeFocused();
 
   await page.getByRole('button', { name: 'New file' }).click();
   const file = page.getByRole('form', { name: 'New file' });
@@ -304,9 +322,20 @@ test('the page works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Security' })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Setup' }).focus();
-  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'More for Security' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(sparkMenu(page).getByRole('menuitem', { name: 'Setup' })).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(sparkMenu(page).getByRole('menuitem', { name: 'Ask an agent' })).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(sparkMenu(page).getByRole('menuitem', { name: /^Files/ })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(tree(page)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Files' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'More for Security' })).toBeFocused();
   await page.keyboard.press('Tab');
   const row = (name: string) => tree(page).getByRole('treeitem', { name });
   await expect(row('SPARK.md')).toBeFocused();
@@ -344,7 +373,8 @@ test('the page works with the keyboard alone', async ({ page }) => {
     page.getByRole('button', { name: 'New skill' }),
     page.getByRole('button', { name: 'Save', exact: true }),
     row('SPARK.md'),
-    page.getByRole('tab', { name: 'Setup' }),
+    page.getByRole('button', { name: 'More for Security' }),
+    page.getByRole('button', { name: 'Back to Security' }),
   ]) {
     await tallEnough(control, 28);
   }
@@ -422,8 +452,10 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   await expect(pageMain(page).getByRole('button', { name: 'New Spark' })).toBeVisible();
   await expect(pageMain(page).getByRole('tab', { name: /^Workflows/ })).toBeVisible();
   await openSpark(page, 'Security');
-  await expect(pageMain(page).getByRole('button', { name: 'Try it' })).toBeVisible();
-  await expect(pageMain(page).getByRole('button', { name: 'Ask an agent' })).toBeVisible();
+  await openSparkMenu(page);
+  await expect(sparkMenu(page).getByRole('menuitem', { name: 'Try it' })).toBeVisible();
+  await expect(sparkMenu(page).getByRole('menuitem', { name: 'Ask an agent' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions.');
   expect(await overflow()).toBeLessThanOrEqual(0);
@@ -434,11 +466,18 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   await expect(pageMain(page).getByRole('button', { name: 'New Spark' })).toHaveCount(0);
   await openSpark(page, 'Security');
   await expect(pageMain(page)).toContainText('Finds vulnerabilities');
-  await expect(pageMain(page)).toContainText(
+  await expect(await openSparkEditor(page, 'Security', 'Setup')).toContainText(
     'Turned off for remote control on your Mac: Change settings.',
   );
-  await expect(pageMain(page).getByRole('button', { name: 'Try it' })).toHaveCount(0);
-  await expect(page.getByRole('tab')).toHaveCount(4);
+  await openSparkMenu(page);
+  await expect(sparkMenu(page).getByRole('menuitem', { name: 'Try it' })).toHaveCount(0);
+  await expect(sparkMenu(page).getByRole('menuitem')).toHaveText([
+    'Setup',
+    /^Instructions and skills/,
+    /^Files/,
+    'Ask an agent',
+  ]);
+  await page.keyboard.press('Escape');
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions.');
   await expect(editor(page)).toHaveAttribute('readonly', '');

@@ -4,7 +4,6 @@ import type {
   TeammateShape,
   TeammateState,
 } from '@spark-outpost/contracts';
-import type { BlobExpression } from '../brand/blob-expression.ts';
 
 const SHAPE_TRAIT: Record<TeammateShape, number> = {
   round: 0.11,
@@ -54,13 +53,20 @@ export const COLOR_LABELS: Record<TeammateColor, string> = {
   rose: 'Rose',
 };
 
-const STATE_EXPRESSIONS: Record<TeammateState, BlobExpression> = {
-  idle: 'idle',
-  working: 'thinking',
-  needs_you: 'unsure',
-  done: 'happy',
-  failed: 'sad',
-};
+export type SparkLook = TeammateState | 'listening' | 'found';
+
+export interface LookHints {
+  found?: boolean;
+  listening?: boolean;
+}
+
+const LOUD_STATES: ReadonlySet<TeammateState> = new Set(['needs_you', 'working', 'failed']);
+const MOVING_LOOKS: ReadonlySet<SparkLook> = new Set([
+  'needs_you',
+  'working',
+  'listening',
+  'found',
+]);
 
 export interface FaceRender {
   seed: string;
@@ -86,6 +92,18 @@ export function shapeTrait(shape: TeammateShape): number {
   return SHAPE_TRAIT[shape];
 }
 
-export function stateExpression(state: TeammateState): BlobExpression {
-  return STATE_EXPRESSIONS[state];
+export function sparkLook(state: TeammateState, hints: LookHints = {}): SparkLook {
+  if (LOUD_STATES.has(state)) return state;
+  if (hints.listening) return 'listening';
+  return hints.found ? 'found' : state;
+}
+
+export function lookMoves(look: SparkLook): boolean {
+  return MOVING_LOOKS.has(look);
+}
+
+const FOUND_BADGE_MAX = 9;
+
+export function foundBadge(found: number): string {
+  return found > FOUND_BADGE_MAX ? `${FOUND_BADGE_MAX}+` : String(found);
 }
