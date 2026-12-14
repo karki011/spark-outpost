@@ -77,7 +77,10 @@ export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab
     left.current = null;
     if (openId === null && from) document.getElementById(sparkCardId(from))?.focus();
     if (body && body.scrollTop < scroll) {
-      stopRestoring.current = restoreWhenItFits(scroll, () => client.isFetching() > 0);
+      stopRestoring.current = restoreWhenItFits(
+        scroll,
+        () => client.isFetching({ predicate: (query) => query.state.status === 'pending' }) > 0,
+      );
       return () => stopRestoring.current();
     }
   }, [openId, client]);

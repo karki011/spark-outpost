@@ -83,6 +83,11 @@ export function SparkDetail({
     wanted.current = 'menu';
     onView('home');
   };
+  const saved = saveState !== 'idle' && (
+    <span className="spk-state" role="status">
+      {saveState === 'saved' && <CheckIcon />} {SAVE_WORDS[saveState]}
+    </span>
+  );
   const menu = (
     <SparkMenu
       name={spark.name}
@@ -109,6 +114,7 @@ export function SparkDetail({
           >
             <BackIcon /> Sparks
           </button>
+          {saved}
         </header>
         <div className="spk-body spk-home">
           <div className="spk-side">
@@ -150,11 +156,7 @@ export function SparkDetail({
             <SparkStateSaid spark={spark} />
           </div>
           <div className="spk-head-actions">
-            {saveState !== 'idle' && (
-              <span className="spk-state" role="status">
-                {saveState === 'saved' && <CheckIcon />} {SAVE_WORDS[saveState]}
-              </span>
-            )}
+            {saved}
             {menu}
           </div>
         </div>

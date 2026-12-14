@@ -171,6 +171,32 @@ it('Used in opens Setup even for a Spark last left on its own page', async () =>
   expect(editor('Setup')).toBeTruthy();
 });
 
+it('a save that fails after going back to the Spark still says Not saved', async () => {
+  const server = serve([pip]);
+  let fail = () => {};
+  const failed = new Promise((_, reject) => {
+    fail = () => reject(new Error('offline'));
+  });
+  failed.catch(() => {});
+  server.routes.set(`PATCH /api/teammates/${pip.id}`, () => failed);
+  show();
+
+  await openSetup('Pip');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Role' }), {
+    target: { value: 'Release reviewer' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  backToSpark('Pip');
+  expect((await screen.findByText('Saving…')).getAttribute('role')).toBe('status');
+
+  await act(async () => {
+    fail();
+    await failed.catch(() => {});
+  });
+
+  expect((await screen.findByText('Not saved')).getAttribute('role')).toBe('status');
+});
+
 it('a new Spark opens on Setup', async () => {
   serve([pip, wren]);
   show();

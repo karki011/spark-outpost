@@ -1,4 +1,8 @@
 .spk-top-slim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding-bottom: 0;
 }
 
@@ -169,15 +173,5 @@
 
   .spk-who-col {
     padding: var(--space-5);
-  }
-}
-
-@media (pointer: coarse) {
-  .spk-who-acts .btn {
-    min-height: 44px;
-  }
-
-  .spk-more {
-    width: 44px;
   }
 }
