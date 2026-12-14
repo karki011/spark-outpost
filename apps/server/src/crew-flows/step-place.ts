@@ -93,7 +93,7 @@ const SOURCE_STARTS: Record<WorkflowRunSource, string> = {
   catch_up: 'the workflow’s schedule, catching up a missed time',
   trigger: 'one of the workflow’s triggers',
   agent: 'a chat agent’s spark_workflow tool',
-  assistant: 'Ask Spark, handing one job to a Spark',
+  assistant: 'Ask Spark, running a workflow or handing one job to a Spark',
   github_page: 'the user’s Review now on the Reviews page',
   github_auto: 'an automatic review from the Reviews page',
 };

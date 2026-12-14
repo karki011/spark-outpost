@@ -166,11 +166,16 @@ async function buildAction(context: SparkToolContext, args: WorkflowArgs) {
 
 const RUN_OPS: ReadonlySet<string> = new Set(['run', 'stop', 'spark']);
 
+export const ASSISTANT_SPARK_JOB =
+  'Ask Spark hands one job to a Spark with spark_hand_to_spark, not spark_workflow.';
+
 async function control(args: WorkflowArgs, context: SparkToolContext) {
   const run = actionRun(context.scope);
   const { db } = context.deps;
   const refused = await crewEditRefusal(db, context.scope);
   if (refused) throw new SparkToolError(CREW_EDIT_REFUSALS[refused]);
+  const assistant = context.scope.assistant === true;
+  if (assistant && args.action === 'spark') throw new SparkToolError(ASSISTANT_SPARK_JOB);
   if ((args.action === 'run' || args.action === 'spark') && (await workflowTurn(db, run.runId))) {
     throw new SparkToolError(WORKFLOW_TURN);
   }
@@ -179,9 +184,12 @@ async function control(args: WorkflowArgs, context: SparkToolContext) {
     await buildAction(context, args),
     'the request',
   );
+  const changes = !RUN_OPS.has(action.op);
+  if (assistant) {
+    return proposeAction(context, action, changes ? { alwaysAsk: true } : { confirmName: 'Do it' });
+  }
   return proposeAction(context, action, {
-    decide: () =>
-      crewDecision(db, run.runId, run.scope.observations, action.action, !RUN_OPS.has(action.op)),
+    decide: () => crewDecision(db, run.runId, run.scope.observations, action.action, changes),
   });
 }
 
@@ -195,6 +203,8 @@ export async function performWorkflowControl(
       workspaceId: context.scope.workspaceId,
       chatFolders: context.deps.chatFolders,
       fromChat: context.scope.conversationId,
+      assistant: context.scope.assistant === true,
+      linkScheme: context.deps.linkScheme,
     },
     action,
   );

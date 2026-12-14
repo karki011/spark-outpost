@@ -37,11 +37,13 @@ function outcomeOf(action: SparkAction, result: SparkResult): string {
 
 async function audit(
   deps: SparkToolDeps,
-  runId: string,
+  claimed: ClaimedSparkAction,
   action: SparkAction,
   result: SparkResult,
 ): Promise<void> {
+  const runId = claimed.approval.runId;
   const handoff = action.action === 'ask_spark' && action.op === 'hand_to_spark';
+  const byAssistant = handoff || (claimed.assistant && action.action === 'workflow_control');
   const lean =
     isCalendarAction(action.action) ||
     isAtlassianAction(action.action) ||
@@ -52,6 +54,7 @@ async function audit(
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
     action.action === 'start_threads' ||
+    action.action === 'workflow_control' ||
     handoff;
   const payload =
     action.action === 'share_artifact'
@@ -59,7 +62,7 @@ async function audit(
       : lean
         ? redactValue({
             action: auditedAction(action),
-            ...(handoff ? { by: ASK_SPARK_ACTOR } : {}),
+            ...(byAssistant ? { by: ASK_SPARK_ACTOR } : {}),
             outcome: outcomeOf(action, result),
             url: result.url,
           })
@@ -87,6 +90,7 @@ async function perform(deps: SparkToolDeps, claimed: ClaimedSparkAction): Promis
       workspaceId: claimed.workspaceId,
       conversationId: claimed.conversationId,
       runId: approval.runId,
+      ...(claimed.assistant ? { assistant: true } : {}),
     },
   };
   try {
@@ -107,7 +111,7 @@ async function settle(deps: SparkToolDeps, claimed: ClaimedSparkAction): Promise
   const result = await perform(deps, claimed);
   await finishSparkAction(deps.db, claimed.approval.id, result);
   const action = claimed.approval.payload.sparkAction!;
-  await audit(deps, claimed.approval.runId, action, result).catch(() => undefined);
+  await audit(deps, claimed, action, result).catch(() => undefined);
 }
 
 export async function followThroughOnce(

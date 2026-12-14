@@ -37,6 +37,18 @@ export const workflowControlActionSchema = z.object({
 });
 export type WorkflowControlAction = z.infer<typeof workflowControlActionSchema>;
 
+export function workflowControlAuditFacts(action: WorkflowControlAction): unknown {
+  return {
+    action: action.action,
+    op: action.op,
+    workflowId: action.workflowId,
+    name: action.name,
+    projectId: action.project?.id ?? null,
+    ...(action.workflowRunId ? { workflowRunId: action.workflowRunId } : {}),
+    ...(action.sparkId ? { sparkId: action.sparkId } : {}),
+  };
+}
+
 export const workflowControlLabels = {
   workflow_control: {
     question: 'Change this workflow?',

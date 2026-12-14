@@ -158,7 +158,10 @@ export function sparkInstructionsFor(
 ): string {
   const terminal = offered.some((tool) => tool.name === terminalRunTool.name);
   const codeMode = offered.some((tool) => tool.name === 'spark_execute');
-  return `${INSTRUCTIONS}${available.browser ? BROWSER_INSTRUCTIONS : ''}${available.mac ? MAC_INSTRUCTIONS : ''}${terminal ? TERMINAL_INSTRUCTIONS : ''}${codeMode ? CODE_MODE_INSTRUCTIONS : ''}${available.github ? GITHUB_INSTRUCTIONS : ''}${unavailableNote(available)}`;
+  const research =
+    available.github &&
+    (offered.length === 0 || offered.some((tool) => tool.name === researchRepoTool.name));
+  return `${INSTRUCTIONS}${available.browser ? BROWSER_INSTRUCTIONS : ''}${available.mac ? MAC_INSTRUCTIONS : ''}${terminal ? TERMINAL_INSTRUCTIONS : ''}${codeMode ? CODE_MODE_INSTRUCTIONS : ''}${research ? GITHUB_INSTRUCTIONS : ''}${unavailableNote(available)}`;
 }
 
 const READ_ONLY = {
@@ -230,13 +233,8 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_map_note',
   'spark_rules_edit',
   'spark_plugins_edit',
-  'spark_crew_edit',
-  'spark_workflow',
   'spark_github_review_post',
-  'spark_link_repo',
-  'spark_github_repos',
   'spark_research_repo',
-  'spark_clone_repo',
 ]);
 
 export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([

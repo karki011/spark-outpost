@@ -15,7 +15,7 @@ Ask about a repo the chat lacks, like "the identity repo". About 1 minute.
 
 ## Link a repo by name
 
-The agent searches camps and **Repos folders**, then asks on a **Link** card in every mode. The chat uses the repo from your next message.
+The agent searches camps and **Repos folders**, then asks on a **Link** card in every mode. The chat uses the repo from your next message. Ask Spark only adds a camp.
 
 ## Clone or read a repo from GitHub
 

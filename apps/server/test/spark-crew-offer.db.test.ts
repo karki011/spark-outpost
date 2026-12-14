@@ -56,15 +56,15 @@ describe('who is offered the crew tools', () => {
     expect(await offered()).toEqual({ read: true, edit: true, howTo: undefined });
   });
 
-  it('offers Ask Spark and a read-only turn the read tool only', async () => {
+  it('offers a read-only turn the read tool only, and Ask Spark both', async () => {
     expect(await offered({ assistant: true, readOnly: true })).toMatchObject({
       read: true,
-      edit: false,
+      edit: true,
     });
     expect(await offered({ readOnly: true })).toMatchObject({ read: true, edit: false });
     const names = sparkToolsFor({ assistant: true }, EVERYTHING_AVAILABLE).map((tool) => tool.name);
     expect(names).toContain('spark_crew');
-    expect(names).not.toContain('spark_crew_edit');
+    expect(names).toContain('spark_crew_edit');
   });
 
   it('offers neither to a spoken run and refuses a call anyway', async () => {

@@ -18,12 +18,15 @@ export interface ClaimedSparkAction {
   approval: Approval;
   workspaceId: string;
   conversationId: string;
+  assistant: boolean;
 }
 
 export const WAITING_RESULT: SparkResult = { state: 'waiting', message: null, url: null };
 
 export async function claimSparkAction(db: Queryable): Promise<ClaimedSparkAction | null> {
-  const { rows } = await db.query<ApprovalRow & { workspace_id: string; conversation_id: string }>(
+  const { rows } = await db.query<
+    ApprovalRow & { workspace_id: string; conversation_id: string; assistant: boolean }
+  >(
     `WITH next AS (
        SELECT a.id FROM approvals a
        WHERE a.kind = $1 AND a.status = 'allowed'
@@ -35,7 +38,9 @@ export async function claimSparkAction(db: Queryable): Promise<ClaimedSparkActio
      SET payload = jsonb_set(a.payload, '{sparkResult,state}', '"running"')
      FROM next, runs r JOIN conversations c ON c.id = r.conversation_id
      WHERE a.id = next.id AND r.id = a.run_id
-     RETURNING a.*, c.workspace_id, c.id AS conversation_id`,
+     RETURNING a.*, c.workspace_id, c.id AS conversation_id,
+       EXISTS (SELECT 1 FROM profiles p WHERE p.workspace_id = c.workspace_id
+               AND p.assistant_conversation_id = c.id) AS assistant`,
     [SPARK_ACTION_KIND],
   );
   const row = rows[0];
@@ -45,6 +50,7 @@ export async function claimSparkAction(db: Queryable): Promise<ClaimedSparkActio
     approval: toApproval(row),
     workspaceId: row.workspace_id,
     conversationId: row.conversation_id,
+    assistant: row.assistant,
   };
 }
 

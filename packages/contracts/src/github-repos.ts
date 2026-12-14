@@ -19,6 +19,7 @@ export const cloneRepoActionSchema = z.object({
   name: z.string().max(255),
   displayPath: z.string().max(4096),
   sizeKb: z.number().int().nonnegative().nullable(),
+  campOnly: z.boolean().optional(),
 });
 export type CloneRepoAction = z.infer<typeof cloneRepoActionSchema>;
 
@@ -36,7 +37,10 @@ export const githubRepoLabels = {
 };
 
 export function githubRepoQuestion(action: { action: string }): string | null {
-  if (action.action === 'clone_repo') return `Clone and link ${(action as CloneRepoAction).repo}?`;
+  if (action.action === 'clone_repo') {
+    const { repo, campOnly } = action as CloneRepoAction;
+    return campOnly ? `Clone ${repo} and add it as a camp?` : `Clone and link ${repo}?`;
+  }
   if (action.action !== 'github_read') return null;
   const { repo } = action as GitHubReadAction;
   return repo

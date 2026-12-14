@@ -72,6 +72,26 @@ const GROUPS: [keyof SparkAvailability, string[]][] = [
 const names = (available: SparkAvailability, readOnly = false) =>
   sparkToolsFor({ readOnly }, available).map((tool) => tool.name);
 
+const reviewNames = sparkToolsFor({ reviewRun: true }, EVERYTHING_AVAILABLE).map(
+  (tool) => tool.name,
+);
+
+const WITHHELD_FROM_ASK_SPARK = [
+  'spark_threads',
+  'spark_push',
+  'spark_pull_request',
+  'spark_pr_follow_up',
+  'spark_pr_follow_up_round',
+  'spark_terminal_run',
+  'spark_rules_edit',
+  'spark_plugins_edit',
+  'spark_browser_sign_in',
+  'spark_artifact',
+  'spark_map_note',
+  'spark_github_review_post',
+  'spark_research_repo',
+];
+
 describe('which Spark tools a session is offered', () => {
   it.each(GROUPS)('offers the %s tools only when they can be used', (need, tools) => {
     const withGroup = names({ ...NOTHING, [need]: true });
@@ -147,12 +167,55 @@ describe('which Spark tools a session is offered', () => {
     expect(names(parent)).not.toContain('spark_start_chat');
   });
 
-  it('gives Ask Spark none of the GitHub repo tools', () => {
+  it('offers Ask Spark the tools that run Spark, whatever its read-only provider mode', () => {
     const offered = sparkToolsFor({ assistant: true, readOnly: true }, EVERYTHING_AVAILABLE);
-    const offeredNames = offered.map((tool) => tool.name);
-    expect(offeredNames).not.toContain('spark_github_repos');
-    expect(offeredNames).not.toContain('spark_research_repo');
-    expect(offeredNames).not.toContain('spark_clone_repo');
+    expect(offered.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining([
+        'spark_workflow',
+        'spark_crew_edit',
+        'spark_link_repo',
+        'spark_clone_repo',
+        'spark_github_repos',
+        'spark_hand_to_spark',
+        'spark_create_spark',
+        'spark_update_spark',
+        'spark_mac_apps',
+        'spark_mac_read',
+        'spark_mac_act',
+      ]),
+    );
+  });
+
+  it.each(WITHHELD_FROM_ASK_SPARK)('never offers Ask Spark %s', (name) => {
+    const offered = sparkToolsFor({ assistant: true, readOnly: true }, EVERYTHING_AVAILABLE);
+    expect(offered.map((tool) => tool.name)).not.toContain(name);
+    expect(names(EVERYTHING_AVAILABLE).concat(reviewNames)).toContain(name);
+  });
+
+  it('offers Ask Spark each group only while its switch or connection allows', () => {
+    const assistant = (available: SparkAvailability) =>
+      sparkToolsFor({ assistant: true, readOnly: true }, available).map((tool) => tool.name);
+    const groups: [keyof SparkAvailability, string[]][] = [
+      ['crew_flows', ['spark_workflow']],
+      ['crew_edit', ['spark_crew_edit']],
+      ['github', ['spark_github_repos', 'spark_clone_repo']],
+      ['mac', ['spark_mac_apps', 'spark_mac_read', 'spark_mac_act']],
+    ];
+    for (const [need, tools] of groups) {
+      const without = assistant({ ...EVERYTHING_AVAILABLE, [need]: false });
+      for (const tool of tools) {
+        expect(assistant({ ...NOTHING, [need]: true }), tool).toContain(tool);
+        expect(without, tool).not.toContain(tool);
+      }
+    }
+    expect(assistant(NOTHING)).toContain('spark_link_repo');
+  });
+
+  it('points only a session that has spark_research_repo to it', () => {
+    const told = (scope: { assistant?: boolean; readOnly?: boolean }) =>
+      sparkInstructionsFor(EVERYTHING_AVAILABLE, sparkToolsFor(scope, EVERYTHING_AVAILABLE));
+    expect(told({})).toContain('use spark_research_repo');
+    expect(told({ assistant: true, readOnly: true })).not.toContain('spark_research_repo');
   });
 });
 

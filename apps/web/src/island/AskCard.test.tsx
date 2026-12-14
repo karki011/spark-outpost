@@ -53,6 +53,35 @@ describe('AskCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('answers a workflow run or stop card in the island', () => {
+    for (const op of ['run', 'stop']) {
+      const message = 'Check the login test';
+      show(
+        card({ action: 'workflow_control', op, workflowId: 'nightly', name: 'Nightly', message }),
+      );
+      expect(screen.getByText(message)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Allow for this chat' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Review in Spark' })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('sends a workflow schedule or trigger change and a crew change to Spark', () => {
+    const changes = [
+      { action: 'workflow_control', op: 'schedule', workflowId: 'nightly', name: 'Nightly' },
+      { action: 'workflow_control', op: 'triggers', workflowId: 'nightly', name: 'Nightly' },
+      { action: 'workflow_control', op: 'unschedule', workflowId: 'nightly', name: 'Nightly' },
+      { action: 'crew_edit', target: 'workflow', id: 'nightly', name: 'Nightly' },
+      { action: 'link_repo', repo: 'widgets', campOnly: true },
+    ];
+    for (const change of changes) {
+      show(card(change));
+      expect(screen.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Review in Spark' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('names the Spark, the request, where it runs, where the result returns and read-only on a handoff', () => {
     show(
       card({

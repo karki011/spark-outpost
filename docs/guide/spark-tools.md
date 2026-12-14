@@ -64,7 +64,7 @@ MCP server cards show the command; fill values in **Settings → Connectors → 
 
 ## Ask Spark tools
 
-[Ask Spark](companion-quick-chat.md#let-ask-spark-act) gets these too, minus publishing, follow-up, terminal runs, sign-ins, threads, artifacts, Spark rules, plugins and repo tools. Its own:
+[Ask Spark](companion-quick-chat.md#let-ask-spark-act) gets these too, minus publishing, follow-up, terminal runs, sign-ins, threads, artifacts, Spark rules, plugins and repo copies. Its own:
 
 | It can                                        | Tool                                                                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

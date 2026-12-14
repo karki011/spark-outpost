@@ -3,6 +3,7 @@ import { holdsToConfirm, SPARK_ACTION_OPTION, type Approval } from '@spark-outpo
 import { approvalsApi } from '../api/approvals.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { SparkJobFacts } from '../chat/approvals/SparkJobFacts.tsx';
+import { WorkflowControlFacts } from '../chat/approvals/WorkflowControlFacts.tsx';
 
 function outcome(approval: Approval): string {
   if (approval.status !== 'allowed' || approval.decisionOptionId === SPARK_ACTION_OPTION.decline) {
@@ -25,9 +26,15 @@ const ANSWERED_HERE: ReadonlySet<string> = new Set([
   'transition_ticket',
 ]);
 
+function runsOrStopsWorkflow(approval: Approval): boolean {
+  const action = approval.payload.sparkAction;
+  return action?.action === 'workflow_control' && (action.op === 'run' || action.op === 'stop');
+}
+
 export function answeredInIsland(approval: Approval): boolean {
   const action = approval.payload.sparkAction?.action;
-  return action !== undefined && ANSWERED_HERE.has(action) && !holdsToConfirm(approval.payload);
+  if (action === undefined || holdsToConfirm(approval.payload)) return false;
+  return ANSWERED_HERE.has(action) || runsOrStopsWorkflow(approval);
 }
 
 interface AskCardProps {
@@ -50,12 +57,15 @@ export function AskCard({ approval, conversationId, onOpen }: AskCardProps) {
   const pending = approval.status === 'pending';
   const action = approval.payload.sparkAction;
   const job = action?.action === 'ask_spark' && action.op === 'hand_to_spark' ? action : null;
+  const flow =
+    action?.action === 'workflow_control' && runsOrStopsWorkflow(approval) ? action : null;
   const confirm = approval.options.find((option) => option.kind === 'allow_once');
   const decline = approval.options.find((option) => option.kind === 'reject_once');
   return (
     <div className="isl-ask-card" role="group" aria-label={approval.title}>
       <p className="isl-ask-card-title">{approval.title}</p>
       {job && pending && <SparkJobFacts action={job} />}
+      {flow && pending && <WorkflowControlFacts action={flow} />}
       {pending && !answeredInIsland(approval) ? (
         <div className="isl-acts">
           <button type="button" className="isl-btn primary" onClick={onOpen}>

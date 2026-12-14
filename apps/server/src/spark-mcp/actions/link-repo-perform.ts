@@ -14,7 +14,9 @@ import { sparkReposRules } from '../../projects/repos-folders.ts';
 import type { SparkToolContext } from '../tool.ts';
 import type { Performed } from './performed.ts';
 
-function resultLine(outcome: AppendedProject, repo: string): string {
+function resultLine(outcome: AppendedProject | 'added' | 'already_a_camp', repo: string): string {
+  if (outcome === 'added') return `Added ${repo} as a camp.`;
+  if (outcome === 'already_a_camp') return `${repo} is already a camp.`;
   if (outcome === 'already_linked') return `${repo} is already linked to this chat.`;
   if (outcome === 'full') {
     return `This chat already has the most repositories it can link. Unlink one first, then link ${repo}.`;
@@ -55,6 +57,7 @@ export async function performLinkRepo(
     }
     const projectId =
       target.projectId ?? (await createProject(client, workspaceId, target.path)).project.id;
+    if (action.campOnly) return target.projectId ? ('already_a_camp' as const) : ('added' as const);
     const appended = await linkProjectToChat(client, workspaceId, conversationId, projectId);
     if (appended === 'full') throw new Error(resultLine(appended, action.repo));
     return appended;

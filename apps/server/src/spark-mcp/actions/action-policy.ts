@@ -229,7 +229,8 @@ async function runFacts(db: Queryable, runId: string): Promise<RunFacts> {
             (COALESCE((SELECT p.source FROM runs p WHERE p.id = r.parent_run_id), r.source)
               IN ('assistant', 'workflow', 'chat', 'hosted_agent') OR COALESCE(r.role = 'spark', false)
               OR COALESCE((r.route->'spark') ? 'step', false)) AS assistant_sent,
-            (SELECT pf.assistant_acts FROM profiles pf
+            (SELECT CASE WHEN r.source = 'pages' THEN 'manual' ELSE pf.assistant_acts END
+             FROM profiles pf
              WHERE pf.workspace_id = c.workspace_id
                AND pf.assistant_conversation_id = c.id) AS assistant_acts
      FROM runs r JOIN conversations c ON c.id = r.conversation_id

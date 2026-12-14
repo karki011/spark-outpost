@@ -69,6 +69,12 @@ function routeOf(action: SparkAction): Route | null {
   if (action.action === 'stop_thread') {
     return { method: 'POST', path: `/api/runs/${PLACEHOLDER}/cancel` };
   }
+  if (action.action === 'workflow_control' && action.op === 'run') {
+    return { method: 'POST', path: `/api/workflows/${PLACEHOLDER}/runs` };
+  }
+  if (action.action === 'workflow_control' && action.op === 'stop') {
+    return { method: 'POST', path: `/api/workflow-runs/${PLACEHOLDER}/stop` };
+  }
   if (action.action !== 'ask_spark') return null;
   switch (action.op) {
     case 'start_chat':
@@ -102,6 +108,13 @@ function routeOf(action: SparkAction): Route | null {
     case 'join_meeting':
       return { method: 'POST', path: `/api/island/requests/${PLACEHOLDER}/claim` };
   }
+}
+
+function waitsOnItsCard(action: SparkAction): boolean {
+  if (action.action === 'workflow_control') return action.op !== 'run' && action.op !== 'stop';
+  return (
+    action.action === 'crew_edit' || action.action === 'link_repo' || action.action === 'clone_repo'
+  );
 }
 
 function crewCard(action: SparkAction['action'] | undefined): boolean {
@@ -187,6 +200,7 @@ export async function deviceRefusal(
   card: Approval | null = null,
 ): Promise<string | null> {
   if (!(await runFromDevice(db, runId))) return null;
+  if (waitsOnItsCard(action)) return null;
   const route = routeOf(action);
   if (!route) return 'This is only available on your Mac.';
   const { switches } = await remoteAccess(db, workspaceId);
