@@ -284,6 +284,8 @@ describe('a Spark’s state agrees with the attention state', () => {
     expect(await viewOf(wren)).toMatchObject({ state: 'needs_you', needsYou: 1, running: 1 });
     expect(await viewOf(pip)).toMatchObject({ state: 'working', needsYou: 0, running: 1 });
     expect(await attentionKeys()).toEqual([`approval:${card}`]);
+    expect((await viewOf(wren)).needsYouKeys).toEqual([`approval:${card}`]);
+    expect((await viewOf(pip)).needsYouKeys).toEqual([]);
   });
 
   it('gives a card on the chat’s own turn to the Spark linked to the chat', async () => {

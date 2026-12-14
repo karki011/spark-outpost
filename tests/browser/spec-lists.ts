@@ -14,6 +14,7 @@ export const PERF_SPECS = [
   'blob-motion-perf',
   'chat-perf',
   'chat-stream-perf',
+  'home-perf',
   'idle-motion-perf',
   'island-perf',
   'live-diff-perf',

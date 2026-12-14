@@ -84,7 +84,7 @@ test.beforeEach(async ({ page }) => {
 
 test('the message box and chat list use the shared control sizes', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.mbtn').first()).toBeVisible();
+  await expect(page.locator('#home-title')).toBeVisible();
   await expectSizes(page, 'Home');
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();

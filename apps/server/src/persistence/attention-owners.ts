@@ -63,19 +63,33 @@ function ownerOf(
 
 export interface SparkAttention {
   needsYou: number;
+  needsYouKeys: readonly string[];
   doneRunIds: ReadonlySet<string>;
 }
 
-export const NO_SPARK_ATTENTION: SparkAttention = { needsYou: 0, doneRunIds: new Set() };
+export const NO_SPARK_ATTENTION: SparkAttention = {
+  needsYou: 0,
+  needsYouKeys: [],
+  doneRunIds: new Set(),
+};
 
 export function sparkAttention(owned: readonly OwnedAttentionItem[]): Map<string, SparkAttention> {
-  const bySpark = new Map<string, { needsYou: number; doneRunIds: Set<string> }>();
+  const bySpark = new Map<
+    string,
+    { needsYou: number; needsYouKeys: string[]; doneRunIds: Set<string> }
+  >();
   for (const { item, sparkId } of owned) {
     if (sparkId === null || item.setAsideAt !== null || item.dismissedAt !== null) continue;
-    const entry = bySpark.get(sparkId) ?? { needsYou: 0, doneRunIds: new Set<string>() };
+    const entry = bySpark.get(sparkId) ?? {
+      needsYou: 0,
+      needsYouKeys: [],
+      doneRunIds: new Set<string>(),
+    };
     bySpark.set(sparkId, entry);
-    if (item.blocking) entry.needsYou += 1;
-    else if (item.kind === 'run-done' && item.readAt === null) {
+    if (item.blocking) {
+      entry.needsYou += 1;
+      entry.needsYouKeys.push(item.key);
+    } else if (item.kind === 'run-done' && item.readAt === null) {
       entry.doneRunIds.add(item.key.slice(RUN_DONE_PREFIX.length));
     }
   }

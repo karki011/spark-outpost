@@ -1,0 +1,75 @@
+.hstrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.hstrip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hstrip-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hstrip-chip {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+button.hstrip-chip {
+  cursor: pointer;
+}
+
+button.hstrip-chip:hover {
+  background: var(--raise);
+}
+
+.hstrip-chip.current {
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.hstrip-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hstrip-who b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hstrip-who small {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

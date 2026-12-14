@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
+import { openBrief } from './home-kit.ts';
 import { decorateLatestRun } from './home-seed.ts';
 import { seedChats } from './sidebar-seed.ts';
 
@@ -12,6 +13,7 @@ async function openHome(page: Page) {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
+  await openBrief(page);
 }
 
 test('Home writes a brief on open and Continue prefills the chat without sending', async ({

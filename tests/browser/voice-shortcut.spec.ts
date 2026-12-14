@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { emitVoice, installFakeVoice, voiceCalls, voiceRouting } from './fake-voice.ts';
+import { askBox } from './home-kit.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { clickSettings } from './rail-menu.ts';
@@ -77,7 +78,7 @@ test('a press on Home dictates into its message box', async ({ page }) => {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
-  const input = page.getByRole('textbox', { name: 'Message' });
+  const input = askBox(page);
   await expect(input).toBeVisible();
   await emitVoice(page, { kind: 'press' });
   await expect

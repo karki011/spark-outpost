@@ -69,7 +69,7 @@ test('Home screenshots', async ({ page }) => {
   await expect(page.locator('li[data-ticket$=":WEB-433"]')).toBeVisible({ timeout: 15_000 });
   await goHome(page);
   await expect(page.getByRole('region', { name: /^Needs you/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Working set' })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Working now/ })).toBeVisible();
   await shoot(page, 'busy');
 
   await page
@@ -94,7 +94,7 @@ test('Home screenshots', async ({ page }) => {
   await seedChats([{ title: 'Explain the checklist', run: { status: 'succeeded' } }]);
   await page.reload();
   await goHome(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('All quiet.');
+  await expect(page.getByText('Nothing needs you and nothing is running.')).toBeVisible();
   await shoot(page, 'quiet');
 
   await resetTestDatabase({ onboarded: true });

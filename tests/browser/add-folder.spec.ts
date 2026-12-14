@@ -15,6 +15,7 @@ import { CLONE_TEST_ROOT } from './stub-config.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { clickSettings } from './rail-menu.ts';
+import { newChatBox } from './home-kit.ts';
 
 let base = '';
 
@@ -75,8 +76,7 @@ async function openHomeComposer(page: Page) {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
-  const composer = page.getByRole('main').getByRole('region', { name: 'Start a new chat' });
-  await expect(composer).toBeVisible();
+  const composer = await newChatBox(page);
   return composer;
 }
 

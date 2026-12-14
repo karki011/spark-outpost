@@ -175,7 +175,7 @@ const configSchema = z.object({
     .transform((value) => value === 'true'),
   WEEK_RECAP: z
     .enum(['true', 'false'])
-    .default('true')
+    .default('false')
     .transform((value) => value === 'true'),
   CHAT_SUGGESTIONS: z
     .enum(['true', 'false'])

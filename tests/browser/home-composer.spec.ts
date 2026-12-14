@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { expect, test, type Page, type Response } from '@playwright/test';
+import { newChatBox } from './home-kit.ts';
 import { openChats } from './navigation.ts';
 import { permissionChip, pickerPanel, pickMode } from './permissions-kit.ts';
 import { chatRepo, resetWithAgents, type ChatRepo } from './project-chat-kit.ts';
@@ -25,7 +26,7 @@ async function openHome(page: Page) {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
-  await expect(composer(page)).toBeVisible();
+  await newChatBox(page);
 }
 
 function failedApiCalls(page: Page): string[] {

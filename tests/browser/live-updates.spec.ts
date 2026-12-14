@@ -4,7 +4,7 @@ import { seedChats } from './sidebar-seed.ts';
 
 const QUIET_WINDOW_MS = 5_000;
 
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
+const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-title') });
 const section = (page: Page, name: string | RegExp) => home(page).getByRole('region', { name });
 
 async function sql(text: string, values: unknown[] = []) {
@@ -55,7 +55,7 @@ async function openHomeWithRunningChat(page: Page, title: string): Promise<strin
   return chatId!;
 }
 
-test('Home moves a chat to the Working set when it finishes, without polling', async ({ page }) => {
+test('Home takes a chat off Working now when it finishes, without polling', async ({ page }) => {
   const listRequests = countListRequests(page);
   const chatId = await openHomeWithRunningChat(page, 'Filter chips overflow');
 
@@ -64,11 +64,7 @@ test('Home moves a chat to the Working set when it finishes, without polling', a
   expect(listRequests()).toBe(before);
 
   await finishRun(chatId);
-  await expect(
-    section(page, 'Working set').getByRole('button', {
-      name: 'Review: Filter chips overflow',
-    }),
-  ).toBeVisible({ timeout: 5_000 });
+  await expect(section(page, /^Working/)).toHaveCount(0, { timeout: 5_000 });
   expect(listRequests() - before).toBeLessThanOrEqual(2);
 });
 
@@ -95,10 +91,6 @@ test('live updates reconnect after the server drops them and catch up on missed 
   await expect(page.locator('.reconnect')).toHaveCount(0);
 
   blocked = false;
-  await expect(
-    section(page, 'Working set').getByRole('button', {
-      name: 'Review: Worktree cleanup',
-    }),
-  ).toBeVisible({ timeout: 20_000 });
+  await expect(section(page, /^Working/)).toHaveCount(0, { timeout: 20_000 });
   await expect(hint).toBeHidden();
 });

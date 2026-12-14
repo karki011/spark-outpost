@@ -256,7 +256,7 @@ test('on a phone a saved Map view opens Home and the Map is not offered', async 
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('region', { name: 'Start a new chat' })).toBeVisible();
+  await expect(page.locator('#home-title')).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Map' })).toHaveCount(0);
   await nav.getByRole('button', { name: 'More' }).click();
   const more = page.getByRole('group', { name: 'More destinations' });

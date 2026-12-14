@@ -1,0 +1,2 @@
+change: Home is now the conversation with your assistant, with your Sparks in a strip above it. The message box asks the assistant, `@` and a Spark's name hands that Spark one read-only job after **Confirm handoff**, **Needs you** names the Spark that owns each item, and **Working now** and **Checks** replace **Working set**. The daily brief is collapsed until you open it. The headline sentence, **Working set** and the weekly recap are gone.
+do: See [Read Home](home.md).
