@@ -1,14 +1,22 @@
 import { useCallback, useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   alertingChats,
   type AttentionItem,
   type AttentionList,
   type AttentionMark,
 } from '@spark-outpost/contracts';
+import { teammateKeys } from '../teammates/teammates-api.ts';
 import { attentionApi, attentionKey } from './attention-api.ts';
 
 const NO_ITEMS: AttentionItem[] = [];
+
+export function refreshAttention(client: QueryClient): Promise<unknown> {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: attentionKey }),
+    client.invalidateQueries({ queryKey: teammateKeys.all }),
+  ]);
+}
 
 export function useAttentionItems(): { items: readonly AttentionItem[]; loaded: boolean } {
   const query = useQuery({ queryKey: attentionKey, queryFn: attentionApi.list });
@@ -51,7 +59,7 @@ export function useHandledAttention() {
       client.setQueryData<AttentionList>(attentionKey, (list) =>
         patchItems(list, (items) => items.filter((item) => item.key !== key)),
       );
-      void client.invalidateQueries({ queryKey: attentionKey });
+      void refreshAttention(client);
     },
     [client],
   );
@@ -72,7 +80,7 @@ export function useReadChat() {
         ),
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: attentionKey }),
+    onSettled: () => refreshAttention(client),
   });
   return mutation.mutate;
 }
@@ -96,7 +104,7 @@ export function useMarkAttention() {
           : list,
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: attentionKey }),
+    onSettled: () => refreshAttention(client),
   });
   const { mutate } = mutation;
   return useCallback(

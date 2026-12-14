@@ -230,8 +230,24 @@ describe('app event invalidation', () => {
     expect(quiet).not.toContain('threads');
   });
 
-  it('a chat marked seen refreshes the chat list and search results, nothing else', async () => {
+  it('a chat marked seen refreshes the chat list and search results', async () => {
     expect(await invalidatedBy(event('seen'))).toEqual(['list', 'search']);
+  });
+
+  it('a read chat and a mark on an inbox item refresh Spark states and a Spark’s activity', async () => {
+    for (const kind of ['seen', 'attention'] as const) {
+      const client = new QueryClient();
+      client.setQueryData(['teammates'], 'cached');
+      client.setQueryData(['teammates', 'usage', A], 'cached');
+      for (const invalidation of mergeInvalidations([event(kind)])) {
+        await client.invalidateQueries(invalidation);
+      }
+      expect([kind, client.getQueryState(['teammates'])?.isInvalidated]).toEqual([kind, true]);
+      expect([kind, client.getQueryState(['teammates', 'usage', A])?.isInvalidated]).toEqual([
+        kind,
+        true,
+      ]);
+    }
   });
 
   it('task changes without a chat leave every chat detail alone', async () => {

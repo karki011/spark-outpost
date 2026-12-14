@@ -149,7 +149,7 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
         ...terminalRemote(event),
       ];
     case 'seen':
-      return [list, search];
+      return [list, search, teammates];
     case 'run':
       return [
         list,
@@ -215,7 +215,7 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
     case 'island_request':
       return [{ queryKey: islandRequestsKey, exact: true }];
     case 'attention':
-      return [list];
+      return [list, teammates];
     case 'chat_ports':
       return [{ queryKey: chatPortsKey, exact: true }];
     case 'meeting':

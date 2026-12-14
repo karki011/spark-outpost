@@ -2,7 +2,6 @@
   display: flex;
   gap: 4px;
   margin: 0 0 10px;
-  border-bottom: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
 }
