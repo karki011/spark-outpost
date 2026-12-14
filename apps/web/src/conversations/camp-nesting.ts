@@ -7,7 +7,7 @@ export interface CampList {
 
 export function nestThreads(
   rows: readonly ConversationSummary[],
-  campConversationId: string | null,
+  campConversationId: string | null | undefined,
 ): CampList {
   const present = new Set(rows.map((row) => row.id));
   const children = new Map<string, ConversationSummary[]>();
@@ -32,7 +32,7 @@ export function nestThreads(
       out.push(child);
     }
   };
-  if (campConversationId !== null) take(campConversationId);
+  if (campConversationId != null) take(campConversationId);
   for (const row of tops) {
     out.push(row);
     take(row.id);
