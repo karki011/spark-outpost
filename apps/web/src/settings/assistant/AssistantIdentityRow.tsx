@@ -67,7 +67,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
-        hint={saves.error ?? NAME_HINT}
+        hint={saves.errors.name ?? NAME_HINT}
         hintId={nameHintId}
       >
         <form className="assistant-identity" onSubmit={saveName}>
@@ -79,7 +79,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
             placeholder={ASSISTANT_DEFAULT_NAME}
             autoComplete="off"
             aria-describedby={nameHintId}
-            aria-invalid={saves.error !== null || undefined}
+            aria-invalid={saves.errors.name !== null || undefined}
             onChange={(event) => setDraft(event.target.value)}
           />
           <button type="submit" className="btn sm" disabled={!dirty}>
@@ -87,11 +87,20 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           </button>
         </form>
       </SettingRow>
-      <SettingRow label={IDENTITY_FACE_LABEL} hint={FACE_HINT} hintId={faceHintId}>
+      <SettingRow
+        label={IDENTITY_FACE_LABEL}
+        hint={saves.errors.face ?? FACE_HINT}
+        hintId={faceHintId}
+      >
         <div className="assistant-identity">
           <FacePreview face={face} />
           {face && (
-            <button type="button" className="btn ghost sm" onClick={() => saveFace(null)}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              aria-describedby={faceHintId}
+              onClick={() => saveFace(null)}
+            >
               Use Scout
             </button>
           )}
@@ -113,6 +122,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           className="assistant-face-picker"
           role="group"
           aria-label="Assistant face"
+          aria-describedby={faceHintId}
         >
           <FacePicker face={face ?? faceFromName(name ?? 'Scout')} onChange={saveFace} />
         </div>

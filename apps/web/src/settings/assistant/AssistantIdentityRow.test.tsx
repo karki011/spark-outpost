@@ -55,17 +55,17 @@ function serverThatWaits() {
   return { sent, stored: () => stored };
 }
 
-function Row({ saved }: { saved: () => AssistantIdentity }) {
+function Row({ saved }: { saved: () => AssistantIdentity | Promise<AssistantIdentity> }) {
   const view = useQuery({
     queryKey: assistantKeys.settings,
-    queryFn: () => viewOf(saved()),
+    queryFn: async () => viewOf(await saved()),
     initialData: viewOf(START),
     staleTime: Infinity,
   });
   return <AssistantIdentityRow identity={view.data.identity} />;
 }
 
-function show(saved: () => AssistantIdentity) {
+function show(saved: () => AssistantIdentity | Promise<AssistantIdentity>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -73,7 +73,15 @@ function show(saved: () => AssistantIdentity) {
     </QueryClientProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Change face' }));
+  return client;
 }
+
+function hintOf(control: HTMLElement): string {
+  const id = control.getAttribute('aria-describedby');
+  return (id && document.getElementById(id)?.textContent) || '';
+}
+
+const changeFace = () => screen.getByRole('button', { name: 'Change face' });
 
 const nameBox = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Assistant name' });
 const radio = (name: string) => screen.getByRole('radio', { name });
@@ -145,5 +153,52 @@ describe('AssistantIdentityRow', () => {
     expect(nameBox().value).toBe('Sorrel');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(false);
     expect(server.stored().name).toBe('Juniper');
+  });
+
+  it('keeps a saved name when a refetch that started before the save lands after it', async () => {
+    const server = serverThatWaits();
+    let landOld!: (identity: AssistantIdentity) => void;
+    const slowRead = new Promise<AssistantIdentity>((resolve) => {
+      landOld = resolve;
+    });
+    const client = show(() => slowRead);
+    void client.refetchQueries({ queryKey: assistantKeys.settings });
+    await sentOff();
+    typeName('Sorrel');
+    await sentOff();
+    await server.sent[0]!.finish();
+    await act(async () => landOld(START));
+    expect(nameBox().value).toBe('Sorrel');
+
+    fireEvent.click(radio('Cloud'));
+    await sentOff();
+    await finishAll(server.sent.slice(1));
+
+    expect(server.stored()).toEqual({ name: 'Sorrel', face: { shape: 'cloud', color: 'ember' } });
+    expect(nameBox().value).toBe('Sorrel');
+  });
+
+  it('shows a failed face save on the face row and leaves the name field valid', async () => {
+    const server = serverThatWaits();
+    show(server.stored);
+    fireEvent.click(radio('Cloud'));
+    await sentOff();
+    await server.sent[0]!.fail();
+
+    expect(hintOf(changeFace())).toBe('Could not save.');
+    expect(nameBox().getAttribute('aria-invalid')).toBeNull();
+    expect(hintOf(nameBox())).not.toContain('Could not save.');
+  });
+
+  it('shows a failed name save on the name row and leaves the face row alone', async () => {
+    const server = serverThatWaits();
+    show(server.stored);
+    typeName('Sorrel');
+    await sentOff();
+    await server.sent[0]!.fail();
+
+    expect(hintOf(nameBox())).toBe('Could not save.');
+    expect(nameBox().getAttribute('aria-invalid')).toBe('true');
+    expect(hintOf(changeFace())).not.toContain('Could not save.');
   });
 });
