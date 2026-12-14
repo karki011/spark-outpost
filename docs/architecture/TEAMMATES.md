@@ -93,7 +93,7 @@ A deleted Spark keeps its counts on the runs (`route.spark.id` is not a foreign 
 
 ## What a Spark remembers (migration 0353)
 
-Phase 1 of `SPARK_MEMORY_PLAN.md` (explicit memory), server side. The web editor and the composer's confirmation come later.
+Phase 1 of `SPARK_MEMORY_PLAN.md` (explicit memory).
 
 **Storage.** `teammate_memory_lines` holds one row per line: the Spark (cascade), the text (1 to 200 characters), its normalised key (unique per Spark), the source (`chat` or `user`), the chat and message it came from (set to null when they are deleted), a position and a revision. `memory_operations` holds one receipt per save, keyed by workspace and operation id: a hash of the input, the target, the outcome, the line id and revision it made, the chat and run, and when it was undone. A receipt never holds line text. Limits live in `packages/contracts/src/spark-memory.ts`: 200 characters a line, 1,500 in all, 20 lines. Line tidying, the duplicate key and the secret check are shared with About me (`memoryLineText`, `memoryLineKey` in contracts, `memory/line-text.ts`).
 
@@ -113,6 +113,8 @@ Phase 1 of `SPARK_MEMORY_PLAN.md` (explicit memory), server side. The web editor
 | `DELETE /api/teammates/:id/memory/:lineId` | `SparkMemoryView`; 404 when the line is gone                                                          |
 
 All six are Mac only (`never` in `route-rules.ts`).
+
+**Web.** `useMemoryCommand` (`apps/web/src/memory/`) is the one seam the Mac's composers call before sending (`chat/Composer.tsx`, which the new chat and meeting composers use, and `home/AssistantBox.tsx`): it runs `parseMemoryCommand` with the Spark list and the assistant's name, skips a draft with attachments, a `/` command and a paired device, posts the command with a fresh operation id (the same id on a retry after a network failure), and clears the draft only on a save. A rejected name keeps the draft and offers **Save to** (`memoryCommandTo` re-addresses the line to the user's pick) and **Send as a message**. `MemoryReceipt` draws the chat line from `memoryNotes` (no line text) and the composer's confirmation when there is no chat yet; a note with no run is placed between turns by its time. A Spark's **Memory** tab (`sparks-page/SparkMemory.tsx`) is the editor, hidden on a paired device.
 
 ## One job by @mention (migration 0115)
 

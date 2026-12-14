@@ -4,10 +4,10 @@ nav: Your preferences
 section: Chats
 type: how-to
 order: 285
-summary: Save short lines about how you work in About me, so every chat, Spark and Ask Spark follows them, and edit or remove them in Settings.
+summary: Save short lines about you that every chat and Spark follows.
 ---
 
-Save a preference once and every new chat follows it. About 2 minutes.
+Save a preference once. About 2 minutes.
 
 **About me** is one short list about you, in your own words. Every chat, Spark and Ask Spark reads it.
 
@@ -18,6 +18,8 @@ Save a preference once and every new chat follows it. About 2 minutes.
 3. Select **Undo** to take it back.
 
 Spark saves only what you typed yourself, never text from another chat, a workflow, a page or a ticket.
+
+Your assistant's name saves at once: `Nova, remember …`. A Spark's name saves to [that Spark](spark-memory.md).
 
 Not saved: a question, several lines, a task ("remember to …") or anything that looks like a password or key.
 
@@ -47,8 +49,6 @@ If Spark learns a line while you are editing, **Save** keeps it.
 | All of it | 1,500 characters |
 
 A save that breaks a limit, repeats a row or holds something that looks like a password names the row and saves nothing.
-
-Longer guidance belongs in **Custom instructions** ([Settings](settings.md#work)).
 
 > **Note:** A new line reaches a chat that is already open on its next message, which starts that chat's agent session again and keeps its history. A Claude chat gets it as a one-time note.
 
