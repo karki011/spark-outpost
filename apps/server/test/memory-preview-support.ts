@@ -244,7 +244,6 @@ export interface History {
   quiet: string[];
 }
 
-export const HISTORY_CHATS = 28;
 export const HISTORY_BATCHES = 5;
 export const HISTORY_HABITS = 12;
 
