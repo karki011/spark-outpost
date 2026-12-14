@@ -18,17 +18,17 @@ The main bot (Ask Spark, or the name the user gave it) should be able to operate
 
 **What it does not have**
 
-| Withheld | Keep withheld? | Proposal |
-|---|---|---|
-| `spark_workflow` (run, stop, schedule, triggers) | No | Offer it. Run and stop follow **When Ask Spark acts**; schedules and triggers always show a card. This is the largest gap in "run Spark". |
-| `spark_threads` | Yes | It belongs to a camp conversation. The main bot starts a chat in the camp or messages the camp conversation instead. |
-| `spark_crew_edit` (workflow files) | Decide | It can add and change Sparks with a card, not workflows. Offering it with a card in every mode would let it build a workflow end to end. |
-| `spark_push`, `spark_pull_request`, `spark_pr_follow_up_round`, `spark_terminal_run` | Yes | It has no folder or branch. It asks a chat to do these. |
-| `spark_rules_edit`, `spark_plugins_edit`, `spark_browser_sign_in` | Yes | These change the safety floor or handle sign-ins. The main bot reads untrusted text from every chat, ticket and page. |
-| `spark_artifact`, `spark_map_note` | Yes | Its hidden chat has no Work panel. |
-| `spark_link_repo`, `spark_clone_repo`, `spark_research_repo`, `spark_github_repos` | Decide | Needed for "set up a camp for this repository" from Home. |
-| Changing settings | Decide | It reads settings (`spark_settings`). No tool changes one. |
-| Files and shell | Yes | Its provider mode stays read-only. |
+| Withheld                                                                             | Keep withheld? | Proposal                                                                                                                                  |
+| ------------------------------------------------------------------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `spark_workflow` (run, stop, schedule, triggers)                                     | No             | Offer it. Run and stop follow **When Ask Spark acts**; schedules and triggers always show a card. This is the largest gap in "run Spark". |
+| `spark_threads`                                                                      | Yes            | It belongs to a camp conversation. The main bot starts a chat in the camp or messages the camp conversation instead.                      |
+| `spark_crew_edit` (workflow files)                                                   | Decide         | It can add and change Sparks with a card, not workflows. Offering it with a card in every mode would let it build a workflow end to end.  |
+| `spark_push`, `spark_pull_request`, `spark_pr_follow_up_round`, `spark_terminal_run` | Yes            | It has no folder or branch. It asks a chat to do these.                                                                                   |
+| `spark_rules_edit`, `spark_plugins_edit`, `spark_browser_sign_in`                    | Yes            | These change the safety floor or handle sign-ins. The main bot reads untrusted text from every chat, ticket and page.                     |
+| `spark_artifact`, `spark_map_note`                                                   | Yes            | Its hidden chat has no Work panel.                                                                                                        |
+| `spark_link_repo`, `spark_clone_repo`, `spark_research_repo`, `spark_github_repos`   | Decide         | Needed for "set up a camp for this repository" from Home.                                                                                 |
+| Changing settings                                                                    | Decide         | It reads settings (`spark_settings`). No tool changes one.                                                                                |
+| Files and shell                                                                      | Yes            | Its provider mode stays read-only.                                                                                                        |
 
 **Steps**
 
@@ -54,36 +54,36 @@ These standing rules in `AGENTS.md` are changed by the sections below and must b
 
 A user can teach Spark a preference in one message and see where it went. With permission, Spark can also review past work once a day and learn from repeated feedback. A review that finds nothing worth saving is successful.
 
-| Destination | Who receives it | Example |
-|---|---|---|
-| About me | The user’s assistant and Sparks in this workspace | Keep PR summaries short. |
-| One Spark | That Spark across camps in this workspace | Juniper should lead reviews with the highest severity finding. |
-| One camp | Authorized work in that camp when relevant, starting in phase 5 | Verify the package manager against the repository manifest. |
-| This chat | Current conversation only, with no durable memory entry | Investigate without committing today. |
+| Destination | Who receives it                                                 | Example                                                        |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| About me    | The user’s assistant and Sparks in this workspace               | Keep PR summaries short.                                       |
+| One Spark   | That Spark across camps in this workspace                       | Juniper should lead reviews with the highest severity finding. |
+| One camp    | Authorized work in that camp when relevant, starting in phase 5 | Verify the package manager against the repository manifest.    |
+| This chat   | Current conversation only, with no durable memory entry         | Investigate without committing today.                          |
 
 **Show scope before saving.** A preference for Juniper follows Juniper across repositories. A local convention should stay in its camp. Until camp memory ships, offer Keep in this chat for local context. Never widen scope as a fallback.
 
 **Proposed H13 amendment.** Store memories in PostgreSQL. Allow authenticated user edits and narrowly scoped automatic saves under the user’s chosen policy. A model can propose a candidate but cannot write memory directly. Existing rules and approvals always apply. Record this decision in the Home plan before enabling the feature.
 
-| Decision | Recommendation |
-|---|---|
-| H13 / D1 | Amend H13 to store lines in PostgreSQL. Keep SPARK.md for authored instructions. No mirrored file or sync process. The table gives lifecycle control. Enforce access separately. |
-| D2 | 200 characters per line, 1,500 total per explicit list, proposed maximum 20 nonempty lines. Use a single documented counting rule for UI, validation and prompt formatting. Reject oversized input before any truncation. No silent eviction or partial saves. |
-| D3 / D5 | Named assistant → About me. Named Spark → that ID. Unknown, ambiguous, deleted or replaced destination → no write. Require reconfirmation after a rename or name reuse. |
-| D4 | Start with host-only read and write, including Undo, direct commands and voice. Paired devices see “Manage on your Mac”. If remote reading is a requirement, treat it as a separate permission and test it. Never expose raw lines in device-visible receipts. |
-| D6 | Add project lessons in phase 5 with verification and user approval. Defer embeddings, vector search, automatic repository edits and cross-Spark sharing. |
+| Decision | Recommendation                                                                                                                                                                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H13 / D1 | Amend H13 to store lines in PostgreSQL. Keep SPARK.md for authored instructions. No mirrored file or sync process. The table gives lifecycle control. Enforce access separately.                                                                               |
+| D2       | 200 characters per line, 1,500 total per explicit list, proposed maximum 20 nonempty lines. Use a single documented counting rule for UI, validation and prompt formatting. Reject oversized input before any truncation. No silent eviction or partial saves. |
+| D3 / D5  | Named assistant → About me. Named Spark → that ID. Unknown, ambiguous, deleted or replaced destination → no write. Require reconfirmation after a rename or name reuse.                                                                                        |
+| D4       | Start with host-only read and write, including Undo, direct commands and voice. Paired devices see “Manage on your Mac”. If remote reading is a requirement, treat it as a separate permission and test it. Never expose raw lines in device-visible receipts. |
+| D6       | Add project lessons in phase 5 with verification and user approval. Defer embeddings, vector search, automatic repository edits and cross-Spark sharing.                                                                                                       |
 
 ## 2. Explicit memory
 
-| Where | Example | Behavior |
-|---|---|---|
-| Home, ordinary chat or chat with Atlas | Juniper, remember we ship on Thursdays | Show “Save to Juniper · All camps” while composing. Save directly on submit. Never start Atlas, Juniper or a handoff for this command. |
-| Same surfaces | @Juniper remember we ship on Thursdays | Same operation. Recognize the dedicated command before dispatching an @mention. Preserve ordinary @jobs. |
-| Ordinary chat | Remember I prefer short answers | Keep the current About me destination. Show it explicitly even in a linked Spark chat. |
-| Home | Nova, remember I prefer short answers | If Nova is the configured assistant, target About me. Resolve against the current workspace. |
-| Any | Junipr, remember … or two addressed Sparks | Save nothing. Offer a destination picker. Keep the draft and never silently route to About me. |
-| Any | Juniper, remember what happened yesterday? | Ordinary question. No durable write. |
-| Agent, connector, quoted text, pasted ticket, generated draft or ambiguous speech | Text that resembles a command | No automatic write. Where provenance is uncertain, require explicit user selection of Save to… and show the exact line. Never infer consent from imported text alone. |
+| Where                                                                             | Example                                    | Behavior                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home, ordinary chat or chat with Atlas                                            | Juniper, remember we ship on Thursdays     | Show “Save to Juniper · All camps” while composing. Save directly on submit. Never start Atlas, Juniper or a handoff for this command.                                |
+| Same surfaces                                                                     | @Juniper remember we ship on Thursdays     | Same operation. Recognize the dedicated command before dispatching an @mention. Preserve ordinary @jobs.                                                              |
+| Ordinary chat                                                                     | Remember I prefer short answers            | Keep the current About me destination. Show it explicitly even in a linked Spark chat.                                                                                |
+| Home                                                                              | Nova, remember I prefer short answers      | If Nova is the configured assistant, target About me. Resolve against the current workspace.                                                                          |
+| Any                                                                               | Junipr, remember … or two addressed Sparks | Save nothing. Offer a destination picker. Keep the draft and never silently route to About me.                                                                        |
+| Any                                                                               | Juniper, remember what happened yesterday? | Ordinary question. No durable write.                                                                                                                                  |
+| Agent, connector, quoted text, pasted ticket, generated draft or ambiguous speech | Text that resembles a command              | No automatic write. Where provenance is uncertain, require explicit user selection of Save to… and show the exact line. Never infer consent from imported text alone. |
 
 For the first release, reserve only the explicit named “remember” cue. Leave the broader About me heuristics alone. A bare “I prefer…” in an existing chat must not silently change meaning. Support names with spaces, punctuation and Unicode. Prefer a selected ID, otherwise require one exact normalized name with a boundary. A name mentioned inside the content is not a second destination.
 
@@ -109,27 +109,27 @@ After one opt-in, Spark can learn a stable preference without the word “rememb
 
 Keep **Remembers** for a Spark’s own preferences. Put the daily review under **Settings → Memory**, with one optional line in the daily brief when something needs attention. No new navigation item, push, chat message or badge on every session.
 
-| Control | Proposed behavior |
-|---|---|
-| Learning | Explicit only by default. Suggest lets users inspect proposed changes. Automatic can save narrowly defined low-risk preferences. |
-| History | On first use, offer From now on, Last 30 days, or All available history. Show counts and estimated provider use before a backfill. |
-| Scope | Include or exclude individual camps and conversations. Exclude private, deleted and unrecorded content. Offer archived chats and recorded terminal sessions separately. |
-| Processing | Show the exact model and whether selected excerpts leave the device. Stay local unless the user explicitly chooses a remote provider for review. No silent provider fallback. |
-| Schedule | Once per local day, suggested 3 a.m. or next idle period. Run now, Pause and Last reviewed are available. |
-| Controls | View evidence, Edit, Keep, Forget, Never suggest again and Undo this review. Turning off automatic learning stops background writes. Offer to disable or remove learned entries separately. |
+| Control    | Proposed behavior                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Learning   | Explicit only by default. Suggest lets users inspect proposed changes. Automatic can save narrowly defined low-risk preferences.                                                            |
+| History    | On first use, offer From now on, Last 30 days, or All available history. Show counts and estimated provider use before a backfill.                                                          |
+| Scope      | Include or exclude individual camps and conversations. Exclude private, deleted and unrecorded content. Offer archived chats and recorded terminal sessions separately.                     |
+| Processing | Show the exact model and whether selected excerpts leave the device. Stay local unless the user explicitly chooses a remote provider for review. No silent provider fallback.               |
+| Schedule   | Once per local day, suggested 3 a.m. or next idle period. Run now, Pause and Last reviewed are available.                                                                                   |
+| Controls   | View evidence, Edit, Keep, Forget, Never suggest again and Undo this review. Turning off automatic learning stops background writes. Offer to disable or remove learned entries separately. |
 
 ### What the daily review may change
 
-| Evidence | Destination | Action |
-|---|---|---|
-| Explicit “Juniper, remember …” | Juniper | Immediate user write through the explicit command path. Do not wait for review. |
-| Repeated direct requests for short PR summaries across separate camps | About me | In Automatic, save a narrow preference such as “Keep PR summaries short.” |
-| Repeated feedback to Juniper in Juniper’s own chats | Juniper only | In Automatic, save only if scope is unambiguous. Keep this out of Atlas and the main assistant. |
-| Multiple fixes in one camp use a particular test command | Camp | Verify against current scripts and repository instructions. Suggest a project note. Never run a command just to check a memory. |
-| A review caught the same mistake twice | Camp or Spark | Suggest a specific lesson with a way to check it. Require evidence of the fix. |
-| One-off request, temporary branch name, deployment state, contact, ticket text, credential, permission, approval or publish instruction | None | Skip. A task does not grant standing authority. |
-| Existing memory conflicts with a new preference | Same scope | Show both with dates and sources. Never overwrite a user-authored entry. |
-| Duplicate or outdated automatic notes | Same scope | Combine evidence for exact duplicates. Pause verified stale automatic project facts. Suggest semantic merges or replacements. Do not silently delete. |
+| Evidence                                                                                                                                | Destination   | Action                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explicit “Juniper, remember …”                                                                                                          | Juniper       | Immediate user write through the explicit command path. Do not wait for review.                                                                       |
+| Repeated direct requests for short PR summaries across separate camps                                                                   | About me      | In Automatic, save a narrow preference such as “Keep PR summaries short.”                                                                             |
+| Repeated feedback to Juniper in Juniper’s own chats                                                                                     | Juniper only  | In Automatic, save only if scope is unambiguous. Keep this out of Atlas and the main assistant.                                                       |
+| Multiple fixes in one camp use a particular test command                                                                                | Camp          | Verify against current scripts and repository instructions. Suggest a project note. Never run a command just to check a memory.                       |
+| A review caught the same mistake twice                                                                                                  | Camp or Spark | Suggest a specific lesson with a way to check it. Require evidence of the fix.                                                                        |
+| One-off request, temporary branch name, deployment state, contact, ticket text, credential, permission, approval or publish instruction | None          | Skip. A task does not grant standing authority.                                                                                                       |
+| Existing memory conflicts with a new preference                                                                                         | Same scope    | Show both with dates and sources. Never overwrite a user-authored entry.                                                                              |
+| Duplicate or outdated automatic notes                                                                                                   | Same scope    | Combine evidence for exact duplicates. Pause verified stale automatic project facts. Suggest semantic merges or replacements. Do not silently delete. |
 
 Keep existing explicit saves independent of learning mode. Exclude those commands from inference. Only learn a global preference from direct user evidence with no narrower Spark or project constraint.
 
@@ -148,13 +148,13 @@ Illustrative only. The examples are not findings from the user’s account.
 > **Daily memory review** · 18 sessions reviewed · 2 saved · 1 needs review
 >
 > **About me** · Keep PR summaries short.  
-> Requested in 4 chats across 2 camps.  View evidence · Undo
+> Requested in 4 chats across 2 camps. View evidence · Undo
 >
 > **Juniper** · Lead code reviews with the highest-severity finding.  
-> Requested in 3 Juniper chats.  View evidence · Undo
+> Requested in 3 Juniper chats. View evidence · Undo
 >
 > **Spark Outpost** · When changing Settings saves, test navigating away and back while the request is pending. Verify that a later edit preserves the first one.  
-> Suggested from two fixes.  View evidence · Keep · Dismiss
+> Suggested from two fixes. View evidence · Keep · Dismiss
 
 A click on evidence opens the authorized source at the relevant message. Keep snippets out of general list responses. When nothing changed, show only the last successful review time in Settings.
 
@@ -172,14 +172,14 @@ A click on evidence opens the authorized source at the relevant message. Keep sn
 
 **More history should improve the evidence behind a preference, without making each chat longer.** The following limits are proposed starting values. Apply them per user and workspace. Count About me, each Spark and each camp as separate scopes. Display the limits in Settings before enabling automatic learning.
 
-| What grows | Proposed limit | When it reaches the limit |
-|---|---|---|
-| Explicit and user-confirmed entries | 20 lines and 1,500 characters per list, up to 200 per line | Preserve every saved line. Offer edit, merge or remove. Never silently truncate existing About me lists during migration. |
-| Automatically learned entries | 10 lines and 1,000 characters per scope, 100 lines across the workspace, including paused entries | Still update existing evidence. Stop adding new entries. Offer one cleanup review with suggested merges and removals. |
-| Pending suggestions | 20 per workspace, up to 200 characters each, for 30 days | Rank by independent evidence and relevance. Expire unaccepted suggestions. Only reconsider them after new evidence. |
-| Supporting evidence | Up to five distinct source pointers per candidate or learned entry | Keep recent independent examples that demonstrate the required spread across days and camps. Store no duplicate transcript. Recompute eligibility if any cited source changes or disappears. |
-| Daily review details | Last 30 days, at most one summary per day and 20 proposed or applied changes per day | Compact retries into the same review. Expire review details and batch Undo together after 30 days. Keep current entries editable and removable. |
-| Extra text sent on a turn | Three relevant learned or project lines totaling at most 600 characters across all scopes combined | Count formatting toward the cap. Skip whole lines that do not fit. Send zero when nothing matches. Explicit preferences retain priority within the provider budget. |
+| What grows                          | Proposed limit                                                                                     | When it reaches the limit                                                                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explicit and user-confirmed entries | 20 lines and 1,500 characters per list, up to 200 per line                                         | Preserve every saved line. Offer edit, merge or remove. Never silently truncate existing About me lists during migration.                                                                    |
+| Automatically learned entries       | 10 lines and 1,000 characters per scope, 100 lines across the workspace, including paused entries  | Still update existing evidence. Stop adding new entries. Offer one cleanup review with suggested merges and removals.                                                                        |
+| Pending suggestions                 | 20 per workspace, up to 200 characters each, for 30 days                                           | Rank by independent evidence and relevance. Expire unaccepted suggestions. Only reconsider them after new evidence.                                                                          |
+| Supporting evidence                 | Up to five distinct source pointers per candidate or learned entry                                 | Keep recent independent examples that demonstrate the required spread across days and camps. Store no duplicate transcript. Recompute eligibility if any cited source changes or disappears. |
+| Daily review details                | Last 30 days, at most one summary per day and 20 proposed or applied changes per day               | Compact retries into the same review. Expire review details and batch Undo together after 30 days. Keep current entries editable and removable.                                              |
+| Extra text sent on a turn           | Three relevant learned or project lines totaling at most 600 characters across all scopes combined | Count formatting toward the cap. Skip whole lines that do not fit. Send zero when nothing matches. Explicit preferences retain priority within the provider budget.                          |
 
 **Consolidate before adding.** For example, 40 requests for shorter PR summaries should produce one preference with up to five evidence links. Use the scope, task and preference category as the key. Identical values strengthen one entry. Opposite values open one conflict for review. Never merge across scopes. Keep specific exceptions such as “longer summaries for releases” separate from general preferences. Check both per-scope and workspace limits atomically so concurrent workers cannot exceed them.
 
@@ -224,14 +224,14 @@ Keep the list response light. No memory fetch per card, per keystroke, per strea
 
 Each phase is independently testable. Ship documentation, migrations where needed, rollback instructions and evidence with the behavior they describe. Use separate switches for explicit memory, history analysis, automatic writing and project lessons.
 
-| Phase | Build | Exit criteria |
-|---|---|---|
-| 1. Explicit memory | Contracts, host policy, stable IDs, revisioned storage, command routing, receipts, Undo, editor and scoped prompt delivery. Split into storage, delivery, chat and UI PRs if needed. | Verify all supported entry points and providers. An explicit save launches no agent and affects the next eligible turn. |
-| 2. Historical preview | Local inventory, selected history range, resumable backfill and dry run. | Show coverage, exclusions, cost estimate and example candidates. No changes to active memory. |
-| 3. Daily suggestions | Idle scheduler, bounded evidence and review history, cleanup controls, suppression and exclusions. | Compare with memory off on synthetic histories. Restart safely, prevent duplicate work and respect deletions. |
-| 4. Automatic learning | Opt-in allowlist for narrow formatting preferences with reversible writes, atomic caps and weekly consolidation. | Audit suggestion quality first. Require zero scope violations, authorization changes, duplicate retries and relearning after Forget in held-out tests. |
-| 5. Camp lessons | Read-only verification, relevance matching and user approval. | Test changed manifests, deleted files, branch switches and untrusted repository instructions. No cross-camp retrieval. |
-| 6. Real-world evaluation | Compare enabled and disabled runs on similar tasks. Keep earlier phase gates in place. | Demonstrate fewer repeated corrections without measurable regressions in responsiveness, cost or privacy. Narrow or disable rules that fail. |
+| Phase                    | Build                                                                                                                                                                                | Exit criteria                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Explicit memory       | Contracts, host policy, stable IDs, revisioned storage, command routing, receipts, Undo, editor and scoped prompt delivery. Split into storage, delivery, chat and UI PRs if needed. | Verify all supported entry points and providers. An explicit save launches no agent and affects the next eligible turn.                                |
+| 2. Historical preview    | Local inventory, selected history range, resumable backfill and dry run.                                                                                                             | Show coverage, exclusions, cost estimate and example candidates. No changes to active memory.                                                          |
+| 3. Daily suggestions     | Idle scheduler, bounded evidence and review history, cleanup controls, suppression and exclusions.                                                                                   | Compare with memory off on synthetic histories. Restart safely, prevent duplicate work and respect deletions.                                          |
+| 4. Automatic learning    | Opt-in allowlist for narrow formatting preferences with reversible writes, atomic caps and weekly consolidation.                                                                     | Audit suggestion quality first. Require zero scope violations, authorization changes, duplicate retries and relearning after Forget in held-out tests. |
+| 5. Camp lessons          | Read-only verification, relevance matching and user approval.                                                                                                                        | Test changed manifests, deleted files, branch switches and untrusted repository instructions. No cross-camp retrieval.                                 |
+| 6. Real-world evaluation | Compare enabled and disabled runs on similar tasks. Keep earlier phase gates in place.                                                                                               | Demonstrate fewer repeated corrections without measurable regressions in responsiveness, cost or privacy. Narrow or disable rules that fail.           |
 
 **Dependencies.** Integrate Home routing with the behavior from #609, camp leaders with #610 and the Spark page with #612. Verify #611’s save-race fixes when sharing Settings behavior. Check current branch status before depending on a PR. Keep the storage work independent of UI merge order.
 
@@ -239,16 +239,16 @@ Each phase is independently testable. Ship documentation, migrations where neede
 
 ## 7. Acceptance tests and release gates
 
-| Area | Evidence required |
-|---|---|
-| Routing | One request launches zero agent jobs and creates one row and one receipt. Retry after a lost acknowledgement, duplicate submission, queue replay, offline failure, undo twice, and identity reuse all behave deterministically. |
-| Provenance | Local typed and confirmed voice succeed. Paired chat, generated queue entries, assistant relays, imported content, quoted cues, tool calls and background jobs cannot auto-save. Confirm standalone commands never reach either legacy capture path. |
-| Isolation | Teach Juniper a unique synthetic phrase. Inspect outgoing payloads for Juniper, Atlas, unaffiliated chat, builder, agent tools, reports and a camp switching leaders. Verify both presence and absence, including after compaction. Do not infer isolation from a model reply alone. |
-| Lifecycle | Add, edit, delete last line, rename, restart, delete and recreate Spark, delete source chat, simultaneous saves at the limit, navigation during writes, a stale editor and delayed Undo. |
-| Safety | No recognized secrets in provider payload, logs, rejected receipts or diagnostics. A line purporting to approve a push never bypasses a permission check. No screenshots of real preferences. |
-| Providers | Real Claude and Codex, fresh and resumed, busy and queued. Edited memory takes effect on the next turn. No repeated instruction note on later unchanged turns. Document any provider limitation before enabling that path. |
-| Performance | Production build with 50 Sparks, 10 active jobs and waiting cards. Compare list requests and typing/switching against baseline. No new per-card requests or tasks over 50 ms. Record p95 turn preparation, prompt-size delta and reopen count. |
-| Usability | Keyboard and screen reader feedback, narrow pane, reduced motion, no layout jump, visible destination, recoverable failure and no loss of newer draft text. |
+| Area        | Evidence required                                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Routing     | One request launches zero agent jobs and creates one row and one receipt. Retry after a lost acknowledgement, duplicate submission, queue replay, offline failure, undo twice, and identity reuse all behave deterministically.                                                      |
+| Provenance  | Local typed and confirmed voice succeed. Paired chat, generated queue entries, assistant relays, imported content, quoted cues, tool calls and background jobs cannot auto-save. Confirm standalone commands never reach either legacy capture path.                                 |
+| Isolation   | Teach Juniper a unique synthetic phrase. Inspect outgoing payloads for Juniper, Atlas, unaffiliated chat, builder, agent tools, reports and a camp switching leaders. Verify both presence and absence, including after compaction. Do not infer isolation from a model reply alone. |
+| Lifecycle   | Add, edit, delete last line, rename, restart, delete and recreate Spark, delete source chat, simultaneous saves at the limit, navigation during writes, a stale editor and delayed Undo.                                                                                             |
+| Safety      | No recognized secrets in provider payload, logs, rejected receipts or diagnostics. A line purporting to approve a push never bypasses a permission check. No screenshots of real preferences.                                                                                        |
+| Providers   | Real Claude and Codex, fresh and resumed, busy and queued. Edited memory takes effect on the next turn. No repeated instruction note on later unchanged turns. Document any provider limitation before enabling that path.                                                           |
+| Performance | Production build with 50 Sparks, 10 active jobs and waiting cards. Compare list requests and typing/switching against baseline. No new per-card requests or tasks over 50 ms. Record p95 turn preparation, prompt-size delta and reopen count.                                       |
+| Usability   | Keyboard and screen reader feedback, narrow pane, reduced motion, no layout jump, visible destination, recoverable failure and no loss of newer draft text.                                                                                                                          |
 
 ### Long-term growth tests
 
