@@ -112,6 +112,32 @@ it('shares a started check with the Checks list, so it can’t be started twice'
   expect(server.count(/^POST /)).toBe(1);
 });
 
+it('a retry that starts the check from one Check now clears the other’s error', async () => {
+  const spark = sparkView('Pip');
+  const server = serve(spark, [CHECK], [workflowRun(1)]);
+  const started = server.routes.get(START);
+  server.routes.set(START, () => {
+    server.routes.set(START, started);
+    throw new Error('offline');
+  });
+  const who = show(spark, true);
+  const checks = await screen.findByRole('region', { name: 'Checks' });
+  const named = { name: 'Check now: Pip check' };
+  const inList = await within(checks).findByRole<HTMLButtonElement>('button', named);
+  const inWho = await within(who).findByRole<HTMLButtonElement>('button', named);
+  await waitFor(() => expect(inWho.disabled).toBe(false));
+
+  fireEvent.click(inWho);
+  expect(await within(who).findByText(/Couldn’t start the check/)).toBeTruthy();
+  expect(await within(checks).findByText(/Couldn’t start the check/)).toBeTruthy();
+  await waitFor(() => expect(inList.disabled).toBe(false));
+  fireEvent.click(inList);
+
+  await waitFor(() => expect(server.count(/^POST /)).toBe(2));
+  await waitFor(() => expect(within(who).queryByText(/Couldn’t start the check/)).toBeNull());
+  expect(within(checks).queryByText(/Couldn’t start the check/)).toBeNull();
+});
+
 it('leaves Check now to the Checks list when the Spark has several checks', async () => {
   const spark = sparkView('Pip');
   const server = serve(spark, [CHECK, OTHER], [workflowRun(1)]);
@@ -128,7 +154,7 @@ it('reads “found something” beside the state word and in its own words', () 
   const who = show(spark);
 
   expect(within(who).getByText('Idle · found something')).toBeTruthy();
-  expect(within(who).getByText('My last check found something.')).toBeTruthy();
+  expect(within(who).getByText('One of my checks found something.')).toBeTruthy();
   expect(who.querySelector<HTMLElement>('.tm-face')?.dataset.look).toBe('found');
   expect(who.querySelector('.tm-face-badge')?.textContent).toBe('1');
 });

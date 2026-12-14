@@ -109,7 +109,10 @@ export function SparkMenu({
             <MenuItem
               icon={<ResumeIcon />}
               label={trying ? 'Close Try it' : 'Try it'}
-              onSelect={pick(onTry)}
+              onSelect={() => {
+                close();
+                onTry();
+              }}
             />
           )}
           <MenuItem

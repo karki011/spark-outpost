@@ -85,10 +85,10 @@ export function SparksPage() {
     setBuilderOpen(true);
   }, []);
   const open = useCallback(
-    (sparkId: string | null, first: SparkView = 'home') => {
+    (sparkId: string | null, view?: SparkView) => {
       places.leave();
       setTab('crew');
-      setSparkView((sparkId && places.tabOf(sparkId)) || first);
+      setSparkView((view ?? (sparkId && places.tabOf(sparkId))) || 'home');
       setSparkChat(false);
       setOpenId(sparkId);
     },

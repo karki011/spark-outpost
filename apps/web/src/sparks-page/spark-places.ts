@@ -61,10 +61,13 @@ export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab
   const places = useRef(new Map<string, SparkPlace<Tab>>());
   const left = useRef<string | null>(null);
   const shown = useRef({ openId, tab });
+  const stopRestoring = useRef(() => {});
 
   useLayoutEffect(() => {
     shown.current = { openId, tab };
   }, [openId, tab]);
+
+  useLayoutEffect(() => () => stopRestoring.current(), [tab]);
 
   useLayoutEffect(() => {
     const scroll = places.current.get(openId ?? LIST)?.scroll ?? 0;
@@ -74,7 +77,8 @@ export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab
     left.current = null;
     if (openId === null && from) document.getElementById(sparkCardId(from))?.focus();
     if (body && body.scrollTop < scroll) {
-      return restoreWhenItFits(scroll, () => client.isFetching() > 0);
+      stopRestoring.current = restoreWhenItFits(scroll, () => client.isFetching() > 0);
+      return () => stopRestoring.current();
     }
   }, [openId, client]);
 

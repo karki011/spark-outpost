@@ -13,6 +13,8 @@ import {
   finishWorkflowRun,
   insertWorkflowRun,
   recordReport,
+  settleStep,
+  startStep,
 } from '../src/crew-flows/run-records.ts';
 import { saveSchedule } from '../src/crew-flows/schedule-records.ts';
 import { saveTriggers } from '../src/crew-flows/trigger-records.ts';
@@ -69,10 +71,14 @@ interface CheckRun {
   workflowRunId: string;
 }
 
-async function checkRan(
-  spark: Teammate,
-  options: { workflowId?: string; source?: WorkflowRunSource; conversationId?: string } = {},
-): Promise<CheckRun> {
+interface CheckOptions {
+  workflowId?: string;
+  source?: WorkflowRunSource;
+  conversationId?: string;
+  others?: Teammate[];
+}
+
+async function checkRan(spark: Teammate, options: CheckOptions = {}): Promise<CheckRun> {
   const chat = options.conversationId
     ? await laterTurn(options.conversationId)
     : await startChat(t, 'Scheduled check');
@@ -81,7 +87,16 @@ async function checkRan(
   await insertWorkflowRun(t.db, {
     id: workflowRunId,
     workspaceId: t.workspaceId,
-    workflow: { id: workflowId, name: 'Morning check', steps: [step('look', spark.id)] },
+    workflow: {
+      id: workflowId,
+      name: 'Morning check',
+      steps: [
+        step('look', spark.id),
+        ...(options.others ?? []).map((other) =>
+          step(`also-${other.name.toLowerCase()}`, other.id),
+        ),
+      ],
+    },
     kind: 'run',
     source: options.source ?? 'schedule',
     conversationId: chat.conversationId,
@@ -98,19 +113,35 @@ async function checkRan(
 }
 
 async function laterTurn(conversationId: string) {
+  const messageId = randomUUID();
   const sent = await sendUserMessage(
     t.db,
     conversationId,
-    { id: randomUUID(), content: 'Scheduled check again' },
+    { id: messageId, content: 'Scheduled check again' },
     { provider: 'fake' },
   );
-  return { conversationId, runId: sent.run.id };
+  return { conversationId, runId: sent.run.id, messageId };
 }
 
-async function found(check: CheckRun): Promise<void> {
-  expect(
-    await recordReport(t.db, check.workflowRunId, { messageId: randomUUID(), note: 'One finding' }),
-  ).toBe(true);
+async function said(check: CheckRun, stepId: string, note: string): Promise<void> {
+  await startStep(t.db, check.workflowRunId, stepId, check.runId);
+  await settleStep(t.db, check.workflowRunId, stepId, 'succeeded', note);
+}
+
+async function reported(check: CheckRun, messageId: string = randomUUID()): Promise<void> {
+  expect(await recordReport(t.db, check.workflowRunId, { messageId, note: 'Report' })).toBe(true);
+}
+
+async function found(check: CheckRun, messageId?: string): Promise<void> {
+  await said(check, 'look', '[High] One finding');
+  await reported(check, messageId);
+}
+
+async function finishTurn(runId: string): Promise<void> {
+  await t.db.query(
+    `UPDATE runs SET status = 'succeeded', started_at = now(), finished_at = now() WHERE id = $1`,
+    [runId],
+  );
 }
 
 async function attentionKinds(): Promise<{ kind: string; blocking: boolean }[]> {
@@ -177,15 +208,49 @@ describe('a Spark’s unread findings', () => {
   it('clears when the report’s own later turn in that chat is read', async () => {
     await scheduled(CHECK, true);
     const check = await checkRan(pip);
-    await found(check);
     const report = await laterTurn(check.conversationId);
-    await t.db.query(
-      `UPDATE runs SET status = 'succeeded', started_at = now(), finished_at = now() WHERE id = $1`,
-      [report.runId],
-    );
+    await found(check, report.messageId);
+    await finishTurn(report.runId);
     expect((await viewOf(pip)).foundSomething).toBe(1);
 
     await client.send('post', `/api/attention/run-done:${report.runId}/read`).expect(204);
+
+    expect((await viewOf(pip)).foundSomething).toBe(0);
+  });
+
+  it('stays when an ordinary turn that started during the check is read', async () => {
+    await scheduled(CHECK, true);
+    const check = await checkRan(pip);
+    const ordinary = await laterTurn(check.conversationId);
+    await finishTurn(ordinary.runId);
+    await found(check);
+
+    await client.send('post', `/api/attention/run-done:${ordinary.runId}/read`).expect(204);
+
+    expect((await viewOf(pip)).foundSomething).toBe(1);
+  });
+
+  it('credits only the Spark whose step found something, not a clean or a skipped one', async () => {
+    const bolt = await newSpark(t, 'Bolt');
+    await scheduled(CHECK, true);
+    const check = await checkRan(pip, { others: [wren, bolt] });
+    await said(check, 'also-wren', 'No findings.');
+    await settleStep(t.db, check.workflowRunId, 'also-bolt', 'skipped', null);
+    await found(check);
+
+    expect((await viewOf(pip)).foundSomething).toBe(1);
+    expect((await viewOf(wren)).foundSomething).toBe(0);
+    expect((await viewOf(bolt)).foundSomething).toBe(0);
+  });
+
+  it('does not turn an old clean report into a finding when quiet reporting is turned on', async () => {
+    await scheduled(CHECK, false);
+    const check = await checkRan(pip);
+    await said(check, 'look', 'No findings.');
+    await reported(check);
+    expect((await viewOf(pip)).foundSomething).toBe(0);
+
+    await scheduled(CHECK, true);
 
     expect((await viewOf(pip)).foundSomething).toBe(0);
   });

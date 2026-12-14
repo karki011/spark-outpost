@@ -111,8 +111,8 @@
 
 .spk-state-pill[data-found] {
   border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: color-mix(in srgb, var(--warn) 10%, var(--panel));
+  color: var(--warn);
 }
 
 .spk-say {

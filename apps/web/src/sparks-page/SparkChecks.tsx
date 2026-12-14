@@ -51,6 +51,8 @@ function LastResult({ name, result }: { name: string; result: CheckResult | null
 
 const checkNowKey = (workflowId: string) => ['check-now', workflowId] as const;
 
+const checkNowErrorKey = (workflowId: string) => ['check-now-error', workflowId] as const;
+
 const SENDING = 'sending';
 
 type CheckNowMark = string | null;
@@ -60,6 +62,10 @@ export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | un
   const key = checkNowKey(check.workflowId);
   const mark =
     useQuery<CheckNowMark>({ queryKey: key, queryFn: () => null, enabled: false }).data ?? null;
+  const errorKey = checkNowErrorKey(check.workflowId);
+  const error =
+    useQuery<Error | null>({ queryKey: errorKey, queryFn: () => null, enabled: false }).data ??
+    null;
   const start = useMutation({
     mutationFn: () =>
       workflowsApi.startRun(check.workflowId, {
@@ -73,7 +79,8 @@ export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | un
         client.invalidateQueries({ queryKey: teammateKeys.all }),
       ]);
     },
-    onError: () => {
+    onError: (failure) => {
+      client.setQueryData<Error | null>(errorKey, failure);
       client.setQueryData<CheckNowMark>(key, null);
     },
   });
@@ -87,9 +94,10 @@ export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | un
   const send = () => {
     if (busy || client.getQueryData<CheckNowMark>(key)) return;
     client.setQueryData<CheckNowMark>(key, SENDING);
+    client.setQueryData<Error | null>(errorKey, null);
     start.mutate();
   };
-  return { busy, send, error: start.error };
+  return { busy, send, error };
 }
 
 function CheckRow({ check, now }: { check: SparkCheck; now: number }) {

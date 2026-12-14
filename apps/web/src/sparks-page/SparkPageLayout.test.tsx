@@ -18,7 +18,7 @@ import {
   show,
   wren,
 } from './spark-page-test-kit.tsx';
-import { sparkView, work } from './spark-test-support.ts';
+import { sparkView, usage, work } from './spark-test-support.ts';
 
 vi.mock('./SparkFiles.tsx', async (original) => ({
   ...(await original<typeof SparkFilesModule>()),
@@ -120,6 +120,7 @@ it('Try it from the menu opens Setup with the try panel, and closes it again', a
   fireEvent.click(more('Pip'));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Close Try it' }));
   expect(screen.queryByRole('region', { name: 'Try it' })).toBeNull();
+  expect(document.activeElement).toBe(more('Pip'));
 
   fireEvent.click(more('Pip'));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Try it' }));
@@ -127,6 +128,47 @@ it('Try it from the menu opens Setup with the try panel, and closes it again', a
   backToSpark('Pip');
   await openEditor('Pip', 'Setup');
   expect(screen.queryByRole('region', { name: 'Try it' })).toBeNull();
+});
+
+function serveUsedIn() {
+  const server = serve([pip, wren]);
+  server.routes.set(
+    `GET /api/teammates/${pip.id}/usage`,
+    usage({ sparks: [{ id: wren.id, name: 'Wren' }] }),
+  );
+}
+
+const openWrenFromUsedIn = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Open the Spark Wren' }));
+  await screen.findByRole('heading', { level: 1, name: 'Wren' });
+};
+
+it('Try it stays with its Spark: another Spark opened from Used in shows ordinary Setup', async () => {
+  serveUsedIn();
+  show();
+
+  await openSpark('Pip');
+  fireEvent.click(more('Pip'));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Try it' }));
+  await screen.findByRole('region', { name: 'Try it' });
+  await openWrenFromUsedIn();
+
+  expect(editor('Setup')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Try it' })).toBeNull();
+  fireEvent.click(more('Wren'));
+  expect(await screen.findByRole('menuitem', { name: 'Try it' })).toBeTruthy();
+});
+
+it('Used in opens Setup even for a Spark last left on its own page', async () => {
+  serveUsedIn();
+  show();
+
+  await openSpark('Wren');
+  fireEvent.click(screen.getByRole('button', { name: 'All Sparks' }));
+  await openSetup('Pip');
+  await openWrenFromUsedIn();
+
+  expect(editor('Setup')).toBeTruthy();
 });
 
 it('a new Spark opens on Setup', async () => {

@@ -38,7 +38,9 @@ export function chipLine(spark: ChipSpark): string {
 }
 
 function foundLine(found: number): string {
-  return found === 1 ? 'My last check found something.' : `${found} of my checks found something.`;
+  return found === 1
+    ? 'One of my checks found something.'
+    : `${found} of my checks found something.`;
 }
 
 export function needsYouLine(count: number): string {

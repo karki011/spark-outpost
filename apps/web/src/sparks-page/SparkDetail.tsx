@@ -47,7 +47,8 @@ export function SparkDetail({
   const folder = useSparkFolder(spark.id);
   useFollowSparkFolder(spark.id, chatOpen);
   const saveState = useSparkSaveState(spark.id);
-  const [trying, setTrying] = useState(false);
+  const [tryingId, setTryingId] = useState<string | null>(null);
+  const trying = tryingId === spark.id;
   const [started, setStarted] = useState<{ sparkId: string; start: FilesStart } | null>(null);
   const start = started?.sparkId === spark.id ? started.start : null;
   const now = useMinuteClock();
@@ -66,19 +67,19 @@ export function SparkDetail({
   };
   const openEditor = (next: SparkEditor) => {
     setStarted(null);
-    if (next !== 'setup') setTrying(false);
+    if (next !== 'setup') setTryingId(null);
     if (next === view) editorTitle.current?.focus();
     else wanted.current = 'editor';
     onView(next);
   };
   const toggleTry = () => {
     const showing = trying && view === 'setup';
-    setTrying(!showing);
+    setTryingId(showing ? null : spark.id);
     if (!showing) onView('setup');
   };
   const backToSpark = () => {
     setStarted(null);
-    setTrying(false);
+    setTryingId(null);
     wanted.current = 'menu';
     onView('home');
   };

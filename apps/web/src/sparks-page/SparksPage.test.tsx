@@ -378,13 +378,15 @@ function holdUsage(server: ReturnType<typeof serve>, client: ReturnType<typeof s
     load = () => resolve(usage());
   });
   server.routes.set(PIP_USAGE, () => loaded);
-  return async () => {
-    await act(async () => {
-      load();
-      await loaded;
-    });
+  const now = async () => {
+    load();
+    await loaded;
+  };
+  const shown = async () => {
+    await act(now);
     await screen.findByRole('region', { name: 'Recent activity' });
   };
+  return Object.assign(shown, { now });
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -416,6 +418,29 @@ it('the remembered scroll is restored once the activity has loaded enough to hol
     await reload();
     await pause(30);
     expect(body().scrollTop).toBe(10);
+  } finally {
+    limit.undo();
+  }
+});
+
+it('an editor opened while the page still loads is not scrolled to the page’s remembered place', async () => {
+  const limit = limitScroll();
+  try {
+    const server = serve([pip, wren]);
+    const client = show();
+    await leaveScrolled(300);
+
+    const load = holdUsage(server, client);
+    limit.room = 0;
+    await openSpark('Pip');
+    await openEditor('Pip', 'Setup');
+    limit.room = 1_000;
+    await act(async () => {
+      await load.now();
+    });
+    await pause(30);
+
+    expect(body().scrollTop).toBe(0);
   } finally {
     limit.undo();
   }
