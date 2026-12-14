@@ -88,6 +88,7 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
+    if (String(url).includes('/memory/camps')) return answer(200, { camps: [] });
     if (String(url).includes('/memory/history')) return answer(200, HISTORY_OFF);
     if (String(url).includes('/memory/suggestions')) return answer(200, SUGGESTIONS_OFF);
     if (String(url).includes('/memory/learning')) return answer(200, LEARNING_OFF);

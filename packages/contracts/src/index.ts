@@ -155,6 +155,7 @@ export * from './memory-preview.ts';
 export * from './memory-suggestions.ts';
 export * from './memory-learned-entry.ts';
 export * from './memory-learning.ts';
+export * from './camp-memory.ts';
 export * from './full-disk-access.ts';
 export * from './tool-steps.ts';
 export * from './step-callouts.ts';

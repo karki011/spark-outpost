@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import { builderChatScope } from '../crew-flows/builder-chat.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
+import { campTurnNote } from '../memory/camp/note.ts';
 import { learnedTurnNote } from '../memory/learned/note.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
@@ -168,6 +169,7 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
     openThreads(deps.db, input),
     learnedNoteFor(deps.db, input),
   ]);
+  const camp = await campTurnNote(deps.db, input, learned);
   const providers = new Map(deps.providers);
   providers.set(
     input.provider,
@@ -175,7 +177,7 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
       provider,
       chatPrompt(facts),
       chatTurnNoteFor(input, facts, round, workflow, threads),
-      learned,
+      [learned, camp].filter(Boolean).join('\n\n'),
     ),
   );
   return { ...deps, providers };

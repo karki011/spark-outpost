@@ -361,8 +361,9 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
         await project.click();
         await expect(project).toHaveAttribute('aria-pressed', 'false');
       } else {
-        await row(page, 'API-81').hover();
-        await page.getByRole('button', { name: 'Start API-81', exact: true }).click();
+        const ticket = row(page, 'API-81');
+        await ticket.hover();
+        await ticket.getByRole('button', { name: 'Start API-81', exact: true }).click();
         await expect(page.getByRole('dialog', { name: 'Start work on API-81' })).toBeVisible();
       }
     } finally {

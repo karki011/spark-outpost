@@ -1,0 +1,8 @@
+.camp-lessons .disclosure-title {
+  flex-shrink: 1;
+  overflow-wrap: anywhere;
+}
+
+.camp-lessons .mh-candidate {
+  overflow-wrap: anywhere;
+}
