@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AssistantActs, AssistantIdentity } from '@spark-outpost/contracts';
+import type {
+  AssistantActs,
+  AssistantIdentity,
+  ConversationDetail,
+  HomeHandoffResult,
+} from '@spark-outpost/contracts';
 import type * as AssistantModule from '../api/assistant.ts';
 import { assistantApi } from '../api/assistant.ts';
+import type * as ClientModule from '../api/client.ts';
+import type * as DictationModule from '../voice/use-dictation-draft.ts';
+import { api, ApiError, queryKeys } from '../api/client.ts';
 import type * as IslandModule from '../island/island-api.ts';
 import { queueApi } from '../chat/queue/queue-api.ts';
 import { openWorkflowRun } from '../crew-flows/run-route.ts';
@@ -28,6 +36,33 @@ vi.mock('../island/island-api.ts', async (original) => {
   const actual = await original<typeof IslandModule>();
   return { ...actual, islandApi: { ...actual.islandApi, assistant: vi.fn(async () => ASSISTANT) } };
 });
+vi.mock('../api/client.ts', async (original) => {
+  const actual = await original<typeof ClientModule>();
+  return { ...actual, api: { ...actual.api, getConversation: vi.fn() } };
+});
+const heard = vi.hoisted(() => ({ spoken: () => undefined as void }));
+vi.mock('../voice/use-dictation-draft.ts', async (original) => {
+  const actual = await original<typeof DictationModule>();
+  return {
+    useDictationDraft: (...args: Parameters<typeof actual.useDictationDraft>) => {
+      heard.spoken = args[3] ?? (() => undefined);
+      return actual.useDictationDraft(...args);
+    },
+  };
+});
+vi.mock('../projects/use-add-folder.tsx', () => ({
+  useAddFolder: ({ onAdded }: { onAdded: (project: { id: string }) => void }) => ({
+    actions: [
+      {
+        id: 'add-folder',
+        label: 'Add folder…',
+        onSelect: () => onAdded({ id: '00000000-0000-4000-8000-000000000043' }),
+      },
+      { id: 'clone-repo', label: 'Clone a repository…', onSelect: () => undefined },
+    ],
+    flow: null,
+  }),
+}));
 vi.mock('../crew-flows/run-route.ts', () => ({ openWorkflowRun: vi.fn() }));
 vi.mock('../chat/queue/queue-api.ts', () => ({ queueApi: { add: vi.fn(async () => null) } }));
 vi.mock('../api/chat-detail.ts', () => ({ invalidateChatDetail: vi.fn(async () => undefined) }));
@@ -36,18 +71,24 @@ const ASSISTANT = '00000000-0000-4000-8000-00000000a551';
 const NOVA: AssistantIdentity = { name: 'Nova', face: null };
 const JUNIPER = sparkView('Juniper');
 const CAMPS = [{ id: uuid(42), name: 'spark-outpost' }];
+const HANDED: HomeHandoffResult = {
+  sparkName: 'Juniper',
+  conversationId: uuid(77),
+  workflowRunId: uuid(78),
+};
 const handoff = vi.mocked(assistantApi.handoff);
+const settings = vi.mocked(assistantApi.settings);
+const history = vi.mocked(assistantApi.history);
+const conversation = vi.mocked(api.getConversation);
 const queued = vi.mocked(queueApi.add);
 const openRun = vi.mocked(openWorkflowRun);
 
 beforeEach(() => {
   resetHomeSession();
   handoff.mockReset();
-  handoff.mockResolvedValue({
-    sparkName: 'Juniper',
-    conversationId: uuid(77),
-    workflowRunId: uuid(78),
-  });
+  handoff.mockResolvedValue(HANDED);
+  settings.mockResolvedValue({ conversationId: null } as never);
+  history.mockClear();
   queued.mockClear();
 });
 afterEach(cleanup);
@@ -67,7 +108,25 @@ function box(acts: AssistantActs, identity: AssistantIdentity = NOVA) {
       />
     </QueryClientProvider>,
   );
-  return { onOpenId, input: screen.getByRole('textbox') as HTMLTextAreaElement };
+  return { client, onOpenId, input: screen.getByRole('textbox') as HTMLTextAreaElement };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+function chatDetail(status: string, messages: number): ConversationDetail {
+  return {
+    conversation: { latestRun: { id: uuid(90), status } },
+    messages: Array.from({ length: messages }, () => ({})),
+    approvals: [],
+  } as unknown as ConversationDetail;
 }
 
 function send(input: HTMLTextAreaElement, text: string) {
@@ -126,10 +185,12 @@ describe('Home’s message box', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(handoff).toHaveBeenCalledWith({
+      sparkId: JUNIPER.id,
       spark: 'Juniper',
       request: 'Review the retry change in #612',
       projectId: CAMPS[0]!.id,
       messageId: expect.any(String),
+      spoken: false,
     });
     expect(input.value).toBe('');
     fireEvent.click(await screen.findByRole('button', { name: 'Open run' }));
@@ -207,5 +268,151 @@ describe('Home’s message box', () => {
     expect(second.input.value).toBe('half a thought');
     expect(document.activeElement).toBe(second.input);
     expect(second.input.selectionStart).toBe(4);
+  });
+
+  it('in Act starts one handoff when Enter and Send are pressed again before the answer', async () => {
+    const answer = deferred<HomeHandoffResult>();
+    handoff.mockReturnValue(answer.promise);
+    const { input } = box('act');
+
+    send(input, '@Juniper inspect');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(handoff).toHaveBeenCalled());
+    await act(async () => answer.resolve(HANDED));
+    expect(handoff).toHaveBeenCalledTimes(1);
+  });
+
+  it('in Manual starts one handoff when Hand off is pressed twice', async () => {
+    const answer = deferred<HomeHandoffResult>();
+    handoff.mockReturnValue(answer.promise);
+    const { input } = box('manual');
+
+    send(input, '@Juniper inspect');
+    const confirm = screen.getByRole('button', { name: 'Hand off' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(handoff).toHaveBeenCalled());
+    await act(async () => answer.resolve(HANDED));
+    expect(handoff).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what was typed while a handoff was on its way, and remembers it', async () => {
+    const answer = deferred<HomeHandoffResult>();
+    handoff.mockReturnValue(answer.promise);
+    const { input } = box('act');
+
+    send(input, '@Juniper inspect');
+    fireEvent.change(input, { target: { value: 'my next message' } });
+    await act(async () => answer.resolve(HANDED));
+
+    expect(input.value).toBe('my next message');
+    expect(homeSession().draft).toBe('my next message');
+    cleanup();
+    expect(box('act').input.value).toBe('my next message');
+  });
+
+  it('clears the draft when the handoff it sent is answered unchanged', async () => {
+    const { input } = box('act');
+
+    send(input, '@Juniper inspect');
+
+    await waitFor(() => expect(input.value).toBe(''));
+    expect(homeSession().draft).toBe('');
+  });
+
+  it('sends a retry of the same draft under the same id, and a changed draft under a new one', async () => {
+    handoff.mockRejectedValueOnce(new Error('The connection was lost.'));
+    const { input } = box('act');
+
+    send(input, '@Juniper inspect');
+    await screen.findByRole('alert');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(handoff).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(input.value).toBe(''));
+    send(input, '@Juniper inspect the logs');
+    await waitFor(() => expect(handoff).toHaveBeenCalledTimes(3));
+
+    const ids = handoff.mock.calls.map(([request]) => request.messageId);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it('starts the next confirmation with no camp, after a cancel and after a handoff', async () => {
+    const { input } = box('manual');
+    const pickCamp = () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Camp/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'spark-outpost' }));
+    };
+
+    send(input, '@Juniper first job');
+    pickCamp();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    send(input, '@Juniper first job');
+    expect(screen.getByRole('dialog').textContent).toContain('A new chat with no camp');
+
+    pickCamp();
+    fireEvent.click(screen.getByRole('button', { name: 'Hand off' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    send(input, '@Juniper second job');
+    expect(screen.getByRole('dialog').textContent).toContain('A new chat with no camp');
+  });
+
+  it('offers Add folder and Clone a repository in the camp picker and picks the new camp', async () => {
+    const { input } = box('manual');
+
+    send(input, '@Juniper inspect');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Camp/ }));
+    expect(screen.getByRole('menuitem', { name: 'Clone a repository…' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add folder…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hand off' }));
+
+    await waitFor(() => expect(handoff).toHaveBeenCalledTimes(1));
+    expect(handoff.mock.calls[0]![0].projectId).toBe(uuid(43));
+  });
+
+  it('closes the dialog and asks to send again when the Spark changed after it was chosen', async () => {
+    handoff.mockRejectedValue(new ApiError(409, 'Juniper was renamed or removed.'));
+    const { input } = box('manual');
+
+    send(input, '@Juniper inspect');
+    fireEvent.click(screen.getByRole('button', { name: 'Hand off' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('alert').textContent).toBe('Juniper was renamed or removed.');
+    expect(input.value).toBe('@Juniper inspect');
+  });
+
+  it('reads the conversation again when the assistant’s turn ends, with only Home on screen', async () => {
+    settings.mockResolvedValue({ conversationId: ASSISTANT } as never);
+    conversation.mockResolvedValue(chatDetail('running', 1));
+    const { client } = box('manual');
+    await waitFor(() =>
+      expect(client.getQueryData(queryKeys.conversation(ASSISTANT))).toBeDefined(),
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    const before = history.mock.calls.length;
+
+    act(() => {
+      client.setQueryData(queryKeys.conversation(ASSISTANT), chatDetail('succeeded', 2));
+    });
+
+    await waitFor(() => expect(history.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('marks a dictated handoff as spoken, and the next typed one as not', async () => {
+    const { input } = box('act');
+
+    fireEvent.change(input, { target: { value: '@Juniper inspect' } });
+    act(() => heard.spoken());
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(input.value).toBe(''));
+    send(input, '@Juniper inspect the logs');
+    await waitFor(() => expect(handoff).toHaveBeenCalledTimes(2));
+
+    expect(handoff.mock.calls.map(([request]) => request.spoken)).toEqual([true, false]);
   });
 });

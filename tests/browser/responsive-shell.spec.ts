@@ -148,6 +148,13 @@ for (const size of TOUCH_SIZES) {
   test(`menus stay inside the screen at ${sizeName(size)}`, async ({ browser }) => {
     await seedAnalytics(14);
     const page = await openTouch(browser, size, 'home');
+    await page.getByRole('button', { name: /Hand a job to a Spark/ }).click();
+    const sparkMenu = page.getByRole('menu', { name: 'Hand a job to a Spark' });
+    await expect(sparkMenu.getByRole('menuitemradio', { name: 'Pip' })).toBeVisible();
+    await expectInsideViewport(page, sparkMenu);
+    await shot(page, 'home-spark-picker');
+    await page.keyboard.press('Escape');
+
     await newChatBox(page);
     await page.getByRole('button', { name: /^Talk to/ }).click();
     await expectInsideViewport(page, page.getByRole('menu', { name: 'Talk to' }));

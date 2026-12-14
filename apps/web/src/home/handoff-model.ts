@@ -48,6 +48,8 @@ export function unknownSparkLine(name: string, sparks: readonly MentionSpark[]):
 export interface HandoffDraft {
   spark: MentionSpark;
   request: string;
+  text: string;
+  spoken: boolean;
   messageId: string;
 }
 

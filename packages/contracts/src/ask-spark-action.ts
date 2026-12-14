@@ -60,10 +60,12 @@ export const HANDOFF_READ_ONLY = 'Read-only job';
 export const HANDOFF_NO_CAMP = 'A new chat with no camp';
 
 export const homeHandoffRequestSchema = z.object({
-  spark: z.string().trim().min(1).max(100),
+  sparkId: z.uuid(),
+  spark: z.string().min(1).max(100),
   request: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX),
   projectId: z.uuid().nullable(),
   messageId: z.uuid(),
+  spoken: z.boolean().default(false),
 });
 export type HomeHandoffRequest = z.infer<typeof homeHandoffRequestSchema>;
 

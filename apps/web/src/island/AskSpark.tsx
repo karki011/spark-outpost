@@ -75,11 +75,6 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       void api.markConversationSeen(conversation.id).catch(() => null);
   }, [detail, thinking]);
 
-  const answered = `${run?.id}:${run?.status}:${detail?.messages.length}`;
-  useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
-  }, [answered, queryClient]);
-
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
     onSuccess: (view) => {

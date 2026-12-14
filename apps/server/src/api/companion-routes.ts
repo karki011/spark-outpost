@@ -122,7 +122,7 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
       res.json(await handFromHome(deps, input));
     } catch (error) {
       if (!(error instanceof HomeHandoffError)) throw error;
-      res.status(404).json({ error: error.message });
+      res.status(error.status).json({ error: error.message });
     }
   });
 

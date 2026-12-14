@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import type { AssistantHistory } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
-import { api, queryKeys } from '../api/client.ts';
+import { useAssistantChat } from '../ask/use-ask.ts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { askRows, lastExchange, type PendingAsk } from '../island/ask-history-model.ts';
 import { StatusMark } from '../ui/status-marks.tsx';
@@ -14,23 +12,12 @@ interface AssistantTalkProps {
   onOpenConversation: (conversationId: string) => void;
 }
 
-function useAssistantChat() {
-  const view = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
-  const id = view.data?.conversationId ?? null;
-  const detail = useQuery({
-    queryKey: queryKeys.conversation(id ?? 'none'),
-    queryFn: () => api.getConversation(id!),
-    enabled: id !== null,
-  });
-  const waiting = (detail.data?.approvals ?? []).filter(
-    (approval) => approval.payload.sparkAction !== undefined && approval.status === 'pending',
-  ).length;
-  return { id, waiting };
-}
-
 export function AssistantTalk({ speaker, pages, asks, onOpenConversation }: AssistantTalkProps) {
   const now = useMinuteClock();
   const chat = useAssistantChat();
+  const waiting = (chat.detail?.approvals ?? []).filter(
+    (approval) => approval.payload.sparkAction !== undefined && approval.status === 'pending',
+  ).length;
   const latest = lastExchange(askRows(pages ?? [], [], asks, now));
   if (!latest && !chat.id) return null;
   return (
@@ -54,10 +41,10 @@ export function AssistantTalk({ speaker, pages, asks, onOpenConversation }: Assi
         </div>
       )}
       <div className="htalk-foot">
-        {chat.waiting > 0 && (
+        {waiting > 0 && (
           <span className="htalk-wait">
             <StatusMark kind="needs" />
-            {chat.waiting === 1 ? '1 card waits' : `${chat.waiting} cards wait`} for your answer
+            {waiting === 1 ? '1 card waits' : `${waiting} cards wait`} for your answer
           </span>
         )}
         {chat.id && (

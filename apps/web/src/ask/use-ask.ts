@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { api, queryKeys } from '../api/client.ts';
 import { queueApi } from '../chat/queue/queue-api.ts';
 import { assistantQuery } from '../island/ask-assistant.ts';
 import type { PendingAsk } from '../island/ask-history-model.ts';
@@ -21,9 +22,31 @@ function useAskHistory() {
   });
 }
 
+export function useAssistantChat() {
+  const view = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const id = view.data?.conversationId ?? null;
+  const detail = useQuery({
+    queryKey: queryKeys.conversation(id ?? 'none'),
+    queryFn: () => api.getConversation(id!),
+    enabled: id !== null,
+  });
+  return { id, detail: detail.data };
+}
+
+function useHistoryFollowsChat() {
+  const queryClient = useQueryClient();
+  const { detail } = useAssistantChat();
+  const run = detail?.conversation.latestRun;
+  const answered = `${run?.id}:${run?.status}:${detail?.messages.length}`;
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
+  }, [answered, queryClient]);
+}
+
 export function useAsk() {
   const queryClient = useQueryClient();
   const history = useAskHistory();
+  useHistoryFollowsChat();
   const [asks, setAsks] = useState<PendingAsk[]>([]);
   const ask = useMutation({
     mutationFn: async ({ id, question, spoken }: PendingQuestion) => {

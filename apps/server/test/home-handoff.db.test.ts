@@ -11,6 +11,7 @@ const REQUEST = 'Review the retry change in #612';
 
 let t: TestDb;
 let assistant: string;
+let juniper: string;
 let dropWorkflows: () => Promise<void>;
 
 beforeEach(async () => {
@@ -23,7 +24,7 @@ beforeEach(async () => {
     [t.workspaceId],
   );
   assistant = await ensureAssistantChat(t.db, t.workspaceId);
-  await newSpark(t, 'Juniper');
+  juniper = (await newSpark(t, 'Juniper')).id;
 });
 
 afterEach(async () => {
@@ -35,13 +36,25 @@ function api() {
   return localClient(createTestApp(t, { fixedRunProvider: null }));
 }
 
-function hand(spark: string, messageId = randomUUID()) {
+function hand(extra: Record<string, unknown> = {}) {
   return api().send('post', '/api/spark-assistant/handoff', {
-    spark,
+    sparkId: juniper,
+    spark: 'Juniper',
     request: REQUEST,
     projectId: null,
-    messageId,
+    messageId: randomUUID(),
+    ...extra,
   });
+}
+
+async function auditPayloads(workflowRunId: string): Promise<string[]> {
+  const { rows } = await t.db.query<{ payload: unknown }>(
+    `SELECT l.payload FROM run_protocol_log l
+     JOIN workflow_runs w ON w.run_id = l.run_id
+     WHERE w.id = $1 AND l.method = 'spark/ask_spark'`,
+    [workflowRunId],
+  );
+  return rows.map((row) => JSON.stringify(row.payload));
 }
 
 async function count(sql: string, values: unknown[]): Promise<number> {
@@ -51,7 +64,7 @@ async function count(sql: string, values: unknown[]): Promise<number> {
 
 describe('a handoff confirmed on Home', () => {
   it('starts one read-only job as the assistant, in a new chat', async () => {
-    const response = await hand('@juniper');
+    const response = await hand();
 
     expect(response.status).toBe(200);
     const result = homeHandoffResultSchema.parse(response.body);
@@ -65,7 +78,7 @@ describe('a handoff confirmed on Home', () => {
   });
 
   it('never records the handoff as the user’s message', async () => {
-    const result = homeHandoffResultSchema.parse((await hand('Juniper')).body);
+    const result = homeHandoffResultSchema.parse((await hand()).body);
 
     const runs = await t.db.query<{ source: string | null }>(
       'SELECT source FROM runs WHERE conversation_id = $1',
@@ -83,35 +96,62 @@ describe('a handoff confirmed on Home', () => {
   });
 
   it('writes an audit entry that names Ask Spark and not the request', async () => {
-    const result = homeHandoffResultSchema.parse((await hand('Juniper')).body);
+    const result = homeHandoffResultSchema.parse((await hand()).body);
 
-    const { rows } = await t.db.query<{ method: string; payload: unknown }>(
-      `SELECT l.method, l.payload FROM run_protocol_log l
-       JOIN workflow_runs w ON w.run_id = l.run_id
-       WHERE w.id = $1 AND l.method = 'spark/ask_spark'`,
-      [result.workflowRunId],
-    );
-    expect(rows).toHaveLength(1);
-    const text = JSON.stringify(rows[0]!.payload);
+    const payloads = await auditPayloads(result.workflowRunId);
+    expect(payloads).toHaveLength(1);
+    const text = payloads[0]!;
+    expect(text).toContain('"spoken":false');
     expect(text).toContain('"by":"Ask Spark"');
     expect(text).toContain('Juniper');
     expect(text).not.toContain(REQUEST);
   });
 
   it('refuses a Spark that does not exist and starts nothing', async () => {
-    const response = await hand('Nobody');
+    const response = await hand({ sparkId: randomUUID(), spark: 'Nobody' });
 
-    expect(response.status).toBe(404);
-    expect(response.body.error).toBe('No Spark called Nobody. Sparks: Juniper.');
+    expect(response.status).toBe(409);
+    expect(response.body.error).toContain('Nobody was renamed or removed');
     expect(await count('SELECT count(*) AS n FROM workflow_runs', [])).toBe(0);
   });
 
   it('starts one job when the same confirm arrives twice', async () => {
     const messageId = randomUUID();
-    const first = homeHandoffResultSchema.parse((await hand('Juniper', messageId)).body);
-    const second = homeHandoffResultSchema.parse((await hand('Juniper', messageId)).body);
+    const first = homeHandoffResultSchema.parse((await hand({ messageId })).body);
+    const second = homeHandoffResultSchema.parse((await hand({ messageId })).body);
 
     expect(second.workflowRunId).toBe(first.workflowRunId);
     expect(await count('SELECT count(*) AS n FROM workflow_runs', [])).toBe(1);
+  });
+
+  it('starts nothing when the chosen Spark was renamed and another took its name', async () => {
+    await t.db.query('UPDATE teammates SET name = $1 WHERE id = $2', ['Old Juniper', juniper]);
+    await newSpark(t, 'Juniper');
+
+    const response = await hand();
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toContain('Send the message again to confirm');
+    expect(await count('SELECT count(*) AS n FROM workflow_runs', [])).toBe(0);
+  });
+
+  it('refuses a Spark of another workspace', async () => {
+    const elsewhere = randomUUID();
+    await t.db.query(
+      `INSERT INTO workspaces (id, name, slug) VALUES ($1, 'Elsewhere', 'elsewhere')`,
+      [elsewhere],
+    );
+    await t.db.query('UPDATE teammates SET workspace_id = $1 WHERE id = $2', [elsewhere, juniper]);
+
+    const response = await hand();
+
+    expect(response.status).toBe(409);
+    expect(await count('SELECT count(*) AS n FROM workflow_runs', [])).toBe(0);
+  });
+
+  it('records that a dictated handoff was spoken', async () => {
+    const result = homeHandoffResultSchema.parse((await hand({ spoken: true })).body);
+
+    expect((await auditPayloads(result.workflowRunId))[0]).toContain('"spoken":true');
   });
 });

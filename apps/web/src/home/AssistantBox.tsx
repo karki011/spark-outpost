@@ -62,7 +62,9 @@ export function AssistantBox(props: AssistantBoxProps) {
     rememberHomeDraft(next);
     setProblem(null);
   };
-  const handoff = useHomeHandoff(props.acts, () => change(''));
+  const handoff = useHomeHandoff(props.acts, (submitted) => {
+    if (homeSession().draft === submitted) change('');
+  });
   useKeptFocus(inputRef);
   const voice = useDictationDraft(text, change, 'home-ask', () => {
     setDictated(true);
@@ -71,14 +73,17 @@ export function AssistantBox(props: AssistantBoxProps) {
   useVoicePressTarget(voice.dictation.toggle, voice.dictation.available, inputRef);
 
   const submit = () => {
-    if (voice.dictation.active) return;
+    if (voice.dictation.active || handoff.busy) return;
     const intent = boxIntent(text, sparks);
     if (intent.kind === 'unknown') return setProblem(unknownSparkLine(intent.name, sparks));
     if (intent.kind === 'no-request') {
       return setProblem(`Say what ${intent.spark.name} should do, after its name.`);
     }
     if (secrets.blocks(text)) return;
-    if (intent.kind === 'handoff') return handoff.start(intent.spark, intent.request);
+    if (intent.kind === 'handoff') {
+      handoff.start({ spark: intent.spark, request: intent.request, text, spoken: dictated });
+      return setDictated(false);
+    }
     if (!intent.question) return;
     change('');
     handoff.clearHanded();

@@ -10,13 +10,18 @@ import { startSparkJob } from '../crew-flows/start-run.ts';
 import { workflowStore } from '../crew-flows/workflow-store.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import type { Db } from '../persistence/db.ts';
-import { sparkByName } from '../spark-mcp/actions/ask-spark-handoff.ts';
 import { ASK_SPARK_ACTOR } from '../spark-mcp/actions/confirm.ts';
-import { SparkToolError } from '../spark-mcp/tool.ts';
 
 const AUDIT_METHOD = 'spark/ask_spark';
 
-export class HomeHandoffError extends Error {}
+export class HomeHandoffError extends Error {
+  readonly status: 404 | 409;
+
+  constructor(message: string, status: 404 | 409 = 404) {
+    super(message);
+    this.status = status;
+  }
+}
 
 interface HomeHandoffDeps {
   db: Db;
@@ -35,20 +40,32 @@ async function campName(deps: HomeHandoffDeps, projectId: string | null): Promis
   return row.name;
 }
 
-async function namedSpark(deps: HomeHandoffDeps, reference: string) {
-  try {
-    return await sparkByName(deps.db, deps.workspaceId, reference);
-  } catch (error) {
-    if (error instanceof SparkToolError) throw new HomeHandoffError(error.message);
-    throw error;
+async function confirmedSpark(deps: HomeHandoffDeps, input: HomeHandoffRequest) {
+  const { rows } = await deps.db.query<{ id: string; name: string }>(
+    'SELECT id, name FROM teammates WHERE id = $1 AND workspace_id = $2',
+    [input.sparkId, deps.workspaceId],
+  );
+  const spark = rows[0];
+  if (!spark || spark.name !== input.spark) {
+    throw new HomeHandoffError(
+      `${input.spark} was renamed or removed after you chose it. Nothing was handed off. Send the message again to confirm.`,
+      409,
+    );
   }
+  return spark;
 }
 
-async function audit(db: Db, runId: string, action: AskSparkAction): Promise<void> {
+async function audit(
+  db: Db,
+  runId: string,
+  action: AskSparkAction,
+  spoken: boolean,
+): Promise<void> {
   const payload = {
     action: askSparkAuditFacts(action),
     by: ASK_SPARK_ACTOR,
     from: 'home',
+    spoken,
     outcome: 'performed',
   };
   const { rows } = await db.query(
@@ -74,7 +91,7 @@ export async function handFromHome(
   deps: HomeHandoffDeps,
   input: HomeHandoffRequest,
 ): Promise<HomeHandoffResult> {
-  const spark = await namedSpark(deps, input.spark);
+  const spark = await confirmedSpark(deps, input);
   const place = await campName(deps, input.projectId);
   const started = await startSparkJob(
     {
@@ -94,24 +111,29 @@ export async function handFromHome(
     },
   );
   if (started.runId) {
-    await audit(deps.db, started.runId, {
-      action: 'ask_spark',
-      op: 'hand_to_spark',
-      summary: `Hand a job to ${spark.name}`,
-      conversationId: null,
-      projectId: input.projectId,
-      approvalId: null,
-      answer: null,
-      ticket: null,
-      text: null,
-      meeting: null,
-      handoff: {
-        sparkId: spark.id,
-        sparkName: spark.name,
-        messageId: input.messageId,
-        place: { kind: 'camp', name: place.slice(0, ASK_SPARK_PLACE_MAX) },
+    await audit(
+      deps.db,
+      started.runId,
+      {
+        action: 'ask_spark',
+        op: 'hand_to_spark',
+        summary: `Hand a job to ${spark.name}`,
+        conversationId: null,
+        projectId: input.projectId,
+        approvalId: null,
+        answer: null,
+        ticket: null,
+        text: null,
+        meeting: null,
+        handoff: {
+          sparkId: spark.id,
+          sparkName: spark.name,
+          messageId: input.messageId,
+          place: { kind: 'camp', name: place.slice(0, ASK_SPARK_PLACE_MAX) },
+        },
       },
-    });
+      input.spoken,
+    );
   }
   return {
     sparkName: spark.name,
