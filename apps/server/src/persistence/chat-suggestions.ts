@@ -2,6 +2,7 @@ import type { ChatSuggestion, SuggestionKind } from '@spark-outpost/contracts';
 import type { SentChat } from '../suggestions/review-prompt.ts';
 import type { NewSuggestion } from '../suggestions/suggest-parse.ts';
 import type { SentHabit } from '../suggestions/suggest-prompt.ts';
+import { stillWaiting } from './chat-reviews.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { abandonedRun, insertHiddenRun } from './hidden-runs.ts';
 import { newId } from './ids.ts';
@@ -64,7 +65,7 @@ export async function releaseSuggestWeek(
 }
 
 export type SuggestionStep =
-  | { step: 'label'; refresh: boolean; sent: SentChat[] }
+  | { step: 'label'; refresh: boolean; sent: SentChat[]; previewId?: string }
   | { step: 'suggest'; refresh: boolean; sent: SentHabit[] };
 
 export interface NewSuggestionRun {
@@ -142,6 +143,7 @@ export async function startSuggestionRun(
       `chat-suggestions:${workspaceId}`,
     ]);
     if (await closeAbandoned(client, workspaceId)) return null;
+    if (run.input.step === 'label' && !(await stillWaiting(client, run.input.sent))) return null;
     const { conversationId, runId } = await insertHiddenRun(client, workspaceId, {
       title: 'Chat suggestions',
       archived: true,

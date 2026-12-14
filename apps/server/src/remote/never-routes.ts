@@ -223,4 +223,11 @@ GET /api/teammates/:id/memory
 POST /api/teammates/:id/memory
 PATCH /api/teammates/:id/memory/:lineId
 DELETE /api/teammates/:id/memory/:lineId
+GET /api/memory/history
+PUT /api/memory/history/setting
+GET /api/memory/history/inventory
+POST /api/memory/history/preview
+POST /api/memory/history/preview/stop
+POST /api/memory/history/preview/resume
+DELETE /api/memory/history/preview
 `;

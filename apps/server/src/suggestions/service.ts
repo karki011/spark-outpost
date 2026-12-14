@@ -23,13 +23,20 @@ import type { Db } from '../persistence/db.ts';
 import { hiddenRunProvider } from '../persistence/hidden-run-provider.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import { localDay, weekStart } from '../recap/week.ts';
-import { buildReviewPrompt, REVIEW_MESSAGES_PER_CHAT, type ReviewChat } from './review-prompt.ts';
+import { runningPreview, settlePreview } from '../memory/history/service.ts';
+import { previewWaitingIds } from '../persistence/memory-preview-chats.ts';
+import type { StoredPreview } from '../persistence/memory-preview.ts';
+import {
+  buildReviewPrompt,
+  REVIEW_BATCH,
+  REVIEW_MESSAGES_PER_CHAT,
+  type ReviewChat,
+} from './review-prompt.ts';
 import { buildSuggestPrompt, SUGGEST_HABITS_MAX } from './suggest-prompt.ts';
 
 const DAY_MS = 24 * 3_600_000;
 export const REVIEW_WINDOW_DAYS = 14;
 export const REVIEW_QUIET_MS = 2 * 3_600_000;
-export const REVIEW_BATCH = 6;
 export const SUGGESTIONS_MIN_GAP_MS = 10 * 60_000;
 
 export function reviewWindow(now: Date, refresh: boolean): ReviewWindow {
@@ -89,10 +96,11 @@ async function skipUntyped(db: Db, workspaceId: string, chats: readonly ReviewCh
   );
 }
 
+const typed = (chat: ReviewChat) => chat.messages.some((message) => message.typed);
+
 async function chatsToLabel(db: Db, workspaceId: string, window: ReviewWindow) {
   const ids = await waitingChatIds(db, workspaceId, window, REVIEW_BATCH);
   const chats = await loadReviewChats(db, ids, REVIEW_MESSAGES_PER_CHAT);
-  const typed = (chat: ReviewChat) => chat.messages.some((message) => message.typed);
   await skipUntyped(
     db,
     workspaceId,
@@ -101,20 +109,51 @@ async function chatsToLabel(db: Db, workspaceId: string, window: ReviewWindow) {
   return chats.filter(typed);
 }
 
+async function previewChatsToLabel(db: Db, preview: StoredPreview): Promise<ReviewChat[]> {
+  for (;;) {
+    const ids = await previewWaitingIds(db, preview, REVIEW_BATCH);
+    if (ids.length === 0) return [];
+    const chats = await loadReviewChats(db, ids, REVIEW_MESSAGES_PER_CHAT, preview.since);
+    const readable = chats.filter(typed);
+    await skipUntyped(
+      db,
+      preview.workspaceId,
+      chats.filter((chat) => !typed(chat)),
+    );
+    if (readable.length > 0) return readable;
+  }
+}
+
 export async function advanceSuggestions(
   db: Db,
   workspaceId: string,
   refresh: boolean,
   now = new Date(),
 ): Promise<void> {
-  if (!(await suggestionsEnabled(db, workspaceId))) return;
+  const preview = await runningPreview(db, workspaceId);
+  const enabled = await suggestionsEnabled(db, workspaceId);
+  if (!enabled && !preview) return;
   if (!refresh && (await sparkPaused(db, workspaceId))) return;
   const provider = await hiddenRunProvider(db, workspaceId);
-  if (!provider) return;
+  if (!provider || !(await hasConnectedProvider(db, workspaceId))) return;
   const latest = await latestSuggestionRun(db, workspaceId, now);
   if (latest?.running) return;
   const model = await digestModelFor(db, workspaceId, provider);
   const run = { provider, model: model.model, modelLabel: model.label, effort: model.effort };
+  if (preview) {
+    const history = await previewChatsToLabel(db, preview);
+    if (history.length > 0) {
+      const { prompt, sent } = buildReviewPrompt(history);
+      await startSuggestionRun(db, workspaceId, {
+        ...run,
+        prompt,
+        input: { step: 'label', refresh, sent, previewId: preview.id },
+      });
+      return;
+    }
+    await settlePreview(db, workspaceId);
+  }
+  if (!enabled) return;
   const chats = await chatsToLabel(db, workspaceId, reviewWindow(now, refresh));
   if (chats.length > 0) {
     const { prompt, sent } = buildReviewPrompt(chats);
