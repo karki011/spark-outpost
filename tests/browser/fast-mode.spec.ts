@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
+import { newChatBox } from './home-kit.ts';
 import { modelRow, openModels } from './models-screen.ts';
 
 const NO_FAST_MODEL = 'gpt-6-luna';
@@ -42,6 +43,7 @@ test('Fast mode is one switch beside model and effort, kept per chat and hidden 
   page,
 }) => {
   await page.goto('/');
+  await newChatBox(page);
   const panel = await openPicker(page);
   const fast = panel.getByRole('switch', { name: 'Fast mode' });
   await expect(fast).toHaveAttribute('aria-checked', 'false');

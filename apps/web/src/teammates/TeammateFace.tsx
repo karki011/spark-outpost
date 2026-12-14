@@ -5,6 +5,7 @@ import * as expressions from 'blobatar/expression';
 import type { TeammateFace as Face, TeammateState } from '@spark-outpost/contracts';
 import { useReducedMotion } from '../ui/motion.ts';
 import { faceRender, stateExpression } from './face-style.ts';
+import { useFaceAwake } from './face-wake.ts';
 
 interface TeammateFaceProps {
   face: Face;
@@ -14,6 +15,7 @@ interface TeammateFaceProps {
 
 export function TeammateFace({ face, size, state = 'idle' }: TeammateFaceProps) {
   const reduced = useReducedMotion();
+  const awake = useFaceAwake();
   const render = faceRender(face);
   const live = !reduced && (state === 'working' || state === 'needs_you');
   return (
@@ -25,7 +27,7 @@ export function TeammateFace({ face, size, state = 'idle' }: TeammateFaceProps) 
       size={size}
       animate={live ? 'always' : 'hover'}
       expression={expressions[stateExpression(state)]}
-      className="tm-face"
+      className={awake ? 'tm-face' : 'tm-face asleep'}
       aria-hidden="true"
     />
   );

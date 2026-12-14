@@ -1,44 +1,45 @@
 import './home.css';
 import './home-rows.css';
 import './home-panels.css';
+import './home-layout.css';
 import { useEffect, useState } from 'react';
-import type { ConversationSummary } from '@spark-outpost/contracts';
-import type { ScoutMood } from '../brand/BlobScout.tsx';
-import { useProjects } from '../chat/project/use-chat-repos.ts';
-import { useVoice } from '../spark/use-voice.ts';
-import { headline, headlineMood, type HeadlineFacts } from '../spark/voice.ts';
-import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { useUpcoming } from '../calendar/use-upcoming.ts';
+import { useQuery } from '@tanstack/react-query';
+import { DEFAULT_ASSISTANT_IDENTITY, type ConversationSummary } from '@spark-outpost/contracts';
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { useAttentionItems, useMarkAttention } from '../attention/use-attention.ts';
+import { useUpcoming } from '../calendar/use-upcoming.ts';
+import { useProjects } from '../chat/project/use-chat-repos.ts';
+import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { ReadyLine } from '../reviews/ReadyLine.tsx';
+import { requestSettings } from '../settings/settings-request.ts';
 import { SlackMentions } from '../slack/SlackMentions.tsx';
 import { slackMentionRows } from '../slack/slack-mentions-model.ts';
-import { BriefSection } from './BriefSection.tsx';
+import { openSparksPage } from '../sparks-page/sparks-route.ts';
+import { openTeammateSheet } from '../teammates/teammate-store.ts';
+import { useTeammates } from '../teammates/use-teammates.ts';
+import { useMinuteClock } from '../ui/use-minute-clock.ts';
+import { AssistantCard } from './AssistantCard.tsx';
+import { HomeBox } from './HomeBox.tsx';
+import { HomeBrief } from './HomeBrief.tsx';
 import { HomeCard } from './HomeCards.tsx';
-import { HomeComposer } from './HomeComposer.tsx';
-import { HomeHeader } from './HomeHeader.tsx';
+import { HomeChecks } from './HomeChecks.tsx';
 import { HomeLayout } from './HomeLayout.tsx';
-import { ReadyLine } from '../reviews/ReadyLine.tsx';
+import { HomeStrip } from './HomeStrip.tsx';
 import { MeetingLine } from './MeetingLine.tsx';
 import { NeedsFeed } from './NeedsFeed.tsx';
 import { ProviderNotice } from './ProviderNotice.tsx';
-import { WorkingSet } from './WorkingSet.tsx';
-import { RecapCard, RecapEarly } from './recap/RecapCard.tsx';
-import { useRecap } from './recap/use-recap.ts';
-import { needsYouCount, reviewItems } from './working-set-model.ts';
+import { WorkingNow } from './WorkingNow.tsx';
 import { needsYou, runningNow } from './home-model.ts';
 import { feedRows } from './needs-model.ts';
-import { useBrief } from './use-brief.ts';
-import { useMeetingLead } from './use-meeting-lead.ts';
 import { HomeAnswersProvider } from './use-answer-card.tsx';
-import { hourCycle } from '../desktop/hour-cycle.ts';
+import { useMeetingLead } from './use-meeting-lead.ts';
+import { workingNow } from './working-now-model.ts';
 
 const ENTER_MS = 700;
-const MINUTE_MS = 60_000;
 
 interface HomeProps {
   chats: readonly ConversationSummary[];
   loading: boolean;
-  mood: ScoutMood;
   draftId: string;
   onOpenChat: (chat: ConversationSummary) => void;
   onRotateDraft: (nextDraftId: string) => void;
@@ -57,66 +58,81 @@ function useEntering(): boolean {
   return entering;
 }
 
-function minutesToStart(start: number, now: number): number {
-  return start >= now
-    ? Math.ceil((start - now) / MINUTE_MS)
-    : -Math.floor((now - start) / MINUTE_MS);
-}
-
 export function Home(props: HomeProps) {
-  const { chats, onOpenChat } = props;
+  const { chats, onOpenChat, onOpenId } = props;
   const projects = useProjects();
   const entering = useEntering();
   const now = useMinuteClock();
-  const voice = useVoice();
+  const remote = useRemoteClient();
+  const crew = useTeammates();
+  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const attention = useAttentionItems();
   const markAttention = useMarkAttention();
   const day = useUpcoming(now);
   const meeting = useMeetingLead(day, now);
-  const brief = useBrief({ writeOnOpen: true });
-  const recap = useRecap();
 
-  const need = needsYou(chats);
-  const blocked = need.filter((item) => item.tone !== 'done');
-  const running = runningNow(chats);
-  const review = reviewItems(need, attention.items, chats, hourCycle());
-  const mentions = slackMentionRows(attention.items);
-  const loading = props.loading || !attention.loaded || day.pending;
-
+  const sparks = crew.teammates;
+  const identity = assistant.data?.identity ?? DEFAULT_ASSISTANT_IDENTITY;
+  const blocked = needsYou(chats).filter((item) => item.tone !== 'done');
   const projectById = new Map(projects.data?.map((project) => [project.id, project.name]));
-  const projectName = (chat: ConversationSummary) => {
+  const work = workingNow(sparks, runningNow(chats), ({ chat }) => {
     const first = chat.projectIds[0];
     return (first && projectById.get(first)) ?? 'No camp';
-  };
-
-  const meetingStart = meeting.event ? Date.parse(meeting.event.start) : now;
-  const facts: HeadlineFacts = {
-    kind: meeting.event ? 'meeting' : 'board',
-    hour: new Date(now).getHours(),
-    waiting: needsYouCount(blocked, review),
-    working: running.length,
-    meeting: meeting.event?.title ?? null,
-    minutes: minutesToStart(meetingStart, now),
-  };
+  });
+  const loading = props.loading || !attention.loaded || day.pending;
+  const camps = (projects.data ?? []).map(({ id, name }) => ({ id, name }));
 
   return (
     <HomeAnswersProvider>
       <HomeLayout
         entering={entering}
         loading={loading}
-        header={
-          <HomeHeader
-            text={headline(voice, facts)}
-            mood={headlineMood(facts, props.mood)}
-            loading={loading}
-            aside={<MeetingLine day={day} meeting={meeting} now={now} />}
+        strip={
+          <HomeStrip
+            identity={identity}
+            sparks={sparks}
+            now={now}
+            loading={crew.loading}
+            onOpenSpark={(sparkId) => openSparksPage(sparkId)}
+            onNewSpark={
+              remote.allows('settings') ? () => openTeammateSheet({ kind: 'create' }) : null
+            }
           />
         }
-        composer={
-          <HomeComposer
+        side={
+          <>
+            <AssistantCard
+              view={assistant.data}
+              counts={{ needsYou: blocked.length, working: work.length }}
+              loading={assistant.isPending}
+              onManage={remote.remote ? null : () => requestSettings('assistant')}
+            />
+            <MeetingLine day={day} meeting={meeting} now={now} />
+            <SlackMentions
+              rows={slackMentionRows(attention.items)}
+              now={now}
+              onRead={(key) => markAttention([key], 'read')}
+              onDismiss={(key) => markAttention([key], 'dismiss')}
+            />
+            <HomeBrief
+              chats={chats}
+              flagged={blocked.length}
+              now={now}
+              onOpenChat={onOpenChat}
+              onOpenId={onOpenId}
+              onTickets={props.onTickets}
+            />
+          </>
+        }
+        box={
+          <HomeBox
+            identity={identity}
+            acts={assistant.data?.settings.acts ?? 'manual'}
+            sparks={sparks}
+            camps={camps}
             draftId={props.draftId}
-            onRotate={props.onRotateDraft}
-            onOpenId={props.onOpenId}
+            onRotateDraft={props.onRotateDraft}
+            onOpenId={onOpenId}
           />
         }
         foot={
@@ -130,41 +146,12 @@ export function Home(props: HomeProps) {
         <ProviderNotice onSettings={props.onProviders} />
         {blocked.length > 0 && (
           <HomeCard id="home-needs" title="Needs you" count={blocked.length} className="home-needs">
-            <NeedsFeed rows={feedRows(blocked, now)} onOpen={onOpenChat} />
+            <NeedsFeed rows={feedRows(blocked, now)} sparks={sparks} onOpen={onOpenChat} />
           </HomeCard>
         )}
-        <SlackMentions
-          rows={mentions}
-          now={now}
-          onRead={(key) => markAttention([key], 'read')}
-          onDismiss={(key) => markAttention([key], 'dismiss')}
-        />
         <ReadyLine />
-        <WorkingSet
-          running={running}
-          review={review}
-          loading={props.loading}
-          projectName={projectName}
-          onOpen={onOpenChat}
-          onReview={(item) => {
-            if (item.attentionKey) markAttention([item.attentionKey], 'read');
-            onOpenChat(item.chat);
-          }}
-        />
-        <BriefSection
-          brief={brief}
-          chats={chats}
-          flagged={blocked.length}
-          voice={voice}
-          now={now}
-          onOpenChat={onOpenChat}
-          onOpenId={props.onOpenId}
-          onTickets={props.onTickets}
-        />
-        {recap.view === 'early' && <RecapEarly recap={recap} />}
-        {recap.view !== 'early' && recap.view !== 'hidden' && (
-          <RecapCard recap={recap} onOpenId={props.onOpenId} />
-        )}
+        <WorkingNow rows={work} onOpenId={onOpenId} onRuns={() => openSparksPage(null, 'runs')} />
+        <HomeChecks sparks={sparks} now={now} onOpenSpark={(sparkId) => openSparksPage(sparkId)} />
       </HomeLayout>
     </HomeAnswersProvider>
   );

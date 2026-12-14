@@ -90,7 +90,7 @@ test('the sidebar, the palette, the island and the companion follow a re-adopted
   const homePage = await context.newPage();
   await homePage.addInitScript(() => localStorage.setItem('spark-outpost.view', 'home'));
   await homePage.goto('/');
-  await expect(homePage.locator('#home-greet')).toBeVisible();
+  await expect(homePage.locator('#home-title')).toBeVisible();
   const running = homePage.getByRole('button', { name: 'Status: 1 running' });
 
   await setTerminalState(await terminalChatId(), 'working');

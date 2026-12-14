@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
+import { home, homeSection as section, newChatBox } from './home-kit.ts';
 import { decorateLatestRun, markVerifyFailed } from './home-seed.ts';
 import { seedChats } from './sidebar-seed.ts';
 
@@ -23,9 +24,7 @@ test.afterAll(() => {
 
 const NOON = new Date(2026, 10, 10, 11, 0, 0);
 
-const home = (page: Page) => page.locator('main.page', { has: page.locator('#home-greet') });
-const headline = (page: Page) => home(page).getByRole('heading', { level: 1 });
-const section = (page: Page, name: string | RegExp) => home(page).getByRole('region', { name });
+const statusLine = (page: Page) => home(page).locator('.hside-line');
 const feed = (page: Page) => home(page).getByRole('list', { name: 'Needs you' });
 
 test.beforeEach(async ({ page }) => {
@@ -103,12 +102,11 @@ test('the quiet Home greets by name, says nothing needs you and links to all cha
   await seedChats([{ title: 'Explain the checklist', run: { status: 'succeeded' } }]);
   await openHome(page);
 
-  await expect(headline(page)).toHaveText(
-    'Good morning, Test. All quiet. Start something new below.',
-  );
+  await expect(home(page).getByRole('heading', { level: 1 })).toHaveText('Ask Spark');
+  await expect(statusLine(page)).toHaveText('Nothing needs you and nothing is running.');
   await briefSettled(page);
   await expect(section(page, /^Needs you/)).toHaveCount(0);
-  await expect(section(page, 'Working set')).toContainText('Nothing is running.');
+  await expect(section(page, /^Working now/)).toHaveCount(0);
   await expect(home(page).locator('.hrow', { hasText: 'Explain the checklist' })).toHaveCount(0);
   await home(page).getByRole('button', { name: 'All chats' }).click();
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
@@ -123,7 +121,7 @@ test('the Home composer starts a chat in the background, keeps its model and sta
   expect(response.ok()).toBe(true);
   await openHome(page);
 
-  const composer = home(page).getByRole('region', { name: 'Start a new chat' });
+  const composer = await newChatBox(page);
   await expect(home(page).locator('select')).toHaveCount(0);
   await expect(composer.getByRole('button', { name: 'Choose camp' })).toBeVisible();
   const input = composer.getByRole('textbox', { name: 'Message' });
@@ -165,7 +163,7 @@ test('a sent Home message is not restored when its settings fail to carry over',
 }) => {
   await resetTestDatabase({ onboarded: true });
   await openHome(page);
-  const composer = home(page).getByRole('region', { name: 'Start a new chat' });
+  const composer = await newChatBox(page);
   const picker = composer.getByRole('button', { name: /^Model and effort/ });
   await picker.click();
   await page
@@ -210,7 +208,7 @@ test('Needs you lists cards and errors, and jumps to the card', async ({ page })
   ]);
   await openHome(page);
 
-  await expect(headline(page)).toHaveText('Good morning, Test. 2 things need you.');
+  await expect(statusLine(page)).toHaveText('2 items need you; nothing is running.');
   await expect(section(page, /^Needs you/).getByRole('heading', { level: 2 })).toHaveText(
     'Needs you 2',
   );
@@ -221,9 +219,7 @@ test('Needs you lists cards and errors, and jumps to the card', async ({ page })
   ]);
   await expect(feed(page).locator('.hstat')).toHaveText(['Waiting', 'Failed']);
   await expect(feed(page).getByRole('button')).toHaveText(['Allow', 'Deny', 'Answer', 'See error']);
-  await expect(
-    section(page, 'Working set').getByRole('button', { name: 'Review: Ship the notes' }),
-  ).toBeVisible();
+  await expect(home(page).locator('.hrow', { hasText: 'Ship the notes' })).toHaveCount(0);
 
   await feed(page).getByRole('button', { name: 'Answer: Deploy the site' }).click();
   await expect(page.locator('.chat-title')).toHaveText('Deploy the site');
@@ -236,7 +232,7 @@ test('Needs you lists cards and errors, and jumps to the card', async ({ page })
   await expect(page.locator('.chat-title')).toHaveText('Mock fetch');
 });
 
-test('Home marks its sections busy with skeleton rows while chats load', async ({ page }) => {
+test('Home marks its sections busy while chats load', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await seedChats([
     { title: 'Mock fetch', run: { status: 'failed', error: 'Rate limit.' }, unread: true },
@@ -250,44 +246,31 @@ test('Home marks its sections busy with skeleton rows while chats load', async (
   await page.goto('/');
   const sections = home(page).locator('.home-sections');
   await expect(sections).toHaveAttribute('aria-busy', 'true');
-  await expect(home(page).locator('.hsk').first()).toBeVisible();
   release();
   await expect(section(page, /^Needs you/).locator('.hrow')).toHaveCount(1);
   await expect(sections).toHaveAttribute('aria-busy', 'false');
 });
 
-test('the working set shows the step and plan progress, and updates live', async ({ page }) => {
+test('Working now lists running chats, opens one and drops it when it finishes', async ({
+  page,
+}) => {
   await resetTestDatabase({ onboarded: true });
   const [, runningId] = await seedChats([
     { title: 'Current chat' },
     { title: 'Filter chips overflow', run: { status: 'running' } },
     { title: 'Worktree cleanup', run: { status: 'running' } },
   ]);
-  await decorateLatestRun(runningId!, {
-    provider: 'claude',
-    step: 'Reading FilterBar.tsx',
-    plan: ['completed', 'completed', 'in_progress', 'pending', 'pending'],
-  });
   await openHome(page);
 
-  await expect(headline(page)).toHaveText('Good morning, Test. 2 agents are working.');
-  const running = section(page, 'Working set');
-  await expect(running.getByRole('heading', { level: 2 })).toHaveText('Working set');
-  const card = running.locator('.hrow', { hasText: 'Filter chips overflow' });
-  await expect(card).toContainText('Reading FilterBar.tsx');
-  await expect(card.getByRole('progressbar', { name: 'Plan progress' })).toHaveAttribute(
-    'aria-valuenow',
-    '50',
-  );
-  await expect(
-    running.locator('.hrow', { hasText: 'Worktree cleanup' }).getByRole('progressbar'),
-  ).toHaveAccessibleName('Progress, no plan yet');
+  await expect(statusLine(page)).toHaveText('Nothing needs you; 2 jobs are running.');
+  const working = section(page, /^Working now/);
+  await expect(working.getByRole('heading', { level: 2 })).toHaveText('Working now 2');
+  await expect(working.locator('.hstat')).toHaveText(['Running', 'Running']);
 
   await setRun(runningId!, 'succeeded');
-  await expect(card.locator('.hstat')).toHaveText('Done', { timeout: 10_000 });
-  await expect(running.locator('.hstat')).toHaveText(['Working', 'Done']);
+  await expect(working.locator('.hrow-m b')).toHaveText(['Worktree cleanup'], { timeout: 10_000 });
 
-  await running.getByRole('button', { name: 'Watch: Worktree cleanup' }).click();
+  await working.locator('.hrow-t').click();
   await expect(page.locator('.chat-title')).toHaveText('Worktree cleanup');
 });
 
@@ -333,7 +316,7 @@ test('Home fits a phone screen without sideways scrolling', async ({ page }) => 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  const box = await home(page).locator('.home-compose .composer').boundingBox();
+  const box = await home(page).locator('.hbox-field').boundingBox();
   expect(box?.x).toBe(16);
   expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(344);
   const row = section(page, /^Needs you/).locator('.hrow-m b', { hasText: title });

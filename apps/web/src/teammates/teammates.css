@@ -4,6 +4,12 @@
   overflow: visible;
 }
 
+.tm-face.asleep,
+.tm-face.asleep * {
+  animation: none !important;
+  transition: none !important;
+}
+
 .tm-roster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));

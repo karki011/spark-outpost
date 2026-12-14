@@ -3,6 +3,7 @@ import {
   assistantHistoryQuerySchema,
   assistantIdentitySchema,
   assistantSettingsSchema,
+  homeHandoffRequestSchema,
   type IslandRequests,
 } from '@spark-outpost/contracts';
 import { AssistantUnavailableError, ensureAssistantChat } from '../companion/assistant.ts';
@@ -16,6 +17,7 @@ import {
   startAssistantTopic,
 } from '../companion/assistant-settings.ts';
 import { AssistantNameTakenError, saveAssistantIdentity } from '../companion/assistant-identity.ts';
+import { handFromHome, HomeHandoffError } from '../companion/home-handoff.ts';
 import { chatUpdate } from '../companion/chat-update.ts';
 import { claimIslandRequest, listIslandRequests } from '../companion/island-requests.ts';
 import { chatFileView } from '../companion/file-view.ts';
@@ -29,6 +31,7 @@ export interface CompanionRouteDeps {
   workspaceId: string;
   secrets: SecretStore;
   endpoints: ApiEndpoints;
+  chatFolders?: string | undefined;
 }
 
 export function companionRoutes(deps: CompanionRouteDeps): Router {
@@ -111,6 +114,16 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
     await answer(res, () =>
       withTransaction(deps.db, (client) => startAssistantTopic(client, deps.workspaceId)),
     );
+  });
+
+  router.post('/spark-assistant/handoff', async (req, res) => {
+    const input = parseBody(homeHandoffRequestSchema, req);
+    try {
+      res.json(await handFromHome(deps, input));
+    } catch (error) {
+      if (!(error instanceof HomeHandoffError)) throw error;
+      res.status(error.status).json({ error: error.message });
+    }
   });
 
   router.get('/spark-assistant/history', async (req, res) => {

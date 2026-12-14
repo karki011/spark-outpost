@@ -319,7 +319,6 @@ function ChatShell({ entering }: { entering: boolean }) {
           <Home
             chats={chats}
             loading={conversations.isPending}
-            mood={mood}
             draftId={homeDraftId}
             onOpenChat={openAtCard}
             onRotateDraft={rotateHomeDraft}

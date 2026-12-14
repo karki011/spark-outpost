@@ -12,7 +12,6 @@ export interface FeedRow {
   severity: FeedSeverity;
   age: string;
   ageTitle: string;
-  primary: boolean;
 }
 
 export function feedRows(need: readonly NeedItem[], now: number): FeedRow[] {
@@ -21,7 +20,6 @@ export function feedRows(need: readonly NeedItem[], now: number): FeedRow[] {
     severity: SEVERITY[item.tone],
     age: compactAge(item.chat.updatedAt, now),
     ageTitle: `Updated ${relativeTime(item.chat.updatedAt, now)}`,
-    primary: item.tone === 'asking',
   }));
 }
 

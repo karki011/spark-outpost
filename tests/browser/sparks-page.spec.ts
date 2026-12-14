@@ -362,7 +362,7 @@ test('Settings has no Sparks section; the left bar opens the page', async ({ pag
 
   const main = page.getByRole('navigation', { name: 'Main' });
   await main.getByRole('button', { name: /^Home/ }).click();
-  await expect(page.locator('#home-greet')).toBeVisible();
+  await expect(page.locator('#home-title')).toBeVisible();
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   await expect(pageMain(page).getByRole('button', { name: /^Open Pip\./ })).toBeVisible();

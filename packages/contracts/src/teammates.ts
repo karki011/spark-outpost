@@ -176,6 +176,7 @@ export const teammateWorkSchema = z.object({
 export type TeammateWork = z.infer<typeof teammateWorkSchema>;
 
 export const TEAMMATE_WORKING_IN_MAX = 20;
+export const TEAMMATE_NEEDS_YOU_KEYS_MAX = 200;
 
 export const teammateViewSchema = teammateSchema.extend({
   state: teammateStateSchema,
@@ -183,6 +184,7 @@ export const teammateViewSchema = teammateSchema.extend({
   lastActivity: teammateActivitySchema.nullable(),
   running: z.number().int().nonnegative(),
   needsYou: z.number().int().nonnegative(),
+  needsYouKeys: z.array(z.string().max(160)).max(TEAMMATE_NEEDS_YOU_KEYS_MAX),
   workingIn: z.array(teammateWorkSchema).max(TEAMMATE_WORKING_IN_MAX),
 });
 export type TeammateView = z.infer<typeof teammateViewSchema>;

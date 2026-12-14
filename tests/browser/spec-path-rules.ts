@@ -6,6 +6,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/web/src/browser/', groups: ['terminal-preview-browser'] },
   { prefix: 'apps/web/src/browser-view/', groups: ['terminal-preview-browser'] },
   { prefix: 'apps/web/src/app-lock/', groups: ['island-desktop'] },
+  { prefix: 'apps/web/src/ask/', groups: ['island-desktop', 'home'] },
   { prefix: 'apps/web/src/attention/', groups: ['island-desktop', 'chat', 'home'] },
   { prefix: 'apps/web/src/calendar/', groups: ['home', 'island-desktop'] },
   { prefix: 'apps/web/src/zoom/', groups: ['home'] },

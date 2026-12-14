@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
+import { newChatBox } from './home-kit.ts';
 
 const KEY = 'sk-ant-api03-FAKEfake0123456789abcdEFGH';
 const MESSAGE = `Why does auth fail? My key is ${KEY}`;
@@ -88,9 +89,7 @@ test('ordinary code and prose send without a warning', async ({ page }) => {
 test('Home warns before starting a chat with a key in it', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await page.goto('/');
-  const input = page
-    .getByRole('region', { name: 'Start a new chat' })
-    .getByRole('textbox', { name: 'Message' });
+  const input = (await newChatBox(page)).getByRole('textbox', { name: 'Message' });
   await input.fill(MESSAGE);
   await input.press('Enter');
   await expectWarning(page);

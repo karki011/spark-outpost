@@ -17,7 +17,7 @@ async function goHome(page: Page) {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Home/ })
     .click();
-  await expect(page.locator('#home-greet')).toBeVisible();
+  await expect(page.locator('#home-title')).toBeVisible();
 }
 
 async function setRun(conversationId: string, status: string) {
@@ -312,6 +312,6 @@ test('many things at once: the most urgent mood, a count badge and capped lists'
   const running = status.getByRole('region', { name: /^Running/ });
   await expect(running.getByRole('listitem')).toHaveCount(4);
   await status.getByRole('button', { name: '1 more in Running on Home' }).click();
-  await expect(page.locator('#home-greet')).toBeVisible();
+  await expect(page.locator('#home-title')).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
 });

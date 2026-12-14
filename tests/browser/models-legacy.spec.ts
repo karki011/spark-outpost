@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
+import { newChatBox } from './home-kit.ts';
 import { modelRow, openModels } from './models-screen.ts';
 
 const LEGACY_MODEL = 'gpt-6-sol';
@@ -45,6 +46,7 @@ test('the model picker lists the legacy model last with its tag and lets you pic
   page,
 }) => {
   await page.goto('/');
+  await newChatBox(page);
   await page.getByRole('button', { name: /^Model and effort/ }).click();
   const panel = page.getByRole('dialog', { name: 'Model, effort, and permissions' });
   const models = panel.getByRole('radiogroup', { name: 'Codex model' });

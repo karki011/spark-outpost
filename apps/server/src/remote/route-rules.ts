@@ -61,6 +61,7 @@ GET /api/spark-assistant/settings
 GET /api/spark-assistant/events
 GET /api/spark-assistant/history
 POST /api/spark-assistant/topic
+POST /api/spark-assistant/handoff
 GET /api/conversations/:id/agent-commands
 GET /api/conversations/:id/agent-terminals
 PATCH /api/conversations/:id

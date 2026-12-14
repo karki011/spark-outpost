@@ -297,7 +297,7 @@ test('starts a prefilled New chat for an event and sends nothing', async ({ page
   expect(await chats.json()).toEqual([]);
 });
 
-test('shows the meeting beside the headline and free time with a meeting count in the brief on Home', async ({
+test('shows the meeting under the assistant’s card and free time with a meeting count in the brief on Home', async ({
   page,
 }) => {
   await connect(page);
@@ -307,6 +307,7 @@ test('shows the meeting beside the headline and free time with a meeting count i
   await decorateLatestRun(failed!, { provider: 'claude' });
   const next = await upcoming(page);
   expect(next.map((item) => item.title)).toEqual(['Standup', 'Customer call', 'Vendor sync']);
+  await page.addInitScript(() => localStorage.setItem('spark-outpost.home-brief-open', '1'));
   await page.goto('/');
   const block = page.getByRole('region', { name: 'Free time today' });
   await expect(block).toContainText('From your calendar · on this Mac, not sent to a model', {
