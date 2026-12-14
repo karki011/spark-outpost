@@ -1,11 +1,12 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { CSSProperties, ReactElement } from 'react';
 import type { RunStatus } from '@spark-outpost/contracts';
-import { ClockIcon, PauseIcon, SpinnerIcon, XIcon } from '../ui/icons.tsx';
+import { ClockIcon, PauseIcon, XIcon } from '../ui/icons.tsx';
 import type { RunningOverlay } from './use-running-overlay.ts';
 import './map-running.css';
 
 const STATE: Record<string, { word: string; icon: () => ReactElement }> = {
-  running: { word: 'Running', icon: SpinnerIcon },
+  running: { word: 'Running', icon: Firefly },
   queued: { word: 'Queued', icon: ClockIcon },
   awaiting_approval: { word: 'Waiting for you', icon: PauseIcon },
 };
@@ -48,7 +49,7 @@ export function RunningChatsPanel({ overlay, inset, onGoTo, onOpenChat }: Runnin
         <ul>
           {chats.map((chat) => {
             const state = STATE[chat.status];
-            const Icon = state?.icon ?? SpinnerIcon;
+            const Icon = state?.icon ?? Firefly;
             const files = marks.perChat.find((entry) => entry.id === chat.id)?.files ?? 0;
             return (
               <li key={chat.id} data-focused={focused === chat.id || undefined}>

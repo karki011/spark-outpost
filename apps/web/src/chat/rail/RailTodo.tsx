@@ -1,3 +1,4 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import { memo } from 'react';
 import type { TaskItemState, TaskOverview } from '@spark-outpost/contracts';
 import { CheckIcon, XIcon } from '../../ui/icons.tsx';
@@ -13,7 +14,7 @@ const STATE_WORDS: Record<TaskItemState, string> = {
 function StateMark({ state }: { state: TaskItemState }) {
   if (state === 'done') return <CheckIcon />;
   if (state === 'failed') return <XIcon />;
-  if (state === 'active') return <span className="spin" />;
+  if (state === 'active') return <Firefly />;
   return <i className="crail-task-dot" />;
 }
 

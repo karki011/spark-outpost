@@ -39,9 +39,15 @@ function keyPhrase(action: BusyEnterAction, { wait, agent }: BusyFacts): string 
   return `send to ${reader} now`;
 }
 
-export function busyHint(preferred: BusyEnterAction, mac: boolean, facts: BusyFacts): string {
+export function busyHint(
+  preferred: BusyEnterAction,
+  mac: boolean,
+  facts: BusyFacts,
+  compact = false,
+): string {
   const other = otherAction(preferred);
   const keys = `Enter to ${keyPhrase(preferred, facts)} · ${modifiedEnter(mac)} to ${keyPhrase(other, facts)}`;
+  if (compact) return keys;
   const waited = waitedFor(facts.wait);
   return waited ? `${sentenceStart(facts.agent)} is waiting on ${waited} · ${keys}` : keys;
 }
@@ -105,7 +111,5 @@ export function busyPlaceholder(preferred: BusyEnterAction, { wait, agent }: Bus
       : `Queue a message for ${agent}, waiting on ${sparksText(wait.names)}`;
   }
   if (preferred === 'queue') return 'Queue a message for when this turn ends';
-  return wait.kind === 'agents'
-    ? `Send a message to ${agent} while it waits`
-    : 'Send a message to the running turn';
+  return wait.kind === 'agents' ? `Message ${agent}` : 'Send a message to the running turn';
 }

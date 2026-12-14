@@ -5,7 +5,8 @@ import { AgentMark as AgentTile } from '../../brand/ProviderMark.tsx';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { formatTokens } from '../composer/model-options.ts';
 import { providerName } from '../provider-name.ts';
-import { Spinner } from '../rows/RowStatus.tsx';
+import { ActivityScout } from '../../brand/ActivityMark.tsx';
+import { stepKind } from '../status/step-activity.ts';
 import { useLiveHead } from '../status/status-context.ts';
 import { QuietNote } from '../status/QuietNote.tsx';
 import { clockText } from '../status/status-text.ts';
@@ -37,6 +38,14 @@ export function AgentMark({ provider, model }: { provider: string; model: string
 
 function sinceText(now: number, since: number | null): string | null {
   return since !== null && Number.isFinite(since) ? clockText(Math.max(0, now - since)) : null;
+}
+
+function scoutAction(step: LeadStep) {
+  if (step.repeatsRow || /^Test(ing)?\b/i.test(step.label)) return 'run';
+  const kind = stepKind(step.label.split(/\s+/, 1)[0]);
+  if (kind === 'read' || kind === 'search') return 'scan';
+  if (kind === 'edit' || kind === 'run') return kind;
+  return 'think';
 }
 
 function WorkingNow({ step, clock }: { step: LeadStep; clock: string | null }) {
@@ -88,11 +97,13 @@ export function WorkingLine({
   step,
   onViewSparks,
   stops,
+  crew = false,
 }: {
   run: Run;
   step: LeadStep;
   onViewSparks?: (() => void) | undefined;
   stops?: LineStops | undefined;
+  crew?: boolean;
 }) {
   const headRef = useLiveHead(run.id);
   const now = useNow(true);
@@ -100,7 +111,8 @@ export function WorkingLine({
   const thoughtId = usePaneId(useId());
   const { setLine, track } = useFocusKeptOnLine(Boolean(step.thought), headRef);
   const stepClock = sinceText(now, step.since);
-  const turnClock = sinceText(now, Date.parse(run.startedAt ?? run.createdAt));
+  const startedAt = Date.parse(run.startedAt ?? run.createdAt);
+  const turnClock = sinceText(now, startedAt);
   const tokens = run.usage?.tokens?.total ?? null;
   const thought = step.thought;
   const sparkStop = step.onSparks ? (stops?.sparks ?? null) : null;
@@ -110,7 +122,7 @@ export function WorkingLine({
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
         <span className="turn-working-main">
-          <Spinner />
+          {!crew && <ActivityScout action={scoutAction(step)} />}
           {thought ? (
             <button
               type="button"
@@ -128,7 +140,9 @@ export function WorkingLine({
             </span>
           )}
           <span className="turn-working-turn">
-            {turnClock && <> · Turn {turnClock}</>}
+            {turnClock && (step.since === null || Math.abs(step.since - startedAt) >= 1000) && (
+              <> · Turn {turnClock}</>
+            )}
             {tokens !== null && tokens > 0 && <> · {formatTokens(tokens)} tokens</>}
           </span>
         </span>

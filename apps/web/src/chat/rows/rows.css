@@ -112,11 +112,6 @@ button.trow:hover {
   font-size: 12px;
 }
 
-.trow-spin {
-  width: 12px;
-  height: 12px;
-}
-
 .trow-nest {
   margin: 0 0 4px 14px;
 }
@@ -196,13 +191,6 @@ button.trow:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trow-spin,
-  .turn-working .spin {
-    animation: none;
-    border-color: var(--accent);
-    background: var(--accent);
-    transform: scale(0.6);
-  }
   .trow .chev {
     transition: none;
   }

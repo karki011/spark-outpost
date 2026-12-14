@@ -171,8 +171,8 @@ function thoughtLabel(item: ThoughtItem, live: boolean): string {
 function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const live = context.working && item.step.status === 'open';
-  const label = thoughtLabel(item, context.working);
+  const live = context.working && item.step.status === 'open' && !item.detailsOnly;
+  const label = item.detailsOnly ? 'View reasoning' : thoughtLabel(item, context.working);
   const readable = Boolean(item.step.reasoningId && context.runId);
   if (!readable) {
     return (
@@ -331,7 +331,7 @@ function GroupRow({ group, context }: { group: RowGroup; context: RowContext }) 
   const open = choice ?? attention;
   const id = useId();
   const words = groupWords(group);
-  const live = context.working ? group.live : null;
+  const live = context.working && !open ? group.live : null;
   return (
     <>
       <button

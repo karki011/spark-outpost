@@ -1,3 +1,4 @@
+import { ActivityScout } from '../brand/ActivityMark.tsx';
 import './plan-pane.css';
 import { useContext, useId, useLayoutEffect, useState } from 'react';
 import type { AgreedPlans } from '@spark-outpost/contracts';
@@ -5,7 +6,7 @@ import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
 import { PlanAnswer } from '../chat/plans/PlanAnswer.tsx';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
-import { FileIcon, SpinnerIcon } from '../ui/icons.tsx';
+import { FileIcon } from '../ui/icons.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { usePlanAsked } from './plan-shown.ts';
 import {
@@ -44,7 +45,7 @@ function holds(plans: AgreedPlans, id: string): boolean {
 function WritingLine({ text }: { text: string }) {
   return (
     <p className="plan-writing" role="status">
-      <SpinnerIcon />
+      <ActivityScout action="edit" />
       {text}
     </p>
   );

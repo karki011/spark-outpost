@@ -1,3 +1,4 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import { isMcpToolName } from '@spark-outpost/contracts';
 import { useEffect, useState } from 'react';
 import { CheckIcon, MinusIcon, PauseIcon, XIcon } from '../../ui/icons.tsx';
@@ -31,7 +32,7 @@ export function CommandWord({ command, waiting, denied = false }: CommandWordPro
     if (waiting) return <span className="trow-word">waiting for you</span>;
     return (
       <span className="trow-word">
-        <span className="spin trow-spin" aria-hidden="true" />
+        <Firefly />
         <Elapsed command={command} />
       </span>
     );
@@ -72,7 +73,7 @@ export function CommandWord({ command, waiting, denied = false }: CommandWordPro
 }
 export function StatusMark({ command, waiting }: { command: CommandView; waiting: boolean }) {
   if (command.status === 'running') {
-    return <span className={waiting ? 'run-cmd-wait' : 'spin'} aria-hidden="true" />;
+    return waiting ? <span className="run-cmd-wait" aria-hidden="true" /> : <Firefly />;
   }
   return (
     <span className="run-cmd-mark" aria-hidden="true">

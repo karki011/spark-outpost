@@ -1,3 +1,4 @@
+import { ActivityScout } from '../brand/ActivityMark.tsx';
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -10,7 +11,7 @@ import { SidebarToggle } from '../conversations/sidebar-layout.tsx';
 import { RunCards, RunConversation } from '../hosted/RunConversation.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { requestSettings } from '../settings/settings-request.ts';
-import { CloudIcon, SpinnerIcon } from '../ui/icons.tsx';
+import { CloudIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
@@ -36,7 +37,7 @@ function WorkingLine({ since }: { since: string | null }) {
   const minutes = since ? Math.max(0, Math.floor((now - Date.parse(since)) / 60_000)) : null;
   return (
     <p className="cloud-working" role="status">
-      <SpinnerIcon />
+      <ActivityScout action="think" />
       Working in the cloud{minutes !== null && minutes > 0 ? ` · ${minutes}m` : ''}
     </p>
   );
@@ -128,7 +129,9 @@ export function CloudChatView({ id }: { id: string }) {
           {data.problem && <Problem page={data} />}
           {!data.problem && chat.start !== 'started' && <CloudStartLine chat={chat} />}
           {view && <RunConversation entries={view.entries} starter={view.owner} />}
-          {view?.working && <WorkingLine since={lastAsked(view.entries)} />}
+          {!data.problem && chat.start === 'started' && view?.working && (
+            <WorkingLine since={lastAsked(view.entries)} />
+          )}
           {view && (
             <RunCards
               cards={view.cards}

@@ -371,3 +371,43 @@ describe('turn rows named by the ACP tool name', () => {
     if (group.kind === 'group') expect(groupSummary(group)).toBe('Read 2 files, searched 2 times');
   });
 });
+
+describe('activity shared with the working line', () => {
+  function timeline(liveLabel: string, ...steps: StepView[]) {
+    return rowsOf(turnRowParts({ text: '', commands: [], steps, liveLabel })).flat();
+  }
+
+  it('shows the open step once and restores it to history on completion', () => {
+    const read = done('Read `items.ts`', { status: 'open' });
+    expect(timeline('Read items.ts', read)).toEqual([]);
+    expect(timeline('Read items.ts', done(read.name), read)).toHaveLength(1);
+    expect(timeline('Writing', read)).toHaveLength(1);
+    expect(
+      timeline('Read', done('Read', { status: 'open', toolKind: 'read', target: 'other.ts' })),
+    ).toHaveLength(1);
+  });
+
+  it('compares the visible labels when sensitive values are masked', () => {
+    const step = done('Inspect API_KEY=abc123', { status: 'open' });
+    expect(timeline('Inspect API_KEY=•••', step)).toEqual([]);
+    expect(timeline('Inspect API_KEY=•••', done(step.name), step)).toHaveLength(1);
+  });
+
+  it('omits routine worker waits from the timeline but preserves failures', () => {
+    const name = 'Waiting for sub-agents';
+    expect(
+      timeline(
+        'Running agent',
+        done(name),
+        done(name, { waits: true, status: 'open' }),
+        done(name, { waits: true, status: 'failed' }),
+      ),
+    ).toMatchObject([{ status: 'failed' }]);
+  });
+
+  it('keeps saved reasoning accessible when the working line has no streamed text', () => {
+    const thought = done('Thinking', { status: 'open', reasoningId: 'r' });
+    expect(timeline('Thinking', thought)).toMatchObject([{ kind: 'thought', detailsOnly: true }]);
+    expect(timeline('Thinking', { ...thought, thought: 'Checking the results' })).toEqual([]);
+  });
+});

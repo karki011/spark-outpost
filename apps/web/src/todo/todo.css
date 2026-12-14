@@ -55,9 +55,3 @@
 .wsec .todo-list {
   padding: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .todo-list .ic.spin {
-    animation: none;
-  }
-}
