@@ -63,7 +63,7 @@ import { TurnCardView } from './turn/TurnCardView.tsx';
 import { turnCards, type TurnCard } from './turn/turn-cards.ts';
 import { useShowAgents } from './subagents/agent-board.ts';
 import { shownSubagents } from './subagents/subagent-view.ts';
-import { runSeconds } from './turns.ts';
+import { runSeconds, soloChild } from './turns.ts';
 import { capitalized, clockText, hideSecrets } from './status/status-text.ts';
 import { modelOf } from '../crew/chat-agent.ts';
 import { useRunStream } from './use-run-stream.ts';
@@ -99,15 +99,6 @@ interface SoloTurnProps {
 }
 
 const NO_RUNS: readonly string[] = [];
-
-function soloChild(run: Run, detail: ConversationDetail) {
-  const crew = detail.orchestrations?.[run.id]?.crew ?? [];
-  const member = crew.findLast((candidate) => candidate.role !== 'spark') ?? null;
-  const child = member
-    ? (detail.runs.find((candidate) => candidate.id === member.runId) ?? null)
-    : null;
-  return { member, child };
-}
 
 function turnApprovals(
   run: Run,
