@@ -74,6 +74,21 @@ function commandFor(to: Addressee, message: string, body: string): ParsedMemoryC
     : { kind: 'about_me', text };
 }
 
+export function memoryCommandTo(
+  raw: string,
+  to: MemoryAddressee | 'about_me',
+): ParsedMemoryCommand | null {
+  const message = raw.trim();
+  for (const cue of message.matchAll(CUE)) {
+    const body = BODY.exec(message.slice(cue.index + cue[0].length))?.[1];
+    if (body === undefined) continue;
+    const picked: Addressee =
+      to === 'about_me' ? { kind: 'about_me' } : { kind: 'spark', spark: to };
+    return commandFor(picked, message, body);
+  }
+  return null;
+}
+
 export function parseMemoryCommand(raw: string, names: MemoryNames): ParsedMemoryCommand | null {
   const message = raw.trim();
   let first: Address | null = null;

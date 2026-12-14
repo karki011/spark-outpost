@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMemoryCommand, type MemoryNames } from './memory-command.ts';
+import { memoryCommandTo, parseMemoryCommand, type MemoryNames } from './memory-command.ts';
 import { memoryLineProblem, MEMORY_LINE_MAX_LENGTH } from './spark-memory.ts';
 
 const JUNIPER = { id: 'j', name: 'Juniper' };
@@ -125,5 +125,36 @@ describe('a line that can be kept', () => {
     expect(memoryLineProblem('a'.repeat(MEMORY_LINE_MAX_LENGTH + 1))).toBe('too_long');
     expect(memoryLineProblem(`${'a'.repeat(MEMORY_LINE_MAX_LENGTH)}.`)).toBeNull();
     expect(memoryLineProblem('We ship on Thursdays')).toBeNull();
+  });
+});
+
+describe('a command re-addressed by the user’s own pick', () => {
+  it('saves the same line for the picked Spark, whatever name was typed', () => {
+    expect(memoryCommandTo('Junipr, remember we ship on Thursdays', JUNIPER)).toEqual({
+      kind: 'spark',
+      spark: JUNIPER,
+      text: 'we ship on Thursdays',
+    });
+    expect(memoryCommandTo('Juniper and Atlas, remember tabs.', ATLAS)).toEqual({
+      kind: 'spark',
+      spark: ATLAS,
+      text: 'tabs',
+    });
+  });
+
+  it('saves to About me when the user picks it', () => {
+    expect(memoryCommandTo('Junipr, remember I prefer short answers', 'about_me')).toEqual({
+      kind: 'about_me',
+      text: 'I prefer short answers',
+    });
+  });
+
+  it('keeps the limits of a typed command', () => {
+    expect(memoryCommandTo('Junipr, remember tabs and then deploy it', JUNIPER)).toEqual({
+      kind: 'rejected',
+      reason: 'mixed',
+    });
+    expect(memoryCommandTo('Junipr, remember what happened?', JUNIPER)).toBeNull();
+    expect(memoryCommandTo('Junipr, hello there', JUNIPER)).toBeNull();
   });
 });
