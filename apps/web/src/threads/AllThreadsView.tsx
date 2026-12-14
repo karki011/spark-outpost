@@ -22,7 +22,7 @@ import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-
 import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
-const COLUMNS = ['Thread', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
+const COLUMNS = ['Chat', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
 
 function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
   const filter = useAllThreadsFilter();
