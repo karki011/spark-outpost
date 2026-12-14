@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.5-beta.3
+
+- **Start work from Home.** Name your assistant, hand a job to a Spark and see which Sparks are working or waiting for your input.
+- **Keep project work together.** Each Camp has a conversation and can have a lead Spark. Open Threads to see work across Camps or move an existing chat into a Camp.
+- **Give Spark a memory.** Save a preference for one Spark, review suggestions from past chats or approve a verified Camp lesson. Daily suggestions and automatic formatting preferences are off until you enable them.
+- **Compare memory use in Analytics.** Under Insights, compare corrections, stuck loops, cost, duration and context before and after the first recorded use of memory. Filter by Spark, Camp or provider. Each metric needs 20 observations in each period.
+- **Choose how work runs.** Configure a custom ACP agent, schedule Spark checks and set a default agent for a workflow or override it on individual steps.
+- **Follow pull requests in Reviews.** See which pull requests are ready to merge and which need attention. Review your repository switches after updating. If you previously enabled more than ten repositories, the ten with the most recent review activity stay enabled.
+
 ## 0.1.5-beta.2
 
 - **One band for everything running.** The band above the message box shows what a chat runs that the thread on screen isn't showing: the turn, Sparks, a workflow, a pull request follow-up round and background commands. Open it for one row each, with a Stop that names what it stops. While a card waits, it says **Waiting for you** with the card's question.
