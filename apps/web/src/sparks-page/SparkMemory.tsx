@@ -7,6 +7,8 @@ import type {
   TeammateView,
 } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
+import { requestChat } from '../app/chat-request.ts';
+import { LearnedLine } from '../memory/LearnedLine.tsx';
 import { memoryApi } from '../memory/memory-api.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
 import { requestSettings } from '../settings/settings-request.ts';
@@ -43,6 +45,7 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   const baseId = useId();
   const addId = `${baseId}-add`;
   const problemId = `${baseId}-problem`;
+  const learnedId = `${baseId}-learned`;
   const editId = (lineId: string) => `${baseId}-edit-${lineId}`;
   const memory = useSparkMemory(spark.id);
   const keep = useKeepSparkMemory(spark.id);
@@ -192,6 +195,27 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
         </form>
       )}
       {noRoom && <p className="spk-hint">Remove a line to add another.</p>}
+      {view && view.learned.length > 0 && (
+        <section className="spk-memory-learned" aria-labelledby={learnedId}>
+          <h3 id={learnedId} className="mh-sub">
+            Learned automatically
+          </h3>
+          <ul className="mh-candidates">
+            {view.learned.map((entry) => (
+              <LearnedLine
+                key={entry.id}
+                entry={entry}
+                sending={view.learning}
+                onOpenChat={requestChat}
+                onGone={(told) => {
+                  setSaid(told);
+                  wanted.current = { kind: 'add' };
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       {problem && (
         <p id={problemId} className="spk-problem" role="alert">
           {problem}

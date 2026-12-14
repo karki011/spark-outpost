@@ -1,0 +1,2 @@
+change: **Settings…** → **Memory** has **Learn formatting preferences automatically** (Mac only, off until you turn it on, and it needs **Suggest things to remember**). When you ask for the same formatting three times on two days, Spark saves a fixed line such as "Keep replies short." for that Spark or for **About me**, marked **Learned**, with what you typed, **Undo**, **Edit** and **Remove**. Turning it off stops learned lines being sent.
+do: See [Learning](chat-suggestions.md#automatic-learning).

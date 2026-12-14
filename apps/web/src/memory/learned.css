@@ -1,0 +1,62 @@
+.ml-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.ml-badge[data-paused] {
+  color: var(--muted);
+}
+
+.ml-badge svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ml-edit,
+.ml-notice,
+.ml-confirm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ml-notice,
+.ml-confirm {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+
+.ml-notice ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.ml-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.ml-sub:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-sm);
+}
+
+.spk-memory-learned {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

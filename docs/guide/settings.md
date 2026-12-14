@@ -10,13 +10,13 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ## General
 
-| Section                     | Holds                                                                                                                             | More                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **General**: profile        | **What should Spark call you?** and **Personality** (**Friendly**).                                                               | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Voice**                   | Mac: push to talk, **Speech model**, **Shortcut**.                                                                                | [Voice](voice.md)                                       |
-| **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Memory**                  | **About me**, **Past chats**, [**Suggestions**](chat-suggestions.md#memory-suggestions).                                          | [Preferences](about-me.md)                              |
-| **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                | [Privacy](privacy-screen.md)                            |
+| Section                     | Holds                                                                                                                                            | More                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| **General**: profile        | **What should Spark call you?** and **Personality** (**Friendly**).                                                                              | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
+| **Voice**                   | Mac: push to talk, **Speech model**, **Shortcut**.                                                                                               | [Voice](voice.md)                                       |
+| **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo.                | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
+| **Memory**                  | **About me**, **Past chats**, [**Suggestions**](chat-suggestions.md#memory-suggestions), [**Learning**](chat-suggestions.md#automatic-learning). | [Preferences](about-me.md)                              |
+| **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                               | [Privacy](privacy-screen.md)                            |
 
 ### Notifications
 
