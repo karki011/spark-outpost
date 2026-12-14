@@ -49,7 +49,7 @@ export async function setMemorySuggestions(
   }
   await withTransaction(db, async (client) => {
     await lockMemoryReview(client, workspaceId);
-    await setMemoryReviewEnabled(client, workspaceId, enabled, now);
+    await setMemoryReviewEnabled(client, workspaceId, enabled, now, localDay(now));
   });
 }
 

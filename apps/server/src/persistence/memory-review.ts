@@ -27,6 +27,7 @@ export async function setMemoryReviewEnabled(
   workspaceId: string,
   enabled: boolean,
   now: Date,
+  today: string | null = null,
 ): Promise<void> {
   const { rowCount } = await db.query(
     `UPDATE profiles SET memory_suggestions = $2,
@@ -38,8 +39,16 @@ export async function setMemoryReviewEnabled(
   await db.query(
     `INSERT INTO memory_review_state (workspace_id, epoch) VALUES ($1, 1)
      ON CONFLICT (workspace_id) DO UPDATE SET epoch = memory_review_state.epoch + 1,
-       day = NULL, batches = 0, habits_through = NULL`,
+       habits_through = NULL`,
     [workspaceId],
+  );
+  if (!enabled || !today) return;
+  await db.query(
+    `UPDATE memory_reviews r SET finished_at = NULL
+     FROM memory_review_state s
+     WHERE r.workspace_id = $1 AND s.workspace_id = r.workspace_id AND r.day = $2::date
+       AND s.day = r.day AND s.batches < $3`,
+    [workspaceId, today, MEMORY_REVIEW_BATCHES_PER_DAY],
   );
 }
 
@@ -84,7 +93,7 @@ export async function claimReviewDay(
      )
      INSERT INTO memory_reviews (id, workspace_id, day, started_at)
      SELECT $3, claimed.workspace_id, $2::date, $4 FROM claimed
-     ON CONFLICT (workspace_id, day) DO UPDATE SET finished_at = NULL
+     ON CONFLICT (workspace_id, day) DO UPDATE SET started_at = memory_reviews.started_at
      RETURNING id`,
     [workspaceId, day, newId(), now],
   );

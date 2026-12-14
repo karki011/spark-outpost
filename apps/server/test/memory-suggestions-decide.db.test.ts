@@ -166,6 +166,61 @@ describe('the review of a day', () => {
     expect(await rowCount(t.db, 'memory_reviews')).toBe(1);
   });
 
+  it('keeps the batches spent that day however often the switch goes off and on', async () => {
+    const toggle = async (at: number) => {
+      await setMemorySuggestions(t.db, t.workspaceId, false, dayAt(at));
+      await setMemorySuggestions(t.db, t.workspaceId, true, dayAt(at + 0.01));
+    };
+    const batches = async () => (await reviewState(t.db, t.workspaceId)).batches;
+    await seedTypedChat(t.db, mine(), SHORT, dayAt(0.9));
+    expect(await review(t.db, t.workspaceId, dayAt(1))).toBe(1);
+
+    for (const [round, at] of [1.05, 1.1, 1.15].entries()) {
+      await toggle(at);
+      await seedTypedChat(t.db, mine(), `Always follow house rule ${round}`, dayAt(at + 0.02));
+      expect(await review(t.db, t.workspaceId, dayAt(at + 0.03))).toBe(1);
+      expect(await batches()).toBe(round + 2);
+    }
+
+    await t.db.query('UPDATE memory_review_state SET batches = $2 WHERE workspace_id = $1', [
+      t.workspaceId,
+      MEMORY_REVIEW_BATCHES_PER_DAY,
+    ]);
+    await toggle(1.2);
+    await seedTypedChat(t.db, mine(), SEVERITY, dayAt(1.22));
+    expect(await review(t.db, t.workspaceId, dayAt(1.23))).toBe(0);
+    await toggle(1.25);
+    expect(await review(t.db, t.workspaceId, dayAt(1.26))).toBe(0);
+    expect(await batches()).toBe(MEMORY_REVIEW_BATCHES_PER_DAY);
+
+    await seedTypedChat(t.db, mine(), 'Always name the owner of each risk', dayAt(1.3));
+    expect(await review(t.db, t.workspaceId, dayAt(1.31))).toBe(0);
+    expect(await review(t.db, t.workspaceId, dayAt(2))).toBe(1);
+    expect(await batches()).toBe(1);
+  });
+
+  it('keeps the changes proposed that day when the switch goes off and on', async () => {
+    const conversationId = await seedChat(t.db, mine());
+    const chat = { workspaceId: t.workspaceId, conversationId };
+    const lines = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => `Always follow house rule ${from + index}`);
+    await seedHabits(t.db, chat, lines(0, 20), dayAt(0.1));
+    await review(t.db, t.workspaceId, dayAt(1));
+    for (const suggestion of await waiting(t.db, t.workspaceId, dayAt(1))) {
+      await dismissSuggestion(t.db, t.workspaceId, suggestion.id, dayAt(1));
+    }
+
+    await setMemorySuggestions(t.db, t.workspaceId, false, dayAt(1.05));
+    await setMemorySuggestions(t.db, t.workspaceId, true, dayAt(1.06));
+    await seedHabits(t.db, chat, lines(100, 5), dayAt(1.1));
+    await review(t.db, t.workspaceId, dayAt(1.2));
+
+    expect(await texts(dayAt(1.2))).toEqual([]);
+    expect(await rowCount(t.db, 'memory_suggestions')).toBe(20);
+    await review(t.db, t.workspaceId, dayAt(2));
+    expect(await texts(dayAt(2))).toHaveLength(5);
+  });
+
   it('is not claimed when its review row cannot be written', async () => {
     const day = localDay(dayAt(1));
     await t.db.query(
