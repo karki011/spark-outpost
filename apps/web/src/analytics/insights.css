@@ -98,3 +98,15 @@
   color: var(--muted);
   font-size: 13px;
 }
+
+.an-impact-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.an-impact-filters .choice-picker {
+  max-width: min(24ch, 100%);
+  min-width: 0;
+}

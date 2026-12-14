@@ -1,5 +1,6 @@
 import {
   analyticsInsightsSchema,
+  memoryImpactSchema,
   analyticsOverviewSchema,
   analyticsSpendSchema,
   chatSuggestionsStateSchema,
@@ -16,6 +17,12 @@ export interface RangeChoice {
   range: AnalyticsRange;
   from: string;
   to: string;
+}
+
+export interface ImpactFilters {
+  sparkId: string;
+  campId: string;
+  provider: string;
 }
 
 export type AnalyticsTab = 'overview' | 'spend' | 'insights';
@@ -41,6 +48,11 @@ function query(choice: RangeChoice): string {
 }
 
 export const analyticsApi = {
+  memoryImpact: (choice: RangeChoice, filters: ImpactFilters, signal: AbortSignal) => {
+    const params = new URLSearchParams(query(choice));
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    return request(memoryImpactSchema, `/analytics/memory-impact?${params}`, { signal });
+  },
   overview: (choice: RangeChoice): Promise<AnalyticsOverview> =>
     request(analyticsOverviewSchema, `/analytics/overview?${query(choice)}`),
   spend: (choice: RangeChoice): Promise<AnalyticsSpend> =>

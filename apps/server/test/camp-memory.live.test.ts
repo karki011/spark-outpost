@@ -42,7 +42,7 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
       userRequest: prompt,
       prompt,
     };
-    const ask = async () => {
+    const ask = async (approved: boolean) => {
       const provider = createAcpProvider({ definition: agentDefinitions[id] });
       const deps = await withChatPrompt({ db: t.db, providers: new Map([[id, provider]]) }, input);
       let text = '';
@@ -60,9 +60,14 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
         if (output.kind === 'text_delta') text += output.delta;
         if (output.kind === 'step_started') expect(output.tool).not.toBe(true);
       }
+      const receipt = deps.memoryDelivery?.();
+      expect(receipt?.projectId).toBe(project);
+      expect(receipt?.campKinds).toEqual(approved ? ['manager'] : []);
+      expect(receipt?.camp).toBe(approved ? 1 : 0);
+      expect((receipt?.chars ?? 0) > 0).toBe(approved);
       return text.trim().toLowerCase();
     };
-    const off = await ask();
+    const off = await ask(false);
     const initial = await campMemory(t.db, t.workspaceId, project);
     const state = await campMemory(t.db, t.workspaceId, project, {
       action: 'enable',
@@ -75,7 +80,7 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
       kind: lesson.kind,
       fingerprint: lesson.fingerprint,
     });
-    const on = await ask();
+    const on = await ask(true);
     expect({ off, on }).toEqual({ off: 'unknown', on: 'bun' });
   } finally {
     await t.cleanup();

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CampMoveKind } from '@spark-outpost/contracts';
-import { offersCampMove } from '../src/persistence/camp-moves.ts';
+import { campPromptScope } from '../src/persistence/camp-moves.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { addThread, emptyChat, turnIn } from './thread-fixtures.ts';
 import { parentChat, projectAt } from './thread-plan-fixtures.ts';
@@ -222,9 +222,12 @@ describe('the Move to a camp? line', () => {
   it('is never offered to a thread or a chat in a camp', async () => {
     const lead = await parentChat(t, shop);
     const thread = await addThread(t, lead.id, 'Receipts');
-    expect(await offersCampMove(t.db, thread)).toBe(false);
-    expect(await offersCampMove(t.db, lead.id)).toBe(false);
-    expect(await offersCampMove(t.db, await emptyChat(t, 'Loose'))).toBe(true);
+    expect((await campPromptScope(t.db, thread)).offersMove).toBe(false);
+    expect(await campPromptScope(t.db, lead.id)).toEqual({ offersMove: false, projectId: shop.id });
+    expect(await campPromptScope(t.db, await emptyChat(t, 'Loose'))).toEqual({
+      offersMove: true,
+      projectId: null,
+    });
   });
 
   it('refuses to dismiss a run from another chat', async () => {

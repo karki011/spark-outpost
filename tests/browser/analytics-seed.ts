@@ -1,3 +1,4 @@
+import { TEAMMATE_COLORS, TEAMMATE_SHAPES } from '../../packages/contracts/src/teammates.ts';
 import { withTransaction } from '../../apps/server/src/persistence/db.ts';
 import { ensureLocalWorkspace } from '../../apps/server/src/persistence/conversations.ts';
 import { seedRealisticAnalytics } from '../../apps/server/test/analytics-realistic.ts';
@@ -74,6 +75,30 @@ export async function seedChatSuggestions(): Promise<void> {
         );
       }
     }
+  } finally {
+    await db.end();
+  }
+}
+
+export async function seedMemoryImpact(): Promise<void> {
+  const db = openTestDb();
+  try {
+    const workspaceId = await ensureLocalWorkspace(db);
+    const spark = await db.query<{ id: string }>(
+      `INSERT INTO teammates (id,workspace_id,name,role,face_shape,face_color) VALUES (gen_random_uuid(),$1,'Juniper','Builder',$2,$3) RETURNING id`,
+      [workspaceId, TEAMMATE_SHAPES[1], TEAMMATE_COLORS[2]],
+    );
+    await db.query(
+      `UPDATE runs SET acting_teammate_id = $1, memory_delivery = CASE
+          WHEN provider <> 'codex' AND created_at >= now() - interval '12 days'
+            THEN '{"aboutMe":1,"spark":0,"learned":0,"camp":0,"campKinds":[],"chars":55,"projectId":null}'::jsonb
+          ELSE '{"aboutMe":0,"spark":0,"learned":0,"camp":0,"campKinds":[],"chars":0,"projectId":null}'::jsonb
+        END,
+        context_used = 18000 + extract(minute FROM created_at)::int * 10, context_size = 200000,
+        cost_usd = COALESCE(cost_usd, 0.10),cost_source = COALESCE(cost_source, 'estimated')
+        WHERE parent_run_id IS NULL`,
+      [spark.rows[0]!.id],
+    );
   } finally {
     await db.end();
   }

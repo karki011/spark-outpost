@@ -73,6 +73,10 @@ function publishingLine(facts: ChatPromptFacts): string | null {
 }
 
 export function chatPrompt(facts: ChatPromptFacts): string {
+  return chatPromptParts(facts).text;
+}
+
+export function chatPromptParts(facts: ChatPromptFacts) {
   const where = facts.project ? whereLines(facts.project) : [];
   const sections = [
     [text.INTRO, ...where].join('\n'),
@@ -87,7 +91,7 @@ export function chatPrompt(facts: ChatPromptFacts): string {
   if (custom !== '') sections.push(`${text.SETTINGS_HEADING}\n${custom}`);
   const aboutMe = aboutMeForSettings(custom, facts.aboutMe).text;
   if (aboutMe !== '') sections.push(aboutMe);
-  return sections.join('\n\n');
+  return { text: sections.join('\n\n'), aboutMe };
 }
 
 export interface ChatTurnFacts {

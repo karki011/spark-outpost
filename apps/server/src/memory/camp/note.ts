@@ -23,7 +23,8 @@ export async function campTurnNote(
   db: Queryable,
   input: RunInput,
   learned: string,
-): Promise<string> {
+): Promise<{ text: string; kinds: CampLessonKind[] }> {
+  const empty = { text: '', kinds: [] };
   const [root] = input.projectRoots;
   if (
     !root ||
@@ -44,10 +45,10 @@ export async function campTurnNote(
     input.assistantSent ||
     input.sparkWork
   )
-    return '';
+    return empty;
   const slots = MEMORY_LEARNED_TURN_LINES - (learned ? learned.split('\n').length - 1 : 0);
   if (slots <= 0 || !Object.values(topics).some((pattern) => pattern.test(input.userRequest)))
-    return '';
+    return empty;
   try {
     const { rows } = await db.query<{
       root_path: string;
@@ -64,7 +65,7 @@ export async function campTurnNote(
            WHERE other.conversation_id=cp.conversation_id AND other.project_id<>p.id)`,
       [input.workspaceId, input.identity.threadId, root],
     );
-    if (!rows.some((row) => topics[row.kind].test(input.userRequest))) return '';
+    if (!rows.some((row) => topics[row.kind].test(input.userRequest))) return empty;
     const source = rows[0]!.root_path;
     const [facts, approved] = await Promise.all([
       verifyCamp(root),
@@ -82,12 +83,16 @@ export async function campTurnNote(
       )
       .slice(0, slots);
     let note = intro;
+    const kinds: CampLessonKind[] = [];
     for (const fact of lines) {
       const next = note + '\n- ' + fact.text;
-      if (learned.length + 2 + next.length <= MEMORY_LEARNED_TURN_CHARS) note = next;
+      if (learned.length + 2 + next.length <= MEMORY_LEARNED_TURN_CHARS) {
+        note = next;
+        kinds.push(fact.kind);
+      }
     }
-    return note === intro ? '' : note;
+    return kinds.length ? { text: note, kinds } : empty;
   } catch {
-    return '';
+    return empty;
   }
 }

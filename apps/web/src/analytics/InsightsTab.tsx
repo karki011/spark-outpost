@@ -3,6 +3,7 @@ import type { AnalyticsInsights, Insight, InsightState } from '@spark-outpost/co
 import { requestChat } from '../app/chat-request.ts';
 import { ratePercent, usd } from './analytics-model.ts';
 import { insightsSummary, insightText } from './insights-text.ts';
+import { MemoryImpactSection } from './MemoryImpactSection.tsx';
 import { SuggestionsSection } from './SuggestionsSection.tsx';
 
 const STATE_LABELS: Record<InsightState, string> = {
@@ -100,6 +101,7 @@ export function InsightsTab({ data, onStartChat }: InsightsTabProps) {
         {insightsSummary(data.insights)} Each row comes from what Spark recorded on this computer.
         You decide what to change; nothing here changes a setting by itself.
       </p>
+      <MemoryImpactSection choice={data.window} />
       {data.insights.map((insight) => (
         <InsightRow key={insight.id} insight={insight} />
       ))}

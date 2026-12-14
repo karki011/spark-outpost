@@ -74,7 +74,17 @@ it('delivers only the kept, relevant fact on the provider turn', async () => {
       { db: t.db, providers: new Map([['claude', provider]]) },
       input(),
     );
+    expect(deps.memoryDelivery?.()).toBeNull();
     for await (const output of deps.providers.get('claude')!.run({} as ProviderTurn)) void output;
+    expect(deps.memoryDelivery?.()).toEqual({
+      projectId: id,
+      camp: received ? 1 : 0,
+      campKinds: received ? ['test'] : [],
+      aboutMe: 0,
+      spark: 0,
+      learned: 0,
+      chars: received.length,
+    });
     return received;
   };
   expect((await api.get(url()).expect(200)).body).toMatchObject({ enabled: false, lessons: [] });
@@ -93,7 +103,10 @@ it('delivers only the kept, relevant fact on the provider turn', async () => {
     { workflowStarted: true },
     { assistant: true },
   ]) {
-    expect(await campTurnNote(t.db, { ...input(), ...override }, '')).toBe('');
+    expect(await campTurnNote(t.db, { ...input(), ...override }, '')).toEqual({
+      text: '',
+      kinds: [],
+    });
   }
   await send({ action: 'disable' });
   expect(await sent()).not.toContain('test script');
@@ -131,7 +144,7 @@ it('refuses forged, stale and conflicting approvals and bounds repeated decision
   expect(replies.map((r) => r.status).sort()).toEqual([200, 409]);
   expect((await t.db.query('SELECT kind FROM camp_lessons')).rows).toEqual([{ kind: 'test' }]);
   await unlink(join(root, 'package.json'));
-  expect(await campTurnNote(t.db, input(), '')).toBe('');
+  expect(await campTurnNote(t.db, input(), '')).toEqual({ text: '', kinds: [] });
   expect((await send({ action: 'enable' })).lessons).toMatchObject([{ status: 'stale' }]);
 });
 
@@ -141,19 +154,22 @@ it('verifies the active worktree and refuses a different camp even with identica
   await mkdir(path);
   await save(path, 'never expose this script');
   const turn = { ...input(), projectRoots: [path] };
-  expect(await campTurnNote(t.db, turn, '')).toBe('');
+  expect(await campTurnNote(t.db, turn, '')).toEqual({ text: '', kinds: [] });
   await t.db.query(
     `INSERT INTO chat_worktrees(id,conversation_id,project_id,repo_root,path,branch,base_commit,owns_branch)
     VALUES ($1,$2,$3,$4,$5,'next','abc',true)`,
     [randomUUID(), chat, id, root, path],
   );
-  expect(await campTurnNote(t.db, turn, '')).toContain('test script');
+  expect(await campTurnNote(t.db, turn, '')).toEqual({
+    text: expect.stringContaining('test script'),
+    kinds: ['test'],
+  });
   await writeFile(join(root, '.sparkignore'), 'package.json');
-  expect(await campTurnNote(t.db, turn, '')).toBe('');
+  expect(await campTurnNote(t.db, turn, '')).toEqual({ text: '', kinds: [] });
   await unlink(join(root, '.sparkignore'));
   await save(path, 'changed');
-  expect(await campTurnNote(t.db, turn, '')).toBe('');
-  expect(await campTurnNote(t.db, input(), '')).toBe('');
+  expect(await campTurnNote(t.db, turn, '')).toEqual({ text: '', kinds: [] });
+  expect(await campTurnNote(t.db, input(), '')).toEqual({ text: '', kinds: [] });
   const other = randomUUID();
   await t.db.query(
     "INSERT INTO projects (id,workspace_id,name,root_path,camp_lessons_enabled) VALUES ($1,$2,'Other',$3,true)",
@@ -164,7 +180,7 @@ it('verifies the active worktree and refuses a different camp even with identica
     chat,
   ]);
   await save(path, 'never expose this script');
-  expect(await campTurnNote(t.db, turn, '')).toBe('');
+  expect(await campTurnNote(t.db, turn, '')).toEqual({ text: '', kinds: [] });
 });
 
 it('does not let delayed writes reverse removal or disabling', async () => {
@@ -174,7 +190,7 @@ it('does not let delayed writes reverse removal or disabling', async () => {
   await api.send('post', url(), keep).expect(200);
   await send({ ...item, action: 'remove' });
   await api.send('post', url(), keep).expect(409);
-  expect(await campTurnNote(t.db, input(), '')).toBe('');
+  expect(await campTurnNote(t.db, input(), '')).toEqual({ text: '', kinds: [] });
   await send({ action: 'disable' });
   await api.send('post', url(), { action: 'enable', revision: original.revision }).expect(409);
   expect((await current()).enabled).toBe(false);
@@ -188,7 +204,7 @@ it('preserves decisions and allows disabling while the camp is slow', async () =
     .mockRejectedValue(new verification.CampReadTimeout());
   try {
     expect(await current()).toMatchObject({ enabled: true, timedOut: true, lessons: [] });
-    expect(await campTurnNote(t.db, input(), '')).toBe('');
+    expect(await campTurnNote(t.db, input(), '')).toEqual({ text: '', kinds: [] });
     await api
       .send('post', url(), { action: 'remove', ...item, revision: kept.revision })
       .expect(503);

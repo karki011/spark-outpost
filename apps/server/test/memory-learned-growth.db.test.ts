@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryLineKey } from '@spark-outpost/contracts';
 import { applyMemoryCommand } from '../src/memory/command.ts';
+import { removeLearned } from '../src/memory/learned/entries.ts';
 import { learnedTurnNote } from '../src/memory/learned/note.ts';
 import { setMemoryLearning } from '../src/memory/learned/service.ts';
 import { deriveSuggestions, rescanSuggestions } from '../src/memory/review/derive.ts';
@@ -62,12 +63,14 @@ afterEach(async () => {
 });
 
 function variants(from: number, count: number): string[] {
-  const letters = [...BASE];
-  return Array.from({ length: count }, (_, offset) =>
-    letters
-      .map((letter, at) => (((from + offset) >> (at % 20)) & 1 ? letter.toUpperCase() : letter))
-      .join(''),
-  );
+  return Array.from({ length: count }, (_, offset) => {
+    let bits = from + offset;
+    return BASE.replace(/[a-z]/gu, (letter) => {
+      const upper = bits & 1;
+      bits >>>= 1;
+      return upper ? letter.toUpperCase() : letter;
+    });
+  });
 }
 
 const turn = () => ({
@@ -78,6 +81,17 @@ const turn = () => ({
 
 const noteAt = (day: number) => learnedTurnNote(t.db, turn(), dayAt(day));
 
+async function boundedNoteAt(day: number) {
+  const calls = vi.spyOn(t.db, 'query');
+  try {
+    const note = await noteAt(day);
+    expect(calls.mock.calls.length).toBeLessThanOrEqual(2);
+    return note;
+  } finally {
+    calls.mockRestore();
+  }
+}
+
 async function seedVariants(from: number, count: number, day: number): Promise<void> {
   const conversationId = Math.floor(day) % 2 === 1 ? camps.apiChat : camps.webChat;
   const chat = { workspaceId: t.workspaceId, conversationId };
@@ -87,7 +101,9 @@ async function seedVariants(from: number, count: number, day: number): Promise<v
 describe('a year of daily reviews', () => {
   it('turns 10,000 variants of one preference into one line with at most five cited messages', async () => {
     await learningOn(t.db, t.workspaceId);
-    expect(new Set(variants(0, 10_000).map(memoryLineKey))).toEqual(new Set([BASE]));
+    const texts = variants(0, 10_000);
+    expect(new Set(texts).size).toBe(10_000);
+    expect(new Set(texts.map(memoryLineKey))).toEqual(new Set([BASE]));
     await seedVariants(0, 3_400, 0.1);
     await seedVariants(3_400, 3_300, 1.1);
     await seedVariants(6_700, 3_300, 2.1);
@@ -115,7 +131,7 @@ describe('a year of daily reviews', () => {
     await seedVariants(80, 40, 2.1);
     await review(t.db, t.workspaceId, dayAt(3));
     await review(t.db, t.workspaceId, dayAt(4));
-    const dayFour = await noteAt(4);
+    const dayFour = await boundedNoteAt(4);
     expect(dayFour).toContain('- Keep replies short.');
     const [first] = await learned(t.db, t.workspaceId, dayAt(4));
     const largest: Record<string, number> = {};
@@ -131,7 +147,7 @@ describe('a year of daily reviews', () => {
       }
     }
 
-    expect(await noteAt(365)).toBe(dayFour);
+    expect(await boundedNoteAt(365)).toBe(dayFour);
     const [last] = await learned(t.db, t.workspaceId, dayAt(365));
     expect(last).toMatchObject({ id: first!.id, operationId: first!.operationId, paused: null });
     expect(largest).toMatchObject({
@@ -143,6 +159,17 @@ describe('a year of daily reviews', () => {
       teammate_memory_lines: 0,
     });
     expect(largest.memory_reviews).toBeLessThanOrEqual(31);
+
+    expect(await removeLearned(t.db, t.workspaceId, first!.id)).toBe(true);
+    await seedVariants(0, 10_000, 365.1);
+    await rescanSuggestions(t.db, t.workspaceId);
+    await review(t.db, t.workspaceId, dayAt(366));
+    expect(await boundedNoteAt(366)).toBe('');
+    expect(await tableCounts(t.db, GROWING)).toMatchObject({
+      memory_learned: 0,
+      memory_learned_evidence: 0,
+      memory_suppressions: 1,
+    });
   }, 180_000);
 
   it('pauses a line with no new request for 90 days, in one catch-up, and resumes it on new ones', async () => {

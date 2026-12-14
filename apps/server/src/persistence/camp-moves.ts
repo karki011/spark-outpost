@@ -208,11 +208,16 @@ export async function dismissCampMoveOffer(
   return rowCount === 1;
 }
 
-export async function offersCampMove(db: Queryable, conversationId: string): Promise<boolean> {
-  const { rowCount } = await db.query(
-    `SELECT 1 FROM conversations c WHERE c.id = $1 AND ${MOVABLE_CHAT}
-       AND NOT EXISTS (SELECT 1 FROM conversation_projects cp WHERE cp.conversation_id = c.id)`,
+export async function campPromptScope(db: Queryable, conversationId: string) {
+  const { rows } = await db.query<{ movable: boolean; projects: string[] }>(
+    `SELECT (${MOVABLE_CHAT}) AS movable,
+       ARRAY(SELECT cp.project_id FROM conversation_projects cp WHERE cp.conversation_id = c.id LIMIT 2) AS projects
+     FROM conversations c WHERE c.id = $1`,
     [conversationId],
   );
-  return rowCount === 1;
+  const row = rows[0];
+  return {
+    offersMove: row?.movable === true && row.projects.length === 0,
+    projectId: row?.projects.length === 1 ? row.projects[0]! : null,
+  };
 }

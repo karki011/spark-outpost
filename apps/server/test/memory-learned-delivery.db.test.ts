@@ -78,8 +78,18 @@ async function sentTurn(one: RunInput): Promise<string> {
     },
   } as unknown as Provider;
   const deps = { db: t.db, providers: new Map([['claude', inner]]) };
-  const wrapped = (await withChatPrompt(deps, one)).providers.get('claude')!;
+  const prompted = await withChatPrompt(deps, one);
+  const wrapped = prompted.providers.get('claude')!;
   for await (const _ of wrapped.run({ spark: {} } as unknown as ProviderTurn)) void _;
+  const turn = JSON.parse(received) as { turnPreamble?: string };
+  if (!one.assistant) {
+    const learned = turn.turnPreamble?.startsWith(LEARNED_NOTE_INTRO)
+      ? linesOf(turn.turnPreamble).length
+      : 0;
+    expect(prompted.memoryDelivery?.()?.learned).toBe(learned);
+  } else {
+    expect(prompted.memoryDelivery).toBeUndefined();
+  }
   return received;
 }
 
