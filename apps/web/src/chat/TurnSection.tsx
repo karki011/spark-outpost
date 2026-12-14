@@ -1,4 +1,6 @@
 import { AboutMeNote, storedAboutMeNote } from './about-me/AboutMeNote.tsx';
+import { MemoryNoteLines } from './memory/MemoryNoteLines.tsx';
+import { notesOfRuns } from './memory/memory-notes.ts';
 import { memo } from 'react';
 import type { ConversationDetail, Message, Project, Run } from '@spark-outpost/contracts';
 import { isCrewTurn, isSparkLed } from '../crew/conversation-crew.ts';
@@ -119,6 +121,10 @@ function TurnBody({
       {soloHidden && <TurnSteers detail={detail} run={run} placedIn={steersPlacedIn} />}
       <StartedLines starts={detail.threadStarts} runIds={runIds} />
       <AboutMeNote note={storedAboutMeNote(detail.aboutMeNotes, runIds)} />
+      <MemoryNoteLines
+        notes={notesOfRuns(detail.memoryNotes, runIds)}
+        conversationId={detail.conversation.id}
+      />
       <CampMoveLines moves={detail.campMoves} runIds={runIds} />
       <AskLines
         asks={detail.asks}

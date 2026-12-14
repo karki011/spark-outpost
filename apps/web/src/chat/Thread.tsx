@@ -40,6 +40,8 @@ import { useRestoredAgentTabs } from '../terminal/dock/use-agent-tabs.ts';
 import { useTurnWindow } from './turn-window/use-turn-window.ts';
 import { usePlanTabOpens } from './plans/use-plan-tab-opens.ts';
 import { CampMoveOffer } from './camp-move/CampMoveOffer.tsx';
+import { MemoryNoteLines } from './memory/MemoryNoteLines.tsx';
+import { placeLooseNotes } from './memory/memory-notes.ts';
 
 interface ThreadProps {
   detail: ConversationDetail;
@@ -88,13 +90,13 @@ export const Thread = memo(function Thread({
     `${detail.messages.length}:${turnWindow.mounted.size}`,
     revealMessage,
   );
-  const topics = placeTopics(
-    detail.topics ?? [],
-    turns.map(({ run, userMessage }) => ({
-      runId: run.id,
-      at: userMessage?.createdAt ?? run.createdAt,
-    })),
-  );
+  const timedTurns = turns.map(({ run, userMessage }) => ({
+    runId: run.id,
+    at: userMessage?.createdAt ?? run.createdAt,
+  }));
+  const topics = placeTopics(detail.topics ?? [], timedTurns);
+  const chatId = detail.conversation.id;
+  const looseNotes = placeLooseNotes(detail.memoryNotes, timedTurns);
 
   usePendingArrival(follow);
   const intro = useChatPane().intro;
@@ -137,6 +139,7 @@ export const Thread = memo(function Thread({
             {!intro && <TodaySoFar voice={voice} onOpenChat={onOpenChat} />}
             {!intro && repos[0] && <RepoKit project={repos[0]} />}
           </div>
+          <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
         </div>
       </div>
     );
@@ -150,6 +153,7 @@ export const Thread = memo(function Thread({
         {topics.before.get(run.id)?.map((topic) => (
           <AssistantTopicDivider key={topic.id} topic={topic} />
         ))}
+        <MemoryNoteLines notes={looseNotes.before.get(run.id)} conversationId={chatId} />
         <TurnSection
           run={run}
           userMessage={userMessage}
@@ -189,6 +193,7 @@ export const Thread = memo(function Thread({
             {topics.after.map((topic) => (
               <AssistantTopicDivider key={topic.id} topic={topic} />
             ))}
+            <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
             {detail.conversation.archivedAt && detail.conversation.autoArchivedDays && (
               <TopicDivider label={archivedInactiveLine(detail.conversation.autoArchivedDays)} />
             )}
