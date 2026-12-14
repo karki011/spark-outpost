@@ -12,22 +12,22 @@ const shownDay = new Date(`${retiresOn}T00:00:00Z`).toLocaleDateString('en-US', 
   day: 'numeric',
   timeZone: 'UTC',
 });
-const TITLE = `2 settings use GPT-5.6 Sol, retiring ${shownDay}`;
+const TITLE = `2 settings use GPT-5.6 Luna, retiring ${shownDay}`;
 
 async function seedRetiringPicks(): Promise<void> {
   await resetTestDatabase({ onboarded: true, connected: ['codex'], catalog: true });
   const db = openTestDb();
   try {
-    const facts = { 'gpt-5.6-sol': { retiresOn, successor: 'gpt-6-sol' } };
+    const facts = { 'gpt-5.6-luna': { retiresOn, successor: 'gpt-6-sol' } };
     await db.query(`UPDATE provider_capabilities SET model_facts = $1 WHERE provider = 'codex'`, [
       JSON.stringify(facts),
     ]);
     await db.query(
-      `UPDATE provider_connections SET model = 'gpt-5.6-sol' WHERE provider = 'codex'`,
+      `UPDATE provider_connections SET model = 'gpt-5.6-luna' WHERE provider = 'codex'`,
     );
     await db.query(
       `INSERT INTO delegation_tiers (workspace_id, provider, tier, model)
-       SELECT workspace_id, 'codex', 'heavy', 'gpt-5.6-sol' FROM provider_connections
+       SELECT workspace_id, 'codex', 'heavy', 'gpt-5.6-luna' FROM provider_connections
        WHERE provider = 'codex'`,
     );
   } finally {
