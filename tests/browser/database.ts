@@ -53,6 +53,7 @@ interface ResetOptions {
 
 const RESET_TABLES = [
   'about_me_lines',
+  'memory_previews',
   'chat_reviews',
   'chat_suggestions',
   'chat_suggestion_runs',

@@ -122,6 +122,7 @@ Off until the user turns it on (`profiles.chat_suggestions`, Mac only). Code is 
 - **Suggest step.** Once a week (claimed per week on `profiles.chat_suggestions_tried_on`), or from **Look again now**, when habits no suggestion has used exist. The model sees habit sentences with short refs, never chat or message ids. A skill needs habits from two chats; an About me line needs a preference or two chats. Counts shown to the user come from the join, not the model. A habit belongs to one suggestion, so a dismissed suggestion is not offered again.
 - **Using one.** A skill opens a new chat with the draft as an unsent message. An About me line is saved through the user's own About me save on the Mac. Neither happens without the user's click, and no suggestion kind can change a mode, rule or allow list.
 - **Routes.** `GET /api/analytics/suggestions` is `always`; the setting, refresh, done and dismiss routes are `never`.
+- **Shared with memory.** The past chats preview (`SPARK_MEMORY_PLAN.md`, phase 2) drives this same label step for its own switch and range, so a chat is read once for both. `advanceSuggestions` runs when either switch is on, takes a preview batch first, and does the weekly suggest step only while Suggestions from chats is on.
 
 Not built: suggestions that open a setting, a suggestion from the five rows above, re-reading chats when the prompt version changes, pruning of old labels, and a contract test of the reply shape for each provider (the parser accepts fenced or bare JSON and fails closed).
 

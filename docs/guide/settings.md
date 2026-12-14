@@ -13,9 +13,9 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | Section                     | Holds                                                                                                                             | More                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | **General**: profile        | **What should Spark call you?** and **Personality** (**Friendly**).                                                               | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Voice**                   | Mac app: push to talk, **Speech model**, **Shortcut**.                                                                            | [Voice](voice.md)                                       |
+| **Voice**                   | Mac: push to talk, **Speech model**, **Shortcut**.                                                                                | [Voice](voice.md)                                       |
 | **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Memory**                  | **About me**.                                                                                                                     | [Preferences](about-me.md)                              |
+| **Memory**                  | **About me**, **Learn from past chats**.                                                                                          | [Preferences](about-me.md)                              |
 | **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                | [Privacy](privacy-screen.md)                            |
 
 ### Notifications
@@ -26,7 +26,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
 | **Morning brief**                                                                                                                                             | 7:00                                                   | Summary on **Home**                                     |
 | **Status companion**                                                                                                                                          | **Show**                                               | [Island](desktop-companion.md#inside-the-app)           |
-| Mac app: **Show Spark Island**, **Spark Island size**, **Show in menu bar**                                                                                   | Off, **Full**, off                                     | [Island](desktop-companion.md)                          |
+| Mac: **Show Spark Island**, **Spark Island size**, **Show in menu bar**                                                                                       | Off, **Full**, off                                     | [Island](desktop-companion.md)                          |
 | **Dock badge and notifications**                                                                                                                              | On                                                     | [Island](desktop-companion.md#when-spark-island-is-off) |
 | **Open requests by themselves**, **Island chimes**                                                                                                            | On, off                                                | [Island](desktop-companion.md#answer-a-card)            |
 | **Hide in screen sharing**                                                                                                                                    | On                                                     | [Island](desktop-companion.md#turn-it-on-and-size-it)   |
@@ -44,7 +44,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | Section                      | Holds                                                                        | More                                                             |
 | ---------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | **AI providers**             | Claude, Codex, Z.ai, **Custom endpoint**, **Agents**; Jev under **Advisor**. | [Providers](providers-and-models.md), [Agents](custom-agents.md) |
-| **AI providers**: **Models** | Cost and benchmarks per model.                                               | [Models](providers-and-models.md#read-the-model-cards)           |
+| **AI providers**: **Models** | Cost and benchmarks.                                                         | [Models](providers-and-models.md#read-the-model-cards)           |
 | **Usage**                    | Tokens and cost per reply, by provider; **~** marks Codex estimates.         | [Jev](jev.md#what-it-costs)                                      |
 
 ## Work

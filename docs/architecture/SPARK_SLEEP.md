@@ -1,6 +1,8 @@
 # Spark Sleep (plan)
 
 > **Status: plan, not built (November 6, 2026; revised November 7).** Nothing here is implemented. The proposal was revised after the prototype tests below: notes are matched to each request instead of sent as a fixed preamble, every note is fact-checked before it is kept, and consolidation prefers stable conventions. It applies the ideas of "Language Models Need Sleep" (arXiv 2606.03979, Google Research) to Spark, without training any model.
+>
+> **Superseded as the plan of record (December 14, 2026).** Memory is now built in the phases of `SPARK_MEMORY_PLAN.md`; project memory as described here is its phase 5 (camp lessons). This document stays as the record of the prototype and its results, which have not been rerun for that plan.
 
 ## The paper in one page
 

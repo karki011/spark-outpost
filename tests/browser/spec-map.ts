@@ -214,6 +214,7 @@ export const SPEC_GROUPS = {
   ],
   'settings-providers': [
     'about-me',
+    'memory-history',
     'agent-instructions',
     'fast-mode',
     'keychain-notice',
