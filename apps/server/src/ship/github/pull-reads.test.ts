@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { restConnection } from './connection.ts';
-import { ciStatus, pagesCovering, readPull } from './pull-reads.ts';
+import { ciStatus, pagesCovering, readGateSection, readPull } from './pull-reads.ts';
 
 const run = (name: string, status: string, conclusion: string | null) => ({
   name,
@@ -130,7 +130,7 @@ describe('readPull', () => {
       submittedAt: pull.updated_at,
       body: 'Looks good.',
     });
-    expect(result.statuses.at(-1)).toEqual({ context: 'deploy', state: 'error' });
+    expect(result.statuses?.at(-1)).toEqual({ context: 'deploy', state: 'error' });
   });
 
   it('never advertises passing or approved when the page bound cuts off evidence', async () => {
@@ -177,9 +177,6 @@ describe('readPull', () => {
     const connection = github((route) => {
       if (route === 'pulls/42')
         return { ...pull, comments: 1, review_comments: 2, changed_files: 3 };
-      if (route.endsWith('/reviews')) return [];
-      if (route.endsWith('/status')) return { statuses: [{ context: 'policy', state: 'pending' }] };
-      if (route.endsWith('/check-runs')) return { check_runs: [passed] };
       if (route === 'issues/42/comments')
         return [
           {
@@ -193,8 +190,6 @@ describe('readPull', () => {
       throw new Error(route);
     });
     expect(await readPull(connection, repo, 42, range, 'issueComments')).toMatchObject({
-      ci: { state: 'pending' },
-      statusesComplete: true,
       issueComments: {
         items: [
           {
@@ -209,3 +204,26 @@ describe('readPull', () => {
     });
   });
 });
+
+it.each(['reviews', 'checks', 'statuses'] as const)(
+  'reads only the requested page beyond 500 for %s',
+  async (section) => {
+    const connection = github((route, page) => {
+      if (route === 'pulls/42') return pull;
+      if (section === 'reviews' && route === 'pulls/42/reviews' && page === 7) return [];
+      expect(page).toBe(6);
+      if (section === 'reviews' && route === 'pulls/42/reviews') return Array(100).fill(approved);
+      if (section === 'statuses' && route.endsWith('/status'))
+        return {
+          total_count: 600,
+          statuses: Array(100).fill({ context: 'lint', state: 'success' }),
+        };
+      if (section === 'checks' && route.endsWith('/check-runs'))
+        return { total_count: 600, check_runs: Array(100).fill(passed) };
+      throw Error(route);
+    });
+    const result = await readGateSection(connection, repo, 42, { offset: 590, limit: 20 }, section);
+    expect(result.total).toBe(600);
+    expect(result.items).toHaveLength(10);
+  },
+);

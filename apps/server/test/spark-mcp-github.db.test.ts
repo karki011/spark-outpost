@@ -236,6 +236,47 @@ describe('spark_pr', () => {
     }
   });
 
+  it('pages past the summary cap and uses null for an unknown review count', async () => {
+    const project = await linkProject();
+    await connectGitHub();
+    addPull(9, {
+      checks: Array.from({ length: 600 }, (_, i) => ({
+        name: 'test-' + i,
+        status: 'completed',
+        conclusion: 'success',
+      })),
+      reviews: Array.from({ length: 101 }, (_, i) => ({
+        id: i + 1,
+        user: { login: 'ana' },
+        state: 'COMMENTED',
+      })),
+    });
+    const page = async (section: string, offset: number) =>
+      (
+        await call('spark_pr', { project: project.name, number: 9, section, offset, limit: 10 })
+      ).json<Record<string, unknown>>();
+    expect(await page('checks', 490)).toMatchObject({
+      total: 600,
+      nextOffset: 500,
+      checksComplete: false,
+    });
+    expect(await page('checks', 599)).toMatchObject({
+      total: 600,
+      items: [{ name: 'test-599' }],
+      checksComplete: true,
+    });
+    expect(await page('reviews', 90)).toMatchObject({
+      total: null,
+      nextOffset: 100,
+      reviewsComplete: false,
+    });
+    expect(await page('reviews', 100)).toMatchObject({
+      total: 101,
+      items: [{ id: 101 }],
+      reviewsComplete: true,
+    });
+  });
+
   it('advances by delivered reviews even when the result budget shortens a page', async () => {
     const project = await linkProject();
     await connectGitHub();

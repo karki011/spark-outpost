@@ -3,7 +3,13 @@ import { connectionForPull, parsePullId } from '../../github-inbox/review/materi
 import { reviewForRun } from '../../github-inbox/review/views.ts';
 import { connectionFor } from '../../ship/github/access.ts';
 import { GITHUB_VIA, GitHubApiError, type GitHubConnection } from '../../ship/github/connection.ts';
-import { listPulls, readPull, type PullSection, type Range } from '../../ship/github/pull-reads.ts';
+import {
+  listPulls,
+  readGateSection,
+  readPull,
+  type PullSection,
+  type Range,
+} from '../../ship/github/pull-reads.ts';
 import { pickRemote } from '../../ship/git.ts';
 import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../../ship/remote.ts';
 import { redactValue } from '../../audit/redact.ts';
@@ -109,6 +115,42 @@ async function reviewRepo({ deps, scope }: SparkToolContext, number: number) {
   return { project: null, repo: linked.repo, connection };
 }
 
+function sectionResult(
+  meta: {
+    number: number;
+    headSha: string;
+    section: PullSection;
+    repo: string;
+    project: string | null;
+    via: string;
+  },
+  total: number | null,
+  rows: unknown[],
+  range: Range,
+  complete: boolean,
+) {
+  let items = rows.slice(0, RESULT_MAX_ITEMS);
+  const result = () => {
+    const next = range.offset + items.length;
+    const more = total === null ? !complete : next < total;
+    return {
+      ...meta,
+      total,
+      offset: range.offset,
+      items,
+      ...(items.length && more ? { nextOffset: next } : {}),
+      ...(meta.section === 'reviews' || meta.section === 'statuses' || meta.section === 'checks'
+        ? { [`${meta.section}Complete`]: complete && !more }
+        : {}),
+      ...(!items.length && more ? { incomplete: true } : {}),
+    };
+  };
+  while (items.length > 1 && JSON.stringify(redactValue(result())).length > RESULT_MAX_CHARS) {
+    items = items.slice(0, Math.floor(items.length / 2));
+  }
+  return result();
+}
+
 async function pullRequest(
   context: SparkToolContext,
   args: {
@@ -124,50 +166,48 @@ async function pullRequest(
     ? await reviewRepo(context, args.number)
     : await projectRepo(context, args.project);
   const range = { offset: args.offset, limit: args.limit };
-  const pull = await reading(repo, `pull request #${args.number}`, () =>
-    readPull(connection, repo, args.number, range, args.section),
-  );
   const clipBody = <T extends { body: string }>(item: T) => ({
     ...item,
     body: clip(item.body, args.maxChars),
   });
   const origin = { project, repo: repoSlug(repo), via: GITHUB_VIA[connection.method] };
-  const reviews = pull.reviews.map(clipBody);
+  const section = args.section;
+  const missing = `pull request #${args.number}`;
+  if (section === 'checks' || section === 'statuses' || section === 'reviews') {
+    const page = await reading(repo, missing, () =>
+      readGateSection(connection, repo, args.number, range, section),
+    );
+    const items = page.items.map((item) => ('body' in item ? clipBody(item) : item));
+    return sectionResult(
+      { ...origin, number: args.number, headSha: page.headSha, section },
+      page.total,
+      items,
+      range,
+      page.complete,
+    );
+  }
+  const pull = await reading(repo, missing, () =>
+    readPull(connection, repo, args.number, range, section),
+  );
   const lists = {
     files: pull.files,
     reviewComments: { ...pull.reviewComments, items: pull.reviewComments.items.map(clipBody) },
     issueComments: { ...pull.issueComments, items: pull.issueComments.items.map(clipBody) },
   };
-  const section = args.section;
   if (section) {
-    const gates = { checks: pull.checks, statuses: pull.statuses, reviews };
-    const list =
-      section === 'checks' || section === 'statuses' || section === 'reviews'
-        ? {
-            total: gates[section].length,
-            items: gates[section].slice(range.offset, range.offset + range.limit),
-          }
-        : lists[section];
-    const meta = {
-      ...origin,
-      number: pull.number,
-      headSha: pull.headSha,
-      section,
-      checksComplete: pull.checksComplete,
-      statusesComplete: pull.statusesComplete,
-      reviewsComplete: pull.reviewsComplete,
-    };
-    let items: unknown[] = list.items.slice(0, RESULT_MAX_ITEMS);
-    const result = () => ({ ...meta, ...pageOf({ total: list.total, items }, range) });
-    while (items.length > 1 && JSON.stringify(redactValue(result())).length > RESULT_MAX_CHARS) {
-      items = items.slice(0, Math.floor(items.length / 2));
-    }
-    return result();
+    const { total, items } = lists[section];
+    return sectionResult(
+      { ...origin, number: pull.number, headSha: pull.headSha, section },
+      total,
+      items,
+      range,
+      true,
+    );
   }
   return {
     ...origin,
     ...pull,
-    reviews,
+    reviews: pull.reviews.map(clipBody),
     body: clip(pull.body, args.maxChars),
     files: pageOf(lists.files, range),
     reviewComments: pageOf(lists.reviewComments, range),
@@ -196,7 +236,7 @@ export const githubTools = [
     needs: 'pull_requests',
     title: 'Pull request',
     description:
-      "One pull request on a camp's GitHub repo (in Reviews, only the assigned PR, ignoring project): full headSha, CI checks and commit statuses, reviews, files and comments. For shortened lists request section from offset 0 and follow nextOffset. Complete flags indicate upstream coverage only. Without section, offset/limit page files and both comment lists together.",
+      "One pull request on a camp's GitHub repo (in Reviews, only the assigned PR, ignoring project): full headSha, CI checks and commit statuses, reviews, files and comments. For shortened lists request section from offset 0 and follow nextOffset. Section totals are null when unknown. Follow nextOffset until absent. A false completion flag on the last page means evidence is incomplete. Without section, offset/limit page files and both comment lists together.",
     input: {
       project: projectInput,
       number: z.number().int().positive().describe('Pull request number.'),

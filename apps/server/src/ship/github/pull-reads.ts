@@ -169,25 +169,51 @@ interface GatePage<T> {
 
 async function readPages<T>(
   path: string,
-  maxPages: number,
+  window: number | Range,
   read: (url: string) => Promise<GatePage<T>>,
 ) {
+  const fetchPage = (page: number) => read(`${path}?per_page=${GITHUB_PAGE_SIZE}&page=${page}`);
+  if (typeof window !== 'number') {
+    const page = Math.floor(window.offset / GITHUB_PAGE_SIZE) + 1;
+    const start = window.offset % GITHUB_PAGE_SIZE;
+    const { items, total } = await fetchPage(page);
+    const end = (page - 1) * GITHUB_PAGE_SIZE + items.length;
+    const slice = items.slice(start, start + window.limit);
+    if (total !== undefined) return { items: slice, total, complete: end === total };
+    if (items.length < GITHUB_PAGE_SIZE) {
+      return { items: slice, total: items.length || page === 1 ? end : null, complete: true };
+    }
+    if (start + slice.length === items.length && !(await fetchPage(page + 1)).items.length) {
+      return { items: slice, total: end, complete: true };
+    }
+    return { items: slice, total: null, complete: false };
+  }
   const items: T[] = [];
   let expected: number | undefined;
-  for (let page = 1; page <= maxPages; page++) {
-    const result = await read(`${path}?per_page=${GITHUB_PAGE_SIZE}&page=${page}`);
+  for (let page = 1; page <= window; page++) {
+    const result = await fetchPage(page);
     items.push(...result.items);
     if (expected !== undefined && expected !== result.total) break;
     expected = result.total;
-    if (expected === items.length) return { items, complete: true };
-    if (result.items.length < GITHUB_PAGE_SIZE) return { items, complete: expected === undefined };
+    if (expected === items.length || result.items.length < GITHUB_PAGE_SIZE) {
+      return {
+        items,
+        total: expected ?? items.length,
+        complete: expected === undefined || expected === items.length,
+      };
+    }
   }
-  return { items, complete: false };
+  return { items, total: expected ?? null, complete: false };
 }
 
-async function commitStatuses(connection: GitHubConnection, commit: string, number: number) {
+async function commitStatuses(
+  connection: GitHubConnection,
+  commit: string,
+  number: number,
+  window: number | Range,
+) {
   try {
-    return await readPages(`${commit}/status`, MAX_GATE_PAGES, async (url) => {
+    return await readPages(`${commit}/status`, window, async (url) => {
       const result = await connection.get(
         url,
         statusesSchema,
@@ -197,7 +223,7 @@ async function commitStatuses(connection: GitHubConnection, commit: string, numb
     });
   } catch (error) {
     if (!(error instanceof GitHubApiError) || ![403, 404].includes(error.status)) throw error;
-    return { items: [], complete: false };
+    return { items: [], total: null, complete: false };
   }
 }
 
@@ -210,27 +236,42 @@ function asCheck({ context, state }: CommitStatus): CheckRun {
   };
 }
 
-async function pullBasics(
-  connection: GitHubConnection,
-  repo: RepoRef,
-  number: number,
-  detail: boolean,
-) {
+async function pullSource(connection: GitHubConnection, repo: RepoRef, number: number) {
   const path = `${repoPath(repo)}/pulls/${number}`;
   const pull = await connection.get(path, pullDetailSchema, `reading pull request #${number}`);
   const commit = `${repoPath(repo)}/commits/${encodeURIComponent(pull.head.sha)}`;
+  return {
+    path,
+    pull,
+    reviews: (window: number | Range) =>
+      readPages(`${path}/reviews`, window, async (url) => ({
+        items: await connection.get(
+          url,
+          z.array(reviewSchema),
+          `reading the reviews of #${number}`,
+        ),
+      })),
+    checks: (window: number | Range) =>
+      readPages(`${commit}/check-runs`, window, async (url) => {
+        const result = await connection.get(
+          url,
+          checkRunsSchema,
+          `reading the checks of #${number}`,
+        );
+        return { items: result.check_runs, total: result.total_count };
+      }),
+    statuses: (window: number | Range) => commitStatuses(connection, commit, number, window),
+  };
+}
+type Source = Awaited<ReturnType<typeof pullSource>>;
+async function pullBasics(source: Source, detail: boolean) {
   const pages = detail ? MAX_GATE_PAGES : 1;
   const [reviews, checks, statuses] = await Promise.all([
-    readPages(`${path}/reviews`, pages, async (url) => ({
-      items: await connection.get(url, z.array(reviewSchema), `reading the reviews of #${number}`),
-    })),
-    readPages(`${commit}/check-runs`, pages, async (url) => {
-      const result = await connection.get(url, checkRunsSchema, `reading the checks of #${number}`);
-      return { items: result.check_runs, total: result.total_count };
-    }),
-    detail ? commitStatuses(connection, commit, number) : null,
+    source.reviews(pages),
+    source.checks(pages),
+    detail ? source.statuses(pages) : null,
   ]);
-  return { path, pull, reviews, checks, statuses };
+  return { pull: source.pull, reviews, checks, statuses };
 }
 
 function summary({ pull, reviews, checks, statuses }: Awaited<ReturnType<typeof pullBasics>>) {
@@ -273,7 +314,9 @@ export async function listPulls(
   return Promise.all(
     listed
       .slice(0, limit)
-      .map(async ({ number }) => summary(await pullBasics(connection, repo, number, false))),
+      .map(async ({ number }) =>
+        summary(await pullBasics(await pullSource(connection, repo, number), false)),
+      ),
   );
 }
 
@@ -285,10 +328,11 @@ export async function readPull(
   repo: RepoRef,
   number: number,
   range: Range,
-  section?: PullSection,
+  section?: Extract<PullSection, 'files' | 'reviewComments' | 'issueComments'>,
 ) {
-  const data = await pullBasics(connection, repo, number, true);
-  const { path, pull, reviews, checks, statuses } = data;
+  const source = await pullSource(connection, repo, number);
+  const { path, pull } = source;
+  const data = section ? null : await pullBasics(source, true);
   const issuePath = `${repoPath(repo)}/issues/${number}/comments`;
   const [files, reviewComments, issueComments] = await Promise.all([
     section && section !== 'files'
@@ -323,24 +367,22 @@ export async function readPull(
         ),
   ]);
   return {
-    ...summary(data),
+    ...(data
+      ? {
+          ...summary(data),
+          statusesComplete: data.statuses?.complete ?? false,
+          statuses: data.statuses?.items ?? [],
+          checks: data.checks.items,
+        }
+      : {}),
+    number: pull.number,
     headSha: pull.head.sha,
-    statusesComplete: statuses?.complete ?? false,
-    statuses: statuses?.items ?? [],
     body: pull.body ?? '',
     merged: pull.merged ?? pull.merged_at != null,
     additions: pull.additions,
     deletions: pull.deletions,
     files: { total: pull.changed_files, items: files },
-    checks: checks.items,
-    reviews: reviews.items.map((review) => ({
-      id: review.id,
-      user: login(review.user),
-      state: review.state,
-      body: review.body ?? '',
-      commitSha: review.commit_id,
-      submittedAt: review.submitted_at,
-    })),
+    reviews: data?.reviews.items.map(reviewFields) ?? [],
     reviewComments: {
       total: pull.review_comments,
       items: reviewComments.map((comment) => ({
@@ -354,5 +396,32 @@ export async function readPull(
       total: pull.comments,
       items: issueComments.map(commentFields),
     },
+  };
+}
+
+function reviewFields(review: Review) {
+  return {
+    id: review.id,
+    user: login(review.user),
+    state: review.state,
+    body: review.body ?? '',
+    commitSha: review.commit_id,
+    submittedAt: review.submitted_at,
+  };
+}
+
+export async function readGateSection(
+  connection: GitHubConnection,
+  repo: RepoRef,
+  number: number,
+  range: Range,
+  section: 'checks' | 'statuses' | 'reviews',
+) {
+  const source = await pullSource(connection, repo, number);
+  const page = await source[section](range);
+  return {
+    headSha: source.pull.head.sha,
+    ...page,
+    items: page.items.map((item) => ('user' in item ? reviewFields(item) : item)),
   };
 }
