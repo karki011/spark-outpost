@@ -45,6 +45,7 @@ import {
 } from './composer/composer-hint.ts';
 import { SparkSuggestion } from '../teammates/SparkSuggestion.tsx';
 import { useMentionSparks } from '../teammates/use-mention-sparks.ts';
+import { useTypingTo } from '../teammates/listening.ts';
 import { ContextBar } from './project/ContextBar.tsx';
 import { useMentionWorkflows } from '../crew-flows/use-mention-workflows.ts';
 import { MentionPicker } from './project/MentionPicker.tsx';
@@ -122,6 +123,7 @@ export function Composer({
     repoPopover.anchorRef.current?.focus();
   };
   const sparks = useMentionSparks(conversationId);
+  useTypingTo(conversationId, voice.value, textareaRef);
   const { workflows, refresh: refreshWorkflows } = useMentionWorkflows();
   const mention = useMention({
     repos,

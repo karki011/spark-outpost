@@ -1,0 +1,1 @@
+change: **found something** on a Spark is amber everywhere, as in its Checks list, and only the Spark whose own step found something shows it. The line now reads "One of my checks found something." Closing **Try it** returns to the **···** button, and a Spark opened from **Used in** always opens on **Setup**.

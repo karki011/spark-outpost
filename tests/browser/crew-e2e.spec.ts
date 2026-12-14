@@ -3,7 +3,7 @@ import { crewFileSchema, sparkFolderSchema } from '../../packages/contracts/src/
 import { workflowRunSchema } from '../../packages/contracts/src/crew-run.ts';
 import { workflowFileSchema } from '../../packages/contracts/src/crew-workflow.ts';
 import { openFold } from './crew-editor-kit.ts';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { openFromMore } from './navigation.ts';
 
@@ -53,6 +53,7 @@ test('a Spark with a skill and a two-step workflow are built on the page and run
     .locator('main.sparks')
     .getByRole('button', { name: /^Open Security\./ })
     .click();
+  await openSparkEditor(page, 'Security', 'Setup');
   await page.getByRole('button', { name: 'Edit instructions' }).click();
   await page
     .getByRole('textbox', { name: /^Contents of / })
@@ -81,6 +82,7 @@ test('a Spark with a skill and a two-step workflow are built on the page and run
   ]);
   expect(folder.problems).toEqual([]);
 
+  await page.getByRole('button', { name: 'Back to Security' }).click();
   await page.getByRole('button', { name: 'All Sparks' }).click();
   await page.getByRole('tab', { name: /^Workflows/ }).click();
   await page.getByRole('button', { name: 'New workflow' }).first().click();

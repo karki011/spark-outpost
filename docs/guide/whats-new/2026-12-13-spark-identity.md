@@ -1,0 +1,2 @@
+change: A Spark's page opens on who it is and what it did: its face, name, status and a line in its own words on the left, with **Talk to**, **Check now** and a **···** menu, and its work on the right. **Setup**, **Instructions and skills**, **Files**, **Try it** and **Ask an agent** are in **···**. A Spark whose quiet check sent an unread report shows **found something** with a count on its face, and a Spark's face in a chat looks up while you type to it.
+do: See [Set up a Spark](spark-setup.md).

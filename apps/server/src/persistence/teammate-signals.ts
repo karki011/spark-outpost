@@ -21,6 +21,7 @@ import {
 } from './attention-owners.ts';
 import { QUIET_CLEAN_TICK } from './attention-items.ts';
 import type { Queryable } from './db.ts';
+import { unreadFindings } from './spark-findings.ts';
 
 const FIRST_PROJECT = `(SELECT p.name FROM conversation_projects cp
   JOIN projects p ON p.id = cp.project_id
@@ -199,10 +200,11 @@ interface SparkSignals {
   chats: readonly ChatRow[];
   jobs: readonly JobRow[];
   attention: SparkAttention;
+  found: number;
 }
 
 function teammateView(teammate: Teammate, signals: SparkSignals, now: Date): TeammateView {
-  const { chats, jobs, attention } = signals;
+  const { chats, jobs, attention, found } = signals;
   const pieces = runningPieces(chats, jobs);
   const runs = [
     ...chats.map((row) =>
@@ -220,6 +222,7 @@ function teammateView(teammate: Teammate, signals: SparkSignals, now: Date): Tea
     needsYou: attention.needsYou,
     needsYouKeys: attention.needsYouKeys.slice(0, TEAMMATE_NEEDS_YOU_KEYS_MAX),
     workingIn: pieces.slice(0, TEAMMATE_WORKING_IN_MAX).map((piece) => piece.work),
+    foundSomething: found,
   };
 }
 
@@ -239,10 +242,11 @@ export async function teammateViews(
   teammates: readonly Teammate[],
   now: Date,
 ): Promise<TeammateView[]> {
-  const [chatRows, jobRows, owned] = await Promise.all([
+  const [chatRows, jobRows, owned, findings] = await Promise.all([
     chatSignals(db, workspaceId),
     jobSignals(db, workspaceId, now),
     attentionWithOwners(db, workspaceId, now),
+    unreadFindings(db, workspaceId),
   ]);
   const chats = bySpark(chatRows);
   const jobs = bySpark(jobRows);
@@ -254,6 +258,7 @@ export async function teammateViews(
         chats: chats.get(teammate.id) ?? [],
         jobs: jobs.get(teammate.id) ?? [],
         attention: attention.get(teammate.id) ?? NO_SPARK_ATTENTION,
+        found: findings.get(teammate.id) ?? 0,
       },
       now,
     ),

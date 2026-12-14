@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage, pickFromSparkMenu } from './crew-files-kit.ts';
 import { resetWithAgents } from './project-chat-kit.ts';
 
 test.describe.configure({ timeout: 90_000 });
@@ -21,15 +21,18 @@ async function openScribe(page: Page): Promise<string> {
     .getByRole('button', { name: /Scribe/ })
     .first()
     .click();
-  await page.getByRole('tab', { name: /^Files/ }).click();
+  await openSparkEditor(page, 'Scribe', 'Files');
   return id;
 }
 
 test('a Spark has its own agent chat in the right sidebar', async ({ page }) => {
   const id = await openScribe(page);
-  const ask = page.getByRole('button', { name: 'Ask an agent' });
-  await ask.click();
-  await expect(ask).toHaveAttribute('aria-pressed', 'true');
+  const menu = page.getByRole('menu', { name: 'More for Scribe' });
+  await pickFromSparkMenu(page, 'Scribe', 'Ask an agent');
+  await page.getByRole('button', { name: 'More for Scribe' }).click();
+  await expect(menu.getByRole('menuitem', { name: 'Close Ask an agent' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Ask an agent', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(dock(page)).toContainText('edit Scribe’s instructions');
   await expect(dock(page)).not.toContainText('Choose camp');
   await expect(dock(page)).not.toContainText('Talk to');
@@ -50,12 +53,13 @@ test('a Spark has its own agent chat in the right sidebar', async ({ page }) => 
 
   await dock(page).getByRole('button', { name: 'Close the chat about Scribe' }).click();
   await expect(dock(page)).toHaveCount(0);
-  await expect(ask).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'More for Scribe' }).click();
+  await expect(menu.getByRole('menuitem', { name: 'Ask an agent', exact: true })).toBeVisible();
 });
 
 test('the folder follows changes while the chat is open', async ({ page }) => {
   const id = await openScribe(page);
-  await page.getByRole('button', { name: 'Ask an agent' }).click();
+  await pickFromSparkMenu(page, 'Scribe', 'Ask an agent');
   await expect(dock(page)).toBeVisible();
   const saved = await page.request.put(`/api/teammates/${id}/files`, {
     data: { path: 'notes/style.md', text: 'Plain words.\n', baseHash: null },

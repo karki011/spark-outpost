@@ -186,6 +186,7 @@ export const teammateViewSchema = teammateSchema.extend({
   needsYou: z.number().int().nonnegative(),
   needsYouKeys: z.array(z.string().max(160)).max(TEAMMATE_NEEDS_YOU_KEYS_MAX),
   workingIn: z.array(teammateWorkSchema).max(TEAMMATE_WORKING_IN_MAX),
+  foundSomething: z.number().int().nonnegative().default(0),
 });
 export type TeammateView = z.infer<typeof teammateViewSchema>;
 

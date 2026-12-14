@@ -1,5 +1,6 @@
 import type { ConversationSummary, TeammateState, TeammateTag } from '@spark-outpost/contracts';
 import { useCampLeaders } from '../projects/camp-leaders.ts';
+import { useListening } from './listening.ts';
 import { TeammateFace } from './TeammateFace.tsx';
 
 export const CAMP_LEADER_ROLE = 'Camp leader';
@@ -25,6 +26,7 @@ function LeaderHead({ chat, leader }: { chat: ConversationSummary; leader: Teamm
 export function ChatTeammate({ chat }: { chat: ConversationSummary }) {
   const leader = useCampLeaders().byConversation.get(chat.id);
   const { teammate } = chat;
+  const listening = useListening(chat.id);
   if (leader) return <LeaderHead chat={chat} leader={leader} />;
   if (!teammate) return null;
   return (
@@ -32,7 +34,7 @@ export function ChatTeammate({ chat }: { chat: ConversationSummary }) {
       className="tm-head"
       title={teammate.role ? `${teammate.name} · ${teammate.role}` : teammate.name}
     >
-      <TeammateFace face={teammate.face} size={24} state={chatState(chat)} />
+      <TeammateFace face={teammate.face} size={24} state={chatState(chat)} listening={listening} />
       <span className="tm-head-name">
         {chat.title === teammate.name ? teammate.role || 'Spark' : teammate.name}
       </span>

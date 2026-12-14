@@ -106,6 +106,7 @@ function teammate(name: string, state: TeammateState): TeammateView {
             },
           ]
         : [],
+    foundSomething: 0,
   };
 }
 

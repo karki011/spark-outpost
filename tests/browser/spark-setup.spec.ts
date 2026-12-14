@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { fakeWorkflowApi } from './crew-flows-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -18,7 +18,7 @@ test.afterEach(async ({ page }) => {
 });
 
 const sparksMain = (page: Page) => page.locator('main.sparks');
-const setup = (page: Page) => page.getByRole('tabpanel', { name: 'Setup' });
+const setup = (page: Page) => page.getByRole('region', { name: 'Setup', exact: true });
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const step = (id: string, sparkId: string) => ({
   id,
@@ -34,6 +34,7 @@ async function openSpark(page: Page, name: string) {
     .getByRole('button', { name: new RegExp(`^Open ${name}\\.`) })
     .click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await openSparkEditor(page, name, 'Setup');
 }
 
 async function pick(page: Page, picker: string, choice: RegExp) {
@@ -71,7 +72,6 @@ test('the Spark page edits what it runs on in place, says what that means and wh
 
   await openSparksPage(page);
   await openSpark(page, 'Pip');
-  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
   const means = setup(page).getByTestId('spark-means');
   await expect(means).toContainText('Pip reads and reports. It changes no files.');
 
@@ -102,13 +102,14 @@ test('the Spark page edits what it runs on in place, says what that means and wh
     .analyze();
   expect(scan.violations).toEqual([]);
 
-  await page.getByRole('tab', { name: 'Activity' }).click();
-  const activity = page.getByRole('tabpanel', { name: 'Activity' });
+  await page.getByRole('button', { name: 'Back to Pip' }).click();
+  await expect(page.getByRole('complementary', { name: 'Pip' })).toBeVisible();
+  const activity = sparksMain(page).locator('.spk-home');
   await expect(activity).toContainText('0 chats');
   await expect(activity).toContainText('0 @ jobs');
   await expect(activity).toContainText('0 workflow steps');
 
-  await page.getByRole('tab', { name: 'Setup' }).click();
+  await openSparkEditor(page, 'Pip', 'Setup');
   await usedIn.getByRole('button', { name: 'Open the workflow Risk review' }).click();
   await expect(page.getByRole('region', { name: 'Workflow Risk review' })).toBeVisible();
 });

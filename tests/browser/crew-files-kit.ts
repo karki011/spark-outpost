@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import {
   parseSkillFile,
   saveCrewFileSchema,
@@ -95,6 +95,31 @@ export async function openSparksPage(page: Page): Promise<void> {
   await page.goto('/');
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
+}
+
+export type SparkEditorName = 'Setup' | 'Instructions and skills' | 'Files';
+
+export async function openSparkEditor(
+  page: Page,
+  spark: string,
+  editor: SparkEditorName,
+): Promise<Locator> {
+  await page.getByRole('button', { name: `More for ${spark}` }).click();
+  await page
+    .getByRole('menu', { name: `More for ${spark}` })
+    .getByRole('menuitem', { name: new RegExp(`^${editor}`) })
+    .click();
+  const region = page.getByRole('region', { name: editor, exact: true });
+  await expect(region).toBeVisible();
+  return region;
+}
+
+export async function pickFromSparkMenu(page: Page, spark: string, item: string): Promise<void> {
+  await page.getByRole('button', { name: `More for ${spark}` }).click();
+  await page
+    .getByRole('menu', { name: `More for ${spark}` })
+    .getByRole('menuitem', { name: item, exact: true })
+    .click();
 }
 
 export const SKILL_TEXT = `---

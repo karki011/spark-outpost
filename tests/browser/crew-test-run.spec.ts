@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparksPage, pickFromSparkMenu } from './crew-files-kit.ts';
 import { step } from './crew-flows-kit.ts';
 import { chatRepo, resetWithAgents, type ChatRepo } from './project-chat-kit.ts';
 import { animationsSettled } from './settle.ts';
@@ -164,7 +164,7 @@ test('Try it runs one Spark and Discard removes the run', async ({ page }) => {
     .getByRole('button', { name: /^Open Security\./ })
     .click();
 
-  await page.getByRole('button', { name: 'Try it', exact: true }).click();
+  await pickFromSparkMenu(page, 'Security', 'Try it');
   const form = page.getByRole('form', { name: 'Try it' });
   await form.scrollIntoViewIfNeeded();
   await pickProject(page);
@@ -199,7 +199,7 @@ test('leaving the view deletes the test run', async ({ page }) => {
     .locator('main.sparks')
     .getByRole('button', { name: /^Open Security\./ })
     .click();
-  await page.getByRole('button', { name: 'Try it', exact: true }).click();
+  await pickFromSparkMenu(page, 'Security', 'Try it');
   const form = page.getByRole('form', { name: 'Try it' });
   await pickProject(page);
   const started = page.waitForResponse(
@@ -209,6 +209,7 @@ test('leaving the view deletes the test run', async ({ page }) => {
   const runId = ((await (await started).json()) as { id: string }).id;
   await expect(view(page, 'Security')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Back to Security' }).click();
   await page.getByRole('button', { name: 'All Sparks' }).click();
 
   await expect

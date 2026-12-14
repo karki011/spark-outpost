@@ -203,6 +203,7 @@ export const SPEC_GROUPS = {
     'spark-check',
     'spark-crew-edit',
     'spark-decisions',
+    'spark-identity',
     'spark-live',
     'spark-mention',
     'spark-setup',

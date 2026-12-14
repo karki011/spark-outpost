@@ -236,6 +236,25 @@ it('checks that could not load say so, and load on Try again', async () => {
   expect((await lastResult()).getAttribute('aria-label')).toMatch(/: Nothing found, /);
 });
 
+it('a failed usage request says the checks could not load, and Try again asks for it again', async () => {
+  const USAGE = `GET /api/teammates/${pip.id}/usage`;
+  const server = serve([workflowRun(1)]);
+  const used = server.routes.get(USAGE);
+  server.routes.delete(USAGE);
+  show();
+
+  const section = await region();
+  expect((await within(section).findByRole('alert')).textContent).toContain(
+    'Couldn’t load this Spark’s checks. Not in this test',
+  );
+  const asked = server.count(USAGE.slice(4));
+
+  server.routes.set(USAGE, used);
+  fireEvent.click(within(section).getByRole('button', { name: 'Try loading the checks again' }));
+  expect((await lastResult()).getAttribute('aria-label')).toMatch(/: Nothing found, /);
+  expect(server.count(USAGE.slice(4))).toBeGreaterThan(asked);
+});
+
 it('a Spark no workflow uses shows no Checks section, even when schedules could not load', async () => {
   const server = serve([]);
   server.routes.set(`GET /api/teammates/${pip.id}/usage`, usage());
