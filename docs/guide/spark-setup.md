@@ -10,16 +10,16 @@ Choose what a Spark runs on and where it is used. About 2 minutes.
 
 ## Choose what it runs on
 
-1. In the left bar, open **More**, then **Sparks**, then the Spark's card. It opens on **Setup**.
+1. In the left bar, open **More**, then **Sparks**, then the Spark's card. Select **···**, then **Setup**.
 2. Under **Runs on**, pick the **Provider**, **Model**, **Effort**, **Mode** and **Spark autonomy**. Each choice saves at once.
 3. **What this means** says whether it only reads, changes files with or without asking, and opens a pull request.
 
-Its chats pick up changes from their next turn, with a line saying so. Running and archived chats keep what they had. **Spark autonomy** and the camp apply to new chats only.
+Its chats pick up changes from their next turn and say so. Running and archived chats keep what they had. **Spark autonomy** and the camp apply to new chats only.
 
 ## Use it for new chats
 
 1. On **Setup**, turn on **Use for new chats**.
-2. A new chat's message box then shows **Talking to** and the Spark's name.
+2. A new chat's message box then shows **Talking to** and its name.
 3. To change one chat, select that chip before the first message and pick **No Spark** or another Spark.
 
 One Spark at a time. Threads, workflow chats, meeting chats, Ask Spark and Terminal sessions never use it.
@@ -39,10 +39,10 @@ A check that finds nothing stays quiet, and each sees what the last five found.
 
 ## See where it is used
 
-| Look at      | To see                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| **Used in**  | Workflows whose steps name the Spark, and Sparks whose instructions name it. **Open** opens one. |
-| **Activity** | **Working in**, **Checks**, **Check now**, and past work with who asked, agent, model.           |
+| Look at     | To see                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Used in** | Workflows whose steps name it, and Sparks whose instructions do. **Open** opens one.                                           |
+| Its page    | **Working in**, **Checks**, **Check now**, past work with who asked, agent, model. **found something** marks an unread report. |
 
 Deleting a Spark lists what still uses it above **Hold to delete**.
 

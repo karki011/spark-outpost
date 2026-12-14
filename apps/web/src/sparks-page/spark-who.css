@@ -1,0 +1,153 @@
+.spk-top-slim {
+  padding-bottom: 0;
+}
+
+.spk-top-editor .spk-detail-head {
+  margin-top: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.spk-editor-title {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  outline: none;
+}
+
+.spk-editor-title:focus-visible {
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.spk-more {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-sm);
+  padding-inline: 0;
+}
+
+.spk-home {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.spk-who-col {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+
+.spk-who-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.spk-who-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.spk-who-name h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.spk-who-name p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.spk-who-name .spk-state-pill {
+  margin-top: var(--space-1);
+  white-space: normal;
+}
+
+.spk-state-pill[data-found] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.spk-say {
+  position: relative;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r);
+  background: var(--raise);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.spk-say::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 42px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.spk-who-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spk-who-problem {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.spk-crew-who .spk-state-pill {
+  margin-left: auto;
+}
+
+@container main (max-width: 860px) {
+  .spk-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spk-who-col {
+    position: static;
+    padding: var(--space-5);
+  }
+}
+
+@media (pointer: coarse) {
+  .spk-who-acts .btn {
+    min-height: 44px;
+  }
+
+  .spk-more {
+    width: 44px;
+  }
+}

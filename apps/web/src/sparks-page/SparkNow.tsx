@@ -19,11 +19,12 @@ import {
   XIcon,
 } from '../ui/icons.tsx';
 import {
+  chipLine,
   moreWorkLine,
   needsYouLine,
   runningLabel,
+  showsFound,
   shownWork,
-  stateLine,
   workLine,
 } from './spark-live-model.ts';
 
@@ -35,11 +36,17 @@ function StateIcon({ state }: { state: TeammateState }) {
   return <MinusIcon />;
 }
 
-export function SparkStatePill({ spark }: { spark: Pick<TeammateView, 'state' | 'running'> }) {
+type PillSpark = Pick<TeammateView, 'state' | 'running' | 'foundSomething'>;
+
+export function SparkStatePill({ spark }: { spark: PillSpark }) {
   return (
-    <span className="spk-state-pill" data-state={spark.state}>
+    <span
+      className="spk-state-pill"
+      data-state={spark.state}
+      data-found={showsFound(spark) || undefined}
+    >
       <StateIcon state={spark.state} />
-      {stateLine(spark)}
+      {chipLine(spark)}
     </span>
   );
 }

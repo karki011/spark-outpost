@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 
@@ -38,6 +38,7 @@ test('Check on a schedule makes a quiet one-step workflow and opens it in the ed
     .getByRole('button', { name: new RegExp(`^Open ${SPARK}\\.`) })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: SPARK })).toBeVisible();
+  await openSparkEditor(page, SPARK, 'Setup');
 
   const opener = page.getByRole('button', { name: 'Check on a schedule…' });
   await opener.click();

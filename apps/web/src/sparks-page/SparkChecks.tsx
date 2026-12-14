@@ -1,7 +1,7 @@
 import '../crew-flows/wf-state.css';
 import './spark-live.css';
-import { useId, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowRun } from '@spark-outpost/contracts';
 import { openWorkflowRun } from '../crew-flows/run-route.ts';
 import { workflowRunKeys } from '../crew-flows/runs-api.ts';
@@ -49,10 +49,17 @@ function LastResult({ name, result }: { name: string; result: CheckResult | null
   );
 }
 
-function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
+const checkNowKey = (workflowId: string) => ['check-now', workflowId] as const;
+
+const SENDING = 'sending';
+
+type CheckNowMark = string | null;
+
+export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
   const client = useQueryClient();
-  const sending = useRef(false);
-  const [startedId, setStartedId] = useState<string | null>(null);
+  const key = checkNowKey(check.workflowId);
+  const mark =
+    useQuery<CheckNowMark>({ queryKey: key, queryFn: () => null, enabled: false }).data ?? null;
   const start = useMutation({
     mutationFn: () =>
       workflowsApi.startRun(check.workflowId, {
@@ -60,23 +67,26 @@ function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined
         message: check.schedule.message,
       }),
     onSuccess: (run) => {
-      setStartedId(run.id);
+      client.setQueryData<CheckNowMark>(key, run.id);
       return Promise.all([
         client.invalidateQueries({ queryKey: workflowRunKeys.list(check.workflowId) }),
         client.invalidateQueries({ queryKey: teammateKeys.all }),
       ]);
     },
-    onSettled: () => {
-      sending.current = false;
+    onError: () => {
+      client.setQueryData<CheckNowMark>(key, null);
     },
   });
+  const startedId = mark === SENDING ? null : mark;
   const shown = startedId !== null && runs?.some((run) => run.id === startedId) === true;
-  if (shown) setStartedId(null);
-  const unseen = startedId !== null && !shown;
-  const busy = runs === undefined || start.isPending || unseen || checkIsRunning(runs);
+  useEffect(() => {
+    if (shown) client.setQueryData<CheckNowMark>(key, null);
+  });
+  const waiting = mark !== null && !shown;
+  const busy = runs === undefined || waiting || checkIsRunning(runs);
   const send = () => {
-    if (sending.current || busy) return;
-    sending.current = true;
+    if (busy || client.getQueryData<CheckNowMark>(key)) return;
+    client.setQueryData<CheckNowMark>(key, SENDING);
     start.mutate();
   };
   return { busy, send, error: start.error };
@@ -139,7 +149,7 @@ interface LoadedChecks {
   retry: () => void;
 }
 
-function useSparkChecks(sparkId: string): LoadedChecks {
+export function useSparkChecks(sparkId: string): LoadedChecks {
   const usage = useSparkUsage(sparkId);
   const schedules = useWorkflowSchedules();
   const triggers = useWorkflowTriggersList();

@@ -9,12 +9,19 @@ import {
   type TeammateWorkKind,
 } from '@spark-outpost/contracts';
 import type { ModelNamer } from '../tasks/model-names.ts';
+import { sparkLook } from '../teammates/face-style.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 
 type LiveSpark = Pick<
   TeammateView,
-  'state' | 'running' | 'needsYou' | 'workingIn' | 'lastActivity'
+  'state' | 'running' | 'needsYou' | 'workingIn' | 'lastActivity' | 'foundSomething'
 >;
+
+type ChipSpark = Pick<TeammateView, 'state' | 'running' | 'foundSomething'>;
+
+export function showsFound(spark: Pick<TeammateView, 'state' | 'foundSomething'>): boolean {
+  return sparkLook(spark.state, { found: spark.foundSomething > 0 }) === 'found';
+}
 
 export function runningLabel(running: number): string {
   return `${running} running`;
@@ -24,6 +31,14 @@ export function stateLine(spark: Pick<TeammateView, 'state' | 'running'>): strin
   const word = TEAMMATE_STATE_LABELS[spark.state];
   const alone = spark.state === 'working' ? 1 : 0;
   return spark.running > alone ? `${word} · ${runningLabel(spark.running)}` : word;
+}
+
+export function chipLine(spark: ChipSpark): string {
+  return showsFound(spark) ? `${stateLine(spark)} · found something` : stateLine(spark);
+}
+
+function foundLine(found: number): string {
+  return found === 1 ? 'My last check found something.' : `${found} of my checks found something.`;
 }
 
 export function needsYouLine(count: number): string {
@@ -43,6 +58,7 @@ export function statusLine(spark: LiveSpark, now: number): string {
   }
   if (spark.state === 'working') return placesLine(spark.running, spark.workingIn[0]);
   if (spark.state === 'failed') return 'My last run failed.';
+  if (showsFound(spark)) return foundLine(spark.foundSomething);
   if (spark.state === 'done') return 'I finished. The result is waiting to be read.';
   const last = spark.lastActivity;
   return last
