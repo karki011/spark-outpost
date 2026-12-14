@@ -151,8 +151,8 @@ export function ProjectGroup({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`New thread in ${project.name}`}
-              title={`New thread in ${project.name}`}
+              aria-label={`New chat in ${project.name}`}
+              title={`New chat in ${project.name}`}
               onClick={onNewThread}
             >
               <PlusIcon />

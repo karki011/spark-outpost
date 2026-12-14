@@ -40,7 +40,6 @@ async function campChats(
      FROM conversations c
      JOIN projects camp ON camp.id = ${FIRST_CAMP}
      WHERE ${LISTED_CHAT} AND c.archived_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM projects home WHERE home.camp_conversation_id = c.id)
        AND ($2::uuid IS NULL OR camp.id = $2::uuid)`,
     [workspaceId, camp],
   );

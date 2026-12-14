@@ -79,7 +79,7 @@ async function measure(
 async function realChat(page: Page): Promise<void> {
   await page.goto('/');
   await rail(page, 'Chats').click();
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Audit the date helpers #plan');
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

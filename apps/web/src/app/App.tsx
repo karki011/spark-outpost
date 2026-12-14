@@ -303,7 +303,7 @@ function ChatShell({ entering }: { entering: boolean }) {
             </OnScreenChat.Provider>
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />
             {view === 'threads' ? (
-              <Suspense fallback={<PageWait label="All threads" />}>
+              <Suspense fallback={<PageWait label="Lookout" />}>
                 <AllThreadsView onOpenChat={openChat} />
               </Suspense>
             ) : cloudChatId ? (

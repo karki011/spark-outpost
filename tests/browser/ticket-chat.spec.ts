@@ -49,7 +49,7 @@ async function askBeforeEdits(page: Page) {
 
 async function newChatOn(page: Page, root: string | null) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   if (!root) return;
   const name = path.basename(root);
   const repo = page.locator('.ctx-repo');

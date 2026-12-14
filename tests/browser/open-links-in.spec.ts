@@ -72,7 +72,7 @@ test('with Default browser chosen, a chat link leaves Spark and the pane stays c
   await chooseLinksIn(page, 'Default browser');
   expect(await calls(page, 'view-links-in')).toEqual(['browser']);
 
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByLabel('Message');
   await input.fill(`See [the site](${SITE})`);
   await input.press('Enter');

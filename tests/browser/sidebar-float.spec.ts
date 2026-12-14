@@ -17,7 +17,7 @@ test('a chat squeezed by the work panel floats the sidebar over it and docks it 
 }) => {
   test.setTimeout(90_000);
   await longChat(page, PROMPTS.slice(0, 1));
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await ask(page, PROMPTS.slice(1, 2));
   const second = (await page.locator('.chat-title').textContent())!;
 

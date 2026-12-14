@@ -120,7 +120,7 @@ Changes to make against the owner's prototype before it is the spec.
 | Spark profile | Primary state with other running work beside it (H23)                                                                                                                 |
 | Spark setup   | Modes use the agent's own names, not "Read only / Ask before edits"                                                                                                   |
 | Memory        | Two destinations, About me and the Spark, named in the confirmation line (H13)                                                                                        |
-| Camp          | Leader is set on the camp, worded apart from **Talk to…**; **New thread**, not "New chat in camp"                                                                     |
+| Camp          | Leader is set on the camp, worded apart from **Talk to…**; **New chat**, in the open chat's camp                                                                      |
 | Paired device | Keeps what a device can do today (answer ordinary cards, start a chat behind its switches); naming the bot, camp leader and remembered lines say "Manage on your Mac" |
 | Main bot card | **Manual** and **Act**, not "Ask first"; say "Can't edit files" in place of "Workspace: Read only"                                                                    |
 | Sizes         | No text under 12px; **All runs**, **Manage**, **See all** at least 28px tall                                                                                          |

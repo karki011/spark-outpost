@@ -141,8 +141,8 @@ export function ActiveChats({
             blocks.length > 0 || hasCloudChats
               ? null
               : hasChats
-                ? 'No active chats. Start one with New thread.'
-                : 'No chats yet. Start one with New thread.'
+                ? 'No active chats. Start one with New chat.'
+                : 'No chats yet. Start one with New chat.'
           }
           divided={shownBlocks.length > 0}
           dropHint={blocks.length > 0}

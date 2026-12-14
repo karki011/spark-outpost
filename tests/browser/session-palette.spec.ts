@@ -65,7 +65,7 @@ for (const [mode, theme] of Object.entries(THEMES)) {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 1280, height: 800 });
     await openChats(page);
-    await page.getByRole('button', { name: 'New thread' }).first().focus();
+    await page.getByRole('button', { name: 'New chat' }).first().focus();
     await page.keyboard.press('ControlOrMeta+Shift+K');
 
     await expect(field(page)).toBeFocused();

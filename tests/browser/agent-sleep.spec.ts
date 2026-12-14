@@ -12,7 +12,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
   test('says when the agent wakes, and Stop waiting ends the sleep', async ({ page }) => {
     test.setTimeout(60_000);
     await openChats(page);
-    await page.getByRole('button', { name: 'New thread' }).first().click();
+    await page.getByRole('button', { name: 'New chat' }).first().click();
     await send(page, 'Check the build later #build #sleeplong');
 
     const turn = page.locator('.msg.ai').last();
@@ -42,7 +42,7 @@ test.describe('a chat whose agent sleeps until a wakeup', () => {
   test('picks up in the same turn when the wakeup comes', async ({ page }) => {
     test.setTimeout(60_000);
     await openChats(page);
-    await page.getByRole('button', { name: 'New thread' }).first().click();
+    await page.getByRole('button', { name: 'New chat' }).first().click();
     await send(page, 'Check the build soon #build #sleep');
 
     const turns = page.locator('section[data-turn]');

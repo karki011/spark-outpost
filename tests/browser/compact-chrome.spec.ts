@@ -160,7 +160,7 @@ async function chatOnItsBranch(page: Page, repo: ChatRepo) {
   const response = await page.request.post('/api/projects', { data: { rootPath: repo.root } });
   expect(response.ok()).toBe(true);
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await page.locator('.ctx-repo').click();
   await page
     .getByRole('dialog', { name: 'Camp folders' })

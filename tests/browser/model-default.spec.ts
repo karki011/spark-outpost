@@ -23,7 +23,7 @@ const claudeModels = (page: Page) =>
 
 async function newChat(page: Page): Promise<void> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
 }
 

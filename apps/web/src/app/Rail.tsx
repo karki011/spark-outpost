@@ -85,7 +85,7 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
       </svg>
     ),
   },
-  { id: 'threads', label: 'Threads', icon: THREADS_ICON },
+  { id: 'threads', label: 'Lookout', icon: THREADS_ICON },
   {
     id: 'browser',
     label: 'Browser',

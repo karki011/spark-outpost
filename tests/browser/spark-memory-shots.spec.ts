@@ -75,7 +75,7 @@ test('Spark memory screenshots', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Review the release checklist');
   await input.press('Enter');

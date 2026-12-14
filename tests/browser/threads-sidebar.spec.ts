@@ -339,7 +339,7 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   await expect(roll).toHaveText('1 needs you · 1 working · 2 held · 1 ready for review');
 });
 
-test('New thread from Home or Sparks starts with no camp, even after a camp chat was open', async ({
+test('New chat from Home or Sparks starts with no camp, even after a camp chat was open', async ({
   page,
 }) => {
   const campSet: string[] = [];

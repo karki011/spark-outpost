@@ -17,7 +17,7 @@ const MOODS: Record<GrabPhase, ScoutMood> = {
 const DONE_WORDS: Record<GrabOutcome, (name: string, replying: boolean) => string> = {
   files: (_name, replying) => (replying ? 'Added to your reply' : 'Added to a new chat'),
   project: (name) => `${name} is a camp now`,
-  chat: (name) => `New thread in ${name}`,
+  chat: (name) => `New chat in ${name}`,
 };
 
 function words(phase: GrabPhase, grab: Grab, replyingTo: string | null): string {

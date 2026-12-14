@@ -118,7 +118,7 @@ test('the sidebar, the palette, the island and the companion follow a re-adopted
   });
   expect(colours.icon).toBe(colours.muted);
 
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await expect(workspace).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+K');
   const palette = page.getByRole('dialog', { name: 'Sessions' });

@@ -12,23 +12,23 @@ Status: complete. Every phase is built (Dec 12, 2026); decisions settled by the 
 - **You always start with a normal chat.** Threads appear only when work splits into pieces that ship separately. Three paths:
   1. A chat with no camp offers **Move to a camp** (above).
   2. The camp conversation splits by itself.
-  3. A thread you started with **New thread** can't start threads. It suggests them; the camp conversation starts them (D4), and your thread shows "Camp conversation started N threads from this suggestion".
-- **All threads** lists every open thread in every camp, grouped by status.
+  3. A chat you started with **New chat** can't start threads. It suggests them; the camp conversation starts them (D4), and your thread shows "Camp conversation started N threads from this suggestion".
+- **Lookout** lists every chat in every camp, grouped by status.
 - Helpers (provider sub-agents inside a turn) stay the default for work that doesn't ship on its own branch. Unchanged: `delegation-policy.ts:62`.
 
 Unchanged: authority (a task, report or suggestion is never the user's message), the mode cap, stacking, Held, reports, the gate, publish rules, connectors and tools a thread gets. A thread can still push and open its pull request from its own level or mode.
 
 ## Owner decisions (Dec 11, 2026)
 
-| #   | Question                                                            | Decision                                                                                                                                                                                     |
-| --- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Name                                                                | **Camp** (no collisions in app, guide or packages)                                                                                                                                           |
-| D2  | Is every chat in a camp a thread?                                   | Yes for display: every chat in a camp shows as a thread with the five status words. Only threads the camp conversation started report back to it. Changes decision 20 in `SUB_CHATS.md`      |
-| D3  | Can the user start a thread?                                        | Yes: **New thread** in a camp is an ordinary chat in that camp. It has no parent and reports to no one. Owner decision 1 (only the agent starts sub-chats) still holds for reporting threads |
-| D4  | Can the camp conversation start threads in a turn a report started? | Yes, for its own threads' reports only. Today `NOT_FROM_ANOTHER_CHAT` refuses it. The plan card follows the camp conversation's mode, as now                                                 |
-| D5  | Multi-project chats (up to 8)                                       | The camp is the chat's first project, as the sidebar already does (`sidebar-groups.ts:68`)                                                                                                   |
-| D6  | Camp instructions and notes                                         | Not now. The repo's own instruction files cover it; revisit after use                                                                                                                        |
-| D7  | Where All threads lives                                             | Both: a **Threads** rail item beside **Camps** (which replaces **Chats**) and an **All threads** sidebar tab, opening the same view                                                          |
+| #   | Question                                                            | Decision                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | Name                                                                | **Camp** (no collisions in app, guide or packages)                                                                                                                                         |
+| D2  | Is every chat in a camp a thread?                                   | Yes for display: every chat in a camp shows as a thread with the five status words. Only threads the camp conversation started report back to it. Changes decision 20 in `SUB_CHATS.md`    |
+| D3  | Can the user start a thread?                                        | Yes: **New chat** in a camp is an ordinary chat in that camp. It has no parent and reports to no one. Owner decision 1 (only the agent starts sub-chats) still holds for reporting threads |
+| D4  | Can the camp conversation start threads in a turn a report started? | Yes, for its own threads' reports only. Today `NOT_FROM_ANOTHER_CHAT` refuses it. The plan card follows the camp conversation's mode, as now                                               |
+| D5  | Multi-project chats (up to 8)                                       | The camp is the chat's first project, as the sidebar already does (`sidebar-groups.ts:68`)                                                                                                 |
+| D6  | Camp instructions and notes                                         | Not now. The repo's own instruction files cover it; revisit after use                                                                                                                      |
+| D7  | Where the Lookout lives                                             | Both: a **Lookout** rail item beside **Camps** (which replaces **Chats**) and a **Lookout** sidebar tab, opening the same view                                                             |
 
 ## Phases
 
@@ -65,20 +65,20 @@ Each phase is one pull request and ships on its own.
 
 ### 3. Sidebar: camps and threads (web)
 
-- Rail and panel title **Camps**. The tabs stay **Active · History** in this phase; the **All threads** tab and the **Threads** rail item (D7) come with their view in Phase 4.
+- Rail and panel title **Camps**. The tabs stay **Active · History** in this phase; the **Lookout** tab and rail item (D7) come with their view in Phase 4.
 - Camp group: header with roll-up, pinned **Camp conversation** (or **Open camp conversation** when the camp has none), then threads with status mark and word (D2). One Done tuck per camp.
 - The thread tray goes: threads are flat under their camp, two levels. `ThreadRows.tsx` and the tree half of `thread-tree.ts` are removed; `ParentMark` stays for flat lists (search, History).
 - A chat the user started gets its status word from its summary (`campThreadStatus`); queued tasks and kept changes aren't on the summary, so it can't read Ready for review from kept changes alone.
-- **New thread** (⌘⇧O) starts a chat in the selected camp, or with no camp outside one.
+- **New chat** (⌘⇧O) starts a chat in the selected camp, or with no camp outside one.
 - ⌘1–9 keep following visible rows.
 - Browser specs: keyboard, folds, numbers, VoiceOver names.
 
-### 4. All threads
+### 4. Lookout
 
-Built: `GET /api/threads` (`persistence/all-threads.ts`), the **All threads** tab and **Threads** left bar item (`apps/web/src/threads/`). Statuses come from `campThreadStatus` in contracts, shared with the sidebar. The Work panel tab was already **Threads** after Phase 0.
+Built: `GET /api/threads` (`persistence/all-threads.ts`), the **Lookout** tab and left bar item (`apps/web/src/threads/`). Statuses come from `campThreadStatus` in contracts, shared with the sidebar. The Work panel tab was already **Threads** after Phase 0.
 
 - Server: `GET /api/threads?status=&camp=` listing open threads across camps (not limited by the 500-chat sidebar page), with camp, branch, pull request, level, model and status. Route rule `always` (read).
-- Web: the All threads tab turns the sidebar into a camp filter and the main area into the table, grouped by `SUB_CHAT_GROUP_ORDER`, with status filters.
+- Web: the Lookout tab turns the sidebar into a camp filter and the main area into the table, grouped by `SUB_CHAT_GROUP_ORDER`, with status filters.
 - The Work panel's Sub-chats tab becomes **Threads** on the camp conversation.
 
 ### 5. Move to a camp

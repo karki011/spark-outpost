@@ -122,7 +122,7 @@ export const Thread = memo(function Thread({
               <p>
                 {repos[0]!.campConversationId === detail.conversation.id
                   ? 'Camp conversation for '
-                  : 'New thread in '}
+                  : 'New chat in '}
                 <b>{repoSummary(repos.map((repo) => repo.name))}</b>.{' '}
                 {detail.settings.permission === PERMISSION_DO ? (
                   <>Your AI can change files here, and asks first as your permissions say.</>

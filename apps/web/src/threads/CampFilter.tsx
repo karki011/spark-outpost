@@ -2,7 +2,7 @@ import './all-threads.css';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { FolderIcon } from '../ui/icons.tsx';
 import { chooseCamp, useAllThreadsFilter } from './all-threads-filter.ts';
-import { countBy, threadCountText } from './all-threads-model.ts';
+import { chatCountText, countBy } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
 interface CampChoiceProps {
@@ -19,7 +19,7 @@ function CampChoice({ label, count, chosen, onChoose }: CampChoiceProps) {
         type="button"
         className="camp-filter-item"
         aria-pressed={chosen}
-        aria-label={`${label}, ${threadCountText(count)}`}
+        aria-label={`${label}, ${chatCountText(count)}`}
         onClick={onChoose}
       >
         <FolderIcon />

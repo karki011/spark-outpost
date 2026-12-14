@@ -19,12 +19,7 @@ import { pullRequestFact } from '../tasks/threads-pane.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-filter.ts';
-import {
-  campThreadGroups,
-  countBy,
-  threadCountText,
-  threadModelText,
-} from './all-threads-model.ts';
+import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
 const COLUMNS = ['Thread', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
@@ -32,7 +27,7 @@ const COLUMNS = ['Thread', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy
 function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
   const filter = useAllThreadsFilter();
   return (
-    <div className="at-filters" role="group" aria-label="Show threads that are">
+    <div className="at-filters" role="group" aria-label="Show chats that are">
       <button
         type="button"
         className="btn xs at-chip"
@@ -160,7 +155,7 @@ function ThreadsTable({
 }
 
 function emptyText(filtered: boolean): string {
-  return filtered ? 'No threads match these filters.' : 'No open threads in any camp.';
+  return filtered ? 'No chats match these filters.' : 'No open chats in any camp.';
 }
 
 export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => void }) {
@@ -176,11 +171,11 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
       <header className="head chat-head">
         <SidebarToggle />
         <h1 id={titleId} className="chat-title">
-          All threads
+          Lookout
         </h1>
         {threads.data && (
           <span className="at-faint at-total" role="status">
-            {threadCountText(rows.length)}
+            {chatCountText(rows.length)}
             {shown && ` · ${shown}`}
           </span>
         )}
@@ -194,7 +189,7 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
             <p className="at-empty">{emptyText(filtered)}</p>
           )
         ) : (
-          <QueryWait query={threads} what="threads">
+          <QueryWait query={threads} what="chats">
             <Skeleton label="Loading threads" shape="lines" rows={5} />
           </QueryWait>
         )}

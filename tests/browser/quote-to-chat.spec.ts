@@ -10,7 +10,7 @@ const PLAN = 'Deploy plan: build the image, then run the migration first, then r
 
 async function chatWithReply(page: Page): Promise<Locator> {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(PLAN);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();

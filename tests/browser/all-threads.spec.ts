@@ -61,27 +61,26 @@ test.beforeEach(async ({ page }) => {
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
-const view = (page: Page) => page.getByRole('main', { name: 'All threads' });
+const view = (page: Page) => page.getByRole('main', { name: 'Lookout' });
 const table = (page: Page) => view(page).getByRole('table');
 const titles = (page: Page) => table(page).locator('.at-open');
 const campChoice = (page: Page, name: RegExp) =>
   sidebar(page).getByRole('list', { name: 'Camps' }).getByRole('button', { name });
 
 async function openAllThreads(page: Page): Promise<void> {
-  await sidebar(page).getByRole('tab', { name: 'All threads' }).click();
+  await sidebar(page).getByRole('tab', { name: 'Lookout' }).click();
   await expect(table(page)).toBeVisible();
 }
 
-test('the All threads tab lists open threads in every camp, grouped by status', async ({
-  page,
-}) => {
+test('the Lookout tab lists open chats in every camp, grouped by status', async ({ page }) => {
   await openAllThreads(page);
-  await expect(rail(page).locator('[aria-current="page"]')).toContainText('Threads');
+  await expect(rail(page).locator('[aria-current="page"]')).toContainText('Lookout');
   await expect(table(page).locator('.at-group th')).toHaveText([
     /^Needs you · 1/,
     /^Ready for review · 1/,
     /^Working · 2/,
     /^Held · 1/,
+    /^Done · 1/,
   ]);
   const inGroup = (status: string) =>
     table(page).locator(`tbody[data-group="${status}"] .at-open`).allInnerTexts();
@@ -89,6 +88,7 @@ test('the All threads tab lists open threads in every camp, grouped by status', 
   expect(await inGroup('ready_for_review')).toEqual(['Payments API v2']);
   expect((await inGroup('working')).toSorted()).toEqual(['Checkout UI', 'Style guide pass']);
   expect(await inGroup('held')).toEqual(['E2E checkout tests']);
+  expect(await inGroup('done')).toEqual(['Checkout rewrite']);
   const payments = table(page).getByRole('row', { name: /Payments API v2/ });
   await expect(payments).toContainText('storefront');
   await expect(payments).toContainText('Started by Checkout rewrite');
@@ -98,7 +98,7 @@ test('the All threads tab lists open threads in every camp, grouped by status', 
 
 test('the camp filter and status filters narrow the table', async ({ page }) => {
   await openAllThreads(page);
-  await expect(campChoice(page, /^All camps, 5 threads/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(campChoice(page, /^All camps, 6 chats/)).toHaveAttribute('aria-pressed', 'true');
   await campChoice(page, /^handbook/).click();
   await expect(titles(page)).toHaveText(['Style guide pass']);
   await campChoice(page, /^All camps/).click();
@@ -109,16 +109,16 @@ test('the camp filter and status filters narrow the table', async ({ page }) => 
     'Checkout UI',
     'Style guide pass',
   ]);
-  await expect(campChoice(page, /^storefront, 1 thread$/)).toBeVisible();
+  await expect(campChoice(page, /^storefront, 1 chat$/)).toBeVisible();
   await view(page).getByRole('button', { name: 'Any status' }).click();
-  await expect(titles(page)).toHaveCount(5);
+  await expect(titles(page)).toHaveCount(6);
 });
 
-test('keys reach the view, and a thread opens in place with Enter', async ({ page }) => {
+test('keys reach the view, and a chat opens in place with Enter', async ({ page }) => {
   const active = sidebar(page).getByRole('tab', { name: /^Active/ });
   await active.focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(sidebar(page).getByRole('tab', { name: 'All threads' })).toBeFocused();
+  await expect(sidebar(page).getByRole('tab', { name: 'Lookout' })).toBeFocused();
   await expect(table(page)).toBeVisible();
   await titles(page).filter({ hasText: 'Checkout UI' }).focus();
   await page.keyboard.press('Enter');
@@ -130,12 +130,12 @@ test('keys reach the view, and a thread opens in place with Enter', async ({ pag
   );
 });
 
-test('the Threads left bar item opens the same view, and Camps goes back', async ({ page }) => {
+test('the Lookout left bar item opens the same view, and Camps goes back', async ({ page }) => {
   await rail(page)
-    .getByRole('button', { name: /^Threads/ })
+    .getByRole('button', { name: /^Lookout/ })
     .click();
   await expect(table(page)).toBeVisible();
-  await expect(sidebar(page).getByRole('tab', { name: 'All threads' })).toHaveAttribute(
+  await expect(sidebar(page).getByRole('tab', { name: 'Lookout' })).toHaveAttribute(
     'aria-selected',
     'true',
   );

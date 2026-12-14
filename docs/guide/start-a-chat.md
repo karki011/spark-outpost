@@ -11,7 +11,7 @@ About 1 minute.
 
 ## Start a chat
 
-1. Select **Camps** in the rail, then **New thread** (**⌘⇧O**), in the open chat's camp if any.
+1. Select **Camps** in the rail, then **New chat** (**⌘⇧O**), in the open chat's camp if any.
 2. Leave **Chat** selected, type, then press **Enter**.
 
 ![A new chat with camp and branch under the message box](images/chats-and-modes-new-chat-light.png)

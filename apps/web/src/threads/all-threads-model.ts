@@ -30,8 +30,8 @@ export function countBy<K extends string>(
   return counts;
 }
 
-export function threadCountText(count: number): string {
-  return count === 1 ? '1 thread' : `${count} threads`;
+export function chatCountText(count: number): string {
+  return count === 1 ? '1 chat' : `${count} chats`;
 }
 
 export function threadModelText(
