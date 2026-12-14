@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { chatRefSchema } from './chat-ref.ts';
-import { involvementLevelSchema } from './involvement-levels.ts';
 import { isDefaultCampTitle } from './projects.ts';
 import { threadStatusSchema } from './thread-status.ts';
 import { threadPullRequestSchema } from './threads.ts';
@@ -22,7 +21,6 @@ export const campThreadRowSchema = z.object({
   status: threadStatusSchema,
   branch: z.string().nullable(),
   pullRequest: threadPullRequestSchema.nullable(),
-  level: involvementLevelSchema.nullable(),
   provider: z.string().nullable(),
   model: z.string().nullable(),
   ranModel: z.string().nullable().default(null),

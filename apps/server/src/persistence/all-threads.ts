@@ -4,7 +4,6 @@ import {
   type ConversationSummary,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
-import { resolveChatSettingsOf } from './chat-settings.ts';
 import { withChatBranches } from './chat-worktrees.ts';
 import { LISTED_CHAT } from './conversation-search.ts';
 import type { Queryable } from './db.ts';
@@ -90,10 +89,9 @@ export async function listAllThreads(
   if (chats.length === 0) return [];
   const ids = chats.map((chat) => chat.id);
   const camps = new Map(chats.map((chat) => [chat.id, { id: chat.camp_id, name: chat.camp_name }]));
-  const [summaries, pulls, settings, terminals, byUser, agents] = await Promise.all([
+  const [summaries, pulls, terminals, byUser, agents] = await Promise.all([
     summariesOf(db, ids),
     pullRequestsOf(db, ids),
-    resolveChatSettingsOf(db, workspaceId, ids),
     terminalModels(db, ids),
     userStartedThreadIds(db, ids),
     chatAgentsOf(db, ids),
@@ -102,7 +100,6 @@ export async function listAllThreads(
   return summaries.toSorted(newestFirst).flatMap((chat) => {
     const status = campThreadStatus(chat);
     if (wanted.size > 0 && !wanted.has(status)) return [];
-    const chosen = chat.terminal ? null : settings.get(chat.id);
     const agent = chat.terminal ? null : agents.get(chat.id);
     return [
       {
@@ -112,7 +109,6 @@ export async function listAllThreads(
         status,
         branch: chat.branch ?? null,
         pullRequest: pulls.get(chat.id) ?? null,
-        level: chosen?.level ?? null,
         provider: chat.terminal?.provider ?? agent?.provider ?? null,
         model: chat.terminal ? (terminals.get(chat.id) ?? null) : (agent?.model ?? null),
         ranModel: agent?.ranModel ?? null,

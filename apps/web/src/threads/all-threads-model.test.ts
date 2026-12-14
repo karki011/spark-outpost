@@ -14,7 +14,6 @@ function row(id: string, status: ThreadStatus): CampThreadRow {
     status,
     branch: null,
     pullRequest: null,
-    level: null,
     provider: null,
     model: null,
     ranModel: null,
