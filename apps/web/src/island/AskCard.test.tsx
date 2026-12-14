@@ -76,7 +76,7 @@ describe('AskCard', () => {
       ['Spark', 'Juniper'],
       ['Request', 'Check the README'],
       ['Runs in', 'A new chat in Billing'],
-      ['Result returns to', 'The new chat, as a workflow report'],
+      ['Result stays in', 'The run, under Sparks → Runs'],
       ['Access', 'Read-only job'],
     ]);
     expect(screen.getByRole('button', { name: 'Allow for this chat' })).toBeTruthy();

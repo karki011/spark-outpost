@@ -344,7 +344,12 @@ export async function runWorkflow(
     agents: await stepAgentDeps(h.deps.db, h.input.workspaceId, (id) => h.deps.providers.has(id)),
     place: await placeOf(h, turn, options.pull ?? { kind: 'none' }, Boolean(options.pullMaterial)),
     previousRuns: await previousRunsOf(h, turn, options),
-    tickets: await handoffTickets(h.deps.db, turn, h.input.identity.threadId),
+    tickets: await handoffTickets({
+      db: h.deps.db,
+      turnRunId: h.lease.runId,
+      turn,
+      conversationId: h.input.identity.threadId,
+    }),
     states: startingStates(turn),
     prompted: new Set(turn.run.steps.flatMap((step) => (step.runId ? [step.stepId] : []))),
     notes: new Map(turn.run.steps.map((step) => [step.stepId, step.note])),

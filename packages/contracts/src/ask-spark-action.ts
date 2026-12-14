@@ -64,11 +64,7 @@ export function handoffRunsIn(handoff: AskSparkHandoff): string {
     : `A new chat in ${handoff.place.name}`;
 }
 
-export function handoffReturnsTo(handoff: AskSparkHandoff): string {
-  return handoff.place.kind === 'chat'
-    ? 'That chat, as a workflow report'
-    : 'The new chat, as a workflow report';
-}
+export const HANDOFF_RESULT_STAYS = 'The run, under Sparks → Runs';
 
 export function askSparkAuditFacts(action: AskSparkAction): unknown {
   if (action.op !== 'hand_to_spark') return action;

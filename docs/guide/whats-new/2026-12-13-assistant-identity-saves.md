@@ -1,0 +1,1 @@
+change: Changing your assistant's name and face in quick succession now keeps both: a face picked while the name is still saving no longer puts the old name back, and a shape and a colour picked one after the other both stay.
