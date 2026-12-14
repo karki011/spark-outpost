@@ -340,7 +340,7 @@ test('the desktop rail keeps the places you work in, then More', async ({ page }
   await expect(mainNav(page).locator('.rail-btn')).toHaveText([
     /^Home/,
     /^Camps/,
-    /^Threads/,
+    /^Lookout/,
     /^Today/,
     /^Tickets/,
     /^Reviews/,
