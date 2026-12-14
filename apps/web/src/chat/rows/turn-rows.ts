@@ -16,6 +16,7 @@ import type { StepStatus, StepTimes, StepView } from '../run-projection.ts';
 import { stepCallout, type Callout } from './callouts.ts';
 import { askedStepKeys, type CardSteps } from './asked-steps.ts';
 import { cardAt, type CardMark } from './card-place.ts';
+import { hideSecrets } from '../status/status-text.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
 
 const THINKING = 'Thinking';
@@ -264,8 +265,8 @@ function repeatsLiveLine(item: RowItem, label: string | undefined): boolean {
     !item.callout &&
     !item.diffs &&
     !item.detail &&
-    (!item.target || label.includes(item.target)) &&
-    item.label.trim() === label
+    (!item.target || label.includes(hideSecrets(item.target))) &&
+    hideSecrets(item.label.trim()) === label
   );
 }
 

@@ -271,7 +271,7 @@ export function SoloTurn({
     steps: viewSteps(steps),
     liveLabel:
       working && !waiting && !waitingText && !stream.subagents.background && !lead.repeatsRow
-        ? lead.label
+        ? label
         : undefined,
     commands: commands.reply,
     shots: turnShots(detail, run.id),

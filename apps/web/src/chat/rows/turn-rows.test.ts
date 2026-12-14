@@ -387,6 +387,12 @@ describe('activity shared with the working line', () => {
     ).toHaveLength(1);
   });
 
+  it('compares the visible labels when sensitive values are masked', () => {
+    const step = done('Inspect API_KEY=abc123', { status: 'open' });
+    expect(timeline('Inspect API_KEY=•••', step)).toEqual([]);
+    expect(timeline('Inspect API_KEY=•••', done(step.name), step)).toHaveLength(1);
+  });
+
   it('keeps saved reasoning accessible when the working line has no streamed text', () => {
     const thought = done('Thinking', { status: 'open', reasoningId: 'r' });
     expect(timeline('Thinking', thought)).toMatchObject([{ kind: 'thought', detailsOnly: true }]);
