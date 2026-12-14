@@ -1,6 +1,5 @@
 import '../../teammates/teammate-sheet.css';
 import { useId, useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ASSISTANT_DEFAULT_NAME,
   ASSISTANT_NAME_MAX,
@@ -8,13 +7,13 @@ import {
   type AssistantIdentity,
   type TeammateFace as Face,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
 import { BlobScout } from '../../brand/BlobScout.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { FacePicker } from '../../teammates/FacePicker.tsx';
 import { TeammateFace } from '../../teammates/TeammateFace.tsx';
 import { SettingRow } from '../SettingRow.tsx';
+import { useIdentitySaves } from './use-identity-saves.ts';
 
 export const IDENTITY_NAME_LABEL = 'Assistant name';
 export const IDENTITY_FACE_LABEL = 'Assistant face';
@@ -22,14 +21,6 @@ export const IDENTITY_ROWS = [IDENTITY_NAME_LABEL, IDENTITY_FACE_LABEL];
 
 const NAME_HINT = `Shown in the island’s Ask tab and on cards it raises or answers. Leave it empty to use ${ASSISTANT_DEFAULT_NAME}.`;
 const FACE_HINT = 'Scout stays the app’s logo. This face is only for your assistant.';
-
-function useIdentitySave() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: assistantApi.saveIdentity,
-    onSuccess: (view) => queryClient.setQueryData(assistantKeys.settings, view),
-  });
-}
 
 function FacePreview({ face }: { face: Face | null }) {
   return face ? <TeammateFace face={face} size={28} /> : <BlobScout size={28} />;
@@ -41,23 +32,24 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
   const faceHintId = useId();
   const pickerId = useId();
   const { remote } = useRemoteClient();
-  const save = useIdentitySave();
+  const saves = useIdentitySaves(identity);
   const [draft, setDraft] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const saved = identity.name ?? '';
+  const { name, face } = saves.shown;
+  const saved = name ?? '';
   const typed = draft ?? saved;
   const dirty = typed.trim() !== saved;
   const manageOnHost = `Manage on your ${hostWords().computer}.`;
 
   const saveName = (event: FormEvent) => {
     event.preventDefault();
-    if (!dirty || save.isPending) return;
-    save.mutate(
-      { name: typed.trim() || null, face: identity.face },
-      { onSuccess: () => setDraft(null) },
-    );
+    if (!dirty) return;
+    const sent = typed.trim();
+    void saves.save({ name: sent || null }).then((ok) => {
+      if (ok) setDraft((current) => (current?.trim() === sent ? null : current));
+    });
   };
-  const saveFace = (face: Face | null) => save.mutate({ name: identity.name, face });
+  const saveFace = (picked: Face | null) => void saves.save({ face: picked });
 
   if (remote) {
     return (
@@ -75,7 +67,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
-        hint={save.error?.message ?? NAME_HINT}
+        hint={saves.error ?? NAME_HINT}
         hintId={nameHintId}
       >
         <form className="assistant-identity" onSubmit={saveName}>
@@ -87,24 +79,19 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
             placeholder={ASSISTANT_DEFAULT_NAME}
             autoComplete="off"
             aria-describedby={nameHintId}
-            aria-invalid={save.isError || undefined}
+            aria-invalid={saves.error !== null || undefined}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button type="submit" className="btn sm" disabled={!dirty || save.isPending}>
+          <button type="submit" className="btn sm" disabled={!dirty}>
             Save
           </button>
         </form>
       </SettingRow>
       <SettingRow label={IDENTITY_FACE_LABEL} hint={FACE_HINT} hintId={faceHintId}>
         <div className="assistant-identity">
-          <FacePreview face={identity.face} />
-          {identity.face && (
-            <button
-              type="button"
-              className="btn ghost sm"
-              disabled={save.isPending}
-              onClick={() => saveFace(null)}
-            >
+          <FacePreview face={face} />
+          {face && (
+            <button type="button" className="btn ghost sm" onClick={() => saveFace(null)}>
               Use Scout
             </button>
           )}
@@ -127,10 +114,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           role="group"
           aria-label="Assistant face"
         >
-          <FacePicker
-            face={identity.face ?? faceFromName(identity.name ?? 'Scout')}
-            onChange={saveFace}
-          />
+          <FacePicker face={face ?? faceFromName(name ?? 'Scout')} onChange={saveFace} />
         </div>
       )}
     </>

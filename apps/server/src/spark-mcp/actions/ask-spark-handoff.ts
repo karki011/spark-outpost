@@ -15,6 +15,9 @@ export const HANDOFF_REFUSALS = {
     'Say where the job runs: chat (an existing chat the user named) or project (a camp, for a new chat), not both.',
 } as const;
 
+const HANDOFF_REPLY_STAYS =
+  'Its reply stays in the run and goes to no chat’s agent: open the run under Sparks → Runs';
+
 export interface NamedSpark {
   id: string;
   name: string;
@@ -95,7 +98,7 @@ export async function handToSpark(
   const chatId = started.conversationId;
   const link = chatId ? sparkChatLink(chatId, deps.linkScheme) : null;
   return {
-    message: `Handed a read-only job to ${handoff.sparkName} in ${where}. Its reply stays in that chat as a workflow report${link ? `: ${link}` : '.'}`,
+    message: `Handed a read-only job to ${handoff.sparkName} in ${where}. ${HANDOFF_REPLY_STAYS}${link ? `, or at ${link}` : '.'}`,
     url: null,
     output: { workflowRunId: started.id, conversationId: chatId, ...(link ? { link } : {}) },
   };
