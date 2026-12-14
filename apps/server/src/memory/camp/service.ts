@@ -105,9 +105,16 @@ export async function campMemory(
   id: string,
   change?: CampMemoryAction,
 ): Promise<CampMemoryState | null> {
-  const { rows } = await db.query<{ root_path: string; enabled: boolean; revision: string }>(
-    `SELECT root_path,camp_lessons_enabled AS enabled,camp_lessons_revision AS revision
-     FROM projects WHERE workspace_id=$1 AND id=$2`,
+  const { rows } = await db.query<{
+    root_path: string;
+    enabled: boolean;
+    revision: string;
+    decisions: Decision[];
+  }>(
+    `SELECT root_path, camp_lessons_enabled AS enabled, camp_lessons_revision AS revision,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('kind', kind, 'fingerprint', fingerprint, 'kept', kept) ORDER BY kind)
+         FROM camp_lessons WHERE project_id=p.id), '[]'::jsonb) AS decisions
+     FROM projects p WHERE workspace_id=$1 AND id=$2`,
     [workspaceId, id],
   );
   const camp = rows[0];
@@ -124,10 +131,12 @@ export async function campMemory(
       return { enabled, revision: camp.revision, timedOut: true, lessons: [] };
     }
   }
-  if (!change)
-    return enabled
-      ? state(db, id, facts, camp.revision)
-      : { enabled, revision: camp.revision, lessons: [] };
+  const snapshot = {
+    enabled,
+    revision: camp.revision,
+    lessons: enabled ? items(facts, camp.decisions) : [],
+  };
+  if (!change) return snapshot;
   return withTransaction(db, async (client) => {
     const updated = await client.query<{ revision: string }>(
       `UPDATE projects SET camp_lessons_enabled=$4,camp_lessons_revision=gen_random_uuid()
@@ -139,7 +148,7 @@ export async function campMemory(
     if (!revision) throw new CampChanged();
     if ('kind' in change) {
       if (!enabled) throw new CampChanged();
-      await decide(client, id, await state(client, id, facts, revision), change);
+      await decide(client, id, snapshot, change);
     }
     return enabled ? state(client, id, facts, revision) : { enabled, revision, lessons: [] };
   });

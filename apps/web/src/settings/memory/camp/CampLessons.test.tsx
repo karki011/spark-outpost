@@ -94,6 +94,35 @@ describe('Camp lessons', () => {
     );
   });
 
+  it('cancels a slow verification before disabling lessons', async () => {
+    const calls = show('kept');
+    await press('Web');
+    const control = await toggle();
+    const fetch = globalThis.fetch;
+    const events: string[] = [];
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (init.method === 'POST') {
+        events.push('write');
+        return fetch(url, init);
+      }
+      return new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener('abort', () => {
+          events.push('aborted');
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    });
+    await press('Check again');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove' }).hasAttribute('disabled')).toBe(true),
+    );
+    expect(control.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(control);
+    await waitFor(() => expect(control.getAttribute('aria-checked')).toBe('false'));
+    expect(events).toEqual(['aborted', 'write']);
+    expect(calls.at(-1)?.body).toEqual({ action: 'disable', revision: uuid(100) });
+  });
+
   it('lets the user clear an unverifiable lesson only after confirmation', async () => {
     const calls = show('stale');
     await press('Web');

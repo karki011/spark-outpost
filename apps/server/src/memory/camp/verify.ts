@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { constants } from 'node:fs';
+import { constants, type Stats } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import type { CampLesson } from '@spark-outpost/contracts';
@@ -20,13 +20,35 @@ async function optionalStat(path: string) {
   }
 }
 
-async function boundedText(path: string): Promise<string | null> {
+interface CampRoot {
+  path: string;
+  folder: string;
+  identity: Stats;
+  signal: AbortSignal;
+}
+
+async function checkRoot(root: CampRoot): Promise<void> {
+  for (const path of new Set([root.path, root.folder])) {
+    root.signal.throwIfAborted();
+    const stat = await lstat(path);
+    if (!stat.isDirectory() || stat.dev !== root.identity.dev || stat.ino !== root.identity.ino)
+      throw new Error('Camp directory changed');
+  }
+  root.signal.throwIfAborted();
+}
+
+async function boundedText(root: CampRoot, name: string): Promise<string | null> {
+  await checkRoot(root);
+  const path = join(root.folder, name);
   const before = await optionalStat(path);
+  root.signal.throwIfAborted();
   if (!before) return null;
   if (!before.isFile() || before.size > MAX_BYTES) throw new Error('Unsupported camp file');
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
+    root.signal.throwIfAborted();
     const stat = await handle.stat();
+    await checkRoot(root);
     if (
       !stat.isFile() ||
       stat.dev !== before.dev ||
@@ -36,6 +58,7 @@ async function boundedText(path: string): Promise<string | null> {
       throw new Error('Camp file changed');
     const buffer = Buffer.alloc(stat.size + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    root.signal.throwIfAborted();
     if (bytesRead !== stat.size) throw new Error('Camp file changed');
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, bytesRead));
   } finally {
@@ -43,14 +66,13 @@ async function boundedText(path: string): Promise<string | null> {
   }
 }
 
-async function consistentLocks(root: string, manager: string): Promise<boolean> {
-  const matches = await Promise.all(
-    [...LOCKFILE_NAMES, 'npm-shrinkwrap.json'].map(async (file) => {
-      const stat = await optionalStat(join(root, file));
-      return !stat || (stat.isFile() && packageManager(new Set([file])) === manager);
-    }),
-  );
-  return matches.every(Boolean);
+async function consistentLocks(root: CampRoot, manager: string): Promise<boolean> {
+  for (const file of [...LOCKFILE_NAMES, 'npm-shrinkwrap.json']) {
+    root.signal.throwIfAborted();
+    const stat = await optionalStat(join(root.folder, file));
+    if (stat && (!stat.isFile() || packageManager(new Set([file])) !== manager)) return false;
+  }
+  return true;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -61,20 +83,24 @@ function fingerprint(...facts: unknown[]): string {
   return createHash('sha256').update(JSON.stringify(facts)).digest('hex');
 }
 
-async function readCamp(root: string): Promise<CampLesson[]> {
+async function readCamp(path: string, signal: AbortSignal): Promise<CampLesson[]> {
   try {
-    if (!isAbsolute(root) || !(await lstat(resolve(root))).isDirectory()) return [];
-    const folder = await realpath(root);
+    const identity = await lstat(path);
+    if (!identity.isDirectory()) return [];
+    signal.throwIfAborted();
+    const folder = await realpath(path);
+    const root = { path, folder, identity, signal };
     if (isCredentialPath(folder)) return [];
-    const ignore = parseSparkIgnore((await boundedText(join(folder, '.sparkignore'))) ?? '');
+    const ignore = parseSparkIgnore((await boundedText(root, '.sparkignore')) ?? '');
     if (isIgnoredPath('package.json', ignore)) return [];
-    const raw = await boundedText(join(folder, 'package.json'));
+    const raw = await boundedText(root, 'package.json');
     if (!raw) return [];
     const manifest: unknown = JSON.parse(raw);
     if (!record(manifest) || typeof manifest.packageManager !== 'string') return [];
     const declaration = manifest.packageManager;
     const manager = MANAGER.exec(declaration)?.[1];
-    if (!manager || !(await consistentLocks(folder, manager))) return [];
+    if (!manager || !(await consistentLocks(root, manager))) return [];
+    await checkRoot(root);
     const lessons: CampLesson[] = [
       {
         kind: 'manager',
@@ -109,13 +135,32 @@ async function readCamp(root: string): Promise<CampLesson[]> {
 
 export class CampReadTimeout extends Error {}
 
+const MAX_OUTSTANDING = 4;
+const outstanding = new Set<{ path: string; signal: AbortSignal }>();
+
 export async function verifyCamp(root: string): Promise<CampLesson[]> {
+  if (!isAbsolute(root)) return [];
+  const path = resolve(root);
+  if (
+    outstanding.size >= MAX_OUTSTANDING ||
+    [...outstanding].some((job) => job.path === path && job.signal.aborted)
+  )
+    throw new CampReadTimeout();
+  const controller = new AbortController();
+  const job = { path, signal: controller.signal };
+  outstanding.add(job);
+  const work = readCamp(path, job.signal).finally(() => {
+    outstanding.delete(job);
+  });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new CampReadTimeout()), 500);
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new CampReadTimeout());
+    }, 500);
   });
   try {
-    return await Promise.race([readCamp(root), timeout]);
+    return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer);
   }

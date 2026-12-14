@@ -163,7 +163,7 @@ function CampPanel({ id }: { id: string }) {
             label="Use lessons in this camp"
             hint="Spark checks package.json and lockfiles locally. Only lessons you keep can go to the AI provider for relevant chats in this camp. Turning this off pauses them."
             checked={data.enabled}
-            disabled={busy}
+            disabled={pending || (!data.enabled && state.isFetching)}
             onChange={(enabled) =>
               change.mutate({ action: enabled ? 'enable' : 'disable', revision: data.revision })
             }

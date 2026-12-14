@@ -1,8 +1,14 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import type * as Fs from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile, open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CampReadTimeout, verifyCamp } from './verify.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const fs = await original<typeof Fs>();
+  return { ...fs, realpath: vi.fn(fs.realpath), open: vi.fn(fs.open) };
+});
 
 let home: string;
 let root: string;
@@ -24,16 +30,50 @@ function put(scripts: unknown = {}, packageManager = 'pnpm@10.2.0') {
 }
 
 describe('verified camp lessons', () => {
-  it('distinguishes a timeout from missing evidence', async () => {
+  it('keeps timed-out reads bounded until settlement and stops before opening files', async () => {
     await put();
+    const folder = await realpath(root);
+    let release!: (path: string) => void;
+    const waiting = new Promise<string>((done) => {
+      release = done;
+    });
+    vi.mocked(open).mockClear();
+    vi.mocked(realpath)
+      .mockClear()
+      .mockImplementation(() => waiting);
     vi.useFakeTimers();
     try {
-      const result = verifyCamp(root);
+      const reads = Array.from({ length: 4 }, () => verifyCamp(root));
+      await vi.waitFor(() => expect(realpath).toHaveBeenCalledTimes(4));
       vi.advanceTimersByTime(501);
-      await expect(result).rejects.toThrow(CampReadTimeout);
+      for (const read of reads) await expect(read).rejects.toThrow(CampReadTimeout);
+      await expect(verifyCamp(root)).rejects.toThrow(CampReadTimeout);
+      await expect(verifyCamp(home)).rejects.toThrow(CampReadTimeout);
+      expect(realpath).toHaveBeenCalledTimes(4);
     } finally {
       vi.useRealTimers();
+      vi.mocked(realpath).mockReset();
+      release(folder);
     }
+    await new Promise((done) => setImmediate(done));
+    expect(open).not.toHaveBeenCalled();
+    expect(await verifyCamp(root)).toHaveLength(1);
+  });
+
+  it('rejects root replacement after validation and before realpath resolves', async () => {
+    await put();
+    const replacement = join(home, 'outside');
+    await mkdir(replacement);
+    await writeFile(join(replacement, 'package.json'), '{"packageManager":"bun@1.0.0"}');
+    const external = await realpath(replacement);
+    vi.mocked(open).mockClear();
+    vi.mocked(realpath).mockImplementationOnce(async () => {
+      await rename(root, join(home, 'old'));
+      await symlink(replacement, root, 'junction');
+      return external;
+    });
+    expect(await verifyCamp(root)).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it.each([

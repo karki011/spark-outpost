@@ -200,3 +200,24 @@ it('preserves decisions and allows disabling while the camp is slow', async () =
     expect.objectContaining({ ...item, status: 'kept' }),
   );
 });
+
+it('pairs a decision with its revision when another window saves during verification', async () => {
+  const item = await pending();
+  const before = await current();
+  const verify = verification.verifyCamp;
+  const read = vi.spyOn(verification, 'verifyCamp').mockImplementationOnce(async (folder) => {
+    await api
+      .send('post', url(), { ...item, action: 'keep', revision: before.revision })
+      .expect(200);
+    return verify(folder);
+  });
+  try {
+    const snapshot = await current();
+    const after = await current();
+    expect(after.revision).not.toBe(before.revision);
+    expect(after.lessons).toContainEqual(expect.objectContaining({ ...item, status: 'kept' }));
+    expect([before, after]).toContainEqual(snapshot);
+  } finally {
+    read.mockRestore();
+  }
+});
