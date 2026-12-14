@@ -62,6 +62,9 @@ import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
 import { CampFilter } from '../threads/CampFilter.tsx';
+import { leaderOfChat, useCampLeaders } from '../projects/camp-leaders.ts';
+import { useTeammates } from '../teammates/use-teammates.ts';
+import { useRemoteClient } from '../phone/use-remote-client.ts';
 
 const HOVER_OPEN_MS = 550;
 const PANEL_LABELS: Record<SidebarTab, string> = {
@@ -104,6 +107,9 @@ export const ConversationList = memo(function ConversationList({
   });
   const projects = useProjects();
   const projectList = projects.data ?? [];
+  const leaders = useCampLeaders();
+  const { teammates: sparks, state: sparksState } = useTeammates();
+  const { remote } = useRemoteClient();
   const [listTab, setTab] = useState<SidebarTab>('active');
   const tab = allThreads ? 'threads' : listTab;
   const { search, setSearch, filter, query, results } = useChatSearch();
@@ -291,6 +297,7 @@ export const ConversationList = memo(function ConversationList({
       index={index}
       parentShown={searching || tab !== 'active'}
       campHome={campHomeIds.has(chat.id)}
+      leader={leaderOfChat(leaders, chat)}
       onOpen={handleOpen}
       onOpenBeside={onOpenBeside ? handleOpenBeside : undefined}
       onPrepare={prepareChat}
@@ -401,6 +408,7 @@ export const ConversationList = memo(function ConversationList({
                     renamingProjectId={renamingProjectId}
                     rowsIn={rowsIn}
                     camps={camps}
+                    leaders={leaders.byCamp}
                     openIds={selectedIds}
                     onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
                     onOpenCamp={(project) => projectActions.openCamp(project)}
@@ -462,6 +470,11 @@ export const ConversationList = memo(function ConversationList({
           onClose={closeProjectMenu}
           onNewThread={() => onNewInProject(menuProject.id)}
           onOpenCamp={() => projectActions.openCamp(menuProject)}
+          leader={leaders.byCamp.get(menuProject.id) ?? null}
+          sparks={sparks}
+          sparksState={sparksState}
+          remote={remote}
+          onLead={(teammateId) => projectActions.lead(menuProject, teammateId)}
           onRename={() => setRenamingProjectId(menuProject.id)}
           onRemove={() => projectActions.remove(menuProject)}
         />

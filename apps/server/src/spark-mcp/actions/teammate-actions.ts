@@ -14,6 +14,7 @@ import {
 import { crewSparks, sparkCandidates } from '../../crew/crew-view.ts';
 import { crewSparksDir } from '../../crew/folders.ts';
 import { similarTo } from '../../crew/similar.ts';
+import { followLeaderSettings } from '../../persistence/camp-leader.ts';
 import { activeConnection } from '../../persistence/setup.ts';
 import { sparkNameClash } from '../../crew/crew-drafts.ts';
 import { CREW_EDIT_REFUSALS, crewEditRefusal } from '../../crew/tool-offer.ts';
@@ -224,6 +225,7 @@ export async function performUpdateTeammate(
     await closeTeammateSessions(db, workspaceId, action.teammateId);
   }
   await followTeammateSettings(db, workspaceId, saved, changes);
+  await followLeaderSettings(db, workspaceId, saved, changes);
   return {
     message: `Saved ${saved.name}.`,
     url: null,

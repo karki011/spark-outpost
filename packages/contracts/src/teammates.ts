@@ -263,6 +263,28 @@ export function sparkSettingsLine(name: string): string {
   return `${name}’s settings changed. This chat now uses them.`;
 }
 
+export const CAMP_LEADER_NOTE_KINDS = [
+  'camp_leader',
+  'camp_leader_cleared',
+  'camp_leader_deleted',
+] as const;
+export type CampLeaderNoteKind = (typeof CAMP_LEADER_NOTE_KINDS)[number];
+
+export function isCampLeaderNote(kind: string): kind is CampLeaderNoteKind {
+  return (CAMP_LEADER_NOTE_KINDS as readonly string[]).includes(kind);
+}
+
+const CAMP_LEADER_LINES: Record<CampLeaderNoteKind, (name: string) => string> = {
+  camp_leader: (name) => `${name} now leads this camp. Its instructions apply from the next turn.`,
+  camp_leader_cleared: (name) =>
+    `${name} no longer leads this camp. The next turn runs without its instructions.`,
+  camp_leader_deleted: (name) => `${name} was deleted, so this camp has no leader now.`,
+};
+
+export function campLeaderLine(kind: CampLeaderNoteKind, name: string): string {
+  return CAMP_LEADER_LINES[kind](name);
+}
+
 export interface TeammateStarter {
   id: TeammateStarterId;
   name: string;

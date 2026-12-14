@@ -12,6 +12,7 @@ import { installedCli } from '../agents/acp/installed-cli.ts';
 import { loadModelCards, type CliReader } from '../model-cards/load.ts';
 import { SwitchRefusedError, switchPicks } from '../model-cards/retiring-picks.ts';
 import { saveAddedModel } from '../persistence/added-models.ts';
+import { followLeaderSettingsIn } from '../persistence/camp-leader.ts';
 import { getCapabilities } from '../persistence/chat-settings.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { followTeammateSettingsIn } from '../persistence/teammate-chats.ts';
@@ -79,6 +80,7 @@ export function modelCardRoutes(deps: ModelCardRouteDeps): Router {
       for (const id of switched.sparks) {
         const teammate = await getTeammate(client, workspaceId, id);
         await followTeammateSettingsIn(client, workspaceId, teammate);
+        await followLeaderSettingsIn(client, workspaceId, teammate);
       }
       await recordRemoteAudit(client, workspaceId, {
         action: 'models_switched',

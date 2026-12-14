@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CAMP_LEADER_NOTE_KINDS } from './teammates.ts';
 
 export const ASSISTANT_HISTORY_PAGE = 20;
 export const ASSISTANT_HISTORY_PAGE_MAX = 50;
@@ -6,7 +7,7 @@ export const ASSISTANT_ANSWER_LINKS_MAX = 3;
 
 export const assistantTopicSchema = z.object({
   id: z.uuid(),
-  kind: z.enum(['topic', 'cleared', 'spark_settings']),
+  kind: z.enum(['topic', 'cleared', 'spark_settings', ...CAMP_LEADER_NOTE_KINDS]),
   at: z.string(),
   name: z.string().optional(),
 });
