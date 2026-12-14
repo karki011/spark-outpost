@@ -28,6 +28,11 @@ describe('RowFace', () => {
     expect(container.querySelector('.rface')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('draws the camp leader’s face for a chat of a led camp that has no Spark of its own', () => {
+    const { container } = render(<RowFace chat={chat(FE_CHAT)} leader={SPARK} state="idle" />);
+    expect(container.querySelectorAll('.rface .tm-face')).toHaveLength(1);
+  });
+
   it('draws a Spark chat in History without failing', () => {
     const { container } = render(
       <RowFace chat={chat(FE_CHAT, { teammate: SPARK })} state="archived" />,

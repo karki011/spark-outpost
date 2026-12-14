@@ -1,5 +1,6 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, Project, RemovedProject } from '@spark-outpost/contracts';
+import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { queryKeys } from '../api/client.ts';
 import { projectKeys, projectsApi } from '../api/projects.ts';
 import { homeKeys } from '../home/home-api.ts';
@@ -100,7 +101,25 @@ export function useProjectActions(
     }
   };
 
+  const lead = async (project: Project, teammateId: string | null) => {
+    patchProjects(client, (list) =>
+      list.map((entry) =>
+        entry.id === project.id ? { ...entry, campLeaderTeammateId: teammateId } : entry,
+      ),
+    );
+    try {
+      await projectsApi.setCampLeader(project.id, teammateId);
+    } catch (error) {
+      toaster.show({ text: message(error) });
+    }
+    await refresh(client);
+    if (project.campConversationId) {
+      await invalidateChatDetail(client, project.campConversationId);
+    }
+  };
+
   return {
+    lead: (project: Project, teammateId: string | null) => void lead(project, teammateId),
     openCamp: (project: Project) => void openCamp(project),
     reorder: (projectIds: readonly string[]) => void reorder(projectIds),
     rename: (project: Project, name: string) => void rename(project, name),

@@ -54,6 +54,13 @@
   white-space: nowrap;
 }
 
+.tm-head-role {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .rface {
   display: grid;
   flex-shrink: 0;
