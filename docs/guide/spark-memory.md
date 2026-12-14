@@ -32,7 +32,7 @@ Each Spark has its own list. Only that Spark gets it, in every camp, after its i
 
 ## See and change the list
 
-1. Open **Sparks**, select the Spark, then **Memory**.
+1. Open **Sparks**, select the Spark, then **···** → **Memory**.
 2. Type in **Add a line** and select **Add**.
 3. Select **Edit** or **Remove** on a line. A line from a chat names that chat.
 
@@ -42,6 +42,6 @@ Each Spark has its own list. Only that Spark gets it, in every camp, after its i
 | One line  | 200 characters   |
 | All of it | 1,500 characters |
 
-> **Note:** A line never approves or allows anything. Changes apply on the Spark's next turn. A paired device has no **Memory** tab.
+> **Note:** A line never approves or allows anything. Changes apply on the Spark's next turn. A paired device has no **Memory**.
 
 **Next:** [Set up a Spark](spark-setup.md)
