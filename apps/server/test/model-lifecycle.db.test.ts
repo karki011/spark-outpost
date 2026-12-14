@@ -32,7 +32,7 @@ const efforts = ['low', 'medium', 'high', 'ultra'].map((id) => ({
 function facts(): ModelFactsMap {
   return {
     'gpt-6.2-sol': { efforts: ['low', 'high'], defaultEffort: 'low' },
-    'gpt-5.6-sol': {
+    'gpt-5.6-luna': {
       efforts: ['low', 'medium'],
       defaultEffort: 'low',
       retiresOn: inDays(10),
@@ -211,23 +211,23 @@ describe('saved picks of a retiring model', () => {
     await saveCodex(facts());
     const id = t.workspaceId;
     await t.db.query(
-      `UPDATE provider_connections SET model = 'gpt-5.6-sol' WHERE workspace_id = $1`,
+      `UPDATE provider_connections SET model = 'gpt-5.6-luna' WHERE workspace_id = $1`,
       [id],
     );
     await t.db.query(
       `INSERT INTO delegation_tiers (workspace_id, provider, tier, model)
-       VALUES ($1, 'codex', 'heavy', 'gpt-5.6-sol')`,
+       VALUES ($1, 'codex', 'heavy', 'gpt-5.6-luna')`,
       [id],
     );
     await t.db.query(
       `INSERT INTO teammates (id, workspace_id, name, face_shape, face_color, provider, model)
-       VALUES ($2, $1, 'Reviewer', 'round', 'ember', 'codex', 'gpt-5.6-sol')`,
+       VALUES ($2, $1, 'Reviewer', 'round', 'ember', 'codex', 'gpt-5.6-luna')`,
       [id, teammateId],
     );
     await t.db.query(
       `INSERT INTO profiles (workspace_id, meeting_provider, meeting_model, assistant_provider,
          assistant_model_choice, assistant_model)
-       VALUES ($1, 'codex', 'gpt-5.6-sol', 'codex', 'pick', 'gpt-5.6-sol')`,
+       VALUES ($1, 'codex', 'gpt-5.6-luna', 'codex', 'pick', 'gpt-5.6-luna')`,
       [id],
     );
   });
@@ -237,8 +237,8 @@ describe('saved picks of a retiring model', () => {
     expect(response.body.retiringPicks).toEqual([
       {
         provider: 'codex',
-        model: 'gpt-5.6-sol',
-        label: 'GPT-5.6 Sol',
+        model: 'gpt-5.6-luna',
+        label: 'GPT-5.6 Luna',
         state: 'retiring',
         on: inDays(10),
         count: 5,
@@ -248,7 +248,7 @@ describe('saved picks of a retiring model', () => {
   });
 
   it('moves every pick in one request, and a repeat changes nothing', async () => {
-    const body = { from: 'gpt-5.6-sol', to: 'gpt-6.2-sol' };
+    const body = { from: 'gpt-5.6-luna', to: 'gpt-6.2-sol' };
     const first = await send('/api/model-cards/codex/switch-picks', body).expect(200);
     expect(first.body.retiringPicks).toEqual([]);
     const moved = {
@@ -268,7 +268,7 @@ describe('saved picks of a retiring model', () => {
     );
     expect(rows.map((row) => row.detail)).toEqual([
       expect.objectContaining({
-        from: 'gpt-5.6-sol',
+        from: 'gpt-5.6-luna',
         to: 'gpt-6.2-sol',
         connections: 1,
         sparks: 1,
@@ -315,7 +315,7 @@ describe('saved picks of a retiring model', () => {
   }
 
   it('saves nothing when part of the switch fails, so a retry finishes it all', async () => {
-    const body = { from: 'gpt-5.6-sol', to: 'gpt-6.2-sol' };
+    const body = { from: 'gpt-5.6-luna', to: 'gpt-6.2-sol' };
     const chat = await idleLinkedChat();
     const before = { picks: await picks(), chat: await chatState(chat) };
     expect(before.chat).toMatchObject({ sessionOpen: true, notes: 0 });
@@ -336,7 +336,7 @@ describe('saved picks of a retiring model', () => {
       t.workspaceId,
     ]);
     await send('/api/model-cards/codex/switch-picks', {
-      from: 'gpt-5.6-sol',
+      from: 'gpt-5.6-luna',
       to: 'gpt-6.2-sol',
     }).expect(200);
     expect((await picks()).meeting).toBe('gpt-6-luna');
@@ -349,15 +349,15 @@ describe('saved picks of a retiring model', () => {
       models: [{ id: 'default', label: 'Default', description: null }, ...models],
       efforts,
       defaultModel: 'gpt-6.2-sol',
-      facts: { ...facts(), 'gpt-5.6-sol': { retiresOn: inDays(10), successor: 'default' } },
+      facts: { ...facts(), 'gpt-5.6-luna': { retiresOn: inDays(10), successor: 'default' } },
     });
     const response = await send('/api/model-cards').expect(200);
     expect(response.body.retiringPicks[0].successor.id).not.toBe('default');
     await send('/api/model-cards/codex/switch-picks', {
-      from: 'gpt-5.6-sol',
+      from: 'gpt-5.6-luna',
       to: 'default',
     }).expect(400);
-    expect(await picks()).toMatchObject({ connection: 'gpt-5.6-sol', tier: 'gpt-5.6-sol' });
+    expect(await picks()).toMatchObject({ connection: 'gpt-5.6-luna', tier: 'gpt-5.6-luna' });
     await t.db.query(`DELETE FROM delegation_tiers WHERE workspace_id = $1`, [t.workspaceId]);
     const others = await send('/api/model-cards').expect(200);
     expect(others.body.retiringPicks[0].successor.id).toBe('default');
@@ -365,13 +365,13 @@ describe('saved picks of a retiring model', () => {
 
   it('refuses a successor the agent does not offer or that is retiring itself', async () => {
     await send('/api/model-cards/codex/switch-picks', {
-      from: 'gpt-5.6-sol',
+      from: 'gpt-5.6-luna',
       to: 'gpt-9',
     }).expect(400);
     await send('/api/model-cards/codex/switch-picks', {
       from: 'gpt-6-luna',
-      to: 'gpt-5.6-sol',
+      to: 'gpt-5.6-luna',
     }).expect(400);
-    expect((await picks()).connection).toBe('gpt-5.6-sol');
+    expect((await picks()).connection).toBe('gpt-5.6-luna');
   });
 });
