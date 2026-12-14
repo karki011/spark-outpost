@@ -1,6 +1,12 @@
 .tm-face {
+  position: relative;
   display: block;
   flex-shrink: 0;
+  line-height: 0;
+}
+
+.tm-face-blob {
+  display: block;
   overflow: visible;
 }
 

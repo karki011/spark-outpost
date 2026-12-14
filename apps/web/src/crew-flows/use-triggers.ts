@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowTriggers } from '@spark-outpost/contracts';
+import { teammateKeys } from '../teammates/teammates-api.ts';
 import { triggerKeys, triggersApi } from './triggers-api.ts';
 
 const EVENTS_REFRESH_MS = 30_000;
@@ -23,7 +24,10 @@ export function useSaveTriggers(id: string) {
     mutationFn: (triggers: WorkflowTriggers) => triggersApi.save(id, triggers),
     onSuccess: async (view) => {
       client.setQueryData(triggerKeys.one(id), view);
-      await client.invalidateQueries({ queryKey: triggerKeys.all, exact: true });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: triggerKeys.all, exact: true }),
+        client.invalidateQueries({ queryKey: teammateKeys.all }),
+      ]);
     },
   });
 }

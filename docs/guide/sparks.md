@@ -18,7 +18,7 @@ Make a named teammate, give it skills and hand it jobs. About 3 minutes.
 
 ## Give it instructions and skills
 
-1. Select **Instructions and skills**, or **Edit** on **Setup**.
+1. Select **···**, then **Instructions and skills**, or **Edit** on **Setup**.
 2. Write in **SPARK.md** and select **Save** (⌘S). There is no length limit.
 3. Select **New skill**, type a **Name** and **Description**, then **Create skill**.
 4. Select **New file** for a script or notes; **Rename** and **Delete** are above the file.
@@ -37,7 +37,7 @@ Agents change Sparks per their mode ([when](build-with-an-agent.md#when-it-asks)
 | Start another chat with it | Before the first message, select **Talk to…** in the message box. |
 | Hand it one job            | Type `@` and pick it, or select the **Ask Pip?** chip.            |
 | Lead a camp                | [**Camp leader**](glossary.md#camp-leader).                       |
-| Try it, sending nothing    | Select **Try it** at the top: [Do a test run](test-run.md).       |
+| Try it, sending nothing    | Select **···**, then **Try it**: [Do a test run](test-run.md).    |
 
 A job runs read-only with its own context, up to three Sparks in turn. Mode, approvals and protected paths never widen.
 

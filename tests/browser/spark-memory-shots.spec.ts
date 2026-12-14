@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addSpark } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
@@ -39,7 +39,7 @@ async function openMemory(page: Page) {
     .locator('main.sparks')
     .getByRole('button', { name: /^Open Juniper\./ })
     .click();
-  await page.getByRole('tab', { name: /^Memory/ }).click();
+  await openSparkEditor(page, 'Juniper', 'Memory');
   const memory = page.getByRole('region', { name: 'What Juniper remembers' });
   await expect(memory).toContainText('of 20 lines');
   return memory;
@@ -69,6 +69,10 @@ test('Spark memory screenshots', async ({ page }) => {
 
   await openMemory(page);
   await shoot(page, page, 'memory-empty');
+  await page.getByRole('button', { name: 'Back to Juniper' }).click();
+  await page.getByRole('button', { name: 'More for Juniper' }).click();
+  await shoot(page, page, 'memory-in-menu');
+  await page.keyboard.press('Escape');
 
   await openChats(page);
   await page.getByRole('button', { name: 'New thread' }).first().click();

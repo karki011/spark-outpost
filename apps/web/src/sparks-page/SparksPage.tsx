@@ -17,7 +17,8 @@ import { BuilderDrafts } from './BuilderDrafts.tsx';
 import { useOngoingBuilder } from './ongoing-builder.ts';
 import { BuilderButton, BuilderButtonContext } from './builder-button.tsx';
 import { CrewTab } from './CrewTab.tsx';
-import { SparkDetail, type DetailTab } from './SparkDetail.tsx';
+import { SparkDetail } from './SparkDetail.tsx';
+import type { SparkView } from './SparkMenu.tsx';
 import { useSparkPlaces } from './spark-places.ts';
 import {
   useSparksPageRequests,
@@ -58,11 +59,11 @@ export function SparksPage() {
   const workflows = useWorkflowCount();
   const [tab, setTab] = useState<SparksPageTab>('crew');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<DetailTab>('setup');
+  const [sparkView, setSparkView] = useState<SparkView>('home');
   const [builderOpen, setBuilderOpen] = useState(false);
   const [builderChatId, setBuilderChatId] = useState<string | null>(null);
   const [sparkChat, setSparkChat] = useState(false);
-  const places = useSparkPlaces<DetailTab>(openId, detailTab);
+  const places = useSparkPlaces<SparkView>(openId, sparkView);
   const markClosed = useOngoingBuilder(useCallback(() => setBuilderOpen(true), []));
   const closeBuilder = useCallback(() => {
     markClosed();
@@ -84,27 +85,27 @@ export function SparksPage() {
     setBuilderOpen(true);
   }, []);
   const open = useCallback(
-    (sparkId: string | null) => {
+    (sparkId: string | null, view?: SparkView) => {
       places.leave();
       setTab('crew');
-      setDetailTab((sparkId && places.tabOf(sparkId)) || 'setup');
+      setSparkView((view ?? (sparkId && places.tabOf(sparkId))) || 'home');
       setSparkChat(false);
       setOpenId(sparkId);
     },
     [places],
   );
+  const openSetup = useCallback((sparkId: string) => open(sparkId, 'setup'), [open]);
   useSparksPageRequests(
     useCallback(
       (request: SparksPageRequest) => {
-        open(request.sparkId);
+        open(request.sparkId, request.memory ? 'memory' : undefined);
         setTab(request.tab);
-        if (request.memory) setDetailTab('memory');
         if (request.builder) startBuilder();
       },
       [open, startBuilder],
     ),
   );
-  useTeammateCreated(useCallback((created: Teammate) => open(created.id), [open]));
+  useTeammateCreated(useCallback((created: Teammate) => openSetup(created.id), [openSetup]));
   const spark = teammates.find((entry) => entry.id === openId) ?? null;
 
   const builder = builderOpen;
@@ -125,15 +126,15 @@ export function SparksPage() {
         <main className="main sparks" aria-label={`Spark ${spark.name}`}>
           <SparkDetail
             spark={spark}
-            tab={detailTab}
+            view={sparkView}
             locked={locked}
             chatOpen={chatAbout}
-            onTab={setDetailTab}
+            onView={setSparkView}
             onChat={() => {
               if (!sparkChat) closeBuilder();
               setSparkChat(!sparkChat);
             }}
-            onOpenSpark={open}
+            onOpenSpark={openSetup}
             onBack={() => open(null)}
           />
         </main>

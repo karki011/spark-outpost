@@ -14,7 +14,7 @@ Describe a Spark or a workflow and let an agent draft it. About 3 minutes.
 2. The chat opens beside the page; drag its left edge to resize it.
 3. Say what you want, such as "a Spark that reviews release notes".
 
-To change one Spark, open it and select **Ask an agent**.
+To change one Spark, open it and select **···**, then **Ask an agent**.
 
 ## When it asks
 

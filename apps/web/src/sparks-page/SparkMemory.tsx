@@ -106,7 +106,7 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   return (
     <section className="spk-box spk-memory" aria-labelledby={titleId}>
       <div className="spk-box-h">
-        <h2 id={titleId}>What {spark.name} remembers</h2>
+        <h3 id={titleId}>What {spark.name} remembers</h3>
         {view && (
           <span className="spk-box-meta spk-memory-meter">
             {full && (

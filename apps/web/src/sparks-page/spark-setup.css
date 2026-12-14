@@ -251,17 +251,6 @@
   transform: rotate(-90deg);
 }
 
-.spk-totals {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.spk-total {
-  flex: 1 1 200px;
-  gap: 4px;
-}
-
 .spk-total-kind {
   display: flex;
   align-items: center;

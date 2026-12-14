@@ -46,6 +46,7 @@ import {
 import { MemoryCommandNote } from '../memory/MemoryCommandNote.tsx';
 import { useMemoryCommand } from '../memory/use-memory-command.ts';
 import { useMentionSparks } from '../teammates/use-mention-sparks.ts';
+import { useTypingTo } from '../teammates/listening.ts';
 import { useMentionWorkflows } from '../crew-flows/use-mention-workflows.ts';
 import { MentionPicker } from './project/MentionPicker.tsx';
 import { RepoFilePicker } from './project/RepoFilePicker.tsx';
@@ -122,6 +123,7 @@ export function Composer({
     repoPopover.anchorRef.current?.focus();
   };
   const sparks = useMentionSparks(conversationId);
+  useTypingTo(conversationId, voice.value, textareaRef);
   const { workflows, refresh: refreshWorkflows } = useMentionWorkflows();
   const mention = useMention({
     repos,

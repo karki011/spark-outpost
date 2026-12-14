@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addSpark } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { asPairedPhone } from './paired-phone.ts';
@@ -83,9 +83,9 @@ async function sharedSizes(page: Page) {
   expect(small).toEqual([]);
 }
 
-test('a Spark’s Memory tab adds, edits and removes lines from the keyboard', async ({ page }) => {
+test('a Spark’s Memory adds, edits and removes lines from the keyboard', async ({ page }) => {
   await openJuniper(page);
-  await page.getByRole('tab', { name: 'Memory 0' }).click();
+  await openSparkEditor(page, 'Juniper', 'Memory');
   await expect(memory(page)).toContainText(
     'Nothing yet. Type “Juniper, remember …” in any chat, or add a line here.',
   );
@@ -99,7 +99,6 @@ test('a Spark’s Memory tab adds, edits and removes lines from the keyboard', a
   await expect(row).toContainText('You added this');
   await expect(add).toHaveValue('');
   await expect(add).toBeFocused();
-  await expect(page.getByRole('tab', { name: 'Memory 1' })).toBeVisible();
   await expect(memory(page)).toContainText('1 of 20 lines · 20 of 1,500 characters');
 
   await add.fill('we ship on thursdays.');
@@ -144,7 +143,8 @@ test('a Spark’s Memory tab adds, edits and removes lines from the keyboard', a
   await sparks(page)
     .getByRole('button', { name: /^Open Juniper\./ })
     .click();
-  await expect(page.getByRole('tab', { name: 'Memory 0' })).toBeVisible();
+  await page.getByRole('button', { name: 'More for Juniper' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Memory/ })).toContainText('0 lines');
 });
 
 test('a typed “Juniper, remember …” saves a line, starts no turn, and Undo removes it', async ({
@@ -187,10 +187,7 @@ test('View on the chat line opens the Spark’s Memory, where the line names its
   await input(page).press('Enter');
   const note = page.locator('.thread .memory-note');
   await note.getByRole('button', { name: 'View Juniper’s memory' }).click();
-  await expect(page.getByRole('tab', { name: 'Memory 1' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.getByRole('region', { name: 'Memory', exact: true })).toBeVisible();
   const row = memory(page).getByRole('listitem');
   await expect(row).toContainText('reviews lead with severity');
   await row.getByRole('button', { name: /^Open the chat ‘Say hello’/ }).click();
@@ -289,8 +286,10 @@ test('a paired device sees no Memory and its typed command goes as an ordinary m
   await asPairedPhone(page);
   const posts = memoryPosts(page);
   await openJuniper(page);
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toBeVisible();
-  await expect(page.getByRole('tab', { name: /^Memory/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More for Juniper' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Files/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^Memory/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await newChat(page);
   await input(page).fill('Junipr, remember we ship on Thursdays');

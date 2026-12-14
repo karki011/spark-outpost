@@ -6,7 +6,7 @@ import type {
   TeammateWork,
   WorkflowRun,
 } from '../../packages/contracts/src/index.ts';
-import { addSpark, openSparksPage } from './crew-files-kit.ts';
+import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { PRODUCTION, startProbe, takeProbe, writeReport } from './perf-probe.ts';
 
@@ -204,7 +204,6 @@ test('switching Sparks and typing stay smooth with 50 Sparks, 10 running jobs an
   for (const n of [0, 1, 7, 0, 30, 0]) {
     await card(n).click();
     await expect(page.getByRole('heading', { level: 1, name: sparkName(n) })).toBeVisible();
-    await page.getByRole('tab', { name: /^Activity/ }).click();
     const checks = page.getByRole('region', { name: 'Checks' });
     await expect(checks.getByRole('button', { name: /^Check now: / })).toHaveCount(CHECKS);
     await expect(checks.getByRole('button', { name: /^Open the last run of / })).toHaveCount(
@@ -216,17 +215,14 @@ test('switching Sparks and typing stay smooth with 50 Sparks, 10 running jobs an
   const switching = await takeProbe(page);
 
   await card(0).click();
-  await expect(page.getByRole('tab', { name: /^Activity/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.getByRole('region', { name: 'Checks' })).toBeVisible();
   const before = served.runRequests();
   await liveBurst(page);
   const refetched = served.runRequests() - before;
   const liveOnActivity = await takeProbe(page);
 
-  await page.getByRole('tab', { name: 'Setup' }).click();
-  const name = page.getByRole('tabpanel', { name: 'Setup' }).getByRole('textbox', { name: 'Name' });
+  const setup = await openSparkEditor(page, sparkName(0), 'Setup');
+  const name = setup.getByRole('textbox', { name: 'Name' });
   await name.click();
   const burst = liveBurst(page);
   await name.pressSequentially(' reviews the release branch', { delay: 25 });

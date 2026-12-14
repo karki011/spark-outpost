@@ -4,7 +4,8 @@ import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { skillCountLabel } from './folder-model.ts';
-import { stateLine } from './spark-live-model.ts';
+import { SparkStatePill } from './SparkNow.tsx';
+import { chipLine, showsFound } from './spark-live-model.ts';
 import { sparkCardId } from './spark-places.ts';
 
 interface SparkCardProps {
@@ -27,7 +28,8 @@ export function SparkCard({ spark, skills, onOpen }: SparkCardProps) {
   const agent = useAgentLine(spark);
   const skillWords = skills === undefined ? '' : skillCountLabel(skills);
   const facts = skillWords ? `${agent} · ${skillWords}` : agent;
-  const state = spark.state === 'idle' && spark.running === 0 ? '' : ` ${stateLine(spark)}.`;
+  const quiet = spark.state === 'idle' && spark.running === 0 && !showsFound(spark);
+  const state = quiet ? '' : ` ${chipLine(spark)}.`;
   return (
     <li className="spk-crew">
       <button
@@ -38,11 +40,18 @@ export function SparkCard({ spark, skills, onOpen }: SparkCardProps) {
         onClick={onOpen}
       >
         <span className="spk-crew-who">
-          <TeammateFace face={spark.face} state={spark.state} size={32} />
+          <TeammateFace
+            face={spark.face}
+            state={spark.state}
+            found={spark.foundSomething}
+            size={32}
+            marks
+          />
           <span className="spk-crew-name">
             <b>{spark.name}</b>
             <small>{spark.role || 'Spark'}</small>
           </span>
+          {!quiet && <SparkStatePill spark={spark} />}
         </span>
         <span className="spk-crew-meta">{agent}</span>
         <span className="spk-crew-meta">{skillWords}</span>
