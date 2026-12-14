@@ -108,7 +108,7 @@ export const ConversationList = memo(function ConversationList({
   const projects = useProjects();
   const projectList = projects.data ?? [];
   const leaders = useCampLeaders();
-  const { teammates: sparks } = useTeammates();
+  const { teammates: sparks, state: sparksState } = useTeammates();
   const { remote } = useRemoteClient();
   const [listTab, setTab] = useState<SidebarTab>('active');
   const tab = allThreads ? 'threads' : listTab;
@@ -472,6 +472,7 @@ export const ConversationList = memo(function ConversationList({
           onOpenCamp={() => projectActions.openCamp(menuProject)}
           leader={leaders.byCamp.get(menuProject.id) ?? null}
           sparks={sparks}
+          sparksState={sparksState}
           remote={remote}
           onLead={(teammateId) => projectActions.lead(menuProject, teammateId)}
           onRename={() => setRenamingProjectId(menuProject.id)}

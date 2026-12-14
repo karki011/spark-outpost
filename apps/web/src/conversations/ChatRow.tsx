@@ -100,8 +100,9 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const describedId = useId();
   const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
-  const leader = chat.teammate ? null : (props.leader ?? null);
-  const face = (chat.teammate ?? leader) && (
+  const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
+  const linked = leader ? null : chat.teammate;
+  const face = (linked ?? leader) && (
     <span className="st">
       <RowFace chat={chat} leader={leader} state={rowFaceState(chat, state.tone)} />
     </span>
@@ -165,7 +166,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     title,
     terminal ? 'Terminal session' : null,
     parentShown ? parentMarkText(chat) : null,
-    chat.teammate ? `with ${chat.teammate.name}` : null,
+    linked ? `with ${linked.name}` : null,
     leader ? ledByText(leader.name) : null,
     chat.titleSource === 'auto' ? 'Renamed by Spark' : null,
     chat.category ? categoryLabel(chat.category) : null,
@@ -182,7 +183,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     parentShown && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
     terminal && 'Terminal session',
     chat.match?.parts.map((part) => part.text).join(''),
-    chat.teammate && `with ${chat.teammate.name}`,
+    linked && `with ${linked.name}`,
     leader && ledByText(leader.name),
     autoArchived,
   ]);

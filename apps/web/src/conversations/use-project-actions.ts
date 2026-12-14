@@ -102,6 +102,7 @@ export function useProjectActions(
   };
 
   const lead = async (project: Project, teammateId: string | null) => {
+    const earlier = project.campLeaderTeammateId ?? null;
     patchProjects(client, (list) =>
       list.map((entry) =>
         entry.id === project.id ? { ...entry, campLeaderTeammateId: teammateId } : entry,
@@ -110,6 +111,13 @@ export function useProjectActions(
     try {
       await projectsApi.setCampLeader(project.id, teammateId);
     } catch (error) {
+      patchProjects(client, (list) =>
+        list.map((entry) =>
+          entry.id === project.id && entry.campLeaderTeammateId === teammateId
+            ? { ...entry, campLeaderTeammateId: earlier }
+            : entry,
+        ),
+      );
       toaster.show({ text: message(error) });
     }
     await refresh(client);

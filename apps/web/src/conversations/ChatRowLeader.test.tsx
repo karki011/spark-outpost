@@ -29,13 +29,14 @@ const JUNIPER: TeammateTag = {
 };
 const DORA: TeammateTag = { ...JUNIPER, id: '0e000000-0000-4000-8000-000000000002', name: 'Dora' };
 
-function renderRow(row: ConversationSummary, leader: TeammateTag | null) {
+function renderRow(row: ConversationSummary, leader: TeammateTag | null, campHome = false) {
   const noop = vi.fn();
   return render(
     <ul>
       <ChatRow
         chat={row}
         leader={leader}
+        campHome={campHome}
         selected={false}
         renaming={false}
         sortable={false}
@@ -66,6 +67,13 @@ describe('a thread row in a camp with a leader', () => {
     renderRow(chat(FE_CHAT, { title: 'Orders', teammate: DORA }), JUNIPER);
     expect(row().getAttribute('aria-label')).toContain('with Dora');
     expect(row().getAttribute('aria-label')).not.toContain('Led by');
+  });
+
+  it('shows the leader, not a linked Spark, on the camp conversation', () => {
+    renderRow(chat(FE_CHAT, { title: 'Orders', teammate: DORA }), JUNIPER, true);
+    expect(row().getAttribute('aria-label')).toContain('Led by Juniper');
+    expect(row().getAttribute('aria-label')).not.toContain('with Dora');
+    expect(row().getAttribute('title')).not.toContain('with Dora');
   });
 
   it('shows no face and no leader in a camp with no leader', () => {

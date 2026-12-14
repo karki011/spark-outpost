@@ -11,7 +11,7 @@ interface RowFaceProps {
 }
 
 export function RowFace({ chat, state, leader = null }: RowFaceProps) {
-  const face = chat.teammate?.face ?? leader?.face;
+  const face = leader?.face ?? chat.teammate?.face;
   if (!face) return null;
   return (
     <span className="rface" aria-hidden="true">

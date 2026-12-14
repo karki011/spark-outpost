@@ -29,10 +29,19 @@ describe('camp leaders', () => {
   });
 
   it('gives the leader to the camp conversation and to the threads that report to it', () => {
-    expect(leaderOfChat(leaders, { id: 'c-shop' })).toBe(JUNIPER);
-    expect(leaderOfChat(leaders, { id: 't1', parent: { id: 'c-shop', title: 'x' } })).toBe(JUNIPER);
-    expect(leaderOfChat(leaders, { id: 't2', parent: { id: 'c-depot', title: 'x' } })).toBeNull();
-    expect(leaderOfChat(leaders, { id: 'loose' })).toBeNull();
+    expect(leaderOfChat(leaders, { id: 'c-shop', projectIds: ['shop'] })).toBe(JUNIPER);
+    expect(
+      leaderOfChat(leaders, { id: 't1', projectIds: [], parent: { id: 'c-shop', title: 'x' } }),
+    ).toBe(JUNIPER);
+    expect(
+      leaderOfChat(leaders, { id: 't2', projectIds: [], parent: { id: 'c-depot', title: 'x' } }),
+    ).toBeNull();
+  });
+
+  it('gives the leader to a thread the user started in the camp, which has no parent', () => {
+    expect(leaderOfChat(leaders, { id: 'mine', projectIds: ['shop'] })).toBe(JUNIPER);
+    expect(leaderOfChat(leaders, { id: 'other', projectIds: ['depot', 'shop'] })).toBeNull();
+    expect(leaderOfChat(leaders, { id: 'loose', projectIds: [] })).toBeNull();
   });
 
   it('words the line', () => {

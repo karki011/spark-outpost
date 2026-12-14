@@ -27,11 +27,13 @@ export function campLeaders(
 
 export function leaderOfChat(
   leaders: CampLeaders,
-  chat: Pick<ConversationSummary, 'id' | 'parent'>,
+  chat: Pick<ConversationSummary, 'id' | 'parent' | 'projectIds'>,
 ): TeammateView | null {
   const own = leaders.byConversation.get(chat.id);
   if (own) return own;
-  return (chat.parent && leaders.byConversation.get(chat.parent.id)) ?? null;
+  if (chat.parent) return leaders.byConversation.get(chat.parent.id) ?? null;
+  const camp = chat.projectIds[0];
+  return camp ? (leaders.byCamp.get(camp) ?? null) : null;
 }
 
 export function ledByText(name: string): string {

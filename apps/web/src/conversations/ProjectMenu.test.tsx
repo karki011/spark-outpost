@@ -19,10 +19,18 @@ interface Shown {
   leader?: TeammateView | null;
   remote?: boolean;
   sparks?: TeammateView[];
+  sparksState?: 'loading' | 'error' | 'ready';
+  leaderId?: string | null;
 }
 
 function show(campConversationId: string | null, shown: Shown = {}) {
-  const project = { id: 'p', name: 'shop', displayPath: '~/shop', campConversationId } as Project;
+  const project = {
+    id: 'p',
+    name: 'shop',
+    displayPath: '~/shop',
+    campConversationId,
+    campLeaderTeammateId: shown.leaderId ?? shown.leader?.id ?? null,
+  } as Project;
   const onLead = vi.fn();
   const onClose = vi.fn();
   render(
@@ -31,6 +39,7 @@ function show(campConversationId: string | null, shown: Shown = {}) {
       anchor={anchor}
       leader={shown.leader ?? null}
       sparks={shown.sparks ?? [JUNIPER, PIP]}
+      sparksState={shown.sparksState ?? 'ready'}
       remote={shown.remote ?? false}
       onLead={onLead}
       onClose={onClose}
@@ -113,6 +122,33 @@ describe('the camp leader in the camp options menu', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: /^Juniper/ }));
     expect(same.onLead).not.toHaveBeenCalled();
     expect(same.onClose).toHaveBeenCalled();
+  });
+
+  it('never calls a led camp leaderless while its Sparks load or cannot be read', () => {
+    show('c1', { leaderId: 'j', sparks: [], sparksState: 'loading' });
+    expect(leaderItem().textContent).toBe('Camp leader');
+    fireEvent.click(leaderItem());
+    const none = screen.getByRole('menuitemradio', { name: /^No leader/ });
+    expect(none.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('status').textContent).toBe('Loading your Sparks');
+    expect(screen.getByRole('menu').textContent).not.toContain('No Sparks yet');
+    cleanup();
+
+    const failed = show('c1', { leaderId: 'j', sparks: [], sparksState: 'error' });
+    expect(leaderItem().getAttribute('aria-label')).toBe('Camp leader, Couldn’t load');
+    fireEvent.click(leaderItem());
+    expect(screen.getByRole('menu').textContent).toContain('Couldn’t load your Sparks.');
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^No leader/ }));
+    expect(failed.onLead).toHaveBeenCalledWith(null);
+  });
+
+  it('compares a pick with the camp’s stored leader, not with the Sparks that loaded', () => {
+    const picked = show('c1', { leaderId: 'j', sparks: [JUNIPER] });
+    fireEvent.click(leaderItem());
+    const juniper = screen.getByRole('menuitemradio', { name: /^Juniper/ });
+    expect(juniper.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(juniper);
+    expect(picked.onLead).not.toHaveBeenCalled();
   });
 
   it('goes back to the camp options', () => {

@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import type { Project, TeammateView } from '@spark-outpost/contracts';
 import { CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
-import { CAMP_LEADER_LABEL, CampLeaderItem, CampLeaderPage } from './CampLeaderMenu.tsx';
+import {
+  CAMP_LEADER_LABEL,
+  CampLeaderItem,
+  CampLeaderPage,
+  type SparksState,
+} from './CampLeaderMenu.tsx';
 import { CAMP_CHATS_MOVED, campConversationLabel } from './CampRows.tsx';
 import { MenuItem, MenuShell, type MenuAnchor } from './MenuShell.tsx';
 
@@ -10,6 +15,7 @@ interface ProjectMenuProps {
   anchor: MenuAnchor;
   leader: TeammateView | null;
   sparks: readonly TeammateView[];
+  sparksState: SparksState;
   remote: boolean;
   onLead: (teammateId: string | null) => void;
   onClose: () => void;
@@ -24,6 +30,7 @@ export function ProjectMenu({
   anchor,
   leader,
   sparks,
+  sparksState,
   remote,
   onLead,
   onClose,
@@ -33,6 +40,7 @@ export function ProjectMenu({
   onRemove,
 }: ProjectMenuProps) {
   const [page, setPage] = useState<'main' | 'leader' | 'confirm'>('main');
+  const leaderId = project.campLeaderTeammateId ?? null;
   const run = (action: () => void) => () => {
     onClose();
     action();
@@ -46,7 +54,13 @@ export function ProjectMenu({
         onSelect={run(onOpenCamp)}
       />
       <MenuItem icon={<PlusIcon />} label="New thread" onSelect={run(onNewThread)} />
-      <CampLeaderItem leader={leader} remote={remote} onOpen={() => setPage('leader')} />
+      <CampLeaderItem
+        leaderId={leaderId}
+        leader={leader}
+        sparksState={sparksState}
+        remote={remote}
+        onOpen={() => setPage('leader')}
+      />
       <MenuItem icon={<PenIcon />} label="Rename" onSelect={run(onRename)} />
       <hr />
       <MenuItem
@@ -70,11 +84,12 @@ export function ProjectMenu({
 
   const leaderItems = (
     <CampLeaderPage
-      leader={leader}
+      leaderId={leaderId}
       sparks={sparks}
+      sparksState={sparksState}
       onPick={(teammateId) => {
         onClose();
-        if (teammateId !== (leader?.id ?? null)) onLead(teammateId);
+        if (teammateId !== leaderId) onLead(teammateId);
       }}
       onBack={() => setPage('main')}
     />
