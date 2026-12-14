@@ -7,7 +7,7 @@ order: 1266
 summary: The optional parts of Analytics → Insights and Settings → Memory where a model reads your chats and suggests a skill or a line to remember.
 ---
 
-This part of **Analytics → Insights** is off until you select **Turn on**, on the Mac. When on, a small model from your default AI provider reads your chats and suggests things to set up once.
+**Analytics → Insights** suggestions start off. Select **Turn on** on Mac to let your default AI provider suggest reusable skills and preferences.
 
 | Suggestion   | Offered when                                        | Its button                                                                                 |
 | ------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -54,3 +54,9 @@ This part of **Analytics → Insights** is off until you select **Turn on**, on 
 | Sends   | Up to 3 learned lines to a chat. Off sends none; **Remove all learned lines** clears   |
 
 Chat text can contain instructions written by someone else. The model is told to treat it as data, but read a draft before you send it.
+
+## Camp lessons
+
+In **Settings…** → **Memory**, open one camp and turn on **Use lessons in this camp**. Spark checks the package manager and scripts in the root `package.json` locally without running them. No history access is needed.
+
+**Keep** allows a verified fact in relevant single-camp chats. **Dismiss** hides it until **Restore**. **Remove** clears your decision. **Check again** refreshes the review. Changed facts pause automatically. Turning off stops future delivery without erasing previous messages.

@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CampLessonItem, CampMemoryAction } from '@spark-outpost/contracts';
+import { serve, withClient } from '../../../memory/memory-test-support.tsx';
+import { uuid } from '../../../sparks-page/spark-test-support.ts';
+import { CampLessons } from './CampLessons.tsx';
+
+const camps = [
+  { id: uuid(1), name: 'Web' },
+  { id: uuid(2), name: 'API' },
+];
+const web = `/api/memory/camps/${uuid(1)}`;
+const test = { kind: 'test', fingerprint: 'a'.repeat(64) } as const;
+const lesson = {
+  ...test,
+  text: 'Use pnpm run test for tests.',
+  evidence: 'package.json → scripts.test',
+};
+
+function show(initial: CampLessonItem['status'] | 'off', conflict = false) {
+  let version = 100;
+  let enabled = initial !== 'off';
+  let status: CampLessonItem['status'] = initial === 'off' ? 'pending' : initial;
+  const calls = serve(({ url, method, body }) => {
+    if (url.endsWith('/memory/camps')) return { body: { camps } };
+    if (!url.endsWith(web)) return { body: { revision: uuid(200), enabled: false, lessons: [] } };
+    if (method === 'POST') {
+      version++;
+      const { action } = body as CampMemoryAction;
+      if (conflict && version === 101) {
+        enabled = false;
+        return { status: 409, body: { error: 'Camp lessons changed.' } };
+      }
+      if (action === 'enable' || action === 'disable') enabled = action === 'enable';
+      else if (action === 'remove' && status === 'stale')
+        return { body: { revision: uuid(version), enabled, lessons: [] } };
+      else status = action === 'keep' ? 'kept' : action === 'dismiss' ? 'dismissed' : 'pending';
+    }
+    return {
+      body: { revision: uuid(version), enabled, lessons: enabled ? [{ ...lesson, status }] : [] },
+    };
+  });
+  render(withClient(<CampLessons />).tree);
+  return calls;
+}
+
+const button = (name: string) => screen.findByRole('button', { name });
+const press = async (name: string) => fireEvent.click(await button(name));
+const toggle = () => screen.findByRole('switch', { name: 'Use lessons in this camp' });
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Camp lessons', () => {
+  it('only loads expanded camps, keeps decisions scoped and hides disabled lessons', async () => {
+    const calls = show('off');
+    await button('Web');
+    expect(calls.map(({ url }) => url)).toEqual(['/api/memory/camps']);
+    await press('Web');
+    expect((await toggle()).getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByText(lesson.text)).toBeNull();
+    fireEvent.click(await toggle());
+    expect(await screen.findByText(lesson.evidence)).toBeTruthy();
+    await press('Dismiss');
+    await press('Restore');
+    await press('Keep');
+    await press('Remove');
+    await press('Cancel');
+    expect(document.activeElement).toBe(await button('Remove'));
+    await press('Remove');
+    await press('Remove lesson');
+    await button('Keep');
+    fireEvent.click(await toggle());
+    await waitFor(() => expect(screen.queryByText(lesson.text)).toBeNull());
+    await press('API');
+    expect((await button('Web')).getAttribute('aria-expanded')).toBe('false');
+    expect((await toggle()).getAttribute('aria-checked')).toBe('false');
+    expect(calls.filter((call) => call.method === 'POST')).toEqual(
+      [
+        { action: 'enable' },
+        { ...test, action: 'dismiss' },
+        { ...test, action: 'restore' },
+        { ...test, action: 'keep' },
+        { ...test, action: 'remove' },
+        { action: 'disable' },
+      ].map((body, index) => ({
+        method: 'POST',
+        url: web,
+        body: { ...body, revision: uuid(100 + index) },
+      })),
+    );
+  });
+
+  it('lets the user clear an unverifiable lesson only after confirmation', async () => {
+    const calls = show('stale');
+    await press('Web');
+    expect(await screen.findByText(/Couldn’t verify/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
+    await press('Remove');
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    await press('Remove lesson');
+    const empty = await screen.findByText(/No lessons verified/);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.contains(empty)).toBe(true);
+  });
+
+  it('refreshes outdated state after a conflict and clears the error on recheck', async () => {
+    const calls = show('pending', true);
+    await press('Web');
+    await press('Keep');
+    expect((await screen.findByRole('alert')).textContent).toBe('Camp lessons changed.');
+    expect((await toggle()).getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByText(lesson.text)).toBeNull();
+    await press('Check again');
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('switch').hasAttribute('disabled')).toBe(false));
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    fireEvent.click(await toggle());
+    await button('Keep');
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([
+      { ...test, action: 'keep', revision: uuid(100) },
+      { action: 'enable', revision: uuid(101) },
+    ]);
+  });
+});

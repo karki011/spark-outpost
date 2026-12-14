@@ -1,3 +1,4 @@
+import { campMemoryRoutes } from './camp-memory-routes.ts';
 import { agentConnectorRoutes } from './agent-connector-routes.ts';
 import {
   appContentSecurityPolicy,
@@ -307,6 +308,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', memoryHistoryRoutes(options));
   app.use('/api', memorySuggestionRoutes(options));
   app.use('/api', memoryLearningRoutes(options));
+  app.use('/api', campMemoryRoutes(options));
   app.use('/api', polishRoutes(options));
   app.use('/api', phraseRoutes(options));
   app.use('/api', outcomeRoutes(options));

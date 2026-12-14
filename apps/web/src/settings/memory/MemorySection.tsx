@@ -8,12 +8,14 @@ import {
 } from '@spark-outpost/contracts';
 import { aboutMeApi } from '../../api/about-me.ts';
 import { MarkdownInput } from '../../chat/composer/markdown/MarkdownInput.tsx';
+import { onWindows } from '../../desktop/desktop-bridge.ts';
 import { hostWords } from '../../desktop/host-words.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { useSettingFocus } from '../setting-focus.ts';
+import { CampLessons } from './camp/CampLessons.tsx';
 import { HistoryPreview } from './history/HistoryPreview.tsx';
 import { MemoryLearning } from './learning/MemoryLearning.tsx';
 import { MemorySuggestions } from './suggestions/MemorySuggestions.tsx';
@@ -179,6 +181,7 @@ function MemoryOnThisComputer({ onOpenChat }: MemorySectionProps) {
       <HistoryPreview onOpenChat={onOpenChat} />
       <MemorySuggestions onOpenChat={onOpenChat} />
       <MemoryLearning onOpenChat={onOpenChat} />
+      {!onWindows() && <CampLessons />}
     </>
   );
 }
