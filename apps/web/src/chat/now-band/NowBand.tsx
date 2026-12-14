@@ -1,9 +1,10 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import './now-band.css';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ConversationDetail, WorkflowRun } from '@spark-outpost/contracts';
 import { OpenRunViewButton } from '../../crew-flows/WorkflowRunLink.tsx';
-import { ChevronIcon, SpinnerIcon } from '../../ui/icons.tsx';
+import { ChevronIcon } from '../../ui/icons.tsx';
 import { useExpandReveal } from '../../ui/transitions.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
 import { clockText } from '../status/status-text.ts';
@@ -19,6 +20,7 @@ import {
   headlineRow,
   headlineText,
   outOfThread,
+  WAITING_LABEL,
   type BandRow,
   type BandStop,
   type WorkflowFact,
@@ -84,7 +86,7 @@ interface RowProps {
 function Row({ row, stops, now, runView }: RowProps) {
   return (
     <li className="nb-row" data-kind={row.kind}>
-      <SpinnerIcon />
+      {row.label !== WAITING_LABEL && <Firefly />}
       <span className="nb-text" title={row.detail ? `${row.label} · ${row.detail}` : row.label}>
         <b>{row.label}</b>
         {row.detail && <span className="nb-detail"> · {row.detail}</span>}
@@ -176,7 +178,9 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
                 aria-controls={listId}
                 onClick={() => setOpen(!shownOpen)}
               >
-                <SpinnerIcon />
+                {(shownOpen
+                  ? rows.some((row) => row.label !== WAITING_LABEL)
+                  : head.label !== WAITING_LABEL) && <Firefly />}
                 {shownOpen ? (
                   <span className="nb-text">
                     <b>{countText(rows.length)}</b>

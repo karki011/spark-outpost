@@ -1,3 +1,4 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,7 +37,7 @@ function Head({ terminal }: { terminal: AgentTerminal }) {
   return (
     <div className="cmd-tab-head">
       {mark === 'live' ? (
-        <span className="spin" aria-hidden="true" />
+        <Firefly />
       ) : (
         <span className="run-cmd-mark" aria-hidden="true">
           {mark === 'ok' ? <CheckIcon className="run-cmd-ok" /> : <XIcon />}

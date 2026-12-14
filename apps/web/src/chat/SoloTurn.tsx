@@ -278,6 +278,10 @@ export function SoloTurn({
   const rowInput = {
     text,
     steps: viewSteps(steps),
+    liveLabel:
+      working && !waiting && !waitingText && !stream.subagents.background && !lead.repeatsRow
+        ? lead.label
+        : undefined,
     commands: commands.reply,
     shots: turnShots(detail, run.id),
     terminals: terminalParts.reply,
@@ -463,7 +467,7 @@ export function SoloTurn({
         working={working}
         waiting={waiting}
         background={stream.subagents.background}
-        lead={lead}
+        lead={{ ...lead, label }}
         onViewSparks={viewSparks}
         stops={stops}
       />

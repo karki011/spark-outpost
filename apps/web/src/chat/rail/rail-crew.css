@@ -76,7 +76,7 @@
   height: 12px;
 }
 
-.crail-agent-mark :is(svg, .spin) {
+.crail-agent-mark svg {
   width: 12px;
   height: 12px;
 }
@@ -89,7 +89,7 @@
   corner-shape: round;
 }
 
-.crail-agent-state.waiting .crail-agent-dot {
+.crail-agent-state:is(.waiting, .active) .crail-agent-dot {
   background: currentColor;
 }
 

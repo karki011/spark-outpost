@@ -52,7 +52,7 @@ test('shows a running command as one row, then passed, with its output on unfold
   await expect(box).toBeVisible({ timeout: 15_000 });
   await expect(toggle(box)).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle(box)).toContainText('Running');
-  await expect(box.locator('.spin')).toBeVisible();
+  await expect(box.locator('.activity-firefly')).toBeVisible();
   await expect(box.locator('.run-cmd-cwd')).toHaveCount(0);
   await expect(page.locator('.md', { hasText: 'Finished pass.' })).toHaveCount(0);
   await shot(page, 'running');

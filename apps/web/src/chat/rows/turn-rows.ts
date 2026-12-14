@@ -94,6 +94,7 @@ export interface TurnRowInput {
   cards?: readonly CardMark[];
   asked?: CardSteps;
   todo?: boolean;
+  liveLabel?: string | undefined;
 }
 
 type Placed =
@@ -294,10 +295,31 @@ function placedUntil(placed: Placed): number | null {
   return placed.kind === 'item' ? itemUntil(placed.item) : null;
 }
 
+function repeatsLiveLine(item: RowItem, label: string | undefined): boolean {
+  if (!label) return false;
+  if (item.kind === 'thought')
+    return (
+      item.step.status === 'open' &&
+      label === THINKING &&
+      (!item.step.reasoningId || Boolean(item.step.thought?.trim()))
+    );
+  return (
+    item.kind === 'tool' &&
+    item.status === 'open' &&
+    !item.callout &&
+    !item.diffs &&
+    !item.detail &&
+    (!item.target || label.includes(item.target)) &&
+    item.label.trim() === label
+  );
+}
+
 function placedItems(input: TurnRowInput): Placed[] {
   const { text, steps, commands, shots = [], terminals = [], steers = [], cards = [] } = input;
   const asks = input.asks ?? [];
   const items = stepItems(steps, commands.length > 0);
+  const last = items.at(-1);
+  if (last && repeatsLiveLine(last, input.liveLabel)) items.pop();
   const stepsByKey = new Map(steps.map((step, index) => [`step-${index}`, step]));
   const placed: Placed[] = [
     ...items.map((item): Placed => {

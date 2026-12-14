@@ -50,10 +50,6 @@
   min-height: inherit;
 }
 
-.turn-working-main > .spin {
-  flex-shrink: 0;
-}
-
 .turn-working-actions {
   display: flex;
   flex-wrap: wrap;

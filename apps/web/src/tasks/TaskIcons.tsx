@@ -1,3 +1,4 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { TaskItemState } from '@spark-outpost/contracts';
 import { AgentMark } from '../brand/ProviderMark.tsx';
 import { CheckIcon } from '../ui/icons.tsx';
@@ -24,7 +25,12 @@ export function TaskStateIcon({
       </span>
     );
   }
-  if (state === 'active') return <span className="ic spin" role="img" aria-label={label} />;
+  if (state === 'active')
+    return (
+      <span className="ic" role="img" aria-label={label}>
+        <Firefly />
+      </span>
+    );
   if (state === 'waiting') return <span className="ic dia" role="img" aria-label={label} />;
   if (state === 'failed') {
     return (

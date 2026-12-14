@@ -106,8 +106,7 @@
   flex-shrink: 0;
 }
 
-.hstat-i svg,
-.hstat-i .spin {
+.hstat-i svg {
   width: 14px;
   height: 14px;
 }

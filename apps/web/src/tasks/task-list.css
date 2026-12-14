@@ -10,12 +10,6 @@
   color: var(--accent-text);
 }
 
-.ic.spin {
-  width: 12px;
-  height: 12px;
-  margin: 2px;
-}
-
 .ic.dia::before {
   content: '';
   width: 9px;

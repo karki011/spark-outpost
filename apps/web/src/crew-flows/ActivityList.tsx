@@ -1,10 +1,11 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import './run-view.css';
-import { CheckIcon, MinusIcon, SpinnerIcon, WarnIcon } from '../ui/icons.tsx';
+import { CheckIcon, MinusIcon, WarnIcon } from '../ui/icons.tsx';
 import type { ActivityRow } from './activity-model.ts';
 import type { HistoryTone } from './schedule-model.ts';
 
 function ToneIcon({ tone }: { tone: HistoryTone }) {
-  if (tone === 'running') return <SpinnerIcon />;
+  if (tone === 'running') return <Firefly />;
   if (tone === 'succeeded') return <CheckIcon className="wf-state-ic" />;
   if (tone === 'failed') return <WarnIcon />;
   return <MinusIcon />;

@@ -115,8 +115,7 @@
   color: var(--muted);
 }
 
-.sw-strip svg,
-.sw-strip .spin {
+.sw-strip svg {
   flex: none;
 }
 

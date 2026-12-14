@@ -19,7 +19,6 @@ interface RailCrewProps {
 function ToneMark({ tone }: { tone: CrewTone }) {
   if (tone === 'done') return <CheckIcon />;
   if (tone === 'failed') return <XIcon />;
-  if (tone === 'active') return <span className="spin" />;
   return <i className="crail-agent-dot" />;
 }
 

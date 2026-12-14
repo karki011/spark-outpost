@@ -1,7 +1,7 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { RunningRow } from './inbox-model.ts';
 import { shortAgo } from './inbox-model.ts';
 import { SessionMark } from './SessionMark.tsx';
-import { SpinnerIcon } from '../ui/icons.tsx';
 
 interface WorkingTilesProps {
   rows: readonly RunningRow[];
@@ -33,7 +33,7 @@ export function WorkingTiles({ rows, now, onOpenChat }: WorkingTilesProps) {
                 </span>
               </span>
               <span className="isl-work-spin" aria-hidden="true">
-                <SpinnerIcon />
+                <Firefly />
               </span>
             </button>
           </li>

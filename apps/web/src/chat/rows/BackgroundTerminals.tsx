@@ -4,7 +4,7 @@ import { ChevronIcon } from '../../ui/icons.tsx';
 import { AgentTerminalRow } from '../commands/AgentTerminalRow.tsx';
 import type { AgentTerminalView } from '../commands/agent-terminal-model.ts';
 import { RowIcon } from './RowIcon.tsx';
-import { Spinner } from './RowStatus.tsx';
+import { ProgressMark } from './RowStatus.tsx';
 
 export function backgroundLine(terminals: readonly AgentTerminalView[]): string {
   const running = terminals.filter((terminal) => agentTerminalLive(terminal.state)).length;
@@ -33,7 +33,7 @@ export function BackgroundTerminals({ terminals }: { terminals: readonly AgentTe
           <span className="trow-name">{backgroundLine(terminals)}</span>
         </span>
         <span className="trow-end">
-          {running && <Spinner />}
+          {running && <ProgressMark />}
           <ChevronIcon />
         </span>
       </button>

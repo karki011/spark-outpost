@@ -371,3 +371,25 @@ describe('turn rows named by the ACP tool name', () => {
     if (group.kind === 'group') expect(groupSummary(group)).toBe('Read 2 files, searched 2 times');
   });
 });
+
+describe('activity shared with the working line', () => {
+  function timeline(liveLabel: string, ...steps: StepView[]) {
+    return rowsOf(turnRowParts({ text: '', commands: [], steps, liveLabel })).flat();
+  }
+
+  it('shows the open step once and restores it to history on completion', () => {
+    const read = done('Read `items.ts`', { status: 'open' });
+    expect(timeline('Read items.ts', read)).toEqual([]);
+    expect(timeline('Read items.ts', done(read.name), read)).toHaveLength(1);
+    expect(timeline('Writing', read)).toHaveLength(1);
+    expect(
+      timeline('Read', done('Read', { status: 'open', toolKind: 'read', target: 'other.ts' })),
+    ).toHaveLength(1);
+  });
+
+  it('keeps saved reasoning accessible when the working line has no streamed text', () => {
+    const thought = done('Thinking', { status: 'open', reasoningId: 'r' });
+    expect(timeline('Thinking', thought)).toHaveLength(1);
+    expect(timeline('Thinking', { ...thought, thought: 'Checking the results' })).toEqual([]);
+  });
+});

@@ -243,15 +243,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cloud-working svg,
-  .cloud-working .spin,
-  .cloud-row .st svg,
-  .cloud-row .st .spin {
-    animation: none;
-  }
-}
-
 @media (prefers-contrast: more) {
   .cloud-note,
   .cloud-work-note,

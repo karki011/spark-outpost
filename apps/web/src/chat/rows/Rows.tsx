@@ -23,7 +23,7 @@ import {
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
 import { CalloutRow } from './CalloutRow.tsx';
 import { hasOpenedDiff, StepDiffs } from './StepDiffs.tsx';
-import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
+import { FailedWord, ProgressMark, StoppedWord } from './RowStatus.tsx';
 import {
   spanSeconds,
   type CommandItem,
@@ -67,7 +67,7 @@ const KIND_ICONS: Record<GroupKind, RowIconName> = {
 function ToolEnd({ item, context }: { item: ToolItem; context: RowContext }) {
   if (item.status === 'failed') return <FailedWord />;
   if (item.status !== 'open') return null;
-  if (context.working) return <Spinner />;
+  if (context.working) return <ProgressMark />;
   return context.stopped ? <StoppedWord /> : null;
 }
 
@@ -179,7 +179,7 @@ function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext 
       <div className="trow quiet">
         <RowIcon name="think" />
         <span className="trow-text">{label}</span>
-        <span className="trow-end">{live && <Spinner />}</span>
+        <span className="trow-end">{live && <ProgressMark />}</span>
       </div>
     );
   }
@@ -195,7 +195,7 @@ function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext 
         <RowIcon name="think" />
         <span className="trow-text">{label}</span>
         <ChevronIcon />
-        <span className="trow-end">{live && <Spinner />}</span>
+        <span className="trow-end">{live && <ProgressMark />}</span>
       </button>
       {open && (
         <div className="trow-nest">
@@ -307,7 +307,7 @@ function LiveHead({ group, live }: { group: RowGroup; live: LiveItem }) {
   const [verb, name] = liveTitle(live);
   return (
     <>
-      <Spinner />
+      <ProgressMark />
       <span className="trow-text">
         <span className="trow-verb">{verb}</span> <span className="trow-name">{name}</span>
       </span>
