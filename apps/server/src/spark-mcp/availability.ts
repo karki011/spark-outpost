@@ -93,6 +93,7 @@ const PLUGINS_HOW_TO: Partial<Record<RulesRefusedRun, string>> = {
 const NO_PROJECT_PULL_REQUESTS = 'pull request tools (link a camp to the chat)';
 
 const ASK_SPARK_HOW_TO: Partial<Record<SparkToolNeed, string>> = {
+  github: 'spark_github_repos and spark_clone_repo (connect GitHub in Settings → Connectors)',
   project: 'spark_map and spark_find (add a camp in Spark first)',
   pull_requests:
     'pull request tools (connect GitHub in Settings → Connectors and add a camp with a GitHub remote)',
@@ -155,7 +156,7 @@ export async function sparkAvailability(
     servicenow: sources.some((open) => open.connection.source === 'servicenow'),
     slack: slack !== null,
     pull_requests: project && gitHub.connected,
-    github: gitHub.connected && chat,
+    github: gitHub.connected,
     project,
     publish: project && chat,
     pull_request_create: project && gitHub.ownLogin && chat,

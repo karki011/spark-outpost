@@ -26,6 +26,7 @@ export const linkRepoActionSchema = z.object({
   displayPath: z.string().max(4096),
   origin: z.string().max(300).nullable(),
   projectId: z.uuid().nullable(),
+  campOnly: z.boolean().optional(),
 });
 export type LinkRepoAction = z.infer<typeof linkRepoActionSchema>;
 
@@ -38,5 +39,5 @@ export const linkRepoLabels = {
 };
 
 export function linkRepoQuestion(action: LinkRepoAction): string {
-  return `Link ${action.repo} to this chat?`;
+  return action.campOnly ? `Add ${action.repo} as a camp?` : `Link ${action.repo} to this chat?`;
 }

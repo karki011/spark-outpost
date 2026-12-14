@@ -20,6 +20,10 @@ const PARTIAL_NOTE = 'The scan stopped early, so some repos may be missing.';
 export const REMOTE_REFUSAL =
   'A turn started on a paired device links a repo only while Link a new folder or clone a repo is on in Remote control on the Mac.';
 
+const ALREADY_A_CAMP = 'That repo is already a camp. Start a chat in it with spark_start_chat.';
+export const CAMP_ONLY_NOTE =
+  'For Ask Spark this adds the repo as a camp and links it to no chat. Start a chat in the camp with spark_start_chat.';
+
 export interface OpenCard {
   id: string;
   running: boolean;
@@ -74,10 +78,19 @@ export async function link(repo: string, context: SparkToolContext) {
       throw error instanceof LinkRefusedError ? new SparkToolError(error.message) : error;
     },
   );
+  const campOnly = context.scope.assistant === true;
+  if (campOnly && target.projectId) {
+    return { outcome: 'already_a_camp', path: target.displayPath, message: ALREADY_A_CAMP };
+  }
   const open = await openRepoCard(db, conversationId, 'link_repo', 'path', target.path);
   if (open) return openCardResult(open);
-  const action: LinkRepoAction = { action: 'link_repo', ...target };
-  return proposeAction(context, action, { path: 'confirm', audit: { path: target.path } });
+  const action: LinkRepoAction = { action: 'link_repo', ...target, ...(campOnly && { campOnly }) };
+  const asked = await proposeAction(context, action, {
+    path: 'confirm',
+    audit: { path: target.path },
+    ...(campOnly ? { confirmName: 'Add camp' } : {}),
+  });
+  return campOnly ? { ...asked, note: CAMP_ONLY_NOTE } : asked;
 }
 
 export const findRepoTool = sparkTool({

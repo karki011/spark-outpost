@@ -8,7 +8,9 @@ export async function assistantSetup(t: TestDb): Promise<string> {
   await connectCliProvider(t, 'claude');
   await t.db.query(
     `INSERT INTO profiles (workspace_id, display_name, default_provider, onboarding_completed_at)
-     VALUES ($1, 'Test User', 'claude', now())`,
+     VALUES ($1, 'Test User', 'claude', now())
+     ON CONFLICT (workspace_id) DO UPDATE
+       SET default_provider = 'claude', onboarding_completed_at = now()`,
     [t.workspaceId],
   );
   return ensureAssistantChat(t.db, t.workspaceId);

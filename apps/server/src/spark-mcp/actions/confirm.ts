@@ -13,6 +13,7 @@ import {
   rulesEditAuditFacts,
   sendToChatAuditFacts,
   threadActionAuditFacts,
+  workflowControlAuditFacts,
   serviceNowAuditFacts,
   SPARK_ACTION_OPTION,
   sparkActionLabels,
@@ -254,6 +255,7 @@ export function auditedAction(action: SparkAction): unknown {
   if (action.action === 'rules_edit') return rulesEditAuditFacts(action);
   if (action.action === 'plugins_edit') return pluginsEditAuditFacts(action);
   if (action.action === 'crew_edit') return crewEditAuditFacts(action);
+  if (action.action === 'workflow_control') return workflowControlAuditFacts(action);
   if (action.action === 'link_repo') return { action: action.action, path: action.path };
   if (action.action === 'github_read') return { action: action.action, repo: action.repo };
   if (action.action === 'clone_repo') {
