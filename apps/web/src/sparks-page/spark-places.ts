@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 const LIST = 'list';
 const PAGE = 'main.sparks';
@@ -19,21 +20,34 @@ function scroller(): HTMLElement | null {
 
 const USER_MOVES = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
-function restoreWhenItFits(scroll: number): () => void {
+const SETTLED_MS = 150;
+
+function restoreWhenItFits(scroll: number, loading: () => boolean): () => void {
   const page = document.querySelector<HTMLElement>(PAGE);
   if (!page) return () => {};
-  const grown = new MutationObserver(() => {
-    const body = scroller();
-    if (!body) return;
-    body.scrollTop = scroll;
-    if (body.scrollTop >= scroll) stop();
-  });
+  let placed = scroller()?.scrollTop ?? 0;
+  let settled: ReturnType<typeof setTimeout> | undefined;
   const stop = () => {
+    clearTimeout(settled);
     grown.disconnect();
     for (const move of USER_MOVES) page.removeEventListener(move, stop);
   };
+  const stopOnceSettled = () => {
+    clearTimeout(settled);
+    settled = setTimeout(() => (loading() ? stopOnceSettled() : stop()), SETTLED_MS);
+  };
+  const grown = new MutationObserver(() => {
+    const body = scroller();
+    if (!body) return;
+    if (body.scrollTop !== placed) return stop();
+    body.scrollTop = scroll;
+    placed = body.scrollTop;
+    if (placed >= scroll) return stop();
+    stopOnceSettled();
+  });
   grown.observe(page, { childList: true, subtree: true });
   for (const move of USER_MOVES) page.addEventListener(move, stop, { passive: true });
+  stopOnceSettled();
   return stop;
 }
 
@@ -43,6 +57,7 @@ interface Places<Tab> {
 }
 
 export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab> {
+  const client = useQueryClient();
   const places = useRef(new Map<string, SparkPlace<Tab>>());
   const left = useRef<string | null>(null);
   const shown = useRef({ openId, tab });
@@ -58,8 +73,10 @@ export function useSparkPlaces<Tab>(openId: string | null, tab: Tab): Places<Tab
     const from = left.current;
     left.current = null;
     if (openId === null && from) document.getElementById(sparkCardId(from))?.focus();
-    if (body && body.scrollTop < scroll) return restoreWhenItFits(scroll);
-  }, [openId]);
+    if (body && body.scrollTop < scroll) {
+      return restoreWhenItFits(scroll, () => client.isFetching() > 0);
+    }
+  }, [openId, client]);
 
   const leave = useCallback(() => {
     const from = shown.current;

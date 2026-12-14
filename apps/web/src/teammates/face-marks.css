@@ -1,27 +1,64 @@
 .tm-face-ring {
   position: absolute;
-  inset: -14%;
+  inset: -8%;
   border: 1.5px dashed var(--accent-text);
   border-radius: 50%;
+  corner-shape: round;
   pointer-events: none;
+}
+
+.tm-face {
+  --badge-x: 79%;
+  --badge-y: 21%;
+}
+
+.tm-face[data-shape='droplet'],
+.tm-face[data-shape='triangle'] {
+  --badge-x: 72%;
+  --badge-y: 30%;
+}
+
+.tm-face[data-shape='boxy'] {
+  --badge-x: 82%;
+  --badge-y: 18%;
+}
+
+.tm-face[data-shape='hexagon'],
+.tm-face[data-shape='sun'] {
+  --badge-x: 76%;
+  --badge-y: 26%;
+}
+
+.tm-face[data-shape='capsule'],
+.tm-face[data-shape='cloud'] {
+  --badge-x: 84%;
+  --badge-y: 33%;
+}
+
+.tm-face[data-small] {
+  --badge-x: 96%;
+  --badge-y: 4%;
 }
 
 .tm-face-badge {
   position: absolute;
-  top: -12%;
-  right: -18%;
+  top: var(--badge-y);
+  left: var(--badge-x);
   display: grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
   padding: 0 var(--space-1);
   border: 2px solid var(--panel);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 

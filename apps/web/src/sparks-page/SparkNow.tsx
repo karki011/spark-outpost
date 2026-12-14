@@ -15,6 +15,7 @@ import {
   MinusIcon,
   ResumeIcon,
   SparkleIcon,
+  WarnIcon,
   WorkflowIcon,
   XIcon,
 } from '../ui/icons.tsx';
@@ -45,7 +46,7 @@ export function SparkStatePill({ spark }: { spark: PillSpark }) {
       data-state={spark.state}
       data-found={showsFound(spark) || undefined}
     >
-      <StateIcon state={spark.state} />
+      {showsFound(spark) ? <WarnIcon /> : <StateIcon state={spark.state} />}
       {chipLine(spark)}
     </span>
   );

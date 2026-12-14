@@ -153,8 +153,14 @@ export function useSparkChecks(sparkId: string): LoadedChecks {
   const usage = useSparkUsage(sparkId);
   const schedules = useWorkflowSchedules();
   const triggers = useWorkflowTriggersList();
-  const retry = () => void schedules.refetch();
-  const used = usage.data?.workflows ?? [];
+  const retry = () => {
+    if (usage.isError) void usage.refetch();
+    if (schedules.isError) void schedules.refetch();
+  };
+  if (!usage.data) {
+    return { checks: [], problem: usage.error?.message ?? null, retry };
+  }
+  const used = usage.data.workflows;
   if (used.length === 0) return { checks: [], problem: null, retry };
   if (!schedules.data) {
     return { checks: [], problem: schedules.error?.message ?? null, retry };

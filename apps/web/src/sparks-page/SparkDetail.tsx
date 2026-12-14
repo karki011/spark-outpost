@@ -3,7 +3,7 @@ import type { TeammateView } from '@spark-outpost/contracts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { BackIcon, CheckIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { SparkActivity } from './SparkActivity.tsx';
+import { SparkActivity, SparkTotals } from './SparkActivity.tsx';
 import { SparkSummary } from './SparkDetails.tsx';
 import { SparkFiles, inSkillsScope, type FilesStart } from './SparkFiles.tsx';
 import { EDITOR_LABELS, SparkMenu, type SparkEditor, type SparkView } from './SparkMenu.tsx';
@@ -110,7 +110,10 @@ export function SparkDetail({
           </button>
         </header>
         <div className="spk-body spk-home">
-          <SparkWho spark={spark} titleId={titleId} now={now} menu={menu} />
+          <div className="spk-side">
+            <SparkWho spark={spark} titleId={titleId} now={now} menu={menu} />
+            <SparkTotals key={spark.id} sparkId={spark.id} />
+          </div>
           <SparkActivity key={spark.id} spark={spark} />
         </div>
       </>

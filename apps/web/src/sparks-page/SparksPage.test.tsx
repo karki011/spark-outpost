@@ -344,68 +344,122 @@ it('text typed while a save is on its way is kept, and what was saved stops bein
   expect(field('Name').value).toBe('Pippin');
 });
 
-it('the remembered scroll is restored once the activity has loaded enough to hold it', async () => {
+function limitScroll() {
   const offsets = new WeakMap<Element, number>();
-  let room = Infinity;
   const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+  const limit = { room: Infinity, undo: () => {} };
   Object.defineProperty(Element.prototype, 'scrollTop', {
     configurable: true,
     get(this: Element) {
       return offsets.get(this) ?? 0;
     },
     set(this: Element, value: number) {
-      offsets.set(this, Math.min(value, room));
+      offsets.set(this, Math.min(value, limit.room));
     },
   });
-  try {
-    const server = serve([pip, wren]);
-    const client = show();
+  limit.undo = () => Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
+  return limit;
+}
 
-    await openSpark('Pip');
-    await screen.findByRole('region', { name: 'Recent activity' });
-    body().scrollTop = 300;
-    back();
-    await card('Pip');
+const PIP_USAGE = `GET /api/teammates/${pip.id}/usage`;
 
-    client.removeQueries({ queryKey: teammateKeys.usage(pip.id) });
-    let load = () => {};
-    const loaded = new Promise((resolve) => {
-      load = () => resolve(usage());
-    });
-    server.routes.set(`GET /api/teammates/${pip.id}/usage`, () => loaded);
-    room = 40;
-    await openSpark('Pip');
-    expect(body().scrollTop).toBe(40);
+async function leaveScrolled(offset: number) {
+  await openSpark('Pip');
+  await screen.findByRole('region', { name: 'Recent activity' });
+  body().scrollTop = offset;
+  back();
+  await card('Pip');
+}
 
-    room = 1_000;
+function holdUsage(server: ReturnType<typeof serve>, client: ReturnType<typeof show>) {
+  client.removeQueries({ queryKey: teammateKeys.usage(pip.id) });
+  let load = () => {};
+  const loaded = new Promise((resolve) => {
+    load = () => resolve(usage());
+  });
+  server.routes.set(PIP_USAGE, () => loaded);
+  return async () => {
     await act(async () => {
       load();
       await loaded;
     });
     await screen.findByRole('region', { name: 'Recent activity' });
+  };
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+it('the remembered scroll is restored once the activity has loaded enough to hold it', async () => {
+  const limit = limitScroll();
+  try {
+    const server = serve([pip, wren]);
+    const client = show();
+    await leaveScrolled(300);
+
+    const load = holdUsage(server, client);
+    limit.room = 40;
+    await openSpark('Pip');
+    expect(body().scrollTop).toBe(40);
+
+    limit.room = 1_000;
+    await load();
     await waitFor(() => expect(body().scrollTop).toBe(300));
 
     back();
     await card('Pip');
-    client.removeQueries({ queryKey: teammateKeys.usage(pip.id) });
-    let reload = () => {};
-    const reloaded = new Promise((resolve) => {
-      reload = () => resolve(usage());
-    });
-    server.routes.set(`GET /api/teammates/${pip.id}/usage`, () => reloaded);
-    room = 40;
+    const reload = holdUsage(server, client);
+    limit.room = 40;
     await openSpark('Pip');
     fireEvent.wheel(body());
     body().scrollTop = 10;
-    room = 1_000;
-    await act(async () => {
-      reload();
-      await reloaded;
-    });
-    await screen.findByRole('region', { name: 'Recent activity' });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    limit.room = 1_000;
+    await reload();
+    await pause(30);
     expect(body().scrollTop).toBe(10);
   } finally {
-    Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
+    limit.undo();
+  }
+});
+
+it('a page that loaded shorter than the remembered scroll is left alone afterwards', async () => {
+  const limit = limitScroll();
+  try {
+    const server = serve([pip, wren]);
+    const client = show();
+    await leaveScrolled(300);
+
+    const load = holdUsage(server, client);
+    limit.room = 40;
+    await openSpark('Pip');
+    await load();
+    expect(body().scrollTop).toBe(40);
+    await pause(400);
+
+    limit.room = 1_000;
+    body().append(document.createElement('p'));
+    await pause(30);
+    expect(body().scrollTop).toBe(40);
+  } finally {
+    limit.undo();
+  }
+});
+
+it('the remembered scroll is not put back after something else moved the panel', async () => {
+  const limit = limitScroll();
+  try {
+    const server = serve([pip, wren]);
+    const client = show();
+    await leaveScrolled(300);
+
+    const load = holdUsage(server, client);
+    limit.room = 40;
+    await openSpark('Pip');
+    body().scrollTop = 10;
+    limit.room = 1_000;
+    await load();
+    await pause(30);
+    expect(body().scrollTop).toBe(10);
+  } finally {
+    limit.undo();
   }
 });

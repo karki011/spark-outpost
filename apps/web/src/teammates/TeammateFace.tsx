@@ -7,6 +7,8 @@ import { useReducedMotion } from '../ui/motion.ts';
 import { LOOK_EXPRESSIONS } from './face-looks.ts';
 import { faceRender, foundBadge, lookMoves, sparkLook } from './face-style.ts';
 
+const SMALL_FACE = 48;
+
 interface TeammateFaceProps {
   face: Face;
   size: number;
@@ -42,6 +44,8 @@ export function TeammateFace({
     <span
       className="tm-face"
       data-look={look}
+      data-shape={face.shape}
+      data-small={size < SMALL_FACE || undefined}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >

@@ -36,9 +36,32 @@
   gap: var(--space-5);
 }
 
-.spk-who-col {
+.spk-side {
   position: sticky;
   top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.spk-side .spk-totals {
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+}
+
+.spk-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.spk-total + .spk-total {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.spk-who-col {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -136,8 +159,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .spk-side {
+    display: contents;
+  }
+
+  .spk-side .spk-totals {
+    order: 1;
+  }
+
   .spk-who-col {
-    position: static;
     padding: var(--space-5);
   }
 }
