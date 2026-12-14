@@ -29,11 +29,9 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
         else res.json(view);
       } catch (error) {
         if (error instanceof CampReadTimeout) {
-          res
-            .status(503)
-            .json({
-              error: 'The camp took too long to check. Your choices are unchanged. Try again.',
-            });
+          res.status(503).json({
+            error: 'The camp took too long to check. Your choices are unchanged. Try again.',
+          });
           return;
         }
         if (!(error instanceof CampChanged)) throw error;
