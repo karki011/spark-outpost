@@ -2,13 +2,14 @@ import {
   TEAMMATE_FOLLOWED_FIELDS,
   translateMode,
   type CampLeaderNoteKind,
+  type ChatSettings,
   type Teammate,
   type UpdateChatSettingsRequest,
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
 import type { StoredSparkBrief } from '../crew/spark-brief.ts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
-import { resolveChatSettings, updateChatSettings } from './chat-settings.ts';
+import { clearChatAgent, resolveChatSettings, updateChatSettings } from './chat-settings.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { InvalidDefaultError } from './setup.ts';
 import { getTeammate } from './teammates.ts';
@@ -29,13 +30,20 @@ export async function campLeaderBrief(
   return rows[0] ?? null;
 }
 
-async function leaderAgent(
-  db: Queryable,
-  conversationId: string,
-  leader: Teammate,
-): Promise<UpdateChatSettingsRequest | null> {
+type LeaderChange = 'changed' | 'same' | 'refused';
+
+const AGENT_FIELDS = ['provider', 'model', 'effort', 'agentMode'] as const;
+
+function keepingLevel(
+  current: ChatSettings,
+  update: UpdateChatSettingsRequest,
+): UpdateChatSettingsRequest {
+  if (update.provider === current.provider || !current.level) return update;
+  return { ...update, level: current.level };
+}
+
+function assignedAgent(current: ChatSettings, leader: Teammate): UpdateChatSettingsRequest | null {
   if (!leader.provider) return null;
-  const current = await resolveChatSettings(db, conversationId);
   if (current.provider === leader.provider) {
     const named: UpdateChatSettingsRequest = { provider: leader.provider };
     if (leader.model) named.model = leader.model;
@@ -53,20 +61,70 @@ async function leaderAgent(
   };
 }
 
+async function changeSince(
+  db: Queryable,
+  conversationId: string,
+  current: ChatSettings,
+): Promise<LeaderChange> {
+  const next = await resolveChatSettings(db, conversationId);
+  return AGENT_FIELDS.some((field) => next[field] !== current[field]) ? 'changed' : 'same';
+}
+
+async function settle(
+  db: Queryable,
+  conversationId: string,
+  current: ChatSettings,
+  update: UpdateChatSettingsRequest,
+): Promise<LeaderChange> {
+  try {
+    await updateChatSettings(db, conversationId, keepingLevel(current, update));
+  } catch (error) {
+    if (error instanceof InvalidDefaultError) return 'refused';
+    throw error;
+  }
+  return changeSince(db, conversationId, current);
+}
+
 export async function applyLeaderAgent(
   db: Queryable,
   conversationId: string,
   leader: Teammate,
 ): Promise<boolean> {
-  const update = await leaderAgent(db, conversationId, leader);
+  const current = await resolveChatSettings(db, conversationId);
+  const update = assignedAgent(current, leader);
   if (!update) return true;
-  try {
-    await updateChatSettings(db, conversationId, update);
-    return true;
-  } catch (error) {
-    if (error instanceof InvalidDefaultError) return false;
-    throw error;
+  return (await settle(db, conversationId, current, update)) !== 'refused';
+}
+
+async function backToDefaults(
+  db: Queryable,
+  conversationId: string,
+  current: ChatSettings,
+): Promise<LeaderChange> {
+  await clearChatAgent(db, conversationId);
+  const cleared = await resolveChatSettings(db, conversationId);
+  if (current.level && cleared.level !== current.level && cleared.provider) {
+    await updateChatSettings(db, conversationId, {
+      provider: cleared.provider,
+      level: current.level,
+    });
   }
+  return changeSince(db, conversationId, current);
+}
+
+async function followLeaderAgent(
+  db: Queryable,
+  conversationId: string,
+  leader: Teammate,
+): Promise<LeaderChange> {
+  const current = await resolveChatSettings(db, conversationId);
+  if (!leader.provider) return backToDefaults(db, conversationId, current);
+  return settle(db, conversationId, current, {
+    provider: leader.provider,
+    model: leader.model,
+    effort: leader.effort,
+    agentMode: leader.agentMode,
+  });
 }
 
 async function note(
@@ -80,6 +138,18 @@ async function note(
      SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = $1)`,
     [conversationId, kind, name],
   );
+}
+
+async function lockedLeader(
+  client: Queryable,
+  workspaceId: string,
+  teammateId: string,
+): Promise<Teammate> {
+  await client.query('SELECT 1 FROM teammates WHERE workspace_id = $1 AND id = $2 FOR SHARE', [
+    workspaceId,
+    teammateId,
+  ]);
+  return getTeammate(client, workspaceId, teammateId);
 }
 
 interface CampRow {
@@ -109,7 +179,7 @@ export async function setCampLeader(
     const camp = rows[0];
     if (!camp) throw new ProjectNotFoundError();
     if (camp.camp_leader_teammate_id === teammateId) return { changed: false, agentApplied: true };
-    const leader = teammateId ? await getTeammate(client, workspaceId, teammateId) : null;
+    const leader = teammateId ? await lockedLeader(client, workspaceId, teammateId) : null;
     await client.query('UPDATE projects SET camp_leader_teammate_id = $2 WHERE id = $1', [
       projectId,
       teammateId,
@@ -156,7 +226,6 @@ export async function followLeaderSettingsIn(
   workspaceId: string,
   leader: Teammate,
 ): Promise<string[]> {
-  if (!leader.provider) return [];
   const { rows } = await client.query<{ id: string }>(
     `SELECT c.id FROM projects p
      JOIN conversations c ON c.id = p.camp_conversation_id
@@ -170,7 +239,7 @@ export async function followLeaderSettingsIn(
   );
   const followed: string[] = [];
   for (const { id } of rows) {
-    if (await applyLeaderAgent(client, id, leader)) followed.push(id);
+    if ((await followLeaderAgent(client, id, leader)) === 'changed') followed.push(id);
   }
   if (followed.length === 0) return followed;
   await client.query(

@@ -185,7 +185,10 @@ export function projectRoutes({
 
   router.post('/projects/restore', async (req, res) => {
     const removed = parseBody(removedProjectSchema, req);
-    res.status(201).json(await restoreProject(db, workspaceId, removed));
+    const project = isRemote(res)
+      ? { ...removed.project, campLeaderTeammateId: null }
+      : removed.project;
+    res.status(201).json(await restoreProject(db, workspaceId, { ...removed, project }));
   });
 
   router.patch('/projects/:id', async (req, res) => {
