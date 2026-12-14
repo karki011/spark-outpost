@@ -11,6 +11,9 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { ArrowUpIcon } from '../ui/icons.tsx';
 import { SecretWarning } from '../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../ui/use-secret-guard.ts';
+import { MicButton } from '../voice/MicButton.tsx';
+import { useVoicePressTarget } from '../voice/press-target.ts';
+import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 import { AssistantTalk } from './AssistantTalk.tsx';
 import { ConfirmHandoff } from './ConfirmHandoff.tsx';
 import { boxIntent, unknownSparkLine, type HandoffCamp } from './handoff-model.ts';
@@ -51,6 +54,7 @@ export function AssistantBox(props: AssistantBoxProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(() => homeSession().draft);
   const [problem, setProblem] = useState<string | null>(null);
+  const [dictated, setDictated] = useState(false);
   const ask = useAsk();
   const secrets = useSecretGuard(text);
   const change = (next: string) => {
@@ -60,8 +64,14 @@ export function AssistantBox(props: AssistantBoxProps) {
   };
   const handoff = useHomeHandoff(props.acts, () => change(''));
   useKeptFocus(inputRef);
+  const voice = useDictationDraft(text, change, 'home-ask', () => {
+    setDictated(true);
+    inputRef.current?.focus({ preventScroll: true });
+  });
+  useVoicePressTarget(voice.dictation.toggle, voice.dictation.available, inputRef);
 
   const submit = () => {
+    if (voice.dictation.active) return;
     const intent = boxIntent(text, sparks);
     if (intent.kind === 'unknown') return setProblem(unknownSparkLine(intent.name, sparks));
     if (intent.kind === 'no-request') {
@@ -72,7 +82,8 @@ export function AssistantBox(props: AssistantBoxProps) {
     if (!intent.question) return;
     change('');
     handoff.clearHanded();
-    ask.send(intent.question);
+    ask.send(intent.question, dictated);
+    setDictated(false);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -99,8 +110,8 @@ export function AssistantBox(props: AssistantBoxProps) {
           ref={inputRef}
           rows={2}
           placeholder={`${identity.name ? `Ask ${identity.name}` : speaker} anything, or @ a Spark…`}
-          value={text}
-          onChange={(event) => change(event.target.value)}
+          value={voice.value}
+          onChange={(event) => voice.change(event.target.value)}
           onKeyDown={onKeyDown}
           onFocus={() => {
             homeSession().focused = true;
@@ -112,18 +123,20 @@ export function AssistantBox(props: AssistantBoxProps) {
           }}
         />
         <div className="hbox-bar">
-          {props.targets}
-          {sparks.length > 0 && (
-            <ChoicePicker
-              label="Hand a job to a Spark"
-              placeholder="@ Spark"
-              showNote={false}
-              choices={sparks.map((spark) => ({ id: spark.name, label: spark.name }))}
-              value=""
-              onChange={mention}
-            />
-          )}
-          <span className="hbox-sp" />
+          <div className="hbox-tools">
+            {props.targets}
+            {sparks.length > 0 && (
+              <ChoicePicker
+                label="Hand a job to a Spark"
+                placeholder="@ Spark"
+                showNote={false}
+                choices={sparks.map((spark) => ({ id: spark.name, label: spark.name }))}
+                value=""
+                onChange={mention}
+              />
+            )}
+          </div>
+          <MicButton dictation={voice.dictation} />
           <button
             type="button"
             className="btn primary sm hbox-send"

@@ -18,7 +18,7 @@ interface HomeBriefProps {
 export function HomeBrief(props: HomeBriefProps) {
   const bodyId = useId();
   const [open, setOpen] = useState(readBriefOpen);
-  const brief = useBrief({ writeOnOpen: open });
+  const brief = useBrief({ writeOnOpen: true });
   const voice = useVoice();
   if (!brief.available) return null;
   const toggle = () => {

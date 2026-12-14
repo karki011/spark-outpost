@@ -94,7 +94,7 @@ test('Home screenshots', async ({ page }) => {
   await seedChats([{ title: 'Explain the checklist', run: { status: 'succeeded' } }]);
   await page.reload();
   await goHome(page);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('All quiet.');
+  await expect(page.getByText('Nothing needs you and nothing is running.')).toBeVisible();
   await shoot(page, 'quiet');
 
   await resetTestDatabase({ onboarded: true });

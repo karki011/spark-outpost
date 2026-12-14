@@ -24,6 +24,7 @@ import {
 import { seedChats } from './sidebar-seed.ts';
 import { closeChatMenu, headerPaneItem, openChatMenu } from './header-menu.ts';
 import { openRailMenu } from './rail-menu.ts';
+import { newChatBox } from './home-kit.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -147,6 +148,7 @@ for (const size of TOUCH_SIZES) {
   test(`menus stay inside the screen at ${sizeName(size)}`, async ({ browser }) => {
     await seedAnalytics(14);
     const page = await openTouch(browser, size, 'home');
+    await newChatBox(page);
     await page.getByRole('button', { name: /^Talk to/ }).click();
     await expectInsideViewport(page, page.getByRole('menu', { name: 'Talk to' }));
     await shot(page, 'home-talk-to-menu');

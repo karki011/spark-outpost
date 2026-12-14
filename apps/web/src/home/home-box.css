@@ -33,7 +33,7 @@
   color: var(--muted);
 }
 
-.hbox-bar,
+.hbox-tools,
 .hbox-targets {
   display: flex;
   flex-wrap: wrap;
@@ -42,7 +42,19 @@
 }
 
 .hbox-bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
   margin-top: var(--space-2);
+}
+
+.hbox-tools {
+  flex: 1;
+  min-width: 0;
+}
+
+.hbox-send {
+  flex-shrink: 0;
 }
 
 .hbox-chat > .hbox-targets {
@@ -52,10 +64,6 @@
 .hbox-at {
   width: auto;
   color: var(--muted);
-}
-
-.hbox-sp {
-  flex: 1;
 }
 
 .hbox-err,
