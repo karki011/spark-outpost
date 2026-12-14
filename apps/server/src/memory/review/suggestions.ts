@@ -11,7 +11,7 @@ import { redactText } from '../../audit/redact.ts';
 import { ellipsize, oneLine } from '../../digest/text.ts';
 import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
 import { lockMemoryReview } from '../../persistence/memory-review.ts';
-import { applyMemoryCommand, type CommandTarget } from '../command.ts';
+import { applyMemoryCommandIn, type AppliedCommand, type CommandTarget } from '../command.ts';
 import { suppress, suppressionHash } from './suppress.ts';
 import { OPEN, suggestionCutoff, suggestionExpiry } from './sweep.ts';
 import { opposes } from './wording.ts';
@@ -145,37 +145,58 @@ export interface AcceptInput {
 
 const SETTLED: ReadonlySet<MemoryCommandResult['outcome']> = new Set(['added', 'duplicate']);
 
-export async function acceptSuggestion(
+async function acceptedBy(
+  db: Queryable,
+  workspaceId: string,
+  id: string,
+  operationId: string,
+): Promise<OpenRow | null> {
+  const { rows } = await db.query<OpenRow>(
+    `SELECT id, body, body_key, teammate_id FROM memory_suggestions
+     WHERE workspace_id = $1 AND id = $2 AND status = 'accepted' AND operation_id = $3`,
+    [workspaceId, id, operationId],
+  );
+  return rows[0] ?? null;
+}
+
+function commandFor(suggestion: OpenRow, input: AcceptInput): AppliedCommand {
+  const target: CommandTarget = suggestion.teammate_id
+    ? { kind: 'spark', sparkId: suggestion.teammate_id, expectedName: null }
+    : { kind: 'about_me' };
+  return {
+    operationId: input.operationId,
+    target,
+    text: input.text ?? suggestion.body,
+    origin: { conversationId: null },
+  };
+}
+
+export function acceptSuggestion(
   db: Db,
   workspaceId: string,
   id: string,
   input: AcceptInput,
   now: Date,
 ): Promise<MemoryCommandResult | null> {
-  const suggestion = await openSuggestion(db, workspaceId, id, now);
-  if (!suggestion) return null;
-  const text = input.text ?? suggestion.body;
-  const target: CommandTarget = suggestion.teammate_id
-    ? { kind: 'spark', sparkId: suggestion.teammate_id, expectedName: null }
-    : { kind: 'about_me' };
-  const result = await applyMemoryCommand(db, workspaceId, {
-    operationId: input.operationId,
-    target,
-    text,
-    origin: { conversationId: null },
-  });
-  if (!SETTLED.has(result.outcome)) return result;
-  const savedKey = memoryLineKey(memoryLineText(text));
-  const hashOf = (key: string) => suppressionHash(workspaceId, suggestion.teammate_id, key);
-  await withTransaction(db, async (client) => {
+  return withTransaction(db, async (client) => {
     await lockMemoryReview(client, workspaceId);
+    const repeated = await acceptedBy(client, workspaceId, id, input.operationId);
+    if (repeated) return applyMemoryCommandIn(client, workspaceId, commandFor(repeated, input));
+    const suggestion = await openSuggestion(client, workspaceId, id, now);
+    if (!suggestion) return null;
+    const command = commandFor(suggestion, input);
+    const result = await applyMemoryCommandIn(client, workspaceId, command);
+    if (!SETTLED.has(result.outcome)) return result;
+    const savedKey = memoryLineKey(memoryLineText(command.text));
+    const hashOf = (key: string) => suppressionHash(workspaceId, suggestion.teammate_id, key);
     const saved = { operationId: input.operationId, keyHash: hashOf(savedKey) };
-    if (!(await decide(client, suggestion, 'accepted', now, saved))) return;
-    if (savedKey === suggestion.body_key) return;
-    const original = hashOf(suggestion.body_key);
-    await suppress(client, workspaceId, suggestion.teammate_id, original, 'edited');
+    await decide(client, suggestion, 'accepted', now, saved);
+    if (savedKey !== suggestion.body_key) {
+      const original = hashOf(suggestion.body_key);
+      await suppress(client, workspaceId, suggestion.teammate_id, original, 'edited');
+    }
+    return result;
   });
-  return result;
 }
 
 export async function dismissSuggestion(

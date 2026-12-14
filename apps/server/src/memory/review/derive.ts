@@ -38,7 +38,7 @@ interface Cursor {
 
 const HABITS = `WITH typed AS (
   SELECT k.id, k.text, date_trunc('milliseconds', k.created_at) AS created_at, k.message_id,
-    c.teammate_id AS linked,
+    c.teammate_id AS linked, c.spark_deleted_at AS gone_at, m.created_at AS typed_at,
     EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id) AS camp,
     r.acting_teammate_id AS acting, j.spark AS job_spark, j.sparks AS job_sparks
   FROM chat_review_habits k
@@ -73,6 +73,8 @@ const HABITS = `WITH typed AS (
 )
 SELECT p.id, p.text, p.created_at, p.message_id, t.id AS spark_id
 FROM placed p LEFT JOIN teammates t ON t.id = p.wanted AND t.workspace_id = $1
+WHERE CASE WHEN p.wanted IS NULL THEN p.gone_at IS NULL OR p.typed_at > p.gone_at
+  ELSE t.id IS NOT NULL END
 ORDER BY p.created_at, p.id LIMIT $5`;
 
 async function habitsAfter(
@@ -172,7 +174,9 @@ interface Pass {
   proposed: number;
 }
 
-async function consider(db: Queryable, pass: Pass, habit: HabitRow): Promise<'done' | 'spent'> {
+type Considered = 'done' | 'spent' | 'full';
+
+async function consider(db: Queryable, pass: Pass, habit: HabitRow): Promise<Considered> {
   const body = worthKeeping(habit.text);
   if (body === null) return 'done';
   const { known, workspaceId } = pass;
@@ -187,7 +191,7 @@ async function consider(db: Queryable, pass: Pass, habit: HabitRow): Promise<'do
   if (habit.spark_id === null && known.forgotten.has(key)) return 'done';
   const hash = suppressionHash(workspaceId, habit.spark_id, key);
   if (known.suppressions.blocks(habit.spark_id, hash, habit.created_at)) return 'done';
-  if (known.open.size >= MEMORY_SUGGESTIONS_PENDING_MAX) return 'done';
+  if (known.open.size >= MEMORY_SUGGESTIONS_PENDING_MAX) return 'full';
   if (pass.left <= 0) return 'spent';
   const suggestion = { id: newId(), messages: new Set<string>() };
   await db.query(
@@ -235,12 +239,16 @@ export async function deriveSuggestions(db: Db, workspaceId: string, now: Date):
     };
     let cursor = startOf(state.habitsThrough);
     let through = state.habitsThrough;
+    let waitingForRoom = false;
     for (let spent = false; !spent;) {
       const page = await habitsAfter(client, workspaceId, setting.since, cursor);
       for (const habit of page) {
-        spent = (await consider(client, pass, habit)) === 'spent';
+        const considered = await consider(client, pass, habit);
+        spent = considered === 'spent';
         if (spent) break;
         cursor = { at: habit.created_at, id: habit.id };
+        waitingForRoom ||= considered === 'full';
+        if (waitingForRoom) continue;
         if (!through || habit.created_at > through) through = habit.created_at;
       }
       if (page.length < PAGE) break;

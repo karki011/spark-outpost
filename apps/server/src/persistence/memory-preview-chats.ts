@@ -13,7 +13,7 @@ export interface PreviewScope {
 }
 
 const chatsIn = (campConversations: boolean) => `WITH chats AS (
-  SELECT c.id, c.teammate_id, a.last_at, v.labelled_through,
+  SELECT c.id, c.teammate_id, c.spark_deleted_at, a.last_at, v.labelled_through,
     CASE
       WHEN c.session_type <> 'chat' THEN 'terminal'
       WHEN c.kind = 'crew' THEN 'builder'
@@ -115,7 +115,10 @@ export async function previewDestinations(
     `${PREVIEW_CHATS}
      SELECT t.id, t.name, count(*)::int AS chats
      FROM chats x LEFT JOIN teammates t ON t.id = x.teammate_id
-     WHERE x.reason IS NULL GROUP BY t.id, t.name
+     WHERE x.reason IS NULL
+       AND (x.teammate_id IS NOT NULL OR x.spark_deleted_at IS NULL
+         OR x.last_at > x.spark_deleted_at)
+     GROUP BY t.id, t.name
      ORDER BY (t.id IS NOT NULL), count(*) DESC, t.name`,
     scopeParams(scope),
   );

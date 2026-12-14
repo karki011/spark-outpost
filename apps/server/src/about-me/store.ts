@@ -217,6 +217,7 @@ export async function removeLine(
   id: string,
   options: { forget: boolean; asSaved?: boolean },
 ): Promise<boolean> {
+  await serialized(db, workspaceId);
   const { rows } = await db.query<{ text: string }>(
     `DELETE FROM about_me_lines
      WHERE workspace_id = $1 AND id = $2 AND ($3::boolean IS NOT TRUE OR updated_at = created_at)

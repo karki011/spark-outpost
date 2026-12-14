@@ -205,3 +205,50 @@ describe('a second request joined to a memory command', () => {
     expect(parse(`Juniper, remember ${body}`)).toMatchObject({ kind: 'spark', text: body });
   });
 });
+
+describe('a request to act joined to a memory command by a bare and', () => {
+  const REQUESTS = [
+    'we ship on Thursdays and review this PR',
+    'tabs and list the files',
+    'tabs and run my tests',
+    'tabs and open that file',
+    'tabs and fix it',
+    'we ship on Thursdays and summarise the diff',
+    'tabs and rename this branch',
+    'tabs then check the build',
+    'we ship on Thursdays and tell them',
+    'tabs and ping the team',
+    'tabs and draft a reply',
+    'tabs and archive these chats',
+    'we ship on Thursdays? Review this PR',
+    'we ship on Thursdays? review it',
+  ];
+  const STATEMENTS = [
+    'I like tea and coffee',
+    'we ship on Tuesdays and Thursdays',
+    'I read replies on my phone and on the Mac',
+    'the changelog is updated and linked in every pull request',
+    'branch names start with the ticket key and a slash',
+    'Atlas reviews the API and Juniper writes the notes',
+    'the bot lints and formats the code',
+    'I like writing tests and keeping the diff small',
+    'summaries cover what changed and why it matters',
+    'we deploy on Fridays and all the checks must pass',
+    'replies are short and never the long form',
+    'errors go to Sentry and the logs to Loki',
+    'I use tabs and I prefer the short form',
+    'pull requests are small and under the 400 line limit',
+  ];
+
+  it.each(REQUESTS)('refuses "%s"', (body) => {
+    expect(parse(`Juniper, remember ${body}`)).toEqual({ kind: 'rejected', reason: 'mixed' });
+    expect(memoryCommandTo(`Junipr, remember ${body}`, JUNIPER)).toEqual({
+      kind: 'rejected',
+      reason: 'mixed',
+    });
+  });
+
+  it.each(STATEMENTS)('saves "%s"', (body) => {
+    expect(parse(`Juniper, remember ${body}`)).toMatchObject({ kind: 'spark', text: body });
+  });
+});

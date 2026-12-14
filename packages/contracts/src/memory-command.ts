@@ -30,7 +30,7 @@ const CUE = /(?<![\p{L}\p{N}_])(?:please\s+)?remember(?![\p{L}\p{N}_])/giu;
 const BODY = new RegExp(`^(?:\\s+that)?\\s+${NOT_A_PREFERENCE}(.+)$`, 'isu');
 const BETWEEN_NAMES = /\s*(?:,|&|\band\b)\s*|\s+(?=@)/iu;
 const UNKNOWN_NAME_MAX_WORDS = 3;
-const SECOND_SENTENCE = /[.!;]\s+\S/u;
+const SECOND_SENTENCE = /[.!?;]\s+\S/u;
 const ALSO_DO =
   /\b(?:and|then)\s+(?:(?:then|also|please)\s+)*(?:deploy|push|commit|merge|fix|run|open|create|start|delete|send|install|update|write)\b/iu;
 
@@ -43,6 +43,48 @@ const JOINED_REQUEST = new RegExp(
   ].join('|'),
   'iu',
 );
+
+const NOT_A_BASE_VERB = new Set(
+  [
+    'about across after against all always also am an and any are as at be because been before',
+    'behind beside between both but by can could did does down during each even every for from',
+    'had half has have he her his how i if in into is it its just like may might must my near',
+    'never no not of off on only onto or our out over per she should since so some still than',
+    'that the their then these they this those through to under until up via was we were what',
+    'when where which while who whom whose why will with within without would you your',
+  ]
+    .join(' ')
+    .split(' '),
+);
+const BASE_VERBS_IN_ING = new Set(['bring', 'cling', 'fling', 'ping', 'ring', 'sing', 'swing']);
+const VERB_THEN_OBJECT = new RegExp(
+  [
+    '\\b(?:and|then)\\s+(?:(?:then|also|please)\\s+)*(\\p{L}+)\\s+',
+    '(?:this|that|these|those|the|a|an|my|our|your|their|it|them|all|each|every|some|any|another)',
+    '(?![\\p{L}\\p{N}_])',
+  ].join(''),
+  'giu',
+);
+
+function baseVerb(word: string): boolean {
+  const lower = word.toLowerCase();
+  if (NOT_A_BASE_VERB.has(lower)) return false;
+  if (/[^s]s$/u.test(lower)) return false;
+  return !lower.endsWith('ing') || BASE_VERBS_IN_ING.has(lower);
+}
+
+function alsoActsOnSomething(body: string): boolean {
+  return [...body.matchAll(VERB_THEN_OBJECT)].some((match) => baseVerb(match[1]!));
+}
+
+function mixed(body: string): boolean {
+  return (
+    SECOND_SENTENCE.test(body) ||
+    JOINED_REQUEST.test(body) ||
+    ALSO_DO.test(body) ||
+    alsoActsOnSomething(body)
+  );
+}
 
 function addressKey(name: string): string {
   return sparkNameKey(name.normalize('NFKC').replace(/^@/, ''));
@@ -75,8 +117,7 @@ function addressOf(prefix: string, names: MemoryNames): Address {
 function commandFor(to: Addressee, message: string, body: string): ParsedMemoryCommand | null {
   if (message.endsWith('?')) return null;
   if (/[\r\n]/.test(message)) return { kind: 'rejected', reason: 'multiline' };
-  if (SECOND_SENTENCE.test(body) || JOINED_REQUEST.test(body) || ALSO_DO.test(body))
-    return { kind: 'rejected', reason: 'mixed' };
+  if (mixed(body)) return { kind: 'rejected', reason: 'mixed' };
   const text = memoryLineText(body);
   if (text === '' || aboutMeHeadingLevel(text) > 0) return null;
   return to.kind === 'spark'

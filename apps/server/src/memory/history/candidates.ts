@@ -32,6 +32,8 @@ async function unseenHabits(client: Queryable, preview: StoredPreview): Promise<
      JOIN messages m ON m.id = k.message_id
      WHERE (x.reason IS NULL OR x.reason = 'working')
        AND ($2::timestamptz IS NULL OR m.created_at >= $2)
+       AND (x.teammate_id IS NOT NULL OR x.spark_deleted_at IS NULL
+         OR m.created_at > x.spark_deleted_at)
        AND NOT EXISTS (
          SELECT 1 FROM memory_preview_evidence e WHERE e.preview_id = $4 AND e.habit_id = k.id)
        AND NOT EXISTS (

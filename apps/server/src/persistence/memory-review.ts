@@ -77,17 +77,18 @@ export async function claimReviewDay(
   now: Date,
 ): Promise<boolean> {
   const { rowCount } = await db.query(
-    `UPDATE memory_review_state SET day = $2::date, batches = 0
-     WHERE workspace_id = $1 AND (day IS NULL OR day < $2::date)`,
-    [workspaceId, day],
+    `WITH claimed AS (
+       UPDATE memory_review_state SET day = $2::date, batches = 0
+       WHERE workspace_id = $1 AND (day IS NULL OR day < $2::date)
+       RETURNING workspace_id
+     )
+     INSERT INTO memory_reviews (id, workspace_id, day, started_at)
+     SELECT $3, claimed.workspace_id, $2::date, $4 FROM claimed
+     ON CONFLICT (workspace_id, day) DO UPDATE SET finished_at = NULL
+     RETURNING id`,
+    [workspaceId, day, newId(), now],
   );
-  if (rowCount !== 1) return false;
-  await db.query(
-    `INSERT INTO memory_reviews (id, workspace_id, day, started_at) VALUES ($1, $2, $3::date, $4)
-     ON CONFLICT (workspace_id, day) DO NOTHING`,
-    [newId(), workspaceId, day, now],
-  );
-  return true;
+  return rowCount === 1;
 }
 
 export interface ReviewRow {

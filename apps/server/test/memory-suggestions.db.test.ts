@@ -254,8 +254,8 @@ describe('the user decides', () => {
     const [one, two] = await Promise.all([again(), again()]);
     const three = await again();
 
-    expect([one?.outcome, two?.outcome].filter(Boolean)).toContain('added');
-    expect(three).toBeNull();
+    expect([one?.outcome, two?.outcome, three?.outcome]).toEqual(['added', 'added', 'added']);
+    expect(new Set([one?.lineId, two?.lineId, three?.lineId]).size).toBe(1);
     expect(await rowCount(t.db, 'about_me_lines')).toBe(1);
     expect(await rowCount(t.db, 'memory_operations')).toBe(1);
   });

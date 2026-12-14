@@ -150,41 +150,43 @@ function replayed(receipt: ReceiptRow, hash: string): MemoryCommandResult {
   return resultOf(receipt);
 }
 
+export async function applyMemoryCommandIn(
+  client: Queryable,
+  workspaceId: string,
+  command: AppliedCommand,
+): Promise<MemoryCommandResult> {
+  const hash = inputHash(command);
+  await lockOperation(client, workspaceId, command.operationId);
+  const earlier = await findReceipt(client, workspaceId, command.operationId);
+  if (earlier) return replayed(earlier, hash);
+  const conversationId = await ownConversation(client, workspaceId, command.origin.conversationId);
+  const applied =
+    command.target.kind === 'spark'
+      ? await saveForSpark(
+          client,
+          workspaceId,
+          { ...command, target: command.target },
+          conversationId,
+        )
+      : await saveAboutMe(client, workspaceId, command, conversationId);
+  await insertReceipt(client, workspaceId, {
+    operationId: command.operationId,
+    inputHash: hash,
+    ...applied,
+    conversationId,
+    runId: command.runId ?? null,
+  });
+  if (applied.outcome === 'added') await liftFor(client, workspaceId, command);
+  const saved = await findReceipt(client, workspaceId, command.operationId);
+  return resultOf(saved!);
+}
+
 export function applyMemoryCommand(
   db: Db,
   workspaceId: string,
   command: AppliedCommand,
 ): Promise<MemoryCommandResult> {
-  const hash = inputHash(command);
-  return withTransaction(db, async (client) => {
-    await lockOperation(client, workspaceId, command.operationId);
-    const earlier = await findReceipt(client, workspaceId, command.operationId);
-    if (earlier) return replayed(earlier, hash);
-    const conversationId = await ownConversation(
-      client,
-      workspaceId,
-      command.origin.conversationId,
-    );
-    const applied =
-      command.target.kind === 'spark'
-        ? await saveForSpark(
-            client,
-            workspaceId,
-            { ...command, target: command.target },
-            conversationId,
-          )
-        : await saveAboutMe(client, workspaceId, command, conversationId);
-    await insertReceipt(client, workspaceId, {
-      operationId: command.operationId,
-      inputHash: hash,
-      ...applied,
-      conversationId,
-      runId: command.runId ?? null,
-    });
-    if (applied.outcome === 'added') await liftFor(client, workspaceId, command);
-    const saved = await findReceipt(client, workspaceId, command.operationId);
-    return resultOf(saved!);
-  });
+  return withTransaction(db, (client) => applyMemoryCommandIn(client, workspaceId, command));
 }
 
 async function removeCreated(

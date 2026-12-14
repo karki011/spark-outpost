@@ -4,8 +4,6 @@ import type { Queryable } from '../../persistence/db.ts';
 
 export type SuppressReason = 'dismissed' | 'edited' | 'removed' | 'undone';
 
-const OFFERED_AGAIN = ['dismissed', 'expired'];
-
 export function suppressionHash(workspaceId: string, sparkId: string | null, key: string): string {
   return createHmac('sha256', workspaceId)
     .update(`${sparkId ?? 'about-me'}\n${memoryLineKey(key)}`)
@@ -97,8 +95,8 @@ export async function dismissedSuppressions(db: Queryable, workspaceId: string):
 
 export async function resetSuppressions(db: Queryable, workspaceId: string): Promise<void> {
   await db.query(
-    'DELETE FROM memory_suppressions WHERE workspace_id = $1 AND reason = ANY($2::text[])',
-    [workspaceId, OFFERED_AGAIN],
+    `DELETE FROM memory_suppressions WHERE workspace_id = $1 AND reason = 'dismissed'`,
+    [workspaceId],
   );
 }
 
