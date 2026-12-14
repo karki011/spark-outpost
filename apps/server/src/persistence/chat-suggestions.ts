@@ -2,9 +2,11 @@ import type { ChatSuggestion, SuggestionKind } from '@spark-outpost/contracts';
 import type { SentChat } from '../suggestions/review-prompt.ts';
 import type { NewSuggestion } from '../suggestions/suggest-parse.ts';
 import type { SentHabit } from '../suggestions/suggest-prompt.ts';
+import { stillWaiting } from './chat-reviews.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { abandonedRun, insertHiddenRun } from './hidden-runs.ts';
 import { newId } from './ids.ts';
+import { spendReviewBatch } from './memory-review.ts';
 import { requestCancel } from './runs.ts';
 
 const STALE_MESSAGE = 'The last look at your chats did not finish. Try again.';
@@ -64,7 +66,13 @@ export async function releaseSuggestWeek(
 }
 
 export type SuggestionStep =
-  | { step: 'label'; refresh: boolean; sent: SentChat[] }
+  | {
+      step: 'label';
+      refresh: boolean;
+      sent: SentChat[];
+      previewId?: string;
+      review?: { day: string; epoch: number };
+    }
   | { step: 'suggest'; refresh: boolean; sent: SentHabit[] };
 
 export interface NewSuggestionRun {
@@ -142,6 +150,10 @@ export async function startSuggestionRun(
       `chat-suggestions:${workspaceId}`,
     ]);
     if (await closeAbandoned(client, workspaceId)) return null;
+    if (run.input.step === 'label' && !(await stillWaiting(client, run.input.sent))) return null;
+    if (run.input.step === 'label' && run.input.review) {
+      if (!(await spendReviewBatch(client, workspaceId, run.input.review))) return null;
+    }
     const { conversationId, runId } = await insertHiddenRun(client, workspaceId, {
       title: 'Chat suggestions',
       archived: true,
@@ -170,6 +182,34 @@ export async function startSuggestionRun(
     await client.query(`SELECT pg_notify('jobs', $1)`, [runId]);
     return id;
   });
+}
+
+export interface RecordedLabelCost {
+  runs: number;
+  medianUsd: number;
+}
+
+const RECORDED_LABEL_RUNS = 20;
+
+export async function recordedLabelCost(
+  db: Queryable,
+  workspaceId: string,
+  provider: string,
+  model: string | null,
+): Promise<RecordedLabelCost | null> {
+  const { rows } = await db.query<{ runs: number; median: number | null }>(
+    `SELECT count(*)::int AS runs,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY recent.cost)::float8 AS median
+     FROM (
+       SELECT r.cost_usd AS cost FROM chat_suggestion_runs x JOIN runs r ON r.id = x.run_id
+       WHERE x.workspace_id = $1 AND x.step = 'label' AND x.status = 'ready'
+         AND x.provider = $2 AND x.model IS NOT DISTINCT FROM $3 AND r.cost_usd > 0
+       ORDER BY x.created_at DESC LIMIT $4
+     ) recent`,
+    [workspaceId, provider, model, RECORDED_LABEL_RUNS],
+  );
+  const row = rows[0];
+  return row && row.median !== null ? { runs: row.runs, medianUsd: row.median } : null;
 }
 
 export async function isSuggestionRun(db: Queryable, runId: string): Promise<boolean> {

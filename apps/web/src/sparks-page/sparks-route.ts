@@ -6,6 +6,7 @@ export interface SparksPageRequest {
   sparkId: string | null;
   tab: SparksPageTab;
   builder?: boolean;
+  memory?: boolean;
 }
 
 let pending: SparksPageRequest | null = null;
@@ -20,6 +21,10 @@ function ask(request: SparksPageRequest): void {
 
 export function openSparksPage(sparkId: string | null = null, tab: SparksPageTab = 'crew'): void {
   ask({ sparkId, tab });
+}
+
+export function openSparkMemory(sparkId: string): void {
+  ask({ sparkId, tab: 'crew', memory: true });
 }
 
 export function openBuilderChat(): void {

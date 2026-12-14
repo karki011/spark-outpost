@@ -14,6 +14,8 @@ import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { useSettingFocus } from '../setting-focus.ts';
+import { HistoryPreview } from './history/HistoryPreview.tsx';
+import { MemorySuggestions } from './suggestions/MemorySuggestions.tsx';
 import { useAboutMe, useAboutMeChange } from './use-about-me.ts';
 
 export const ABOUT_ME_LABEL = 'About me';
@@ -165,7 +167,7 @@ function AboutMe({ view }: { view: AboutMeView }) {
   );
 }
 
-function MemoryOnThisComputer() {
+function MemoryOnThisComputer({ onOpenChat }: MemorySectionProps) {
   const view = useAboutMe();
   return (
     <>
@@ -173,13 +175,19 @@ function MemoryOnThisComputer() {
         <Skeleton label="Loading About me" rows={3} />
       </QueryWait>
       {view.data && <AboutMe view={view.data} />}
+      <HistoryPreview onOpenChat={onOpenChat} />
+      <MemorySuggestions onOpenChat={onOpenChat} />
     </>
   );
 }
 
-export function MemorySection() {
+interface MemorySectionProps {
+  onOpenChat: (conversationId: string) => void;
+}
+
+export function MemorySection({ onOpenChat }: MemorySectionProps) {
   const { remote, session } = useRemoteClient();
   if (!session) return null;
   if (remote) return <p className="set-hint">Memory is on your {hostWords().computer}.</p>;
-  return <MemoryOnThisComputer />;
+  return <MemoryOnThisComputer onOpenChat={onOpenChat} />;
 }

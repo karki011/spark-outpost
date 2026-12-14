@@ -1,19 +1,12 @@
+import { aboutMeLineFrom as lineFrom } from '@spark-outpost/contracts';
 import { recordAssistantEvent } from '../companion/assistant-events.ts';
+import { SAID_BY_THE_USER, captureMemoryCommand } from '../memory/chat-command.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { userWroteTurn } from '../spark-mcp/actions/action-policy.ts';
 import type { Captured } from './activity.ts';
-import { askSparkNote, lineFrom } from './lines.ts';
+import { askSparkNote } from './lines.ts';
 import { addLine, sendableTexts } from './store.ts';
-
-const SAID_BY_THE_USER: ReadonlySet<string | null> = new Set([
-  null,
-  'ui',
-  'e2e',
-  'bench',
-  'queue',
-  'voice',
-]);
 
 interface SaidRow {
   message_id: string;
@@ -44,6 +37,7 @@ export async function captureFromChatTurn(
   workspaceId: string,
   runId: string,
 ): Promise<Captured | null> {
+  if ((await captureMemoryCommand(db, workspaceId, runId)) !== 'none') return null;
   const said = await saidInChat(db, workspaceId, runId);
   const text = said ? lineFrom(said.content) : null;
   if (!said || !text || !(await userWroteTurn(db, runId))) return null;
@@ -72,7 +66,8 @@ export async function aboutMeForAskSpark(
     [runId],
   );
   const message = rows[0];
-  const text = message ? lineFrom(message.content) : null;
+  const named = await captureMemoryCommand(db, workspaceId, runId);
+  const text = message && named === 'none' ? lineFrom(message.content) : null;
   if (message && text) {
     const outcome = await withTransaction(db, (client) =>
       addLine(client, workspaceId, {

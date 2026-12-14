@@ -7,6 +7,7 @@ import {
   type GatedProviderId,
   type ProviderId,
 } from './provider-ids.ts';
+import type { SparkMemoryBrief } from './spark-memory.ts';
 import type { TeammateBrief } from './teammates.ts';
 import {
   CUSTOM_ENDPOINT_KEY_MAX,
@@ -207,6 +208,7 @@ export type SparkSessionPrefs = Pick<
   teammate?: TeammateBrief | null;
   chatPrompt?: string | null;
   aboutMe?: readonly string[];
+  sparkMemory?: SparkMemoryBrief | null;
   compactIdleConversations?: boolean;
 };
 

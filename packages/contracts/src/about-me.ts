@@ -23,6 +23,43 @@ export function aboutMeHeadingLevel(row: string): number {
   return HEADING.exec(row)?.[1]?.length ?? 0;
 }
 
+export function memoryLineText(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '');
+}
+
+export function memoryLineKey(text: string): string {
+  return memoryLineText(text).toLowerCase();
+}
+
+export const NOT_A_PREFERENCE = '(?!(?:to|this|it|when|how|why|where)\\b)';
+
+const LINE_PATTERNS: readonly RegExp[] = [
+  new RegExp(`^(?:please\\s+)?remember(?:\\s+that)?\\s+${NOT_A_PREFERENCE}(.+)$`, 'i'),
+  /^(?:please\s+)?keep in mind(?:\s+that)?\s+(.+)$/i,
+  /^(i\s+prefer\s+.+)$/i,
+  /^(call me\s+.+)$/i,
+  /^(my\s+name\s+is\s+.+)$/i,
+  /^from now on,?\s+(.+)$/i,
+];
+
+export function aboutMeLineFrom(message: string): string | null {
+  const trimmed = message.trim();
+  if (trimmed.includes('\n') || trimmed.endsWith('?')) return null;
+  const said = memoryLineText(message);
+  if (said === '') return null;
+  for (const pattern of LINE_PATTERNS) {
+    const match = pattern.exec(said);
+    const line = match?.[1] ? memoryLineText(match[1]) : '';
+    if (line !== '' && aboutMeHeadingLevel(line) === 0) {
+      return line.slice(0, ABOUT_ME_LINE_MAX_LENGTH).trim();
+    }
+  }
+  return null;
+}
+
 export function aboutMeUsedChars(rows: readonly string[]): number {
   return rows.reduce((sum, row) => sum + row.length, 0);
 }

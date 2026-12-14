@@ -5,19 +5,21 @@ import {
   BookIcon,
   DotsIcon,
   FolderIcon,
+  PinIcon,
   ResumeIcon,
   SlidersIcon,
   SparkleIcon,
 } from '../ui/icons.tsx';
 import { skillCountLabel } from './folder-model.ts';
 
-export type SparkView = 'home' | 'setup' | 'skills' | 'files';
+export type SparkView = 'home' | 'setup' | 'skills' | 'files' | 'memory';
 export type SparkEditor = Exclude<SparkView, 'home'>;
 
 export const EDITOR_LABELS: Record<SparkEditor, string> = {
   setup: 'Setup',
   skills: 'Instructions and skills',
   files: 'Files',
+  memory: 'Memory',
 };
 
 const MENU_GAP = 4;
@@ -26,11 +28,16 @@ function fileCountLabel(count: number): string {
   return count === 1 ? '1 file' : `${count} files`;
 }
 
+function lineCountLabel(count: number): string {
+  return count === 1 ? '1 line' : `${count} lines`;
+}
+
 interface SparkMenuProps {
   name: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
   skills: number | undefined;
   files: number | undefined;
+  memory: { lines: number | undefined } | null;
   canTry: boolean;
   trying: boolean;
   chatOpen: boolean;
@@ -44,6 +51,7 @@ export function SparkMenu({
   buttonRef,
   skills,
   files,
+  memory,
   canTry,
   trying,
   chatOpen,
@@ -104,6 +112,14 @@ export function SparkMenu({
             {...(files === undefined ? {} : { detail: fileCountLabel(files) })}
             onSelect={pick(() => onEditor('files'))}
           />
+          {memory && (
+            <MenuItem
+              icon={<PinIcon />}
+              label={EDITOR_LABELS.memory}
+              {...(memory.lines === undefined ? {} : { detail: lineCountLabel(memory.lines) })}
+              onSelect={pick(() => onEditor('memory'))}
+            />
+          )}
           <hr />
           {canTry && (
             <MenuItem

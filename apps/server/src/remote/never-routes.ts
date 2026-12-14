@@ -217,4 +217,23 @@ POST /api/analytics/suggestions/:id/dismiss
 GET /api/about-me
 PUT /api/about-me
 DELETE /api/about-me/:id
+POST /api/memory/commands
+POST /api/memory/commands/:id/undo
+GET /api/teammates/:id/memory
+POST /api/teammates/:id/memory
+PATCH /api/teammates/:id/memory/:lineId
+DELETE /api/teammates/:id/memory/:lineId
+GET /api/memory/history
+PUT /api/memory/history/setting
+GET /api/memory/history/inventory
+POST /api/memory/history/preview
+POST /api/memory/history/preview/stop
+POST /api/memory/history/preview/resume
+DELETE /api/memory/history/preview
+GET /api/memory/suggestions
+PUT /api/memory/suggestions/setting
+POST /api/memory/suggestions/review
+POST /api/memory/suggestions/:id/accept
+POST /api/memory/suggestions/:id/dismiss
+DELETE /api/memory/suggestions/dismissed
 `;

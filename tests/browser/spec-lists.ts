@@ -30,5 +30,6 @@ export const SHOTS_SPECS = [
   'docs-shots-batch-2',
   'docs-shots-batch-2-desktop',
   'home-shots',
+  'spark-memory-shots',
   'spark-shots',
 ] as const;

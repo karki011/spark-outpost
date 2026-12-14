@@ -1,0 +1,99 @@
+.spk-memory {
+  max-width: 760px;
+}
+
+.spk-memory-meter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.spk-memory-meter b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.spk-memory-meter svg,
+.spk-memory-held svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.spk-memory-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.spk-memory-text {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.spk-memory-from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.spk-memory-from .btn {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+}
+
+.spk-memory-held {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.spk-memory-edit,
+.spk-memory-add {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.spk-memory-edit .inp,
+.spk-memory-add .inp {
+  flex: 1 1 240px;
+  width: auto;
+  min-width: 0;
+}
+
+.spk-memory-edit .spk-problem {
+  flex-basis: 100%;
+}
+
+.spk-memory-count {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spk-memory-count[data-over] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.spk-memory-suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

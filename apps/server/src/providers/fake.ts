@@ -1,6 +1,7 @@
 import { diffSteps } from './fake-diffs.ts';
 import path from 'node:path';
 import { fakeRecapText } from './fake-recap.ts';
+import { fakeReviewText } from './fake-reviews.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { PlanEntry, TokenUsage } from '@spark-outpost/contracts';
 import type {
@@ -370,7 +371,7 @@ async function* fakeTurn(
     await delay(FAKE_MID_TURN_MS, undefined, { signal: turn.signal });
   }
   const titled = turn.askTitle && turn.prompt.includes(FAKE_TITLE_TRIGGER);
-  const recapText = fakeRecapText(turn.prompt);
+  const recapText = fakeRecapText(turn.prompt) ?? fakeReviewText(turn.prompt);
   const outputs = (
     recapText !== null
       ? replyOutputs(recapText)

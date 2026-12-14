@@ -72,6 +72,10 @@ export function faceFromName(name: string): TeammateFace {
   };
 }
 
+export function sparkNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 export const teammateNameSchema = z
   .string()
   .trim()

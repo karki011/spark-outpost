@@ -5,12 +5,14 @@ import { BackIcon, CheckIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { SparkActivity, SparkTotals } from './SparkActivity.tsx';
 import { SparkSummary } from './SparkDetails.tsx';
+import { SparkMemory } from './SparkMemory.tsx';
 import { SparkFiles, inSkillsScope, type FilesStart } from './SparkFiles.tsx';
 import { EDITOR_LABELS, SparkMenu, type SparkEditor, type SparkView } from './SparkMenu.tsx';
 import { SparkStatePill, SparkStateSaid } from './SparkNow.tsx';
 import { SparkSetup } from './SparkSetup.tsx';
 import { SparkWho } from './SparkWho.tsx';
 import { useFollowSparkFolder, useSparkFolder } from './use-crew-files.ts';
+import { useSparkMemory, useSparkMemoryShown } from './use-spark-memory.ts';
 import { useSparkSaveState, type SaveState } from './use-spark-save.ts';
 
 const SAVE_WORDS: Record<Exclude<SaveState, 'idle'>, string> = {
@@ -34,7 +36,7 @@ type FocusTarget = 'editor' | 'menu';
 
 export function SparkDetail({
   spark,
-  view,
+  view: asked,
   locked,
   chatOpen,
   onView,
@@ -47,6 +49,9 @@ export function SparkDetail({
   const folder = useSparkFolder(spark.id);
   useFollowSparkFolder(spark.id, chatOpen);
   const saveState = useSparkSaveState(spark.id);
+  const memoryShown = useSparkMemoryShown();
+  const memory = useSparkMemory(spark.id, memoryShown);
+  const view = asked === 'memory' && !memoryShown ? 'home' : asked;
   const [tryingId, setTryingId] = useState<string | null>(null);
   const trying = tryingId === spark.id;
   const [started, setStarted] = useState<{ sparkId: string; start: FilesStart } | null>(null);
@@ -94,6 +99,7 @@ export function SparkDetail({
       buttonRef={menuButton}
       skills={folder.data?.skills.length}
       files={folder.data?.files.length}
+      memory={memoryShown ? { lines: memory.data?.lines.length } : null}
       canTry={!locked}
       trying={trying && view === 'setup'}
       chatOpen={chatOpen}
@@ -175,6 +181,10 @@ export function SparkDetail({
               onDeleted={onBack}
             />
           )}
+        </section>
+      ) : view === 'memory' ? (
+        <section className="spk-body" aria-labelledby={editorTitleId}>
+          <SparkMemory key={spark.id} spark={spark} />
         </section>
       ) : (
         <section className="spk-body spk-body-files" aria-labelledby={editorTitleId}>

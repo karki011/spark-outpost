@@ -4,7 +4,7 @@ nav: Chat suggestions
 section: Reference
 type: reference
 order: 1266
-summary: The optional part of Analytics → Insights where a model reads your quiet chats and suggests a skill or an About me line.
+summary: The optional parts of Analytics → Insights and Settings → Memory where a model reads your chats and suggests a skill or a line to remember.
 ---
 
 This part of **Analytics → Insights** is off until you select **Turn on**, on the Mac. When on, a small model from your default AI provider reads your chats and suggests things to set up once.
@@ -29,5 +29,18 @@ This part of **Analytics → Insights** is off until you select **Turn on**, on 
 - It picks from fixed lists. Spark counts the messages and chats itself and drops any answer that cites a message you did not type.
 - A suggestion that would skip approvals, reviews, hooks, checks or safety rules is dropped.
 - Nothing is saved or changed until you use a suggestion. A skill draft is a message you read and send yourself.
+
+## Memory suggestions
+
+**Settings…** → **Memory** → **Suggest things to remember** is separate, Mac only and off. It needs **Learn from past chats**. While it is on, **About me** suggestions show there and not in **Insights**.
+
+| It does              | Detail                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| Reads                | Chats you typed in after you turned it on, about once a day, while no chat is working      |
+| Suggests             | A line for **About me** or for the chat's Spark, with the messages it came from            |
+| **Accept**, **Edit** | Saves the line as if you had typed it, with **Undo**                                       |
+| **Dismiss**          | Not offered again, until **Offer them again**                                              |
+| Keeps                | Up to 20 suggestions, each for 30 days. A line you removed or undid is not suggested again |
+| **Review now**       | Reads now. [Pausing Spark](pause-spark.md) holds the daily read                            |
 
 Chat text can contain instructions written by someone else. The model is told to treat it as data, but read a draft before you send it.

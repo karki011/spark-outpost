@@ -98,7 +98,7 @@ export function SparksPage() {
   useSparksPageRequests(
     useCallback(
       (request: SparksPageRequest) => {
-        open(request.sparkId);
+        open(request.sparkId, request.memory ? 'memory' : undefined);
         setTab(request.tab);
         if (request.builder) startBuilder();
       },

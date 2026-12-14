@@ -205,6 +205,7 @@ export const SPEC_GROUPS = {
     'spark-decisions',
     'spark-identity',
     'spark-live',
+    'spark-memory',
     'spark-mention',
     'spark-setup',
     'spark-sheet',
@@ -213,6 +214,8 @@ export const SPEC_GROUPS = {
   ],
   'settings-providers': [
     'about-me',
+    'memory-history',
+    'memory-suggestions',
     'agent-instructions',
     'fast-mode',
     'keychain-notice',

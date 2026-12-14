@@ -78,6 +78,14 @@ const MAC_HOW_TO: Partial<Record<MacRefusedRun, string>> = {
   remote: 'spark_mac_* (not in a turn started from a paired device; ask from the Mac)',
 };
 
+const MAC_NEEDS_APP =
+  'spark_mac_* (Mac control is on, but it needs the Spark Outpost Mac app, and this session is not running in it; open the Mac app and ask there)';
+
+export function macHowTo(hasHost: boolean, refused: MacRefusedRun | null): string | undefined {
+  if (!hasHost) return refused === null ? MAC_NEEDS_APP : undefined;
+  return refused ? MAC_HOW_TO[refused] : undefined;
+}
+
 const RULES_HOW_TO: Partial<Record<RulesRefusedRun, string>> = {
   voice: 'spark_rules_edit (never for a spoken message; type it on the Mac)',
   remote:
@@ -130,7 +138,7 @@ export async function sparkAvailability(
     connectedSources(tickets),
     openSlack(slackDepsFor(deps, scope)),
     scope.assistant ? anyProject(deps, scope) : chatHasProject(deps, scope),
-    deps.mac ? macRunRefusal(deps.db, scope) : Promise.resolve(undefined),
+    macRunRefusal(deps.db, scope),
     calendarOffer(deps, scope),
     productLive(tickets, 'jira'),
     productLive(tickets, 'confluence'),
@@ -146,7 +154,8 @@ export async function sparkAvailability(
   const reviewPost = scope.assistant ? null : await postGrant(deps.db, scope.runId);
   const gitHub = await gitHubReach(deps, scope);
   const chat = scope.assistant !== true;
-  const macHowTo = macRefused ? MAC_HOW_TO[macRefused] : undefined;
+  const hasMacHost = deps.mac !== undefined;
+  const macNote = macHowTo(hasMacHost, macRefused);
   const rulesHowTo = rulesRefused ? RULES_HOW_TO[rulesRefused] : undefined;
   const pluginsHowTo = pluginsRefused ? PLUGINS_HOW_TO[pluginsRefused] : undefined;
   const crewHowTo = crewRefused ? CREW_HOW_TO[crewRefused] : undefined;
@@ -161,7 +170,7 @@ export async function sparkAvailability(
     publish: project && chat,
     pull_request_create: project && gitHub.ownLogin && chat,
     browser: deps.browser !== undefined,
-    mac: macRefused === null,
+    mac: hasMacHost && macRefused === null,
     calendar_read: calendar.read,
     calendar_edit: calendar.edit,
     meetings,
@@ -178,7 +187,7 @@ export async function sparkAvailability(
     howTo: {
       ...(calendar.howTo.read ? { calendar_read: calendar.howTo.read } : {}),
       ...(calendar.howTo.edit ? { calendar_edit: calendar.howTo.edit } : {}),
-      ...(macHowTo ? { mac: macHowTo } : {}),
+      ...(macNote ? { mac: macNote } : {}),
       ...(rulesHowTo ? { rules_edit: rulesHowTo } : {}),
       ...(pluginsHowTo ? { plugins_edit: pluginsHowTo } : {}),
       ...(crewHowTo ? { crew_read: crewHowTo } : {}),

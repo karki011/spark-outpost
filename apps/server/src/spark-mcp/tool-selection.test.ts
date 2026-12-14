@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EVERYTHING_AVAILABLE, unavailableNote, type SparkAvailability } from './availability.ts';
+import {
+  EVERYTHING_AVAILABLE,
+  macHowTo,
+  unavailableNote,
+  type SparkAvailability,
+} from './availability.ts';
 import { sparkInstructionsFor, sparkToolsFor } from './server.ts';
 import { CALENDAR_HOW_TO } from './tools/calendar/offered.ts';
 
@@ -259,6 +264,17 @@ describe('what a session is told about tools it was not offered', () => {
     );
     expect(note).toContain('never a guess');
     expect(unavailableNote({ ...EVERYTHING_AVAILABLE, calendar_read: false })).toBe('');
+  });
+
+  it('says Mac control needs the Mac app when it is on and no Mac app serves the session', () => {
+    const how = macHowTo(false, null);
+    expect(how).toContain('needs the Spark Outpost Mac app');
+    expect(
+      unavailableNote({ ...EVERYTHING_AVAILABLE, mac: false, howTo: { mac: how! } }),
+    ).toContain('spark_mac_* (Mac control is on, but it needs the Spark Outpost Mac app');
+    expect(macHowTo(false, 'off')).toBeUndefined();
+    expect(macHowTo(true, null)).toBeUndefined();
+    expect(macHowTo(true, 'off')).toContain('Settings → Mac control');
   });
 
   it('mentions the Browser pane only when its tools are offered', () => {

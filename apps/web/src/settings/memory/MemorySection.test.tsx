@@ -46,6 +46,26 @@ function viewOf(text: string, facts: Partial<AboutMeView> = {}): AboutMeView {
   };
 }
 
+const HISTORY_OFF = {
+  available: true,
+  enabled: false,
+  provider: 'claude',
+  modelLabel: null,
+  preview: null,
+};
+
+const SUGGESTIONS_OFF = {
+  historyEnabled: false,
+  enabled: false,
+  since: null,
+  reviewing: false,
+  waitingOn: null,
+  lastReviewedAt: null,
+  chatsReadToday: 0,
+  suggestions: [],
+  dismissed: 0,
+};
+
 function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   let saved = start;
   const calls: Call[] = [];
@@ -54,6 +74,8 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
+    if (String(url).includes('/memory/history')) return answer(200, HISTORY_OFF);
+    if (String(url).includes('/memory/suggestions')) return answer(200, SUGGESTIONS_OFF);
     if (method === 'GET') return answer(200, viewOf(saved, facts));
     const body = JSON.parse(String(init.body)) as { text: string };
     calls.push({ method, path: url, body });
@@ -77,7 +99,7 @@ function show(remote = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemorySection />
+      <MemorySection onOpenChat={() => {}} />
     </QueryClientProvider>,
   );
   return { client };

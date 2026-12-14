@@ -9,7 +9,7 @@ import {
   suggestionsReplySchema,
   type SuggestionKind,
 } from '@spark-outpost/contracts';
-import { looksSecret } from '../about-me/lines.ts';
+import { looksSecret } from '../memory/line-text.ts';
 import { ellipsize, oneLine } from '../digest/text.ts';
 import { jsonReply } from './json-reply.ts';
 import { loosensSafety } from './loosens.ts';

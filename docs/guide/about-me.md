@@ -4,10 +4,10 @@ nav: Your preferences
 section: Chats
 type: how-to
 order: 285
-summary: Save short lines about how you work in About me, so every chat, Spark and Ask Spark follows them, and edit or remove them in Settings.
+summary: Save short lines about you that every chat and Spark follows.
 ---
 
-Save a preference once and every new chat follows it. About 2 minutes.
+Save a preference once. About 2 minutes.
 
 **About me** is one short list about you, in your own words. Every chat, Spark and Ask Spark reads it.
 
@@ -17,19 +17,21 @@ Save a preference once and every new chat follows it. About 2 minutes.
 2. After the reply, the chat shows **Remembered** with the line.
 3. Select **Undo** to take it back.
 
-Spark saves only what you typed yourself, never text from another chat, a workflow, a page or a ticket.
+Spark saves only what you typed yourself.
+
+Your assistant's name saves at once: `Nova, remember …`. A Spark's name saves to [that Spark](spark-memory.md).
 
 Not saved: a question, several lines, a task ("remember to …") or anything that looks like a password or key.
 
 ## See and change what Spark remembers
 
 1. Open **Settings…** → **Memory**.
-2. Type in the **About me** box, one line per row. Change or delete rows as you like.
+2. Type in the **About me** box, one line per row.
 3. Select **Save**, or press **⌘S**. **Revert** drops your changes.
 
-Deleting a row also stops Spark from learning it again from a chat. Type it back to undo that.
+Deleting a row stops Spark from learning it again. Type it back to undo that.
 
-If Spark learns a line while you are editing, **Save** keeps it.
+**Save** keeps a line Spark learns while you edit.
 
 ## Format the list
 
@@ -46,10 +48,16 @@ If Spark learns a line while you are editing, **Save** keeps it.
 | One row   | 200 characters   |
 | All of it | 1,500 characters |
 
-A save that breaks a limit, repeats a row or holds something that looks like a password names the row and saves nothing.
+A save that breaks a limit, repeats a row or looks like a password names the row and saves nothing.
 
-Longer guidance belongs in **Custom instructions** ([Settings](settings.md#work)).
+## Preview past chats
 
-> **Note:** A new line reaches a chat that is already open on its next message, which starts that chat's agent session again and keeps its history. A Claude chat gets it as a one-time note.
+1. In **Settings…** → **Memory**, turn on **Learn from past chats**.
+2. Pick a range and check the estimated cost.
+3. Select **Start preview**. Redacted excerpts go to your AI provider.
+
+Examples show what you typed. Nothing is saved; [Memory suggestions](chat-suggestions.md#memory-suggestions) can be accepted.
+
+> **Note:** A new line reaches an open chat on its next message, which restarts its agent session and keeps its history.
 
 **Next:** [Manage a long chat](compaction.md)

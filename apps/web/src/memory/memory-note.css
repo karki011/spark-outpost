@@ -1,0 +1,29 @@
+.memory-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.memory-note > svg {
+  flex: none;
+}
+
+.memory-note b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.memory-note .choice-picker {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.memory-note-error {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--danger);
+}

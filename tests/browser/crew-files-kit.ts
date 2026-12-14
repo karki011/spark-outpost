@@ -97,7 +97,7 @@ export async function openSparksPage(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
 }
 
-export type SparkEditorName = 'Setup' | 'Instructions and skills' | 'Files';
+export type SparkEditorName = 'Setup' | 'Instructions and skills' | 'Files' | 'Memory';
 
 export async function openSparkEditor(
   page: Page,

@@ -57,6 +57,7 @@ test('the ··· menu opens each editor by keyboard, names it, and gives focus b
     'Setup',
     /^Instructions and skills/,
     /^Files/,
+    /^Memory/,
     'Try it',
     'Ask an agent',
   ]);

@@ -3,8 +3,9 @@ import { ellipsize, oneLine } from '../digest/text.ts';
 
 export const REVIEW_INPUT_MAX_CHARS = 24_000;
 export const REVIEW_MESSAGES_PER_CHAT = 30;
+export const REVIEW_BATCH = 6;
 const TITLE_CHARS = 100;
-const TYPED_CHARS = 500;
+export const REVIEW_TYPED_CHARS = 500;
 const OTHER_CHARS = 240;
 
 export interface ReviewMessage {
@@ -48,7 +49,7 @@ function chatData(chat: ReviewChat) {
     messages: chat.messages.slice(-REVIEW_MESSAGES_PER_CHAT).map((message) => ({
       from: speaker(message),
       ...(message.typed && message.role === 'user' ? { id: message.id } : {}),
-      text: clip(message.content, message.typed ? TYPED_CHARS : OTHER_CHARS),
+      text: clip(message.content, message.typed ? REVIEW_TYPED_CHARS : OTHER_CHARS),
     })),
   };
 }
@@ -90,6 +91,8 @@ If you cannot label a chat, give {"chatId":"<id>","refused":true}.
 Reply with only a JSON object, with no other text and no code fence, and one entry for every chat:
 {"chats":[{"chatId":"<id>","outcome":"completed","habits":[{"messageId":"<id>","kind":"preference","text":"..."}]}]}
 Use only chat ids and message ids that appear in the data.`;
+
+export const REVIEW_PROMPT_FIXED_CHARS = DATA_RULE.length + TASK.length;
 
 export function buildReviewPrompt(chats: readonly ReviewChat[]): ReviewPrompt {
   const kept = fitted(chats);

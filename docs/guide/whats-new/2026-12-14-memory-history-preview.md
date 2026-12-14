@@ -1,0 +1,2 @@
+change: **Settings…** → **Memory** has **Learn from past chats** (Mac only, off until you turn it on): pick a range, see how many chats Spark would read, what it leaves out and the estimated cost, then **Start preview** to see examples of preferences it could suggest, each with what you typed. It is a preview: nothing is saved to **About me** or to a Spark.
+do: See [Past chats](about-me.md#preview-past-chats).

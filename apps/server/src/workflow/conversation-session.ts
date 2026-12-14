@@ -9,6 +9,7 @@ const CLOSED_BY_THE_USER = new Set<string>([
   SESSION_CLOSE_REASONS.compacted,
   SESSION_CLOSE_REASONS.movedToFreshChat,
   SESSION_CLOSE_REASONS.archived,
+  SESSION_CLOSE_REASONS.sparkChanged,
 ]);
 
 export interface ConversationCandidate {

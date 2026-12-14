@@ -13,7 +13,7 @@ import { useChatAgent } from './composer/use-chat-agent.ts';
 import { usePopover } from '../ui/use-popover.ts';
 import { AttachmentChips } from './attachments/AttachmentChips.tsx';
 import { pasteContext } from './attachments/paste-context.ts';
-import { ContextRing } from './composer/ContextRing.tsx';
+import { ComposerFoot } from './composer/ComposerFoot.tsx';
 import { ModelPicker } from './composer/ModelPicker.tsx';
 import { SecretWarning } from '../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../ui/use-secret-guard.ts';
@@ -43,10 +43,10 @@ import {
   composerPlaceholder,
   focusMovesToSlashMenu,
 } from './composer/composer-hint.ts';
-import { SparkSuggestion } from '../teammates/SparkSuggestion.tsx';
+import { MemoryCommandNote } from '../memory/MemoryCommandNote.tsx';
+import { useMemoryCommand } from '../memory/use-memory-command.ts';
 import { useMentionSparks } from '../teammates/use-mention-sparks.ts';
 import { useTypingTo } from '../teammates/listening.ts';
-import { ContextBar } from './project/ContextBar.tsx';
 import { useMentionWorkflows } from '../crew-flows/use-mention-workflows.ts';
 import { MentionPicker } from './project/MentionPicker.tsx';
 import { RepoFilePicker } from './project/RepoFilePicker.tsx';
@@ -229,8 +229,15 @@ export function Composer({
     off: voice.dictation.active,
   });
 
-  const send = async (choice: BusyEnterAction, draftText: string) => {
-    if (!sendReady || !(draftText.trim() || hasExtras) || secrets.blocks(draftText)) return;
+  const memory = useMemoryCommand({
+    conversationId,
+    draft,
+    onSaved: (submitted) => setDraft((current) => (current === submitted ? '' : current)),
+  });
+  const send = async (choice: BusyEnterAction, draftText: string, plain = false) => {
+    if (!sendReady || !(draftText.trim() || hasExtras)) return;
+    if (!plain && memory.take(draftText, hasExtras)) return;
+    if (secrets.blocks(draftText)) return;
     const typed = outgoing(draftText);
     if (typed === null) return;
     const { content, annotations } = quotes?.compose(typed) ?? { content: typed, annotations: [] };
@@ -272,9 +279,11 @@ export function Composer({
     textareaRef.current?.focus();
   };
 
-  const hint = ready
-    ? composerHint(attachments, queueing, busyEnter, busyFacts)
-    : 'You can type while this chat opens';
+  const hint =
+    memory.hint ??
+    (ready
+      ? composerHint(attachments, queueing, busyEnter, busyFacts)
+      : 'You can type while this chat opens');
   const typedNote = typedCommandNote(parseSlash(draft), slash.all, agentName);
 
   const suggestion = useSuggestion({
@@ -310,38 +319,24 @@ export function Composer({
       }
       above={above}
       foot={
-        <>
-          {ready && !noProject && (
-            <ContextBar
-              conversationId={conversationId}
-              repos={repos}
-              popover={repoPopover}
-              fresh={runs.length === 0}
-              suggestion={
-                <SparkSuggestion
-                  conversationId={conversationId}
-                  sparks={sparks}
-                  draft={draft}
-                  onApply={(text) => {
-                    setDraft(text);
-                    textareaRef.current?.focus();
-                  }}
-                />
-              }
-            />
-          )}
-          {!crewChat && sessionChip}
-          <span className="comp-foot-end">
-            <ContextRing
-              conversationId={conversationId}
-              runs={runs}
-              provider={settings?.provider ?? null}
-              usageTotals={usageTotals}
-              {...(onAudit ? { onAudit } : {})}
-            />
-            <span ref={setModeSlot} className="comp-foot-mode" />
-          </span>
-        </>
+        <ComposerFoot
+          conversationId={conversationId}
+          repos={repos}
+          popover={repoPopover}
+          runs={runs}
+          contextBar={ready && !noProject}
+          sessionChip={crewChat ? null : sessionChip}
+          provider={provider}
+          usageTotals={usageTotals}
+          onAudit={onAudit}
+          modeSlot={setModeSlot}
+          sparks={sparks}
+          draft={draft}
+          onApply={(text) => {
+            setDraft(text);
+            textareaRef.current?.focus();
+          }}
+        />
       }
       bar={
         <>
@@ -362,7 +357,9 @@ export function Composer({
             }}
           />
           <span
-            className={!ready || attachments.items.length > 0 ? 'hint shown' : 'hint'}
+            className={
+              !ready || attachments.items.length > 0 || memory.hint ? 'hint shown' : 'hint'
+            }
             title={hint || undefined}
           >
             {hint}
@@ -403,6 +400,11 @@ export function Composer({
         onAllowSlackChannel={attachments.allowSlackChannel}
       />
       <ComposerNotices live={attachments.notice} more={[notice, slash.open ? null : typedNote]} />
+      <MemoryCommandNote
+        memory={memory}
+        conversationId={conversationId}
+        onSendAsMessage={(text) => void send(busyEnter, text, true)}
+      />
       <label className="sr-only" htmlFor={inputId}>
         Message
       </label>

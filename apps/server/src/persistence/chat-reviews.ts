@@ -2,18 +2,18 @@ import { CHAT_REVIEW_PROMPT_VERSION, type ChatOutcome } from '@spark-outpost/con
 import type { ChatReviewResult } from '../suggestions/review-parse.ts';
 import type { ReviewChat, ReviewMessage } from '../suggestions/review-prompt.ts';
 import type { StoredHabit } from '../suggestions/suggest-prompt.ts';
-import type { Queryable } from './db.ts';
+import { withTransaction, type Db, type Queryable } from './db.ts';
 import { newId } from './ids.ts';
 
 export const REVIEW_MAX_ATTEMPTS = 2;
 
-const TYPED = `(r.source IS NULL OR r.source IN ('ui', 'e2e', 'bench', 'queue', 'voice'))`;
+export const TYPED_RUN = `(r.source IS NULL OR r.source IN ('ui', 'e2e', 'bench', 'queue', 'voice'))`;
 
 const LAST_ACTIVITY = `JOIN LATERAL (
     SELECT date_trunc('milliseconds',
         max(GREATEST(r.created_at, COALESCE(r.finished_at, r.created_at)))) AS last_at,
       bool_or(r.status IN ('queued', 'running', 'awaiting_approval')) AS busy,
-      bool_or(${TYPED}) AS typed
+      bool_or(${TYPED_RUN}) AS typed
     FROM runs r WHERE r.conversation_id = c.id AND r.parent_run_id IS NULL
   ) a ON true
   LEFT JOIN chat_reviews v ON v.conversation_id = c.id`;
@@ -71,22 +71,24 @@ export async function loadReviewChats(
   db: Queryable,
   ids: readonly string[],
   perChat: number,
+  since: Date | null = null,
 ): Promise<ReviewChat[]> {
   if (ids.length === 0) return [];
   const { rows } = await db.query<MessageRow>(
     `SELECT c.id, c.title, a.last_at, m.id AS message_id, m.role, m.content,
-       (m.role = 'user' AND r.id IS NOT NULL AND ${TYPED}) AS typed
+       (m.role = 'user' AND r.id IS NOT NULL AND ${TYPED_RUN}) AS typed
      FROM conversations c ${LAST_ACTIVITY}
      LEFT JOIN LATERAL (
        SELECT n.id, n.role, n.content, n.created_at FROM messages n
        WHERE n.conversation_id = c.id
          AND (v.labelled_through IS NULL OR n.created_at > v.labelled_through)
+         AND ($3::timestamptz IS NULL OR n.created_at >= $3)
        ORDER BY n.created_at DESC LIMIT $2
      ) m ON true
      LEFT JOIN runs r ON r.user_message_id = m.id AND r.parent_run_id IS NULL
      WHERE c.id = ANY($1::uuid[])
      ORDER BY a.last_at DESC, c.id, m.created_at`,
-    [ids, perChat],
+    [ids, perChat, since],
   );
   const chats = new Map<string, ReviewChat>();
   for (const row of rows) {
@@ -108,50 +110,78 @@ export async function loadReviewChats(
   return [...chats.values()];
 }
 
+async function saveReview(
+  client: Queryable,
+  workspaceId: string,
+  result: ChatReviewResult,
+): Promise<void> {
+  const { rowCount } = await client.query(
+    `INSERT INTO chat_reviews (conversation_id, workspace_id, prompt_version, state, outcome,
+       reviewed_through, labelled_through)
+     SELECT c.id, $2, $3, $4, $5, $6::timestamptz,
+       CASE WHEN $4 <> 'failed' THEN $6::timestamptz END
+     FROM conversations c WHERE c.id = $1
+     ON CONFLICT (conversation_id) DO UPDATE SET
+       prompt_version = EXCLUDED.prompt_version,
+       state = EXCLUDED.state,
+       outcome = CASE WHEN EXCLUDED.state = 'labelled' THEN EXCLUDED.outcome
+         ELSE chat_reviews.outcome END,
+       attempts = CASE
+         WHEN EXCLUDED.state = 'failed'
+           AND chat_reviews.state = 'failed'
+           AND chat_reviews.reviewed_through = EXCLUDED.reviewed_through
+         THEN chat_reviews.attempts + 1 ELSE 1 END,
+       reviewed_through = EXCLUDED.reviewed_through,
+       labelled_through = COALESCE(EXCLUDED.labelled_through, chat_reviews.labelled_through),
+       created_at = now()
+     WHERE chat_reviews.state = 'failed'
+       OR chat_reviews.reviewed_through < EXCLUDED.reviewed_through`,
+    [
+      result.chatId,
+      workspaceId,
+      CHAT_REVIEW_PROMPT_VERSION,
+      result.state,
+      result.outcome,
+      result.through,
+    ],
+  );
+  if (rowCount !== 1) return;
+  for (const habit of result.habits) {
+    await client.query(
+      `INSERT INTO chat_review_habits (id, workspace_id, conversation_id, message_id, kind, text)
+       SELECT $1, $2, $3, m.id, $5, $6 FROM messages m
+       WHERE m.id = $4 AND m.conversation_id = $3`,
+      [newId(), workspaceId, result.chatId, habit.messageId, habit.kind, habit.text],
+    );
+  }
+}
+
 export async function saveReviews(
-  db: Queryable,
+  db: Db,
   workspaceId: string,
   results: readonly ChatReviewResult[],
 ): Promise<void> {
   for (const result of results) {
-    const { rowCount } = await db.query(
-      `INSERT INTO chat_reviews (conversation_id, workspace_id, prompt_version, state, outcome,
-         reviewed_through, labelled_through)
-       SELECT c.id, $2, $3, $4, $5, $6::timestamptz,
-         CASE WHEN $4 <> 'failed' THEN $6::timestamptz END
-       FROM conversations c WHERE c.id = $1
-       ON CONFLICT (conversation_id) DO UPDATE SET
-         prompt_version = EXCLUDED.prompt_version,
-         state = EXCLUDED.state,
-         outcome = CASE WHEN EXCLUDED.state = 'labelled' THEN EXCLUDED.outcome
-           ELSE chat_reviews.outcome END,
-         attempts = CASE
-           WHEN EXCLUDED.state = 'failed'
-             AND chat_reviews.state = 'failed'
-             AND chat_reviews.reviewed_through = EXCLUDED.reviewed_through
-           THEN chat_reviews.attempts + 1 ELSE 1 END,
-         reviewed_through = EXCLUDED.reviewed_through,
-         labelled_through = COALESCE(EXCLUDED.labelled_through, chat_reviews.labelled_through),
-         created_at = now()`,
-      [
-        result.chatId,
-        workspaceId,
-        CHAT_REVIEW_PROMPT_VERSION,
-        result.state,
-        result.outcome,
-        result.through,
-      ],
-    );
-    if (rowCount !== 1) continue;
-    for (const habit of result.habits) {
-      await db.query(
-        `INSERT INTO chat_review_habits (id, workspace_id, conversation_id, message_id, kind, text)
-         SELECT $1, $2, $3, m.id, $5, $6 FROM messages m
-         WHERE m.id = $4 AND m.conversation_id = $3`,
-        [newId(), workspaceId, result.chatId, habit.messageId, habit.kind, habit.text],
-      );
-    }
+    await withTransaction(db, (client) => saveReview(client, workspaceId, result));
   }
+}
+
+export async function stillWaiting(
+  client: Queryable,
+  sent: readonly { chatId: string; through: string }[],
+): Promise<boolean> {
+  if (sent.length === 0) return true;
+  const { rows } = await client.query<{ waiting: number }>(
+    `SELECT count(*)::int AS waiting
+     FROM unnest($1::uuid[], $2::timestamptz[]) AS s (id, through)
+     JOIN conversations c ON c.id = s.id
+     LEFT JOIN chat_reviews v ON v.conversation_id = c.id
+     WHERE v.conversation_id IS NULL
+       OR v.reviewed_through < s.through
+       OR (v.state = 'failed' AND v.attempts < ${REVIEW_MAX_ATTEMPTS})`,
+    [sent.map((chat) => chat.chatId), sent.map((chat) => chat.through)],
+  );
+  return rows[0]?.waiting === sent.length;
 }
 
 export async function unusedHabits(

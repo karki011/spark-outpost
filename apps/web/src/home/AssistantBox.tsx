@@ -11,6 +11,8 @@ import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { ArrowUpIcon } from '../ui/icons.tsx';
 import { SecretWarning } from '../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../ui/use-secret-guard.ts';
+import { MemoryCommandNote } from '../memory/MemoryCommandNote.tsx';
+import { useMemoryCommand } from '../memory/use-memory-command.ts';
 import { MicButton } from '../voice/MicButton.tsx';
 import { useVoicePressTarget } from '../voice/press-target.ts';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
@@ -65,6 +67,13 @@ export function AssistantBox(props: AssistantBoxProps) {
   const handoff = useHomeHandoff(props.acts, (submitted) => {
     if (homeSession().draft === submitted) change('');
   });
+  const memory = useMemoryCommand({
+    conversationId: null,
+    draft: text,
+    onSaved: (submitted) => {
+      if (homeSession().draft === submitted) change('');
+    },
+  });
   useKeptFocus(inputRef);
   const voice = useDictationDraft(text, change, 'home-ask', () => {
     setDictated(true);
@@ -72,8 +81,9 @@ export function AssistantBox(props: AssistantBoxProps) {
   });
   useVoicePressTarget(voice.dictation.toggle, voice.dictation.available, inputRef);
 
-  const submit = () => {
+  const submit = (plain = false) => {
     if (voice.dictation.active || handoff.busy) return;
+    if (!plain && memory.take(text, false)) return;
     const intent = boxIntent(text, sparks);
     if (intent.kind === 'unknown') return setProblem(unknownSparkLine(intent.name, sparks));
     if (intent.kind === 'no-request') {
@@ -106,7 +116,12 @@ export function AssistantBox(props: AssistantBoxProps) {
   return (
     <section className="hbox" aria-label={`Message ${speaker}`}>
       <div className="hbox-field">
-        <SecretWarning guard={secrets} input={inputRef} onText={change} onSendAnyway={submit} />
+        <SecretWarning
+          guard={secrets}
+          input={inputRef}
+          onText={change}
+          onSendAnyway={() => submit()}
+        />
         <label className="sr-only" htmlFor="home-ask-text">
           {identity.name ? `Ask ${identity.name}` : speaker}
         </label>
@@ -146,8 +161,8 @@ export function AssistantBox(props: AssistantBoxProps) {
             type="button"
             className="btn primary sm hbox-send"
             aria-label="Send"
-            disabled={!text.trim() || handoff.busy}
-            onClick={submit}
+            disabled={!text.trim() || handoff.busy || memory.busy}
+            onClick={() => submit()}
           >
             <ArrowUpIcon />
           </button>
@@ -159,7 +174,8 @@ export function AssistantBox(props: AssistantBoxProps) {
         </p>
       )}
       <p className="hbox-note" role="status" aria-live="polite">
-        {handoff.handed && (
+        {memory.hint}
+        {!memory.hint && handoff.handed && (
           <>
             Handed a read-only job to {handoff.handed.sparkName}
             {' · '}
@@ -173,6 +189,7 @@ export function AssistantBox(props: AssistantBoxProps) {
           </>
         )}
       </p>
+      <MemoryCommandNote memory={memory} onSendAsMessage={() => submit(true)} />
       <AssistantTalk
         speaker={speaker}
         pages={ask.pages}

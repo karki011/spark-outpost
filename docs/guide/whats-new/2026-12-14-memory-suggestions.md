@@ -1,0 +1,2 @@
+change: **Settings…** → **Memory** has **Suggest things to remember** (Mac only, off until you turn it on, and it needs **Learn from past chats**): about once a day, while no chat is working, Spark reads the chats you typed in since you turned it on and suggests lines for **About me** or for a Spark, each with what you typed. **Accept** or **Edit** saves a line with **Undo**, **Dismiss** stops it being offered, and nothing is saved without your click. A Spark's **Memory** says how many suggestions wait for it.
+do: See [Suggestions](chat-suggestions.md#memory-suggestions).
