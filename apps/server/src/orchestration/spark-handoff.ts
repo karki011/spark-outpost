@@ -26,6 +26,7 @@ import {
   type Handoff,
 } from './spark-child.ts';
 import { sparkInherits, SPARKS_NEED_GATED } from './spark-inherits.ts';
+import { consumesMemoryCommand } from '../memory/chat-command.ts';
 import { mentionOrigin } from './typed-on-mac.ts';
 import { sparkWorkMark } from './spark-work.ts';
 import { handoffNote, sparkJobPrompt, withHandoffNote, type SparkResult } from './spark-job.ts';
@@ -112,6 +113,7 @@ async function finishWithNote(h: Handoff, results: readonly SparkResult[], note:
 export async function handToSparks(h: Handoff): Promise<RunInput | 'finished'> {
   const { deps, input, lease } = h;
   if (input.parentRunId || input.assistant || !input.userRequest.includes('@')) return input;
+  if (await consumesMemoryCommand(deps.db, input.workspaceId, lease.runId)) return input;
   const sparks = await mentionableSparks(deps.db, input.identity.threadId);
   const workflowIds = (await workflowStore().ids()).map((name) => ({ name }));
   const mentions = withoutShadowed(

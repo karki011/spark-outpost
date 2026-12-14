@@ -1,4 +1,5 @@
 import { sparkBrief } from '../crew/spark-brief.ts';
+import { sparkMemoryFor } from '../memory/prompt.ts';
 import { campLeaderBrief } from '../persistence/camp-leader.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
@@ -33,19 +34,22 @@ async function chatBrief(db: Db, conversationId: string) {
   return (await campLeaderBrief(db, conversationId)) ?? (await teammateBrief(db, conversationId));
 }
 
-async function sessionBrief(db: Db, input: RunInput) {
+async function sessionSpark(db: Db, input: RunInput) {
   if (input.assistant) return null;
   if (input.parentRunId && input.role !== 'spark') return null;
-  const brief = input.parentRunId
-    ? await subagentBrief(db, input.identity.runId)
-    : await chatBrief(db, input.identity.threadId);
-  return brief ? sparkBrief(brief) : null;
+  return input.parentRunId
+    ? subagentBrief(db, input.identity.runId)
+    : chatBrief(db, input.identity.threadId);
 }
 
 export async function sparkSession(db: Db, input: RunInput, known?: SparkPreferences) {
   const prefs = known ?? (await sparkPreferences(db, input.workspaceId));
   const aboutMe = input.assistant ? [] : (prefs.aboutMe ?? []);
-  return { ...prefs, aboutMe, teammate: await sessionBrief(db, input) };
+  const spark = await sessionSpark(db, input);
+  const [teammate, sparkMemory] = spark
+    ? await Promise.all([sparkBrief(spark), sparkMemoryFor(db, input.workspaceId, spark)])
+    : [null, null];
+  return { ...prefs, aboutMe, teammate, sparkMemory };
 }
 
 export function liveTurn(input: RunInput, session: TurnSession | null): { live?: LiveTurn } {

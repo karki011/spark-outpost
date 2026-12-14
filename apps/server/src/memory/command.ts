@@ -1,0 +1,218 @@
+import { createHash } from 'node:crypto';
+import {
+  memoryLineProblem,
+  memoryLineText,
+  sparkNameKey,
+  type MemoryCommandResult,
+  type MemoryDestination,
+  type MemoryOutcome,
+  type MemoryReason,
+  type MemoryUndoResult,
+} from '@spark-outpost/contracts';
+import { addLine, removeLine } from '../about-me/store.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
+import { newId } from '../persistence/ids.ts';
+import {
+  findReceipt,
+  insertReceipt,
+  lockOperation,
+  markUndone,
+  resultOf,
+  type ReceiptRow,
+} from './receipts.ts';
+import { addSparkLine, lockSparkMemory, removeSparkLine } from './spark-lines.ts';
+
+export class MemoryOperationReusedError extends Error {
+  constructor() {
+    super('That save was already used for something else. Try again.');
+  }
+}
+
+export class MemoryOperationExpiredError extends Error {
+  constructor() {
+    super('That save is too old to repeat. Save it again.');
+  }
+}
+
+export type CommandTarget =
+  { kind: 'spark'; sparkId: string; expectedName: string | null } | { kind: 'about_me' };
+
+export interface AppliedCommand {
+  operationId: string;
+  target: CommandTarget;
+  text: string;
+  origin: { conversationId: string | null };
+  runId?: string | null;
+  messageId?: string | null;
+}
+
+interface Applied {
+  target: MemoryDestination;
+  outcome: MemoryOutcome;
+  reason: MemoryReason | null;
+  lineId: string | null;
+  lineRevision: number | null;
+}
+
+function inputHash(command: AppliedCommand): string {
+  const { target } = command;
+  const named =
+    target.kind === 'spark'
+      ? [target.sparkId, target.expectedName === null ? null : sparkNameKey(target.expectedName)]
+      : [];
+  return createHash('sha256')
+    .update(JSON.stringify([target.kind, named, command.text, command.origin.conversationId]))
+    .digest('hex');
+}
+
+async function ownConversation(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string | null,
+): Promise<string | null> {
+  if (!conversationId) return null;
+  const { rows } = await db.query(
+    'SELECT 1 FROM conversations WHERE id = $1 AND workspace_id = $2',
+    [conversationId, workspaceId],
+  );
+  return rows.length > 0 ? conversationId : null;
+}
+
+const refused = (
+  target: MemoryDestination,
+  outcome: MemoryOutcome,
+  reason: MemoryReason | null = null,
+): Applied => ({ target, outcome, reason, lineId: null, lineRevision: null });
+
+async function saveAboutMe(
+  db: Queryable,
+  workspaceId: string,
+  command: AppliedCommand,
+  conversationId: string | null,
+): Promise<Applied> {
+  const target: MemoryDestination = { kind: 'about_me' };
+  const problem = memoryLineProblem(command.text);
+  if (problem) return refused(target, 'invalid', problem);
+  const lineId = newId();
+  const outcome = await addLine(db, workspaceId, {
+    id: lineId,
+    text: memoryLineText(command.text),
+    conversationId,
+    messageId: command.messageId ?? null,
+  });
+  if (outcome !== 'added') return refused(target, outcome);
+  return { target, outcome, reason: null, lineId, lineRevision: null };
+}
+
+async function saveForSpark(
+  db: Queryable,
+  workspaceId: string,
+  command: AppliedCommand & { target: { kind: 'spark' } },
+  conversationId: string | null,
+): Promise<Applied> {
+  const { sparkId, expectedName } = command.target;
+  await lockSparkMemory(db, workspaceId, sparkId);
+  const { rows } = await db.query<{ name: string }>(
+    'SELECT name FROM teammates WHERE id = $1 AND workspace_id = $2 FOR SHARE',
+    [sparkId, workspaceId],
+  );
+  const spark = rows[0];
+  if (!spark)
+    return refused({ kind: 'spark', sparkId: null, name: null }, 'target_mismatch', 'missing');
+  const target: MemoryDestination = { kind: 'spark', sparkId, name: spark.name };
+  if (expectedName !== null && sparkNameKey(expectedName) !== sparkNameKey(spark.name)) {
+    return refused(target, 'target_mismatch', 'renamed');
+  }
+  const added = await addSparkLine(db, workspaceId, sparkId, {
+    text: command.text,
+    source: conversationId ? 'chat' : 'user',
+    conversationId,
+    messageId: command.messageId ?? null,
+  });
+  if (added.outcome === 'added') {
+    return { target, outcome: 'added', reason: null, lineId: added.lineId, lineRevision: 1 };
+  }
+  if (added.outcome === 'duplicate')
+    return { ...refused(target, 'duplicate'), lineId: added.lineId };
+  return refused(target, added.outcome, added.outcome === 'invalid' ? added.reason : null);
+}
+
+function replayed(receipt: ReceiptRow, hash: string): MemoryCommandResult {
+  if (receipt.input_hash !== hash) throw new MemoryOperationReusedError();
+  if (receipt.expired) throw new MemoryOperationExpiredError();
+  return resultOf(receipt);
+}
+
+export function applyMemoryCommand(
+  db: Db,
+  workspaceId: string,
+  command: AppliedCommand,
+): Promise<MemoryCommandResult> {
+  const hash = inputHash(command);
+  return withTransaction(db, async (client) => {
+    await lockOperation(client, workspaceId, command.operationId);
+    const earlier = await findReceipt(client, workspaceId, command.operationId);
+    if (earlier) return replayed(earlier, hash);
+    const conversationId = await ownConversation(
+      client,
+      workspaceId,
+      command.origin.conversationId,
+    );
+    const applied =
+      command.target.kind === 'spark'
+        ? await saveForSpark(
+            client,
+            workspaceId,
+            { ...command, target: command.target },
+            conversationId,
+          )
+        : await saveAboutMe(client, workspaceId, command, conversationId);
+    await insertReceipt(client, workspaceId, {
+      operationId: command.operationId,
+      inputHash: hash,
+      ...applied,
+      conversationId,
+      runId: command.runId ?? null,
+    });
+    const saved = await findReceipt(client, workspaceId, command.operationId);
+    return resultOf(saved!);
+  });
+}
+
+async function removeCreated(
+  db: Queryable,
+  workspaceId: string,
+  receipt: ReceiptRow,
+): Promise<boolean> {
+  if (!receipt.line_id) return false;
+  if (receipt.target_kind === 'about_me') {
+    return removeLine(db, workspaceId, receipt.line_id, { forget: false, asSaved: true });
+  }
+  if (!receipt.teammate_id || receipt.line_revision === null) return false;
+  return removeSparkLine(
+    db,
+    workspaceId,
+    receipt.teammate_id,
+    receipt.line_id,
+    receipt.line_revision,
+  );
+}
+
+export function undoMemoryCommand(
+  db: Db,
+  workspaceId: string,
+  operationId: string,
+): Promise<MemoryUndoResult | null> {
+  return withTransaction(db, async (client) => {
+    await lockOperation(client, workspaceId, operationId);
+    const receipt = await findReceipt(client, workspaceId, operationId);
+    if (!receipt) return null;
+    const done = (outcome: MemoryUndoResult['outcome']) => ({ operationId, outcome });
+    if (receipt.outcome !== 'added') return done('nothing');
+    if (receipt.undone_at) return done('already_undone');
+    if (receipt.expired) return done('expired');
+    if (!(await removeCreated(client, workspaceId, receipt))) return done('changed');
+    await markUndone(client, workspaceId, operationId);
+    return done('undone');
+  });
+}

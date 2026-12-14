@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ABOUT_ME_LINE_MAX_LENGTH, ABOUT_ME_MAX_CHARS } from '@spark-outpost/contracts';
+import {
+  ABOUT_ME_LINE_MAX_LENGTH,
+  ABOUT_ME_MAX_CHARS,
+  aboutMeLineFrom as lineFrom,
+  memoryLineKey as textKey,
+} from '@spark-outpost/contracts';
 import { CUSTOM_INSTRUCTIONS_MAX_CHARS } from '../setup/agent-instructions.ts';
 import {
   ABOUT_ME_HEADING,
@@ -8,8 +13,6 @@ import {
   askSparkNote,
   documentRefusal,
   fits,
-  lineFrom,
-  textKey,
 } from './lines.ts';
 
 describe('About me lines from what the user wrote', () => {

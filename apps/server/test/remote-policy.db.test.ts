@@ -112,6 +112,16 @@ describe('never from a phone', () => {
     await phone.send('post', '/API/Terminal/Sessions/').expect(403);
   });
 
+  it('refuses every read and change of what a Spark remembers', async () => {
+    const id = crypto.randomUUID();
+    await phone.send('post', '/api/memory/commands', {}).expect(403);
+    await phone.send('post', `/api/memory/commands/${id}/undo`).expect(403);
+    await phone.get(`/api/teammates/${id}/memory`).expect(403);
+    await phone.send('post', `/api/teammates/${id}/memory`, {}).expect(403);
+    await phone.send('patch', `/api/teammates/${id}/memory/${id}`, {}).expect(403);
+    await phone.send('delete', `/api/teammates/${id}/memory/${id}`).expect(403);
+  });
+
   it('lets a phone read a chat’s threads, and nothing else under that path', async () => {
     const id = crypto.randomUUID();
     await phone.get(`/api/conversations/${id}/threads`).expect(404);

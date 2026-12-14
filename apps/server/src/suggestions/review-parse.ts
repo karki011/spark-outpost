@@ -4,10 +4,11 @@ import {
   chatHabitKindSchema,
   chatOutcomeSchema,
   chatReviewReplySchema,
+  memoryLineKey,
   type ChatHabitKind,
   type ChatOutcome,
 } from '@spark-outpost/contracts';
-import { looksSecret, textKey } from '../about-me/lines.ts';
+import { looksSecret } from '../memory/line-text.ts';
 import { oneLine } from '../digest/text.ts';
 import { jsonReply } from './json-reply.ts';
 import { loosensSafety } from './loosens.ts';
@@ -40,7 +41,7 @@ function keptHabits(raw: readonly RawHabit[], sent: SentChat): ReviewedHabit[] {
   for (const habit of raw) {
     const kind = chatHabitKindSchema.safeParse(habit.kind);
     const text = oneLine(habit.text);
-    const key = textKey(text);
+    const key = memoryLineKey(text);
     const usable =
       kind.success &&
       allowed.has(habit.messageId) &&

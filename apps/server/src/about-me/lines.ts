@@ -3,9 +3,10 @@ import {
   ABOUT_ME_MAX_CHARS,
   aboutMeHeadingLevel,
   aboutMeUsedChars,
+  memoryLineKey,
   type AboutMeRefusalReason,
 } from '@spark-outpost/contracts';
-import { redactText } from '../audit/redact.ts';
+import { looksSecret } from '../memory/line-text.ts';
 import { CUSTOM_INSTRUCTIONS_MAX_CHARS } from '../setup/agent-instructions.ts';
 
 export const ABOUT_ME_HEADING =
@@ -13,47 +14,8 @@ export const ABOUT_ME_HEADING =
 
 const SECTION_GAP = '\n\n';
 
-const LINE_PATTERNS: readonly RegExp[] = [
-  /^(?:please\s+)?remember(?:\s+that)?\s+(?!(?:to|this|it|when|how|why|where)\b)(.+)$/i,
-  /^(?:please\s+)?keep in mind(?:\s+that)?\s+(.+)$/i,
-  /^(i\s+prefer\s+.+)$/i,
-  /^(call me\s+.+)$/i,
-  /^(my\s+name\s+is\s+.+)$/i,
-  /^from now on,?\s+(.+)$/i,
-];
-
-function tidy(text: string): string {
-  return text
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!?]+$/, '');
-}
-
-export function lineFrom(message: string): string | null {
-  const trimmed = message.trim();
-  if (trimmed.includes('\n') || trimmed.endsWith('?')) return null;
-  const said = tidy(message);
-  if (said === '') return null;
-  for (const pattern of LINE_PATTERNS) {
-    const match = pattern.exec(said);
-    const line = match?.[1] ? tidy(match[1]) : '';
-    if (line !== '' && aboutMeHeadingLevel(line) === 0) {
-      return line.slice(0, ABOUT_ME_LINE_MAX_LENGTH).trim();
-    }
-  }
-  return null;
-}
-
-export function textKey(text: string): string {
-  return tidy(text).toLowerCase();
-}
-
 export function fits(used: number, text: string): boolean {
   return used + text.length <= ABOUT_ME_MAX_CHARS;
-}
-
-export function looksSecret(text: string): boolean {
-  return redactText(text) !== text;
 }
 
 export interface DocumentRefusal {
@@ -69,7 +31,7 @@ function repeatedLines(rows: readonly string[]): number[] {
   const seen = new Map<string, number[]>();
   rows.forEach((row, index) => {
     if (aboutMeHeadingLevel(row) > 0) return;
-    const key = textKey(row);
+    const key = memoryLineKey(row);
     seen.set(key, [...(seen.get(key) ?? []), index + 1]);
   });
   return [...seen.values()].find((numbers) => numbers.length > 1) ?? [];

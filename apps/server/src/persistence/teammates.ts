@@ -14,6 +14,7 @@ import {
 import type { Queryable } from './db.ts';
 import { newId } from './ids.ts';
 import { teammateViews } from './teammate-signals.ts';
+import { closeSessionsOfSpark } from '../memory/sessions.ts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
 import { crewSparksDir } from '../crew/folders.ts';
 import {
@@ -283,6 +284,7 @@ export async function deleteTeammate(
   id: string,
   sparksDir: string = crewSparksDir(),
 ) {
+  await closeSessionsOfSpark(db, workspaceId, id);
   const { rowCount } = await db.query(DELETE_AND_NOTE, [workspaceId, id]);
   if (!rowCount) throw new TeammateNotFoundError();
   await removeSparkFolder(sparksDir, id);

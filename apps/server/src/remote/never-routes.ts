@@ -217,4 +217,10 @@ POST /api/analytics/suggestions/:id/dismiss
 GET /api/about-me
 PUT /api/about-me
 DELETE /api/about-me/:id
+POST /api/memory/commands
+POST /api/memory/commands/:id/undo
+GET /api/teammates/:id/memory
+POST /api/teammates/:id/memory
+PATCH /api/teammates/:id/memory/:lineId
+DELETE /api/teammates/:id/memory/:lineId
 `;

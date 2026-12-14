@@ -280,6 +280,7 @@ export const SESSION_CLOSE_REASONS = {
   orchestrationDone: 'orchestration finished',
   compacted: 'compacted',
   movedToFreshChat: 'moved to a fresh chat',
+  sparkChanged: 'its Spark changed',
 } as const;
 
 export interface SweepLimits {

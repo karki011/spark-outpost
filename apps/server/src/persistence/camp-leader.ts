@@ -8,6 +8,7 @@ import {
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
 import type { StoredSparkBrief } from '../crew/spark-brief.ts';
+import { closeSessionLedBy } from '../memory/sessions.ts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
 import { clearChatAgent, resolveChatSettings, updateChatSettings } from './chat-settings.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
@@ -186,6 +187,7 @@ export async function setCampLeader(
     ]);
     const conversationId = camp.camp_conversation_id;
     if (!conversationId) return { changed: true, agentApplied: true };
+    await closeSessionLedBy(client, conversationId, camp.camp_leader_teammate_id);
     if (!leader) {
       await note(client, conversationId, 'camp_leader_cleared', camp.leader_name ?? 'The Spark');
       return { changed: true, agentApplied: true };

@@ -1,4 +1,4 @@
-import { SPARK_ACTION_KIND, type SparkAction } from '@spark-outpost/contracts';
+import { SPARK_ACTION_KIND, sparkNameKey, type SparkAction } from '@spark-outpost/contracts';
 import { settlePending } from '../persistence/approvals.ts';
 import type { Queryable } from '../persistence/db.ts';
 
@@ -16,9 +16,7 @@ export interface PendingCrewCard {
 export const DRAFT_REPLACED = 'Replaced by a newer proposal.';
 export const DRAFT_WITHDRAWN = 'Withdrawn by the agent.';
 
-export function nameKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
-}
+export const nameKey = sparkNameKey;
 
 function overlaps(a: readonly string[], b: readonly string[]): boolean {
   return a.some((item) => b.includes(item));

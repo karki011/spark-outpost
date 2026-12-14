@@ -1,13 +1,15 @@
 import {
   aboutMeHeadingLevel,
   aboutMeUsedChars,
+  memoryLineKey as textKey,
   type AboutMeLine,
   type AboutMeSource,
 } from '@spark-outpost/contracts';
 import { recordAssistantEvent } from '../companion/assistant-events.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import { documentRefusal, fits, looksSecret, textKey, type DocumentRefusal } from './lines.ts';
+import { looksSecret } from '../memory/line-text.ts';
+import { documentRefusal, fits, type DocumentRefusal } from './lines.ts';
 
 export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret';
 
@@ -213,11 +215,13 @@ export async function removeLine(
   db: Queryable,
   workspaceId: string,
   id: string,
-  options: { forget: boolean },
+  options: { forget: boolean; asSaved?: boolean },
 ): Promise<boolean> {
   const { rows } = await db.query<{ text: string }>(
-    'DELETE FROM about_me_lines WHERE workspace_id = $1 AND id = $2 RETURNING text',
-    [workspaceId, id],
+    `DELETE FROM about_me_lines
+     WHERE workspace_id = $1 AND id = $2 AND ($3::boolean IS NOT TRUE OR updated_at = created_at)
+     RETURNING text`,
+    [workspaceId, id, options.asSaved === true],
   );
   const removed = rows[0];
   if (!removed) return false;

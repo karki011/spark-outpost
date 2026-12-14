@@ -88,6 +88,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
     groups: ['island-desktop', 'chat', 'terminal-preview-browser', 'settings-providers'],
   },
   { prefix: 'apps/server/src/about-me/', groups: ['chat', 'settings-providers'] },
+  { prefix: 'apps/server/src/memory/', groups: ['chat', 'settings-providers', 'sparks'] },
   { prefix: 'apps/server/src/advisor/', groups: ['map', 'ship-pr', 'home'] },
   { prefix: 'apps/server/src/agent-config/', groups: ['approvals'] },
   { prefix: 'apps/server/src/crew/', groups: ['sparks', 'approvals'] },

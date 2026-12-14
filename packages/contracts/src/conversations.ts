@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { aboutMeNoteSchema } from './about-me.ts';
+import { memoryNoteSchema } from './spark-memory.ts';
 import { campMoveOfferSchema, campMoveSchema } from './camp-moves.ts';
 import { promptCacheSchema } from './prompt-cache.ts';
 import { quickAnswerSchema } from './quick-answer.ts';
@@ -229,6 +230,7 @@ export const conversationDetailSchema = z.object({
   asks: z.array(chatAskSchema).optional(),
   threadStarts: z.array(threadsStartSchema).optional(),
   aboutMeNotes: z.array(aboutMeNoteSchema).optional(),
+  memoryNotes: z.array(memoryNoteSchema).optional(),
   campMoveOffer: campMoveOfferSchema.optional(),
   campMoves: z.array(campMoveSchema).optional(),
 });
