@@ -172,36 +172,41 @@ test('a camp is a filled card with a roll-up of what its threads are doing', asy
   await inBothThemes(page, 'cards', true);
 });
 
-test('threads sit flat under the camp conversation with their status word', async ({ page }) => {
+test('threads sit under the camp conversation with their status word', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.sub-tray, .row-tree, .sub-count')).toHaveCount(0);
   const open = storefront.getByRole('button', { name: 'Open camp conversation' });
   await expect(open).toBeVisible();
   await expect(threadRows(page, 'storefront').locator('.tt')).toHaveText([
     LEAD,
-    'Fix flaky login spec',
-    'Billing migration',
-    'Draft release notes',
     'Cart totals service',
     'Checkout UI',
     'E2E checkout tests',
     'Payments API v2',
+    'Fix flaky login spec',
+    'Billing migration',
+    'Draft release notes',
   ]);
   await expect(threadRows(page, 'storefront').locator('.sub-status')).toHaveText([
     'Working',
-    'Working',
-    'Needs you',
-    'Held',
     'Needs you',
     'Working',
     'Held',
     'Ready for review',
+    'Working',
+    'Needs you',
+    'Held',
   ]);
   await expect(storefront.locator('.parent-mark')).toHaveCount(0);
-  const marks = await Promise.all(
-    (await threadRows(page, 'storefront').all()).map((row) => markX(row)),
+  const rows = await threadRows(page, 'storefront').all();
+  const marks = await Promise.all(rows.map((row) => markX(row)));
+  const nested = await Promise.all(
+    rows.map((row) => row.evaluate((element) => element.classList.contains('nested'))),
   );
-  expect(new Set(marks).size).toBe(1);
+  const at = (want: boolean) => new Set(marks.filter((_, index) => nested[index] === want));
+  expect(at(true).size).toBe(1);
+  expect(at(false).size).toBe(1);
+  expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
 
   await open.click();
   await expect(heading(page)).toHaveText('Camp conversation');
@@ -390,6 +395,7 @@ test('rows, the camp conversation row and the done fold are reached with Tab', a
   await next(rowButton(page, LEAD));
   await rowButton(page, 'E2E checkout tests').focus();
   await next(rowButton(page, 'Payments API v2'));
+  await rowButton(page, 'Draft release notes').focus();
   await next(sidebar(page).getByRole('button', { name: /^3 done/ }));
   await page.keyboard.press('Enter');
   await expect(threadRows(page, 'storefront')).toHaveCount(11);

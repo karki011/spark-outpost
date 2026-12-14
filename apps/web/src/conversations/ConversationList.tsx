@@ -285,7 +285,12 @@ export const ConversationList = memo(function ConversationList({
       project.campConversationId ? [project.campConversationId] : [],
     ),
   );
-  const renderRow = (chat: ConversationSummary, sortable: boolean, index: number) => (
+  const renderRow = (
+    chat: ConversationSummary,
+    sortable: boolean,
+    index: number,
+    nested = false,
+  ) => (
     <ChatRow
       key={chat.id}
       chat={chat}
@@ -295,6 +300,7 @@ export const ConversationList = memo(function ConversationList({
       settling={dnd.busy}
       flash={chat.id === actions.flashId}
       index={index}
+      nested={nested}
       parentShown={searching || tab !== 'active'}
       campHome={campHomeIds.has(chat.id)}
       leader={leaderOfChat(leaders, chat)}
@@ -317,14 +323,20 @@ export const ConversationList = memo(function ConversationList({
   const renderRows = (
     id: string,
     rows: readonly ConversationSummary[],
-    { sortable, enabled }: { sortable: boolean; enabled: boolean },
+    {
+      sortable,
+      enabled,
+      nested,
+    }: { sortable: boolean; enabled: boolean; nested?: ReadonlySet<string> },
   ) => (
     <ChatRows
       key={id}
       id={id}
       chats={rows}
       sortable={sortable}
-      renderRow={(chat, index) => renderRow(chat, canDrag && enabled, index)}
+      renderRow={(chat, index) =>
+        renderRow(chat, canDrag && enabled, index, nested?.has(chat.id) ?? false)
+      }
     />
   );
 

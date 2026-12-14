@@ -10,7 +10,7 @@ import type { SidebarFolds } from './use-sidebar-folds.ts';
 export type RenderRows = (
   id: string,
   rows: readonly ConversationSummary[],
-  options: { sortable: boolean; enabled: boolean },
+  options: { sortable: boolean; enabled: boolean; nested?: ReadonlySet<string> },
 ) => ReactNode;
 
 interface LooseChatsProps {
