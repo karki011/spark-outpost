@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import {
   assistantHistoryQuerySchema,
-  assistantIdentitySchema,
+  assistantIdentityPatchSchema,
   assistantSettingsSchema,
   homeHandoffRequestSchema,
   type IslandRequests,
@@ -92,7 +92,7 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
   });
 
   router.put('/spark-assistant/identity', async (req, res) => {
-    const result = assistantIdentitySchema.safeParse(req.body);
+    const result = assistantIdentityPatchSchema.safeParse(req.body);
     if (!result.success) {
       throw new BadRequestError(result.error.issues[0]?.message ?? 'Check the name and face.');
     }

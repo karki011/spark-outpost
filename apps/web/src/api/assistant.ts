@@ -5,7 +5,7 @@ import {
   homeHandoffResultSchema,
   usageSummarySchema,
   type AssistantEvent,
-  type AssistantIdentity,
+  type AssistantIdentityPatch,
   type AssistantHistory,
   type AssistantSettings,
   type AssistantSettingsView,
@@ -30,10 +30,10 @@ export const assistantApi = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
-  saveIdentity: (identity: AssistantIdentity): Promise<AssistantSettingsView> =>
+  saveIdentity: (patch: AssistantIdentityPatch): Promise<AssistantSettingsView> =>
     request(assistantSettingsViewSchema, '/spark-assistant/identity', {
       method: 'PUT',
-      body: JSON.stringify(identity),
+      body: JSON.stringify(patch),
     }),
   clear: (): Promise<AssistantSettingsView> =>
     request(assistantSettingsViewSchema, '/spark-assistant/clear', { method: 'POST', body: '{}' }),
