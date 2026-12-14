@@ -4,7 +4,13 @@ import { MEMORY_REVIEW_BATCHES_PER_DAY } from '@spark-outpost/contracts';
 import { listLines, replaceLines } from '../src/about-me/store.ts';
 import { undoMemoryCommand } from '../src/memory/command.ts';
 import { rescanSuggestions } from '../src/memory/review/derive.ts';
-import { offerDismissedAgain, setMemorySuggestions } from '../src/memory/review/service.ts';
+import {
+  dueReview,
+  finishReview,
+  offerDismissedAgain,
+  recordReviewBatch,
+  setMemorySuggestions,
+} from '../src/memory/review/service.ts';
 import { acceptSuggestion, dismissSuggestion } from '../src/memory/review/suggestions.ts';
 import { sparkMemoryView } from '../src/memory/spark-lines.ts';
 import { withTransaction } from '../src/persistence/db.ts';
@@ -197,6 +203,27 @@ describe('the review of a day', () => {
     expect(await review(t.db, t.workspaceId, dayAt(1.31))).toBe(0);
     expect(await review(t.db, t.workspaceId, dayAt(2))).toBe(1);
     expect(await batches()).toBe(1);
+  });
+
+  it('is not finished by a pass that began before the switch went off and on', async () => {
+    const stale = await dueReview(t.db, t.workspaceId, dayAt(1));
+    await setMemorySuggestions(t.db, t.workspaceId, false, dayAt(1.05));
+    await setMemorySuggestions(t.db, t.workspaceId, true, dayAt(1.06));
+    await seedTypedChat(t.db, mine(), SHORT, dayAt(1.07));
+
+    await finishReview(t.db, t.workspaceId, stale!, dayAt(1.08));
+    await recordReviewBatch(t.db, t.workspaceId, stale!, 3, dayAt(1.08));
+
+    const { rows } = await t.db.query<{ finished_at: Date | null; chats_read: number }>(
+      'SELECT finished_at, chats_read FROM memory_reviews',
+    );
+    expect(rows).toEqual([{ finished_at: null, chats_read: 0 }]);
+    expect(await review(t.db, t.workspaceId, dayAt(1.1))).toBe(1);
+    expect(await texts(dayAt(1.1))).toEqual([SHORT.slice(0, -1)]);
+    const { rows: after } = await t.db.query<{ finished: boolean; chats_read: number }>(
+      'SELECT finished_at IS NOT NULL AS finished, chats_read FROM memory_reviews',
+    );
+    expect(after).toEqual([{ finished: true, chats_read: 1 }]);
   });
 
   it('keeps the changes proposed that day when the switch goes off and on', async () => {

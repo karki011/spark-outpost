@@ -89,7 +89,7 @@ export async function recordReviewBatch(
   chats: number,
   now = new Date(),
 ): Promise<void> {
-  await countChatsRead(db, workspaceId, review.day, chats);
+  await countChatsRead(db, workspaceId, review, chats);
   await deriveSuggestions(db, workspaceId, now);
 }
 
@@ -100,7 +100,7 @@ export async function finishReview(
   now: Date,
 ): Promise<void> {
   await deriveSuggestions(db, workspaceId, now);
-  await finishReviewDay(db, workspaceId, review.day, now);
+  await finishReviewDay(db, workspaceId, review, now);
 }
 
 export async function reopenReview(db: Db, workspaceId: string, now = new Date()): Promise<void> {

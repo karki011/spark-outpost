@@ -148,16 +148,18 @@ export async function spendReviewBatch(
   return rowCount === 1;
 }
 
+const CURRENT_DAY = `r.workspace_id = $1 AND r.day = $2::date AND EXISTS (
+  SELECT 1 FROM memory_review_state s WHERE s.workspace_id = r.workspace_id AND s.epoch = $3)`;
+
 export async function finishReviewDay(
   db: Queryable,
   workspaceId: string,
-  day: string,
+  review: { day: string; epoch: number },
   now: Date,
 ): Promise<void> {
   await db.query(
-    `UPDATE memory_reviews SET finished_at = $3
-     WHERE workspace_id = $1 AND day = $2::date AND finished_at IS NULL`,
-    [workspaceId, day, now],
+    `UPDATE memory_reviews r SET finished_at = $4 WHERE ${CURRENT_DAY} AND r.finished_at IS NULL`,
+    [workspaceId, review.day, review.epoch, now],
   );
 }
 
@@ -175,13 +177,12 @@ export async function reopenReviewDay(
 export async function countChatsRead(
   db: Queryable,
   workspaceId: string,
-  day: string,
+  review: { day: string; epoch: number },
   chats: number,
 ): Promise<void> {
   await db.query(
-    `UPDATE memory_reviews SET chats_read = chats_read + $3
-     WHERE workspace_id = $1 AND day = $2::date`,
-    [workspaceId, day, chats],
+    `UPDATE memory_reviews r SET chats_read = r.chats_read + $4 WHERE ${CURRENT_DAY}`,
+    [workspaceId, review.day, review.epoch, chats],
   );
 }
 
