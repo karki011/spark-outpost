@@ -47,3 +47,17 @@
     min-height: 44px;
   }
 }
+
+.camp-leader-note {
+  max-width: 280px;
+}
+
+.camp-leader-blank {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 50%;
+  corner-shape: round;
+}

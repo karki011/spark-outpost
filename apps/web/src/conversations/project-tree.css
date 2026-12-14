@@ -94,6 +94,13 @@
   flex-direction: column;
 }
 
+.proj-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: bottom;
+}
+
 .proj-roll {
   overflow: hidden;
   color: var(--muted);

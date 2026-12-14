@@ -1,7 +1,9 @@
 import { useContext, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { shownChatTitle, type Project } from '@spark-outpost/contracts';
+import { shownChatTitle, type Project, type TeammateTag } from '@spark-outpost/contracts';
+import { ledByText } from '../projects/camp-leaders.ts';
+import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { ChevronIcon, DotsIcon, GripIcon, PlusIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
@@ -18,6 +20,7 @@ import { spokenName } from './spoken-name.ts';
 interface ProjectGroupProps {
   project: Project;
   count: number;
+  leader?: TeammateTag | null;
   rollUp: string;
   busy: readonly BusyChat[];
   open: boolean;
@@ -38,6 +41,7 @@ const BUSY_WORDS = { needs: 'Needs you', working: 'Working' };
 export function ProjectGroup({
   project,
   count,
+  leader = null,
   rollUp,
   busy,
   open,
@@ -53,6 +57,8 @@ export function ProjectGroup({
   children,
 }: ProjectGroupProps) {
   const bodyId = `pbody-${project.id}`;
+  const ledBy = leader ? ledByText(leader.name) : '';
+  const facts = [ledBy, rollUp].filter(Boolean);
   const slide = useSortableMotion();
   const numbers = useContext(ChatNumbers);
   const { listRef, headRef, onFocus, onBlur } = useBusyFocus(busy.map(({ chat }) => chat.id));
@@ -99,18 +105,25 @@ export function ProjectGroup({
             ref={headRef}
             type="button"
             className="proj-head"
-            aria-label={spokenName([project.name, rollUp, threadCountLabel(count)])}
+            aria-label={spokenName([project.name, ledBy, rollUp, threadCountLabel(count)])}
             aria-expanded={open}
             aria-controls={bodyId}
-            title={rollUp ? `${project.displayPath}\n${rollUp}` : project.displayPath}
+            title={[project.displayPath, ...facts].join('\n')}
             onClick={onToggle}
             {...pointerListeners}
           >
             <ChevronIcon />
             <span className="proj-text">
               <span className="nm">{project.name}</span>
-              {rollUp && (
-                <span className="proj-roll" title={rollUp}>
+              {facts.length > 0 && (
+                <span className="proj-roll" title={facts.join(' · ')}>
+                  {leader && (
+                    <span className="proj-lead">
+                      <TeammateFace face={leader.face} size={14} />
+                      {ledBy}
+                    </span>
+                  )}
+                  {leader && rollUp && ' · '}
                   {rollUp}
                 </span>
               )}

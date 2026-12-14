@@ -1,0 +1,1 @@
+change: A Codex chat that was already open now gets changed custom instructions, About me lines, delegation models and a new camp leader's instructions on its next turn, once, as a note. Before, only a new Codex chat saw them.

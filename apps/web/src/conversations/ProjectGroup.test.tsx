@@ -31,12 +31,21 @@ const chat = (id: string): ConversationSummary => ({
 const busy = (...ids: string[]): BusyChat[] =>
   ids.map((id) => ({ chat: chat(id), mark: 'working' }));
 
+const LEADER = {
+  id: 'j',
+  name: 'Juniper',
+  role: '',
+  face: { shape: 'sun', color: 'gold' },
+} as const;
+
 function Group({
   busyIds,
   numbers = null,
+  leader = null,
 }: {
   busyIds: string[];
   numbers?: Map<string, number> | null;
+  leader?: typeof LEADER | null;
 }) {
   const noop = () => undefined;
   return (
@@ -44,6 +53,7 @@ function Group({
       <ProjectGroup
         project={PROJECT}
         count={3}
+        leader={leader}
         rollUp=""
         busy={busy(...busyIds)}
         open={false}
@@ -128,5 +138,21 @@ describe('ProjectGroup busy chats', () => {
     rowFor('Orders').focus();
     view.rerender(<Group busyIds={['Orders']} />);
     expect(document.activeElement).toBe(rowFor('Orders'));
+  });
+
+  it('shows the camp leader’s face and name in the header and reads it out', () => {
+    const { container } = render(<Group busyIds={[]} leader={LEADER} />);
+    const header = screen.getByRole('button', { name: /^API/ });
+    expect(header.getAttribute('aria-label')).toContain('Led by Juniper');
+    expect(header.querySelector('.proj-lead')?.textContent).toBe('Led by Juniper');
+    expect(container.querySelectorAll('.proj-lead .tm-face')).toHaveLength(1);
+  });
+
+  it('shows no leader line for a camp with no leader', () => {
+    const { container } = render(<Group busyIds={[]} />);
+    expect(container.querySelector('.proj-lead')).toBeNull();
+    expect(screen.getByRole('button', { name: /^API/ }).getAttribute('aria-label')).not.toContain(
+      'Led by',
+    );
   });
 });

@@ -17,7 +17,9 @@ import {
   categoryLabel,
   shownChatTitle,
   type ConversationSummary,
+  type TeammateTag,
 } from '@spark-outpost/contracts';
+import { ledByText } from '../projects/camp-leaders.ts';
 import { DotsIcon, GripIcon, PinIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
@@ -53,6 +55,7 @@ interface ChatRowProps {
   index: number;
   parentShown?: boolean;
   campHome?: boolean;
+  leader?: TeammateTag | null;
   onOpen: (id: string) => void;
   onOpenBeside?: ((id: string) => void) | undefined;
   onPrepare?: (id: string) => void;
@@ -97,9 +100,11 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const describedId = useId();
   const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
-  const face = chat.teammate && (
+  const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
+  const linked = leader ? null : chat.teammate;
+  const face = (linked ?? leader) && (
     <span className="st">
-      <RowFace chat={chat} state={rowFaceState(chat, state.tone)} />
+      <RowFace chat={chat} leader={leader} state={rowFaceState(chat, state.tone)} />
     </span>
   );
   const classes = [
@@ -161,7 +166,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     title,
     terminal ? 'Terminal session' : null,
     parentShown ? parentMarkText(chat) : null,
-    chat.teammate ? `with ${chat.teammate.name}` : null,
+    linked ? `with ${linked.name}` : null,
+    leader ? ledByText(leader.name) : null,
     chat.titleSource === 'auto' ? 'Renamed by Spark' : null,
     chat.category ? categoryLabel(chat.category) : null,
     status,
@@ -177,7 +183,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     parentShown && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
     terminal && 'Terminal session',
     chat.match?.parts.map((part) => part.text).join(''),
-    chat.teammate && `with ${chat.teammate.name}`,
+    linked && `with ${linked.name}`,
+    leader && ledByText(leader.name),
     autoArchived,
   ]);
   const text = (

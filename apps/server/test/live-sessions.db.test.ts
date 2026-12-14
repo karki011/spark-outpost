@@ -53,10 +53,11 @@ const CLAUDE_MODES = [
 let t: TestDb;
 let worker: Worker | null = null;
 let log: MethodLog;
+let agent: 'claude' | 'codex' = 'claude';
 
 function begin(extraEnv: Record<string, string> = {}) {
   const provider = createAcpProvider({
-    definition: { ...agentDefinitions.claude, name: 'Fake', ...FAKE_AGENT_MODES },
+    definition: { ...agentDefinitions[agent], name: 'Fake', ...FAKE_AGENT_MODES },
     launch: FAKE_ACP_LAUNCH,
     cancelGraceMs: 2_000,
     env: {
@@ -65,14 +66,14 @@ function begin(extraEnv: Record<string, string> = {}) {
       FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ resume: {}, close: {} }),
       FAKE_ACP_METHOD_LOG: log.file,
       FAKE_ACP_BACKGROUND_MS: '1500',
-      FAKE_ACP_MODELS: JSON.stringify(AGENT_MODELS.claude.map(({ id, label }) => [id, label])),
+      FAKE_ACP_MODELS: JSON.stringify(AGENT_MODELS[agent].map(({ id, label }) => [id, label])),
       ...extraEnv,
     },
   });
   worker = startWorker({
     db: t.db,
     runStore: pgRunStore(t.db),
-    providers: new Map([['claude', provider]]),
+    providers: new Map([[agent, provider]]),
     leaseSeconds: 30,
     pollMs: 20,
     cancelPollMs: 20,
@@ -82,6 +83,7 @@ function begin(extraEnv: Record<string, string> = {}) {
 }
 
 beforeEach(async () => {
+  agent = 'claude';
   t = await createTestDb();
   await connectAgents(t);
   log = methodLog(store);
@@ -107,8 +109,8 @@ async function say(conversationId: string, content: string, agentMode: string | 
     conversationId,
     { id: randomUUID(), content },
     agentMode
-      ? { provider: 'claude', permission: 'do', agentMode, level: 'hands-off' }
-      : { provider: 'claude' },
+      ? { provider: agent, permission: 'do', agentMode, level: 'hands-off' }
+      : { provider: agent },
   );
   return settled(sent.run.id);
 }
@@ -181,6 +183,27 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
     expect(replies[1]).toContain(CHANGED_INSTRUCTIONS_HEADING);
     expect(replies[1]).toContain(text);
     expect(replies[2]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+  });
+
+  it('tells a resumed Codex session too, whose instructions never travel in the session request', async () => {
+    agent = 'codex';
+    begin();
+    const conversationId = await chat();
+    expect((await say(conversationId, 'one')).status).toBe('succeeded');
+    expect((await say(conversationId, 'two')).status).toBe('succeeded');
+
+    await updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' });
+    await say(conversationId, 'three');
+    await say(conversationId, 'four');
+
+    const replies = (await getConversationDetail(t.db, conversationId))!.messages
+      .filter((message) => message.role === 'assistant')
+      .map((message) => message.content);
+    expect(log.count('session/resume')).toBe(1);
+    expect(replies[1]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+    expect(replies[2]).toContain(CHANGED_INSTRUCTIONS_HEADING);
+    expect(replies[2]).toContain('End every reply: Over.');
+    expect(replies[3]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
   });
 
   it('tells the session again when the turn that carried the change was stopped', async () => {
