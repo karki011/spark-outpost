@@ -37,6 +37,7 @@ export function sparkView(name: string, extra: Partial<TeammateView> = {}): Team
     running: 0,
     needsYou: 0,
     workingIn: [],
+    foundSomething: 0,
     ...extra,
   };
 }
