@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { assistantSpeaker } from '@spark-outpost/contracts';
 import { api, queryKeys } from '../api/client.ts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { keepSettingsReply } from '../api/assistant-cache.ts';
 import { useAssistantIdentity } from '../api/assistant-identity.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import type { Voice } from '../spark/voice.ts';
@@ -114,7 +115,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
     onSuccess: (view) => {
-      queryClient.setQueryData(assistantKeys.settings, view);
+      keepSettingsReply(queryClient, view);
       void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
       if (view.conversationId) {
         void queryClient.invalidateQueries({

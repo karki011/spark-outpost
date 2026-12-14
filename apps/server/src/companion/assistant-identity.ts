@@ -1,6 +1,7 @@
 import {
   teammateFaceSchema,
   type AssistantIdentity,
+  type AssistantIdentityPatch,
   type TeammateFace,
 } from '@spark-outpost/contracts';
 import { sparkNameTaken } from '../crew/crew-drafts.ts';
@@ -34,20 +35,27 @@ export async function assistantIdentity(
 export async function saveAssistantIdentity(
   db: Queryable,
   workspaceId: string,
-  identity: AssistantIdentity,
+  patch: AssistantIdentityPatch,
 ): Promise<void> {
-  if (identity.name !== null) {
-    const clash = await sparkNameTaken(db, {
-      workspaceId,
-      conversationId: '',
-      name: identity.name,
-    });
+  const { name, face } = patch;
+  if (typeof name === 'string') {
+    const clash = await sparkNameTaken(db, { workspaceId, conversationId: '', name });
     if (clash) throw new AssistantNameTakenError(clash);
   }
   await db.query(
-    `UPDATE profiles SET assistant_name = $2, assistant_face_shape = $3,
-       assistant_face_color = $4, updated_at = now()
+    `UPDATE profiles SET
+       assistant_name = CASE WHEN $2::boolean THEN $3 ELSE assistant_name END,
+       assistant_face_shape = CASE WHEN $4::boolean THEN $5 ELSE assistant_face_shape END,
+       assistant_face_color = CASE WHEN $4::boolean THEN $6 ELSE assistant_face_color END,
+       updated_at = now()
      WHERE workspace_id = $1`,
-    [workspaceId, identity.name, identity.face?.shape ?? null, identity.face?.color ?? null],
+    [
+      workspaceId,
+      name !== undefined,
+      name ?? null,
+      face !== undefined,
+      face?.shape ?? null,
+      face?.color ?? null,
+    ],
   );
 }

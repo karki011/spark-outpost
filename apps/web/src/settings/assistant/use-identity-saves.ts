@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AssistantIdentity, AssistantSettingsView } from '@spark-outpost/contracts';
+import type { AssistantIdentity, AssistantIdentityPatch } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
-
-export type IdentityPatch = Partial<AssistantIdentity>;
+import { keepIdentityReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 
 interface Confirmed {
   over: AssistantIdentity;
@@ -11,31 +10,40 @@ interface Confirmed {
 }
 
 interface Saves {
-  waiting: readonly IdentityPatch[];
+  waiting: readonly AssistantIdentityPatch[];
   confirmed: Confirmed | null;
 }
 
 type IdentityField = keyof AssistantIdentity;
-type FieldErrors = Record<IdentityField, string | null>;
 
-export interface IdentitySaves {
+interface FieldError {
+  message: string;
+  patch: AssistantIdentityPatch;
+}
+type FieldErrors = Record<IdentityField, FieldError | null>;
+
+interface IdentitySaves {
   shown: AssistantIdentity;
   errors: FieldErrors;
-  save(patch: IdentityPatch): Promise<boolean>;
+  save(patch: AssistantIdentityPatch): Promise<boolean>;
 }
 
+const FIELDS: readonly IdentityField[] = ['name', 'face'];
 const NO_ERRORS: FieldErrors = { name: null, face: null };
+const SAVE_FAILED = 'Could not save. Try again.';
 
-function withErrors(patch: IdentityPatch, error: string | null) {
+function fieldsOf(patch: AssistantIdentityPatch): IdentityField[] {
+  return FIELDS.filter((field) => patch[field] !== undefined);
+}
+
+function withErrors(fields: readonly IdentityField[], error: FieldError | null) {
   return (now: FieldErrors): FieldErrors => ({
-    name: 'name' in patch ? error : now.name,
-    face: 'face' in patch ? error : now.face,
+    name: fields.includes('name') ? error : now.name,
+    face: fields.includes('face') ? error : now.face,
   });
 }
 
-const SAVE_FAILED = 'Could not save. Try again.';
-
-function without(saves: Saves, patch: IdentityPatch): readonly IdentityPatch[] {
+function without(saves: Saves, patch: AssistantIdentityPatch): readonly AssistantIdentityPatch[] {
   return saves.waiting.filter((entry) => entry !== patch);
 }
 
@@ -43,54 +51,41 @@ export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
   const queryClient = useQueryClient();
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const shownBy = useRef(identity);
-  const lastSent = useRef<AssistantIdentity | null>(null);
-  const queued = useRef(0);
+  const latest = useRef<Partial<Record<IdentityField, AssistantIdentityPatch>>>({});
   const [saves, setSaves] = useState<Saves>({ waiting: [], confirmed: null });
   const [errors, setErrors] = useState<FieldErrors>(NO_ERRORS);
   useEffect(() => {
     shownBy.current = identity;
   }, [identity]);
 
-  const lastSaved = (): AssistantIdentity =>
-    lastSent.current ??
-    queryClient.getQueryData<AssistantSettingsView>(assistantKeys.settings)?.identity ??
-    shownBy.current;
-
-  const send = async (patch: IdentityPatch): Promise<boolean> => {
+  const send = async (patch: AssistantIdentityPatch): Promise<boolean> => {
     try {
-      const view = await assistantApi.saveIdentity({ ...lastSaved(), ...patch });
-      lastSent.current = view.identity;
+      const view = await assistantApi.saveIdentity(patch);
       await queryClient.cancelQueries({ queryKey: assistantKeys.settings });
       const over = shownBy.current;
-      queryClient.setQueryData(assistantKeys.settings, view);
-      setSaves((now) => ({
-        waiting: without(now, patch),
-        confirmed: { over, value: view.identity },
-      }));
+      const value = keepIdentityReply(queryClient, patch, view);
+      setSaves((now) => ({ waiting: without(now, patch), confirmed: { over, value } }));
       return true;
     } catch (failure) {
+      const message = failure instanceof Error ? failure.message : SAVE_FAILED;
+      const current = fieldsOf(patch).filter((field) => latest.current[field] === patch);
       setSaves((now) => ({ ...now, waiting: without(now, patch) }));
-      setErrors(withErrors(patch, failure instanceof Error ? failure.message : SAVE_FAILED));
+      setErrors(withErrors(current, { message, patch }));
       return false;
-    } finally {
-      queued.current -= 1;
-      if (queued.current === 0) lastSent.current = null;
     }
   };
 
-  const save = (patch: IdentityPatch): Promise<boolean> => {
+  const save = (patch: AssistantIdentityPatch): Promise<boolean> => {
+    const fields = fieldsOf(patch);
+    for (const field of fields) latest.current[field] = patch;
     setSaves((now) => ({ ...now, waiting: [...now.waiting, patch] }));
-    setErrors(withErrors(patch, null));
-    queued.current += 1;
+    setErrors(withErrors(fields, null));
     const sent = queue.current.then(() => send(patch));
     queue.current = sent;
     return sent;
   };
 
   const base = saves.confirmed?.over === identity ? saves.confirmed.value : identity;
-  const shown = saves.waiting.reduce<AssistantIdentity>(
-    (current, patch) => ({ ...current, ...patch }),
-    base,
-  );
+  const shown = saves.waiting.reduce(withIdentityPatch, base);
   return { shown, errors, save };
 }

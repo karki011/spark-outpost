@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AssistantSettingsView } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { assistantApi } from '../../api/assistant.ts';
+import { keepSettingsReply } from '../../api/assistant-cache.ts';
 import { AuditDialog } from '../../audit/AuditDialog.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { sessionLine } from './assistant-hints.ts';
@@ -24,7 +25,7 @@ export function AssistantSessionRow({ view, onOpenChat }: AssistantSessionRowPro
   const clear = useMutation({
     mutationFn: assistantApi.clear,
     onSuccess: (next) => {
-      queryClient.setQueryData(assistantKeys.settings, next);
+      keepSettingsReply(queryClient, next);
       setConfirming(false);
     },
   });

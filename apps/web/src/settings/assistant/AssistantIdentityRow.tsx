@@ -39,6 +39,10 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
   const saved = name ?? '';
   const typed = draft ?? saved;
   const dirty = typed.trim() !== saved;
+  const failedName = saves.errors.name;
+  const nameError =
+    failedName && failedName.patch.name === (typed.trim() || null) ? failedName.message : null;
+  const faceError = saves.errors.face?.message ?? null;
   const manageOnHost = `Manage on your ${hostWords().computer}.`;
 
   const saveName = (event: FormEvent) => {
@@ -67,7 +71,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
-        hint={saves.errors.name ?? NAME_HINT}
+        hint={nameError ?? NAME_HINT}
         hintId={nameHintId}
       >
         <form className="assistant-identity" onSubmit={saveName}>
@@ -79,7 +83,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
             placeholder={ASSISTANT_DEFAULT_NAME}
             autoComplete="off"
             aria-describedby={nameHintId}
-            aria-invalid={saves.errors.name !== null || undefined}
+            aria-invalid={nameError !== null || undefined}
             onChange={(event) => setDraft(event.target.value)}
           />
           <button type="submit" className="btn sm" disabled={!dirty}>
@@ -87,11 +91,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           </button>
         </form>
       </SettingRow>
-      <SettingRow
-        label={IDENTITY_FACE_LABEL}
-        hint={saves.errors.face ?? FACE_HINT}
-        hintId={faceHintId}
-      >
+      <SettingRow label={IDENTITY_FACE_LABEL} hint={faceError ?? FACE_HINT} hintId={faceHintId}>
         <div className="assistant-identity">
           <FacePreview face={face} />
           {face && (

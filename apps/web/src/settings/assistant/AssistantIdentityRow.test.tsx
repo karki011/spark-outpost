@@ -2,8 +2,13 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AssistantIdentity, AssistantSettingsView } from '@spark-outpost/contracts';
+import type {
+  AssistantIdentity,
+  AssistantIdentityPatch,
+  AssistantSettingsView,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { keepSettingsReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 import { AssistantIdentityRow } from './AssistantIdentityRow.tsx';
 
 vi.mock('../../phone/use-remote-client.ts', () => ({
@@ -30,7 +35,7 @@ function viewOf(identity: AssistantIdentity): AssistantSettingsView {
 }
 
 interface Sent {
-  identity: AssistantIdentity;
+  identity: AssistantIdentityPatch;
   finish: () => Promise<void>;
   fail: () => Promise<void>;
 }
@@ -45,8 +50,8 @@ function serverThatWaits() {
           identity,
           finish: () =>
             act(async () => {
-              stored = identity;
-              resolve(viewOf(identity));
+              stored = withIdentityPatch(stored, identity);
+              resolve(viewOf(stored));
             }),
           fail: () => act(async () => reject(new Error('Could not save.'))),
         });
@@ -65,15 +70,30 @@ function Row({ saved }: { saved: () => AssistantIdentity | Promise<AssistantIden
   return <AssistantIdentityRow identity={view.data.identity} />;
 }
 
-function show(saved: () => AssistantIdentity | Promise<AssistantIdentity>) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+type Saved = () => AssistantIdentity | Promise<AssistantIdentity>;
+
+function open(client: QueryClient, saved: Saved) {
+  const shown = render(
     <QueryClientProvider client={client}>
       <Row saved={saved} />
     </QueryClientProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Change face' }));
+  return shown;
+}
+
+function show(saved: Saved) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  open(client, saved);
   return client;
+}
+
+const cached = (client: QueryClient) =>
+  client.getQueryData<AssistantSettingsView>(assistantKeys.settings)!;
+const NEWER_SETTINGS = { acts: 'act' } as AssistantSettingsView['settings'];
+
+function typeOnly(name: string) {
+  fireEvent.change(nameBox(), { target: { value: name } });
 }
 
 function hintOf(control: HTMLElement): string {
@@ -200,5 +220,94 @@ describe('AssistantIdentityRow', () => {
     expect(hintOf(nameBox())).toBe('Could not save.');
     expect(nameBox().getAttribute('aria-invalid')).toBe('true');
     expect(hintOf(changeFace())).not.toContain('Could not save.');
+  });
+
+  it('keeps a name still saving when the section is left, reopened and a face is picked', async () => {
+    const server = serverThatWaits();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = open(client, server.stored);
+    typeName('Sorrel');
+    await sentOff();
+    first.unmount();
+    open(client, server.stored);
+    fireEvent.click(radio('Cloud'));
+    await sentOff();
+    await finishAll(server.sent);
+
+    expect(server.stored()).toEqual({ name: 'Sorrel', face: { shape: 'cloud', color: 'ember' } });
+    expect(cached(client).identity).toEqual(server.stored());
+  });
+
+  it('keeps a saved name when an older settings reply lands after it', async () => {
+    const server = serverThatWaits();
+    const client = show(server.stored);
+    typeName('Sorrel');
+    await sentOff();
+    await server.sent[0]!.finish();
+    await act(async () =>
+      keepSettingsReply(client, { ...viewOf(START), settings: NEWER_SETTINGS }),
+    );
+
+    expect(cached(client).identity.name).toBe('Sorrel');
+    expect(cached(client).settings).toEqual(NEWER_SETTINGS);
+    expect(nameBox().value).toBe('Sorrel');
+  });
+
+  it('keeps newer settings when an identity reply that read older ones lands after them', async () => {
+    const server = serverThatWaits();
+    const client = show(server.stored);
+    typeName('Sorrel');
+    await sentOff();
+    await act(async () =>
+      keepSettingsReply(client, { ...viewOf(START), settings: NEWER_SETTINGS }),
+    );
+    await server.sent[0]!.finish();
+
+    expect(cached(client).settings).toEqual(NEWER_SETTINGS);
+    expect(cached(client).identity.name).toBe('Sorrel');
+  });
+
+  it('drops the error of a name save that a later name save replaced', async () => {
+    const server = serverThatWaits();
+    show(server.stored);
+    typeName('Sorrel');
+    typeName('Maple');
+    await sentOff();
+    await server.sent[0]!.fail();
+    await finishAll(server.sent.slice(1));
+
+    expect(server.stored().name).toBe('Maple');
+    expect(nameBox().getAttribute('aria-invalid')).toBeNull();
+    expect(hintOf(nameBox())).not.toContain('Could not save.');
+  });
+
+  it('drops the error of a face save that a later face save replaced', async () => {
+    const server = serverThatWaits();
+    show(server.stored);
+    fireEvent.click(radio('Cloud'));
+    fireEvent.click(radio('Sky'));
+    await sentOff();
+    await server.sent[0]!.fail();
+    await finishAll(server.sent.slice(1));
+
+    expect(server.stored().face?.color).toBe('sky');
+    expect(hintOf(changeFace())).not.toContain('Could not save.');
+  });
+
+  it('drops a name error when the name is typed back to the saved one, and keeps a face error', async () => {
+    const server = serverThatWaits();
+    show(server.stored);
+    typeName('Sorrel');
+    fireEvent.click(radio('Cloud'));
+    await sentOff();
+    await server.sent[0]!.fail();
+    await server.sent[1]!.fail();
+    expect(nameBox().getAttribute('aria-invalid')).toBe('true');
+    typeOnly('Juniper');
+
+    expect(nameBox().getAttribute('aria-invalid')).toBeNull();
+    expect(hintOf(nameBox())).not.toContain('Could not save.');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
+    expect(hintOf(changeFace())).toBe('Could not save.');
   });
 });
