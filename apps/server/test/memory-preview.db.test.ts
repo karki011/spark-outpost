@@ -138,6 +138,55 @@ describe('the inventory', () => {
   });
 });
 
+describe('the estimate', () => {
+  const choice = { range: 'all' as const, includeArchived: false };
+
+  it('is a floor until a label run of this model was recorded, then follows what they cost', async () => {
+    await seedHistory(w);
+    await turnHistoryOn(t.db, t.workspaceId);
+
+    const before = await memoryInventory(t.db, t.workspaceId, choice);
+    expect(before.estimate.costBasis).toBe('floor');
+    expect(before.estimate.costUsd).toBeLessThan(0.05);
+
+    await beginPreview(t.db, t.workspaceId);
+    const labels = await drainLabels(t.db, t.workspaceId);
+    const costs = [0.158, 0.044, 0.038, 0.041, 0.04];
+    for (const [index, label] of labels.entries()) {
+      await t.db.query('UPDATE runs SET cost_usd = $2 WHERE id = $1', [label.runId, costs[index]]);
+    }
+    await seedTypedChat(t.db, mine(), SHORT, daysAgo(0.5));
+    await seedTypedChat(t.db, mine(), SHORT, daysAgo(0.4));
+
+    const after = await memoryInventory(t.db, t.workspaceId, choice);
+    const real = after.estimate.batches * 0.041;
+    expect(after.estimate.batches).toBeGreaterThan(0);
+    expect(after.estimate.costBasis).toBe('recorded');
+    expect(after.estimate.costUsd).toBeGreaterThanOrEqual(real);
+    expect(after.estimate.costUsd).toBeLessThan(2 * real);
+
+    const elsewhere = await memoryInventory(t.db, w.other, choice);
+    expect(elsewhere.estimate.costBasis).toBe('floor');
+  });
+
+  it('ignores label runs of another model and runs with no recorded cost', async () => {
+    await seedHistory(w);
+    await turnHistoryOn(t.db, t.workspaceId);
+    await beginPreview(t.db, t.workspaceId);
+    const labels = await drainLabels(t.db, t.workspaceId);
+    await t.db.query('UPDATE runs SET cost_usd = 0.04 WHERE id = $1', [labels[0]!.runId]);
+    await t.db.query(
+      `UPDATE chat_suggestion_runs SET model = 'some-other-model' WHERE run_id = $1`,
+      [labels[0]!.runId],
+    );
+    await seedTypedChat(t.db, mine(), SHORT, daysAgo(0.5));
+
+    const inventory = await memoryInventory(t.db, t.workspaceId, choice);
+
+    expect(inventory.estimate.costBasis).toBe('floor');
+  });
+});
+
 describe('a preview', () => {
   it('reads every chat once, keeps each Spark’s candidates to that Spark and saves nothing', async () => {
     const history = await seedHistory(w);

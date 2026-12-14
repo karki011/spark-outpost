@@ -75,12 +75,15 @@ function modelName(estimate: Pick<MemoryPreviewEstimate, 'provider' | 'modelLabe
 export function estimateLine(estimate: MemoryPreviewEstimate): string {
   if (estimate.chats === 0) return 'Every chat in this range is already read. No model is needed.';
   const tokens = (estimate.inputTokens + estimate.outputTokens).toLocaleString();
-  const cost =
-    estimate.costUsd === null
-      ? 'Spark has no price for this model'
-      : `about ${formatCost(estimate.costUsd)}`;
-  const requests = countLabel(estimate.batches, 'request');
-  return `About ${tokens} tokens in ${requests} to ${modelName(estimate)} · ${cost}. The agent’s own instructions add to this.`;
+  const requests = `${countLabel(estimate.batches, 'request')} to ${modelName(estimate)}`;
+  if (estimate.costUsd === null || estimate.costBasis === null) {
+    return `About ${tokens} tokens of excerpts in ${requests} · Spark has no price for this model. The agent’s own instructions add to this.`;
+  }
+  const cost = formatCost(estimate.costUsd);
+  if (estimate.costBasis === 'recorded') {
+    return `About ${cost} for ${requests}, going by what Spark recorded for earlier requests like these.`;
+  }
+  return `At least about ${cost} for ${requests} (about ${tokens} tokens of excerpts). The first run usually costs more, because the agent’s own instructions are sent too.`;
 }
 
 export function leavesLine(estimate: MemoryPreviewEstimate): string {

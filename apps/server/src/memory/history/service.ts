@@ -7,7 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import { digestModelFor } from '../../digest/service.ts';
 import { cardFor } from '../../model-cards/cards.ts';
-import { hasConnectedProvider } from '../../persistence/chat-suggestions.ts';
+import { hasConnectedProvider, recordedLabelCost } from '../../persistence/chat-suggestions.ts';
 import { withTransaction, type Db } from '../../persistence/db.ts';
 import { hiddenRunProvider } from '../../persistence/hidden-run-provider.ts';
 import {
@@ -62,6 +62,14 @@ async function reader(db: Db, workspaceId: string) {
   return { provider, model: model.model, modelLabel: model.label, price: card?.price ?? null };
 }
 
+async function costReader(db: Db, workspaceId: string) {
+  const read = await reader(db, workspaceId);
+  const recorded = read.provider
+    ? await recordedLabelCost(db, workspaceId, read.provider, read.model)
+    : null;
+  return { ...read, recorded };
+}
+
 export async function memoryInventory(
   db: Db,
   workspaceId: string,
@@ -78,7 +86,7 @@ export async function memoryInventory(
     previewDestinations(db, scope),
     previewTypedMessages(db, scope),
     previewUnreadText(db, scope, REVIEW_MESSAGES_PER_CHAT, REVIEW_TYPED_CHARS),
-    reader(db, workspaceId),
+    costReader(db, workspaceId),
   ]);
   return {
     range: choice.range,
@@ -96,6 +104,7 @@ export async function memoryInventory(
       provider: read.provider,
       modelLabel: read.modelLabel,
       price: read.price,
+      recorded: read.recorded,
     }),
   };
 }

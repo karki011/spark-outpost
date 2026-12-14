@@ -184,6 +184,34 @@ export async function startSuggestionRun(
   });
 }
 
+export interface RecordedLabelCost {
+  runs: number;
+  medianUsd: number;
+}
+
+const RECORDED_LABEL_RUNS = 20;
+
+export async function recordedLabelCost(
+  db: Queryable,
+  workspaceId: string,
+  provider: string,
+  model: string | null,
+): Promise<RecordedLabelCost | null> {
+  const { rows } = await db.query<{ runs: number; median: number | null }>(
+    `SELECT count(*)::int AS runs,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY recent.cost)::float8 AS median
+     FROM (
+       SELECT r.cost_usd AS cost FROM chat_suggestion_runs x JOIN runs r ON r.id = x.run_id
+       WHERE x.workspace_id = $1 AND x.step = 'label' AND x.status = 'ready'
+         AND x.provider = $2 AND x.model IS NOT DISTINCT FROM $3 AND r.cost_usd > 0
+       ORDER BY x.created_at DESC LIMIT $4
+     ) recent`,
+    [workspaceId, provider, model, RECORDED_LABEL_RUNS],
+  );
+  const row = rows[0];
+  return row && row.median !== null ? { runs: row.runs, medianUsd: row.median } : null;
+}
+
 export async function isSuggestionRun(db: Queryable, runId: string): Promise<boolean> {
   const { rows } = await db.query('SELECT 1 FROM chat_suggestion_runs WHERE run_id = $1', [runId]);
   return rows.length > 0;

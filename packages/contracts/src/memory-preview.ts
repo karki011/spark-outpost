@@ -47,12 +47,16 @@ export const memoryPreviewCoverageSchema = z.object({
 });
 export type MemoryPreviewCoverage = z.infer<typeof memoryPreviewCoverageSchema>;
 
+export const memoryPreviewCostBasisSchema = z.enum(['recorded', 'floor']);
+export type MemoryPreviewCostBasis = z.infer<typeof memoryPreviewCostBasisSchema>;
+
 export const memoryPreviewEstimateSchema = z.object({
   chats: count,
   batches: count,
   inputTokens: count,
   outputTokens: count,
   costUsd: z.number().nonnegative().nullable(),
+  costBasis: memoryPreviewCostBasisSchema.nullable(),
   provider: z.string().nullable(),
   modelLabel: z.string().nullable(),
 });

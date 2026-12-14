@@ -1,4 +1,5 @@
 import type { MemoryPreviewEstimate } from '@spark-outpost/contracts';
+import type { RecordedLabelCost } from '../../persistence/chat-suggestions.ts';
 import type { UnreadText } from '../../persistence/memory-preview-chats.ts';
 
 export const ESTIMATE_CHARS_PER_TOKEN = 4;
@@ -14,6 +15,26 @@ export interface EstimateInput {
   provider: string | null;
   modelLabel: string | null;
   price: { inputPerMillion: number; outputPerMillion: number } | null;
+  recorded: RecordedLabelCost | null;
+}
+
+function roundUsd(usd: number): number {
+  return Math.round(usd * 1_000_000) / 1_000_000;
+}
+
+function costOf(
+  batches: number,
+  excerptUsd: number | null,
+  recorded: RecordedLabelCost | null,
+): Pick<MemoryPreviewEstimate, 'costUsd' | 'costBasis'> {
+  if (recorded && batches > 0) {
+    return {
+      costUsd: roundUsd(recorded.medianUsd * batches + (excerptUsd ?? 0)),
+      costBasis: 'recorded',
+    };
+  }
+  if (excerptUsd === null) return { costUsd: null, costBasis: null };
+  return { costUsd: excerptUsd, costBasis: 'floor' };
 }
 
 export function estimatePreview(input: EstimateInput): MemoryPreviewEstimate {
@@ -33,7 +54,7 @@ export function estimatePreview(input: EstimateInput): MemoryPreviewEstimate {
     (dataChars + batches * input.promptChars) / ESTIMATE_CHARS_PER_TOKEN,
   );
   const outputTokens = unread.chats * ESTIMATE_OUTPUT_TOKENS_PER_CHAT;
-  const costUsd = input.price
+  const excerptUsd = input.price
     ? Math.round(
         inputTokens * input.price.inputPerMillion + outputTokens * input.price.outputPerMillion,
       ) / 1_000_000
@@ -43,7 +64,7 @@ export function estimatePreview(input: EstimateInput): MemoryPreviewEstimate {
     batches,
     inputTokens,
     outputTokens,
-    costUsd,
+    ...costOf(batches, excerptUsd, input.recorded),
     provider: input.provider,
     modelLabel: input.modelLabel,
   };

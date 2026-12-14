@@ -31,6 +31,7 @@ const INVENTORY: MemoryInventory = {
     inputTokens: 9000,
     outputTokens: 2640,
     costUsd: 0.12,
+    costBasis: 'floor',
     provider: 'claude',
     modelLabel: 'Haiku 4.5',
   },
@@ -138,7 +139,9 @@ describe('the past chats preview', () => {
     const where = screen.getByRole('list', { name: 'Where a preference would go' });
     expect(within(where).getByText('Juniper')).toBeTruthy();
     expect(
-      screen.getByText(/About 11,640 tokens in 4 requests to Haiku 4\.5 · about \$0\.12\./),
+      screen.getByText(
+        'At least about $0.12 for 4 requests to Haiku 4.5 (about 11,640 tokens of excerpts). The first run usually costs more, because the agent’s own instructions are sent too.',
+      ),
     ).toBeTruthy();
     expect(
       screen.getByText(/Spark sends shortened excerpts, with secrets hidden, to/),

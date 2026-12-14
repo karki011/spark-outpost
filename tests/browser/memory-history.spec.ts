@@ -98,7 +98,9 @@ test('a preview of past chats shows what Spark could learn and saves nothing', a
   await expect(where.getByRole('listitem').filter({ hasText: 'About me' })).toContainText(
     '2 chats',
   );
-  await expect(past.getByText(/tokens in 1 request to/)).toBeVisible();
+  await expect(
+    past.getByText(/tokens of excerpts in 1 request to Claude · Spark has no price for this model/),
+  ).toBeVisible();
   await expect(past.getByText(/Spark sends shortened excerpts, with secrets hidden/)).toBeVisible();
   await expect(past.getByText('Deleted chats are gone and are never read.')).toBeVisible();
   await shoot(page, memory, 'history-inventory');
