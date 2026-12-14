@@ -58,6 +58,21 @@ A Spark's instructions, skills and scripts are files in `<data>/<channel>/sparks
 - A chat whose provider is no longer connected, or does not offer the mode, is left as it was and gets no note.
 - The note is read with the chat (`conversationTopics`, the `topics` list of the chat detail, kind `spark_settings`) and shown by `Thread` as a divider line placed by time: "Pip's settings changed. This chat now uses them. · today" (`sparkSettingsLine`).
 
+## Camp leader (migration 0352)
+
+A camp may name one Spark as its leader: `projects.camp_leader_teammate_id` (nullable, `ON DELETE SET NULL`), set by `PUT /api/projects/:id/camp-leader` (`{ teammateId: uuid | null }` → `Project`; Mac only, `never` in `never-routes.ts`). It is separate from the Spark link (`conversations.teammate_id`, **Talk to…**): `persistence/camp-leader.ts` owns it and `teammate-chats.ts` is unchanged. No agent tool sets it, and a leader never makes anything the user's message.
+
+- **Instructions.** `sessionBrief` (`workflow/turn-facts.ts`) uses `campLeaderBrief` for the camp conversation, ahead of the chat's own linked Spark. The brief is part of the live connection's key, so the next turn closes the live connection and resumes the stored provider session; Claude gets the changed instructions once as a note (`session-prompt.ts`). `setCampLeader` closes no session itself.
+- **Agent.** `applyLeaderAgent` writes the leader's provider, model, effort and mode to the camp conversation through `updateChatSettings`. A leader on **Default** changes nothing. On the same agent only the fields the leader names change. On another agent the leader's own mode is used when it names one (as **Talk to…** does), else the chat's mode mapped by `translateMode`, which never goes above it. An agent that is not connected, or does not offer the mode, leaves the chat's settings as they were; the leader is still set and its instructions apply. Autonomy and camps are never touched.
+- **A turn running (H25).** A run carries its own provider and model, so a running turn finishes as it started. The next turn on another agent is the existing cross-agent continuation (`session-plan.ts`, reason `the agent changed`, `loadSessionHandoff`): history kept, context rebuilt from the summary.
+- **Same leader twice** is a no-op: nothing is written and no note is added.
+- **A camp conversation opened later** gets the leader's agent when it is created (`leadNewCampConversation`).
+- **Later edits to the leader** follow the linked-chat rule above (`followLeaderSettings`): the camp conversation gets the new provider, model, effort and mode when it is not archived and has no turn queued, running or waiting on a card, with a `spark_settings` note.
+- **Notes.** A camp conversation with at least one message gets a `chat_notes` row of kind `camp_leader`, `camp_leader_cleared` or `camp_leader_deleted` (written by `deleteTeammate` before the row goes), shown as a divider line (`campLeaderLine`).
+- **Threads** copy the camp conversation's settings at the call as before (THREADS.md section 4); nothing about a thread reads the leader.
+- **Restore.** A removed camp that is restored gets its leader back when that Spark still exists.
+- **UI.** The web resolves the leader from the camp and the Sparks list (`apps/web/src/projects/camp-leaders.ts`): the Camps panel's camp line (**Led by …** with the face), the camp conversation's and its threads' rows, the chat header (**Camp leader**), All threads, and the camp menu's **Camp leader** page (`CampLeaderMenu.tsx`), which a paired device sees disabled with **Manage on your Mac**.
+
 ## Where a Spark is used
 
 `GET /api/teammates/:id/usage` (`persistence/spark-usage.ts`) is derived from existing data and writes nothing:
@@ -114,6 +129,7 @@ Not built yet: a `spark_ask_spark` tool for the main agent to delegate, parallel
 | `POST /api/teammate-starters/:starter/dismiss` | 204                                                                                                                                  |
 | `PUT /api/teammate-default`                    | `{ teammateId: uuid \| null }` → the same; 404 for an unknown Spark (a paired device: **Change settings**)                           |
 | `POST /api/conversations/:id/default-teammate` | `TeammateChat`: links a chat that has no row yet to the default Spark; otherwise the chat as it is                                   |
+| `PUT /api/projects/:id/camp-leader`            | `{ teammateId: uuid \| null }` → `Project`; Mac only                                                                                 |
 | `GET /api/teammates/:id/usage`                 | `SparkUsage`                                                                                                                         |
 | `GET /api/workflows/:id/usage`                 | `WorkflowUsage`                                                                                                                      |
 
