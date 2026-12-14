@@ -56,7 +56,7 @@ A save that breaks a limit, repeats a row or looks like a password names the row
 2. Pick a range and check the estimated cost.
 3. Select **Start preview**. Redacted excerpts go to your AI provider.
 
-Examples show what you typed and where each would go. Nothing is saved.
+Examples show what you typed. Nothing is saved; [Memory suggestions](chat-suggestions.md#memory-suggestions) can be accepted.
 
 > **Note:** A new line reaches an open chat on its next message, which restarts its agent session and keeps its history.
 
