@@ -1,7 +1,14 @@
-import type { AssistantEventKind, AssistantTopic } from '@spark-outpost/contracts';
+import {
+  CAMP_LEADER_NOTE_KINDS,
+  type AssistantEventKind,
+  type AssistantTopic,
+  type CampLeaderNoteKind,
+} from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
 
-type AssistantTopicKind = Exclude<AssistantTopic['kind'], 'spark_settings'>;
+type AssistantTopicKind = Exclude<AssistantTopic['kind'], 'spark_settings' | CampLeaderNoteKind>;
+
+const CHAT_NOTE_KINDS = ['spark_settings', ...CAMP_LEADER_NOTE_KINDS];
 
 const TOPIC_KINDS: Partial<Record<AssistantEventKind, AssistantTopicKind>> = {
   topic_started: 'topic',
@@ -38,18 +45,17 @@ export async function listAssistantTopics(
   return rows.map(toTopic);
 }
 
-async function sparkSettingsNotes(
-  db: Queryable,
-  conversationId: string,
-): Promise<AssistantTopic[]> {
-  const { rows } = await db.query<{ id: string; name: string; at: Date }>(
-    `SELECT id, name, at FROM chat_notes
-     WHERE conversation_id = $1 AND kind = 'spark_settings' ORDER BY at, id`,
-    [conversationId],
+type ChatNoteKind = Exclude<AssistantTopic['kind'], AssistantTopicKind>;
+
+async function chatNotes(db: Queryable, conversationId: string): Promise<AssistantTopic[]> {
+  const { rows } = await db.query<{ id: string; kind: ChatNoteKind; name: string; at: Date }>(
+    `SELECT id, kind, name, at FROM chat_notes
+     WHERE conversation_id = $1 AND kind = ANY($2::text[]) ORDER BY at, id`,
+    [conversationId, CHAT_NOTE_KINDS],
   );
   return rows.map((row) => ({
     id: row.id,
-    kind: 'spark_settings',
+    kind: row.kind,
     at: row.at.toISOString(),
     name: row.name,
   }));
@@ -66,6 +72,6 @@ export async function conversationTopics(
      ORDER BY e.at, e.id`,
     [conversationId, Object.keys(TOPIC_KINDS)],
   );
-  const notes = await sparkSettingsNotes(db, conversationId);
+  const notes = await chatNotes(db, conversationId);
   return [...rows.map(toTopic), ...notes].sort((a, b) => a.at.localeCompare(b.at));
 }

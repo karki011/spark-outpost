@@ -36,6 +36,7 @@ Agents change Sparks per their mode ([when](build-with-an-agent.md#when-it-asks)
 | Open its home chat         | Select its card in the **Sparks** line on **Home**.               |
 | Start another chat with it | Before the first message, select **Talk to…** in the message box. |
 | Hand it one job            | Type `@` and pick it, or select the **Ask Pip?** chip.            |
+| Lead a camp                | [**Camp leader**](glossary.md#camp-leader).                       |
 | Try it, sending nothing    | Select **···**, then **Try it**: [Do a test run](test-run.md).    |
 
 A job runs read-only with its own context, up to three Sparks in turn. Mode, approvals and protected paths never widen.

@@ -16,6 +16,7 @@ summary: One-line definitions of the words you see in Spark Outpost - agent, mod
 | **Area**               | Related files on the Map: **Core**, **Shared** or **Feature**.                         |
 | **Camp**               | A linked folder and its chats; once called a project.                                  |
 | **Camp conversation**  | A camp's pinned chat that [splits work](split-into-threads.md).                        |
+| **Camp leader**        | The Spark whose instructions run a camp's conversation: [Camp leader](#camp-leader).   |
 | **Chat title**         | From your first message, then the agent's. A name you set is kept.                     |
 | **Compaction**         | [Replacing](compaction.md) a long chat's context with a summary.                       |
 | **Cost**               | A Work panel tab: spend, calls and time by agent, tool, MCP server and skill.          |
@@ -38,3 +39,22 @@ summary: One-line definitions of the words you see in Spark Outpost - agent, mod
 | **SPARK.md**           | A [Spark's](sparks.md) instructions, followed in every chat.                           |
 | **Work panel**         | The chat's side panel: to-do, plan, changes, cost.                                     |
 | **Worktree**           | A repo copy on its own branch, one per chat.                                           |
+
+## Camp leader
+
+A camp may have one Spark as its leader. In the **Camps** side panel, open the camp's **⋯** menu, select **Camp leader** and pick a Spark, or **No leader**.
+
+| When                                 | What happens                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| The next turn                        | The leader's instructions and skills run the camp conversation                   |
+| A turn is running                    | It finishes as it started                                                        |
+| The leader names a model or mode     | The camp conversation uses them from the next turn                               |
+| The leader is on another agent       | The next turn starts there; the chat's history stays                             |
+| The leader is on **Default**         | The camp conversation keeps your own agent, model and mode                       |
+| You edit the leader's agent settings | The camp conversation follows them when no turn is running                       |
+| You delete the Spark                 | The camp has no leader, and the camp conversation says so                        |
+| Where you see it                     | **Led by** and its name on the camp line; its face on the camp's threads         |
+| In the camp conversation             | A line such as **Juniper now leads this camp**, and **Camp leader** by the title |
+| On a paired device                   | The menu shows the leader and **Manage on your Mac**                             |
+| Never changes                        | Spark autonomy, the camp's folders, and what a thread copies when it starts      |
+| **Talk to…**                         | Separate: it starts a new chat with a [Spark](sparks.md#talk-to-it)              |

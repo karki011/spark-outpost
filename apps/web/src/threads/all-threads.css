@@ -146,6 +146,13 @@
   font-size: 12px;
 }
 
+.at-lead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
 .at-faint,
 .at-none {
   color: var(--muted);

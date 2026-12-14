@@ -78,9 +78,10 @@ async function insertProject(
   const inserted = await client.query<ProjectRow>(
     `INSERT INTO projects
        (id, workspace_id, name, root_path, created_at, command_allowlist, work_place, preview,
-        camp_conversation_id)
+        camp_conversation_id, camp_leader_teammate_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb,
-       (SELECT id FROM conversations WHERE id = $9::uuid AND workspace_id = $2))
+       (SELECT id FROM conversations WHERE id = $9::uuid AND workspace_id = $2),
+       (SELECT id FROM teammates WHERE id = $10::uuid AND workspace_id = $2))
      ON CONFLICT DO NOTHING RETURNING ${PROJECT_COLUMNS}`,
     [
       project.id,
@@ -92,6 +93,7 @@ async function insertProject(
       project.workPlace ?? DEFAULT_WORK_PLACE,
       project.preview ? JSON.stringify(project.preview) : null,
       project.campConversationId ?? null,
+      project.campLeaderTeammateId ?? null,
     ],
   );
   if (inserted.rows[0]) return inserted.rows[0];

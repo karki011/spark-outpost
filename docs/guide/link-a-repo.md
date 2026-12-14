@@ -33,4 +33,6 @@ It records the repository when you link the folder. A folder moved before Spark 
 - "Not linked to a folder" in the details: **Clone and link** opens the clone form with the address filled in.
 - Two clones: Spark uses a present folder, most recently used first, and names it.
 
+A camp can have a Spark as its [leader](glossary.md#camp-leader).
+
 **Next:** [Keep files and keys away from agents](sparkignore.md)

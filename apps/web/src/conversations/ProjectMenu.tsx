@@ -1,12 +1,23 @@
 import { useState } from 'react';
-import type { Project } from '@spark-outpost/contracts';
+import type { Project, TeammateView } from '@spark-outpost/contracts';
 import { CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
+import {
+  CAMP_LEADER_LABEL,
+  CampLeaderItem,
+  CampLeaderPage,
+  type SparksState,
+} from './CampLeaderMenu.tsx';
 import { CAMP_CHATS_MOVED, campConversationLabel } from './CampRows.tsx';
 import { MenuItem, MenuShell, type MenuAnchor } from './MenuShell.tsx';
 
 interface ProjectMenuProps {
   project: Project;
   anchor: MenuAnchor;
+  leader: TeammateView | null;
+  sparks: readonly TeammateView[];
+  sparksState: SparksState;
+  remote: boolean;
+  onLead: (teammateId: string | null) => void;
   onClose: () => void;
   onNewThread: () => void;
   onOpenCamp: () => void;
@@ -17,13 +28,19 @@ interface ProjectMenuProps {
 export function ProjectMenu({
   project,
   anchor,
+  leader,
+  sparks,
+  sparksState,
+  remote,
+  onLead,
   onClose,
   onNewThread,
   onOpenCamp,
   onRename,
   onRemove,
 }: ProjectMenuProps) {
-  const [page, setPage] = useState<'main' | 'confirm'>('main');
+  const [page, setPage] = useState<'main' | 'leader' | 'confirm'>('main');
+  const leaderId = project.campLeaderTeammateId ?? null;
   const run = (action: () => void) => () => {
     onClose();
     action();
@@ -37,6 +54,13 @@ export function ProjectMenu({
         onSelect={run(onOpenCamp)}
       />
       <MenuItem icon={<PlusIcon />} label="New thread" onSelect={run(onNewThread)} />
+      <CampLeaderItem
+        leaderId={leaderId}
+        leader={leader}
+        sparksState={sparksState}
+        remote={remote}
+        onOpen={() => setPage('leader')}
+      />
       <MenuItem icon={<PenIcon />} label="Rename" onSelect={run(onRename)} />
       <hr />
       <MenuItem
@@ -58,14 +82,29 @@ export function ProjectMenu({
     </>
   );
 
+  const leaderItems = (
+    <CampLeaderPage
+      leaderId={leaderId}
+      sparks={sparks}
+      sparksState={sparksState}
+      onPick={(teammateId) => {
+        onClose();
+        if (teammateId !== leaderId) onLead(teammateId);
+      }}
+      onBack={() => setPage('main')}
+    />
+  );
+
+  const labels = {
+    main: `Options for camp ${project.name}`,
+    leader: `${CAMP_LEADER_LABEL} of ${project.name}`,
+    confirm: `Remove ${project.name}?`,
+  };
+  const pages = { main: mainItems, leader: leaderItems, confirm: confirmItems };
+
   return (
-    <MenuShell
-      anchor={anchor}
-      label={page === 'main' ? `Options for camp ${project.name}` : `Remove ${project.name}?`}
-      page={page}
-      onClose={onClose}
-    >
-      {page === 'main' ? mainItems : confirmItems}
+    <MenuShell anchor={anchor} label={labels[page]} page={page} onClose={onClose}>
+      {pages[page]}
     </MenuShell>
   );
 }

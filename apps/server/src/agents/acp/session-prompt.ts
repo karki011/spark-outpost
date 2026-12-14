@@ -15,23 +15,22 @@ export function sessionPromptText(request: acp.NewSessionRequest): string {
   return typeof appended === 'string' ? appended : '';
 }
 
-export function sessionPromptHash(request: acp.NewSessionRequest): string | null {
-  const text = sessionPromptText(request);
+export function sessionPromptHash(text: string): string | null {
   return text.trim() === '' ? null : createHash('sha256').update(text).digest('hex');
 }
 
 export function withChangedInstructions(
   turn: ProviderTurn,
-  request: acp.NewSessionRequest,
+  prompt: string,
   continued: boolean,
   keepsFirstPrompt: boolean,
 ): ProviderTurn {
   const stored = turn.session?.resume;
   if (!keepsFirstPrompt || !continued || !stored || turn.session?.skipsInstructionsNote)
     return turn;
-  const hash = sessionPromptHash(request);
+  const hash = sessionPromptHash(prompt);
   if (hash === null || stored.promptHash === hash) return turn;
-  const note = `${CHANGED_INSTRUCTIONS_HEADING}\n\n${sessionPromptText(request)}`;
+  const note = `${CHANGED_INSTRUCTIONS_HEADING}\n\n${prompt}`;
   const turnPreamble = [note, turn.turnPreamble].filter(Boolean).join('\n\n');
   return { ...turn, turnPreamble };
 }

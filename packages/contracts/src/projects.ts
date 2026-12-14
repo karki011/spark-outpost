@@ -16,8 +16,12 @@ export const projectSchema = z.object({
   workPlace: workPlaceSchema.optional(),
   preview: previewConfigSchema.nullable().optional(),
   campConversationId: z.uuid().nullable().optional(),
+  campLeaderTeammateId: z.uuid().nullable().optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
+
+export const setCampLeaderRequestSchema = z.object({ teammateId: z.uuid().nullable() });
+export type SetCampLeaderRequest = z.infer<typeof setCampLeaderRequestSchema>;
 
 export const campConversationResponseSchema = z.object({ conversationId: z.uuid() });
 export type CampConversationResponse = z.infer<typeof campConversationResponseSchema>;

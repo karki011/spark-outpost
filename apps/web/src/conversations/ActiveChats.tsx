@@ -1,5 +1,5 @@
 import { SortableContext } from '@dnd-kit/sortable';
-import type { ConversationSummary, Project } from '@spark-outpost/contracts';
+import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
 import { CampDoneFold, OpenCampRow } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
@@ -23,6 +23,7 @@ interface ActiveChatsProps {
   renamingProjectId: string | null;
   rowsIn: (container: string) => ConversationSummary[];
   camps: ReadonlyMap<string, Camp>;
+  leaders: ReadonlyMap<string, TeammateView>;
   openIds: readonly string[];
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
@@ -46,6 +47,7 @@ export function ActiveChats({
   renamingProjectId,
   rowsIn,
   camps,
+  leaders,
   openIds,
   renderRows,
   onOpenChat,
@@ -84,6 +86,7 @@ export function ActiveChats({
               key={project.id}
               project={project}
               count={count}
+              leader={leaders.get(project.id) ?? null}
               rollUp={rollUp(camp.threads, openIds)}
               busy={open ? [] : busyChats(chats, openIds)}
               open={open}
