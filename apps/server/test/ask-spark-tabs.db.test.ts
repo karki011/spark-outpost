@@ -6,6 +6,8 @@ import { getApproval, insertApproval } from '../src/persistence/approvals.ts';
 import { pruneUnlinkedAttachments } from '../src/persistence/attachments.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { ASK_SPARK_REFUSALS } from '../src/spark-mcp/actions/ask-spark-limits.ts';
+import { readCleared } from '../src/spark-mcp/tools/read-gate.ts';
+import type { SparkToolContext } from '../src/spark-mcp/tool.ts';
 import { createTestApp, LOCAL_HEADERS, localClient, ORIGIN } from './app-support.ts';
 import {
   assistantRun as assistantRunIn,
@@ -92,6 +94,18 @@ describe('Ask Spark questions that @-mention browser tabs', () => {
       runId,
     ]);
     expect(rows[0]?.status).toBe('running');
+  });
+
+  it('ask before a read that would run at once in Act', async () => {
+    await setActs(t, 'act');
+    const search = { action: 'github_read', repo: null, what: 'repositories' } as const;
+    const cleared = async (origin?: 'pages') => {
+      const runId = await assistantRunIn(t, assistant, 'find my repositories', origin);
+      const scope = { runId, conversationId: assistant };
+      return readCleared({ scope, deps: { db: t.db } } as SparkToolContext, search);
+    };
+    expect(await cleared()).toBe(true);
+    expect(await cleared('pages')).toBe(false);
   });
 
   it('never answer another chat’s card, even when the question names it', async () => {

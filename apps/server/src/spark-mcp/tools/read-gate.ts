@@ -6,6 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import { actionFacts, actionPath } from '../actions/action-policy.ts';
+import { tabQuestionRun } from '../actions/ask-spark-limits.ts';
 import { actionRun, auditAction, postCard, RESULT_WAIT_MS } from '../actions/confirm.ts';
 import { clearedByMode, clearReadCardsTheModeRuns } from '../actions/mode-cleared-cards.ts';
 import { SparkToolError, type SparkToolContext } from '../tool.ts';
@@ -44,6 +45,7 @@ export async function readCleared(context: SparkToolContext, action: GatedRead):
   const { scope, deps } = context;
   if (!scope.runId || !scope.conversationId) return false;
   if (await readAllowedInChat(deps.db, scope.conversationId, action)) return true;
+  if (await tabQuestionRun(deps.db, scope.runId)) return false;
   return actionPath(await actionFacts(deps.db, scope.runId, action.action)) === 'perform';
 }
 
@@ -68,7 +70,7 @@ export async function clearRead(
     return { cleared: true, decision: 'allowed_earlier' };
   }
   const facts = await actionFacts(deps.db, scope.runId, action.action);
-  if (actionPath(facts) === 'perform') {
+  if (actionPath(facts) === 'perform' && !(await tabQuestionRun(deps.db, scope.runId))) {
     auditAction(run, action, { outcome: 'performing', ranWithoutReview: true });
     return { cleared: true, decision: 'mode' };
   }
