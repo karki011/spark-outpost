@@ -14,6 +14,11 @@ export function useTeammates() {
   return {
     loading: list.isPending,
     error: list.error,
+    state: list.data
+      ? ('ready' as const)
+      : list.isError
+        ? ('error' as const)
+        : ('loading' as const),
     teammates,
     starters: list.data?.starters ?? [],
     defaultTeammateId:

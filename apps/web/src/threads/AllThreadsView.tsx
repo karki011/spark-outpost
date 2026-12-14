@@ -8,7 +8,10 @@ import {
   shownChatTitle,
   threadStartedBy,
   type CampThreadRow,
+  type TeammateTag,
 } from '@spark-outpost/contracts';
+import { ledByText, useCampLeaders } from '../projects/camp-leaders.ts';
+import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { SidebarToggle } from '../conversations/sidebar-layout.tsx';
 import { ThreadStatusWord } from '../conversations/ThreadStatusWord.tsx';
 import { useModelNamer, type ModelNamer } from '../tasks/model-names.ts';
@@ -74,11 +77,12 @@ function PullRequestCell({ row }: { row: CampThreadRow }) {
 
 interface RowProps {
   row: CampThreadRow;
+  leader: TeammateTag | null;
   modelName: ModelNamer;
   onOpenChat: (id: string) => void;
 }
 
-function ThreadRowCells({ row, modelName, onOpenChat }: RowProps) {
+function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
   const title = shownChatTitle(row.title);
   const startedBy = threadStartedBy(row);
   return (
@@ -89,7 +93,15 @@ function ThreadRowCells({ row, modelName, onOpenChat }: RowProps) {
         </button>
         {startedBy && <span className="at-faint at-started">{startedBy}</span>}
       </td>
-      <td>{row.camp.name}</td>
+      <td>
+        {row.camp.name}
+        {leader && (
+          <span className="at-faint at-lead">
+            <TeammateFace face={leader.face} size={14} />
+            {ledByText(leader.name)}
+          </span>
+        )}
+      </td>
       <td>
         <ThreadStatusWord status={row.status} />
       </td>
@@ -111,6 +123,7 @@ function ThreadsTable({
   onOpenChat: RowProps['onOpenChat'];
 }) {
   const modelName = useModelNamer(rows.flatMap((row) => (row.provider ? [row.provider] : [])));
+  const leaders = useCampLeaders().byCamp;
   return (
     <div className="dt-scroll at-scroll">
       <table className="dt at-table">
@@ -134,6 +147,7 @@ function ThreadsTable({
               <ThreadRowCells
                 key={row.id}
                 row={row}
+                leader={leaders.get(row.camp.id) ?? null}
                 modelName={modelName}
                 onOpenChat={onOpenChat}
               />

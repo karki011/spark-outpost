@@ -1,4 +1,9 @@
-import { sparkSettingsLine, type AssistantTopic } from '@spark-outpost/contracts';
+import {
+  campLeaderLine,
+  isCampLeaderNote,
+  sparkSettingsLine,
+  type AssistantTopic,
+} from '@spark-outpost/contracts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
@@ -29,6 +34,9 @@ export function topicLabel(topic: AssistantTopic, now: number): string {
   const when = day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day;
   if (topic.kind === 'spark_settings') {
     return `${sparkSettingsLine(topic.name ?? 'This Spark')} · ${when}`;
+  }
+  if (isCampLeaderNote(topic.kind)) {
+    return `${campLeaderLine(topic.kind, topic.name ?? 'This Spark')} · ${when}`;
   }
   return `${topic.kind === 'topic' ? 'New topic' : 'History cleared'} · ${when}`;
 }

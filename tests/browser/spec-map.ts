@@ -276,7 +276,7 @@ export const SPEC_GROUPS = {
   ],
   'analytics-audit': ['analytics', 'audit'],
   map: ['project-map', 'project-map-locate', 'project-map-states', 'project-map-views'],
-  threads: ['all-threads', 'threads-card', 'threads-sidebar', 'threads-tab'],
+  threads: ['all-threads', 'camp-leader', 'threads-card', 'threads-sidebar', 'threads-tab'],
   'island-desktop': [
     'app-lock',
     'attention-sync',

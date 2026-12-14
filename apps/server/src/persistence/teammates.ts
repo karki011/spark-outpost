@@ -267,16 +267,23 @@ export async function updateTeammate(
   return getTeammate(db, workspaceId, id, sparksDir);
 }
 
+const DELETE_AND_NOTE = `WITH gone AS (
+    DELETE FROM teammates WHERE workspace_id = $1 AND id = $2 RETURNING id, name
+  ), noted AS (
+    INSERT INTO chat_notes (conversation_id, kind, name)
+    SELECT p.camp_conversation_id, 'camp_leader_deleted', gone.name
+    FROM projects p JOIN gone ON gone.id = p.camp_leader_teammate_id
+    WHERE EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = p.camp_conversation_id)
+  )
+  SELECT id FROM gone`;
+
 export async function deleteTeammate(
   db: Queryable,
   workspaceId: string,
   id: string,
   sparksDir: string = crewSparksDir(),
 ) {
-  const { rowCount } = await db.query('DELETE FROM teammates WHERE workspace_id = $1 AND id = $2', [
-    workspaceId,
-    id,
-  ]);
+  const { rowCount } = await db.query(DELETE_AND_NOTE, [workspaceId, id]);
   if (!rowCount) throw new TeammateNotFoundError();
   await removeSparkFolder(sparksDir, id);
 }

@@ -74,6 +74,11 @@ export const projectsApi = {
         method: 'POST',
       })
     ).conversationId,
+  setCampLeader: (projectId: string, teammateId: string | null): Promise<Project> =>
+    request(projectSchema, `/projects/${projectId}/camp-leader`, {
+      method: 'PUT',
+      body: JSON.stringify({ teammateId }),
+    }),
   reposFolders: (): Promise<ReposFolders> => request(reposFoldersSchema, '/repos-folders'),
   saveReposFolders: (folders: string[]): Promise<ReposFolders> =>
     request(reposFoldersSchema, '/repos-folders', {

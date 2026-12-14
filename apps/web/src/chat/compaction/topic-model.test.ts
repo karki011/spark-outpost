@@ -37,6 +37,18 @@ describe('topicLabel', () => {
     expect(topicLabel(note, now)).toBe('Pip’s settings changed. This chat now uses them. · today');
   });
 
+  it.each([
+    ['camp_leader', 'Juniper now leads this camp. Its instructions apply from the next turn.'],
+    [
+      'camp_leader_cleared',
+      'Juniper no longer leads this camp. The next turn runs without its instructions.',
+    ],
+    ['camp_leader_deleted', 'Juniper was deleted, so this camp has no leader now.'],
+  ] as const)('says what happened to the camp leader: %s', (kind, line) => {
+    const note = { id: 'n', kind, at: '2026-11-22T09:00:00', name: 'Juniper' };
+    expect(topicLabel(note, now)).toBe(`${line} · today`);
+  });
+
   it('keeps the wording of a new topic', () => {
     expect(topicLabel(topic('a', '2026-11-22T09:00:00'), now)).toBe('New topic · today');
   });

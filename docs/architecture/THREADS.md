@@ -40,6 +40,7 @@ Where the tree is flattened (History, search results, filtered lists, Home, the 
 - A line under the turn that started them: **Started N threads: a, b, c** with **Threads ›**, which opens the Threads tab.
 - The Work panel has a **Threads** tab, shown only for a chat that has (or had) threads. The existing **Plan** tab (the agent's agreed plan) keeps its name. A camp conversation with no task of its own has no tab strip, so the same rows show under a **Threads** heading. One row per thread, grouped **Needs you / Ready for review / Working / Held / Done**; an empty group is not shown. A row shows the title, status, branch, pull request and its checks, model, **stacked on X** or **Starts after X, Y**, and **Started by this chat**. A Needs you row shows why (the question or card title) with **Open ›**. A Held row says what it waits for and has **Start anyway**. The footer reads "Spark never merges. Each thread publishes under its own mode and autonomy."
 - Reports appear in the transcript as a **Report · <thread>** block with fixed fields (section 7).
+- A camp may have a Spark as its leader (`projects.camp_leader_teammate_id`, set by the user on the Mac from the camp menu's **Camp leader**; see TEAMMATES.md, Camp leader). The leader's instructions, and its agent, model, effort and mode when it names them, apply to the camp conversation from its next turn. The camp line, the camp conversation's row and its threads' rows show the leader's face and **Led by** its name. Nothing else about threads changes: who may start them, what they copy and their authority are as below.
 - There is no needs-you queue above the message box. Approvals and questions are answered in the thread and surface through the existing attention state (island, Dock badge, sidebar count, pushes).
 
 ### Plan card (only when the agent's mode asks first)
@@ -147,6 +148,7 @@ The plain-chat list held no outpost tool, so removing outposts did not change it
 
 ## 4. Settings a thread starts with
 
+- The camp conversation's own agent, model, effort and mode are the user's chat settings, or its camp leader's when the camp has one and the leader names them (TEAMMATES.md, Camp leader). A thread still copies whatever the camp conversation has at the call.
 - A thread copies the camp conversation's agent, model, effort, mode and autonomy as they are at the call. Effort is copied too, which outposts did not do.
 - The camp conversation's agent may choose another agent, model, effort and autonomy per piece.
 - **Mode cap:** a piece's mode must ask at least as often as the camp conversation's (`aboveParentMode` in `packages/contracts/src/thread-mode-cap.ts`). A proposed mode above the camp conversation's refuses the whole call, naming the piece. When the piece uses another agent, the inherited mode is mapped to that agent's highest mode that is not above the camp conversation's (`cappedMode`). When the camp conversation's effort is not offered by the piece's model, the first offered effort is used (`firstReportedEffort`).
@@ -367,6 +369,8 @@ Delivery runs in the API process (`api/main.ts`); the worker needs only `stackGi
 | `GET /api/conversations/:id/threads`                                 | Thread rows for the Threads tab | Allowed with reading chats                                                      |
 | `POST /api/conversations/:id/threads/:threadChatId/start`            | Start anyway                    | Allowed with sending messages (the rule of `POST /api/conversations/:id/queue`) |
 | `POST /api/conversations/:id/thread-suggestions/:suggestionId/start` | Start thread on a suggestion    | Same rule as Start anyway                                                       |
+
+`PUT /api/projects/:id/camp-leader` sets or clears a camp's leader and is `never` for a paired device.
 
 Everything else rides existing routes: the conversation list and detail carry `parent`, `formerParent`, `thread`, `threadCount`, `asks` and `threadStarts`; the plan card is answered through the approvals route; the queue routes remove a queued message. Both routes have their line in `apps/server/src/remote/route-rules.ts`.
 

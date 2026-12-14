@@ -1,4 +1,4 @@
-import type { ConversationSummary } from '@spark-outpost/contracts';
+import type { ConversationSummary, TeammateTag } from '@spark-outpost/contracts';
 import type { ChatFaceState } from '../brand/chat-face.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 
@@ -7,17 +7,15 @@ const DRAWN = 18;
 interface RowFaceProps {
   chat: ConversationSummary;
   state: ChatFaceState;
+  leader?: TeammateTag | null;
 }
 
-export function RowFace({ chat, state }: RowFaceProps) {
-  if (!chat.teammate) return null;
+export function RowFace({ chat, state, leader = null }: RowFaceProps) {
+  const face = leader?.face ?? chat.teammate?.face;
+  if (!face) return null;
   return (
     <span className="rface" aria-hidden="true">
-      <TeammateFace
-        face={chat.teammate.face}
-        size={DRAWN}
-        state={state === 'archived' ? 'idle' : state}
-      />
+      <TeammateFace face={face} size={DRAWN} state={state === 'archived' ? 'idle' : state} />
     </span>
   );
 }

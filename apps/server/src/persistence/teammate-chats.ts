@@ -194,6 +194,10 @@ export async function followTeammateSettingsIn(
          SELECT 1 FROM runs r WHERE r.conversation_id = c.id
            AND r.status IN ('queued', 'running', 'awaiting_approval')
        )
+       AND NOT EXISTS (
+         SELECT 1 FROM projects p
+         WHERE p.camp_conversation_id = c.id AND p.camp_leader_teammate_id IS NOT NULL
+       )
      ORDER BY c.id FOR UPDATE OF c`,
     [workspaceId, teammate.id],
   );

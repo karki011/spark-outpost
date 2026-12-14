@@ -22,7 +22,12 @@ import {
 import { assertProtocolVersion } from './errors.ts';
 import type { LiveConnection } from './live-connection.ts';
 import { watchRanModel } from './ran-model.ts';
-import { carriesChangedInstructions, withChangedInstructions } from './session-prompt.ts';
+import {
+  carriesChangedInstructions,
+  sessionPromptText,
+  withChangedInstructions,
+} from './session-prompt.ts';
+import { withCodexSpark } from './spark-instructions.ts';
 import { modeAllowed, modeWish, switchMode } from './session-modes.ts';
 import {
   afterOpening,
@@ -180,7 +185,14 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
     );
     const attached = connection.opened();
     if (attached) attached.name = name;
-    if (turn.session) push([sessionOutput(newSession, opened, turn.session.freshReason, name)]);
+    const codexTold = definition.repoStyle === 'codex';
+    const standing = codexTold
+      ? (withCodexSpark(workspace.repo?.codex ?? null, turn.spark, workspace.spark)
+          ?.developerInstructions ?? '')
+      : sessionPromptText(newSession);
+    if (turn.session) {
+      push([sessionOutput(newSession, opened, turn.session.freshReason, name, standing)]);
+    }
     const wish = modeWish(definition, turn, policy !== null, gates.doing !== null);
     const applied = await applySessionSettings(
       connection.ctx,
@@ -235,7 +247,8 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
         sparkAcpServer(context.tools, definition, init) !== null ||
         (definition.repoStyle === 'codex' && workspace.spark !== null),
     };
-    const told = withChangedInstructions(turn, newSession, continued, definition.cli === 'claude');
+    const keepsFirstPrompt = definition.cli === 'claude' || codexTold;
+    const told = withChangedInstructions(turn, standing, continued, keepsFirstPrompt);
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);

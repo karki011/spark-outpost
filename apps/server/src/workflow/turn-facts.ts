@@ -1,4 +1,5 @@
 import { sparkBrief } from '../crew/spark-brief.ts';
+import { campLeaderBrief } from '../persistence/camp-leader.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { subagentBrief } from '../persistence/spark-mentions.ts';
@@ -28,12 +29,16 @@ export function promptWithBrowserCheck(prompt: string, input: RunInput, browserP
   });
 }
 
+async function chatBrief(db: Db, conversationId: string) {
+  return (await campLeaderBrief(db, conversationId)) ?? (await teammateBrief(db, conversationId));
+}
+
 async function sessionBrief(db: Db, input: RunInput) {
   if (input.assistant) return null;
   if (input.parentRunId && input.role !== 'spark') return null;
   const brief = input.parentRunId
     ? await subagentBrief(db, input.identity.runId)
-    : await teammateBrief(db, input.identity.threadId);
+    : await chatBrief(db, input.identity.threadId);
   return brief ? sparkBrief(brief) : null;
 }
 

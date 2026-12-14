@@ -5,6 +5,7 @@ import { commandFirstBlocks } from './conversation-prompt.ts';
 import {
   CHANGED_INSTRUCTIONS_HEADING,
   carriesChangedInstructions,
+  sessionPromptText,
   withChangedInstructions,
 } from './session-prompt.ts';
 
@@ -46,12 +47,25 @@ describe('a resumed session told other instructions than it started with', () =>
 
   it('gets the note on an ordinary turn', () => {
     expect(
-      carriesChangedInstructions(withChangedInstructions(resumed(), request, true, true)),
+      carriesChangedInstructions(
+        withChangedInstructions(resumed(), sessionPromptText(request), true, true),
+      ),
     ).toBe(true);
   });
 
   it('gets no note on a turn that will not record the new instructions, such as Spark compacting', () => {
-    const told = withChangedInstructions(resumed(true), request, true, true);
+    const told = withChangedInstructions(resumed(true), sessionPromptText(request), true, true);
     expect(carriesChangedInstructions(told)).toBe(false);
+  });
+
+  it('gets the note from instructions that never travel in the session request, as Codex’s do', () => {
+    const told = withChangedInstructions(resumed(), 'You are Juniper.', true, true);
+    expect(told.turnPreamble).toBe(`${CHANGED_INSTRUCTIONS_HEADING}\n\nYou are Juniper.`);
+  });
+
+  it('gets no note when there are no instructions to tell', () => {
+    expect(carriesChangedInstructions(withChangedInstructions(resumed(), '', true, true))).toBe(
+      false,
+    );
   });
 });

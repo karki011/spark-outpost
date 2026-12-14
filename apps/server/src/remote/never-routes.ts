@@ -205,6 +205,7 @@ GET /api/projects/:id/preview
 POST /api/conversations/:id/preview/start
 POST /api/conversations/:id/preview/stop
 PUT /api/projects/:id/preview
+PUT /api/projects/:id/camp-leader
 POST /api/conversations/:id/workspace/open
 GET /api/diagnostics/export
 GET /api/instructions-file
