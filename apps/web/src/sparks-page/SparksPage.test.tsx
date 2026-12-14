@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, expect, it, vi } from 'vitest';
-import type { TeammateList, TeammateView } from '@spark-outpost/contracts';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import type { RemoteSession, TeammateList, TeammateView } from '@spark-outpost/contracts';
+import { phoneApi } from '../phone/phone-api.ts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { forgetIdentityEdits } from './identity-drafts.ts';
 import type * as SparkFilesModule from './SparkFiles.tsx';
 import { SparksPage } from './SparksPage.tsx';
-import { openSparksPage } from './sparks-route.ts';
+import { openSparkMemory, openSparksPage } from './sparks-route.ts';
 import { fakeServer, sparkView, usage, work } from './spark-test-support.ts';
 
 vi.mock('./SparkFiles.tsx', async (original) => ({
@@ -433,4 +434,60 @@ it('the remembered scroll is restored once Activity has loaded enough to hold it
   } finally {
     Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
   }
+});
+
+const MEMORY = {
+  sparkId: pip.id,
+  lines: [
+    {
+      id: sparkView('L').id,
+      text: 'We ship on Thursdays',
+      source: 'user',
+      conversationId: null,
+      conversationTitle: null,
+      revision: 1,
+      held: false,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    },
+  ],
+  usedChars: 20,
+  maxChars: 1500,
+  maxLines: 20,
+  lineMaxLength: 200,
+};
+
+function serveMemory(remote: boolean) {
+  const server = serve([pip, wren]);
+  const session = vi.spyOn(phoneApi, 'session').mockResolvedValue({ remote } as RemoteSession);
+  onTestFinished(() => session.mockRestore());
+  server.routes.set(`GET /api/teammates/${pip.id}/memory`, MEMORY);
+  return server;
+}
+
+it('a Spark has a Memory tab with its line count, and a View from a chat opens it', async () => {
+  const server = serveMemory(false);
+  show();
+  await openSpark('Pip');
+  const memory = await screen.findByRole('tab', { name: 'Memory 1' });
+  expect(server.count(`/api/teammates/${pip.id}/memory`)).toBe(1);
+  expect(server.count(/\/memory$/)).toBe(1);
+  fireEvent.click(memory);
+  expect(await screen.findByRole('region', { name: 'What Pip remembers' })).toBeTruthy();
+  back();
+  act(() => openSparkMemory(wren.id));
+  await screen.findByRole('heading', { level: 1, name: 'Wren' });
+  expect((await screen.findByRole('tab', { name: /^Memory/ })).getAttribute('aria-selected')).toBe(
+    'true',
+  );
+});
+
+it('a paired device sees no Memory tab and asks for no memory', async () => {
+  const server = serveMemory(true);
+  show();
+  await openSpark('Pip');
+  await screen.findByRole('tab', { name: /^Activity/ });
+  await waitFor(() => expect(server.count(`/api/teammates/${pip.id}/usage`)).toBe(1));
+  expect(screen.queryByRole('tab', { name: /^Memory/ })).toBeNull();
+  expect(server.count(/\/memory$/)).toBe(0);
 });

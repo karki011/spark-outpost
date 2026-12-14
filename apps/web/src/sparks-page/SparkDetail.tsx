@@ -10,19 +10,22 @@ import { PageTabs } from '../ui/PageTabs.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { SparkActivity } from './SparkActivity.tsx';
 import { SparkSummary } from './SparkDetails.tsx';
+import { SparkMemory } from './SparkMemory.tsx';
 import { SparkFiles, inSkillsScope, type FilesStart } from './SparkFiles.tsx';
 import { SparkStatePill, SparkStateSaid } from './SparkNow.tsx';
 import { SparkSetup } from './SparkSetup.tsx';
 import { statusLine } from './spark-live-model.ts';
 import { useFollowSparkFolder, useSparkFolder } from './use-crew-files.ts';
+import { useSparkMemory, useSparkMemoryShown } from './use-spark-memory.ts';
 import { useSparkSaveState, type SaveState } from './use-spark-save.ts';
 
-export type DetailTab = 'setup' | 'skills' | 'files' | 'activity';
+export type DetailTab = 'setup' | 'skills' | 'files' | 'memory' | 'activity';
 
 const TAB_LABELS: Record<DetailTab, string> = {
   setup: 'Setup',
   skills: 'Instructions and skills',
   files: 'Files',
+  memory: 'Memory',
   activity: 'Activity',
 };
 
@@ -70,6 +73,8 @@ export function SparkDetail({
   useFollowSparkFolder(spark.id, chatOpen);
   const saveState = useSparkSaveState(spark.id);
   const talk = useTalkTo(spark);
+  const memoryShown = useSparkMemoryShown();
+  const memory = useSparkMemory(spark.id, memoryShown);
   const [trying, setTrying] = useState(false);
   const [started, setStarted] = useState<{ sparkId: string; start: FilesStart } | null>(null);
   const start = started?.sparkId === spark.id ? started.start : null;
@@ -160,12 +165,21 @@ export function SparkDetail({
           </p>
         )}
         <PageTabs
-          ariaLabel={`${spark.name}: setup, instructions, files and activity`}
+          ariaLabel={`${spark.name}: setup, instructions, files${memoryShown ? ', memory' : ''} and activity`}
           idBase={tabsId}
           options={[
             { id: 'setup', label: TAB_LABELS.setup },
             { id: 'skills', label: TAB_LABELS.skills, count: folder.data?.skills.length ?? null },
             { id: 'files', label: TAB_LABELS.files, count: folder.data?.files.length ?? null },
+            ...(memoryShown
+              ? [
+                  {
+                    id: 'memory',
+                    label: TAB_LABELS.memory,
+                    count: memory.data?.lines.length ?? null,
+                  },
+                ]
+              : []),
             {
               id: 'activity',
               label: TAB_LABELS.activity,
@@ -190,6 +204,10 @@ export function SparkDetail({
             onOpenSpark={onOpenSpark}
             onDeleted={onBack}
           />
+        </div>
+      ) : tab === 'memory' ? (
+        <div id={panelId} className="spk-body" role="tabpanel" aria-label={TAB_LABELS.memory}>
+          {memoryShown && <SparkMemory key={spark.id} spark={spark} />}
         </div>
       ) : tab === 'activity' ? (
         <div id={panelId} className="spk-body" role="tabpanel" aria-label={TAB_LABELS.activity}>

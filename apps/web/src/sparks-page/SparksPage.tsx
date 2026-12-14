@@ -98,6 +98,7 @@ export function SparksPage() {
       (request: SparksPageRequest) => {
         open(request.sparkId);
         setTab(request.tab);
+        if (request.memory) setDetailTab('memory');
         if (request.builder) startBuilder();
       },
       [open, startBuilder],
