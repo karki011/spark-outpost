@@ -17,6 +17,7 @@ import {
   type RecordedHooks,
   type SparkToolsHarness,
 } from './spark-mcp-support.ts';
+import { assistantRun, assistantScope, assistantSetup, setActs } from './ask-spark-support.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
 let base: string;
@@ -203,5 +204,43 @@ describe('spark_link_repo', () => {
     await saveRemoteSwitches(t.db, t.workspaceId, { projects: true });
     const asked = await tools.call('spark_link_repo', { repo: '~/code/feature-identity' });
     expect(asked.json<{ outcome: string }>().outcome).toBe('waiting_for_user');
+  });
+});
+
+describe('spark_link_repo for Ask Spark', () => {
+  async function asAssistant(question: string): Promise<string> {
+    const assistant = await assistantSetup(t);
+    await setActs(t, 'act');
+    const runId = await assistantRun(t, assistant, question);
+    await tools.close();
+    tools = await startSparkTools(t, assistantScope(assistant, runId, recorded));
+    return assistant;
+  }
+
+  it('asks even in Act, then adds the repo as a camp and links it to no chat', async () => {
+    const assistant = await asAssistant('Set up a camp for feature-identity');
+    const asked = (await tools.call('spark_link_repo', { repo: '~/code/feature-identity' })).json<{
+      outcome: string;
+    }>();
+    expect(asked.outcome).toBe('waiting_for_user');
+    const card = await answerCard(t, SPARK_ACTION_OPTION.confirm);
+    expect(card.title).toBe('Add feature-identity as a camp?');
+    expect(card.options.map((option) => option.name)).toEqual(['Add camp', 'Don’t']);
+    const done = await cardResult(t, card.id);
+    expect(done.payload.sparkResult?.message).toBe('Added feature-identity as a camp.');
+    const names = (await listProjects(t.db, t.workspaceId)).map((project) => project.name);
+    expect(names).toContain('feature-identity');
+    expect(await conversationProjectIds(t.db, assistant)).toEqual([]);
+    expect(await conversationProjectIds(t.db, chat.conversationId)).toEqual([existing]);
+  });
+
+  it('shows no card for a repo that is already a camp', async () => {
+    await asAssistant('Set up a camp for existing');
+    const result = (await tools.call('spark_link_repo', { repo: 'existing' })).json<{
+      outcome: string;
+    }>();
+    expect(result.outcome).toBe('already_a_camp');
+    const { rowCount } = await t.db.query(`SELECT 1 FROM approvals WHERE kind = 'spark_action'`);
+    expect(rowCount).toBe(0);
   });
 });

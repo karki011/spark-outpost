@@ -28,10 +28,11 @@ export async function performCloneRepo(
   const settled = await clones.settled(job.id);
   const project = settled?.status === 'done' ? settled.project : null;
   if (!project) throw new Error(failureLine(settled, action.repo));
+  const where = `Cloned ${action.repo} into ${action.displayPath}`;
+  if (action.campOnly) return { message: `${where} and added it as a camp.`, url: null };
   const linked = await withTransaction(context.deps.db, (client) =>
     linkProjectToChat(client, workspaceId, conversationId, project.id),
   );
-  const where = `Cloned ${action.repo} into ${action.displayPath}`;
   if (linked === 'full') {
     return {
       message: `${where} and added it as a camp. This chat already links the most repositories it can, so it isn't linked here.`,

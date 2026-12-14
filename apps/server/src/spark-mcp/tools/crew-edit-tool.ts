@@ -26,7 +26,8 @@ import { listTeammates } from '../../persistence/teammates.ts';
 import { agentModelsFor } from '../../crew-flows/agent-problems.ts';
 import { modeCapProblems, newModes, raisedModeLabels } from '../../crew/workflow-modes.ts';
 import { actionFacts } from '../actions/action-policy.ts';
-import { actionRun } from '../actions/confirm.ts';
+import { assistantActs } from '../actions/ask-spark-limits.ts';
+import { ASK_SPARK_ACTOR, actionRun } from '../actions/confirm.ts';
 import { proposeCrewAction } from '../actions/crew-propose.ts';
 import { rulesSession, type RulesSession } from '../actions/rules-edit-session.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
@@ -121,7 +122,9 @@ async function editWorkflow(
   if (!plan.file) return { outcome: 'unchanged', message: `${plan.name} already says that.` };
   const modes = newModes(plan.file.before, plan.file.after);
   const run = actionRun(context.scope);
-  const own = (await actionFacts(context.deps.db, run.runId, 'crew_edit')).posture;
+  const own = run.scope.assistant
+    ? 'asks'
+    : (await actionFacts(context.deps.db, run.runId, 'crew_edit')).posture;
   const capped = modeCapProblems(modes, own);
   if (capped.length > 0) return problemsResult(capped);
   const raisesModes = await raisedModeLabels(context.deps.db, context.scope.workspaceId, modes);
@@ -178,12 +181,24 @@ async function withdraw(context: SparkToolContext, ids: string[]) {
   };
 }
 
+const ACTS_NAMES = { manual: 'Manual', act: 'Act' } as const;
+
+async function proposingSession(
+  context: SparkToolContext,
+  runId: string,
+): Promise<RulesSession | null> {
+  const session = await rulesSession(context.deps.db, runId);
+  if (!session || !context.scope.assistant) return session;
+  const acts = await assistantActs(context.deps.db, context.scope.workspaceId);
+  return { ...session, agent: ASK_SPARK_ACTOR, modeName: ACTS_NAMES[acts] };
+}
+
 async function edit(args: EditArgs, context: SparkToolContext) {
   const run = actionRun(context.scope);
   const { db } = context.deps;
   const refused = await crewEditRefusal(db, context.scope);
   if (refused) throw new SparkToolError(CREW_EDIT_REFUSALS[refused]);
-  const session = await rulesSession(db, run.runId);
+  const session = await proposingSession(context, run.runId);
   if (!session) throw new SparkToolError(CREW_EDIT_REFUSALS.no_chat);
   if (args.withdraw !== undefined) {
     const others = args.spark ?? args.workflow ?? args.remove ?? args.removeFolder ?? args.files;

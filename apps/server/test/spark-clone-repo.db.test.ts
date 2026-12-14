@@ -25,6 +25,7 @@ import {
   type RecordedHooks,
   type SparkToolsHarness,
 } from './spark-mcp-support.ts';
+import { assistantRun, assistantScope, assistantSetup, setActs } from './ask-spark-support.ts';
 import { createTestDb, eventually, startChat, type TestDb } from './support.ts';
 
 let world: GitHubWorld;
@@ -164,5 +165,48 @@ describe('spark_clone_repo', () => {
     expect(refused.text).toContain('Link a new folder or clone a repo');
     await saveRemoteSwitches(t.db, t.workspaceId, { projects: true });
     expect((await clone()).json<Asked>().outcome).toBe('waiting_for_user');
+  });
+});
+
+describe('the GitHub repo tools for Ask Spark', () => {
+  async function asAssistant(acts: 'manual' | 'act'): Promise<string> {
+    const assistant = await assistantSetup(t);
+    await setActs(t, acts);
+    const runId = await assistantRun(t, assistant, 'Set up a camp for acme/widgets');
+    tools = await startSparkTools(t, assistantScope(assistant, runId, recorded), {
+      clones: () => testCloneJobs(t, world),
+      researchCopies: world.research,
+    });
+    return assistant;
+  }
+
+  it('asks even in Act, then clones the repo, adds it as a camp and links it to no chat', async () => {
+    const assistant = await asAssistant('act');
+    expect((await clone()).json<Asked>().outcome).toBe('waiting_for_user');
+    const card = await answerCard(t, SPARK_ACTION_OPTION.confirm);
+    expect(card.title).toBe('Clone acme/widgets and add it as a camp?');
+    expect(card.options.map((option) => option.name)).toEqual(['Clone', 'Don’t']);
+    const done = await cardResult(t, card.id);
+    expect(done.payload.sparkResult?.message).toBe(
+      `Cloned acme/widgets into ~/${path.basename(repos)}/widgets and added it as a camp.`,
+    );
+    expect(await projectNames()).toContain('widgets');
+    expect(await conversationProjectIds(t.db, assistant)).toEqual([]);
+  });
+
+  it('asks before searching GitHub in Manual', async () => {
+    await asAssistant('manual');
+    const call = tools.call('spark_github_repos', { query: 'widgets' });
+    const card = await answerCard(t, SPARK_ACTION_OPTION.decline);
+    expect(card.title).toBe('Let the agent search your GitHub repositories?');
+    expect((await call).json<{ outcome: string }>().outcome).toBe('declined');
+  });
+
+  it('searches GitHub with no card in Act', async () => {
+    await asAssistant('act');
+    const searched = await tools.call('spark_github_repos', { query: 'widgets' });
+    expect(searched.text).toContain('GitHub is not connected');
+    const { rowCount } = await t.db.query(`SELECT 1 FROM approvals WHERE kind = 'spark_action'`);
+    expect(rowCount).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import type { WorkflowControlAction } from '@spark-outpost/contracts';
+import { sparkChatLink, type WorkflowControlAction } from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../api/run-target.ts';
 import type { Db } from '../persistence/db.ts';
 import { requestCancel } from '../persistence/runs.ts';
@@ -14,9 +14,14 @@ export interface WorkflowControlDeps {
   workspaceId: string;
   chatFolders?: string | undefined;
   fromChat?: string | null;
+  assistant?: boolean;
+  linkScheme?: string | undefined;
   store?: WorkflowStore;
   now?: () => Date;
 }
+
+const ASSISTANT_RESULT_STAYS =
+  'Its result stays in the run and goes to no chat’s agent: open the run under Sparks → Runs';
 
 export interface WorkflowControlDone {
   message: string;
@@ -43,17 +48,23 @@ async function run(deps: WorkflowControlDeps, action: WorkflowControlAction) {
       kind: 'run',
       workflowId: action.workflowId,
       messageId,
-      source: 'agent',
+      source: deps.assistant ? 'assistant' : 'agent',
       conversationId: null,
       projectId: action.project?.id ?? null,
       message: action.message,
-      settingsFrom: deps.fromChat ?? null,
+      settingsFrom: deps.assistant ? null : (deps.fromChat ?? null),
       ...(action.assignments ? { assignments: action.assignments } : {}),
     },
   );
+  const output = { workflowRunId: started.id, chatId: started.conversationId };
+  const line = `Started the ${action.name} workflow in a new chat.`;
+  if (!deps.assistant) return { message: line, output };
+  const link = started.conversationId
+    ? sparkChatLink(started.conversationId, deps.linkScheme)
+    : null;
   return {
-    message: `Started the ${action.name} workflow in a new chat.`,
-    output: { workflowRunId: started.id, chatId: started.conversationId },
+    message: `${line} ${ASSISTANT_RESULT_STAYS}${link ? `, or at ${link}` : '.'}`,
+    output: { ...output, ...(link ? { link } : {}) },
   };
 }
 

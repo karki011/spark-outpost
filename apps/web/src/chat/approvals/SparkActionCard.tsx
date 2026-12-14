@@ -294,6 +294,12 @@ function confirmNote(action: SparkAction, secretFiles?: readonly string[]): stri
     crewNote(action) ??
     pluginsNote(action);
   if (mac) return mac;
+  if (action.action === 'link_repo' && action.campOnly) {
+    return 'Spark adds the folder as a camp. It is linked to no chat.';
+  }
+  if (action.action === 'clone_repo' && action.campOnly) {
+    return 'Spark clones it with your GitHub sign-in and adds it as a camp. It is linked to no chat. Its hooks don’t run.';
+  }
   if (action.action === 'link_repo') {
     return 'The agent can then read and change files there, as in the chat’s other repos. It applies from your next message.';
   }

@@ -27,7 +27,13 @@ import {
 import { gitHubDepsFor } from '../deps.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
 import { clearRead, readCleared } from './read-gate.ts';
-import { link, openCardResult, openRepoCard, refusedFromDevice } from './repo-tools.ts';
+import {
+  CAMP_ONLY_NOTE,
+  link,
+  openCardResult,
+  openRepoCard,
+  refusedFromDevice,
+} from './repo-tools.ts';
 
 export const GITHUB_REPOS_TOOL = 'spark_github_repos';
 export const RESEARCH_REPO_TOOL = 'spark_research_repo';
@@ -258,12 +264,11 @@ async function cloneRepo(repo: string, context: SparkToolContext) {
   const slug = checkedSlug(repo);
   const local = await localCopy(context, slug);
   if (local?.linked) return { outcome: 'already_linked', path: local.path };
+  const campOnly = context.scope.assistant === true;
   if (local) {
     const linking = await link(local.path, context);
-    return {
-      ...linking,
-      note: `${slug} is already on this Mac at ${local.path}, so Spark asks to link it instead.`,
-    };
+    const instead = campOnly ? '' : ', so Spark asks to link it instead';
+    return { ...linking, note: `${slug} is already on this Mac at ${local.path}${instead}.` };
   }
   const open = await openRepoCard(context.deps.db, conversationId, 'clone_repo', 'repo', slug);
   if (open) return openCardResult(open);
@@ -273,8 +278,14 @@ async function cloneRepo(repo: string, context: SparkToolContext) {
     url: gitHubUrl(slug),
     ...(await cloneTarget(context, slug)),
     sizeKb: await sizeKb(context, slug),
+    ...(campOnly && { campOnly }),
   };
-  return proposeAction(context, action, { path: 'confirm', audit: { repo: slug } });
+  const asked = await proposeAction(context, action, {
+    path: 'confirm',
+    audit: { repo: slug },
+    ...(campOnly ? { confirmName: 'Clone' } : {}),
+  });
+  return campOnly ? { ...asked, note: CAMP_ONLY_NOTE } : asked;
 }
 
 export const githubReposTool = sparkTool({
