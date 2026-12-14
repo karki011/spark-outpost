@@ -53,6 +53,7 @@ interface ChatRowProps {
   settling: boolean;
   flash: boolean;
   index: number;
+  nested?: boolean;
   parentShown?: boolean;
   campHome?: boolean;
   leader?: TeammateTag | null;
@@ -71,7 +72,8 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { parentShown = true, campHome = false } = props;
+  const { parentShown = true, campHome = false, nested = false } = props;
+  const parentNamed = parentShown || nested;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -115,6 +117,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     isDragging ? 'placeholder' : '',
     flash ? 'flash' : '',
     chat.pinnedAt ? 'pinned' : '',
+    nested ? 'nested' : '',
     markKind === 'needs' ? 'needs' : '',
   ].filter(Boolean);
   const pointerListeners = pointerStart(listeners, draggable);
@@ -179,8 +182,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const spoken = spokenName([
     title,
     chat.pullRequest && PULL_REQUEST_LABELS[chat.pullRequest],
-    parentShown && chat.parent ? `thread of ${chat.parent.title}` : null,
-    parentShown && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
+    parentNamed && chat.parent ? `thread of ${chat.parent.title}` : null,
+    parentNamed && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
     terminal && 'Terminal session',
     chat.match?.parts.map((part) => part.text).join(''),
     linked && `with ${linked.name}`,

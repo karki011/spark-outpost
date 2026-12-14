@@ -3,7 +3,7 @@ title: Threads
 section: Threads
 type: concept
 order: 610
-summary: Chats in a camp, listed flat under its camp conversation with a status word each.
+summary: Chats in a camp, each thread indented under the chat that started it.
 ---
 
 Every chat in a camp is a thread. Pieces the camp conversation splits off report to it; one you start with **New thread** has none. What you type in a thread is your message to it.
@@ -14,7 +14,7 @@ Only the camp conversation starts them: [ask it to split](split-into-threads.md)
 
 | Where                                               | What you see                                                                                                           |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Camps** side panel                                | Each camp's card: the pinned **Camp conversation**, then its threads, flat                                             |
+| **Camps** side panel                                | Each camp's card: every chat, its threads indented under it                                                            |
 | Camp line                                           | Its name, [leader](glossary.md#camp-leader), thread count and what its threads do, such as **1 needs you · 2 working** |
 | Thread row                                          | A mark and its status word                                                                                             |
 | **N done**                                          | Finished threads in one row per camp; **Show** lists them                                                              |
