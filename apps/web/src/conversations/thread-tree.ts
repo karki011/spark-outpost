@@ -12,8 +12,8 @@ export function leavingDeletedParents(
   });
 }
 
-export function threadCountLabel(count: number): string {
-  return count === 1 ? '1 thread' : `${count} threads`;
+export function chatCountLabel(count: number): string {
+  return count === 1 ? '1 chat' : `${count} chats`;
 }
 
 export function parentMarkText(chat: ConversationSummary, campShown = false): string | null {

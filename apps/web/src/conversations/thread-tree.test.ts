@@ -5,7 +5,7 @@ import {
   markedTitle,
   nameInParent,
   parentMarkText,
-  threadCountLabel,
+  chatCountLabel,
 } from './thread-tree.ts';
 
 const chat = (id: string, extra: Partial<ConversationSummary> = {}): ConversationSummary => ({
@@ -40,8 +40,8 @@ const sub = (
 
 describe('thread count', () => {
   it('words one and several', () => {
-    expect(threadCountLabel(1)).toBe('1 thread');
-    expect(threadCountLabel(4)).toBe('4 threads');
+    expect(chatCountLabel(1)).toBe('1 chat');
+    expect(chatCountLabel(4)).toBe('4 chats');
   });
 });
 
