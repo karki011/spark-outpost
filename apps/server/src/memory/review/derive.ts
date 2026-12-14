@@ -197,8 +197,6 @@ async function observed(pass: Pass, habit: HabitRow): Promise<boolean> {
       at,
     );
   };
-  // A suggestion uses the original wording, a learned line uses the template.
-  // Respect both decisions before collecting evidence or offering a suggestion.
   if (blocked(habit.text, habit.created_at)) return true;
   const preference = nominated(habit.text, habit.typed);
   if (!preference) return false;

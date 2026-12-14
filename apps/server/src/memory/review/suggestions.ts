@@ -212,7 +212,6 @@ export async function dismissSuggestion(
     if (!suggestion || !(await decide(client, suggestion, 'dismissed', now))) return false;
     const hash = suppressionHash(workspaceId, suggestion.teammate_id, suggestion.body_key);
     await suppress(client, workspaceId, suggestion.teammate_id, hash, 'dismissed');
-    // Discard pending evidence so dismissed requests cannot count toward promotion.
     const preference = classifyPreference(suggestion.body);
     if (preference) {
       await client.query(
