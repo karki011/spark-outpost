@@ -7,6 +7,7 @@ import {
   memoryLearningState,
   setMemoryLearning,
 } from '../src/memory/learned/service.ts';
+import { deriveSuggestions } from '../src/memory/review/derive.ts';
 import { setMemorySuggestions } from '../src/memory/review/service.ts';
 import { rowCount, seedSpark, seedWorld, type World } from './memory-preview-support.ts';
 import {
@@ -24,7 +25,7 @@ import {
   textsOf,
   type Camps,
 } from './memory-learned-support.ts';
-import { START, dayAt, suggestionsOn, waiting } from './memory-suggestions-support.ts';
+import { START, dayAt, review, suggestionsOn, waiting } from './memory-suggestions-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -285,14 +286,22 @@ describe('receipts and bounds', () => {
     expect(reviews.map((row) => row.applied)).toEqual([1, 0]);
   });
 
-  it('shares the 20 changes a day with suggestions and saves the next day', async () => {
-    await reviewAt(t.db, t.workspaceId, START);
-    await t.db.query('UPDATE memory_reviews SET proposed = 20');
-    await askAcrossCamps(w, camps, SHORT_REPLIES, FIRST);
-    await reviewAt(t.db, t.workspaceId, hoursAfter(START, 12));
-    expect(await entries(dayAt(1))).toEqual([]);
+  it('shares the 20 changes a day with suggestions and saves the rest the next day', async () => {
+    for (const text of [SHORT_REPLIES, BULLETS]) {
+      await ask(w, { chat: camps.webChat, text, at: FIRST });
+      await ask(w, { chat: camps.apiChat, text: `${text} please`, at: hoursAfter(FIRST, 25) });
+    }
     await reviewAt(t.db, t.workspaceId, dayAt(2));
-    expect(textsOf(await entries(dayAt(2)))).toEqual(['Keep replies short.']);
+    expect(await waiting(t.db, t.workspaceId, dayAt(2))).toHaveLength(4);
+    await review(t.db, t.workspaceId, dayAt(3));
+    await t.db.query('UPDATE memory_reviews SET proposed = 19');
+    for (const text of [SHORT_REPLIES, BULLETS]) {
+      await ask(w, { chat: camps.webChat, text, at: hoursAfter(dayAt(2), 1) });
+    }
+    await deriveSuggestions(t.db, t.workspaceId, dayAt(3));
+    expect(await entries(dayAt(3))).toHaveLength(1);
+    await reviewAt(t.db, t.workspaceId, dayAt(4));
+    expect(await entries(dayAt(4))).toHaveLength(2);
   });
 
   it('stops at 100 learned lines in the workspace and learns again once one is removed', async () => {
