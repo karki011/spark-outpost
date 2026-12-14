@@ -204,6 +204,7 @@ export const SPEC_GROUPS = {
     'spark-crew-edit',
     'spark-decisions',
     'spark-live',
+    'spark-memory',
     'spark-mention',
     'spark-setup',
     'spark-sheet',
