@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { connectionForPull, parsePullId } from '../../github-inbox/review/material.ts';
+import { reviewForRun } from '../../github-inbox/review/views.ts';
 import { connectionFor } from '../../ship/github/access.ts';
 import { GITHUB_VIA, GitHubApiError, type GitHubConnection } from '../../ship/github/connection.ts';
-import { listPulls, readPull, type Range } from '../../ship/github/pull-reads.ts';
+import { listPulls, readPull, type PullSection, type Range } from '../../ship/github/pull-reads.ts';
 import { pickRemote } from '../../ship/git.ts';
 import { parseRemoteUrl, repoSlug, type RemoteRepo } from '../../ship/remote.ts';
+import { redactValue } from '../../audit/redact.ts';
+import { RESULT_MAX_CHARS, RESULT_MAX_ITEMS } from '../format.ts';
 import { gitHubDepsFor } from '../deps.ts';
 import {
   limitInput,
@@ -67,7 +71,7 @@ function pageOf<T>(list: { total: number; items: T[] }, range: Range) {
     total: list.total,
     offset: range.offset,
     items: list.items,
-    ...(next < list.total ? { nextOffset: next } : {}),
+    ...(list.items.length && next < list.total ? { nextOffset: next } : {}),
   };
 }
 
@@ -88,6 +92,23 @@ async function pullRequests(
   };
 }
 
+async function reviewRepo({ deps, scope }: SparkToolContext, number: number) {
+  const review = scope.runId ? await reviewForRun(deps.db, scope.runId) : null;
+  if (
+    !review?.host ||
+    review.workspaceId !== scope.workspaceId ||
+    parsePullId(review.pull)?.number !== number
+  ) {
+    throw new SparkToolError('Only the pull request assigned to this review is available.');
+  }
+  const { linked, connection } = await connectionForPull(
+    gitHubDepsFor(deps, scope),
+    review.pull,
+    review.host,
+  );
+  return { project: null, repo: linked.repo, connection };
+}
+
 async function pullRequest(
   context: SparkToolContext,
   args: {
@@ -96,32 +117,61 @@ async function pullRequest(
     offset: number;
     limit: number;
     maxChars: number;
+    section?: PullSection | undefined;
   },
 ) {
-  const { project, repo, connection } = await projectRepo(context, args.project);
+  const { project, repo, connection } = context.scope.reviewRun
+    ? await reviewRepo(context, args.number)
+    : await projectRepo(context, args.project);
   const range = { offset: args.offset, limit: args.limit };
   const pull = await reading(repo, `pull request #${args.number}`, () =>
-    readPull(connection, repo, args.number, range),
+    readPull(connection, repo, args.number, range, args.section),
   );
   const clipBody = <T extends { body: string }>(item: T) => ({
     ...item,
     body: clip(item.body, args.maxChars),
   });
+  const origin = { project, repo: repoSlug(repo), via: GITHUB_VIA[connection.method] };
+  const reviews = pull.reviews.map(clipBody);
+  const lists = {
+    files: pull.files,
+    reviewComments: { ...pull.reviewComments, items: pull.reviewComments.items.map(clipBody) },
+    issueComments: { ...pull.issueComments, items: pull.issueComments.items.map(clipBody) },
+  };
+  const section = args.section;
+  if (section) {
+    const gates = { checks: pull.checks, statuses: pull.statuses, reviews };
+    const list =
+      section === 'checks' || section === 'statuses' || section === 'reviews'
+        ? {
+            total: gates[section].length,
+            items: gates[section].slice(range.offset, range.offset + range.limit),
+          }
+        : lists[section];
+    const meta = {
+      ...origin,
+      number: pull.number,
+      headSha: pull.headSha,
+      section,
+      checksComplete: pull.checksComplete,
+      statusesComplete: pull.statusesComplete,
+      reviewsComplete: pull.reviewsComplete,
+    };
+    let items: unknown[] = list.items.slice(0, RESULT_MAX_ITEMS);
+    const result = () => ({ ...meta, ...pageOf({ total: list.total, items }, range) });
+    while (items.length > 1 && JSON.stringify(redactValue(result())).length > RESULT_MAX_CHARS) {
+      items = items.slice(0, Math.floor(items.length / 2));
+    }
+    return result();
+  }
   return {
-    project,
-    repo: repoSlug(repo),
-    via: GITHUB_VIA[connection.method],
+    ...origin,
     ...pull,
+    reviews,
     body: clip(pull.body, args.maxChars),
-    files: pageOf(pull.files, range),
-    reviewComments: pageOf(
-      { total: pull.reviewComments.total, items: pull.reviewComments.items.map(clipBody) },
-      range,
-    ),
-    issueComments: pageOf(
-      { total: pull.issueComments.total, items: pull.issueComments.items.map(clipBody) },
-      range,
-    ),
+    files: pageOf(lists.files, range),
+    reviewComments: pageOf(lists.reviewComments, range),
+    issueComments: pageOf(lists.issueComments, range),
   };
 }
 
@@ -146,10 +196,13 @@ export const githubTools = [
     needs: 'pull_requests',
     title: 'Pull request',
     description:
-      "One pull request on a camp's GitHub repo: title, body, state, author, branches, size, checks, reviews, and paged changed files, review comments and comments. offset/limit page all three lists together.",
+      "One pull request on a camp's GitHub repo (in Reviews, only the assigned PR, ignoring project): full headSha, CI checks and commit statuses, reviews, files and comments. For shortened lists request section from offset 0 and follow nextOffset. Complete flags indicate upstream coverage only. Without section, offset/limit page files and both comment lists together.",
     input: {
       project: projectInput,
       number: z.number().int().positive().describe('Pull request number.'),
+      section: z
+        .enum(['checks', 'statuses', 'reviews', 'files', 'reviewComments', 'issueComments'])
+        .optional(),
       offset: offsetInput,
       limit: limitInput(30, 100),
       maxChars: z

@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { createProject } from '../src/projects/projects.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
+import { startSparkMcpHost } from '../src/spark-mcp/host.ts';
 import { callSparkTool } from '../src/spark-mcp/server.ts';
 import { githubTools } from '../src/spark-mcp/tools/github-tools.ts';
 import type { FakePull } from './fake-github.ts';
 import { repoWithRemote, startGitHubStub, type GitHubStub } from './ship-support.ts';
-import { toolDeps } from './spark-mcp-support.ts';
-import { createTestDb, type TestDb } from './support.ts';
+import { connectClient, toolDeps } from './spark-mcp-support.ts';
+import { createTestDb, startChat, type TestDb } from './support.ts';
 
 const SAVED_TOKEN = 'savedtok-0123456789ABCDEFabcdef';
 const LEAKED_TOKEN = `ghp_${'a1B2c3D4e5'.repeat(4)}`;
@@ -67,17 +68,21 @@ function addPull(number: number, fields: Partial<FakePull> = {}) {
   });
 }
 
+function deps() {
+  return toolDeps(t, {
+    secrets,
+    github: {
+      runCommand: async () => ({ code: 1, stdout: '', stderr: 'gh missing' }),
+      locateGh: async () => null,
+      apiUrl: stub.url,
+    },
+  });
+}
+
 async function call(name: string, args: Record<string, unknown>) {
   const tool = githubTools.find((entry) => entry.name === name)!;
   const context = {
-    deps: toolDeps(t, {
-      secrets,
-      github: {
-        runCommand: async () => ({ code: 1, stdout: '', stderr: 'gh missing' }),
-        locateGh: async () => null,
-        apiUrl: stub.url,
-      },
-    }),
+    deps: deps(),
     scope: { workspaceId: t.workspaceId, conversationId: null, runId: null },
   };
   const result = await callSparkTool(tool, args, context);
@@ -178,6 +183,90 @@ describe('spark_pull_requests', () => {
 });
 
 describe('spark_pr', () => {
+  it('exposes live PR evidence to a read-only workflow without granting writes', async () => {
+    const project = await linkProject();
+    await connectGitHub();
+    const sha = 'c45225cd9a13770aa7dc59636874fb3726c830e5';
+    addPull(7, {
+      sha,
+      checks: Array.from({ length: 101 }, (_, i) => ({
+        name: 'test-' + i,
+        status: 'completed',
+        conclusion: i === 100 ? 'failure' : 'success',
+      })),
+      statuses: [{ context: 'deploy', state: 'success' }],
+      issueComments: [{ user: { login: 'bot' }, body: 'Review ready' }],
+    });
+    const chat = await startChat(t, 'Review this PR');
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)',
+      [chat.conversationId, project.id],
+    );
+    const host = await startSparkMcpHost(deps());
+    try {
+      const grant = await host.grant({
+        workspaceId: t.workspaceId,
+        ...chat,
+        readOnly: true,
+        codeMode: true,
+      });
+      const client = await connectClient(grant);
+      try {
+        const names = (await client.listTools()).tools.map((tool) => tool.name);
+        expect(names).toContain('spark_pr');
+        expect(names).not.toContain('spark_push');
+        expect(names).not.toContain('spark_pull_request');
+        const result = await client.callTool({ name: 'spark_pr', arguments: { number: 7 } });
+        const content = result.content as { text: string }[];
+        expect(JSON.parse(content[0]!.text)).toMatchObject({
+          repo: 'acme/widgets',
+          headSha: sha,
+          checksComplete: true,
+          statusesComplete: true,
+          reviewsComplete: true,
+          ci: { state: 'failing' },
+          statuses: [{ context: 'deploy', state: 'success' }],
+          issueComments: { items: [{ body: 'Review ready' }] },
+        });
+      } finally {
+        await client.close();
+      }
+    } finally {
+      await host.close();
+    }
+  });
+
+  it('advances by delivered reviews even when the result budget shortens a page', async () => {
+    const project = await linkProject();
+    await connectGitHub();
+    addPull(8, {
+      reviews: Array.from({ length: 12 }, (_, i) => ({
+        id: i + 1,
+        user: { login: 'ana' },
+        state: 'COMMENTED',
+        body: LEAKED_TOKEN + ' review text'.repeat(320),
+      })),
+    });
+    const ids: number[] = [];
+    while (ids.length < 12) {
+      const result = await call('spark_pr', {
+        project: project.name,
+        number: 8,
+        section: 'reviews',
+        offset: ids.length,
+        limit: 100,
+        maxChars: 4000,
+      });
+      expect(result.text).not.toContain(LEAKED_TOKEN);
+      const page = result.json<{ items: { id: number }[]; nextOffset?: number }>();
+      expect(page.items.length).toBeGreaterThan(0);
+      expect(page.items.length).toBeLessThan(12);
+      ids.push(...page.items.map((item) => item.id));
+      expect(page.nextOffset).toBe(ids.length === 12 ? undefined : ids.length);
+    }
+    expect(ids).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  });
+
   it('reads one pull request with paged files and comments, redacted and clipped', async () => {
     const project = await linkProject();
     await connectGitHub();

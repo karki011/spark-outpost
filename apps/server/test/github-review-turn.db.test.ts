@@ -16,7 +16,7 @@ import {
   reviewWorld,
   type ReviewWorld,
 } from './github-review-support.ts';
-import { toolDeps } from './spark-mcp-support.ts';
+import { connectClient, toolDeps } from './spark-mcp-support.ts';
 import { eventually } from './support.ts';
 import { connectAgents, startTurnWorker } from './turn-worker.ts';
 
@@ -119,6 +119,8 @@ describe('an auto-review run end to end', () => {
     for (const offered of reviewGrants) {
       expect(offered).toContain('spark_github_review_post');
       expect(offered).toContain('spark_docs');
+      expect(offered).toContain('spark_pr');
+      expect(offered).not.toContain('spark_pull_requests');
       for (const tool of ['spark_artifact', 'spark_crew_edit', 'spark_rules_edit']) {
         expect(offered).not.toContain(tool);
       }
@@ -136,6 +138,22 @@ describe('an auto-review run end to end', () => {
     const withoutPosting = sparkToolsFor(scope, await sparkAvailability(deps, scope));
     expect(withoutPosting.map((tool) => tool.name)).not.toContain('spark_github_review_post');
 
+    const client = await connectClient(await host.grant({ ...scope, readOnly: true }));
+    try {
+      const read = await client.callTool({ name: 'spark_pr', arguments: { number: 1 } });
+      expect(JSON.parse((read.content as { text: string }[])[0]!.text)).toMatchObject({
+        repo: 'acme/widgets',
+        number: 1,
+        headSha: SHA,
+      });
+      const other = await client.callTool({ name: 'spark_pr', arguments: { number: 2 } });
+      expect(other.isError).toBe(true);
+      expect(other.content).toEqual([
+        expect.objectContaining({ text: expect.stringContaining('assigned to this review') }),
+      ]);
+    } finally {
+      await client.close();
+    }
     await checkReviews(world.deps);
     expect((await world.t.db.query('SELECT 1 FROM github_reviews')).rowCount).toBe(1);
   }, 120_000);

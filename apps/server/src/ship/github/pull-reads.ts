@@ -2,9 +2,10 @@ import { z } from 'zod';
 import type { PullRequestState } from '@spark-outpost/contracts';
 import { pullRequestState } from '../../tickets/pull-status.ts';
 import { checkRunsState, failedCheckRuns } from './check-runs.ts';
-import { repoPath, type GitHubConnection, type RepoRef } from './connection.ts';
+import { GitHubApiError, repoPath, type GitHubConnection, type RepoRef } from './connection.ts';
 
 export const GITHUB_PAGE_SIZE = 100;
+const MAX_GATE_PAGES = 5;
 
 const loginSchema = z.object({ login: z.string() }).nullable();
 
@@ -15,7 +16,7 @@ const listedPullSchema = z.object({
   state: z.enum(['open', 'closed']),
   draft: z.boolean().optional(),
   user: loginSchema,
-  head: z.object({ ref: z.string(), sha: z.string() }),
+  head: z.object({ ref: z.string(), sha: z.string().min(1) }),
   base: z.object({ ref: z.string() }),
   created_at: z.string(),
   updated_at: z.string(),
@@ -34,9 +35,29 @@ const pullDetailSchema = listedPullSchema.extend({
   review_comments: z.number().int().default(0),
 });
 
-const reviewSchema = z.object({ user: loginSchema, state: z.string() });
+const reviewSchema = z.object({
+  id: z.number().int().optional(),
+  user: loginSchema,
+  state: z.string(),
+  body: z.string().nullish(),
+  commit_id: z.string().nullish(),
+  submitted_at: z.string().nullish(),
+});
+
+const totalCount = z.number().int().nonnegative().optional();
+
+const statusesSchema = z.object({
+  total_count: totalCount,
+  statuses: z.array(
+    z.object({
+      context: z.string(),
+      state: z.enum(['error', 'failure', 'pending', 'success']),
+    }),
+  ),
+});
 
 const checkRunsSchema = z.object({
+  total_count: totalCount,
   check_runs: z.array(
     z.object({ name: z.string(), status: z.string(), conclusion: z.string().nullable() }),
   ),
@@ -49,15 +70,33 @@ const fileSchema = z.object({
   deletions: z.number().int(),
 });
 
-const reviewCommentSchema = z.object({
-  path: z.string(),
-  line: z.number().int().nullable().optional(),
+const issueCommentSchema = z.object({
+  id: z.number().int().optional(),
   user: loginSchema,
   body: z.string(),
+  created_at: z.string().nullish(),
+  updated_at: z.string().nullish(),
+  html_url: z.string().nullish(),
 });
 
-const issueCommentSchema = z.object({ user: loginSchema, body: z.string() });
+const reviewCommentSchema = issueCommentSchema.extend({
+  path: z.string(),
+  line: z.number().int().nullish(),
+  commit_id: z.string().nullish(),
+});
 
+function commentFields(comment: z.infer<typeof issueCommentSchema>) {
+  return {
+    id: comment.id,
+    user: login(comment.user),
+    body: comment.body,
+    createdAt: comment.created_at,
+    updatedAt: comment.updated_at,
+    url: comment.html_url,
+  };
+}
+
+type CommitStatus = z.infer<typeof statusesSchema>['statuses'][number];
 type PullDetail = z.infer<typeof pullDetailSchema>;
 type Review = z.infer<typeof reviewSchema>;
 export type CheckRun = z.infer<typeof checkRunsSchema>['check_runs'][number];
@@ -123,25 +162,80 @@ async function readRange<T>(
   return lists.flat().slice(start, start + range.limit);
 }
 
-async function pullBasics(connection: GitHubConnection, repo: RepoRef, number: number) {
-  const path = `${repoPath(repo)}/pulls/${number}`;
-  const pull = await connection.get(path, pullDetailSchema, `reading pull request #${number}`);
-  const [reviews, checks] = await Promise.all([
-    connection.get(
-      `${path}/reviews?per_page=${GITHUB_PAGE_SIZE}`,
-      z.array(reviewSchema),
-      `reading the reviews of #${number}`,
-    ),
-    connection.get(
-      `${repoPath(repo)}/commits/${encodeURIComponent(pull.head.sha)}/check-runs?per_page=${GITHUB_PAGE_SIZE}`,
-      checkRunsSchema,
-      `reading the checks of #${number}`,
-    ),
-  ]);
-  return { path, pull, reviews, checks: checks.check_runs };
+interface GatePage<T> {
+  items: T[];
+  total?: number | undefined;
 }
 
-function summary(pull: PullDetail, reviews: Review[], checks: CheckRun[]) {
+async function readPages<T>(
+  path: string,
+  maxPages: number,
+  read: (url: string) => Promise<GatePage<T>>,
+) {
+  const items: T[] = [];
+  let expected: number | undefined;
+  for (let page = 1; page <= maxPages; page++) {
+    const result = await read(`${path}?per_page=${GITHUB_PAGE_SIZE}&page=${page}`);
+    items.push(...result.items);
+    if (expected !== undefined && expected !== result.total) break;
+    expected = result.total;
+    if (expected === items.length) return { items, complete: true };
+    if (result.items.length < GITHUB_PAGE_SIZE) return { items, complete: expected === undefined };
+  }
+  return { items, complete: false };
+}
+
+async function commitStatuses(connection: GitHubConnection, commit: string, number: number) {
+  try {
+    return await readPages(`${commit}/status`, MAX_GATE_PAGES, async (url) => {
+      const result = await connection.get(
+        url,
+        statusesSchema,
+        `reading commit statuses of #${number}`,
+      );
+      return { items: result.statuses, total: result.total_count };
+    });
+  } catch (error) {
+    if (!(error instanceof GitHubApiError) || ![403, 404].includes(error.status)) throw error;
+    return { items: [], complete: false };
+  }
+}
+
+function asCheck({ context, state }: CommitStatus): CheckRun {
+  if (state === 'pending') return { name: context, status: 'in_progress', conclusion: null };
+  return {
+    name: context,
+    status: 'completed',
+    conclusion: state === 'success' ? 'success' : 'failure',
+  };
+}
+
+async function pullBasics(
+  connection: GitHubConnection,
+  repo: RepoRef,
+  number: number,
+  detail: boolean,
+) {
+  const path = `${repoPath(repo)}/pulls/${number}`;
+  const pull = await connection.get(path, pullDetailSchema, `reading pull request #${number}`);
+  const commit = `${repoPath(repo)}/commits/${encodeURIComponent(pull.head.sha)}`;
+  const pages = detail ? MAX_GATE_PAGES : 1;
+  const [reviews, checks, statuses] = await Promise.all([
+    readPages(`${path}/reviews`, pages, async (url) => ({
+      items: await connection.get(url, z.array(reviewSchema), `reading the reviews of #${number}`),
+    })),
+    readPages(`${commit}/check-runs`, pages, async (url) => {
+      const result = await connection.get(url, checkRunsSchema, `reading the checks of #${number}`);
+      return { items: result.check_runs, total: result.total_count };
+    }),
+    detail ? commitStatuses(connection, commit, number) : null,
+  ]);
+  return { path, pull, reviews, checks, statuses };
+}
+
+function summary({ pull, reviews, checks, statuses }: Awaited<ReturnType<typeof pullBasics>>) {
+  const complete = checks.complete && (statuses?.complete ?? true);
+  const ci = ciStatus([...checks.items, ...(statuses?.items.map(asCheck) ?? [])]);
   return {
     number: pull.number,
     title: pull.title,
@@ -153,8 +247,10 @@ function summary(pull: PullDetail, reviews: Review[], checks: CheckRun[]) {
     createdAt: pull.created_at,
     updatedAt: pull.updated_at,
     url: pull.html_url,
-    reviewState: reviewState(pull, reviews),
-    ci: ciStatus(checks),
+    checksComplete: checks.complete,
+    reviewsComplete: reviews.complete,
+    reviewState: reviewState(pull, reviews.complete ? reviews.items : []),
+    ci: !complete && ci.state !== 'failing' ? { state: 'pending' as const } : ci,
     mergeable: pull.mergeable ?? null,
     mergeState: pull.mergeable_state ?? null,
   };
@@ -175,54 +271,88 @@ export async function listPulls(
     'listing pull requests',
   );
   return Promise.all(
-    listed.slice(0, limit).map(async ({ number }) => {
-      const { pull, reviews, checks } = await pullBasics(connection, repo, number);
-      return summary(pull, reviews, checks);
-    }),
+    listed
+      .slice(0, limit)
+      .map(async ({ number }) => summary(await pullBasics(connection, repo, number, false))),
   );
 }
+
+export type PullSection =
+  'files' | 'reviewComments' | 'issueComments' | 'checks' | 'statuses' | 'reviews';
 
 export async function readPull(
   connection: GitHubConnection,
   repo: RepoRef,
   number: number,
   range: Range,
+  section?: PullSection,
 ) {
-  const { path, pull, reviews, checks } = await pullBasics(connection, repo, number);
+  const data = await pullBasics(connection, repo, number, true);
+  const { path, pull, reviews, checks, statuses } = data;
   const issuePath = `${repoPath(repo)}/issues/${number}/comments`;
   const [files, reviewComments, issueComments] = await Promise.all([
-    readRange(connection, `${path}/files`, fileSchema, pull.changed_files, range, 'reading files'),
-    readRange(
-      connection,
-      `${path}/comments`,
-      reviewCommentSchema,
-      pull.review_comments,
-      range,
-      'reading review comments',
-    ),
-    readRange(connection, issuePath, issueCommentSchema, pull.comments, range, 'reading comments'),
+    section && section !== 'files'
+      ? []
+      : readRange(
+          connection,
+          `${path}/files`,
+          fileSchema,
+          pull.changed_files,
+          range,
+          'reading files',
+        ),
+    section && section !== 'reviewComments'
+      ? []
+      : readRange(
+          connection,
+          `${path}/comments`,
+          reviewCommentSchema,
+          pull.review_comments,
+          range,
+          'reading review comments',
+        ),
+    section && section !== 'issueComments'
+      ? []
+      : readRange(
+          connection,
+          issuePath,
+          issueCommentSchema,
+          pull.comments,
+          range,
+          'reading comments',
+        ),
   ]);
   return {
-    ...summary(pull, reviews, checks),
+    ...summary(data),
+    headSha: pull.head.sha,
+    statusesComplete: statuses?.complete ?? false,
+    statuses: statuses?.items ?? [],
     body: pull.body ?? '',
     merged: pull.merged ?? pull.merged_at != null,
     additions: pull.additions,
     deletions: pull.deletions,
     files: { total: pull.changed_files, items: files },
-    checks,
-    reviews: reviews.map((review) => ({ user: login(review.user), state: review.state })),
+    checks: checks.items,
+    reviews: reviews.items.map((review) => ({
+      id: review.id,
+      user: login(review.user),
+      state: review.state,
+      body: review.body ?? '',
+      commitSha: review.commit_id,
+      submittedAt: review.submitted_at,
+    })),
     reviewComments: {
       total: pull.review_comments,
       items: reviewComments.map((comment) => ({
         path: comment.path,
         line: comment.line ?? null,
-        user: login(comment.user),
-        body: comment.body,
+        ...commentFields(comment),
+        commitSha: comment.commit_id,
       })),
     },
     issueComments: {
       total: pull.comments,
-      items: issueComments.map((comment) => ({ user: login(comment.user), body: comment.body })),
+      items: issueComments.map(commentFields),
     },
   };
 }

@@ -30,6 +30,17 @@ describe('the prompt a reviewer gets', () => {
     expect(prompt).not.toMatch(/format your/i);
   });
 
+  it('keeps Codex PR reads separate from the permission to post', () => {
+    const prompt = reviewStepPrompt({ ...job, provider: 'codex' });
+    expect(prompt).toContain('direct spark_pr');
+    expect(prompt).toContain('issueComments');
+    expect(prompt).toContain('reviewComments');
+    expect(prompt).toContain('no way to post');
+    expect(prompt).not.toContain(POST_TOOL_NAME);
+    expect(prompt.endsWith(RESULT_ASK.join('\n'))).toBe(true);
+    expect(reviewStepPrompt({ ...job, provider: 'claude' })).not.toContain('Codex');
+  });
+
   it('names the post tool only for a switched-on repository and leaves posting to the reviewer', () => {
     expect(reviewStepPrompt(job)).not.toContain(POST_TOOL_NAME);
     const posts = reviewStepPrompt({ ...job, permission: { mayPost: true } });
