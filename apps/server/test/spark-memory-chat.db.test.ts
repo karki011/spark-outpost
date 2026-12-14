@@ -140,6 +140,8 @@ describe('a named remember command typed in a chat', () => {
     'Juniper and Atlas, remember we ship on Thursdays',
     '@Juniper @Atlas remember we ship on Thursdays',
     'Juniper, remember we ship on Thursdays and deploy',
+    'Juniper, remember that replies end with ZEBRA-2 and also list the files',
+    'Juniper, remember we ship on Thursdays, then draft the notes',
     'Juniper, remember we ship on Thursdays\nand on Fridays',
     'Juniper, remember what happened yesterday?',
     'Juniper, remember to run the tests',

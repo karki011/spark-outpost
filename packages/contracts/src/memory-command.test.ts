@@ -158,3 +158,50 @@ describe('a command re-addressed by the user’s own pick', () => {
     expect(memoryCommandTo('Junipr, hello there', JUNIPER)).toBeNull();
   });
 });
+
+describe('a second request joined to a memory command', () => {
+  const MIXED = [
+    'replies end with ZEBRA-2 and also list the files',
+    'tabs and then summarise the diff',
+    'tabs, then rename the branch',
+    'tabs, also tidy the imports',
+    'tabs and please rebase onto main',
+    'tabs, and also archive this chat',
+    'tabs, and then ping the team',
+    'tabs then also reformat the file',
+    'tabs; reformat the file',
+    'tabs and also please lint',
+    'we ship on Thursdays, please draft the notes',
+    'we ship on Thursdays, and please draft the notes',
+    'tabs and deploy',
+    'we ship on Thursdays also please draft the notes',
+  ];
+  const PLAIN = [
+    'we ship on Tuesdays and Thursdays',
+    'I like tea and coffee',
+    'we also ship on Fridays',
+    'Atlas and I pair on reviews',
+    'reviews lead with the highest severity finding',
+    'summaries stay short and plain',
+    'the changelog is updated and linked in every pull request',
+    'I read replies on my phone and on the Mac',
+    'tests come first, lint second',
+    'branch names start with the ticket key and a slash',
+    'commit subjects are imperative and under 60 characters',
+    'I also prefer bullet points',
+    'the team is in Lisbon and Toronto',
+    'then-clauses stay on one line',
+  ];
+
+  it.each(MIXED)('refuses "%s"', (body) => {
+    expect(parse(`Juniper, remember ${body}`)).toEqual({ kind: 'rejected', reason: 'mixed' });
+    expect(memoryCommandTo(`Junipr, remember ${body}`, JUNIPER)).toEqual({
+      kind: 'rejected',
+      reason: 'mixed',
+    });
+  });
+
+  it.each(PLAIN)('saves "%s"', (body) => {
+    expect(parse(`Juniper, remember ${body}`)).toMatchObject({ kind: 'spark', text: body });
+  });
+});

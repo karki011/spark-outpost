@@ -34,6 +34,16 @@ const SECOND_SENTENCE = /[.!;]\s+\S/u;
 const ALSO_DO =
   /\b(?:and|then)\s+(?:(?:then|also|please)\s+)*(?:deploy|push|commit|merge|fix|run|open|create|start|delete|send|install|update|write)\b/iu;
 
+const JOINED_REQUEST = new RegExp(
+  [
+    '\\band\\s+(?:also|then|please)\\b',
+    ',\\s*(?:then|also|please)\\b',
+    '\\bthen\\s+also\\b',
+    '\\balso\\s+please\\b',
+  ].join('|'),
+  'iu',
+);
+
 function addressKey(name: string): string {
   return sparkNameKey(name.normalize('NFKC').replace(/^@/, ''));
 }
@@ -65,7 +75,7 @@ function addressOf(prefix: string, names: MemoryNames): Address {
 function commandFor(to: Addressee, message: string, body: string): ParsedMemoryCommand | null {
   if (message.endsWith('?')) return null;
   if (/[\r\n]/.test(message)) return { kind: 'rejected', reason: 'multiline' };
-  if (SECOND_SENTENCE.test(body) || ALSO_DO.test(body))
+  if (SECOND_SENTENCE.test(body) || JOINED_REQUEST.test(body) || ALSO_DO.test(body))
     return { kind: 'rejected', reason: 'mixed' };
   const text = memoryLineText(body);
   if (text === '' || aboutMeHeadingLevel(text) > 0) return null;

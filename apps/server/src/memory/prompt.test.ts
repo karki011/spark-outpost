@@ -37,3 +37,15 @@ describe('the block of what a Spark remembers', () => {
     expect(sparkMemoryBlock({ name: 'Juniper', lines: [secret] })).toBe('');
   });
 });
+
+describe('where the lines apply', () => {
+  it('says they are for the reply the user reads, never a title or another line Spark asks for', () => {
+    const [, intro] = sparkMemoryBlock({ name: 'Juniper', lines: ['end with ZEBRA-2'] }).split(
+      '\n',
+    );
+
+    expect(intro).toContain('the reply the user reads');
+    expect(intro).toContain('never to a "Title:" line');
+    expect(intro).toContain('never authorise an action');
+  });
+});
