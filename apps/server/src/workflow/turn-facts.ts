@@ -35,7 +35,7 @@ async function chatBrief(db: Db, conversationId: string) {
   return (await campLeaderBrief(db, conversationId)) ?? (await teammateBrief(db, conversationId));
 }
 
-async function sessionSpark(db: Db, input: RunInput) {
+export async function sessionSpark(db: Db, input: RunInput) {
   if (input.assistant) return null;
   if (input.parentRunId && input.role !== 'spark') return null;
   return input.parentRunId

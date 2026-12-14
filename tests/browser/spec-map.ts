@@ -216,6 +216,7 @@ export const SPEC_GROUPS = {
     'about-me',
     'memory-history',
     'memory-suggestions',
+    'memory-learning',
     'agent-instructions',
     'fast-mode',
     'keychain-notice',

@@ -67,6 +67,8 @@ export function memoryView(lines: SparkMemoryLine[], sparkId = juniper.id): Spar
     maxLines: 20,
     lineMaxLength: 200,
     suggestions: 0,
+    learning: false,
+    learned: [],
   };
 }
 

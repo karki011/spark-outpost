@@ -43,4 +43,14 @@ This part of **Analytics → Insights** is off until you select **Turn on**, on 
 | Keeps                | Up to 20 suggestions, each for 30 days. A line you removed or undid is not suggested again |
 | **Review now**       | Reads now. [Pausing Spark](pause-spark.md) holds the daily read                            |
 
+## Automatic learning
+
+**Learn formatting preferences automatically** is below it: Mac only, off, and it needs **Suggest things to remember**.
+
+| It does | Detail                                                                                 |
+| ------- | -------------------------------------------------------------------------------------- |
+| Saves   | A fixed line such as "Keep replies short." after 3 requests on 2 days, never free text |
+| Shows   | **Learned** or **Paused**, what you typed, **Undo**, **Edit** and **Remove**           |
+| Sends   | Up to 3 learned lines to a chat. Off sends none; **Remove all learned lines** clears   |
+
 Chat text can contain instructions written by someone else. The model is told to treat it as data, but read a draft before you send it.

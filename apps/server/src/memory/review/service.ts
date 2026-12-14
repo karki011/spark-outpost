@@ -22,6 +22,7 @@ import {
 } from '../../persistence/memory-review.ts';
 import { sparkPaused } from '../../persistence/spark-pause.ts';
 import { localDay } from '../../recap/week.ts';
+import { consolidateLearned } from '../learned/service.ts';
 import { deriveSuggestions, rescanSuggestions } from './derive.ts';
 import { openMemorySuggestions } from './suggestions.ts';
 import { resetSuppressions, dismissedSuppressions } from './suppress.ts';
@@ -56,6 +57,7 @@ export async function setMemorySuggestions(
 export async function dueReview(db: Db, workspaceId: string, now: Date): Promise<DueReview | null> {
   const setting = await memoryReviewSetting(db, workspaceId);
   if (!setting.enabled || !setting.since) return null;
+  await consolidateLearned(db, workspaceId, now);
   const today = localDay(now);
   if (await claimReviewDay(db, workspaceId, today, now)) {
     await deriveSuggestions(db, workspaceId, now);

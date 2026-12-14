@@ -30,7 +30,7 @@ export async function setMemoryReviewEnabled(
   today: string | null = null,
 ): Promise<void> {
   const { rowCount } = await db.query(
-    `UPDATE profiles SET memory_suggestions = $2,
+    `UPDATE profiles SET memory_suggestions = $2, memory_learning = memory_learning AND $2,
        memory_suggestions_since = CASE WHEN $2 THEN $3::timestamptz END
      WHERE workspace_id = $1 AND memory_suggestions IS DISTINCT FROM $2`,
     [workspaceId, enabled, now],
@@ -106,6 +106,7 @@ export interface ReviewRow {
   finishedAt: Date | null;
   chatsRead: number;
   proposed: number;
+  applied: number;
 }
 
 export async function reviewOfDay(
@@ -119,8 +120,9 @@ export async function reviewOfDay(
     finished_at: Date | null;
     chats_read: number;
     proposed: number;
+    applied: number;
   }>(
-    `SELECT id, day::text AS day, finished_at, chats_read, proposed FROM memory_reviews
+    `SELECT id, day::text AS day, finished_at, chats_read, proposed, applied FROM memory_reviews
      WHERE workspace_id = $1 AND day = $2::date`,
     [workspaceId, day],
   );
@@ -132,6 +134,7 @@ export async function reviewOfDay(
     finishedAt: row.finished_at,
     chatsRead: row.chats_read,
     proposed: row.proposed,
+    applied: row.applied,
   };
 }
 

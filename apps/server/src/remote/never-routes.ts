@@ -236,4 +236,9 @@ POST /api/memory/suggestions/review
 POST /api/memory/suggestions/:id/accept
 POST /api/memory/suggestions/:id/dismiss
 DELETE /api/memory/suggestions/dismissed
+GET /api/memory/learning
+PUT /api/memory/learning/setting
+POST /api/memory/learning/:id/keep
+DELETE /api/memory/learning/:id
+DELETE /api/memory/learning
 `;

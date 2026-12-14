@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  MEMORY_LEARNING_LIMITS,
   aboutMeRows,
   aboutMeUsedChars,
   type AboutMeView,
@@ -66,6 +67,19 @@ const SUGGESTIONS_OFF = {
   dismissed: 0,
 };
 
+const LEARNING_OFF = {
+  suggestionsEnabled: false,
+  enabled: false,
+  provider: 'claude',
+  model: null,
+  limits: MEMORY_LEARNING_LIMITS,
+  saved: 0,
+  learned: 0,
+  paused: 0,
+  full: false,
+  entries: [],
+};
+
 function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   let saved = start;
   const calls: Call[] = [];
@@ -76,6 +90,7 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
     const method = init.method ?? 'GET';
     if (String(url).includes('/memory/history')) return answer(200, HISTORY_OFF);
     if (String(url).includes('/memory/suggestions')) return answer(200, SUGGESTIONS_OFF);
+    if (String(url).includes('/memory/learning')) return answer(200, LEARNING_OFF);
     if (method === 'GET') return answer(200, viewOf(saved, facts));
     const body = JSON.parse(String(init.body)) as { text: string };
     calls.push({ method, path: url, body });
