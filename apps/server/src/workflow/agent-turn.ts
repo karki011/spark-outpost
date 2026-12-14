@@ -1,3 +1,4 @@
+import type { MemoryDelivery } from '../memory/delivery.ts';
 import { backgroundParking } from './background-parking.ts';
 import type { ParkedTurns } from './parked-turns.ts';
 import type { RunSnapshot } from '../persistence/run-snapshots.ts';
@@ -72,6 +73,7 @@ const INBOX_POLL_MS = 1000;
 export type Append = (event: RunEvent, options?: AppendOptions) => Promise<number | null>;
 
 export interface TurnDeps {
+  memoryDelivery?: () => MemoryDelivery | null;
   db: Db;
   runStore: RunStore;
   providers: ReadonlyMap<string, Provider>;
@@ -182,7 +184,11 @@ export async function runAgentTurn(
     await store
       .recordMetrics(
         lease.runId,
-        { durationMs: Date.now() - startedAt, toolCallCount: audit.toolCallCount() },
+        {
+          durationMs: Date.now() - startedAt,
+          toolCallCount: audit.toolCallCount(),
+          memoryDelivery: deps.memoryDelivery?.() ?? null,
+        },
         estimate,
         live.standardTier(),
       )

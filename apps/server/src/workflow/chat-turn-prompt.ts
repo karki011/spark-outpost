@@ -3,21 +3,21 @@ import { basename } from 'node:path';
 import { builderChatScope } from '../crew-flows/builder-chat.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
+import { memoryDelivery, type MemoryDelivery } from '../memory/delivery.ts';
 import { campTurnNote } from '../memory/camp/note.ts';
 import { learnedTurnNote } from '../memory/learned/note.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
 import { suggestsThreads } from '../threads/camp-suggestions.ts';
-import { offersCampMove } from '../persistence/camp-moves.ts';
+import { campPromptScope } from '../persistence/camp-moves.ts';
 import { openThreadLines } from '../threads/open-threads.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
 import { currentBranch } from '../projects/chat-worktrees.ts';
 import { isGitWorkTree } from '../projects/snapshot.ts';
-import type { Provider } from '../providers/provider.ts';
 import { remotes } from '../ship/git.ts';
 import type { TurnDeps } from './agent-turn.ts';
 import {
-  chatPrompt,
+  chatPromptParts,
   chatTurnNote,
   type ChatPromptFacts,
   type ChatPromptProject,
@@ -49,9 +49,9 @@ export async function chatPromptFacts(
   db: Queryable,
   input: RunInput,
   known?: SparkPreferences,
-): Promise<ChatPromptFacts> {
+): Promise<ChatPromptFacts & { projectId: string | null }> {
   const conversationId = input.identity.threadId;
-  const [project, prefs, builderChat, threadsTool, suggests, delegationModels, noCamp] =
+  const [project, prefs, builderChat, threadsTool, suggests, delegationModels, scope] =
     await Promise.all([
       projectFacts(db, input),
       known ?? sparkPreferences(db, input.workspaceId),
@@ -59,13 +59,14 @@ export async function chatPromptFacts(
       splitsIntoThreads(db, conversationId),
       suggestsThreads(db, conversationId),
       delegationModelsFor(db, input.workspaceId, input.provider),
-      offersCampMove(db, conversationId),
+      campPromptScope(db, conversationId),
     ]);
   return {
     project,
     threadsTool: threadsTool && input.workflowStarted !== true,
     suggestsThreads: suggests && input.workflowStarted !== true,
-    movesToCamp: noCamp && !builderChat && input.workflowStarted !== true,
+    projectId: scope.projectId,
+    movesToCamp: scope.offersMove && !builderChat && input.workflowStarted !== true,
     level: input.workflowStarted ? 'hands-off' : input.level,
     asksWithTool: input.mode === 'do' && input.plansFirst !== true,
     ...(builderChat ? { builderChat } : {}),
@@ -135,31 +136,11 @@ function learnedNoteFor(db: Db, input: RunInput): Promise<string> {
   });
 }
 
-function sendingChatPrompt(
-  provider: Provider,
-  block: string,
-  note: string | null,
-  learned: string,
-): Provider {
-  return {
-    name: provider.name,
-    run: (turn) => {
-      const spark = turn.spark ? { ...turn.spark, chatPrompt: block } : turn.spark;
-      const turnPreamble = [note, learned, turn.turnPreamble].filter(Boolean).join('\n\n');
-      return provider.run({
-        ...turn,
-        ...(spark ? { spark } : {}),
-        ...(turnPreamble ? { turnPreamble } : {}),
-      });
-    },
-  };
-}
-
 export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'providers'>>(
   deps: Deps,
   input: RunInput,
   prefs?: SparkPreferences,
-): Promise<Deps> {
+): Promise<Deps & Pick<TurnDeps, 'memoryDelivery'>> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
   const [facts, round, workflow, threads, learned] = await Promise.all([
@@ -170,15 +151,30 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
     learnedNoteFor(deps.db, input),
   ]);
   const camp = await campTurnNote(deps.db, input, learned);
+  const block = chatPromptParts(facts);
+  const note = chatTurnNoteFor(input, facts, round, workflow, threads);
+  let delivery: MemoryDelivery | null = null;
   const providers = new Map(deps.providers);
-  providers.set(
-    input.provider,
-    sendingChatPrompt(
-      provider,
-      chatPrompt(facts),
-      chatTurnNoteFor(input, facts, round, workflow, threads),
-      [learned, camp].filter(Boolean).join('\n\n'),
-    ),
-  );
-  return { ...deps, providers };
+  providers.set(input.provider, {
+    name: provider.name,
+    run: (turn) => {
+      const spark = turn.spark ? { ...turn.spark, chatPrompt: block.text } : turn.spark;
+      const turnPreamble = [note, learned, camp.text, turn.turnPreamble]
+        .filter(Boolean)
+        .join('\n\n');
+      delivery = memoryDelivery(
+        spark ? block.aboutMe : '',
+        spark?.sparkMemory,
+        learned,
+        camp,
+        facts.projectId,
+      );
+      return provider.run({
+        ...turn,
+        ...(spark ? { spark } : {}),
+        ...(turnPreamble ? { turnPreamble } : {}),
+      });
+    },
+  });
+  return { ...deps, providers, memoryDelivery: () => delivery };
 }

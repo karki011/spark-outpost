@@ -4,12 +4,20 @@ nav: Insights
 section: Reference
 type: reference
 order: 1265
-summary: The five rows on Analytics → Insights, what each one counts and what it can and cannot tell you.
+summary: Compare memory use and read the five activity checks in Analytics → Insights.
 ---
 
 **Analytics → Insights** reads what Spark recorded on this computer and lists five rows for the range you picked. For the rows, nothing is sent anywhere and no model is called. No row changes a setting.
 
 Below the rows, [Suggestions from your chats](chat-suggestions.md) is a separate part that uses a model and is off until you turn it on.
+
+## Memory impact
+
+On this computer, filter by Spark, Camp or provider. **After** covers selected days starting no earlier than the first recorded day with memory. **Before** covers equally many days immediately before that first day. Each metric needs 20 samples per period.
+
+The comparison includes finished chat turns with and without memory. Older turns may lack records. A Camp filter needs a recorded single Camp. Changes in tasks or models can affect results.
+
+Expand recent use to open chats. Counts describe active instructions, including reused ones. They cannot tell you whether the model followed them.
 
 ## What a row shows
 

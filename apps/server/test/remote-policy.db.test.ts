@@ -114,6 +114,7 @@ describe('never from a phone', () => {
 
   it('refuses every read and change of what a Spark remembers', async () => {
     const id = crypto.randomUUID();
+    await phone.get('/api/analytics/memory-impact?range=7d').expect(403);
     await phone.send('post', '/api/memory/commands', {}).expect(403);
     await phone.send('post', `/api/memory/commands/${id}/undo`).expect(403);
     await phone.get(`/api/teammates/${id}/memory`).expect(403);

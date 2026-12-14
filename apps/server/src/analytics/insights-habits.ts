@@ -116,14 +116,16 @@ export function effortInsight(
   };
 }
 
-function inLoop(turn: InsightTurn): boolean {
+type LoopTurn = Pick<InsightTurn, 'corrected' | 'reAsked' | 'reverted' | 'failed' | 'error'>;
+
+function inLoop(turn: LoopTurn): boolean {
   if (turn.corrected || turn.reAsked || turn.reverted) return true;
   return turn.failed && classifyFailure({ text: turn.error ?? '' }) === null;
 }
 
-function streaks(chat: readonly InsightTurn[]): InsightTurn[][] {
-  const found: InsightTurn[][] = [];
-  let current: InsightTurn[] = [];
+export function streaks<T extends LoopTurn>(chat: readonly T[]): T[][] {
+  const found: T[][] = [];
+  let current: T[] = [];
   for (const turn of [...chat, null]) {
     if (turn && inLoop(turn)) {
       current.push(turn);

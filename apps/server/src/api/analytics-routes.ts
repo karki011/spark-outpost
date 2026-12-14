@@ -5,6 +5,8 @@ import {
   rollupQuerySchema,
   type AnalyticsWindow,
 } from '@spark-outpost/contracts';
+import { z } from 'zod';
+import { memoryImpact } from '../analytics/memory-impact.ts';
 import { insightsReport } from '../analytics/insights.ts';
 import { overviewReport, rollupReport, spendReport } from '../analytics/report.ts';
 import { resolveWindow } from '../analytics/window.ts';
@@ -12,7 +14,7 @@ import { decideSuggestion, setSuggestionsEnabled } from '../persistence/chat-sug
 import type { Db } from '../persistence/db.ts';
 import { refreshSuggestions, suggestionsState } from '../suggestions/service.ts';
 import { timeZoneParam } from './time-zone-param.ts';
-import { BadRequestError, paramId, parseBody } from './validation.ts';
+import { BadRequestError, paramId, parseBody, parseQuery } from './validation.ts';
 
 export interface AnalyticsRouteDeps {
   db: Db;
@@ -44,6 +46,18 @@ export function analyticsRoutes({ db, workspaceId }: AnalyticsRouteDeps): Router
 
   router.get('/analytics/insights', async (req, res) => {
     res.json(await insightsReport(db, workspaceId, requestWindow(req)));
+  });
+
+  router.get('/analytics/memory-impact', async (req, res) => {
+    const filters = parseQuery(
+      z.object({
+        sparkId: z.uuid().optional(),
+        campId: z.uuid().optional(),
+        provider: z.string().min(1).max(100).optional(),
+      }),
+      req,
+    );
+    res.json(await memoryImpact(db, workspaceId, requestWindow(req), filters));
   });
 
   router.get('/analytics/suggestions', async (_req, res) => {

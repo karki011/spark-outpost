@@ -4,6 +4,7 @@ import type { BuilderChat, Teammate } from '@spark-outpost/contracts';
 import { sessionPromptHash } from '../src/agents/acp/session-prompt.ts';
 import { TEAMMATE_BRIEF_HEADER, sparkInstructions } from '../src/agents/acp/spark-instructions.ts';
 import { applyMemoryCommand, undoMemoryCommand } from '../src/memory/command.ts';
+import type { MemoryDelivery } from '../src/memory/delivery.ts';
 import { SPARK_MEMORY_HEADING } from '../src/memory/prompt.ts';
 import { openCampConversation } from '../src/persistence/camp-conversations.ts';
 import { setCampLeader } from '../src/persistence/camp-leader.ts';
@@ -17,7 +18,8 @@ import type { RunInput } from '../src/workflow/run-input.ts';
 import { sparkSession } from '../src/workflow/turn-facts.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
-import { gitRepo, openChat, removeRepo, sendMessage } from './turn-support.ts';
+import { startTurnWorker } from './turn-worker.ts';
+import { driveToEnd, gitRepo, openChat, removeRepo, sendMessage } from './turn-support.ts';
 
 const PHRASE = 'lead reviews with the quince-zanzibar finding';
 
@@ -110,6 +112,56 @@ async function sparkRun(to: Teammate): Promise<RunInput> {
     identity: { threadId: chat, runId: child },
   } as Partial<RunInput>);
 }
+
+it('records only counts and scope at handoff, even after resuming a chat', async () => {
+  const chat = await linkedChat(juniper);
+  const plain = await linkedChat(null);
+  const worker = startTurnWorker(t, { sessions: root });
+  async function run(chatId: string, resumed = false) {
+    const runId = await sendMessage(t, chatId, 'Summarize the plan');
+    const { run } = await driveToEnd(t, chatId, runId);
+    expect(run.status).toBe('succeeded');
+    if (resumed) {
+      const { rows } = await t.db.query(
+        "SELECT body->>'event' AS event FROM provider_session_events WHERE run_id=$1",
+        [runId],
+      );
+      expect(rows).toContainEqual({ event: 'resume' });
+    }
+    const { rows } = await t.db.query<{
+      acting_teammate_id: string | null;
+      memory_delivery: MemoryDelivery;
+    }>('SELECT acting_teammate_id, memory_delivery FROM runs WHERE id=$1', [runId]);
+    return rows[0]!;
+  }
+  try {
+    const empty = {
+      aboutMe: 0,
+      spark: 0,
+      camp: 0,
+      learned: 0,
+      chars: 0,
+      campKinds: [],
+      projectId: null,
+    };
+    expect(await run(plain)).toEqual({ acting_teammate_id: null, memory_delivery: empty });
+    await applyMemoryCommand(t.db, t.workspaceId, {
+      operationId: randomUUID(),
+      target: { kind: 'about_me' },
+      text: 'Keep replies short',
+      origin: { conversationId: null },
+    });
+    const first = await run(chat);
+    expect(first).toEqual({
+      acting_teammate_id: juniper.id,
+      memory_delivery: { ...empty, aboutMe: 1, spark: 1, chars: expect.any(Number) },
+    });
+    expect(first.memory_delivery.chars).toBeGreaterThan(PHRASE.length);
+    expect(await run(chat, true)).toEqual(first);
+  } finally {
+    await worker.stop();
+  }
+});
 
 describe('who is sent what a Spark remembers', () => {
   it('sends the lines to a chat linked to that Spark, outside its instructions and skills', async () => {

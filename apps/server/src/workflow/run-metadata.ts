@@ -6,6 +6,7 @@ import {
   type CapabilityOption,
   type RunEvent,
 } from '@spark-outpost/contracts';
+import type { MemoryDelivery } from '../memory/delivery.ts';
 import { clearReadCardsTheModeRuns } from '../spark-mcp/actions/mode-cleared-cards.ts';
 import { getCapabilities, saveCapabilities } from '../persistence/chat-settings.ts';
 import type { Db } from '../persistence/db.ts';
@@ -177,6 +178,7 @@ export async function recordFollowedInstructions(
 }
 
 export interface RunMetrics {
+  memoryDelivery?: MemoryDelivery | null;
   durationMs: number;
   toolCallCount: number;
 }
@@ -209,10 +211,11 @@ export async function recordRunMetrics(
   standardTier = true,
 ): Promise<void> {
   const { rows } = await db.query<CostInputs>(
-    `UPDATE runs SET duration_ms = $2, tool_call_count = $3 WHERE id = $1
+    `UPDATE runs SET duration_ms = $2, tool_call_count = $3,
+       memory_delivery = COALESCE(memory_delivery, $4::jsonb) WHERE id = $1
      RETURNING provider, COALESCE(used_model, model) AS model, cost_usd, input_tokens,
        output_tokens, cached_read_tokens, cached_write_tokens`,
-    [runId, Math.round(metrics.durationMs), metrics.toolCallCount],
+    [runId, Math.round(metrics.durationMs), metrics.toolCallCount, metrics.memoryDelivery ?? null],
   );
   const run = rows[0];
   if (!run || run.cost_usd !== null || !standardTier) return;

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seedAnalytics, seedChatSuggestions } from './analytics-seed.ts';
+import { seedAnalytics, seedChatSuggestions, seedMemoryImpact } from './analytics-seed.ts';
 import { resetTestDatabase } from './database.ts';
 import { openRailMenu } from './rail-menu.ts';
 
@@ -121,6 +121,42 @@ test.describe('with three months of history', () => {
       'Needs 20 turns at each of two effort levels of one model.',
     );
     await expect(main).toContainText('nothing here changes a setting');
+  });
+
+  test('compares memory use and filters the comparison independently by provider', async ({
+    page,
+  }) => {
+    await seedMemoryImpact();
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/analytics/memory-impact?')) requests.push(request.url());
+    });
+    await openAnalytics(page);
+    expect(requests).toHaveLength(0);
+    await page.getByRole('tab', { name: 'Insights' }).click();
+    const impact = page.getByRole('region', { name: 'Memory impact' });
+    await expect(impact.getByRole('row', { name: /Corrected turns/ })).toBeVisible();
+    await expect(impact.getByRole('columnheader', { name: /Before/ })).toContainText('turns');
+    await expect(impact.getByRole('columnheader', { name: /After/ })).toContainText('turns');
+    await expect(impact.getByRole('button', { name: /All Sparks/ })).toBeVisible();
+    expect(await blocking(page, 'Memory impact')).toEqual([]);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(impact.getByRole('region', { name: 'Turn comparison' })).toBeVisible();
+    expect(await impact.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await impact.getByText('Recent memory use and workspace totals').press('Enter');
+    await expect(impact.getByText(/1 About me line/).first()).toBeVisible();
+    await impact.getByText('How this is worked out').click();
+    await expect(impact).toContainText('Older turns may have used memory too.');
+    await impact.getByRole('button', { name: /Filter memory by providers/ }).press('Enter');
+    await page.getByRole('menuitemradio', { name: 'Codex' }).press('Enter');
+    await expect(impact).toContainText('No recorded memory use');
+    await expect(impact.getByRole('table')).toHaveCount(0);
+    expect(requests.at(-1)).toContain('provider=codex');
+    await expect(page.getByRole('region', { name: 'Stuck loops' })).toBeVisible();
+    await impact.getByRole('button', { name: /Filter memory by providers/ }).click();
+    await page.getByRole('menuitemradio', { name: /Z.ai|GLM/ }).click();
+    await expect(impact).toContainText('Each period needs 20 finished turns.');
+    await expect(impact.getByRole('table')).toHaveCount(0);
   });
 
   test('keeps chat suggestions off until turned on, then adds or dismisses them', async ({
