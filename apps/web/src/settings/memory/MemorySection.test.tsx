@@ -54,6 +54,18 @@ const HISTORY_OFF = {
   preview: null,
 };
 
+const SUGGESTIONS_OFF = {
+  historyEnabled: false,
+  enabled: false,
+  since: null,
+  reviewing: false,
+  waitingOn: null,
+  lastReviewedAt: null,
+  chatsReadToday: 0,
+  suggestions: [],
+  dismissed: 0,
+};
+
 function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   let saved = start;
   const calls: Call[] = [];
@@ -63,6 +75,7 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
     if (String(url).includes('/memory/history')) return answer(200, HISTORY_OFF);
+    if (String(url).includes('/memory/suggestions')) return answer(200, SUGGESTIONS_OFF);
     if (method === 'GET') return answer(200, viewOf(saved, facts));
     const body = JSON.parse(String(init.body)) as { text: string };
     calls.push({ method, path: url, body });

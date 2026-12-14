@@ -90,3 +90,10 @@
   color: var(--danger);
   font-weight: 600;
 }
+
+.spk-memory-suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

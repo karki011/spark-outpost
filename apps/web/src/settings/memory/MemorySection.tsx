@@ -15,6 +15,7 @@ import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { useSettingFocus } from '../setting-focus.ts';
 import { HistoryPreview } from './history/HistoryPreview.tsx';
+import { MemorySuggestions } from './suggestions/MemorySuggestions.tsx';
 import { useAboutMe, useAboutMeChange } from './use-about-me.ts';
 
 export const ABOUT_ME_LABEL = 'About me';
@@ -175,6 +176,7 @@ function MemoryOnThisComputer({ onOpenChat }: MemorySectionProps) {
       </QueryWait>
       {view.data && <AboutMe view={view.data} />}
       <HistoryPreview onOpenChat={onOpenChat} />
+      <MemorySuggestions onOpenChat={onOpenChat} />
     </>
   );
 }

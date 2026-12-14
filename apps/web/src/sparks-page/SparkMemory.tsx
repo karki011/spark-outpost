@@ -9,6 +9,8 @@ import type {
 import { ApiError } from '../api/client.ts';
 import { memoryApi } from '../memory/memory-api.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
+import { requestSettings } from '../settings/settings-request.ts';
+import { countLabel } from '../ui/count-label.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { SparkMemoryRow } from './SparkMemoryRow.tsx';
@@ -122,6 +124,16 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
         Sent to {spark.name} in every camp, after its instructions. Changes apply on its next turn.
         A line never approves or allows anything.
       </p>
+      {view && view.suggestions > 0 && (
+        <p className="spk-hint spk-memory-suggested">
+          <span>
+            {countLabel(view.suggestions, 'suggestion')} waiting for {spark.name}.
+          </span>
+          <button type="button" className="btn line xs" onClick={() => requestSettings('memory')}>
+            Review in Settings
+          </button>
+        </p>
+      )}
       {memory.isPending && <Skeleton label="Loading memory" rows={3} />}
       {memory.isError && !view && (
         <p className="spk-problem" role="alert">

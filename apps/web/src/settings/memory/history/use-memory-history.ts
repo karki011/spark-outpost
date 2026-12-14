@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MemoryHistoryState, MemoryPreviewChoice } from '@spark-outpost/contracts';
+import { memorySuggestionsKey } from '../../../api/memory-suggestions.ts';
 import {
   memoryHistoryApi,
   memoryHistoryKey,
@@ -31,6 +32,9 @@ export function useHistoryChange<Input = void>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSuccess: (state) => queryClient.setQueryData(memoryHistoryKey, state),
+    onSuccess: (state) => {
+      queryClient.setQueryData(memoryHistoryKey, state);
+      void queryClient.invalidateQueries({ queryKey: memorySuggestionsKey });
+    },
   });
 }

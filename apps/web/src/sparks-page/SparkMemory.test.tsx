@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SparkMemoryLine, SparkMemoryView } from '@spark-outpost/contracts';
 import { useChatRequests } from '../app/chat-request.ts';
+import { useSettingsRequests } from '../settings/settings-request.ts';
 import {
   juniper,
   line,
@@ -52,12 +53,27 @@ afterEach(() => {
 });
 
 describe('a Spark’s Memory', () => {
+  it('says how many suggestions wait and opens Settings → Memory to review them', async () => {
+    const asked: string[] = [];
+    function Settings() {
+      useSettingsRequests((part) => asked.push(part));
+      return null;
+    }
+    show({ ...memoryView([]), suggestions: 2 });
+    render(<Settings />);
+    const region = await section();
+    await within(region).findByText('2 suggestions waiting for Juniper.');
+    fireEvent.click(within(region).getByRole('button', { name: 'Review in Settings' }));
+    expect(asked).toEqual(['memory']);
+  });
+
   it('says how to teach it when nothing is remembered', async () => {
     show(memoryView([]));
     const region = await section();
     await within(region).findByText(
       'Nothing yet. Type “Juniper, remember …” in any chat, or add a line here.',
     );
+    expect(within(region).queryByText(/waiting for Juniper/)).toBeNull();
     expect(region.textContent).toContain('0 of 20 lines · 0 of 1,500 characters');
     expect(region.textContent).toContain('Sent to Juniper in every camp');
   });
