@@ -12,15 +12,19 @@ export interface PreviewScope {
   includeArchived: boolean;
 }
 
-export const PREVIEW_CHATS = `WITH chats AS (
+const chatsIn = (campConversations: boolean) => `WITH chats AS (
   SELECT c.id, c.teammate_id, a.last_at, v.labelled_through,
     CASE
       WHEN c.session_type <> 'chat' THEN 'terminal'
       WHEN c.kind = 'crew' THEN 'builder'
       WHEN EXISTS (SELECT 1 FROM profiles p WHERE p.assistant_conversation_id = c.id)
         THEN 'assistant'
-      WHEN EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id)
-        THEN 'camp_conversation'
+      ${
+        campConversations
+          ? ''
+          : `WHEN EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id)
+        THEN 'camp_conversation'`
+      }
       WHEN c.archived_at IS NOT NULL AND NOT $3::boolean THEN 'archived'
       WHEN NOT COALESCE(a.typed, false) THEN 'not_typed'
       WHEN NOT COALESCE(a.typed_in_range, false) THEN 'before_range'
@@ -45,6 +49,9 @@ export const PREVIEW_CHATS = `WITH chats AS (
   LEFT JOIN chat_reviews v ON v.conversation_id = c.id
   WHERE c.workspace_id = $1 AND c.kind IN ('chat', 'crew')
 )`;
+
+export const PREVIEW_CHATS = chatsIn(false);
+export const REVIEW_CHATS = chatsIn(true);
 
 export function scopeParams(scope: PreviewScope): [string, Date | null, boolean] {
   return [scope.workspaceId, scope.since, scope.includeArchived];
@@ -89,9 +96,10 @@ export async function previewWaitingIds(
   db: Queryable,
   scope: PreviewScope,
   limit: number,
+  chats = PREVIEW_CHATS,
 ): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
-    `${PREVIEW_CHATS}
+    `${chats}
      SELECT id FROM chats WHERE reason IS NULL AND progress = 'left'
      ORDER BY last_at DESC, id LIMIT $4`,
     [...scopeParams(scope), limit],

@@ -28,6 +28,7 @@ import {
   storedPreview,
   type StoredPreview,
 } from '../../persistence/memory-preview.ts';
+import { setMemoryReviewEnabled } from '../../persistence/memory-review.ts';
 import { sparkPaused } from '../../persistence/spark-pause.ts';
 import {
   REVIEW_BATCH,
@@ -168,7 +169,9 @@ export async function memoryHistoryState(db: Db, workspaceId: string): Promise<M
 export async function setMemoryHistory(db: Db, workspaceId: string, enabled: boolean) {
   await withTransaction(db, async (client) => {
     await setMemoryHistoryEnabled(client, workspaceId, enabled);
-    if (!enabled) await movePreview(client, workspaceId, 'running', 'stopped');
+    if (enabled) return;
+    await movePreview(client, workspaceId, 'running', 'stopped');
+    await setMemoryReviewEnabled(client, workspaceId, false, new Date());
   });
 }
 

@@ -122,6 +122,7 @@ export const sparkMemoryViewSchema = z.object({
   maxChars: z.number().int().min(0),
   maxLines: z.number().int().min(0),
   lineMaxLength: z.number().int().min(0),
+  suggestions: z.number().int().min(0),
 });
 export type SparkMemoryView = z.infer<typeof sparkMemoryViewSchema>;
 

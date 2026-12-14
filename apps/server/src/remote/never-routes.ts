@@ -230,4 +230,10 @@ POST /api/memory/history/preview
 POST /api/memory/history/preview/stop
 POST /api/memory/history/preview/resume
 DELETE /api/memory/history/preview
+GET /api/memory/suggestions
+PUT /api/memory/suggestions/setting
+POST /api/memory/suggestions/review
+POST /api/memory/suggestions/:id/accept
+POST /api/memory/suggestions/:id/dismiss
+DELETE /api/memory/suggestions/dismissed
 `;

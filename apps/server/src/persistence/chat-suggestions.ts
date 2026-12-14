@@ -6,6 +6,7 @@ import { stillWaiting } from './chat-reviews.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { abandonedRun, insertHiddenRun } from './hidden-runs.ts';
 import { newId } from './ids.ts';
+import { spendReviewBatch } from './memory-review.ts';
 import { requestCancel } from './runs.ts';
 
 const STALE_MESSAGE = 'The last look at your chats did not finish. Try again.';
@@ -65,7 +66,13 @@ export async function releaseSuggestWeek(
 }
 
 export type SuggestionStep =
-  | { step: 'label'; refresh: boolean; sent: SentChat[]; previewId?: string }
+  | {
+      step: 'label';
+      refresh: boolean;
+      sent: SentChat[];
+      previewId?: string;
+      review?: { day: string; epoch: number };
+    }
   | { step: 'suggest'; refresh: boolean; sent: SentHabit[] };
 
 export interface NewSuggestionRun {
@@ -144,6 +151,9 @@ export async function startSuggestionRun(
     ]);
     if (await closeAbandoned(client, workspaceId)) return null;
     if (run.input.step === 'label' && !(await stillWaiting(client, run.input.sent))) return null;
+    if (run.input.step === 'label' && run.input.review) {
+      if (!(await spendReviewBatch(client, workspaceId, run.input.review))) return null;
+    }
     const { conversationId, runId } = await insertHiddenRun(client, workspaceId, {
       title: 'Chat suggestions',
       archived: true,

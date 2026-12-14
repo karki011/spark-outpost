@@ -20,6 +20,7 @@ import {
   resultOf,
   type ReceiptRow,
 } from './receipts.ts';
+import { liftSuppression, suppressUndoneSuggestion, suppressionHash } from './review/suppress.ts';
 import { addSparkLine, lockSparkMemory, removeSparkLine } from './spark-lines.ts';
 
 export class MemoryOperationReusedError extends Error {
@@ -137,6 +138,12 @@ async function saveForSpark(
   return refused(target, added.outcome, added.outcome === 'invalid' ? added.reason : null);
 }
 
+async function liftFor(db: Queryable, workspaceId: string, command: AppliedCommand) {
+  const sparkId = command.target.kind === 'spark' ? command.target.sparkId : null;
+  const hash = suppressionHash(workspaceId, sparkId, memoryLineText(command.text));
+  await liftSuppression(db, workspaceId, sparkId, hash);
+}
+
 function replayed(receipt: ReceiptRow, hash: string): MemoryCommandResult {
   if (receipt.input_hash !== hash) throw new MemoryOperationReusedError();
   if (receipt.expired) throw new MemoryOperationExpiredError();
@@ -174,6 +181,7 @@ export function applyMemoryCommand(
       conversationId,
       runId: command.runId ?? null,
     });
+    if (applied.outcome === 'added') await liftFor(client, workspaceId, command);
     const saved = await findReceipt(client, workspaceId, command.operationId);
     return resultOf(saved!);
   });
@@ -189,13 +197,14 @@ async function removeCreated(
     return removeLine(db, workspaceId, receipt.line_id, { forget: false, asSaved: true });
   }
   if (!receipt.teammate_id || receipt.line_revision === null) return false;
-  return removeSparkLine(
+  const removed = await removeSparkLine(
     db,
     workspaceId,
     receipt.teammate_id,
     receipt.line_id,
     receipt.line_revision,
   );
+  return removed !== null;
 }
 
 export function undoMemoryCommand(
@@ -213,6 +222,7 @@ export function undoMemoryCommand(
     if (receipt.expired) return done('expired');
     if (!(await removeCreated(client, workspaceId, receipt))) return done('changed');
     await markUndone(client, workspaceId, operationId);
+    await suppressUndoneSuggestion(client, workspaceId, operationId);
     return done('undone');
   });
 }

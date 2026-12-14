@@ -1,5 +1,6 @@
 import { sparkBrief } from '../crew/spark-brief.ts';
 import { sparkMemoryFor } from '../memory/prompt.ts';
+import { recordActingSpark } from '../memory/acting-spark.ts';
 import { campLeaderBrief } from '../persistence/camp-leader.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
@@ -46,6 +47,7 @@ export async function sparkSession(db: Db, input: RunInput, known?: SparkPrefere
   const prefs = known ?? (await sparkPreferences(db, input.workspaceId));
   const aboutMe = input.assistant ? [] : (prefs.aboutMe ?? []);
   const spark = await sessionSpark(db, input);
+  if (spark && !input.parentRunId) await recordActingSpark(db, input.identity.runId, spark.id);
   const [teammate, sparkMemory] = spark
     ? await Promise.all([sparkBrief(spark), sparkMemoryFor(db, input.workspaceId, spark)])
     : [null, null];

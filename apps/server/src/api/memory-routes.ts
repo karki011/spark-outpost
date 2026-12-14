@@ -11,6 +11,7 @@ import {
   undoMemoryCommand,
   type AppliedCommand,
 } from '../memory/command.ts';
+import { suppress, suppressionHash } from '../memory/review/suppress.ts';
 import { editSparkLine, removeSparkLine, sparkMemoryView } from '../memory/spark-lines.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { getTeammate } from '../persistence/teammates.ts';
@@ -93,9 +94,13 @@ export function memoryRoutes({ db, workspaceId }: MemoryRouteDeps): Router {
   router.delete('/teammates/:id/memory/:lineId', async (req, res) => {
     const id = await sparkId(req);
     const lineId = paramId(req, 'lineId');
-    const removed = await withTransaction(db, (client) =>
-      removeSparkLine(client, workspaceId, id, lineId),
-    );
+    const removed = await withTransaction(db, async (client) => {
+      const line = await removeSparkLine(client, workspaceId, id, lineId);
+      if (!line) return false;
+      const hash = suppressionHash(workspaceId, id, line.key);
+      await suppress(client, workspaceId, id, hash, 'removed');
+      return true;
+    });
     if (!removed) {
       res.status(404).json({ error: LINE_GONE });
       return;

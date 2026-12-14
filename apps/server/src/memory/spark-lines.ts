@@ -14,6 +14,7 @@ import {
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { looksSecret } from './line-text.ts';
+import { sparkSuggestionCount } from './review/sweep.ts';
 
 interface LineRow {
   id: string;
@@ -147,15 +148,16 @@ export async function removeSparkLine(
   sparkId: string,
   lineId: string,
   revision?: number,
-): Promise<boolean> {
+): Promise<{ key: string } | null> {
   await lockSparkMemory(db, workspaceId, sparkId);
-  const { rowCount } = await db.query(
+  const { rows } = await db.query<{ key: string }>(
     `DELETE FROM teammate_memory_lines
      WHERE workspace_id = $1 AND teammate_id = $2 AND id = $3
-       AND ($4::integer IS NULL OR revision = $4)`,
+       AND ($4::integer IS NULL OR revision = $4)
+     RETURNING body_key AS key`,
     [workspaceId, sparkId, lineId, revision ?? null],
   );
-  return (rowCount ?? 0) > 0;
+  return rows[0] ?? null;
 }
 
 export async function sendableSparkLines(
@@ -185,6 +187,7 @@ export async function sparkMemoryView(
   db: Queryable,
   workspaceId: string,
   sparkId: string,
+  now = new Date(),
 ): Promise<SparkMemoryView> {
   const { rows } = await db.query<LineRow>(
     `SELECT l.id, l.body, l.source, l.conversation_id, c.title AS conversation_title,
@@ -201,5 +204,6 @@ export async function sparkMemoryView(
     maxChars: SPARK_MEMORY_MAX_CHARS,
     maxLines: SPARK_MEMORY_MAX_LINES,
     lineMaxLength: MEMORY_LINE_MAX_LENGTH,
+    suggestions: await sparkSuggestionCount(db, workspaceId, sparkId, now),
   };
 }

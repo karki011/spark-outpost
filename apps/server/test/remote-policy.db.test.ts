@@ -122,6 +122,16 @@ describe('never from a phone', () => {
     await phone.send('delete', `/api/teammates/${id}/memory/${id}`).expect(403);
   });
 
+  it('refuses every read and change of memory suggestions', async () => {
+    const id = crypto.randomUUID();
+    await phone.get('/api/memory/suggestions').expect(403);
+    await phone.send('put', '/api/memory/suggestions/setting', { enabled: true }).expect(403);
+    await phone.send('post', '/api/memory/suggestions/review').expect(403);
+    await phone.send('post', `/api/memory/suggestions/${id}/accept`, {}).expect(403);
+    await phone.send('post', `/api/memory/suggestions/${id}/dismiss`).expect(403);
+    await phone.send('delete', '/api/memory/suggestions/dismissed').expect(403);
+  });
+
   it('lets a phone read a chat’s threads, and nothing else under that path', async () => {
     const id = crypto.randomUUID();
     await phone.get(`/api/conversations/${id}/threads`).expect(404);
