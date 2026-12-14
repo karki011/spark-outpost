@@ -11,7 +11,9 @@ import {
 } from '@spark-outpost/contracts';
 import { addLine, removeLine } from '../about-me/store.ts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
+import { lockMemoryReview } from '../persistence/memory-review.ts';
 import { newId } from '../persistence/ids.ts';
+import { learnedOperation, undoLearned } from './learned/entries.ts';
 import {
   findReceipt,
   insertReceipt,
@@ -215,6 +217,8 @@ export function undoMemoryCommand(
   operationId: string,
 ): Promise<MemoryUndoResult | null> {
   return withTransaction(db, async (client) => {
+    const learned = await learnedOperation(client, workspaceId, operationId);
+    if (learned) await lockMemoryReview(client, workspaceId);
     await lockOperation(client, workspaceId, operationId);
     const receipt = await findReceipt(client, workspaceId, operationId);
     if (!receipt) return null;
@@ -222,7 +226,10 @@ export function undoMemoryCommand(
     if (receipt.outcome !== 'added') return done('nothing');
     if (receipt.undone_at) return done('already_undone');
     if (receipt.expired) return done('expired');
-    if (!(await removeCreated(client, workspaceId, receipt))) return done('changed');
+    const removed =
+      (learned && (await undoLearned(client, workspaceId, operationId))) ||
+      (await removeCreated(client, workspaceId, receipt));
+    if (!removed) return done('changed');
     await markUndone(client, workspaceId, operationId);
     await suppressUndoneSuggestion(client, workspaceId, operationId);
     return done('undone');

@@ -5,6 +5,7 @@ import {
   aboutMeHeadingLevel,
   memoryLineText,
 } from './about-me.ts';
+import { memoryLearnedEntrySchema } from './memory-learned-entry.ts';
 import { TEAMMATE_NAME_MAX } from './teammates.ts';
 
 export const MEMORY_LINE_MAX_LENGTH = ABOUT_ME_LINE_MAX_LENGTH;
@@ -123,6 +124,8 @@ export const sparkMemoryViewSchema = z.object({
   maxLines: z.number().int().min(0),
   lineMaxLength: z.number().int().min(0),
   suggestions: z.number().int().min(0),
+  learning: z.boolean(),
+  learned: z.array(memoryLearnedEntrySchema),
 });
 export type SparkMemoryView = z.infer<typeof sparkMemoryViewSchema>;
 

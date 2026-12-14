@@ -3,7 +3,8 @@ import { basename } from 'node:path';
 import { builderChatScope } from '../crew-flows/builder-chat.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
-import type { Queryable } from '../persistence/db.ts';
+import { learnedTurnNote } from '../memory/learned/note.ts';
+import type { Db, Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
 import { suggestsThreads } from '../threads/camp-suggestions.ts';
 import { offersCampMove } from '../persistence/camp-moves.ts';
@@ -22,6 +23,7 @@ import {
   type ChatTurnFacts,
 } from './chat-prompt.ts';
 import type { RunInput } from './run-input.ts';
+import { sessionSpark } from './turn-facts.ts';
 
 async function projectFacts(db: Queryable, input: RunInput): Promise<ChatPromptProject | null> {
   const folder = input.projectRoots[0];
@@ -122,12 +124,27 @@ export function chatTurnNoteFor(
   });
 }
 
-function sendingChatPrompt(provider: Provider, block: string, note: string | null): Provider {
+function learnedNoteFor(db: Db, input: RunInput): Promise<string> {
+  const { parentRunId, role, followUpLane } = input;
+  if (parentRunId !== null || role !== null || followUpLane) return Promise.resolve('');
+  return learnedTurnNote(db, {
+    workspaceId: input.workspaceId,
+    request: input.userRequest,
+    spark: () => sessionSpark(db, input),
+  });
+}
+
+function sendingChatPrompt(
+  provider: Provider,
+  block: string,
+  note: string | null,
+  learned: string,
+): Provider {
   return {
     name: provider.name,
     run: (turn) => {
       const spark = turn.spark ? { ...turn.spark, chatPrompt: block } : turn.spark;
-      const turnPreamble = [note, turn.turnPreamble].filter(Boolean).join('\n\n');
+      const turnPreamble = [note, learned, turn.turnPreamble].filter(Boolean).join('\n\n');
       return provider.run({
         ...turn,
         ...(spark ? { spark } : {}),
@@ -144,11 +161,12 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
 ): Promise<Deps> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
-  const [facts, round, workflow, threads] = await Promise.all([
+  const [facts, round, workflow, threads, learned] = await Promise.all([
     chatPromptFacts(deps.db, input, prefs),
     roundRunning(deps.db, input),
     workflowRunning(deps.db, input),
     openThreads(deps.db, input),
+    learnedNoteFor(deps.db, input),
   ]);
   const providers = new Map(deps.providers);
   providers.set(
@@ -157,6 +175,7 @@ export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'provide
       provider,
       chatPrompt(facts),
       chatTurnNoteFor(input, facts, round, workflow, threads),
+      learned,
     ),
   );
   return { ...deps, providers };

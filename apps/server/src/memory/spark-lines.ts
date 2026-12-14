@@ -13,6 +13,8 @@ import {
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
+import { learnedEntries } from './learned/entries.ts';
+import { memoryLearningEnabled } from './learned/store.ts';
 import { looksSecret } from './line-text.ts';
 import { sparkSuggestionCount } from './review/sweep.ts';
 
@@ -205,5 +207,7 @@ export async function sparkMemoryView(
     maxLines: SPARK_MEMORY_MAX_LINES,
     lineMaxLength: MEMORY_LINE_MAX_LENGTH,
     suggestions: await sparkSuggestionCount(db, workspaceId, sparkId, now),
+    learning: await memoryLearningEnabled(db, workspaceId),
+    learned: await learnedEntries(db, workspaceId, now, sparkId),
   };
 }

@@ -15,6 +15,7 @@ import {
   reviewState,
 } from '../../persistence/memory-review.ts';
 import { loosensSafety } from '../../suggestions/loosens.ts';
+import { startLearning, type Learning } from '../learned/learn.ts';
 import { looksSecret } from '../line-text.ts';
 import { loadSuppressions, suppressionHash, type Suppressions } from './suppress.ts';
 import { sweepSuggestions } from './sweep.ts';
@@ -29,6 +30,10 @@ interface HabitRow {
   created_at: Date;
   message_id: string;
   spark_id: string | null;
+  typed: string;
+  typed_at: Date;
+  project_id: string | null;
+  recorded: boolean;
 }
 
 interface Cursor {
@@ -39,6 +44,9 @@ interface Cursor {
 const HABITS = `WITH typed AS (
   SELECT k.id, k.text, date_trunc('milliseconds', k.created_at) AS created_at, k.message_id,
     c.teammate_id AS linked, c.spark_deleted_at AS gone_at, m.created_at AS typed_at,
+    m.content AS typed,
+    (SELECT cp.project_id FROM conversation_projects cp
+     WHERE cp.conversation_id = c.id ORDER BY cp.position LIMIT 1) AS project_id,
     EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id) AS camp,
     r.acting_teammate_id AS acting, j.spark AS job_spark, j.sparks AS job_sparks
   FROM chat_review_habits k
@@ -71,7 +79,8 @@ const HABITS = `WITH typed AS (
   FROM typed y
   WHERE NOT (y.camp AND y.acting IS NULL AND y.job_sparks IS DISTINCT FROM 1)
 )
-SELECT p.id, p.text, p.created_at, p.message_id, t.id AS spark_id
+SELECT p.id, p.text, p.created_at, p.message_id, t.id AS spark_id, p.typed, p.typed_at,
+  p.project_id, (p.job_sparks = 1 OR p.acting IS NOT NULL) AS recorded
 FROM placed p LEFT JOIN teammates t ON t.id = p.wanted AND t.workspace_id = $1
 WHERE CASE WHEN p.wanted IS NULL THEN p.gone_at IS NULL OR p.typed_at > p.gone_at
   ELSE t.id IS NOT NULL END
@@ -172,11 +181,37 @@ interface Pass {
   known: Known;
   left: number;
   proposed: number;
+  learning: Learning | null;
+}
+
+async function observed(pass: Pass, habit: HabitRow): Promise<boolean> {
+  if (!pass.learning) return false;
+  return pass.learning.observe({
+    text: habit.text,
+    typed: habit.typed,
+    typedAt: habit.typed_at,
+    messageId: habit.message_id,
+    projectId: habit.project_id,
+    sparkId: habit.spark_id,
+    recorded: habit.recorded,
+  });
+}
+
+async function learn(db: Queryable, pass: Pass): Promise<void> {
+  if (!pass.learning) return;
+  const applied = await pass.learning.reconcile(pass.left, pass.reviewId);
+  if (applied === 0) return;
+  pass.left -= applied;
+  await db.query('UPDATE memory_reviews SET applied = applied + $2 WHERE id = $1', [
+    pass.reviewId,
+    applied,
+  ]);
 }
 
 type Considered = 'done' | 'spent' | 'full';
 
 async function consider(db: Queryable, pass: Pass, habit: HabitRow): Promise<Considered> {
+  if (await observed(pass, habit)) return 'done';
   const body = worthKeeping(habit.text);
   if (body === null) return 'done';
   const { known, workspaceId } = pass;
@@ -229,14 +264,17 @@ export async function deriveSuggestions(db: Db, workspaceId: string, now: Date):
     const review = state.day ? await reviewOfDay(client, workspaceId, state.day) : null;
     if (!review) return;
     await sweepSuggestions(client, workspaceId, now);
+    const known = await loadKnown(client, workspaceId);
     const pass: Pass = {
       workspaceId,
       reviewId: review.id,
       now,
-      known: await loadKnown(client, workspaceId),
-      left: MEMORY_REVIEW_CHANGES_PER_DAY - review.proposed,
+      known,
+      left: MEMORY_REVIEW_CHANGES_PER_DAY - review.proposed - review.applied,
       proposed: 0,
+      learning: await startLearning(client, workspaceId, now, known),
     };
+    await learn(client, pass);
     let cursor = startOf(state.habitsThrough);
     let through = state.habitsThrough;
     let waitingForRoom = false;
@@ -253,6 +291,7 @@ export async function deriveSuggestions(db: Db, workspaceId: string, now: Date):
       }
       if (page.length < PAGE) break;
     }
+    await learn(client, pass);
     await client.query(
       'UPDATE memory_review_state SET habits_through = $2 WHERE workspace_id = $1',
       [workspaceId, through],

@@ -132,6 +132,17 @@ describe('never from a phone', () => {
     await phone.send('delete', '/api/memory/suggestions/dismissed').expect(403);
   });
 
+  it('refuses every read and change of automatic learning', async () => {
+    const id = crypto.randomUUID();
+    await phone.get('/api/memory/learning').expect(403);
+    await phone
+      .send('put', '/api/memory/learning/setting', { enabled: true, noticed: true })
+      .expect(403);
+    await phone.send('post', `/api/memory/learning/${id}/keep`, {}).expect(403);
+    await phone.send('delete', `/api/memory/learning/${id}`).expect(403);
+    await phone.send('delete', '/api/memory/learning').expect(403);
+  });
+
   it('lets a phone read a chat’s threads, and nothing else under that path', async () => {
     const id = crypto.randomUUID();
     await phone.get(`/api/conversations/${id}/threads`).expect(404);
