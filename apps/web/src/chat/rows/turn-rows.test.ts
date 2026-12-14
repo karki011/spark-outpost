@@ -389,7 +389,7 @@ describe('activity shared with the working line', () => {
 
   it('keeps saved reasoning accessible when the working line has no streamed text', () => {
     const thought = done('Thinking', { status: 'open', reasoningId: 'r' });
-    expect(timeline('Thinking', thought)).toHaveLength(1);
+    expect(timeline('Thinking', thought)).toMatchObject([{ kind: 'thought', detailsOnly: true }]);
     expect(timeline('Thinking', { ...thought, thought: 'Checking the results' })).toEqual([]);
   });
 });

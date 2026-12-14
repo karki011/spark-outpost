@@ -42,6 +42,7 @@ export interface ThoughtItem {
   kind: 'thought';
   key: string;
   step: StepView;
+  detailsOnly?: true;
 }
 
 export interface CommandItem {
@@ -297,12 +298,7 @@ function placedUntil(placed: Placed): number | null {
 
 function repeatsLiveLine(item: RowItem, label: string | undefined): boolean {
   if (!label) return false;
-  if (item.kind === 'thought')
-    return (
-      item.step.status === 'open' &&
-      label === THINKING &&
-      (!item.step.reasoningId || Boolean(item.step.thought?.trim()))
-    );
+  if (item.kind === 'thought') return item.step.status === 'open' && label === THINKING;
   return (
     item.kind === 'tool' &&
     item.status === 'open' &&
@@ -319,7 +315,11 @@ function placedItems(input: TurnRowInput): Placed[] {
   const asks = input.asks ?? [];
   const items = stepItems(steps, commands.length > 0);
   const last = items.at(-1);
-  if (last && repeatsLiveLine(last, input.liveLabel)) items.pop();
+  if (last && repeatsLiveLine(last, input.liveLabel)) {
+    if (last.kind === 'thought' && last.step.reasoningId && !last.step.thought?.trim()) {
+      last.detailsOnly = true;
+    } else items.pop();
+  }
   const stepsByKey = new Map(steps.map((step, index) => [`step-${index}`, step]));
   const placed: Placed[] = [
     ...items.map((item): Placed => {
@@ -392,7 +392,7 @@ function isCallout(row: Row): boolean {
 
 function isLive(item: RowItem): item is LiveItem {
   if (item.kind === 'command') return item.command.status === 'running';
-  if (item.kind === 'thought') return item.step.status === 'open';
+  if (item.kind === 'thought') return !item.detailsOnly && item.step.status === 'open';
   if (item.kind === 'tool') return item.status === 'open';
   return false;
 }

@@ -23,7 +23,7 @@ import {
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
 import { CalloutRow } from './CalloutRow.tsx';
 import { hasOpenedDiff, StepDiffs } from './StepDiffs.tsx';
-import { FailedWord, ProgressMark, StoppedWord } from './RowStatus.tsx';
+import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
 import {
   spanSeconds,
   type CommandItem,
@@ -67,7 +67,7 @@ const KIND_ICONS: Record<GroupKind, RowIconName> = {
 function ToolEnd({ item, context }: { item: ToolItem; context: RowContext }) {
   if (item.status === 'failed') return <FailedWord />;
   if (item.status !== 'open') return null;
-  if (context.working) return <ProgressMark />;
+  if (context.working) return <Spinner />;
   return context.stopped ? <StoppedWord /> : null;
 }
 
@@ -171,15 +171,15 @@ function thoughtLabel(item: ThoughtItem, live: boolean): string {
 function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const live = context.working && item.step.status === 'open';
-  const label = thoughtLabel(item, context.working);
+  const live = context.working && item.step.status === 'open' && !item.detailsOnly;
+  const label = item.detailsOnly ? 'View reasoning' : thoughtLabel(item, context.working);
   const readable = Boolean(item.step.reasoningId && context.runId);
   if (!readable) {
     return (
       <div className="trow quiet">
         <RowIcon name="think" />
         <span className="trow-text">{label}</span>
-        <span className="trow-end">{live && <ProgressMark />}</span>
+        <span className="trow-end">{live && <Spinner />}</span>
       </div>
     );
   }
@@ -195,7 +195,7 @@ function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext 
         <RowIcon name="think" />
         <span className="trow-text">{label}</span>
         <ChevronIcon />
-        <span className="trow-end">{live && <ProgressMark />}</span>
+        <span className="trow-end">{live && <Spinner />}</span>
       </button>
       {open && (
         <div className="trow-nest">
@@ -307,7 +307,7 @@ function LiveHead({ group, live }: { group: RowGroup; live: LiveItem }) {
   const [verb, name] = liveTitle(live);
   return (
     <>
-      <ProgressMark />
+      <Spinner />
       <span className="trow-text">
         <span className="trow-verb">{verb}</span> <span className="trow-name">{name}</span>
       </span>
@@ -331,7 +331,7 @@ function GroupRow({ group, context }: { group: RowGroup; context: RowContext }) 
   const open = choice ?? attention;
   const id = useId();
   const words = groupWords(group);
-  const live = context.working ? group.live : null;
+  const live = context.working && !open ? group.live : null;
   return (
     <>
       <button

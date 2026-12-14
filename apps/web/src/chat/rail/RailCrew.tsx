@@ -42,7 +42,7 @@ function usageParts(agent: CrewAgent): UsagePart[] {
   return parts;
 }
 
-function RailAgent({ agent }: { agent: CrewAgent }) {
+function RailAgent({ agent, solo }: { agent: CrewAgent; solo: boolean }) {
   const tone = CREW_TONES[agent.state];
   const job = crewJob(agent);
   const usage = usageParts(agent);
@@ -57,12 +57,14 @@ function RailAgent({ agent }: { agent: CrewAgent }) {
       />
       <span className="crail-agent-id">
         <b>{agent.name}</b>
-        <span className={`crail-agent-state ${tone}`}>
-          <span className="crail-agent-mark" aria-hidden="true">
-            <ToneMark tone={tone} />
+        {(!solo || tone !== 'active') && (
+          <span className={`crail-agent-state ${tone}`}>
+            <span className="crail-agent-mark" aria-hidden="true">
+              <ToneMark tone={tone} />
+            </span>
+            {crewStateWord(agent.state)}
           </span>
-          {crewStateWord(agent.state)}
-        </span>
+        )}
       </span>
       {job && (
         <span className="crail-agent-line" title={job}>
@@ -100,7 +102,7 @@ export function RailCrew({ conversationId, agents, mode }: RailCrewProps) {
       </div>
       <ul tabIndex={0} aria-label={agents.length === 1 ? label : 'Crew members'}>
         {agents.map((agent) => (
-          <RailAgent key={agent.id} agent={agent} />
+          <RailAgent key={agent.id} agent={agent} solo={agents.length === 1} />
         ))}
       </ul>
     </section>

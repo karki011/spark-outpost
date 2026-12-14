@@ -139,6 +139,8 @@ describe('command rows', () => {
     expect(head.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('button', { name: /pnpm lint/ })).toBeNull();
     fireEvent.click(head);
+    expect(head.textContent).not.toContain('Running pnpm build');
+    expect(head.textContent).toContain('Ran 2 commands');
     expect(toggle(/^Ran pnpm lint/)).toBeTruthy();
     expect(toggle(/^Running pnpm build/).closest('.trow-card')).toBeTruthy();
   });

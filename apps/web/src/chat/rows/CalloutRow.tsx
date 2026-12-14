@@ -6,7 +6,7 @@ import { useNow } from '../status/use-status-line.ts';
 import { HiddenText } from '../hidden/HiddenChip.tsx';
 import type { Callout } from './callouts.ts';
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
-import { FailedWord, ProgressMark, StoppedWord } from './RowStatus.tsx';
+import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
 import { spanSeconds, type ToolItem } from './turn-rows.ts';
 
 const CALLOUT_ICONS: Record<CalloutKind, RowIconName> = {
@@ -41,7 +41,7 @@ function statusWord(item: ToolItem, live: boolean) {
   if (item.status === 'open' && live) {
     return (
       <span className="trow-word">
-        <ProgressMark />
+        <Spinner />
         Running
       </span>
     );
@@ -103,7 +103,7 @@ export function CalloutRow({ item, callout, working }: CalloutRowProps) {
         aria-controls={id}
         onClick={() => setChoice(!open)}
       >
-        {live ? <ProgressMark /> : <RowIcon name={CALLOUT_ICONS[callout.kind]} />}
+        {live ? <Spinner /> : <RowIcon name={CALLOUT_ICONS[callout.kind]} />}
         <span className="trow-text">
           <b>{item.verb}</b>
           {item.target && (

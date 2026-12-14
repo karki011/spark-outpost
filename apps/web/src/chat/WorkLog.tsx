@@ -1,4 +1,4 @@
-import { ProgressMark } from './rows/RowStatus.tsx';
+import { Spinner } from './rows/RowStatus.tsx';
 import type { ReactNode } from 'react';
 import { friendlyStep, isSparkNote } from '@spark-outpost/contracts';
 export type TurnState = 'working' | 'waiting' | 'done' | 'failed' | 'stopped';
@@ -82,6 +82,6 @@ export function StepIcon({ step, working }: { step: StepView; working: boolean }
       </svg>
     );
   }
-  if (working) return <ProgressMark />;
+  if (working) return <Spinner />;
   return <span className="step-open" role="img" aria-label="Not finished" />;
 }

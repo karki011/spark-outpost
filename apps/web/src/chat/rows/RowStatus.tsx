@@ -1,7 +1,7 @@
 import { Firefly } from '../../brand/ActivityMark.tsx';
 import { PauseIcon, XIcon } from '../../ui/icons.tsx';
 
-export function ProgressMark() {
+export function Spinner() {
   return (
     <span role="img" aria-label="In progress">
       <Firefly />
