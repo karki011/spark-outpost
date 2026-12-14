@@ -44,8 +44,8 @@ async function readAllowedInChat(
 export async function readCleared(context: SparkToolContext, action: GatedRead): Promise<boolean> {
   const { scope, deps } = context;
   if (!scope.runId || !scope.conversationId) return false;
-  if (await readAllowedInChat(deps.db, scope.conversationId, action)) return true;
   if (await tabQuestionRun(deps.db, scope.runId)) return false;
+  if (await readAllowedInChat(deps.db, scope.conversationId, action)) return true;
   return actionPath(await actionFacts(deps.db, scope.runId, action.action)) === 'perform';
 }
 
@@ -65,12 +65,13 @@ export async function clearRead(
     auditAction(run, action, { outcome: 'performing', ranWithoutReview: true, review: true });
     return { cleared: true, decision: 'mode' };
   }
-  if (await readAllowedInChat(deps.db, scope.conversationId, action)) {
+  const fromTabs = await tabQuestionRun(deps.db, scope.runId);
+  if (!fromTabs && (await readAllowedInChat(deps.db, scope.conversationId, action))) {
     auditAction(run, action, { outcome: 'performing', allowedEarlier: true });
     return { cleared: true, decision: 'allowed_earlier' };
   }
   const facts = await actionFacts(deps.db, scope.runId, action.action);
-  if (actionPath(facts) === 'perform' && !(await tabQuestionRun(deps.db, scope.runId))) {
+  if (actionPath(facts) === 'perform') {
     auditAction(run, action, { outcome: 'performing', ranWithoutReview: true });
     return { cleared: true, decision: 'mode' };
   }

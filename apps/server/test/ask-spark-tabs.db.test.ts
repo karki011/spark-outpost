@@ -1,11 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Attachment } from '@spark-outpost/contracts';
+import {
+  SPARK_ACTION_KIND,
+  type Attachment,
+  type GitHubReadAction,
+} from '@spark-outpost/contracts';
 import { getApproval, insertApproval } from '../src/persistence/approvals.ts';
 import { pruneUnlinkedAttachments } from '../src/persistence/attachments.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { ASK_SPARK_REFUSALS } from '../src/spark-mcp/actions/ask-spark-limits.ts';
+import { clearReadCardsTheModeRuns } from '../src/spark-mcp/actions/mode-cleared-cards.ts';
 import { readCleared } from '../src/spark-mcp/tools/read-gate.ts';
 import type { SparkToolContext } from '../src/spark-mcp/tool.ts';
 import { createTestApp, LOCAL_HEADERS, localClient, ORIGIN } from './app-support.ts';
@@ -40,6 +45,22 @@ async function open(runId: string) {
   const tools = await startSparkTools(t, assistantScope(assistant, runId, recorded));
   closeTools = () => tools.close();
   return tools;
+}
+
+async function readCard(runId: string, sparkAction: GitHubReadAction) {
+  return insertApproval(t.db, {
+    runId,
+    toolCallId: `call-${randomUUID()}`,
+    rpcId: null,
+    kind: SPARK_ACTION_KIND,
+    title: 'Search GitHub',
+    payload: { command: null, cwd: null, paths: [], diffs: [], truncated: false, sparkAction },
+    options: [
+      { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'reject', name: 'Deny', kind: 'reject_once' },
+    ],
+    reason: null,
+  });
 }
 
 async function waitingCard(runId: string) {
@@ -98,7 +119,7 @@ describe('Ask Spark questions that @-mention browser tabs', () => {
 
   it('ask before a read that would run at once in Act', async () => {
     await setActs(t, 'act');
-    const search = { action: 'github_read', repo: null, what: 'repositories' } as const;
+    const search: GitHubReadAction = { action: 'github_read', repo: null, what: 'repositories' };
     const cleared = async (origin?: 'pages') => {
       const runId = await assistantRunIn(t, assistant, 'find my repositories', origin);
       const scope = { runId, conversationId: assistant };
@@ -106,6 +127,24 @@ describe('Ask Spark questions that @-mention browser tabs', () => {
     };
     expect(await cleared()).toBe(true);
     expect(await cleared('pages')).toBe(false);
+  });
+
+  it('leave a waiting read card for the user, also after an earlier read was allowed', async () => {
+    await setActs(t, 'act');
+    const search: GitHubReadAction = { action: 'github_read', repo: null, what: 'repositories' };
+    const runId = await assistantRunIn(t, assistant, 'find my repositories', 'pages');
+    const earlier = await readCard(runId, search);
+    await t.db.query(
+      `UPDATE approvals SET status = 'allowed', decided_by = 'user', decided_at = now() WHERE id = $1`,
+      [earlier.id],
+    );
+    const scope = { runId, conversationId: assistant };
+    expect(await readCleared({ scope, deps: { db: t.db } } as SparkToolContext, search)).toBe(
+      false,
+    );
+    const waiting = await readCard(runId, search);
+    expect(await clearReadCardsTheModeRuns(t.db, runId, async () => undefined)).toEqual([]);
+    expect((await getApproval(t.db, waiting.id))?.status).toBe('pending');
   });
 
   it('never answer another chat’s card, even when the question names it', async () => {
