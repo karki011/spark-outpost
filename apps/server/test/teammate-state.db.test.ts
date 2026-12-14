@@ -342,6 +342,25 @@ describe('a Spark’s state agrees with the attention state', () => {
     expect((await viewOf(pip)).state).toBe('done');
   });
 
+  it('stays Done for an unread finished turn after a later job of its own was stopped', async () => {
+    const chat = await linkedChat(pip, 'Fix the crash');
+    await setStatus(chat.runId, 'succeeded');
+    await t.db.query(`UPDATE runs SET finished_at = now() - interval '5 minutes' WHERE id = $1`, [
+      chat.runId,
+    ]);
+    const other = await runningChat('@Pip review parseDate');
+    const job = await handOff(other.runId, pip);
+    await t.db.query(`UPDATE runs SET status = 'cancelled', finished_at = now() WHERE id = $1`, [
+      job,
+    ]);
+
+    expect(await viewOf(pip)).toMatchObject({ state: 'done', running: 0 });
+
+    await client.send('post', `/api/attention/run-done:${chat.runId}/read`).expect(204);
+
+    expect((await viewOf(pip)).state).toBe('idle');
+  });
+
   it('stays Done for an unread finished turn after a quiet check in the same chat', async () => {
     const chat = await linkedChat(pip, 'Fix the crash');
     await setStatus(chat.runId, 'succeeded');

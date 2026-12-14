@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AttentionItem, ConversationSummary } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
-import { attentionApi, attentionKey } from '../attention/attention-api.ts';
-import { useAttentionItems } from '../attention/use-attention.ts';
+import { attentionApi } from '../attention/attention-api.ts';
+import { refreshAttention, useAttentionItems } from '../attention/use-attention.ts';
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { unseenSince } from './chat-blob.ts';
 
@@ -36,7 +36,7 @@ export function useMarkSeen(onScreenId: string | null, chats: readonly Conversat
       .then(() =>
         Promise.all([
           client.invalidateQueries({ queryKey: queryKeys.conversations, exact: true }),
-          client.invalidateQueries({ queryKey: attentionKey }),
+          refreshAttention(client),
         ]),
       )
       .catch(() => {

@@ -18,6 +18,7 @@ import { useOngoingBuilder } from './ongoing-builder.ts';
 import { BuilderButton, BuilderButtonContext } from './builder-button.tsx';
 import { CrewTab } from './CrewTab.tsx';
 import { SparkDetail, type DetailTab } from './SparkDetail.tsx';
+import { useSparkPlaces } from './spark-places.ts';
 import {
   useSparksPageRequests,
   type SparksPageRequest,
@@ -61,6 +62,7 @@ export function SparksPage() {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [builderChatId, setBuilderChatId] = useState<string | null>(null);
   const [sparkChat, setSparkChat] = useState(false);
+  const places = useSparkPlaces<DetailTab>(openId, detailTab);
   const markClosed = useOngoingBuilder(useCallback(() => setBuilderOpen(true), []));
   const closeBuilder = useCallback(() => {
     markClosed();
@@ -81,12 +83,16 @@ export function SparksPage() {
     setBuilderChatId(draft.conversationId);
     setBuilderOpen(true);
   }, []);
-  const open = useCallback((sparkId: string | null) => {
-    setTab('crew');
-    setDetailTab('setup');
-    setSparkChat(false);
-    setOpenId(sparkId);
-  }, []);
+  const open = useCallback(
+    (sparkId: string | null) => {
+      places.leave();
+      setTab('crew');
+      setDetailTab((sparkId && places.tabOf(sparkId)) || 'setup');
+      setSparkChat(false);
+      setOpenId(sparkId);
+    },
+    [places],
+  );
   useSparksPageRequests(
     useCallback(
       (request: SparksPageRequest) => {

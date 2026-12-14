@@ -1,0 +1,2 @@
+change: A Spark's page shows what it is doing: its status with other running work beside it (**Needs you · 2 running**), a status line, and on **Activity** a **Working in** list that opens each chat, its scheduled **Checks** with the last result, next time and **Check now**, and who asked for each past job with the agent and model that ran it. Going back to a Spark keeps its tab, scroll and unsaved name.
+do: See [See where it is used](spark-setup.md#see-where-it-is-used).

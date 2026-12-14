@@ -4,6 +4,8 @@ import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { skillCountLabel } from './folder-model.ts';
+import { stateLine } from './spark-live-model.ts';
+import { sparkCardId } from './spark-places.ts';
 
 interface SparkCardProps {
   spark: TeammateView;
@@ -25,12 +27,14 @@ export function SparkCard({ spark, skills, onOpen }: SparkCardProps) {
   const agent = useAgentLine(spark);
   const skillWords = skills === undefined ? '' : skillCountLabel(skills);
   const facts = skillWords ? `${agent} · ${skillWords}` : agent;
+  const state = spark.state === 'idle' && spark.running === 0 ? '' : ` ${stateLine(spark)}.`;
   return (
     <li className="spk-crew">
       <button
+        id={sparkCardId(spark.id)}
         type="button"
         className="spk-crew-open"
-        aria-label={`Open ${spark.name}. ${spark.role || 'Spark'}. ${facts}`}
+        aria-label={`Open ${spark.name}. ${spark.role || 'Spark'}. ${facts}.${state}`}
         onClick={onOpen}
       >
         <span className="spk-crew-who">
