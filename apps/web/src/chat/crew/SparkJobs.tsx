@@ -11,6 +11,7 @@ import { agentAnchor, sparkMembers } from '../../crew/conversation-crew.ts';
 import { runAgent } from '../../crew/crew-projection.ts';
 import { useRunStream } from '../use-run-stream.ts';
 import { steersReadBy, turnSteers } from '../steer/steer-model.ts';
+import { runCommands } from '../commands/command-model.ts';
 import { AgentBlock } from './AgentBlock.tsx';
 import { blockSteers } from './block-steers.tsx';
 
@@ -75,6 +76,7 @@ export function SparkJobs({
           live={!isTerminalRunStatus(member.status)}
           collapsed={collapsed && steersIn(member.runId).length === 0}
           conversationId={detail.conversation.id}
+          commands={runCommands(detail.commands, [member.runId])}
           steps={detail.activity[member.runId] ?? []}
           text={replies?.get(member.runId) ?? NO_TEXT}
           error={member.error}

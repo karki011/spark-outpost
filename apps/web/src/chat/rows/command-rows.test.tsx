@@ -65,6 +65,55 @@ function Turn({ commands, steps = [] }: { commands: CommandView[]; steps?: StepV
 const toggle = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('command rows', () => {
+  it('keeps each Codex PR read when stored steps overlap without showing a terminal', () => {
+    const commands = Array.from({ length: 13 }, (_, i) => ({
+      ...command(String(i), 'completed', i),
+      command: 'spark: spark_pr',
+    }));
+    const steps = Array.from({ length: 5 }, (): StepView => ({
+      name: '`spark: spark_pr`',
+      status: 'done',
+      toolKind: 'execute',
+    }));
+    const { rerender } = render(<Turn commands={commands} steps={steps} />);
+    expect(toggle(/Checked pull request · 13 reads/)).toBeTruthy();
+    rerender(
+      <Turn
+        steps={steps}
+        commands={commands.map((c, i) => ({
+          ...c,
+          description: i ? 'Pull request #623 · Checks' : 'Pull request #623 · Reviews',
+        }))}
+      />,
+    );
+    fireEvent.click(toggle(/Checked pull request #623 · 13 reads/));
+    expect(screen.getByText('12 reads')).toBeTruthy();
+    expect(screen.getByText('Reviews')).toBeTruthy();
+    expect(screen.queryByText(/Terminal|No output|spark_pr/)).toBeNull();
+  });
+
+  it('separates PR numbers and reports unfinished reads', () => {
+    render(
+      <Turn
+        commands={[
+          {
+            ...command('a', 'running', 0),
+            command: 'spark: spark_pr',
+            description: 'Pull request #623 · Checks',
+          },
+          {
+            ...command('b', 'failed', 1),
+            command: 'spark: spark_pr',
+            description: 'Pull request #624 · Reviews',
+          },
+        ]}
+      />,
+    );
+    expect(toggle(/Checking pull request #623 · 1 read/)).toBeTruthy();
+    fireEvent.click(toggle(/Pull request #624 · 1 read.*1 incomplete/));
+    expect(screen.getByText('Reviews · failed')).toBeTruthy();
+  });
+
   it('keeps a blocked command folded and words it apart from a failure', () => {
     render(<Turn commands={[command('wait', 'blocked', 0), command('test', 'failed', 10)]} />);
     expect(toggle(/pnpm wait/).getAttribute('aria-expanded')).toBe('false');

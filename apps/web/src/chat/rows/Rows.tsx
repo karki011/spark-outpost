@@ -21,6 +21,7 @@ import {
   type GroupKind,
 } from './group-summary.ts';
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
+import { PullReadRow } from './PullReadRow.tsx';
 import { CalloutRow } from './CalloutRow.tsx';
 import { hasOpenedDiff, StepDiffs } from './StepDiffs.tsx';
 import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
@@ -370,6 +371,7 @@ function GroupRow({ group, context }: { group: RowGroup; context: RowContext }) 
 export function RowView({ row, context }: { row: Row; context: RowContext }) {
   if (row.kind === 'group') return <GroupRow group={row} context={context} />;
   if (row.kind === 'thought') return <ThoughtRow item={row} context={context} />;
+  if (row.kind === 'pullReads') return <PullReadRow row={row} working={context.working} />;
   if (row.kind === 'todo') return context.todo;
   if (row.kind === 'command') {
     const answer = context.answers.get(row.command.toolCallId ?? '') ?? null;
