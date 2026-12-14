@@ -110,7 +110,7 @@ describe('the placeholder while a turn runs', () => {
   it('says where a message goes and, while it waits, on whom', () => {
     expect(busyPlaceholder('queue', turn)).toBe('Queue a message for when this turn ends');
     expect(busyPlaceholder('now', turn)).toBe('Send a message to the running turn');
-    expect(busyPlaceholder('now', agents)).toBe('Send a message to Claude while it waits');
+    expect(busyPlaceholder('now', agents)).toBe('Message Claude');
     expect(busyPlaceholder('queue', slowpoke)).toBe(
       'Queue a message for Claude, waiting on Slowpoke',
     );

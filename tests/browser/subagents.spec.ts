@@ -216,6 +216,8 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
     'title',
     /^.+ is waiting on 2 sub-agents · Enter to send to .+ now · /,
   );
+  await expect(page.locator('.hint').first()).toHaveText(/^Enter to send to .+ now · /);
+  await expect(turn.locator('.trow', { hasText: 'Waiting for sub-agents' })).toHaveCount(0);
   await shot(page, 'subagents-chat-waiting.png');
 
   await toggleHeaderPane(page, 'Agent TV');

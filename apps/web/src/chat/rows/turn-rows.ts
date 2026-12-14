@@ -20,6 +20,7 @@ import { hideSecrets } from '../status/status-text.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
 
 const THINKING = 'Thinking';
+const WORKER_WAIT = friendlyStep('wait');
 
 export type ToolTone = 'read' | 'search' | 'edit' | 'run' | 'web' | 'tool' | 'other';
 
@@ -231,6 +232,12 @@ function isThought(step: StepView): boolean {
 function stepItems(steps: readonly StepView[], ranCommands: boolean): RowItem[] {
   return steps.flatMap((step, index): RowItem[] => {
     if (step.subagent || isSparkNote(step.name)) return [];
+    if (
+      (step.waits || step.name === WORKER_WAIT) &&
+      step.status !== 'failed' &&
+      !step.diffs?.length
+    )
+      return [];
     const key = `step-${index}`;
     if (isThought(step)) return [{ kind: 'thought', key, step }];
     const item = toolItem(step, key, ranCommands);

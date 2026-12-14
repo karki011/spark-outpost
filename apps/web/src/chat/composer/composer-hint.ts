@@ -9,10 +9,11 @@ export function composerHint(
   queueing: boolean,
   preferred: BusyEnterAction,
   facts: BusyFacts = TURN_FACTS,
+  compact = false,
 ): string {
   if (attachments.uploading) return 'Uploading your files…';
   if (attachments.failed) return 'Remove or retry the files that failed';
-  if (queueing && facts.wait.kind !== 'turn') return busyHint(preferred, MAC, facts);
+  if (queueing && facts.wait.kind !== 'turn') return busyHint(preferred, MAC, facts, compact);
   return '';
 }
 

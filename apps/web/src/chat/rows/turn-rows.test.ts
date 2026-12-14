@@ -393,6 +393,18 @@ describe('activity shared with the working line', () => {
     expect(timeline('Inspect API_KEY=•••', done(step.name), step)).toHaveLength(1);
   });
 
+  it('omits routine worker waits from the timeline but preserves failures', () => {
+    const name = 'Waiting for sub-agents';
+    expect(
+      timeline(
+        'Running agent',
+        done(name),
+        done(name, { waits: true, status: 'open' }),
+        done(name, { waits: true, status: 'failed' }),
+      ),
+    ).toMatchObject([{ status: 'failed' }]);
+  });
+
   it('keeps saved reasoning accessible when the working line has no streamed text', () => {
     const thought = done('Thinking', { status: 'open', reasoningId: 'r' });
     expect(timeline('Thinking', thought)).toMatchObject([{ kind: 'thought', detailsOnly: true }]);

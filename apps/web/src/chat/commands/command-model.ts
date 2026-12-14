@@ -8,6 +8,7 @@ import {
   commandFinishedSchema,
   commandOutputSchema,
   commandStartedSchema,
+  isMcpToolName,
   outputTail,
   type CommandOutput,
   type CommandRun,
@@ -118,6 +119,11 @@ function stored(command: CommandRun): CommandView {
   return { ...command, output: null, received: 0, appended: 0, epoch: 0 };
 }
 
+function displayCommand(view: CommandView): CommandView {
+  const browser = /^spark: (spark_browser_\w+)$/.exec(view.command)?.[1];
+  return browser && isMcpToolName(browser) ? { ...view, command: browser } : view;
+}
+
 export function shownCommands(
   saved: readonly CommandRun[],
   streamed: readonly LiveCommand[],
@@ -132,7 +138,10 @@ export function shownCommands(
     const { output, received, appended, epoch } = seen;
     return { ...command, output, received, appended, epoch };
   });
-  return [...merged, ...[...live.values()].map((command) => ({ ...command, runId: streamRunId }))];
+  return [
+    ...merged,
+    ...[...live.values()].map((command) => ({ ...command, runId: streamRunId })),
+  ].map(displayCommand);
 }
 
 export function runCommands(

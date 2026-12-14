@@ -120,6 +120,20 @@ const saved: CommandRun = {
 };
 
 describe('shownCommands', () => {
+  it('presents Codex browser calls as tools in live and restored views only', () => {
+    const command = 'spark: spark_browser_read';
+    const live = play({ ...started, value: { ...started.value, command } });
+    expect(shownCommands([], live, RUN)[0]?.command).toBe('spark_browser_read');
+    expect(shownCommands([{ ...saved, command }], [], RUN)[0]?.command).toBe('spark_browser_read');
+    expect(live[0]?.command).toBe(command);
+    for (const shell of [
+      command + ' && echo hi',
+      'spark: spark_browser_unknown',
+      'spark: spark_pr',
+    ]) {
+      expect(shownCommands([{ ...saved, command: shell }], [], RUN)[0]?.command).toBe(shell);
+    }
+  });
   it('shows a stored command without output until it is loaded', () => {
     expect(shownCommands([saved], [], RUN)).toEqual([
       { ...saved, output: null, received: 0, appended: 0, epoch: 0 },
