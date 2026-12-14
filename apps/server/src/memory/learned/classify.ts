@@ -48,7 +48,7 @@ export function classifyPreference(text: string): MemoryLearnedPreference | null
   if (text.length > MAX_CHARS || /[\r\n]/.test(text.trim())) return null;
   if (looksSecret(text) || loosensSafety(text) || oneTimeRequest(text)) return null;
   if (SAFETY.test(text)) return null;
-  const all = found(text);
+  const all = found(text.replace(/[‘’]/gu, "'"));
   const only = all.length === 1 ? all[0] : undefined;
   if (!only || memoryLearnedText(only.category, only.value) === null) return null;
   return only;

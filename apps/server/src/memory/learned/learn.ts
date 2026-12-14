@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import {
-  memoryLearnedText,
   memoryLineKey,
   type MemoryDestination,
   type MemoryLearnedPreference,
@@ -10,7 +9,7 @@ import { newId } from '../../persistence/ids.ts';
 import { localDay } from '../../recap/week.ts';
 import { insertReceipt } from '../receipts.ts';
 import { suppressionHash, type Suppressions } from '../review/suppress.ts';
-import { classifyPreference, nominated } from './classify.ts';
+import { classifyPreference } from './classify.ts';
 import { staleBefore } from './entries.ts';
 import {
   deletePointer,
@@ -25,6 +24,7 @@ import {
 import { cite, hasRoom, qualifies, type Pointer } from './window.ts';
 
 export interface LearnHabit {
+  preference: MemoryLearnedPreference;
   text: string;
   typed: string;
   typedAt: Date;
@@ -120,10 +120,7 @@ class Pass implements Learning {
 
   async observe(habit: LearnHabit): Promise<boolean> {
     if (habit.sparkId !== null && !habit.recorded) return false;
-    const preference = nominated(habit.text, habit.typed);
-    const text = preference && memoryLearnedText(preference.category, preference.value);
-    if (!preference || !text) return false;
-    if (this.held(habit.sparkId, text, habit.typedAt)) return false;
+    const { preference, text } = habit;
     if (this.saved({ sparkId: habit.sparkId, text })) return false;
     const row = await this.candidate(habit.sparkId, preference, text);
     const pointer: Pointer = {

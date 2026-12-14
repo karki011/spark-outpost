@@ -11,6 +11,7 @@ import { redactText } from '../../audit/redact.ts';
 import { ellipsize, oneLine } from '../../digest/text.ts';
 import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
 import { lockMemoryReview } from '../../persistence/memory-review.ts';
+import { classifyPreference } from '../learned/classify.ts';
 import { applyMemoryCommandIn, type AppliedCommand, type CommandTarget } from '../command.ts';
 import { suppress, suppressionHash } from './suppress.ts';
 import { OPEN, suggestionCutoff, suggestionExpiry } from './sweep.ts';
@@ -211,6 +212,15 @@ export async function dismissSuggestion(
     if (!suggestion || !(await decide(client, suggestion, 'dismissed', now))) return false;
     const hash = suppressionHash(workspaceId, suggestion.teammate_id, suggestion.body_key);
     await suppress(client, workspaceId, suggestion.teammate_id, hash, 'dismissed');
+    // Discard pending evidence so dismissed requests cannot count toward promotion.
+    const preference = classifyPreference(suggestion.body);
+    if (preference) {
+      await client.query(
+        `DELETE FROM memory_learned WHERE workspace_id = $1 AND teammate_id IS NOT DISTINCT FROM $2
+           AND category = $3 AND value = $4 AND status = 'candidate'`,
+        [workspaceId, suggestion.teammate_id, preference.category, preference.value],
+      );
+    }
     return true;
   });
 }

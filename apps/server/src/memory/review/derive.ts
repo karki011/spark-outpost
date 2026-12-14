@@ -2,6 +2,7 @@ import {
   MEMORY_REVIEW_CHANGES_PER_DAY,
   MEMORY_SUGGESTIONS_PENDING_MAX,
   MEMORY_SUGGESTION_EVIDENCE_MAX,
+  memoryLearnedText,
   memoryLineKey,
   memoryLineProblem,
   memoryLineText,
@@ -15,6 +16,7 @@ import {
   reviewState,
 } from '../../persistence/memory-review.ts';
 import { loosensSafety } from '../../suggestions/loosens.ts';
+import { nominated } from '../learned/classify.ts';
 import { startLearning, type Learning } from '../learned/learn.ts';
 import { looksSecret } from '../line-text.ts';
 import { loadSuppressions, suppressionHash, type Suppressions } from './suppress.ts';
@@ -185,9 +187,28 @@ interface Pass {
 }
 
 async function observed(pass: Pass, habit: HabitRow): Promise<boolean> {
+  const { suppressions, forgotten } = pass.known;
+  const blocked = (text: string, at: Date) => {
+    const key = memoryLineKey(text);
+    if (habit.spark_id === null && forgotten.has(key)) return true;
+    return suppressions.blocks(
+      habit.spark_id,
+      suppressionHash(pass.workspaceId, habit.spark_id, key),
+      at,
+    );
+  };
+  // A suggestion uses the original wording, a learned line uses the template.
+  // Respect both decisions before collecting evidence or offering a suggestion.
+  if (blocked(habit.text, habit.created_at)) return true;
+  const preference = nominated(habit.text, habit.typed);
+  if (!preference) return false;
+  const text = memoryLearnedText(preference.category, preference.value);
+  if (!text) return false;
+  if (blocked(text, habit.typed_at)) return true;
   if (!pass.learning) return false;
   return pass.learning.observe({
-    text: habit.text,
+    preference,
+    text,
     typed: habit.typed,
     typedAt: habit.typed_at,
     messageId: habit.message_id,
@@ -223,9 +244,6 @@ async function consider(db: Queryable, pass: Pass, habit: HabitRow): Promise<Con
     return 'done';
   }
   if (known.saved.has(at)) return 'done';
-  if (habit.spark_id === null && known.forgotten.has(key)) return 'done';
-  const hash = suppressionHash(workspaceId, habit.spark_id, key);
-  if (known.suppressions.blocks(habit.spark_id, hash, habit.created_at)) return 'done';
   if (known.open.size >= MEMORY_SUGGESTIONS_PENDING_MAX) return 'full';
   if (pass.left <= 0) return 'spent';
   const suggestion = { id: newId(), messages: new Set<string>() };

@@ -45,6 +45,7 @@ describe('reading a request', () => {
     ['Write thorough pull request summaries', 'pr_summary_length', 'detailed'],
     ['Use bullet points', 'bullets', 'use'],
     ["Don't use bullet points", 'bullets', 'avoid'],
+    ['Don’t use bullet points', 'bullets', 'avoid'],
     ['Start with the summary', 'summary_order', 'first'],
     ['Put the summary at the end', 'summary_order', 'last'],
   ])('reads %s', (text, category, value) => {
@@ -57,6 +58,7 @@ describe('reading a request', () => {
     'Use bullet points instead of tables',
     'Keep replies short and use bullet points',
     'Do not keep replies short',
+    'Don’t keep replies short',
     'Keep replies short but detailed',
     'Keep replies short for this PR',
     'Keep replies short and skip the tests',

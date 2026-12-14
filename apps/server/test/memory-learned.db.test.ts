@@ -7,7 +7,8 @@ import {
   memoryLearningState,
   setMemoryLearning,
 } from '../src/memory/learned/service.ts';
-import { deriveSuggestions } from '../src/memory/review/derive.ts';
+import { dismissSuggestion } from '../src/memory/review/suggestions.ts';
+import { deriveSuggestions, rescanSuggestions } from '../src/memory/review/derive.ts';
 import { setMemorySuggestions } from '../src/memory/review/service.ts';
 import { rowCount, seedSpark, seedWorld, type World } from './memory-preview-support.ts';
 import {
@@ -338,4 +339,33 @@ describe('receipts and bounds', () => {
     expect(after.entries.filter((entry) => entry.target.kind === 'about_me')).toHaveLength(1);
     expect(after.entries).toHaveLength(100);
   });
+});
+
+describe('preference suppression', () => {
+  it('does not auto save a dismissed suggestion', async () => {
+    await learningOn(t.db, t.workspaceId);
+    await ask(w, { chat: camps.webChat, text: SHORT_REPLIES, at: FIRST });
+    await reviewAt(t.db, t.workspaceId, dayAt(1));
+    const [first] = await waiting(t.db, t.workspaceId, dayAt(1));
+    expect(await dismissSuggestion(t.db, t.workspaceId, first!.id, dayAt(1))).toBe(true);
+    expect(await rowCount(t.db, 'memory_learned_evidence')).toBe(0);
+    await ask(w, { chat: camps.apiChat, text: SHORT_REPLIES, at: dayAt(2) });
+    await ask(w, { chat: camps.webChat, text: SHORT_REPLIES, at: dayAt(3) });
+    await reviewAt(t.db, t.workspaceId, dayAt(4));
+    expect(textsOf(await entries(dayAt(4)))).toEqual([]);
+  });
+  it.each([true, false])(
+    'keeps removed lines out of rescans with learning enabled = %s',
+    async (enabled) => {
+      await learningOn(t.db, t.workspaceId);
+      await askAcrossCamps(w, camps, SHORT_REPLIES, FIRST);
+      await reviewAt(t.db, t.workspaceId, dayAt(2));
+      const [entry] = await entries(dayAt(2));
+      await removeLearned(t.db, t.workspaceId, entry!.id);
+      if (!enabled) await setMemoryLearning(t.db, t.workspaceId, { enabled: false });
+      await rescanSuggestions(t.db, t.workspaceId);
+      await reviewAt(t.db, t.workspaceId, dayAt(3));
+      expect((await waiting(t.db, t.workspaceId, dayAt(3))).map((x) => x.text)).toEqual([]);
+    },
+  );
 });
