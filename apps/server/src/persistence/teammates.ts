@@ -267,12 +267,24 @@ export async function updateTeammate(
   return getTeammate(db, workspaceId, id, sparksDir);
 }
 
+async function noteLedCamps(db: Queryable, workspaceId: string, id: string): Promise<void> {
+  await db.query(
+    `INSERT INTO chat_notes (conversation_id, kind, name)
+     SELECT p.camp_conversation_id, 'camp_leader_deleted', t.name
+     FROM projects p JOIN teammates t ON t.id = p.camp_leader_teammate_id
+     WHERE t.id = $2 AND t.workspace_id = $1
+       AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = p.camp_conversation_id)`,
+    [workspaceId, id],
+  );
+}
+
 export async function deleteTeammate(
   db: Queryable,
   workspaceId: string,
   id: string,
   sparksDir: string = crewSparksDir(),
 ) {
+  await noteLedCamps(db, workspaceId, id);
   const { rowCount } = await db.query('DELETE FROM teammates WHERE workspace_id = $1 AND id = $2', [
     workspaceId,
     id,

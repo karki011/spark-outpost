@@ -1,5 +1,6 @@
 import { campConversationTitle } from '@spark-outpost/contracts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
+import { leadNewCampConversation } from './camp-leader.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { newId } from './ids.ts';
 
@@ -32,6 +33,7 @@ async function create(
     [id, projectId],
   );
   await db.query('UPDATE projects SET camp_conversation_id = $2 WHERE id = $1', [projectId, id]);
+  await leadNewCampConversation(db, workspaceId, projectId, id);
   return id;
 }
 

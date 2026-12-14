@@ -21,6 +21,7 @@ import {
   saveCrewFile,
 } from '../crew/spark-folder.ts';
 import { sparkFolder } from '../crew/spark-skills.ts';
+import { followLeaderSettings } from '../persistence/camp-leader.ts';
 import type { Db } from '../persistence/db.ts';
 import { activeConnection } from '../persistence/setup.ts';
 import {
@@ -141,6 +142,7 @@ export function teammateRoutes({
       await closeTeammateSessions(db, workspaceId, id);
     }
     await followTeammateSettings(db, workspaceId, saved, update);
+    await followLeaderSettings(db, workspaceId, saved, update);
     res.json(saved);
   });
 
