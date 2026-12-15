@@ -61,20 +61,20 @@ test('the separator sits on the gap under the page and reports its share', async
   expect(gap).toBeLessThanOrEqual(1);
 });
 
-test('arrow keys step the share and send it once each', async ({ page }) => {
+test('arrow keys step from the share last sent, once each', async ({ page }) => {
   await openPane(page, 0.45);
   const handle = handleOf(page);
   await handle.focus();
   await page.keyboard.press('ArrowUp');
   await expect.poll(() => sentShares(page)).toEqual([0.47]);
   await page.keyboard.press('Shift+ArrowUp');
-  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.55]);
+  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.57]);
   await page.keyboard.press('End');
-  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.55, 0.9]);
+  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.57, 0.9]);
   await page.keyboard.press('Home');
-  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.55, 0.9, 0.1]);
+  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.57, 0.9, 0.1]);
   await page.keyboard.press('Enter');
-  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.55, 0.9, 0.1, 0.45]);
+  await expect.poll(() => sentShares(page)).toEqual([0.47, 0.57, 0.9, 0.1, 0.45]);
 });
 
 test('the keyboard never sends a share past the limits', async ({ page }) => {

@@ -43,8 +43,10 @@ export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
     view?.style.setProperty('--bp-page-h', `${pageHeight}px`);
   }, [pageHeight]);
 
+  useEffect(() => setDragged(null), [split]);
+
   const commit = (next: number) => {
-    setDragged(null);
+    setDragged(clampDevtoolsShare(next));
     sendBrowserCommand(chatId, {
       command: 'devtools_split',
       share: tidy(clampDevtoolsShare(next)),
