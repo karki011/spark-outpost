@@ -168,6 +168,19 @@ test('threads sit under their parent, each with its status mark and word', async
   }
 });
 
+test('the working status spins, and holds still for reduced motion', async ({ page }) => {
+  const arc = threadRow(page, 'Checkout UI').locator(".sub-status[data-status='working'] > svg");
+  const spin = () => arc.evaluate((element) => getComputedStyle(element).animationName);
+  await expect(arc).toHaveCount(1);
+  expect(await spin()).toBe('rot');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await spin()).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await spin()).toBe('rot');
+  const still = threadRow(page, 'E2E checkout tests').locator('.sub-status > svg');
+  expect(await still.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+});
+
 test('only an indented thread draws a line, and hover colours the title without a fill', async ({
   page,
 }) => {

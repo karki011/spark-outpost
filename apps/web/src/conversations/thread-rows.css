@@ -52,3 +52,9 @@
     visibility: hidden;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sub-status[data-status='working'] > svg {
+    animation: rot 1.4s linear infinite;
+  }
+}
