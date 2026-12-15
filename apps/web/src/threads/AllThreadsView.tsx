@@ -4,7 +4,6 @@ import { useId } from 'react';
 import {
   THREAD_GROUP_ORDER,
   THREAD_STATUS_WORDS,
-  autonomyLabel,
   shownChatTitle,
   threadStartedBy,
   type CampThreadRow,
@@ -22,7 +21,7 @@ import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-
 import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
-const COLUMNS = ['Chat', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
+const COLUMNS = ['Chat', 'Camp', 'Status', 'Branch', 'Pull request', 'Model'];
 
 function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
   const filter = useAllThreadsFilter();
@@ -104,7 +103,6 @@ function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
       <td>
         <PullRequestCell row={row} />
       </td>
-      <td>{row.level ? autonomyLabel(row.level) : <span className="at-none">None</span>}</td>
       <td>{threadModelText(row, modelName)}</td>
     </tr>
   );

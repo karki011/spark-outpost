@@ -1,0 +1,1 @@
+change: The Lookout no longer has an **Autonomy** column. Each chat's autonomy is still on its own Work panel, and leaving it out of the overview lets Spark skip one database query each time the Lookout loads.
