@@ -62,7 +62,13 @@ export function ActiveChats({
   const blocks = dnd.projectIds.flatMap((id) => {
     const project = projectById.get(id);
     if (!project) return [];
-    const camp = camps.get(id) ?? { conversation: null, threads: [], tucked: 0, doneShown: true };
+    const camp = camps.get(id) ?? {
+      conversation: null,
+      threads: [],
+      leads: new Set<string>(),
+      tucked: 0,
+      doneShown: true,
+    };
     const pinned = nestThreads(rowsIn(pinnedIn(id)), project.campConversationId);
     const rest = nestThreads(rowsIn(listIn(id)), project.campConversationId);
     const chats = camp.conversation ? [camp.conversation, ...camp.threads] : camp.threads;
@@ -105,6 +111,7 @@ export function ActiveChats({
                 ? renderRows(`camp:${project.id}`, [camp.conversation], {
                     sortable: false,
                     enabled: false,
+                    leads: new Set([camp.conversation.id]),
                   })
                 : !searching && (
                     <OpenCampRow
@@ -116,11 +123,13 @@ export function ActiveChats({
                 sortable: pinned.nested.size === 0,
                 enabled: open,
                 nested: pinned.nested,
+                leads: camp.leads,
               })}
               {renderRows(listIn(project.id), rest.rows, {
                 sortable: rest.nested.size === 0,
                 enabled: open,
                 nested: rest.nested,
+                leads: camp.leads,
               })}
               {camp.tucked > 0 && (
                 <CampDoneFold

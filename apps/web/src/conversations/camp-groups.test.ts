@@ -140,14 +140,15 @@ describe('campView', () => {
     expect(view([own]).camps.get('web')?.conversation?.title).toBe('New chat');
   });
 
-  it('leaves a chat that has threads as a lead, not a thread row', () => {
+  it('names a chat that has threads as a lead, and still gives it a status word', () => {
     const lead = chat('lead', { latestRun: run('running') });
     const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
     const plainChat = chat('plain');
     const shown = view([lead, piece, plainChat]).camps.get('web');
 
     const row = (id: string) => shown?.threads.find((each) => each.id === id);
-    expect(row('lead')?.thread).toBeUndefined();
+    expect(shown?.leads).toEqual(new Set(['lead']));
+    expect(row('lead')?.thread?.status).toBe('working');
     expect(row('plain')?.thread?.status).toBe('done');
     expect(row('piece')?.thread?.status).toBeDefined();
   });

@@ -5,7 +5,7 @@ import './chat-row.css';
 import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationSummary, Project } from '@spark-outpost/contracts';
 import { activeRuns } from '../chat/turns.ts';
@@ -17,9 +17,11 @@ import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
 import { scrollToChatApproval } from '../crew/scroll-to-anchor.ts';
 import { AttentionCard } from './AttentionCard.tsx';
+import type { RowsOptions } from './LooseChats.tsx';
 import { ActiveChats } from './ActiveChats.tsx';
 import { ChatRowMenu } from './ChatRowMenu.tsx';
-import { anchorFor, type OpenMenu, type OpenProjectMenu } from './menu-anchor.ts';
+import { anchorFor } from './menu-anchor.ts';
+import { useRowMenus } from './use-row-menus.ts';
 import { ChatRow } from './ChatRow.tsx';
 import { ChatRows } from './ChatRows.tsx';
 import { SidebarDndContext } from './SidebarDnd.tsx';
@@ -115,9 +117,8 @@ export const ConversationList = memo(function ConversationList({
   const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();
   const folds = useSidebarFolds();
-  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const { menu, setMenu, closeMenu, projectMenu, setProjectMenu, closeProjectMenu } = useRowMenus();
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [projectMenu, setProjectMenu] = useState<OpenProjectMenu | null>(null);
   const [renamingProjectId, setRenamingProjectId] = useState<string | null>(null);
   const projectActions = useProjectActions(toaster, folds.open, onSelect);
   const listRef = useRef<HTMLDivElement>(null);
@@ -226,18 +227,6 @@ export const ConversationList = memo(function ConversationList({
   useChatNumberKeys(listRef, onOpenByNumber);
   const heldNumbers = useHeldChatNumbers(listRef);
 
-  const focusBack = menu?.anchor.focusBack ?? null;
-  const closeMenu = useCallback(() => {
-    setMenu(null);
-    focusBack?.focus();
-  }, [focusBack]);
-
-  const projectFocusBack = projectMenu?.anchor.focusBack ?? null;
-  const closeProjectMenu = useCallback(() => {
-    setProjectMenu(null);
-    projectFocusBack?.focus();
-  }, [projectFocusBack]);
-
   const changeTab = (next: SidebarTab) => {
     onAllThreads(next === 'threads');
     if (next !== 'threads') setTab(next);
@@ -291,6 +280,7 @@ export const ConversationList = memo(function ConversationList({
     sortable: boolean,
     index: number,
     nested = false,
+    lead = false,
   ) => (
     <ChatRow
       key={chat.id}
@@ -302,6 +292,7 @@ export const ConversationList = memo(function ConversationList({
       flash={chat.id === actions.flashId}
       index={index}
       nested={nested}
+      lead={lead}
       parentShown={searching || listing !== 'active'}
       campHome={campHomeIds.has(chat.id)}
       leader={leaderOfChat(leaders, chat)}
@@ -324,11 +315,7 @@ export const ConversationList = memo(function ConversationList({
   const renderRows = (
     id: string,
     rows: readonly ConversationSummary[],
-    {
-      sortable,
-      enabled,
-      nested,
-    }: { sortable: boolean; enabled: boolean; nested?: ReadonlySet<string> },
+    { sortable, enabled, nested, leads }: RowsOptions,
   ) => (
     <ChatRows
       key={id}
@@ -336,7 +323,13 @@ export const ConversationList = memo(function ConversationList({
       chats={rows}
       sortable={sortable}
       renderRow={(chat, index) =>
-        renderRow(chat, canDrag && enabled, index, nested?.has(chat.id) ?? false)
+        renderRow(
+          chat,
+          canDrag && enabled,
+          index,
+          nested?.has(chat.id) ?? false,
+          leads?.has(chat.id) ?? false,
+        )
       }
     />
   );

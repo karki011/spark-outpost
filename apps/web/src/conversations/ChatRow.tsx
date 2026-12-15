@@ -54,6 +54,7 @@ interface ChatRowProps {
   flash: boolean;
   index: number;
   nested?: boolean;
+  lead?: boolean;
   parentShown?: boolean;
   campHome?: boolean;
   leader?: TeammateTag | null;
@@ -72,7 +73,7 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { parentShown = true, campHome = false, nested = false } = props;
+  const { parentShown = true, campHome = false, nested = false, lead = false } = props;
   const parentNamed = parentShown || nested;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
@@ -101,7 +102,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
   const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
-  const mark = chat.thread ? null : <StatusMark kind={markKind} />;
+  const mark = chat.thread && !lead ? null : <StatusMark kind={markKind} />;
   const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
   const linked = leader ? null : chat.teammate;
   const face = (linked ?? leader) && (
@@ -252,7 +253,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           {mark}
           {face}
           {text}
-          {chat.thread && (
+          {chat.thread && !lead && (
             <span className="row-word" aria-hidden="true">
               <ThreadStatusWord status={chat.thread.status} markOnly />
             </span>

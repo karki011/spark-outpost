@@ -97,3 +97,18 @@ test('stays accessible with the camp nested', async ({ page }) => {
     .analyze();
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
 });
+
+test('gives a lead the same status word as its threads, with one mark', async ({ page }) => {
+  const lead = rows(page)
+    .filter({ hasText: new RegExp(LEAD) })
+    .getByRole('button')
+    .first();
+  await expect(lead).toHaveAccessibleDescription(/^Done/);
+  await expect(lead.locator('.status-mark')).toHaveCount(1);
+  await expect(lead.locator('.row-word')).toHaveCount(0);
+
+  const piece = rows(page).filter({ hasText: 'Add the failing spec' }).getByRole('button').first();
+  await expect(piece).toHaveAccessibleDescription(/^Done/);
+  await expect(piece.locator('.status-mark')).toHaveCount(0);
+  await expect(piece.locator('.row-word')).toHaveCount(1);
+});

@@ -5,6 +5,7 @@ import type { ActiveGroups } from './sidebar-groups.ts';
 export interface Camp {
   conversation: ConversationSummary | null;
   threads: ConversationSummary[];
+  leads: ReadonlySet<string>;
   tucked: number;
   doneShown: boolean;
 }
@@ -24,23 +25,26 @@ interface CampOptions {
 export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOptions): CampView {
   const camps = new Map<string, Camp>();
   const groups = grouped.groups.map(({ project, chats }) => {
-    const own = chats.find((chat) => chat.id === project.campConversationId) ?? null;
+    const found = chats.find((chat) => chat.id === project.campConversationId) ?? null;
+    const own = found ? asCampThread(found, 0) : null;
     const leads = new Set(
       chats.map((chat) => chat.parent?.id).filter((id): id is string => id != null),
     );
     const threads = chats
-      .filter((chat) => chat !== own)
-      .map((chat, index) => (leads.has(chat.id) ? chat : asCampThread(chat, index)));
+      .filter((chat) => chat !== found)
+      .map((chat, index) => asCampThread(chat, index));
     const pinned = threads.filter((chat) => chat.pinnedAt);
     const shown = doneShown(project.id);
     const tuck = tuckDone(
       threads.filter((chat) => !chat.pinnedAt),
       openIds,
       shown,
+      leads,
     );
     camps.set(project.id, {
       conversation: own,
       threads,
+      leads,
       tucked: tuck.done,
       doneShown: shown,
     });

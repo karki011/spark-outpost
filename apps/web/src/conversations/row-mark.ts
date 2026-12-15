@@ -155,8 +155,9 @@ export function tuckDone(
   subs: readonly ConversationSummary[],
   openIds: readonly string[],
   expanded: boolean,
+  leads: ReadonlySet<string> = new Set(),
 ): Tuck {
-  const tuckable = subs.filter((chat) => !staysShown(chat, openIds));
+  const tuckable = subs.filter((chat) => !leads.has(chat.id) && !staysShown(chat, openIds));
   if (tuckable.length < TUCK_FROM || tuckable.length === subs.length) {
     return { shown: [...subs], done: 0 };
   }
