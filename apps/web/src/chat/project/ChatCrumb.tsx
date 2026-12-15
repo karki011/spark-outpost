@@ -1,7 +1,6 @@
 import './chat-crumb.css';
 import {
   PLAN_PHASE_WORDS,
-  campChatTitle,
   shownChatTitle,
   type ConversationSummary,
   type Project,
@@ -19,7 +18,7 @@ interface ChatCrumbProps {
 export function ChatCrumb({ chat, repos, onOpenChat }: ChatCrumbProps) {
   const parent = chat?.parent;
   if (parent) {
-    const title = campChatTitle(shownChatTitle(parent.title));
+    const title = shownChatTitle(parent.title);
     return (
       <nav className="sub-crumb" aria-label="Camp conversation">
         <button

@@ -126,25 +126,18 @@ describe('campThreadStatus for a Terminal session', () => {
 });
 
 describe('campView', () => {
-  it('takes the camp conversation out of the threads and shortens its title', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront', pinnedAt: 'x' });
+  it('takes the camp conversation out of the threads and keeps its own title', () => {
+    const own = chat(CAMP_ID, { title: 'Invoice overhaul', pinnedAt: 'x' });
     const result = view([own, chat('a')]);
     const shown = result.camps.get('web');
-    expect(shown?.conversation?.title).toBe('Camp conversation');
+    expect(shown?.conversation?.title).toBe('Invoice overhaul');
     expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
     expect(listed(result)).toEqual(['a']);
   });
 
-  it('keeps the short label after the camp is renamed', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · old-storefront' });
-    const shown = view([own, chat('a')]).camps.get('web');
-    expect(shown?.conversation?.title).toBe('Camp conversation');
-    expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
-  });
-
-  it('keeps a camp conversation the user renamed as it is', () => {
-    const own = chat(CAMP_ID, { title: 'Release train' });
-    expect(view([own]).camps.get('web')?.conversation?.title).toBe('Release train');
+  it('keeps a camp conversation that has no title yet as it is', () => {
+    const own = chat(CAMP_ID, { title: 'New chat' });
+    expect(view([own]).camps.get('web')?.conversation?.title).toBe('New chat');
   });
 
   it('gives every other chat in the camp a status word', () => {
@@ -173,7 +166,7 @@ describe('campView', () => {
   });
 
   it('serves the shown rows by id for the list', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront' });
+    const own = chat(CAMP_ID, { title: 'Invoice overhaul' });
     const rows = campRows(view([own, chat('a')]).camps);
     expect([...rows.keys()]).toEqual([CAMP_ID, 'a']);
     expect(rows.get('a')?.thread?.status).toBe('done');

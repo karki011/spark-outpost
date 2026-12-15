@@ -1,4 +1,4 @@
-import { campConversationTitle } from '@spark-outpost/contracts';
+import { UNTITLED_CONVERSATION } from '@spark-outpost/contracts';
 import { ProjectNotFoundError } from '../projects/projects.ts';
 import { leadNewCampConversation } from './camp-leader.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
@@ -16,17 +16,12 @@ async function reopen(db: Queryable, conversationId: string): Promise<void> {
   );
 }
 
-async function create(
-  db: Queryable,
-  workspaceId: string,
-  projectId: string,
-  campName: string,
-): Promise<string> {
+async function create(db: Queryable, workspaceId: string, projectId: string): Promise<string> {
   const id = newId();
   await db.query(
-    `INSERT INTO conversations (id, workspace_id, title, title_source, pinned_at)
-     VALUES ($1, $2, $3, 'user', now())`,
-    [id, workspaceId, campConversationTitle(campName)],
+    `INSERT INTO conversations (id, workspace_id, title, pinned_at)
+     VALUES ($1, $2, $3, now())`,
+    [id, workspaceId, UNTITLED_CONVERSATION],
   );
   await db.query(
     `INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)`,
@@ -43,8 +38,8 @@ export async function openCampConversation(
   projectId: string,
 ): Promise<string> {
   return withTransaction(db, async (client) => {
-    const { rows } = await client.query<{ name: string; camp_conversation_id: string | null }>(
-      `SELECT name, camp_conversation_id FROM projects
+    const { rows } = await client.query<{ camp_conversation_id: string | null }>(
+      `SELECT camp_conversation_id FROM projects
        WHERE id = $1 AND workspace_id = $2 FOR UPDATE`,
       [projectId, workspaceId],
     );
@@ -54,7 +49,7 @@ export async function openCampConversation(
       await reopen(client, project.camp_conversation_id);
       return project.camp_conversation_id;
     }
-    return create(client, workspaceId, projectId, project.name);
+    return create(client, workspaceId, projectId);
   });
 }
 

@@ -52,17 +52,6 @@ describe('flattened wording', () => {
     expect(nameInParent(sub('api', 0))).toBe('api in Checkout rewrite');
   });
 
-  it('drops the camp name from the camp conversation where the camp is shown beside it', () => {
-    const thread = sub('api', 0, 'working', {
-      parent: { id: 'parent', title: 'Camp conversation · shop' },
-    });
-    expect(markedTitle(thread)).toBe('api ↳ Camp conversation · shop');
-    expect(markedTitle(thread, true)).toBe('api ↳ Camp conversation');
-    const own = chat('camp', { title: 'Camp conversation · shop' });
-    expect(markedTitle(own)).toBe('Camp conversation · shop');
-    expect(markedTitle(own, true)).toBe('Camp conversation');
-  });
-
   it('reads was part of while its parent waits out the Undo of a delete', () => {
     const parent = chat('parent', { title: 'Checkout rewrite' });
     const listed = leavingDeletedParents(

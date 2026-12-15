@@ -64,7 +64,7 @@ describe('a camp’s conversation', () => {
 
     expect(await campOf(shop.id)).toBe(id);
     expect(await chatRow(id)).toEqual({
-      title: 'Camp conversation · shop',
+      title: 'New chat',
       pinned: true,
       archived: false,
       projects: [shop.id],
@@ -80,15 +80,22 @@ describe('a camp’s conversation', () => {
     expect(listed).not.toContain(id);
   });
 
-  it('follows a camp rename, unless the user named it', async () => {
+  it('keeps its own title when the camp is renamed', async () => {
     const id = await openCampConversation(t.db, t.workspaceId, shop.id);
     await updateProject(t.db, t.workspaceId, shop.id, { name: 'storefront' });
-    expect((await chatRow(id))?.title).toBe('Camp conversation · storefront');
-    await updateProject(t.db, t.workspaceId, shop.id, { commandAllowlist: [] });
-    expect((await chatRow(id))?.title).toBe('Camp conversation · storefront');
+    expect((await chatRow(id))?.title).toBe('New chat');
     await updateConversation(t.db, t.workspaceId, id, { title: 'Release planning' });
     await updateProject(t.db, t.workspaceId, shop.id, { name: 'web' });
     expect((await chatRow(id))?.title).toBe('Release planning');
+  });
+
+  it('is named by its first turn, like any other chat', async () => {
+    const id = await openCampConversation(t.db, t.workspaceId, shop.id);
+    const { rows } = await t.db.query<{ title_source: string }>(
+      'SELECT title_source FROM conversations WHERE id = $1',
+      [id],
+    );
+    expect(rows[0]?.title_source).toBe('message');
   });
 
   it('is one conversation when two opens race', async () => {

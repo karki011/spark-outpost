@@ -214,19 +214,17 @@ test('threads sit under the camp conversation with their status word', async ({ 
   expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
 
   await open.click();
-  await expect(heading(page)).toHaveText('Camp conversation');
+  await expect(heading(page)).toHaveText('New chat');
   await expect(
     storefront.getByRole('button', { name: 'Camp conversation', exact: true }),
   ).toBeVisible();
   await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
-  const [campId] = await seedChats([
-    { title: 'Camp conversation · storefront', projectIds: [storefrontId] },
-  ]);
+  const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
   await page.reload();
   await openChats(page);
   const own = storefront.locator('.rows > li.row').first();
-  await expect(own.locator('.tt')).toHaveText('Camp conversation');
+  await expect(own.locator('.tt')).toHaveText('Invoice overhaul');
   await expect(own.locator('.rpin')).toBeVisible();
   await expect(own.locator('.sub-status')).toHaveCount(0);
   await expect(own.locator('.rgrip')).toHaveCount(0);
@@ -241,7 +239,7 @@ test('threads sit under the camp conversation with their status word', async ({ 
   expect(numbers[0]).toBe(Math.min(...numbers));
   await page.keyboard.press(`Digit${numbers[0]}`);
   await page.keyboard.up('ControlOrMeta');
-  await expect(heading(page)).toHaveText('Camp conversation');
+  await expect(heading(page)).toHaveText('Invoice overhaul');
   await inBothThemes(page, 'camp-open', false);
 });
 
