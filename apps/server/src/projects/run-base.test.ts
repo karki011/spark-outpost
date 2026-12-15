@@ -120,6 +120,27 @@ describe(
       expect(await changedPaths(ref, ['spark/stacked'])).toEqual(['added feature.ts']);
     });
 
+    it('leaves out upstream changes after a fast-forward with no remote HEAD', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-ff-no-head');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'remote', 'set-head', 'origin', '-d');
+      git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+      expect(await changedPaths(ref)).toEqual([]);
+    });
+
+    it('leaves out upstream changes when upstream moved on after the fast-forward', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-ff-behind');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'remote', 'set-head', 'origin', '-d');
+      git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+      await write(upstream, 'tools/design-system-mcp/later.ts', 'export const later = 1;\n');
+      await commitAll(upstream, 'even newer main');
+      git(clone, 'fetch', '-q', 'origin');
+      expect(await changedPaths(ref)).toEqual([]);
+    });
+
     it('still counts its own commit after a sub-agent rebases its worktree branch onto it', async () => {
       const ref = await takeGitSnapshot(clone, 'run-sub-agent');
       await write(clone, 'feature.ts', 'export const feature = 1;\n');

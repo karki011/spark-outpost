@@ -16,32 +16,53 @@ function lines(output: string | null): string[] {
   return (output ?? '').split('\n').filter((line) => line !== '');
 }
 
-async function sharedRefExclusions(root: string, stacked: readonly string[]): Promise<string[]> {
+interface AheadRefs {
+  heads: string[];
+  remotes: string[];
+  tags: string[];
+}
+
+async function refsAhead(root: string, head: string): Promise<AheadRefs> {
+  const rows = lines(
+    await maybe(root, [
+      'for-each-ref',
+      '--contains',
+      head,
+      '--format=%(objectname) %(*objectname) %(refname)',
+      'refs/heads',
+      'refs/remotes',
+      'refs/tags',
+    ]),
+  );
+  const ahead: AheadRefs = { heads: [], remotes: [], tags: [] };
+  for (const row of rows) {
+    const [object, peeled, name] = row.split(' ');
+    if (!name || object === head || peeled === head) continue;
+    if (name.endsWith('/HEAD')) continue;
+    if (name.startsWith('refs/heads/')) ahead.heads.push(name.slice('refs/heads/'.length));
+    if (name.startsWith('refs/remotes/')) ahead.remotes.push(name.slice('refs/remotes/'.length));
+    if (name.startsWith('refs/tags/')) ahead.tags.push(name.slice('refs/tags/'.length));
+  }
+  return ahead;
+}
+
+async function sharedRefExclusions(
+  root: string,
+  stacked: readonly string[],
+  ahead: AheadRefs,
+): Promise<string[]> {
   const branch = await maybe(root, ['symbolic-ref', '-q', '--short', 'HEAD']);
   const own = branch ? [branch, ...stacked] : [...stacked];
   return [
     ...own.map((name) => `--exclude=*/${name}`),
+    ...ahead.remotes.map((name) => `--exclude=${name}`),
     '--remotes',
     ...own.map((name) => `--exclude=${name}`),
+    ...ahead.heads.map((name) => `--exclude=${name}`),
     '--branches',
+    ...ahead.tags.map((name) => `--exclude=${name}`),
     '--tags',
   ];
-}
-
-async function branchesAhead(root: string, head: string): Promise<string[]> {
-  const local = lines(
-    await maybe(root, ['branch', '--format=%(refname:short)', '--contains', head]),
-  );
-  const remote = lines(
-    await maybe(root, ['branch', '-r', '--format=%(refname:short)', '--contains', head]),
-  );
-  const ahead: string[] = [];
-  for (const name of [...local, ...remote.map((ref) => ref.replace(/^[^/]+\//, ''))]) {
-    if (name === '' || name.includes('HEAD')) continue;
-    const tip = await maybe(root, ['rev-parse', '--verify', '-q', name]);
-    if (tip && tip !== head) ahead.push(name);
-  }
-  return ahead;
 }
 
 async function newestImportedCommit(
@@ -52,10 +73,7 @@ async function newestImportedCommit(
 ): Promise<string | null> {
   const arrived = lines(await maybe(root, ['rev-list', '--topo-order', head, '--not', start]));
   if (arrived.length === 0) return null;
-  const shared = await sharedRefExclusions(root, [
-    ...stacked,
-    ...(await branchesAhead(root, head)),
-  ]);
+  const shared = await sharedRefExclusions(root, stacked, await refsAhead(root, head));
   const own = new Set(lines(await maybe(root, ['rev-list', head, '--not', start, ...shared])));
   return arrived.find((commit) => !own.has(commit)) ?? null;
 }
