@@ -56,6 +56,7 @@ beforeEach(async () => {
   await write(upstream, 'vitest.config.ts', 'export default {};\n');
   await commitAll(upstream, 'base');
   execFileSync('git', ['clone', '-q', upstream, clone]);
+  git(clone, 'config', 'remote.origin.followRemoteHEAD', 'never');
   git(clone, 'checkout', '-q', '-b', 'spark/chat');
 });
 
@@ -126,6 +127,7 @@ describe(
       git(clone, 'fetch', '-q', 'origin');
       git(clone, 'remote', 'set-head', 'origin', '-d');
       git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+      expect(git(clone, 'for-each-ref', 'refs/remotes/origin/HEAD')).toBe('');
       expect(await changedPaths(ref)).toEqual([]);
     });
 
@@ -138,6 +140,7 @@ describe(
       await write(upstream, 'tools/design-system-mcp/later.ts', 'export const later = 1;\n');
       await commitAll(upstream, 'even newer main');
       git(clone, 'fetch', '-q', 'origin');
+      expect(git(clone, 'for-each-ref', 'refs/remotes/origin/HEAD')).toBe('');
       expect(await changedPaths(ref)).toEqual([]);
     });
 

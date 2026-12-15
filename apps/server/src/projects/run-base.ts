@@ -16,53 +16,28 @@ function lines(output: string | null): string[] {
   return (output ?? '').split('\n').filter((line) => line !== '');
 }
 
-interface AheadRefs {
-  heads: string[];
-  remotes: string[];
-  tags: string[];
-}
-
-async function refsAhead(root: string, head: string): Promise<AheadRefs> {
-  const rows = lines(
-    await maybe(root, [
-      'for-each-ref',
-      '--contains',
-      head,
-      '--format=%(objectname) %(*objectname) %(refname)',
-      'refs/heads',
-      'refs/remotes',
-      'refs/tags',
-    ]),
-  );
-  const ahead: AheadRefs = { heads: [], remotes: [], tags: [] };
-  for (const row of rows) {
-    const [object, peeled, name] = row.split(' ');
-    if (!name || object === head || peeled === head) continue;
-    if (name.endsWith('/HEAD')) continue;
-    if (name.startsWith('refs/heads/')) ahead.heads.push(name.slice('refs/heads/'.length));
-    if (name.startsWith('refs/remotes/')) ahead.remotes.push(name.slice('refs/remotes/'.length));
-    if (name.startsWith('refs/tags/')) ahead.tags.push(name.slice('refs/tags/'.length));
-  }
-  return ahead;
-}
-
-async function sharedRefExclusions(
-  root: string,
-  stacked: readonly string[],
-  ahead: AheadRefs,
-): Promise<string[]> {
+async function sharedRefExclusions(root: string, stacked: readonly string[]): Promise<string[]> {
   const branch = await maybe(root, ['symbolic-ref', '-q', '--short', 'HEAD']);
   const own = branch ? [branch, ...stacked] : [...stacked];
   return [
     ...own.map((name) => `--exclude=*/${name}`),
-    ...ahead.remotes.map((name) => `--exclude=${name}`),
     '--remotes',
     ...own.map((name) => `--exclude=${name}`),
-    ...ahead.heads.map((name) => `--exclude=${name}`),
     '--branches',
-    ...ahead.tags.map((name) => `--exclude=${name}`),
     '--tags',
   ];
+}
+
+const MADE_HERE = /^(commit|cherry-pick|revert|rebase[^:]*\(pick\))/;
+
+async function commitsMadeHere(root: string): Promise<Set<string>> {
+  const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gs', 'HEAD']));
+  const made = new Set<string>();
+  for (const row of rows) {
+    const [commit, subject] = row.split('\t');
+    if (commit && subject && MADE_HERE.test(subject)) made.add(commit);
+  }
+  return made;
 }
 
 async function newestImportedCommit(
@@ -73,9 +48,10 @@ async function newestImportedCommit(
 ): Promise<string | null> {
   const arrived = lines(await maybe(root, ['rev-list', '--topo-order', head, '--not', start]));
   if (arrived.length === 0) return null;
-  const shared = await sharedRefExclusions(root, stacked, await refsAhead(root, head));
+  const shared = await sharedRefExclusions(root, stacked);
   const own = new Set(lines(await maybe(root, ['rev-list', head, '--not', start, ...shared])));
-  return arrived.find((commit) => !own.has(commit)) ?? null;
+  const madeHere = await commitsMadeHere(root);
+  return arrived.find((commit) => !own.has(commit) && !madeHere.has(commit)) ?? null;
 }
 
 async function treeOf(root: string, commit: string): Promise<string | null> {
