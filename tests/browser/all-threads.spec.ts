@@ -111,14 +111,26 @@ test('the status filters narrow the table', async ({ page }) => {
 test('Lookout mounts only the selected map and releases it on return to the list', async ({
   page,
 }) => {
+  await addCamp(page, 'empty-project');
+  const old = await addCamp(page, 'past-project');
+  await seedChats([
+    { title: 'History only', projectIds: [old], archived: true, run: { status: 'succeeded' } },
+  ]);
+  await openChats(page);
   await openAllThreads(page);
   const views = view(page).getByRole('group', { name: 'Lookout views' });
   await views.getByRole('button', { name: 'World map' }).click();
   const atlas = view(page).getByRole('region', { name: 'World map' });
   await expect(atlas.getByRole('button', { name: 'Explore storefront' })).toBeVisible();
+  await expect(atlas.getByRole('button', { name: /^Explore (empty|past)-project/ })).toHaveCount(0);
   await views.getByRole('button', { name: 'Camp world' }).click();
   await expect(atlas).toHaveCount(0);
   await expect(view(page).getByLabel('Explore with arrow keys.', { exact: false })).toBeVisible();
+  await view(page).getByRole('button', { name: 'Travel to a camp' }).click();
+  const travel = page.getByRole('dialog', { name: 'Travel to a camp' });
+  await expect(travel.getByRole('button', { name: /storefront/ })).toBeVisible();
+  await expect(travel).not.toContainText(/empty-project|past-project/);
+  await page.keyboard.press('Escape');
   await views.getByRole('button', { name: 'List view' }).click();
   await expect(table(page)).toBeVisible();
   await expect(view(page).locator('canvas')).toHaveCount(0);

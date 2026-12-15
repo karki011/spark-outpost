@@ -38,7 +38,7 @@ async function campChats(
     `SELECT c.id, camp.id AS camp_id, camp.name AS camp_name
      FROM conversations c
      JOIN projects camp ON camp.id = ${FIRST_CAMP}
-     WHERE ${LISTED_CHAT} AND c.archived_at IS NULL
+     WHERE ${LISTED_CHAT} AND c.archived_at IS NULL AND NOT c.run_chat
        AND ($2::uuid IS NULL OR camp.id = $2::uuid)`,
     [workspaceId, camp],
   );

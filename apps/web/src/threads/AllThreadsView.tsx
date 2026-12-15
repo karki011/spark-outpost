@@ -235,7 +235,6 @@ export function AllThreadsView({
                   sky={sky}
                   onSky={onSky}
                   rows={rows}
-                  filtered={filtered}
                   onOpenChat={onOpenChat}
                   onWorldChat={onWorldChat}
                   onEnter={enter}

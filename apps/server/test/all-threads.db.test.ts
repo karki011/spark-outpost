@@ -84,6 +84,13 @@ describe('Lookout', () => {
     expect(await titles()).toEqual(['Checkout rework', 'Kept']);
   });
 
+  it('leaves out a camp whose only chat holds a workflow run', async () => {
+    const hidden = await chatIn([shop.id], 'Background review');
+    await turnIn(t, hidden, 'running');
+    await t.db.query('UPDATE conversations SET run_chat = true WHERE id = $1', [hidden]);
+    expect(await titles()).toEqual([]);
+  });
+
   it('filters by status and by the chat’s first camp only', async () => {
     const working = await chatIn([shop.id], 'Working');
     await turnIn(t, working, 'running');

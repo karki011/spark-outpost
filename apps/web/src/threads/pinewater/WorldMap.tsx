@@ -7,7 +7,6 @@ import {
   THREAD_STATUS_WORDS,
   type CampThreadRow,
 } from '@spark-outpost/contracts';
-import { useProjects } from '../../chat/project/use-chat-repos.ts';
 import { ChatFace } from '../../brand/ChatFace.tsx';
 import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { PlusIcon, MinusIcon } from '../../ui/icons.tsx';
@@ -21,7 +20,6 @@ import { useAtlasCamera } from './use-atlas-camera.ts';
 import { WeatherControls, useWeather, type SkyProps } from './WeatherControls.tsx';
 interface Props extends SkyProps {
   rows: CampThreadRow[];
-  filtered: boolean;
   onWorldChat: (id: string | null) => void;
   onOpenChat: (id: string) => void;
   onEnter: (camp: string) => void;
@@ -53,17 +51,14 @@ function ChatList({
           <button type="button" className="btn sm line" onClick={onClose} data-autofocus>
             Close
           </button>
-          {camp.chats.length > 0 && (
-            <button type="button" className="btn sm primary" onClick={onEnter}>
-              Enter camp
-            </button>
-          )}
+          <button type="button" className="btn sm primary" onClick={onEnter}>
+            Enter camp
+          </button>
         </>
       }
     >
       <h2 id={title}>{camp.name}</h2>
       <div className="pw-list">
-        {!camp.chats.length && <p>No open chats in this camp.</p>}
         {camp.chats.map((row) => (
           <button
             type="button"
@@ -84,21 +79,9 @@ function ChatList({
   );
 }
 
-export default function WorldMap({
-  sky,
-  onSky,
-  rows,
-  filtered,
-  onWorldChat,
-  onOpenChat,
-  onEnter,
-}: Props) {
+export default function WorldMap({ sky, onSky, rows, onWorldChat, onOpenChat, onEnter }: Props) {
   const [covered, setCovered] = useState(false);
-  const projects = useProjects().data;
-  const layout = useMemo(
-    () => atlasLayout(lodgesFor(rows, filtered ? [] : projects), covered),
-    [rows, filtered, projects, covered],
-  );
+  const layout = useMemo(() => atlasLayout(lodgesFor(rows), covered), [rows, covered]);
   const { width, height, sites } = layout;
   const { viewport, layer, camera } = useAtlasCamera(width, height);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -195,8 +178,7 @@ export default function WorldMap({
             {sites.map((site) => {
               const needs = site.chats.filter((row) => row.status === 'needs_you').length;
               const working = site.chats.filter((row) => row.status === 'working').length;
-              const allDone =
-                site.chats.length > 0 && site.chats.every((row) => row.status === 'done');
+              const allDone = site.chats.every((row) => row.status === 'done');
               const limit = site.chats.length > 5 ? 4 : 5;
               return (
                 <div
