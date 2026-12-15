@@ -1,8 +1,9 @@
 import type { BrowserBounds } from '@spark-outpost/contracts';
+import { clampDevtoolsShare, DEVTOOLS_SHARE } from './devtools-split.ts';
 import type { PaneTab } from './tab.ts';
 
-export const DEVTOOLS_SHARE = 0.45;
-export const DEVTOOLS_GAP = 1;
+export const DEVTOOLS_GAP = 6;
+export const DEVTOOLS_MIN = 60;
 const PAGE_MIN = 80;
 
 export interface DockedBounds {
@@ -10,9 +11,14 @@ export interface DockedBounds {
   devtools: BrowserBounds;
 }
 
-export function dockDevtools(bounds: BrowserBounds): DockedBounds {
+export function dockDevtools(bounds: BrowserBounds, share = DEVTOOLS_SHARE): DockedBounds {
   const room = Math.max(0, bounds.height - DEVTOOLS_GAP);
-  const page = Math.min(room, Math.max(PAGE_MIN, Math.round(room * (1 - DEVTOOLS_SHARE))));
+  const wanted = Math.round(room * (1 - clampDevtoolsShare(share)));
+  const roomy = room - PAGE_MIN >= DEVTOOLS_MIN;
+  const page = Math.min(
+    roomy ? room - DEVTOOLS_MIN : room,
+    Math.max(Math.min(PAGE_MIN, room), wanted),
+  );
   const top = bounds.y + page + DEVTOOLS_GAP;
   return {
     page: { ...bounds, height: page },
