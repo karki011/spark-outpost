@@ -35,7 +35,7 @@ export async function suggestionThreadIds(
   const threads = new Map<string, string>();
   for (const id of ids) {
     const row = found.get(id);
-    if (!row || row.campConversationId !== parentId) throw new SuggestionError(SUGGESTION_NOT_HERE);
+    if (!row || row.toConversationId !== parentId) throw new SuggestionError(SUGGESTION_NOT_HERE);
     if (row.startedAt) throw new SuggestionError(suggestionAlreadyStarted(row.title));
     threads.set(id, row.conversationId);
   }

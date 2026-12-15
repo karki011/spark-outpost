@@ -40,19 +40,19 @@ async function parentTitle(db: Queryable, id: string): Promise<string> {
 
 export async function startSuggestion(
   deps: StartDeps,
-  campId: string,
+  parentId: string,
   suggestionId: string,
 ): Promise<StartSuggestionResponse> {
   const { db } = deps;
   const suggestion = await getSuggestion(db, suggestionId);
-  if (suggestion?.campConversationId !== campId) throw new ThreadError(SUGGESTION_NOT_HERE);
-  const made = (await getThread(db, suggestion.conversationId))?.parentConversationId === campId;
+  if (suggestion?.toConversationId !== parentId) throw new ThreadError(SUGGESTION_NOT_HERE);
+  const made = (await getThread(db, suggestion.conversationId))?.parentConversationId === parentId;
   if (made && !suggestion.startedAt) await markSuggestionStarted(db, suggestion.id, 'user');
   if (made || suggestion.startedAt) {
     const now = (await getSuggestion(db, suggestionId)) ?? suggestion;
     return { suggestion: await shown(db, now), already: true, notStarted: null };
   }
-  const facts = await planFacts(db, deps.workspaceId, campId, deps.folderExists).catch(
+  const facts = await planFacts(db, deps.workspaceId, parentId, deps.folderExists).catch(
     (error: unknown) => {
       if (error instanceof PlanFactsError) throw new ThreadError(error.message);
       throw error;
@@ -79,7 +79,7 @@ export async function startSuggestion(
   const started = await startThreadsWithSuggestions(deps, {
     action: {
       action: 'start_threads',
-      parent: { id: campId, title: await parentTitle(db, campId) },
+      parent: { id: parentId, title: await parentTitle(db, parentId) },
       pieces: plan.pieces,
     },
     approvalId: null,
