@@ -29,7 +29,7 @@ Drag the pane's edge or pick **Page width**.
 | ---------------------------------------- | --------------------------------- |
 | Open any web address or camp file        | Reach Spark's ports               |
 | Read a page, its logs, a screenshot      | See or fill password, card fields |
-| Click, type, press keys, scroll, go back | Navigate your tab; download |
+| Click, type, press keys, scroll, go back | Navigate your tab; download       |
 | Run scripts, inspect, wait, check speed  | Click a covered element           |
 
 Agents share your sign-ins; **Settings** → **Browser pane** signs out. **Open developer tools** (**⌥⌘I**) docks yours; drag the line above to resize.
