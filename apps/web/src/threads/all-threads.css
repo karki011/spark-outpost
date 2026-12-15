@@ -107,6 +107,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.at-chip-count.waiting {
+  visibility: hidden;
+}
+
 .at-table .at-group > th {
   padding-top: var(--space-4);
   color: var(--muted);

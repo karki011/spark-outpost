@@ -61,7 +61,7 @@ import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-numbe
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
-import { CampFilter } from '../threads/CampFilter.tsx';
+import { LookoutRow } from './LookoutRow.tsx';
 import { leaderOfChat, useCampLeaders } from '../projects/camp-leaders.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -366,7 +366,7 @@ export const ConversationList = memo(function ConversationList({
         <SearchBox value={search} inputRef={searchRef} onChange={setSearch} />
         <TeammateFilter search={search} onSearch={setSearch} />
         <SidebarTabs
-          tab={tab}
+          tab={tab === 'threads' ? 'active' : tab}
           activeCount={activeCount}
           historyCount={chats.length - activeCount}
           activeNeedsInput={waiting.count > 0}
@@ -397,6 +397,12 @@ export const ConversationList = memo(function ConversationList({
               aria-busy={searching && results.isFetching}
             >
               <div key={tab} className="list-in">
+                {(tab === 'active' || tab === 'threads') && !searching && (
+                  <LookoutRow
+                    open={tab === 'threads'}
+                    onOpen={() => onAllThreads(tab !== 'threads')}
+                  />
+                )}
                 {tab !== 'threads' && (
                   <CloudChatRows
                     archived={tab !== 'active'}
@@ -404,9 +410,7 @@ export const ConversationList = memo(function ConversationList({
                     folds={folds}
                   />
                 )}
-                {tab === 'threads' ? (
-                  <CampFilter />
-                ) : tab === 'active' ? (
+                {tab === 'threads' || tab === 'active' ? (
                   <ActiveChats
                     search={search}
                     searching={searching}

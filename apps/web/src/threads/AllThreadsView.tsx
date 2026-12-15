@@ -21,9 +21,9 @@ import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-
 import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
-const COLUMNS = ['Chat', 'Camp', 'Status', 'Branch', 'Pull request', 'Model'];
+const COLUMNS = ['Chat', 'Camp', 'Branch', 'Pull request', 'Model'];
 
-function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
+function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> | null }) {
   const filter = useAllThreadsFilter();
   return (
     <div className="at-filters" role="group" aria-label="Show chats that are">
@@ -44,7 +44,12 @@ function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
           onClick={() => toggleStatus(status)}
         >
           <ThreadStatusWord status={status} />
-          <span className="at-chip-count">{counts.get(status) ?? 0}</span>
+          <span
+            className={counts ? 'at-chip-count' : 'at-chip-count waiting'}
+            aria-hidden={!counts}
+          >
+            {counts ? (counts.get(status) ?? 0) : '0'}
+          </span>
         </button>
       ))}
     </div>
@@ -95,9 +100,6 @@ function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
             {ledByText(leader.name)}
           </span>
         )}
-      </td>
-      <td>
-        <ThreadStatusWord status={row.status} />
       </td>
       <td>{row.branch ? <code>{row.branch}</code> : <span className="at-none">None</span>}</td>
       <td>
@@ -160,7 +162,8 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
   const titleId = useId();
   const filter = useAllThreadsFilter();
   const threads = useAllThreads(filter.camp, filter.statuses);
-  const counts = countBy(useAllThreads(filter.camp, []).data ?? [], (row) => row.status);
+  const all = useAllThreads(filter.camp, []);
+  const counts = all.data ? countBy(all.data, (row) => row.status) : null;
   const rows = threads.data ?? [];
   const filtered = filter.camp !== null || filter.statuses.length > 0;
   const shown = filter.statuses.map((status) => THREAD_STATUS_WORDS[status]).join(', ');
@@ -188,7 +191,7 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
           )
         ) : (
           <QueryWait query={threads} what="chats">
-            <Skeleton label="Loading threads" shape="lines" rows={5} />
+            <Skeleton label="Loading chats" shape="list" rows={6} />
           </QueryWait>
         )}
       </div>
