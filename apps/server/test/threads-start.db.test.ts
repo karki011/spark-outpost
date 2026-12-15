@@ -8,8 +8,12 @@ import {
   THREADS_STARTED_ACTIVITY,
   type StartThreadsAction,
 } from '@spark-outpost/contracts';
-import { resolveChatSettings, saveCapabilities } from '../src/persistence/chat-settings.ts';
-import { getConversationDetail } from '../src/persistence/conversations.ts';
+import {
+  resolveChatSettings,
+  saveCapabilities,
+  updateChatSettings,
+} from '../src/persistence/chat-settings.ts';
+import { createConversation, getConversationDetail } from '../src/persistence/conversations.ts';
 import { THREAD_CANNOT_BE_PARENT } from '../src/persistence/threads.ts';
 import { FAKE_CODEX_MODES } from '../src/providers/fake.ts';
 import { performSparkAction } from '../src/spark-mcp/actions/perform.ts';
@@ -105,6 +109,15 @@ async function auditOf(runId: string): Promise<string> {
     [runId],
   );
   return JSON.stringify(rows.map((row) => row.payload));
+}
+
+async function campOf(conversationId: string): Promise<string | undefined> {
+  const { rows } = await t.db.query<{ project_id: string }>(
+    `SELECT project_id FROM conversation_projects WHERE conversation_id = $1
+     ORDER BY position, created_at LIMIT 1`,
+    [conversationId],
+  );
+  return rows[0]?.project_id;
 }
 
 describe('spark_threads in a mode that acts', () => {
@@ -231,6 +244,31 @@ describe('spark_threads in a mode that acts', () => {
     await tools?.close();
     const again = await split('auto', [{ title: 'search', task: 'Add search again.' }]);
     expect(again.called.text).toContain('already has a thread called “search”');
+  });
+});
+
+describe('a chat in a camp that is not its camp conversation', () => {
+  it('starts threads of its own, parented to itself', async () => {
+    const plain = randomUUID();
+    await createConversation(t.db, t.workspaceId, plain, { projectIds: [shop.id] });
+    await t.db.query('UPDATE conversations SET title = $2 WHERE id = $1', [plain, 'Checkout bug']);
+    await updateChatSettings(t.db, plain, { ...PARENT_SETTINGS, agentMode: 'auto' });
+
+    const runId = await userTurn(t, plain, 'Split the checkout work.', 'auto');
+    const harness = await toolsFor(plain, runId);
+    const called = await harness.call('spark_threads', {
+      pieces: [{ title: 'Orders API', task: 'Add the endpoint.' }],
+    });
+
+    const started = called.json<Started>();
+    expect(started.outcome).toBe('done');
+    expect(started.message).toContain('Started 1 thread: Orders API.');
+    const { rows } = await t.db.query<{ parent_conversation_id: string }>(
+      `SELECT t.parent_conversation_id FROM threads t
+       JOIN conversations c ON c.id = t.conversation_id WHERE c.title = 'Orders API'`,
+    );
+    expect(rows[0]?.parent_conversation_id).toBe(plain);
+    expect(await campOf(rows[0]!.parent_conversation_id)).toBe(shop.id);
   });
 });
 

@@ -11,7 +11,7 @@ export interface StoredSuggestion {
   title: string;
   line: string;
   conversationId: string;
-  campConversationId: string;
+  toConversationId: string;
   fromConversationId: string | null;
   fromTitle: string;
   startedAt: Date | null;
@@ -43,7 +43,7 @@ function stored(row: SuggestionRow): StoredSuggestion {
     title: row.title,
     line: row.line,
     conversationId: row.conversation_id,
-    campConversationId: row.to_conversation_id,
+    toConversationId: row.to_conversation_id,
     fromConversationId: row.from_conversation_id,
     fromTitle: row.from_title,
     startedAt: row.started_at,

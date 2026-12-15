@@ -17,7 +17,6 @@ export interface ChatPromptProject {
 export interface ChatPromptFacts {
   project: ChatPromptProject | null;
   threadsTool?: boolean;
-  suggestsThreads?: boolean;
   movesToCamp?: boolean;
   level: InvolvementLevel;
   asksWithTool?: boolean;
@@ -47,7 +46,6 @@ function splitSection(facts: ChatPromptFacts): string {
     text.SPLIT_HEADING,
     delegationPolicy(facts.delegationModels),
     ...(facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
-    ...(facts.suggestsThreads ? [text.SPLIT_SUGGEST] : []),
     ...(facts.movesToCamp ? [text.SPLIT_NO_CAMP] : []),
     facts.asksWithTool ? text.SPLIT_ASK_WITH_TOOL : text.SPLIT_UNCLEAR,
   ].join('\n');

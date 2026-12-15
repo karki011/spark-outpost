@@ -164,7 +164,7 @@ describe('a camp’s conversation', () => {
 });
 
 describe('who may start threads', () => {
-  it('is the camp conversation only, never another chat in the camp', async () => {
+  it('is any chat in a camp, not only the camp conversation', async () => {
     const camp = await openCampConversation(t.db, t.workspaceId, shop.id);
     const other = await emptyChat(t, 'Checkout bug');
     await t.db.query(
@@ -177,8 +177,23 @@ describe('who may start threads', () => {
 
     expect((await threadNeeds(t.db, { conversationId: camp, runId: campTurn })).threads).toBe(true);
     expect((await threadNeeds(t.db, { conversationId: other, runId: otherTurn })).threads).toBe(
-      false,
+      true,
     );
+  });
+
+  it('is never a chat with no camp, which has nowhere to cut a worktree', async () => {
+    const loose = await emptyChat(t, 'Weekend idea');
+    const turn = await turnIn(t, loose, 'running');
+
+    expect((await threadNeeds(t.db, { conversationId: loose, runId: turn })).threads).toBe(false);
+  });
+
+  it('is never a thread, which cannot be a parent', async () => {
+    const camp = await openCampConversation(t.db, t.workspaceId, shop.id);
+    const thread = await addThread(t, camp, 'Orders API');
+    const turn = await turnIn(t, thread, 'running');
+
+    expect((await threadNeeds(t.db, { conversationId: thread, runId: turn })).threads).toBe(false);
   });
 });
 

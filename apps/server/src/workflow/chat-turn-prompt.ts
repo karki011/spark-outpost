@@ -8,7 +8,6 @@ import { campTurnNote } from '../memory/camp/note.ts';
 import { learnedTurnNote } from '../memory/learned/note.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
-import { suggestsThreads } from '../threads/camp-suggestions.ts';
 import { campPromptScope } from '../persistence/camp-moves.ts';
 import { openThreadLines } from '../threads/open-threads.ts';
 import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts';
@@ -51,20 +50,17 @@ export async function chatPromptFacts(
   known?: SparkPreferences,
 ): Promise<ChatPromptFacts & { projectId: string | null }> {
   const conversationId = input.identity.threadId;
-  const [project, prefs, builderChat, threadsTool, suggests, delegationModels, scope] =
-    await Promise.all([
-      projectFacts(db, input),
-      known ?? sparkPreferences(db, input.workspaceId),
-      builderChatScope(db, conversationId),
-      splitsIntoThreads(db, conversationId),
-      suggestsThreads(db, conversationId),
-      delegationModelsFor(db, input.workspaceId, input.provider),
-      campPromptScope(db, conversationId),
-    ]);
+  const [project, prefs, builderChat, threadsTool, delegationModels, scope] = await Promise.all([
+    projectFacts(db, input),
+    known ?? sparkPreferences(db, input.workspaceId),
+    builderChatScope(db, conversationId),
+    splitsIntoThreads(db, conversationId),
+    delegationModelsFor(db, input.workspaceId, input.provider),
+    campPromptScope(db, conversationId),
+  ]);
   return {
     project,
     threadsTool: threadsTool && input.workflowStarted !== true,
-    suggestsThreads: suggests && input.workflowStarted !== true,
     projectId: scope.projectId,
     movesToCamp: scope.offersMove && !builderChat && input.workflowStarted !== true,
     level: input.workflowStarted ? 'hands-off' : input.level,

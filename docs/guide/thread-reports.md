@@ -21,7 +21,7 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 
 The camp conversation shows a folded **Report** with the thread's current status, unfolded for **Needs you**; its words are unchecked.
 
-A report is for the camp conversation's agent and [never your message](chat-messages.md): it starts a turn there after any running one and allows no push or pull request. There the agent may message and stop only its own threads.
+A report is for the parent chat's agent and [never your message](chat-messages.md): it starts a turn there after any running one and allows no push or pull request. There the agent may message and stop only its own threads.
 
 Typing in a thread updates its row only.
 
