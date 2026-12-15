@@ -236,6 +236,7 @@ Browser specs check each screen at 1280, 900 and 400 px, light and dark, with th
 - The user, on the Mac.
 - Ask Spark, through `spark_meetings` (list, read, search), behind **Let Ask Spark read my meetings** (on). A read counts as a work-data read for the send flag and is audited by meeting id, never by content.
 - A chat's agent, only when the user attaches a meeting to a chat (**Start a chat**, or the composer's attach menu): the notes and transcript go in as an untrusted attachment. Chat agents get no meeting tool in v1. **Open**.
+- Anyone with the link, when the user shares a finished meeting (**Share…**, Mac only): see Sharing below.
 - Paired devices: nothing in v1. Every meeting route is `never` in `route-rules.ts`, the tab is hidden as Today is, and a run from a paired device gets no meeting tool.
 
 ## What leaves the computer
@@ -246,8 +247,13 @@ Browser specs check each screen at 1280, 900 and 400 px, light and dark, with th
 | Transcript, goal, notes, title | The meeting provider | When notes are written             |
 | Transcript, goal, notes, title | That chat's provider | When the user asks under a meeting |
 | A meeting attached to a chat   | That chat's provider | When the user sends the message    |
+| Title, date, notes             | The share service    | When the user chooses **Share…**   |
 
 Nothing is sent while a meeting only records.
+
+## Sharing
+
+A finished meeting's notes can be shared as one page through the artifact share service (`docs/architecture/ARTIFACTS.md`): the user's own Cloudflare copy when connected, else Spark's shared service, with the same days, passcode, keychain delete key, pending row and sweep. The engine is `artifacts/share-engine.ts`; a meeting share is a `meeting_shares` row (one per meeting) and its page is built on the server (`meetings/share-page.ts`) from the title, start time and notes only: the transcript never leaves the Mac this way. Notes are rendered from their Markdown by a small escaped renderer (`meetings/notes-html.ts`: headings, lists, paragraphs, bold, italic and code; links and HTML stay text); calendar name, event key, goal, context and attachments are left out. It is a snapshot: later edits are not included, and a new link needs Stop sharing first. It is refused while the meeting records, while its notes are being written or when it has none, when the page passes 2 MB, and when the text holds something that looks like a credential (`redactText`). Only the user's own click shares or stops sharing, on the Mac (`GET`, `POST`, `DELETE /api/meetings/:id/share` are `never` in `route-rules.ts`); no agent tool or Ask Spark action shares a meeting. Deleting the meeting takes the page down (the share sweep, at once and hourly). A share and a stop are audited in the meeting's latest notes run, by meeting id and share id, never the link, passcode or text; a meeting whose notes were never written has no run, so its share is recorded only on its `meeting_shares` row. Deleting the meeting deletes that notes run's chat, and its audit entries with it.
 
 ## Rules this changes
 

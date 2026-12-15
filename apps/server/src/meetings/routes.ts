@@ -40,6 +40,7 @@ export interface MeetingRouteDeps {
   db: Db;
   workspaceId: string;
   meetings: MeetingService;
+  sweepShares?: (() => Promise<void>) | undefined;
 }
 
 const listQuerySchema = z.object({
@@ -63,7 +64,7 @@ function stillRecording(title: string): string {
   return `Still recording ${title.slice(0, RECORDING_TITLE_SHOWN)}. Stop it to take notes here.`;
 }
 
-export function meetingRoutes({ db, workspaceId, meetings }: MeetingRouteDeps) {
+export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: MeetingRouteDeps) {
   const router = Router();
 
   async function detail(id: string): Promise<MeetingDetail> {
@@ -154,6 +155,7 @@ export function meetingRoutes({ db, workspaceId, meetings }: MeetingRouteDeps) {
 
   router.delete('/meetings/:id', async (req, res) => {
     if (!(await meetings.remove(paramId(req)))) throw new MeetingError(404, 'Meeting not found.');
+    void sweepShares?.();
     res.status(204).end();
   });
 

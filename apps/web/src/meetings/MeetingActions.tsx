@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import type { Meeting, MeetingDetail } from '@spark-outpost/contracts';
+import {
+  meetingSharePath,
+  sharedPageSchema,
+  type Meeting,
+  type MeetingDetail,
+} from '@spark-outpost/contracts';
+import { ShareButton } from '../chat/artifacts/ShareButton.tsx';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { CopyIcon, SpinnerIcon, TrashIcon } from '../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
@@ -9,6 +15,18 @@ interface MeetingActionsProps {
   detail: MeetingDetail;
   onStartChat: (meeting: Meeting, notesMarkdown: string) => void;
   onDeleted: (() => void) | undefined;
+}
+
+const SHARE_LEDE =
+  'This uploads the notes as they are now. The transcript stays on this Mac. Anyone with the link can open it.';
+const SHARE_RECORDING = 'Stop recording to share this meeting.';
+const SHARE_WRITING = 'Notes are still being written.';
+const SHARE_NO_NOTES = 'Write notes to share this meeting.';
+
+function shareWaitsFor(meeting: Meeting, markdown: string): string | null {
+  if (meeting.state === 'recording') return SHARE_RECORDING;
+  if (meeting.notesState === 'writing') return SHARE_WRITING;
+  return markdown.trim() ? null : SHARE_NO_NOTES;
 }
 
 function deleteCopy(meeting: Meeting) {
@@ -83,6 +101,18 @@ export function MeetingActions({ detail, onStartChat, onDeleted }: MeetingAction
             {copyButtonText(copy.state)}
           </button>
         )}
+        <ShareButton
+          path={meetingSharePath(meeting.id)}
+          queryKey={['meeting-share', meeting.id]}
+          shareSchema={sharedPageSchema}
+          offered
+          title={meeting.title}
+          lede={SHARE_LEDE}
+          heading={() => 'Shared'}
+          noun="meeting"
+          plural="meetings"
+          disabledReason={shareWaitsFor(meeting, markdown)}
+        />
         <button
           ref={deleteButton}
           type="button"

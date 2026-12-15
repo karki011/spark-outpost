@@ -3,17 +3,28 @@ import type { Queryable } from '../persistence/db.ts';
 
 interface ShareRow {
   share_id: string;
-  version: number;
   url: string;
   expires_at: Date;
   has_passcode: boolean;
   created_at: Date;
 }
 
+export interface StoredShare {
+  shareId: string;
+  url: string;
+  expiresAt: string;
+  hasPasscode: boolean;
+  createdAt: string;
+}
+
+export interface ShareKey {
+  table: 'artifact_page_shares' | 'meeting_shares';
+  columns: readonly string[];
+  values: readonly unknown[];
+}
+
 export interface PendingShare {
   shareId: string;
-  artifactId: string;
-  version: number;
   url: string;
   expiresAt: Date;
   hasPasscode: boolean;
@@ -25,13 +36,29 @@ export interface HeldShare {
   stale: boolean;
 }
 
-const COLUMNS = 'share_id, version, url, expires_at, has_passcode, created_at';
+const TABLES = ['artifact_page_shares', 'meeting_shares'] as const;
+const COLUMNS = 'share_id, url, expires_at, has_passcode, created_at';
 const PENDING_STALE_AFTER = "interval '1 minute'";
 
-function toShare(row: ShareRow): ArtifactShare {
+export function artifactShareKey(artifactId: string, version: number): ShareKey {
+  return {
+    table: 'artifact_page_shares',
+    columns: ['artifact_id', 'version'],
+    values: [artifactId, version],
+  };
+}
+
+export function meetingShareKey(meetingId: string): ShareKey {
+  return { table: 'meeting_shares', columns: ['meeting_id'], values: [meetingId] };
+}
+
+function matches(key: ShareKey): string {
+  return key.columns.map((column, index) => `${column} = $${index + 1}`).join(' AND ');
+}
+
+function toShare(row: ShareRow): StoredShare {
   return {
     shareId: row.share_id,
-    version: row.version,
     url: row.url,
     expiresAt: row.expires_at.toISOString(),
     hasPasscode: row.has_passcode,
@@ -39,66 +66,69 @@ function toShare(row: ShareRow): ArtifactShare {
   };
 }
 
+export async function liveShareAt(db: Queryable, key: ShareKey): Promise<StoredShare | null> {
+  const { rows } = await db.query<ShareRow>(
+    `SELECT ${COLUMNS} FROM ${key.table}
+     WHERE ${matches(key)} AND state = 'live' AND expires_at > now()`,
+    [...key.values],
+  );
+  return rows[0] ? toShare(rows[0]) : null;
+}
+
 export async function liveShare(
   db: Queryable,
   artifactId: string,
   version: number,
 ): Promise<ArtifactShare | null> {
-  const { rows } = await db.query<ShareRow>(
-    `SELECT ${COLUMNS} FROM artifact_page_shares
-     WHERE artifact_id = $1 AND version = $2 AND state = 'live' AND expires_at > now()`,
-    [artifactId, version],
-  );
-  return rows[0] ? toShare(rows[0]) : null;
+  const share = await liveShareAt(db, artifactShareKey(artifactId, version));
+  return share ? { ...share, version } : null;
 }
 
-export async function heldShare(
-  db: Queryable,
-  artifactId: string,
-  version: number,
-): Promise<HeldShare | null> {
+export async function heldShare(db: Queryable, key: ShareKey): Promise<HeldShare | null> {
   const { rows } = await db.query<{ share_id: string; live: boolean; stale: boolean }>(
     `SELECT share_id, state = 'live' AS live,
             created_at < now() - ${PENDING_STALE_AFTER} AS stale
-     FROM artifact_page_shares WHERE artifact_id = $1 AND version = $2`,
-    [artifactId, version],
+     FROM ${key.table} WHERE ${matches(key)}`,
+    [...key.values],
   );
   const row = rows[0];
   return row ? { shareId: row.share_id, live: row.live, stale: row.stale } : null;
 }
 
-export async function removeExpiredShare(
-  db: Queryable,
-  artifactId: string,
-  version: number,
-): Promise<string | null> {
+export async function removeExpiredShare(db: Queryable, key: ShareKey): Promise<string | null> {
   const { rows } = await db.query<{ share_id: string }>(
-    `DELETE FROM artifact_page_shares
-     WHERE artifact_id = $1 AND version = $2 AND expires_at <= now()
+    `DELETE FROM ${key.table} WHERE ${matches(key)} AND expires_at <= now()
      RETURNING share_id`,
-    [artifactId, version],
+    [...key.values],
   );
   return rows[0]?.share_id ?? null;
 }
 
-export async function insertPendingShare(db: Queryable, share: PendingShare): Promise<boolean> {
+export async function insertPendingShare(
+  db: Queryable,
+  key: ShareKey,
+  share: PendingShare,
+): Promise<boolean> {
+  const columns = ['share_id', ...key.columns, 'state', 'url', 'expires_at', 'has_passcode'];
+  const values = [share.shareId, ...key.values, 'pending', share.url, share.expiresAt];
+  const params = [...values, share.hasPasscode];
+  const placeholders = params.map((_, index) => `$${index + 1}`).join(', ');
   const { rowCount } = await db.query(
-    `INSERT INTO artifact_page_shares
-       (share_id, artifact_id, version, state, url, expires_at, has_passcode)
-     VALUES ($1, $2, $3, 'pending', $4, $5, $6)
+    `INSERT INTO ${key.table} (${columns.join(', ')}) VALUES (${placeholders})
      ON CONFLICT DO NOTHING`,
-    [share.shareId, share.artifactId, share.version, share.url, share.expiresAt, share.hasPasscode],
+    params,
   );
   return rowCount === 1;
 }
 
 export async function markShareLive(
   db: Queryable,
+  key: ShareKey,
   shareId: string,
   expiresAt: Date,
-): Promise<ArtifactShare | null> {
+): Promise<StoredShare | null> {
   const { rows } = await db.query<ShareRow>(
-    `UPDATE artifact_page_shares SET state = 'live', expires_at = $2
+    `UPDATE ${key.table} SET state = 'live', expires_at = $2
      WHERE share_id = $1 AND state = 'pending'
      RETURNING ${COLUMNS}`,
     [shareId, expiresAt],
@@ -107,42 +137,57 @@ export async function markShareLive(
 }
 
 export async function lockPendingShare(client: Queryable, shareId: string): Promise<string | null> {
-  const { rows } = await client.query<{ url: string }>(
-    `SELECT url FROM artifact_page_shares
-     WHERE share_id = $1 AND state = 'pending' FOR UPDATE`,
-    [shareId],
-  );
-  return rows[0]?.url ?? null;
+  for (const table of TABLES) {
+    const { rows } = await client.query<{ url: string }>(
+      `SELECT url FROM ${table} WHERE share_id = $1 AND state = 'pending' FOR UPDATE`,
+      [shareId],
+    );
+    if (rows[0]) return rows[0].url;
+  }
+  return null;
 }
 
 export async function deleteShare(db: Queryable, shareId: string): Promise<void> {
-  await db.query('DELETE FROM artifact_page_shares WHERE share_id = $1', [shareId]);
+  await db.query(
+    `WITH artifact AS (DELETE FROM artifact_page_shares WHERE share_id = $1)
+     DELETE FROM meeting_shares WHERE share_id = $1`,
+    [shareId],
+  );
 }
 
 export async function expiredShareIds(db: Queryable): Promise<string[]> {
   const { rows } = await db.query<{ share_id: string }>(
-    'SELECT share_id FROM artifact_page_shares WHERE expires_at <= now() ORDER BY created_at',
+    `SELECT share_id, created_at FROM artifact_page_shares WHERE expires_at <= now()
+     UNION ALL
+     SELECT share_id, created_at FROM meeting_shares WHERE expires_at <= now()
+     ORDER BY created_at`,
   );
   return rows.map((row) => row.share_id);
 }
 
 export async function orphanShares(db: Queryable): Promise<{ shareId: string; url: string }[]> {
   const { rows } = await db.query<{ share_id: string; url: string }>(
-    `SELECT s.share_id, s.url FROM artifact_page_shares s
+    `SELECT s.share_id, s.url, s.created_at FROM artifact_page_shares s
      WHERE s.state = 'live' AND NOT EXISTS (
        SELECT 1 FROM artifact_page_versions v
        WHERE v.artifact_id = s.artifact_id AND v.version = s.version
      ) AND s.expires_at > now()
-     ORDER BY s.created_at`,
+     UNION ALL
+     SELECT s.share_id, s.url, s.created_at FROM meeting_shares s
+     WHERE s.state = 'live' AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.id = s.meeting_id)
+       AND s.expires_at > now()
+     ORDER BY created_at`,
   );
   return rows.map((row) => ({ shareId: row.share_id, url: row.url }));
 }
 
 export async function stalePendingShareIds(db: Queryable): Promise<string[]> {
+  const stale = `state = 'pending' AND created_at < now() - ${PENDING_STALE_AFTER}
+       AND expires_at > now()`;
   const { rows } = await db.query<{ share_id: string }>(
-    `SELECT share_id FROM artifact_page_shares
-     WHERE state = 'pending' AND created_at < now() - ${PENDING_STALE_AFTER}
-       AND expires_at > now()
+    `SELECT share_id, created_at FROM artifact_page_shares WHERE ${stale}
+     UNION ALL
+     SELECT share_id, created_at FROM meeting_shares WHERE ${stale}
      ORDER BY created_at`,
   );
   return rows.map((row) => row.share_id);
