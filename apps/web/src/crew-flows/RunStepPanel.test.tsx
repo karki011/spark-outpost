@@ -96,6 +96,18 @@ describe('a step that failed before its agent started', () => {
 });
 
 describe('the agent a step ran on', () => {
+  it('keeps the output when a completed step has no visible chat', () => {
+    panel({
+      ...failed,
+      state: 'succeeded',
+      note: 'Ready for review.',
+      failedAgent: null,
+      startedAt: '2026-12-12T19:11:00.000Z',
+    });
+    expect(fact('Agent')).toBe('Unavailable');
+    expect(fact('Time')).toBe('1m');
+    expect(screen.getByText('Ready for review.')).toBeTruthy();
+  });
   it('names the model by its display name and shows the effort', () => {
     const member = {
       runId: '11111111-1111-4111-8111-111111111111',

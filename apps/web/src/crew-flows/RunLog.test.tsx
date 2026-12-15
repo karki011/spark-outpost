@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkflowRun } from '@spark-outpost/contracts';
-import { ALL, chosenStatus, workflowChoices, type RunLogRow } from './run-log-model.ts';
+import { runMetadata, chosenStatus, workflowChoices, type RunLogRow } from './run-log-model.ts';
 import { RunLogList } from './RunLog.tsx';
 
 afterEach(cleanup);
@@ -34,8 +34,7 @@ function row(fields: Partial<WorkflowRun>, chatTitle: string | null): RunLogRow 
 
 function list(extra: Partial<Parameters<typeof RunLogList>[0]> = {}) {
   const handlers = {
-    onWorkflow: vi.fn(),
-    onState: vi.fn(),
+    onFilter: vi.fn(),
     onMore: vi.fn(),
     onOpen: vi.fn(),
   };
@@ -47,8 +46,9 @@ function list(extra: Partial<Parameters<typeof RunLogList>[0]> = {}) {
       hasMore={false}
       loadingMore={false}
       workflows={workflowChoices([{ id: 'release-check', name: 'Release check' }])}
-      workflow={ALL}
-      state={ALL}
+      remote={false}
+      filters={{}}
+      sparks={[]}
       focusId={null}
       now={NOW}
       {...handlers}
@@ -110,9 +110,7 @@ describe('the run log', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Open the run of Release check from / }));
     fireEvent.click(screen.getByRole('button', { name: 'Show older runs' }));
 
-    expect(handlers.onOpen).toHaveBeenCalledWith(
-      expect.objectContaining({ id: '7f0c5a52-6f5e-4c0e-9a39-0e5a4a3d7c11' }),
-    );
+    expect(handlers.onOpen).toHaveBeenCalledWith(row({}, 'Release check'));
     expect(handlers.onMore).toHaveBeenCalledOnce();
   });
 
@@ -124,17 +122,17 @@ describe('the run log', () => {
     fireEvent.click(screen.getByRole('button', { name: 'State' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Failed/ }));
 
-    expect(handlers.onWorkflow).toHaveBeenCalledWith('release-check');
-    expect(handlers.onState).toHaveBeenCalledWith('failed');
+    expect(handlers.onFilter).toHaveBeenCalledWith({ workflow: 'release-check' });
+    expect(handlers.onFilter).toHaveBeenCalledWith({ status: 'failed' });
     expect(chosenStatus('failed')).toBe('failed');
-    expect(chosenStatus(ALL)).toBeNull();
+    expect(chosenStatus('all')).toBeNull();
   });
 
   it('says when nothing ran, when no run matches, and when the list failed to load', () => {
     list();
     expect(screen.getByRole('status').textContent).toContain('Nothing has run yet.');
     cleanup();
-    list({ state: 'failed' });
+    list({ filters: { status: 'failed' } });
     expect(screen.getByRole('status').textContent).toBe('No runs match these filters.');
     cleanup();
     list({ error: 'The server is not answering.' });
@@ -148,4 +146,48 @@ describe('the run log', () => {
       screen.getByRole('button', { name: /^Open the run of Release check from / }),
     );
   });
+});
+
+it('searches across history, chooses reviews, and clears a Spark filter', () => {
+  const { onFilter } = list({ filters: { sparkId: 'pip' } });
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'acme' } });
+  expect(onFilter).toHaveBeenCalledWith({ sparkId: 'pip', q: 'acme' });
+  fireEvent.click(screen.getByRole('button', { name: 'Type' }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'PR review' }));
+  expect(onFilter).toHaveBeenCalledWith({ sparkId: 'pip', kind: 'review' });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(onFilter).toHaveBeenCalledWith({});
+});
+it('keeps free text out of exports', () => {
+  const { run } = row(
+    {
+      workflowName: 'private',
+      pull: 'private',
+      steps: [
+        {
+          stepId: 'read',
+          sparkId: 'id',
+          dependsOn: [],
+          state: 'succeeded',
+          runId: null,
+          note: 'private',
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
+    },
+    'private',
+  );
+  const metadata = runMetadata(run);
+  expect(metadata.steps[0]?.state).toBe('succeeded');
+  expect(JSON.stringify(metadata)).not.toContain('private');
+});
+
+it('lets paired clients clear a deleted Spark and omits restricted reviews', () => {
+  const { onFilter } = list({ remote: true, filters: { sparkId: 'pip' } });
+  expect(screen.getByText('Unavailable Spark')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Type' }));
+  expect(screen.queryByRole('menuitemradio', { name: 'PR review' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(onFilter).toHaveBeenCalledWith({});
 });

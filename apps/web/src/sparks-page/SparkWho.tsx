@@ -14,7 +14,7 @@ import { SparkStatePill, SparkStateSaid } from './SparkNow.tsx';
 import type { SparkCheck } from './spark-checks-model.ts';
 import { agentLine, statusLine } from './spark-live-model.ts';
 
-const FACE_SIZE = 96;
+const FACE_SIZE = 52;
 
 function useTalkTo(spark: TeammateView) {
   const client = useQueryClient();
@@ -64,7 +64,7 @@ export function SparkWho({ spark, titleId, now, menu }: SparkWhoProps) {
   const [onlyCheck] = checks.length === 1 ? checks : [];
   return (
     <aside className="spk-who-col" aria-labelledby={titleId}>
-      <div className="spk-who-top">
+      <div className="spk-portrait">
         <TeammateFace
           face={spark.face}
           state={spark.state}
@@ -73,13 +73,13 @@ export function SparkWho({ spark, titleId, now, menu }: SparkWhoProps) {
           marks
           awake
         />
-        <div className="spk-who-name">
-          <h1 id={titleId}>{spark.name}</h1>
-          <p>
-            {spark.role || 'Spark'} · {agentLine(spark, nameModel)}
-          </p>
-          <SparkStatePill spark={spark} />
-        </div>
+      </div>
+      <div className="spk-who-name">
+        <h1 id={titleId}>{spark.name}</h1>
+        <p>
+          {spark.role || 'Spark'} · {agentLine(spark, nameModel)}
+        </p>
+        <SparkStatePill spark={spark} />
       </div>
       <p className="spk-say">{statusLine(spark, now)}</p>
       <SparkStateSaid spark={spark} />

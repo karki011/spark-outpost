@@ -174,22 +174,27 @@ it('found something is a look, never a state: the loud states keep their own wor
   );
 });
 
-it('the Sparks list shows the look, the badge and the words', () => {
+it('the library shows reusable definitions and keeps activity on the detail page', () => {
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
       <ul>
-        <SparkCard spark={sparkView('Pip', { foundSomething: 1 })} skills={0} onOpen={() => {}} />
-        <SparkCard spark={sparkView('Wren')} skills={0} onOpen={() => {}} />
+        <SparkCard
+          spark={sparkView('Pip', { foundSomething: 1, instructions: 'Check the release.' })}
+          workflows={2}
+          onOpen={() => {}}
+        />
+        <SparkCard spark={sparkView('Wren')} workflows={2} onOpen={() => {}} />
       </ul>
     </QueryClientProvider>,
   );
   const pip = screen.getByRole('button', { name: /^Open Pip\./ });
   const wren = screen.getByRole('button', { name: /^Open Wren\./ });
 
-  expect(pip.getAttribute('aria-label')).toMatch(/ Idle · found something\.$/);
-  expect(within(pip).getByText('Idle · found something')).toBeTruthy();
-  expect(pip.querySelector('.tm-face-badge')?.textContent).toBe('1');
+  expect(pip.getAttribute('aria-label')).toContain('2 workflows');
+  expect(within(pip).getByText('Check the release.')).toBeTruthy();
+  expect(pip.querySelector('.tm-face-badge')).toBeNull();
+  expect(pip.querySelector('.spk-state-pill')).toBeNull();
   expect(wren.querySelector('.spk-state-pill')).toBeNull();
   expect(wren.querySelector<HTMLElement>('.tm-face')?.dataset.look).toBe('idle');
 });

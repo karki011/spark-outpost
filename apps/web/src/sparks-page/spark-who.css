@@ -70,19 +70,24 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--panel);
 }
 
-.spk-who-top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  min-width: 0;
+.spk-portrait {
+  display: grid;
+  place-items: center;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  border-radius: var(--r) var(--r) 0 0;
+  background: center / 100% 100% url('./crew-night.png');
+  image-rendering: pixelated;
+  aspect-ratio: 320 / 108;
 }
-
+.spk-portrait .tm-face {
+  transform: translateY(22%);
+}
 .spk-who-name {
   display: flex;
   flex-direction: column;
@@ -154,10 +159,6 @@
   order: 1;
 }
 
-.spk-crew-who .spk-state-pill {
-  margin-left: auto;
-}
-
 @container main (max-width: 860px) {
   .spk-home {
     grid-template-columns: minmax(0, 1fr);
@@ -171,7 +172,7 @@
     order: 1;
   }
 
-  .spk-who-col {
-    padding: var(--space-5);
+  .spk-portrait {
+    max-height: 144px;
   }
 }

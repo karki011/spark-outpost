@@ -41,20 +41,6 @@ interface RunStepPanelProps {
   onOpenCard: (approvalId: string) => void;
 }
 
-function agentText(
-  member: CrewMember | undefined,
-  failed: string | null,
-  labelOf: (model: string) => string,
-): string {
-  if (!member) return failed ?? 'Not started';
-  return memberAgent(member, labelOf);
-}
-
-function modeFact(member: CrewMember | undefined, mode: string | null): string {
-  if (!member) return 'Not started';
-  return mode ?? MODE_FROM_CHAT;
-}
-
 export function RunStepPanel({
   step,
   label,
@@ -75,6 +61,7 @@ export function RunStepPanel({
   const { agents: custom } = useCustomAgents(failedAgent?.acpAgentId !== undefined);
   const failedLine = failedAgent ? failedAgentLine(failedAgent, custom, modelLabel) : null;
   const setBy = setByText(member?.spark) ?? (failedAgent ? failedAgentSetBy(failedAgent) : null);
+  const absent = step.startedAt || step.runId ? 'Unavailable' : 'Not started';
   return (
     <section className="wf-run-panel" aria-label={`Step ${label}`}>
       <header className="wf-run-panel-head">
@@ -97,15 +84,52 @@ export function RunStepPanel({
         <dt>Spark</dt>
         <dd>{spark ? [spark.name, spark.role].filter(Boolean).join(' · ') : 'Missing Spark'}</dd>
         <dt>Agent</dt>
-        <dd>{agentText(member, failedLine, modelLabel)}</dd>
+        <dd>{member ? memberAgent(member, modelLabel) : (failedLine ?? absent)}</dd>
         <dt>Set by</dt>
-        <dd>{setBy ?? 'Not started'}</dd>
+        <dd>{setBy ?? absent}</dd>
         <dt>Mode</dt>
-        <dd>{modeFact(member, mode)}</dd>
+        <dd>{member ? (mode ?? MODE_FROM_CHAT) : absent}</dd>
         <dt>Access</dt>
-        <dd>{member?.mode ? ACCESS_WORDS[member.mode] : 'Not started'}</dd>
+        <dd>{member?.mode ? ACCESS_WORDS[member.mode] : absent}</dd>
         <dt>Time</dt>
         <dd>{elapsed ?? 'Not started'}</dd>
+        {step.startedAt && (
+          <>
+            <dt>Started</dt>
+            <dd>{new Date(step.startedAt).toLocaleString()}</dd>
+          </>
+        )}
+        {step.finishedAt && (
+          <>
+            <dt>Finished</dt>
+            <dd>{new Date(step.finishedAt).toLocaleString()}</dd>
+          </>
+        )}
+        {member?.toolCalls != null && (
+          <>
+            <dt>Tool calls</dt>
+            <dd>{member.toolCalls}</dd>
+          </>
+        )}
+        {member?.tokens != null && (
+          <>
+            <dt>Tokens</dt>
+            <dd>{member.tokens.toLocaleString()}</dd>
+          </>
+        )}
+        {member?.costUsd != null && (
+          <>
+            <dt>Cost</dt>
+            <dd>
+              {member.costUsd.toLocaleString(undefined, {
+                style: 'currency',
+                currency: 'USD',
+                maximumFractionDigits: 5,
+              })}
+              {member.costSource && ' · ' + member.costSource}
+            </dd>
+          </>
+        )}
       </dl>
       {notSetUpAgent(step) && (
         <p className="wf-problem" role="status">
@@ -114,6 +138,12 @@ export function RunStepPanel({
           </span>
           <SetItUp />
         </p>
+      )}
+      {member?.planStep && (
+        <>
+          <h4>Assignment</h4>
+          <p>{member.planStep}</p>
+        </>
       )}
       <StepResult step={step} />
       <h4>Output</h4>
@@ -126,7 +156,7 @@ export function RunStepPanel({
       )}
       <h4>Passed to</h4>
       {passedTo.length === 0 ? (
-        <p className="wf-hint">No later step. Its note goes back to the chat.</p>
+        <p className="wf-hint">No later step.{inChat ? ' Its note goes back to the chat.' : ''}</p>
       ) : (
         <ul className="wf-run-next" aria-label={`Steps ${label} is passed to`}>
           {passedTo.map((next) => (

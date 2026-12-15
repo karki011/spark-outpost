@@ -14,6 +14,7 @@ import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validati
 import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { requestCancel } from '../persistence/runs.ts';
+import { isRemote } from '../remote/principal.ts';
 import { sparkUsage } from '../persistence/spark-usage.ts';
 import {
   BuilderChatNotFoundError,
@@ -145,7 +146,7 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
   });
 
   router.get('/workflows/:id/runs', async (req, res) => {
-    res.json({ runs: await listWorkflowRuns(db, workspaceId, workflowId(req)) });
+    res.json({ runs: await listWorkflowRuns(db, workspaceId, workflowId(req), isRemote(res)) });
   });
 
   router.get('/workflows/:id/usage', async (req, res) => {
@@ -176,7 +177,15 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
   });
 
   router.get('/workflow-runs', async (req, res) => {
-    res.json(await listRunLog(db, workspaceId, parseQuery(workflowRunLogQuerySchema, req)));
+    res.json(
+      await listRunLog(
+        db,
+        workspaceId,
+        parseQuery(workflowRunLogQuerySchema, req),
+        undefined,
+        isRemote(res),
+      ),
+    );
   });
 
   router.get('/workflow-runs/:id/test', async (req, res) => {
@@ -190,20 +199,20 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
 
   router.get('/workflow-runs/of-turn/:id', async (req, res) => {
     const run = await getWorkflowRunOfTurn(db, workspaceId, paramId(req));
-    if (!run) throw new WorkflowRunNotFoundError();
+    if (!run || (run.kind === 'review' && isRemote(res))) throw new WorkflowRunNotFoundError();
     res.json(run);
   });
 
   router.get('/workflow-runs/:id', async (req, res) => {
     const run = await getWorkflowRun(db, workspaceId, paramId(req));
-    if (!run) throw new WorkflowRunNotFoundError();
+    if (!run || (run.kind === 'review' && isRemote(res))) throw new WorkflowRunNotFoundError();
     res.json(run);
   });
 
   router.post('/workflow-runs/:id/stop', async (req, res) => {
     const id = paramId(req);
     const run = await getWorkflowRun(db, workspaceId, id);
-    if (!run) throw new WorkflowRunNotFoundError();
+    if (!run || (run.kind === 'review' && isRemote(res))) throw new WorkflowRunNotFoundError();
     if (run.status === 'running' && run.runId) await requestCancel(db, run.runId);
     res.json((await getWorkflowRun(db, workspaceId, id)) ?? run);
   });

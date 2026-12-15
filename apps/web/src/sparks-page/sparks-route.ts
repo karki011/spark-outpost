@@ -7,6 +7,7 @@ export interface SparksPageRequest {
   tab: SparksPageTab;
   builder?: boolean;
   memory?: boolean;
+  history?: HistoryFilter;
 }
 
 let pending: SparksPageRequest | null = null;
@@ -21,6 +22,15 @@ function ask(request: SparksPageRequest): void {
 
 export function openSparksPage(sparkId: string | null = null, tab: SparksPageTab = 'crew'): void {
   ask({ sparkId, tab });
+}
+
+export interface HistoryFilter {
+  sparkId?: string;
+  workflowId?: string;
+}
+
+export function openRunHistory(history: HistoryFilter): void {
+  ask({ sparkId: null, tab: 'runs', history });
 }
 
 export function openSparkMemory(sparkId: string): void {

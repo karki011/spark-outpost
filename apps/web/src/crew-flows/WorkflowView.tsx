@@ -13,6 +13,7 @@ import {
 } from '@spark-outpost/contracts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { BackIcon, ResumeIcon, WarnIcon } from '../ui/icons.tsx';
+import { openRunHistory } from '../sparks-page/sparks-route.ts';
 import { runWhen, sourceLine } from './run-model.ts';
 import { RunState } from './RunState.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
@@ -180,7 +181,16 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <h3>Recent runs</h3>
+          <div className="wf-history-heading">
+            <h3>Recent runs</h3>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => openRunHistory({ workflowId: workflow.id })}
+            >
+              View history
+            </button>
+          </div>
           {props.runs !== undefined && recent.length === 0 && (
             <p className="wf-hint">Not run yet. Runs show here, newest first.</p>
           )}

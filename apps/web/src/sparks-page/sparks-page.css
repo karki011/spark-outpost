@@ -82,82 +82,6 @@
   padding-bottom: 104px;
 }
 
-.spk-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.spk-section-head {
-  margin: 0;
-  padding: var(--space-2) 0 var(--space-1);
-  border-bottom: 1px solid var(--line);
-}
-
-.spk-section-toggle {
-  padding-inline: var(--space-2);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.spk-section-toggle .chev {
-  color: var(--faint);
-  transition: transform 0.15s;
-}
-
-.spk-section[data-open] .spk-section-toggle .chev {
-  transform: rotate(90deg);
-}
-
-.spk-section-count {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spk-section-toggle .chev {
-    transition: none;
-  }
-}
-
-.spk-list-head,
-.spk-crew-open {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(72px, 0.5fr);
-  align-items: center;
-  gap: 16px;
-  padding: 0 8px;
-}
-
-.spk-list-head {
-  height: 32px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.spk-crew {
-  border-bottom: 1px solid var(--line);
-}
-
-.spk-crew:hover {
-  background: var(--raise);
-}
-
-.spk-crew-open {
-  width: 100%;
-  min-height: 52px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
 .spk-crew-open:focus-visible,
 .spk-tree-row:focus-visible,
 .spk-code:focus-visible {
@@ -165,48 +89,9 @@
   outline-offset: -2px;
 }
 
-.spk-crew-who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.spk-crew-name {
-  min-width: 0;
-}
-
-.spk-crew-name b,
-.spk-crew-name small,
-.spk-crew-meta {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spk-crew-name b {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.spk-crew-name small,
-.spk-crew-meta,
 .spk-hint {
   color: var(--muted);
   font-size: 12.5px;
-}
-
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .spk-list-head {
-    display: none;
-  }
-
-  .spk-crew-open {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-    padding: 10px 8px;
-  }
 }
 
 .spk-hint {

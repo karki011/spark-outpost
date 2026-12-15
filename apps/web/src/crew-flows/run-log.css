@@ -1,0 +1,122 @@
+.wf-log {
+  container-type: inline-size;
+  width: min(100%, 1120px);
+}
+.wf-log-filters .choice-picker {
+  max-width: min(175px, 100%);
+}
+.wf-log-filters .field-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-history-search {
+  flex: 1 0 min(235px, 100%);
+  min-width: 0;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--panel);
+  color: var(--text);
+}
+.wf-log .wf-runs-list {
+  gap: 0;
+}
+.wf-log .wf-runs-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
+  grid-template-areas: 'faces name state time' 'faces place source time';
+  gap: 4px 14px;
+  padding: 13px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.wf-log .wf-runs-row:hover {
+  background: var(--raise);
+}
+.wf-history-faces {
+  display: flex;
+  grid-area: faces;
+}
+.wf-history-faces > * {
+  flex: none;
+  margin-right: -8px;
+}
+.wf-log .wf-log-name {
+  grid-area: name;
+}
+.wf-log-name small {
+  font-weight: 400;
+  margin-left: 8px;
+  color: var(--muted);
+}
+.wf-log .wf-log-where {
+  grid-area: place;
+  min-width: 0;
+}
+.wf-log .wf-runs-how {
+  grid-area: source;
+  font-size: 12px;
+}
+.wf-log .wf-runs-end {
+  grid-area: time;
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  font-size: 12px;
+}
+@container (max-width:580px) {
+  .wf-log .wf-runs-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name state' 'place source' 'time time';
+  }
+  .wf-history-faces {
+    display: none;
+  }
+  .wf-log .wf-runs-end {
+    display: flex;
+    margin-left: 0;
+    gap: 12px;
+  }
+}
+.wf-log .wf-state {
+  grid-area: state;
+}
+.wf-run-record {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  max-height: 25vh;
+  overflow: auto;
+}
+.wf-run-record summary {
+  cursor: pointer;
+}
+.wf-run-record .wf-run-facts {
+  margin-block: 12px;
+}
+.wf-run-panel {
+  overflow-wrap: anywhere;
+}
+
+.wf-evidence {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.wf-evidence summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 8px;
+}
+.wf-evidence p {
+  margin: 6px 0;
+}
+.wf-evidence h4 {
+  margin: 12px 0 6px;
+}

@@ -79,10 +79,19 @@ export async function insertWorkflowRun(db: Queryable, run: NewWorkflowRun): Pro
   const inserted = await db.query(
     `INSERT INTO workflow_runs (id, workspace_id, workflow_id, workflow_name, definition, kind,
        source, conversation_id, run_id, message, continues, one_spark, trigger_kind, diff_hash,
-       edits, gates_run_id, pull_id, update_base, assignments)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+       edits, gates_run_id, pull_id, update_base, assignments, launch_project, launch_branch)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
        $18 AND COALESCE((SELECT t.update_base FROM workflow_triggers t
-         WHERE t.workspace_id = $2 AND t.workflow_id = $3), false), $19)
+         WHERE t.workspace_id = $2 AND t.workflow_id = $3), false), $19, place.name, place.branch
+     FROM (SELECT $8::uuid AS chat_id) origin
+     LEFT JOIN LATERAL (
+       SELECT p.name, cw.branch
+       FROM conversation_projects cp JOIN projects p ON p.id = cp.project_id
+       LEFT JOIN chat_worktrees cw ON cw.conversation_id = cp.conversation_id
+         AND cw.project_id = cp.project_id AND cw.removed_at IS NULL
+       WHERE cp.conversation_id = origin.chat_id AND p.workspace_id = $2
+       ORDER BY cp.position, cp.created_at LIMIT 1
+     ) place ON true
      ON CONFLICT (run_id) DO NOTHING`,
     [
       run.id,
@@ -286,11 +295,12 @@ export async function listWorkflowRuns(
   db: Queryable,
   workspaceId: string,
   workflowId: string,
+  remote = false,
 ): Promise<WorkflowRun[]> {
   const { rows } = await db.query<RunRow>(
-    `SELECT * FROM workflow_runs WHERE workspace_id = $1 AND workflow_id = $2 AND kind IN ('run', 'review')
+    `SELECT * FROM workflow_runs WHERE workspace_id = $1 AND workflow_id = $2 AND (kind = 'run' OR (kind = 'review' AND NOT $4::boolean))
      ORDER BY started_at DESC, id LIMIT $3`,
-    [workspaceId, workflowId, WORKFLOW_RUNS_PAGE],
+    [workspaceId, workflowId, WORKFLOW_RUNS_PAGE, remote],
   );
   return assembleRuns(db, rows);
 }
