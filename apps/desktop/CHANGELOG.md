@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.5-beta.4
+
+- **Find work across Camps in the Lookout.** **All threads** is now the **Lookout**, one row above your camps in the Camps panel, listing every chat in every camp. Opening it keeps your camps in view, and the status filters on the page do the filtering. **New thread** is now **New chat**: a chat you start yourself was never a thread.
+- **See a camp's threads under the chat that started them.** In the Camps panel a thread sits indented under its chat instead of flat with the rest of the camp. Chat rows show a status mark without the word beside it; the word stays in the tooltip and is still read out.
+- **Watch a working chat turn.** The **Working** mark was drawn as a spinner but never moved, so a working chat looked the same as a stopped one. It holds still with Reduce Motion on.
+- **Fold the Work panel's long cards.** **Work on a pull request…** starts closed, and each pull request under **Links** folds to its number, title, state and checks. Spark remembers each card per chat.
+- **Count a chat's own work again.** **Changes** said nothing had changed when an agent branched a worktree off the chat's commits, and it now lists what Spark saw written outside the chat's folders. A commit made in the same checkout on another branch no longer counts as the chat's own.
+- **Let read-only Codex workflows inspect pull requests through Spark.**
+
 ## 0.1.5-beta.3
 
 - **Start work from Home.** Name your assistant, hand a job to a Spark and see which Sparks are working or waiting for your input.
