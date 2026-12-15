@@ -247,3 +247,39 @@ test('the meeting provider and effort are kept, and a new meeting’s questions 
     })
     .toEqual(['codex', 'high']);
 });
+
+test('a finished meeting is shared as a link and the link is stopped', async ({ page }) => {
+  const started = await (
+    await page.request.post('/api/meetings', { data: { title: 'Launch review' } })
+  ).json();
+  const id = (started as { meeting: { id: string } }).meeting.id;
+  await openMeetings(page);
+  await today(page).getByRole('list', { name: 'Meetings' }).getByRole('button').first().click();
+  const share = today(page).getByRole('button', { name: 'Share…' });
+  await expect(share).toHaveAttribute('aria-disabled', 'true');
+
+  await page.request.post(`/api/meetings/${id}/stop`, { data: {} });
+  await expect.poll(() => notesState(page, id), { timeout: 30_000 }).toBe('ready');
+  await expect(share).toHaveAttribute('aria-disabled', 'false');
+  await share.click();
+  const confirm = page.getByRole('dialog', { name: 'Share “Launch review”?' });
+  await expect(confirm).toContainText('The transcript stays on this Mac');
+  await confirm.getByRole('button', { name: 'Create link' }).click();
+
+  const shared = page.getByRole('dialog', { name: 'Shared' });
+  await expect(shared.getByRole('textbox', { name: 'Link' })).toHaveValue(
+    /\/a\/[A-Za-z0-9_-]{22}$/,
+  );
+  await shared.getByRole('button', { name: 'Done' }).click();
+  const sharedButton = today(page).getByRole('button', { name: 'Shared' });
+  await expect(sharedButton).toBeFocused();
+
+  await sharedButton.click();
+  await page
+    .getByRole('dialog', { name: 'Shared' })
+    .getByRole('button', { name: 'Stop sharing' })
+    .click();
+  await expect(today(page).getByRole('button', { name: 'Share…' })).toBeVisible();
+  const status = await (await page.request.get(`/api/meetings/${id}/share`)).json();
+  expect((status as { share: unknown }).share).toBeNull();
+});

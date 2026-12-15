@@ -109,6 +109,8 @@ A page script cannot open anything on its own: popups are blocked by the sandbox
 - Ask Spark has no `spark_artifact`, so it cannot share.
 - Tests: `artifact-agent-share.db.test.ts` and the share cases in `action-policy.test.ts`.
 
+A finished meeting's notes are shared through the same engine (`artifacts/share-engine.ts`) and service, as a `meeting_shares` row; see Sharing in `docs/architecture/MEETINGS.md`.
+
 ## Paired devices
 
 **Open artifacts** (Remote control, on by default since migration 0329, which also turned it on for existing installs) allows `GET /api/artifacts/:id/versions/:version/view` and `/page`. The page route serves the same HTML with the same policy and `frame-ancestors 'self'`, in the same sandboxed frame. The `file` route is `never`.

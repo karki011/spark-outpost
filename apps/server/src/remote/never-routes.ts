@@ -62,6 +62,9 @@ PUT /api/meetings/:id/notes
 POST /api/meetings/:id/notes/write
 POST /api/meetings/:id/attachments
 DELETE /api/meetings/:id/attachments/:attachmentId
+GET /api/meetings/:id/share
+POST /api/meetings/:id/share
+DELETE /api/meetings/:id/share
 GET /api/user-plugins
 PUT /api/user-plugins/:key
 POST /api/user-plugins/:key/review

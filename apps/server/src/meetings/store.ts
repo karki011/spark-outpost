@@ -167,22 +167,25 @@ export async function interruptRecordings(db: Queryable, workspaceId: string): P
   return rows.map((row) => row.id);
 }
 
-export async function deleteMeeting(
-  db: Queryable,
-  workspaceId: string,
-  id: string,
-): Promise<boolean> {
-  await db.query(
-    `DELETE FROM conversations c USING runs r, meeting_note_runs n, meetings m
+export async function deleteMeeting(db: Db, workspaceId: string, id: string): Promise<boolean> {
+  return withTransaction(db, async (client) => {
+    const held = await client.query(
+      'SELECT 1 FROM meetings WHERE workspace_id = $1 AND id = $2 FOR UPDATE',
+      [workspaceId, id],
+    );
+    if (held.rowCount !== 1) return false;
+    await client.query(
+      `DELETE FROM conversations c USING runs r, meeting_note_runs n, meetings m
       WHERE c.id = r.conversation_id AND r.id = n.run_id AND n.meeting_id = m.id
         AND m.workspace_id = $1 AND m.id = $2 AND c.kind = 'digest'`,
-    [workspaceId, id],
-  );
-  const { rowCount } = await db.query('DELETE FROM meetings WHERE workspace_id = $1 AND id = $2', [
-    workspaceId,
-    id,
-  ]);
-  return (rowCount ?? 0) > 0;
+      [workspaceId, id],
+    );
+    const { rowCount } = await client.query(
+      'DELETE FROM meetings WHERE workspace_id = $1 AND id = $2',
+      [workspaceId, id],
+    );
+    return (rowCount ?? 0) > 0;
+  });
 }
 
 export async function appendLines(
