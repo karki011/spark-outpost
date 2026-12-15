@@ -336,7 +336,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
   await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Working/);
   const shapes = await sidebar(page)
-    .locator('.status-mark')
+    .locator('.status-mark, .sub-status')
     .evaluateAll((marks) => {
       const drawn = new Map<string, string>();
       for (const mark of marks) {

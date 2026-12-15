@@ -248,7 +248,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
   await sidebar(page).getByRole('searchbox').fill('Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
+  await expect(found.locator('.sub-status')).toHaveAttribute('data-mark', 'review');
   await expect(found.locator('.row-open')).toHaveAccessibleDescription(/Ready for review/);
   const titleBox = (await found.locator('.tt').boundingBox())!;
   const markBox = (await found.locator('.parent-mark').boundingBox())!;
@@ -262,7 +262,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
     .click();
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
+  await expect(archived.locator('.sub-status')).toHaveAttribute('data-mark', 'done');
   await expect(archived.locator('.row-open')).toHaveAccessibleDescription(/Done/);
 });
 
@@ -305,7 +305,7 @@ test('the breadcrumb and the camp fit a phone', async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
   await expect(threadRow(page, 'Cart totals service')).toBeVisible();
-  await expect(campRows(page).locator('.status-mark').first()).toBeVisible();
+  await expect(campRows(page).locator('.sub-status').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
