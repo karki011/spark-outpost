@@ -13,7 +13,7 @@ import { ChatNumbers } from './chat-number-keys.ts';
 import type { BusyChat } from './row-mark.ts';
 import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
-import { threadCountLabel } from './thread-tree.ts';
+import { chatCountLabel } from './thread-tree.ts';
 import { pointerStart, projectDragId } from './sidebar-dnd-geometry.ts';
 import { spokenName } from './spoken-name.ts';
 
@@ -105,7 +105,7 @@ export function ProjectGroup({
             ref={headRef}
             type="button"
             className="proj-head"
-            aria-label={spokenName([project.name, ledBy, rollUp, threadCountLabel(count)])}
+            aria-label={spokenName([project.name, ledBy, rollUp, chatCountLabel(count)])}
             aria-expanded={open}
             aria-controls={bodyId}
             title={[project.displayPath, ...facts].join('\n')}
@@ -151,8 +151,8 @@ export function ProjectGroup({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`New thread in ${project.name}`}
-              title={`New thread in ${project.name}`}
+              aria-label={`New chat in ${project.name}`}
+              title={`New chat in ${project.name}`}
               onClick={onNewThread}
             >
               <PlusIcon />

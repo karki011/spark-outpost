@@ -8,7 +8,7 @@ import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 export type SidebarTab = 'active' | 'history' | 'threads';
 
-const TAB_ORDER: readonly SidebarTab[] = ['active', 'history', 'threads'];
+const TAB_ORDER: readonly SidebarTab[] = ['active', 'history'];
 
 export const LIST_PANEL_ID = 'chat-list-panel';
 export const SEARCH_DELAY_MS = 180;
@@ -43,13 +43,13 @@ export function NewThreadButton({ onNew }: { onNew: () => void }) {
     <button
       type="button"
       className="side-new"
-      aria-label="New thread"
+      aria-label="New chat"
       aria-keyshortcuts={MAC ? 'Meta+Shift+O' : 'Control+Shift+O'}
-      title={`New thread (${NEW_CHAT_HINT})`}
+      title={`New chat (${NEW_CHAT_HINT})`}
       onClick={onNew}
     >
       <NewChatIcon />
-      <span>New thread</span>
+      <span>New chat</span>
       <Keys keys={NEW_CHAT_KEYS} className="key-hint" />
     </button>
   );
@@ -195,7 +195,6 @@ export function SidebarTabs({
       <button {...tabProps('history')}>
         History <span className="cnt">{historyCount || ''}</span>
       </button>
-      <button {...tabProps('threads')}>All threads</button>
     </div>
   );
 }

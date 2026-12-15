@@ -52,5 +52,5 @@ export function chatHeading(title: string, inCamp: boolean, terminal: boolean): 
     return inCamp ? campChatTitle(title) : title;
   }
   if (terminal) return 'New Terminal session';
-  return inCamp ? 'New thread' : UNTITLED_CONVERSATION;
+  return UNTITLED_CONVERSATION;
 }

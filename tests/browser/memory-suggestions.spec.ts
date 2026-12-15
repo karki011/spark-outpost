@@ -28,7 +28,7 @@ async function shoot(page: Page, target: Locator, name: string) {
 }
 
 async function sayInNewChat(page: Page, text: string) {
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(text);
   await input.press('Enter');

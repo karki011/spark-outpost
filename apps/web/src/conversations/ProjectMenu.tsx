@@ -53,7 +53,7 @@ export function ProjectMenu({
         label={campConversationLabel(project.campConversationId != null)}
         onSelect={run(onOpenCamp)}
       />
-      <MenuItem icon={<PlusIcon />} label="New thread" onSelect={run(onNewThread)} />
+      <MenuItem icon={<PlusIcon />} label="New chat" onSelect={run(onNewThread)} />
       <CampLeaderItem
         leaderId={leaderId}
         leader={leader}

@@ -101,7 +101,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
   const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
-  const mark = <StatusMark kind={markKind} />;
+  const mark = chat.thread ? null : <StatusMark kind={markKind} />;
   const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
   const linked = leader ? null : chat.teammate;
   const face = (linked ?? leader) && (
@@ -254,7 +254,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
           {text}
           {chat.thread && (
             <span className="row-word" aria-hidden="true">
-              <ThreadStatusWord status={chat.thread.status} />
+              <ThreadStatusWord status={chat.thread.status} markOnly />
             </span>
           )}
           {number !== undefined && (

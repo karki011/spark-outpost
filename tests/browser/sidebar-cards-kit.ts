@@ -40,8 +40,8 @@ export const rowButton = (page: Page, title: string) =>
     .and(page.getByRole('button', { name: new RegExp(`^${title}`) }));
 export const heading = (page: Page) =>
   page.locator('header.chat-head').getByRole('heading', { level: 1 });
-export const markOf = (row: Locator) => row.locator('.status-mark').first();
-export const markX = async (row: Locator) => (await markOf(row).boundingBox())!.x;
+export const markOf = (row: Locator) => row.locator('.status-mark, .sub-status').first();
+export const markX = async (row: Locator) => (await row.locator('.rt').first().boundingBox())!.x;
 
 export const PULLS: readonly [string, SeedPullState, string, string][] = [
   ['Payments API v2', 'open', 'Pull request open', '--success'],

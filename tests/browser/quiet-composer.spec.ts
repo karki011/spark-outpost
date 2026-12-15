@@ -120,7 +120,7 @@ test('the context reading shows in the footer only past half the window', async 
 
 test('a chat with no project explains the empty project chip', async ({ page }) => {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const chip = foot(page).getByRole('button', { name: 'Choose camp' });
   await expect(chip).toHaveAttribute('aria-description', 'Pick a camp to work in your code.');
 });

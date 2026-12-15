@@ -12,7 +12,7 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 
 | Keys                        | Action                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
-| **⌘⇧O**                     | New thread, in the open chat's camp                                      |
+| **⌘⇧O**                     | New chat, in the open chat's camp                                        |
 | **⌘K**                      | Search chats                                                             |
 | **⌘⇧K**                     | Find a session in **Sessions**                                           |
 | **⌘\`** / **⌘⇧\`**          | Chat shown before; hold **⌘** to pick from recent chats                  |

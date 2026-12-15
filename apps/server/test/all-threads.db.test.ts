@@ -42,7 +42,7 @@ const everything: AllThreadsFilter = { statuses: [], camp: null };
 const titles = async (filter = everything) =>
   (await listAllThreads(t.db, t.workspaceId, filter)).map((row) => row.title).toSorted();
 
-describe('All threads', () => {
+describe('Lookout', () => {
   it('lists open chats in every camp with their camp, status and pull request', async () => {
     const camp = await parentChat(t, shop);
     const api = await addThread(t, camp.id, 'API');
@@ -70,7 +70,7 @@ describe('All threads', () => {
     expect(rows.find((row) => row.id === guide)!.startedBy).toBeNull();
   });
 
-  it('leaves out the camp conversation, archived chats and chats with no camp', async () => {
+  it('lists the camp conversation, and leaves out archived chats and chats with no camp', async () => {
     const camp = await parentChat(t, shop);
     await turnIn(t, camp.id, 'succeeded');
     const archived = await chatIn([shop.id], 'Old');
@@ -81,7 +81,7 @@ describe('All threads', () => {
     const kept = await chatIn([shop.id], 'Kept');
     await turnIn(t, kept, 'failed');
 
-    expect(await titles()).toEqual(['Kept']);
+    expect(await titles()).toEqual(['Checkout rework', 'Kept']);
   });
 
   it('filters by status and by the chat’s first camp only', async () => {
@@ -196,7 +196,7 @@ describe('All threads', () => {
     });
   });
 
-  it('gives the Threads tab the same model as All threads, after the thread picks another', async () => {
+  it('gives the Threads tab the same model as the Lookout, after the thread picks another', async () => {
     const camp = await parentChat(t, shop);
     const api = await addThread(t, camp.id, 'API');
     await t.db.query(

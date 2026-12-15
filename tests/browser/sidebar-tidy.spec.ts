@@ -149,9 +149,9 @@ test('a project with no active chat comes back with the chat started in it', asy
   await page.reload();
   await expect(sidebar(page).getByRole('button', { name: 'Add camp' })).toBeVisible();
   await expect(projectRow(page, 'atlas')).toHaveCount(0);
-  await expect(sidebar(page).getByText('No chats yet. Start one with New thread.')).toBeVisible();
+  await expect(sidebar(page).getByText('No chats yet. Start one with New chat.')).toBeVisible();
 
-  await sidebar(page).getByRole('button', { name: 'New thread', exact: true }).click();
+  await sidebar(page).getByRole('button', { name: 'New chat', exact: true }).click();
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Choose camp' }).click();
   const menu = page.getByRole('dialog', { name: 'Camp folders' });

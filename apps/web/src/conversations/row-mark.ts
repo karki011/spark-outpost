@@ -11,7 +11,7 @@ import { FINISHED_UNREAD, NOT_OPENED, rowState, type RowState, type RowTone } fr
 
 export type RowMark = StatusMarkKind;
 
-const THREAD_MARKS: Record<ThreadStatus, RowMark> = {
+export const THREAD_MARKS: Record<ThreadStatus, RowMark> = {
   needs_you: 'needs',
   working: 'working',
   held: 'held',

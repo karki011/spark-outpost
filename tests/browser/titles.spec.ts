@@ -20,7 +20,7 @@ async function send(page: Page, text: string) {
 }
 
 async function newChat(page: Page, text: string) {
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await send(page, text);
 }
 

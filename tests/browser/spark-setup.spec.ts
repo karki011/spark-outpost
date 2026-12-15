@@ -47,7 +47,7 @@ async function pick(page: Page, picker: string, choice: RegExp) {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await sidebar(page).getByRole('button', { name: 'New thread' }).click();
+  await sidebar(page).getByRole('button', { name: 'New chat' }).click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeFocused();
 }
 
@@ -167,7 +167,7 @@ test('the @ picker lists every workflow and Spark in its group, and marks one it
   }
   flows.put({ id: 'broken-flow', name: 'Broken flow', steps: [step('look', UNKNOWN_SPARK)] });
   await openChats(page);
-  await sidebar(page).getByRole('button', { name: 'New thread' }).click();
+  await sidebar(page).getByRole('button', { name: 'New chat' }).click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
 

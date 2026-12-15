@@ -17,7 +17,7 @@ async function openPane(page: Page): Promise<Locator> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await withDesktopBrowser(page);
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await toggleHeaderPane(page, 'Browser');
   const pane = page.getByRole('region', { name: 'Browser' });
   await expect(pane).toBeVisible();

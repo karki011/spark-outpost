@@ -132,7 +132,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /^Camps/ })
     .click();
-  await sidebar(page).getByRole('button', { name: 'New thread' }).click();
+  await sidebar(page).getByRole('button', { name: 'New chat' }).click();
   await page.getByRole('button', { name: 'Talk to…' }).click();
   await page
     .getByRole('menu', { name: 'Talk to' })

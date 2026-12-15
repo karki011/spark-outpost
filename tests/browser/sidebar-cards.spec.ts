@@ -187,7 +187,12 @@ test('threads sit under the camp conversation with their status word', async ({ 
     'Billing migration',
     'Draft release notes',
   ]);
-  await expect(threadRows(page, 'storefront').locator('.sub-status')).toHaveText([
+  const statusMarks = threadRows(page, 'storefront').locator('.sub-status');
+  expect(
+    await statusMarks.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('title')),
+    ),
+  ).toEqual([
     'Working',
     'Needs you',
     'Working',
@@ -331,7 +336,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
   await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Working/);
   const shapes = await sidebar(page)
-    .locator('.status-mark')
+    .locator('.status-mark, .sub-status')
     .evaluateAll((marks) => {
       const drawn = new Map<string, string>();
       for (const mark of marks) {

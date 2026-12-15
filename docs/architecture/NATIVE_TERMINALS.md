@@ -148,7 +148,7 @@ Hooks don't fire for a CLI menu shown before the agent starts, such as Claude Co
 
 A Claude Code or Codex Terminal session's model follows one rule (`persistence/native-terminal-settings.ts`, `persistence/all-threads.ts`, tests in `test/terminal-model.db.test.ts`). The chat's own pick wins, then the last model a turn reported using (`runs.used_model`), then the agent's default model in Spark's settings; the agent's own `default` is never passed. `--model` is passed only when the CLI's help lists it.
 
-| Case                                                | Launches with                                                       | Stored on the session     | All threads shows                                                                        |
+| Case                                                | Launches with                                                       | Stored on the session     | Lookout shows                                                                            |
 | --------------------------------------------------- | ------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
 | New session, nothing picked                         | the turn's run model: Spark's default model                         | the model passed, or null | the model the CLI reports for a turn of this launch, else the stored model, else Default |
 | New session, a model picked                         | that model                                                          | that model                | as above                                                                                 |

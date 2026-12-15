@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await expect(input).toBeFocused();
   return input;
@@ -70,7 +70,7 @@ test('applies the saved theme before the app renders', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'apricot'));
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('apricot');
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await page.getByRole('button', { name: 'Theme' }).click();
   await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');
@@ -91,7 +91,7 @@ test('the theme menu sets the mode and a tint that follows the system', async ({
   await page.emulateMedia({ colorScheme: 'light' });
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('light');
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   await page.getByRole('button', { name: 'Theme' }).click();
   await expect(page.getByRole('menu', { name: 'Theme' }).getByRole('menuitemradio')).toHaveText([
     'Automatic',

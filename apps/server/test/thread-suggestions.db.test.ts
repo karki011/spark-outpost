@@ -259,7 +259,7 @@ describe('suggested threads in a thread’s report', () => {
     expect(line('Docs')).not.toContain(USER_STARTED_SUGGESTION);
   });
 
-  it('say the user started it in the Threads tab and in All threads', async () => {
+  it('say the user started it in the Threads tab and in the Lookout', async () => {
     const [refund, docs] = await reported();
     await startSuggestion(deps(), camp.id, refund!.id);
     await agentStarts(docs!.id, 'Docs');

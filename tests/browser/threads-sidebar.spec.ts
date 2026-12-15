@@ -135,20 +135,20 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(found).toEqual([]);
 }
 
-test('threads sit under their parent, each with its status mark and word', async ({ page }) => {
-  for (const [title, mark, word] of [
-    ['Payments API v2', 'review', 'Ready for review'],
-    ['Cart totals service', 'needs', 'Needs you'],
+test('threads sit under their parent, each with its status mark named', async ({ page }) => {
+  for (const [title, status, word] of [
+    ['Payments API v2', 'ready_for_review', 'Ready for review'],
+    ['Cart totals service', 'needs_you', 'Needs you'],
     ['Checkout UI', 'working', 'Working'],
     ['E2E checkout tests', 'held', 'Held'],
   ] as const) {
     const row = threadRow(page, title);
-    await expect(row.locator('.row-open > .status-mark')).toHaveAttribute('data-mark', mark);
-    await expect(row.locator('.row-word')).toHaveText(word);
+    await expect(row.locator('.sub-status')).toHaveAttribute('data-status', status);
+    await expect(row.locator('.sub-status')).toHaveAttribute('title', word);
   }
   const colour = (title: string) =>
     threadRow(page, title)
-      .locator('.status-mark')
+      .locator('.sub-status')
       .evaluate((element) => getComputedStyle(element).color);
   expect(await colour('Cart totals service')).not.toBe(await colour('E2E checkout tests'));
   await expect(sidebar(page).getByRole('list', { name: /^Threads of/ })).toHaveCount(0);
@@ -213,16 +213,17 @@ test('only an indented thread draws a line, and hover colours the title without 
   ).toBe('pointer');
 });
 
-test('a thread row stays one line, with its mark before the title', async ({ page }) => {
+test('a thread row stays one line, with its mark after the title', async ({ page }) => {
   for (const title of ['Payments API v2', 'Checkout UI']) {
     const row = threadRow(page, title);
+    await expect(row.locator('.status-mark')).toHaveCount(0);
     const [rowBox, markBox, titleBox] = [
       (await row.boundingBox())!,
-      (await row.locator('.status-mark').boundingBox())!,
+      (await row.locator('.sub-status').boundingBox())!,
       (await row.locator('.tt').boundingBox())!,
     ];
     expect(rowBox.height).toBeLessThanOrEqual(30);
-    expect(markBox.x + markBox.width).toBeLessThanOrEqual(titleBox.x);
+    expect(markBox.x).toBeGreaterThanOrEqual(titleBox.x);
     expect(
       Math.abs(markBox.y + markBox.height / 2 - (titleBox.y + titleBox.height / 2)),
     ).toBeLessThan(2);
@@ -247,7 +248,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
   await sidebar(page).getByRole('searchbox').fill('Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
+  await expect(found.locator('.sub-status')).toHaveAttribute('data-mark', 'review');
   await expect(found.locator('.row-open')).toHaveAccessibleDescription(/Ready for review/);
   const titleBox = (await found.locator('.tt').boundingBox())!;
   const markBox = (await found.locator('.parent-mark').boundingBox())!;
@@ -261,7 +262,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
     .click();
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
+  await expect(archived.locator('.sub-status')).toHaveAttribute('data-mark', 'done');
   await expect(archived.locator('.row-open')).toHaveAccessibleDescription(/Done/);
 });
 
@@ -304,7 +305,7 @@ test('the breadcrumb and the camp fit a phone', async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
   await expect(threadRow(page, 'Cart totals service')).toBeVisible();
-  await expect(campRows(page).locator('.status-mark').first()).toBeVisible();
+  await expect(campRows(page).locator('.sub-status').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
@@ -352,7 +353,7 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   await expect(roll).toHaveText('1 needs you · 1 working · 2 held · 1 ready for review');
 });
 
-test('New thread from Home or Sparks starts with no camp, even after a camp chat was open', async ({
+test('New chat from Home or Sparks starts with no camp, even after a camp chat was open', async ({
   page,
 }) => {
   const campSet: string[] = [];

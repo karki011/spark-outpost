@@ -4,7 +4,6 @@ import { useId } from 'react';
 import {
   THREAD_GROUP_ORDER,
   THREAD_STATUS_WORDS,
-  autonomyLabel,
   shownChatTitle,
   threadStartedBy,
   type CampThreadRow,
@@ -19,20 +18,15 @@ import { pullRequestFact } from '../tasks/threads-pane.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-filter.ts';
-import {
-  campThreadGroups,
-  countBy,
-  threadCountText,
-  threadModelText,
-} from './all-threads-model.ts';
+import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
 
-const COLUMNS = ['Thread', 'Camp', 'Status', 'Branch', 'Pull request', 'Autonomy', 'Model'];
+const COLUMNS = ['Chat', 'Camp', 'Branch', 'Pull request', 'Model'];
 
-function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
+function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> | null }) {
   const filter = useAllThreadsFilter();
   return (
-    <div className="at-filters" role="group" aria-label="Show threads that are">
+    <div className="at-filters" role="group" aria-label="Show chats that are">
       <button
         type="button"
         className="btn xs at-chip"
@@ -50,7 +44,12 @@ function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> }) {
           onClick={() => toggleStatus(status)}
         >
           <ThreadStatusWord status={status} />
-          <span className="at-chip-count">{counts.get(status) ?? 0}</span>
+          <span
+            className={counts ? 'at-chip-count' : 'at-chip-count waiting'}
+            aria-hidden={!counts}
+          >
+            {counts ? (counts.get(status) ?? 0) : '0'}
+          </span>
         </button>
       ))}
     </div>
@@ -102,14 +101,10 @@ function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
           </span>
         )}
       </td>
-      <td>
-        <ThreadStatusWord status={row.status} />
-      </td>
       <td>{row.branch ? <code>{row.branch}</code> : <span className="at-none">None</span>}</td>
       <td>
         <PullRequestCell row={row} />
       </td>
-      <td>{row.level ? autonomyLabel(row.level) : <span className="at-none">None</span>}</td>
       <td>{threadModelText(row, modelName)}</td>
     </tr>
   );
@@ -160,14 +155,15 @@ function ThreadsTable({
 }
 
 function emptyText(filtered: boolean): string {
-  return filtered ? 'No threads match these filters.' : 'No open threads in any camp.';
+  return filtered ? 'No chats match these filters.' : 'No open chats in any camp.';
 }
 
 export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => void }) {
   const titleId = useId();
   const filter = useAllThreadsFilter();
   const threads = useAllThreads(filter.camp, filter.statuses);
-  const counts = countBy(useAllThreads(filter.camp, []).data ?? [], (row) => row.status);
+  const all = useAllThreads(filter.camp, []);
+  const counts = all.data ? countBy(all.data, (row) => row.status) : null;
   const rows = threads.data ?? [];
   const filtered = filter.camp !== null || filter.statuses.length > 0;
   const shown = filter.statuses.map((status) => THREAD_STATUS_WORDS[status]).join(', ');
@@ -176,11 +172,11 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
       <header className="head chat-head">
         <SidebarToggle />
         <h1 id={titleId} className="chat-title">
-          All threads
+          Lookout
         </h1>
         {threads.data && (
           <span className="at-faint at-total" role="status">
-            {threadCountText(rows.length)}
+            {chatCountText(rows.length)}
             {shown && ` · ${shown}`}
           </span>
         )}
@@ -194,8 +190,8 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
             <p className="at-empty">{emptyText(filtered)}</p>
           )
         ) : (
-          <QueryWait query={threads} what="threads">
-            <Skeleton label="Loading threads" shape="lines" rows={5} />
+          <QueryWait query={threads} what="chats">
+            <Skeleton label="Loading chats" shape="list" rows={6} />
           </QueryWait>
         )}
       </div>

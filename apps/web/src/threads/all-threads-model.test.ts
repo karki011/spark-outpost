@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CampThreadRow, ThreadStatus } from '@spark-outpost/contracts';
 import { toggledStatuses } from './all-threads-filter.ts';
-import {
-  campThreadGroups,
-  countBy,
-  threadCountText,
-  threadModelText,
-} from './all-threads-model.ts';
+import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { allThreadsPath } from './use-all-threads.ts';
 
 const CAMP = '00000000-0000-4000-8000-0000000000aa';
@@ -19,7 +14,6 @@ function row(id: string, status: ThreadStatus): CampThreadRow {
     status,
     branch: null,
     pullRequest: null,
-    level: null,
     provider: null,
     model: null,
     ranModel: null,
@@ -28,7 +22,7 @@ function row(id: string, status: ThreadStatus): CampThreadRow {
   };
 }
 
-describe('All threads', () => {
+describe('Lookout', () => {
   it('names a chat on the agent default the way the chat chip does', () => {
     const named = (provider: string, model: string | null) =>
       model === null || model === 'default' ? 'Default model' : `${provider}:${model}`;
@@ -54,8 +48,8 @@ describe('All threads', () => {
   it('counts rows by a key', () => {
     const counts = countBy([row('1', 'held'), row('2', 'held')], (thread) => thread.status);
     expect(counts.get('held')).toBe(2);
-    expect(threadCountText(1)).toBe('1 thread');
-    expect(threadCountText(3)).toBe('3 threads');
+    expect(chatCountText(1)).toBe('1 chat');
+    expect(chatCountText(3)).toBe('3 chats');
   });
 
   it('asks the server for the chosen camp and statuses in a stable order', () => {

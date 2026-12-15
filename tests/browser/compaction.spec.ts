@@ -26,7 +26,7 @@ async function startAt(thresholds = DEFAULTS) {
 
 async function newChat(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   return page.getByRole('textbox', { name: 'Message' });
 }
 

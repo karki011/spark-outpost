@@ -253,7 +253,7 @@ test('a pane keeps its chat mounted and room for the column with its Work panel 
 }) => {
   test.setTimeout(90_000);
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = composer(left(page));
   await input.fill('Fix the date divider #plan');
   await input.press('Enter');

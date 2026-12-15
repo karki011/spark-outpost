@@ -33,7 +33,7 @@ async function shot(target: Page | Locator, name: string) {
 
 async function ask(page: Page, message: string) {
   await openChats(page);
-  await page.getByRole('button', { name: 'New thread' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(message);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
@@ -164,7 +164,7 @@ test('shell and preview tabs still work next to an agent tab', async ({ page }) 
     expect(saved.ok()).toBe(true);
     await withDesktopBrowser(page);
     await openChats(page);
-    await page.getByRole('button', { name: 'New thread' }).first().click();
+    await page.getByRole('button', { name: 'New chat' }).first().click();
     await page.locator('.ctx-repo').click();
     const folders = page.getByRole('dialog', { name: 'Camp folders' });
     await folders.getByRole('button', { name: new RegExp(`^${name}`) }).click();

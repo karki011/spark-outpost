@@ -61,16 +61,15 @@ import { ChatNumbers, useChatNumberKeys, useHeldChatNumbers } from './chat-numbe
 import { useToast } from './use-toast.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
-import { CampFilter } from '../threads/CampFilter.tsx';
+import { LookoutRow } from './LookoutRow.tsx';
 import { leaderOfChat, useCampLeaders } from '../projects/camp-leaders.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 
 const HOVER_OPEN_MS = 550;
-const PANEL_LABELS: Record<SidebarTab, string> = {
+const PANEL_LABELS: Record<'active' | 'history', string> = {
   active: 'Active chats',
   history: 'Archived chats',
-  threads: 'Camp filter',
 };
 
 interface ConversationListProps {
@@ -112,6 +111,7 @@ export const ConversationList = memo(function ConversationList({
   const { remote } = useRemoteClient();
   const [listTab, setTab] = useState<SidebarTab>('active');
   const tab = allThreads ? 'threads' : listTab;
+  const listing: 'active' | 'history' = tab === 'threads' ? 'active' : tab;
   const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();
   const folds = useSidebarFolds();
@@ -167,6 +167,7 @@ export const ConversationList = memo(function ConversationList({
   });
 
   const openChat = (id: string) => {
+    if (tab === 'threads') onAllThreads(false);
     onSelect(id);
     layout?.closeDrawer();
   };
@@ -301,7 +302,7 @@ export const ConversationList = memo(function ConversationList({
       flash={chat.id === actions.flashId}
       index={index}
       nested={nested}
-      parentShown={searching || tab !== 'active'}
+      parentShown={searching || listing !== 'active'}
       campHome={campHomeIds.has(chat.id)}
       leader={leaderOfChat(leaders, chat)}
       onOpen={handleOpen}
@@ -366,7 +367,7 @@ export const ConversationList = memo(function ConversationList({
         <SearchBox value={search} inputRef={searchRef} onChange={setSearch} />
         <TeammateFilter search={search} onSearch={setSearch} />
         <SidebarTabs
-          tab={tab}
+          tab={listing}
           activeCount={activeCount}
           historyCount={chats.length - activeCount}
           activeNeedsInput={waiting.count > 0}
@@ -391,22 +392,24 @@ export const ConversationList = memo(function ConversationList({
               ref={listRef}
               id={LIST_PANEL_ID}
               role="tabpanel"
-              aria-label={PANEL_LABELS[tab]}
+              aria-label={PANEL_LABELS[listing]}
               className={`list${dnd.active ? ' dragging' : ''}`}
               data-projection={dnd.shift ?? undefined}
               aria-busy={searching && results.isFetching}
             >
               <div key={tab} className="list-in">
-                {tab !== 'threads' && (
-                  <CloudChatRows
-                    archived={tab !== 'active'}
-                    search={searching ? search : ''}
-                    folds={folds}
+                {(tab === 'active' || tab === 'threads') && !searching && (
+                  <LookoutRow
+                    open={tab === 'threads'}
+                    onOpen={() => onAllThreads(tab !== 'threads')}
                   />
                 )}
-                {tab === 'threads' ? (
-                  <CampFilter />
-                ) : tab === 'active' ? (
+                <CloudChatRows
+                  archived={listing !== 'active'}
+                  search={searching ? search : ''}
+                  folds={folds}
+                />
+                {listing === 'active' ? (
                   <ActiveChats
                     search={search}
                     searching={searching}
@@ -444,7 +447,7 @@ export const ConversationList = memo(function ConversationList({
                     renderRow={renderRow}
                   />
                 )}
-                {older.hasMore && !searching && tab !== 'threads' && (
+                {older.hasMore && !searching && (
                   <OlderChatsMore
                     loading={older.loading}
                     failed={older.failed}

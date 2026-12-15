@@ -3,8 +3,8 @@ import { campChatTitle } from '@spark-outpost/contracts';
 import { chatHeading } from './chat-pane.ts';
 
 describe('the heading of a chat that has no title yet', () => {
-  it('says New thread in a camp, New chat outside one and New Terminal session for a terminal', () => {
-    expect(chatHeading('New chat', true, false)).toBe('New thread');
+  it('says New chat in and outside a camp, and New Terminal session for a terminal', () => {
+    expect(chatHeading('New chat', true, false)).toBe('New chat');
     expect(chatHeading('', false, false)).toBe('New chat');
     expect(chatHeading('New chat', true, true)).toBe('New Terminal session');
   });
