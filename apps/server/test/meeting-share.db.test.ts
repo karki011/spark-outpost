@@ -210,6 +210,27 @@ describe('sharing a meeting', { timeout: 30_000 }, () => {
     expect(await s.secrets.get(shareSecret(shareId))).toBeNull();
   });
 
+  it('removes the page when the meeting is deleted while it uploads', async () => {
+    const id = await recorded('Offsite', ['Plans']);
+    const service = s.service({
+      fetch: async (input, init) => {
+        if (init?.method === 'POST') await s.t.db.query('DELETE FROM meetings WHERE id = $1', [id]);
+        return fetch(input, init);
+      },
+    });
+    const refused = await s
+      .client(service)
+      .send('post', path(id), { expiresInDays: 1, passcode: false })
+      .expect(409);
+
+    expect(refused.body.error).toBe(
+      'This meeting was deleted while it was being shared, so the link was removed.',
+    );
+    expect(s.fake.posts).toHaveLength(1);
+    expect(s.fake.shares.size).toBe(0);
+    expect(await s.rows('meeting_shares')).toBe('[]');
+  });
+
   it('answers 404 for a meeting that does not exist', async () => {
     await s.client().get(path('00000000-0000-4000-8000-000000000000')).expect(404);
   });

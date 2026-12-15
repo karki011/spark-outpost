@@ -81,6 +81,12 @@ function meetingSubject(db: Queryable, meeting: Meeting): ShareSubject<SharedPag
         throw error;
       }
     },
+    holdIfPresent: async (client) => {
+      const { rowCount } = await client.query('SELECT 1 FROM meetings WHERE id = $1 FOR SHARE', [
+        meeting.id,
+      ]);
+      return rowCount === 1;
+    },
     audit: (client, method, share) => auditShare(client, meeting, method, share),
   };
 }

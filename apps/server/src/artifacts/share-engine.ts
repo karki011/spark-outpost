@@ -58,6 +58,7 @@ export interface ShareSubject<T> {
   noun: string;
   present: (share: StoredShare) => T;
   page: () => Promise<SharePage>;
+  holdIfPresent: (client: DbClient) => Promise<boolean>;
   audit: (client: DbClient, method: ShareAuditMethod, share: T) => Promise<void>;
 }
 
@@ -79,6 +80,10 @@ class ShareKeyMissingError extends Error {}
 const PENDING_MARGIN_MS = 60 * 60_000;
 const DAY_MS = 86_400_000;
 const NOT_SAVED = 'The link could not be saved. Try again.';
+
+function goneWhileSharing(noun: string): string {
+  return `This ${noun} was deleted while it was being shared, so the link was removed.`;
+}
 
 function stillRemoving(noun: string): string {
   return `Spark is still removing an earlier try to share this ${noun}. Try again in a minute.`;
@@ -211,6 +216,9 @@ async function upload<T>(
       deps.uploadKey,
     );
     const share = await withTransaction(deps.db, async (client) => {
+      if (!(await subject.holdIfPresent(client))) {
+        throw new ShareRefusedError(goneWhileSharing(subject.noun));
+      }
       const live = await markShareLive(client, subject.key, id, expiresAt);
       if (!live) throw new ShareRefusedError(NOT_SAVED);
       const shown = subject.present(live);
@@ -275,7 +283,7 @@ function endDate(iso: string): string {
 
 export async function stopSubjectShare<T>(
   deps: StopDeps,
-  subject: Omit<ShareSubject<T>, 'page'>,
+  subject: Omit<ShareSubject<T>, 'page' | 'holdIfPresent'>,
 ): Promise<boolean> {
   const stored = await liveShareAt(deps.db, subject.key);
   if (!stored) {

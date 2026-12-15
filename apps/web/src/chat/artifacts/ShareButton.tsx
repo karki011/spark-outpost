@@ -91,7 +91,7 @@ export function ShareButton<T extends SharedPageLink>(props: ShareButtonProps<T>
 
   if (!current) return null;
   const { available, share } = current;
-  const disabled = disabledReason !== null;
+  const disabled = disabledReason !== null && share === null;
 
   const setSheet = (next: Sheet) => {
     setSheetState(next);
