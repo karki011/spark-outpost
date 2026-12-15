@@ -21,7 +21,7 @@ Drag the pane's edge or pick **Page width**.
 
 ## Handle a tab
 
-**Page tools** (**…**): zoom, kept per site; **Mute Tab**; **Picture in Picture**; **Print…**. Drag tabs, or **Shift** and arrows.
+**Page tools** (**…**): zoom, kept per site, also on the mouse wheel; **Mute Tab**; **Picture in Picture**; **Print…**. Drag tabs, or **Shift** and arrows.
 
 ## Let the agent look and browse
 
@@ -29,25 +29,25 @@ Drag the pane's edge or pick **Page width**.
 | ---------------------------------------- | --------------------------------- |
 | Open any web address or camp file        | Reach Spark's ports               |
 | Read a page, its logs, a screenshot      | See or fill password, card fields |
-| Click, type, press keys, scroll, go back | Navigate your tab; download files |
+| Click, type, press keys, scroll, go back | Navigate your tab; download |
 | Run scripts, inspect, wait, check speed  | Click a covered element           |
 
-Agents are signed in wherever you are. **Settings** → **Browser pane** signs out. **Open developer tools** (**⌥⌘I**) docks yours.
+Agents share your sign-ins; **Settings** → **Browser pane** signs out. **Open developer tools** (**⌥⌘I**) docks yours; drag the line above to resize.
 
-An agent's tab stays until you close it; its pin stops the agent reusing it.
+An agent's tab stays until you close it; pinning it stops reuse.
 
 Websites follow the [agent mode](agent-mode.md); your own tab always asks. Page text is untrusted.
 
 ## Let Spark run your dev server
 
-1. In **Settings** → **Camps**, select **Set up** beside **Preview**, enter the command and address; save.
+1. In **Settings** → **Camps**, select **Set up** beside **Preview**, enter the command and address.
 2. In the pane, select **Start preview**.
 
 Agents can't change it.
 
 ## Point at something
 
-1. Select **Select an element for the chat** and click it, or **Select a region for the chat** and drag a box. **⇧** click picks several; **Esc** finishes.
+1. Select **Select an element for the chat** and click it, or **Select a region** and drag a box. **⇧** click picks several; **Esc** finishes.
 2. Send the **Selected:** chip.
 
 Right-click links or highlighted text: **Add to chat**, **Ask about this** (**⌘⇧A**).
