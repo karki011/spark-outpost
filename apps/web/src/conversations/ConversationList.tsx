@@ -111,6 +111,7 @@ export const ConversationList = memo(function ConversationList({
   const { remote } = useRemoteClient();
   const [listTab, setTab] = useState<SidebarTab>('active');
   const tab = allThreads ? 'threads' : listTab;
+  const listing: 'active' | 'history' = tab === 'threads' ? 'active' : tab;
   const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();
   const folds = useSidebarFolds();
@@ -166,6 +167,7 @@ export const ConversationList = memo(function ConversationList({
   });
 
   const openChat = (id: string) => {
+    if (tab === 'threads') onAllThreads(false);
     onSelect(id);
     layout?.closeDrawer();
   };
@@ -300,7 +302,7 @@ export const ConversationList = memo(function ConversationList({
       flash={chat.id === actions.flashId}
       index={index}
       nested={nested}
-      parentShown={searching || tab !== 'active'}
+      parentShown={searching || listing !== 'active'}
       campHome={campHomeIds.has(chat.id)}
       leader={leaderOfChat(leaders, chat)}
       onOpen={handleOpen}
@@ -365,7 +367,7 @@ export const ConversationList = memo(function ConversationList({
         <SearchBox value={search} inputRef={searchRef} onChange={setSearch} />
         <TeammateFilter search={search} onSearch={setSearch} />
         <SidebarTabs
-          tab={tab === 'threads' ? 'active' : tab}
+          tab={listing}
           activeCount={activeCount}
           historyCount={chats.length - activeCount}
           activeNeedsInput={waiting.count > 0}
@@ -390,7 +392,7 @@ export const ConversationList = memo(function ConversationList({
               ref={listRef}
               id={LIST_PANEL_ID}
               role="tabpanel"
-              aria-label={PANEL_LABELS[tab === 'threads' ? 'active' : tab]}
+              aria-label={PANEL_LABELS[listing]}
               className={`list${dnd.active ? ' dragging' : ''}`}
               data-projection={dnd.shift ?? undefined}
               aria-busy={searching && results.isFetching}
@@ -402,14 +404,12 @@ export const ConversationList = memo(function ConversationList({
                     onOpen={() => onAllThreads(tab !== 'threads')}
                   />
                 )}
-                {tab !== 'threads' && (
-                  <CloudChatRows
-                    archived={tab !== 'active'}
-                    search={searching ? search : ''}
-                    folds={folds}
-                  />
-                )}
-                {tab === 'threads' || tab === 'active' ? (
+                <CloudChatRows
+                  archived={listing !== 'active'}
+                  search={searching ? search : ''}
+                  folds={folds}
+                />
+                {listing === 'active' ? (
                   <ActiveChats
                     search={search}
                     searching={searching}
@@ -447,7 +447,7 @@ export const ConversationList = memo(function ConversationList({
                     renderRow={renderRow}
                   />
                 )}
-                {older.hasMore && !searching && tab !== 'threads' && (
+                {older.hasMore && !searching && (
                   <OlderChatsMore
                     loading={older.loading}
                     failed={older.failed}
