@@ -28,7 +28,8 @@ async function sharedRefExclusions(root: string, stacked: readonly string[]): Pr
   ];
 }
 
-const MADE_HERE = /^(commit|cherry-pick|revert)\b|\((pick|reword|squash|fixup)\)|: Merge made by/;
+const MADE_HERE =
+  /^(commit|cherry-pick|revert)\b|\((pick|reword|squash|fixup|continue)\)|: Merge made by/;
 
 async function commitsMadeHere(root: string): Promise<Set<string>> {
   const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gs', 'HEAD']));

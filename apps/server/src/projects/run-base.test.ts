@@ -190,6 +190,28 @@ describe(
       expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
+    it('still counts its own commit after a conflicted rebase was continued', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-rebase-continue');
+      await write(clone, 'vitest.config.ts', 'export default { chat: true };\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      try {
+        git(clone, 'rebase', 'origin/main');
+      } catch {
+        await write(clone, 'vitest.config.ts', 'export default { chat: true, upstream: true };\n');
+        git(clone, 'add', '-A');
+        git(clone, '-c', 'core.editor=true', 'rebase', '--continue');
+      }
+      const second = join(scratch, 'sub-agent-continued');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-continue', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-continue');
+      expect(await changedPaths(ref)).toEqual(['modified vitest.config.ts']);
+    });
+
     it('counts everything against the snapshot when the branch did not move', async () => {
       const ref = await takeGitSnapshot(clone, 'run-still');
       await write(clone, 'app.ts', 'two\n');
