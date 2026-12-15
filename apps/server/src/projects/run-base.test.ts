@@ -121,6 +121,18 @@ describe(
       expect(await changedPaths(ref, ['spark/stacked'])).toEqual(['added feature.ts']);
     });
 
+    it('leaves out a commit this worktree made on another branch', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-other-branch');
+      git(clone, 'checkout', '-q', 'main');
+      await write(clone, 'upstream.ts', 'export const upstream = 1;\n');
+      await commitAll(clone, 'upstream work');
+      git(clone, 'checkout', '-q', 'spark/chat');
+      git(clone, 'merge', '-q', '--no-edit', 'main');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
     it('leaves out upstream changes after a fast-forward with no remote HEAD', async () => {
       const ref = await takeGitSnapshot(clone, 'run-ff-no-head');
       await landUpstream();

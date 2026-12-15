@@ -31,12 +31,26 @@ async function sharedRefExclusions(root: string, stacked: readonly string[]): Pr
 const MADE_HERE =
   /^(commit|cherry-pick|revert)\b|\((pick|reword|squash|fixup|continue)\)|: Merge made by/;
 
+const LEFT_BRANCH = /^checkout: moving from (\S+) to \S+$/;
+const BACK_TO_BRANCH = /^[\w -]*\(finish\): returning to refs\/heads\/(.+)$/;
+
 async function commitsMadeHere(root: string): Promise<Set<string>> {
-  const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gs', 'HEAD']));
+  const branch = await maybe(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
   const made = new Set<string>();
+  if (!branch) return made;
+  const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gs', 'HEAD']));
+  let on: string | null = branch;
   for (const row of rows) {
     const [commit, subject] = row.split('\t');
-    if (commit && subject && MADE_HERE.test(subject)) made.add(commit);
+    if (!commit || !subject) continue;
+    if (on === branch && MADE_HERE.test(subject)) made.add(commit);
+    const back = BACK_TO_BRANCH.exec(subject);
+    if (back) {
+      on = back[1] ?? null;
+      continue;
+    }
+    const left = LEFT_BRANCH.exec(subject);
+    if (left) on = left[1] ?? null;
   }
   return made;
 }
