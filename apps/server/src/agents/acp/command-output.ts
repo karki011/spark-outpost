@@ -33,8 +33,24 @@ function commandText(title: string | null | undefined, rawInput: unknown): strin
   return '';
 }
 
+const pullSections = new Map([
+  ['checks', 'Checks'],
+  ['statuses', 'Commit statuses'],
+  ['reviews', 'Reviews'],
+  ['files', 'Changed files'],
+  ['reviewComments', 'Review comments'],
+  ['issueComments', 'Discussion'],
+]);
+
 function commandDescription(rawInput: unknown): string | null {
-  const { description } = objectFields(rawInput);
+  const { description, server, tool, arguments: args } = objectFields(rawInput);
+  if (server === 'spark' && tool === 'spark_pr') {
+    const { number, section } = objectFields(args);
+    const pr =
+      typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? ' #' + number : '';
+    const label = typeof section === 'string' ? pullSections.get(section) : 'Overview';
+    return 'Pull request' + pr + ' · ' + (label ?? 'Details');
+  }
   if (typeof description !== 'string') return null;
   const line = description.replace(/\s+/g, ' ').trim();
   return line === '' ? null : line;

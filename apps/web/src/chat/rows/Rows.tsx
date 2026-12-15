@@ -21,6 +21,7 @@ import {
   type GroupKind,
 } from './group-summary.ts';
 import { RowIcon, type RowIconName } from './RowIcon.tsx';
+import { PullReadRow } from './PullReadRow.tsx';
 import { CalloutRow } from './CalloutRow.tsx';
 import { hasOpenedDiff, StepDiffs } from './StepDiffs.tsx';
 import { FailedWord, Spinner, StoppedWord } from './RowStatus.tsx';
@@ -171,8 +172,8 @@ function thoughtLabel(item: ThoughtItem, live: boolean): string {
 function ThoughtRow({ item, context }: { item: ThoughtItem; context: RowContext }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const live = context.working && item.step.status === 'open';
-  const label = thoughtLabel(item, context.working);
+  const live = context.working && item.step.status === 'open' && !item.detailsOnly;
+  const label = item.detailsOnly ? 'View reasoning' : thoughtLabel(item, context.working);
   const readable = Boolean(item.step.reasoningId && context.runId);
   if (!readable) {
     return (
@@ -331,7 +332,7 @@ function GroupRow({ group, context }: { group: RowGroup; context: RowContext }) 
   const open = choice ?? attention;
   const id = useId();
   const words = groupWords(group);
-  const live = context.working ? group.live : null;
+  const live = context.working && !open ? group.live : null;
   return (
     <>
       <button
@@ -370,6 +371,7 @@ function GroupRow({ group, context }: { group: RowGroup; context: RowContext }) 
 export function RowView({ row, context }: { row: Row; context: RowContext }) {
   if (row.kind === 'group') return <GroupRow group={row} context={context} />;
   if (row.kind === 'thought') return <ThoughtRow item={row} context={context} />;
+  if (row.kind === 'pullReads') return <PullReadRow row={row} working={context.working} />;
   if (row.kind === 'todo') return context.todo;
   if (row.kind === 'command') {
     const answer = context.answers.get(row.command.toolCallId ?? '') ?? null;

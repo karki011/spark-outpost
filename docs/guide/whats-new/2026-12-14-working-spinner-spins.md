@@ -1,0 +1,1 @@
+change: The **Working** status now turns while a chat is working. Its mark was already drawn as a spinner but never moved, so a working chat looked the same as a stopped one. It holds still when your Mac has Reduce Motion on.

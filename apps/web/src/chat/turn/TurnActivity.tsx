@@ -39,16 +39,24 @@ export function TurnActivity({
   const stripStops =
     running && tasks.length > 0 && (busy || tasks.some((task) => task.state === 'running'));
   const step = background ? backgroundStep(background.tasks, tasks) : null;
+  const crew = !step && subagents.some((row) => row.state === 'working');
+  const current = lead.repeatsRow && !crew ? { ...lead, label: 'Working', since: null } : lead;
   return (
     <>
-      <BackgroundStrip runId={run.id} tasks={tasks} working={stripStops} />
+      <BackgroundStrip
+        runId={run.id}
+        tasks={tasks}
+        working={stripStops}
+        compact={running && !note && Boolean(step && stops)}
+      />
       {running &&
         (note ? (
           <BackgroundWork runId={run.id} background={note} stoppable={!stripStops} />
         ) : (
           <WorkingLine
             run={run}
-            step={step ?? (lead.repeatsRow ? { label: 'Working', since: null } : lead)}
+            step={step ?? current}
+            crew={crew}
             onViewSparks={onViewSparks}
             stops={stops}
           />

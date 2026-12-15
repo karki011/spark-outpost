@@ -1,4 +1,3 @@
-import { useLiveHead } from '../status/status-context.ts';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { BackgroundTask, BackgroundTaskState } from '@spark-outpost/contracts';
@@ -50,18 +49,16 @@ export function BackgroundStrip({
   runId,
   tasks,
   working,
-  liveHead = false,
+  compact = false,
 }: {
   runId: string;
   tasks: readonly BackgroundTask[];
   working: boolean;
-  liveHead?: boolean;
+  compact?: boolean;
 }) {
   const said = useAnnouncement(tasks);
   if (tasks.length === 0) return null;
-  return (
-    <StripBody runId={runId} tasks={tasks} working={working} said={said} liveHead={liveHead} />
-  );
+  return <StripBody runId={runId} tasks={tasks} working={working} said={said} compact={compact} />;
 }
 
 function StripBody({
@@ -69,20 +66,20 @@ function StripBody({
   tasks,
   working,
   said,
-  liveHead,
+  compact,
 }: {
   runId: string;
   tasks: readonly BackgroundTask[];
   working: boolean;
   said: string;
-  liveHead: boolean;
+  compact: boolean;
 }) {
-  const headRef = useLiveHead(liveHead ? runId : null);
+  const folded = compact && tasks.every((task) => task.state === 'running');
   const { remote } = useRemoteClient();
   const [open, setOpen] = useState(false);
   const rowsId = usePaneId(`bgt-rows-${runId}`);
   return (
-    <section className="bgt" aria-label="Background tasks" ref={headRef}>
+    <section className="bgt" aria-label="Background tasks" data-compact={folded || undefined}>
       <div className="bgt-head">
         <button
           type="button"
@@ -93,14 +90,14 @@ function StripBody({
         >
           <StrokeIcon path={LAYERS_PATH} />
           <span className="bgt-head-title">
-            {working ? 'Working in the background' : 'Background work'}
+            {folded ? 'Background task details' : 'Background work'}
           </span>
-          <span className="bgt-tally">{tallyLine(tasks)}</span>
+          {!folded && <span className="bgt-tally">{tallyLine(tasks)}</span>}
           <span className={`bgt-chev${open ? ' open' : ''}`}>
             <ChevronIcon />
           </span>
         </button>
-        {working && (
+        {working && (!compact || open) && (
           <span className="bgt-head-end">
             <StopAll runId={runId} />
           </span>

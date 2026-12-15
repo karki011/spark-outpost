@@ -2,6 +2,10 @@
   margin: 20px 0 10px;
 }
 
+.turn-working + .sl {
+  margin-top: 4px;
+}
+
 .sl-line,
 .sl-workers,
 .sl-worker {

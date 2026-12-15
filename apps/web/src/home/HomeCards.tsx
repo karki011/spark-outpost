@@ -1,5 +1,6 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { CSSProperties, ReactNode } from 'react';
-import { CheckIcon, ClockIcon, SpinnerIcon, WarnIcon } from '../ui/icons.tsx';
+import { CheckIcon, ClockIcon, WarnIcon } from '../ui/icons.tsx';
 
 export const stagger = (index: number) => ({ '--i': index }) as CSSProperties;
 
@@ -47,7 +48,7 @@ const ICONS: Record<StatusTone, ReactNode> = {
   bad: <WarnIcon />,
   warn: <ClockIcon />,
   ok: <CheckIcon className="" />,
-  run: <SpinnerIcon />,
+  run: <Firefly />,
   info: <ClockIcon />,
 };
 

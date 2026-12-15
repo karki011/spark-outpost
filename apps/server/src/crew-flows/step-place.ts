@@ -71,7 +71,7 @@ function targetLines(place: StepPlace): string[] {
   const lines = [runPullLine(place.target)];
   if (place.target.id !== place.pull?.id) {
     lines.push(
-      'That pull request is not the branch checked out in this folder: read it from GitHub (for example gh pr view and gh pr diff) instead of the files here.',
+      'That pull request is not the branch checked out in this folder. Use the supplied pull request material or read the target pull request from GitHub instead of relying on local files.',
     );
   }
   return lines;

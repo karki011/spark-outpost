@@ -52,7 +52,7 @@ describe('the row for a command Spark runs for the agent', () => {
     expect(row().textContent).toContain('pnpm dev');
     expect(row().textContent).toContain('Agent terminal');
     expect(row().querySelector('.run-cmd-state')!.textContent).toMatch(/^running · /);
-    expect(row().querySelector('.spin')).not.toBeNull();
+    expect(row().querySelector('.activity-firefly')).not.toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Agent terminal running pnpm dev');
   });
 
@@ -104,7 +104,7 @@ describe('the row for a command Spark runs for the agent', () => {
     expect(row().querySelector('.run-cmd-state')!.textContent).toMatch(text);
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Open in terminal' })).toBeTruthy();
-    expect(row().querySelector('.spin')).toBeNull();
+    expect(row().querySelector('.activity-firefly')).toBeNull();
   });
 
   it('is text only on a paired device: no Open in terminal and no Stop', () => {

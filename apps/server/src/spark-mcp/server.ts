@@ -271,6 +271,7 @@ function withheldFromCustomAgent(tool: SparkTool): boolean {
 const NO_VISIBLE_PLACE_IN_REVIEW: ReadonlySet<SparkTool['needs']> = new Set(['browser', 'mac']);
 
 function offeredInReview(tool: SparkTool): boolean {
+  if (tool.name === 'spark_pull_requests') return false;
   if (tool.name === githubReviewPostTool.name) return true;
   return !heldInTestRun(tool) && !NO_VISIBLE_PLACE_IN_REVIEW.has(tool.needs);
 }

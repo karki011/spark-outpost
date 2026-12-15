@@ -7,7 +7,8 @@ interface Limits {
   chars: number;
 }
 
-const FIRST_LIMITS: Limits = { items: 60, chars: 4_000 };
+export const RESULT_MAX_ITEMS = 60;
+const FIRST_LIMITS: Limits = { items: RESULT_MAX_ITEMS, chars: 4_000 };
 const FLOOR_LIMITS: Limits = { items: 3, chars: 120 };
 
 function clipped(text: string, max: number): string {

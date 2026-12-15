@@ -1,3 +1,4 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import type { ReactNode } from 'react';
 import type { FindingSeverity } from '@spark-outpost/contracts';
 
@@ -6,12 +7,6 @@ const SHAPES = {
     <>
       <circle cx="8" cy="8" r="6" />
       <path d="M8 4.8V8l2.2 1.4" />
-    </>
-  ),
-  spin: (
-    <>
-      <circle cx="8" cy="8" r="6" opacity=".28" />
-      <path d="M8 2a6 6 0 0 1 6 6" />
     </>
   ),
   check: (
@@ -94,12 +89,13 @@ const SHAPES = {
   ),
 } satisfies Record<string, ReactNode>;
 
-export type ReviewIconName = keyof typeof SHAPES;
+export type ReviewIconName = keyof typeof SHAPES | 'spin';
 
 export function ReviewIcon({ name, size = 14 }: { name: ReviewIconName; size?: number }) {
+  if (name === 'spin') return <Firefly size={size} />;
   return (
     <svg
-      className={name === 'spin' ? 'rv-ic rv-spin' : 'rv-ic'}
+      className="rv-ic"
       width={size}
       height={size}
       viewBox="0 0 16 16"

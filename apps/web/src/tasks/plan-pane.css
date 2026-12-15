@@ -77,10 +77,6 @@
   font-size: 13px;
 }
 
-.plan-writing .spin {
-  flex: none;
-}
-
 .plan-doc,
 .plan-scroll > .pstale {
   max-width: 68ch;

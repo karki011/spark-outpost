@@ -1,0 +1,98 @@
+.activity-scout,
+.activity-firefly {
+  display: block;
+  overflow: visible;
+  flex: none;
+  fill: var(--accent);
+}
+
+.activity-firefly path {
+  fill: var(--warn);
+  transform-origin: 8px 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .activity-firefly path {
+    animation: activity-orbit 2.8s linear infinite;
+  }
+
+  .activity-scout[data-action='think'] .activity-eyes {
+    animation: activity-glance 3.6s ease-in-out infinite;
+  }
+
+  .activity-scout[data-action='think'] .activity-star {
+    animation: activity-twinkle 3.6s ease-in-out infinite;
+  }
+
+  .activity-scout[data-action='scan'] .activity-eyes {
+    animation: activity-scan 2.6s ease-in-out infinite;
+  }
+
+  .activity-scout[data-action='edit'] > g {
+    transform-origin: 32px 58px;
+    animation: activity-nod 2.2s ease-in-out infinite;
+  }
+
+  .activity-scout[data-action='run'] > g {
+    animation: activity-hop 1.9s ease-in-out infinite;
+  }
+
+  .msg.ai:has(.turn-working) .activity-firefly path,
+  .nb-row .activity-firefly path {
+    animation: none;
+  }
+}
+
+@keyframes activity-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes activity-glance {
+  28%,
+  55% {
+    transform: translate(4px, -6px);
+  }
+  75% {
+    transform: none;
+  }
+}
+@keyframes activity-twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0.45;
+  }
+  35%,
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes activity-scan {
+  20%,
+  35% {
+    transform: translateX(-6px);
+  }
+  65%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes activity-nod {
+  20%,
+  48% {
+    transform: rotate(8deg) scaleY(0.91);
+  }
+  34%,
+  65% {
+    transform: none;
+  }
+}
+@keyframes activity-hop {
+  20% {
+    transform: translateY(-7px);
+  }
+  40% {
+    transform: none;
+  }
+}

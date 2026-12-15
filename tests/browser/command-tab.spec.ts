@@ -74,7 +74,7 @@ test('Open in terminal mirrors a running command in a dock tab and shows how it 
   await expect(tab.locator('.term-light.open')).toBeVisible();
   await expect(tab.locator('.term-tab-agent svg')).toBeVisible();
   await expect(pane(page)).toBeFocused();
-  await expect(pane(page).locator('.spin')).toBeVisible();
+  await expect(pane(page).locator('.activity-firefly')).toBeVisible();
   await expect(pane(page)).toContainText('Run by the agent · read-only');
   await expect(rows(pane(page))).toContainText('RUN  v5.0.1 apps/web');
   await expect(rows(pane(page))).toContainText('turns.test.ts');

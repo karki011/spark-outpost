@@ -1,10 +1,11 @@
+import { Firefly } from '../brand/ActivityMark.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { SPARK_RUN_STATUS_WORDS, type CloudChat } from '@spark-outpost/contracts';
 import { FoldSection } from '../conversations/FoldSection.tsx';
 import { useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { CloudIcon, SpinnerIcon } from '../ui/icons.tsx';
+import { CloudIcon } from '../ui/icons.tsx';
 import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
 import { openCloudChat, useOpenCloudChatId } from './cloud-selection.ts';
 import './cloud-chats.css';
@@ -41,7 +42,7 @@ function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
         }}
       >
         <span className="st" aria-hidden="true">
-          {chat.working && chat.start !== 'failed' ? <SpinnerIcon /> : <CloudIcon />}
+          {chat.working && chat.start !== 'failed' ? <Firefly /> : <CloudIcon />}
         </span>
         <span className="rt">
           <span className="row-title-line">

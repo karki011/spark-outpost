@@ -89,12 +89,11 @@ test('a running turn has one status, with steps in plain words', async ({ page }
   await openChats(page);
 
   await expect(mood(page)).toHaveText('working');
-  await expect(rows(page)).toHaveText([
-    'Looking at camps',
-    'Reading the camp map',
-    'Checking pull requests',
-  ]);
-  await expect(rows(page).last().getByRole('img', { name: 'In progress' })).toBeVisible();
+  await expect(rows(page)).toHaveText(['Looking at camps', 'Reading the camp map']);
+  await expect(
+    page.locator('.thread').getByText('Checking pull requests', { exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator('.turn-working .activity-scout')).toBeVisible();
   await expect(page.locator('.msg.ai .ai-head')).toHaveCount(0);
   await expect(page.locator('.thread')).not.toContainText('mcp__');
   await expect(page.locator('.thread')).not.toContainText('medium effort');
@@ -107,6 +106,14 @@ test('a running turn has one status, with steps in plain words', async ({ page }
   await expect(page.locator('.nowband-wrap').getByRole('status')).toHaveText(
     'Turn · Checking pull requests',
   );
+  const scout = working.locator('.activity-scout');
+  const animations = () => scout.evaluate((node) => node.getAnimations({ subtree: true }).length);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(animations).toBeGreaterThan(0);
+  const position = await scout.boundingBox();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(animations).toBe(0);
+  expect(await scout.boundingBox()).toEqual(position);
   await shots(page, 'running');
 });
 

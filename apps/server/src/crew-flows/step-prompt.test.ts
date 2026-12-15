@@ -36,6 +36,20 @@ describe('stepJobPrompt', () => {
     earlier: [],
   };
 
+  it('directs Codex steps to the camp PR reader without granting shell network access', () => {
+    const prompt = stepJobPrompt({ ...job, provider: 'codex', stepPrompt: 'Check CI with gh.' });
+    expect(prompt).toContain('direct spark_pr');
+    expect(prompt).toContain('repo and headSha');
+    expect(prompt).toContain('nextOffset as offset');
+    expect(prompt).toContain('checksComplete, statusesComplete or reviewsComplete');
+    expect(prompt).toContain('does not establish a GitHub outage');
+    expect(prompt).toContain('You cannot change camp files');
+    expect(stepJobPrompt({ ...job, provider: 'claude' })).not.toContain('Codex');
+    expect(stepJobPrompt({ ...job, provider: 'codex', hasProject: false })).not.toContain(
+      'spark_pr',
+    );
+  });
+
   it('ends with the pull request Spark read, marked as untrusted data', () => {
     const prompt = stepJobPrompt({
       ...job,

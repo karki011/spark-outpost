@@ -1,3 +1,4 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import { memo, use } from 'react';
 import { agentTerminalLive, agentTerminalsRunningLine } from '@spark-outpost/contracts';
 import { openAgentTab } from '../../terminal/dock/shell-store.ts';
@@ -15,7 +16,7 @@ import './agent-terminal-row.css';
 
 function Mark({ terminal }: { terminal: AgentTerminalView }) {
   const mark = agentTerminalMark(terminal);
-  if (mark === 'live') return <span className="spin" aria-hidden="true" />;
+  if (mark === 'live') return <Firefly />;
   return (
     <span className="run-cmd-mark" aria-hidden="true">
       {mark === 'ok' ? <CheckIcon className="run-cmd-ok" /> : <XIcon />}

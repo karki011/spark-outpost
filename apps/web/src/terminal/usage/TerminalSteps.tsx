@@ -1,3 +1,4 @@
+import { Firefly } from '../../brand/ActivityMark.tsx';
 import './terminal-usage.css';
 import { useQuery } from '@tanstack/react-query';
 import '../../tasks/task-list.css';
@@ -9,7 +10,7 @@ import { terminalUsageQuery } from './terminal-usage-api.ts';
 
 const ICON_CLASSES: Record<StepState, string> = {
   done: 'ic',
-  active: 'ic spin',
+  active: 'ic',
   failed: 'ic errdot',
   unknown: 'ic pend',
 };
@@ -17,6 +18,7 @@ const ICON_CLASSES: Record<StepState, string> = {
 function StepIcon({ state }: { state: StepState }) {
   return (
     <span className={ICON_CLASSES[state]} role="img" aria-label={STEP_STATE_NAMES[state]}>
+      {state === 'active' && <Firefly />}
       {state === 'done' && <CheckIcon />}
       {state === 'failed' && '!'}
     </span>

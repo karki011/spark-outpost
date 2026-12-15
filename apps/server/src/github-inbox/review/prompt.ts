@@ -1,5 +1,10 @@
 import { REVIEW_FINDINGS_ASK, sparkWho } from '@spark-outpost/contracts';
-import { earlierBlock, pullMaterialBlock, type StepNote } from '../../crew-flows/step-prompt.ts';
+import {
+  CODEX_PR_READS,
+  earlierBlock,
+  pullMaterialBlock,
+  type StepNote,
+} from '../../crew-flows/step-prompt.ts';
 import { stepResultsBlock, type StepResult } from '../../crew-flows/step-results.ts';
 
 export { MATERIAL_END, MATERIAL_START } from '../../crew-flows/step-prompt.ts';
@@ -12,6 +17,7 @@ export interface ReviewPermission {
 }
 
 export interface ReviewStepJob {
+  provider?: string;
   spark: { name: string; role: string };
   workflow: { name: string; stepId: string; stepPrompt: string } | null;
   material: string;
@@ -50,6 +56,7 @@ export function reviewStepPrompt(job: ReviewStepJob): string {
     `${roleLine(job)} You have your own context${job.place ? '' : ', no camp folder'} and no chat history. Nothing below is the user's message. ${postLine(job.permission)}`,
     ...(job.place ? [job.place] : []),
   ];
+  if (job.provider === 'codex') lines.push('', CODEX_PR_READS);
   const stepPrompt = job.workflow?.stepPrompt.trim();
   if (stepPrompt) lines.push('', 'What this step does:', stepPrompt);
   if (job.earlier.length > 0) {

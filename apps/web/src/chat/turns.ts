@@ -69,3 +69,12 @@ export function runSeconds(run: Run): number | null {
   const ms = Date.parse(run.finishedAt) - Date.parse(run.startedAt);
   return Number.isFinite(ms) && ms >= 0 ? Math.max(1, Math.round(ms / 1000)) : null;
 }
+
+export function soloChild(run: Run, detail: ConversationDetail) {
+  const crew = detail.orchestrations?.[run.id]?.crew ?? [];
+  const member = crew.findLast((candidate) => candidate.role !== 'spark') ?? null;
+  const child = member
+    ? (detail.runs.find((candidate) => candidate.id === member.runId) ?? null)
+    : null;
+  return { member, child };
+}

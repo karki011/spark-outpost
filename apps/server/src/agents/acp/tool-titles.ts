@@ -28,6 +28,7 @@ function asCommand(title: string, kind: string | null | undefined): string {
 export function describeTool(title: string, kind?: string | null, input?: unknown): string {
   const trimmed = title.trim();
   if (!trimmed) return 'Using a tool';
+  if (trimmed === 'spark: spark_pr') return 'Checking pull request';
   const friendly = friendlyStep(trimmed, input);
   if (friendly !== trimmed) return friendly;
   return asCommand(trimmed, kind)

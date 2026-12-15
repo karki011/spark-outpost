@@ -133,10 +133,10 @@ test('Agent TV redirects through the lead composer without replacing a draft or 
   );
   const input = await ask(page, 'Split the work #build #subagentshold');
   const working = page.locator('.msg.ai').last();
-  await expect(working.locator('.sl-worker .sl-state')).toHaveText(['Working', 'Working'], {
+  await expect(working.locator('.sl-worker[data-state="working"]')).toHaveCount(2, {
     timeout: 30_000,
   });
-  await expect(working.locator('.turn-working b')).toHaveText('Working');
+  await expect(working.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
   await input.fill('Keep my draft');
   const before = await page.locator('.msg.user').count();
   await toggleHeaderPane(page, 'Agent TV');
@@ -179,11 +179,11 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
 }) => {
   const input = await ask(page, 'Split the work #build #subagentshold');
   const turn = page.locator('.msg.ai').last();
-  await expect(turn.locator('.sl-worker .sl-state')).toHaveText(['Working', 'Working'], {
+  await expect(turn.locator('.sl-worker[data-state="working"]')).toHaveCount(2, {
     timeout: 30_000,
   });
-  await expect(turn.locator('.turn-working b')).toHaveText('Working');
-  await expect(turn.locator('.turn-working')).not.toContainText('Running');
+  await expect(turn.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
+  await expect(turn.locator('.sl-state')).toHaveCount(0);
   await expect(turn.getByRole('list', { name: 'Agent progress' })).toBeVisible();
   await expect(turn.locator('.sl-worker .sl-name')).toHaveText(['Explorer', 'Tests']);
   await expect(turn.locator('.sl-worker .chat-face')).toHaveCount(2);
@@ -216,6 +216,8 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
     'title',
     /^.+ is waiting on 2 sub-agents · Enter to send to .+ now · /,
   );
+  await expect(page.locator('.hint').first()).toHaveText(/^Enter to send to .+ now · /);
+  await expect(turn.locator('.trow', { hasText: 'Waiting for sub-agents' })).toHaveCount(0);
   await shot(page, 'subagents-chat-waiting.png');
 
   await toggleHeaderPane(page, 'Agent TV');

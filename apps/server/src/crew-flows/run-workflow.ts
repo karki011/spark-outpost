@@ -130,6 +130,7 @@ export function stepEditsOffered(provider: string): boolean {
 }
 
 interface StepAccess {
+  provider: string;
   editing: boolean;
   updating: boolean;
   base: BaseUpdate | null;
@@ -154,6 +155,7 @@ function promptFor(
   if (turn.run.kind === 'review' && review) {
     return reviewStepPrompt({
       spark,
+      provider: access.provider,
       workflow:
         turn.workflow.id === TRY_IT_WORKFLOW_ID
           ? null
@@ -168,6 +170,7 @@ function promptFor(
   const edits = (turn.edits || turn.updateBase) && hasProject(h.input) && turn.run.kind !== 'test';
   return stepJobPrompt({
     spark,
+    provider: access.provider,
     workflowName: turn.workflow.name,
     stepId: step.id,
     stepPrompt: step.prompt,
@@ -192,7 +195,7 @@ async function stepAccess(run: Running, provider: string): Promise<StepAccess> {
   const base = wantsBase
     ? await chatBaseUpdate(h.deps.db, h.input.identity.threadId).catch(() => null)
     : null;
-  return { editing: offered && turn.edits, updating: base !== null, base };
+  return { provider, editing: offered && turn.edits, updating: base !== null, base };
 }
 
 function stepAgent(run: Running, step: WorkflowStep, base: SparkRunSettings, reviewRun: boolean) {

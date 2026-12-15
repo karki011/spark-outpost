@@ -4,6 +4,7 @@ import { inboxSearchAnswer, reviewPostAnswer, threadReplyAnswer } from './fake-g
 import { reviewEditAnswer } from './fake-github-review-edits.ts';
 import {
   listPullsAnswer,
+  paged,
   pullJson,
   pullReadAnswer,
   resolvedThreadsAnswer,
@@ -78,6 +79,7 @@ export interface FakePull {
     created_at?: string;
     html_url?: string;
   }[];
+  statuses?: { context: string; state: string }[];
   checks?: {
     id?: number;
     name: string;
@@ -181,7 +183,7 @@ export function fakeGitHub(): FakeGitHub {
         (entry) => entry.owner === owner && entry.repo === repo && entry.number === Number(number),
       );
       if (!pull) return send(res, 404, { message: 'Not Found' });
-      if (reviews) return send(res, 200, pull.reviews ?? []);
+      if (reviews) return send(res, 200, paged(pull.reviews ?? [], query));
       return send(res, 200, pullJson(pull));
     }
     if (req.method === 'GET') {

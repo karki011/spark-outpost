@@ -47,7 +47,9 @@ function Workers({ rows, live, compact, onPick }: WorkersProps) {
               {!faceOnly && (
                 <>
                   <span className="sl-name">{role ?? row.name}</span>
-                  <span className="sl-state">{presentation.label}</span>
+                  {presentation.state !== 'working' && (
+                    <span className="sl-state">{presentation.label}</span>
+                  )}
                 </>
               )}
             </button>
