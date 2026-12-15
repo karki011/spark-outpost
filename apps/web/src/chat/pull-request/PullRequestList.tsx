@@ -23,7 +23,7 @@ import { PullDetails } from './PullDetails.tsx';
 import { RefreshPullButton } from './RefreshPullButton.tsx';
 import { usePullRefresh } from './use-pull-refresh.ts';
 import { useWatchContext, type WatchContext } from './use-watch-context.ts';
-import { watchIndicator, type WatchState } from './watch-indicator-model.ts';
+import { watchIndicator } from './watch-indicator-model.ts';
 import { WatchDetail } from './WatchIndicator.tsx';
 
 const PILLS: Record<Tone, string> = {
@@ -44,14 +44,7 @@ interface OwnPullRowProps extends PullRequestRowProps {
   chatBranch: string | null;
 }
 
-const OPEN_STATES: ReadonlySet<WatchState> = new Set(['needs_you', 'agent', 'no_access']);
-
-function startsOpen(
-  watch: PrWatch,
-  chatBranch: string | null,
-  state: WatchState | undefined,
-): boolean {
-  if (state !== undefined && OPEN_STATES.has(state)) return true;
+function startsOpen(watch: PrWatch, chatBranch: string | null): boolean {
   return chatBranch !== null && watch.branch === chatBranch;
 }
 
@@ -131,7 +124,7 @@ function OwnPullRow({ watch, context, folds, chatBranch }: OwnPullRowProps) {
   const indicator = watchIndicator(watch, context.contextFor(watch.roundRunId));
   const refresh = usePullRefresh(watch);
   const bodyId = useId();
-  const fallback = startsOpen(watch, chatBranch, indicator?.state);
+  const fallback = startsOpen(watch, chatBranch);
   const open = folds.isOpen(watch.id, fallback);
   return (
     <li className="prl-item">

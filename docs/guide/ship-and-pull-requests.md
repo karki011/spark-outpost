@@ -9,7 +9,7 @@ summary: Commit, push or open a pull request from a chat, and choose whether pul
 Commit, push or open a pull request. About 2 minutes.
 
 1. Open **Work → Changes → Open PR**, **Push branch** or **Commit**.
-2. Choose **How to ship**: **Commit**, **Push** or **PR**.
+2. Choose **How to ship**.
 3. Check branch, files and **Pull request title**.
 4. Select **Open PR**, **Push branch** or **Commit**.
 
@@ -32,7 +32,7 @@ In threads: [stacks](stacked-pull-requests.md).
 | "Not published: …"                                          | Kept, not pushed. Ask again, or ship it.   |
 | "HEAD changed …"                                            | Local HEAD changed; authorship unverified. |
 
-The push uses your shell's logins; tokens never reach the agent. Without `gh`, it opens through your GitHub sign-in.
+The push uses your shell's logins; tokens never reach the agent. Without `gh`, the PR opens through your GitHub sign-in.
 
 Chat and terminal pull requests appear above the composer and under **Links**; **Refresh** re-reads GitHub.
 
