@@ -98,14 +98,6 @@ function artifactSubject(
       await refuseSecrets(deps, stored, text);
       return { title: stored.title, html: shareDocument(stored.kind, stored.title, text) };
     },
-    holdIfPresent: async (client) => {
-      const { rowCount } = await client.query(
-        `SELECT 1 FROM artifact_page_versions WHERE artifact_id = $1 AND version = $2
-         FOR SHARE`,
-        [stored.artifactId, stored.version],
-      );
-      return rowCount === 1;
-    },
     audit: (client, method, share) => auditShare(client, stored, method, share),
   };
 }

@@ -58,7 +58,7 @@ export interface ShareSubject<T> {
   noun: string;
   present: (share: StoredShare) => T;
   page: () => Promise<SharePage>;
-  holdIfPresent: (client: DbClient) => Promise<boolean>;
+  holdIfPresent?: (client: DbClient) => Promise<boolean>;
   audit: (client: DbClient, method: ShareAuditMethod, share: T) => Promise<void>;
 }
 
@@ -216,7 +216,7 @@ async function upload<T>(
       deps.uploadKey,
     );
     const share = await withTransaction(deps.db, async (client) => {
-      if (!(await subject.holdIfPresent(client))) {
+      if (subject.holdIfPresent && !(await subject.holdIfPresent(client))) {
         throw new ShareRefusedError(goneWhileSharing(subject.noun));
       }
       const live = await markShareLive(client, subject.key, id, expiresAt);
