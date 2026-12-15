@@ -154,6 +154,7 @@ export const browserCommandSchema = z.discriminatedUnion('command', [
   z.object({ command: z.literal('hard_reload'), tabId: z.string() }),
   z.object({ command: z.literal('stop'), tabId: z.string() }),
   z.object({ command: z.literal('devtools'), tabId: z.string() }),
+  z.object({ command: z.literal('devtools_split'), share: z.number().min(0).max(1) }),
   z.object({ command: z.literal('select'), tabId: z.string() }),
   z.object({ command: z.literal('close'), tabId: z.string() }),
   z.object({ command: z.literal('reopen') }),

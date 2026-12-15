@@ -152,6 +152,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     viewAdded: () => options.viewAdded?.(),
     partition: () => BROWSER_PARTITION,
     pageZooms: () => workZooms,
+    devtoolsSplit: () => saved.devtoolsSplit(),
     guards,
     blockedPorts: () => blocked,
     stateChanged: (state) => send(IPC.browserStateChanged, state),
@@ -221,6 +222,10 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
       home: () => SEARCH_ENGINES[saved.searchEngine()].home,
       pick: picker.pick,
       closed: (tab) => void picker.stop(tab).catch(() => undefined),
+      devtoolsSplit: (share) => {
+        saved.setDevtoolsSplit(share);
+        panes.layout();
+      },
     });
 
   const guarded =

@@ -30,6 +30,7 @@ export function showTab(
   tab: PaneTab,
   bounds: BrowserBounds | null,
   zoomed: (bounds: BrowserBounds) => BrowserBounds,
+  share = DEVTOOLS_SHARE,
 ): void {
   const view = tab.view();
   if (!view) return;
@@ -37,7 +38,7 @@ export function showTab(
   const visible =
     bounds !== null && bounds.width > 0 && bounds.height > 0 && tab.currentUrl() !== 'about:blank';
   if (visible) {
-    const docked = tools ? dockDevtools(bounds) : null;
+    const docked = tools ? dockDevtools(bounds, share) : null;
     const page = zoomed(docked ? docked.page : bounds);
     view.setBounds(page);
     tab.pickOverlay?.setBounds(page);

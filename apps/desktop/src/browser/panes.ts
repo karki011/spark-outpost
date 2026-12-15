@@ -24,6 +24,7 @@ import type { PageZooms } from './page-zoom.ts';
 import { BROWSER_PARTITION, requestAllowed, type GuardFacts } from './request-guard.ts';
 import type { SendsTo } from './selection-menu.ts';
 import { showTab } from './devtools-dock.ts';
+import { scaleBounds } from './pane-bounds.ts';
 import { browserSession, devtoolsSession, type SessionGuards } from './sessions.ts';
 import { PaneTab } from './tab.ts';
 import { tabsAfterClose } from './tab-rules.ts';
@@ -51,6 +52,7 @@ export interface PanesOptions {
   slotBounds?(tab: PaneTab): BrowserBounds | null | undefined;
   tabUsed?(tab: PaneTab): void;
   pageKey?(tab: PaneTab, input: Input): boolean;
+  devtoolsSplit?(): number;
 }
 
 export interface ChatHome {
@@ -441,13 +443,7 @@ export class BrowserPanes {
 
   private zoomed(bounds: BrowserBounds): BrowserBounds {
     const contents = this.options.window()?.webContents;
-    const zoom = contents && !contents.isDestroyed() ? contents.getZoomFactor() : 1;
-    return {
-      x: Math.round(bounds.x * zoom),
-      y: Math.round(bounds.y * zoom),
-      width: Math.round(bounds.width * zoom),
-      height: Math.round(bounds.height * zoom),
-    };
+    return scaleBounds(bounds, contents && !contents.isDestroyed() ? contents.getZoomFactor() : 1);
   }
 
   layout(): void {
@@ -459,7 +455,8 @@ export class BrowserPanes {
         const showsActive =
           placement?.chatId === pane.chatId && !placement.covered && tab.active && !tab.peek;
         const bounds = slot !== undefined ? slot : showsActive ? placement.bounds : null;
-        showTab(tab, locked ? null : bounds, (shown) => this.zoomed(shown));
+        const dock = this.options.devtoolsSplit?.();
+        showTab(tab, locked ? null : bounds, (shown) => this.zoomed(shown), dock);
       }
     }
   }
