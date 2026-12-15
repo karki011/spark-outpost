@@ -25,9 +25,12 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
   const camps = new Map<string, Camp>();
   const groups = grouped.groups.map(({ project, chats }) => {
     const own = chats.find((chat) => chat.id === project.campConversationId) ?? null;
+    const leads = new Set(
+      chats.map((chat) => chat.parent?.id).filter((id): id is string => id != null),
+    );
     const threads = chats
       .filter((chat) => chat !== own)
-      .map((chat, index) => asCampThread(chat, index));
+      .map((chat, index) => (leads.has(chat.id) ? chat : asCampThread(chat, index)));
     const pinned = threads.filter((chat) => chat.pinnedAt);
     const shown = doneShown(project.id);
     const tuck = tuckDone(

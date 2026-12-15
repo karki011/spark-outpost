@@ -140,6 +140,28 @@ describe('campView', () => {
     expect(view([own]).camps.get('web')?.conversation?.title).toBe('New chat');
   });
 
+  it('leaves a chat that has threads as a lead, not a thread row', () => {
+    const lead = chat('lead', { latestRun: run('running') });
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const plainChat = chat('plain');
+    const shown = view([lead, piece, plainChat]).camps.get('web');
+
+    const row = (id: string) => shown?.threads.find((each) => each.id === id);
+    expect(row('lead')?.thread).toBeUndefined();
+    expect(row('plain')?.thread?.status).toBe('done');
+    expect(row('piece')?.thread?.status).toBeDefined();
+  });
+
+  it('keeps a lead out of the done fold, however quiet it is', () => {
+    const lead = chat('lead');
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const quiet = [chat('q1'), chat('q2'), chat('q3')];
+    const shown = listed(view([lead, piece, ...quiet]));
+
+    expect(shown).toContain('lead');
+    expect(shown).not.toContain('q1');
+  });
+
   it('gives every other chat in the camp a status word', () => {
     const result = view([chat('a', { latestRun: run('running') })]);
     expect(result.camps.get('web')?.threads[0]?.thread?.status).toBe('working');
