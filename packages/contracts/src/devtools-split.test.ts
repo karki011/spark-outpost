@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEVTOOLS_GAP, DEVTOOLS_MIN, dockDevtools } from './devtools-dock.ts';
-import { clampDevtoolsShare } from './devtools-split.ts';
+import { clampDevtoolsShare, DEVTOOLS_GAP, DEVTOOLS_MIN, dockDevtools } from './devtools-split.ts';
 
 describe('dockDevtools', () => {
   it('puts developer tools under the page inside the same bounds', () => {

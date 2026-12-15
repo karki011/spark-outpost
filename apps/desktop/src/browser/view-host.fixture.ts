@@ -1,4 +1,6 @@
 import {
+  clampDevtoolsShare,
+  DEVTOOLS_SHARE,
   DEFAULT_BROWSER_ARCHIVE,
   DEFAULT_LINKS_IN,
   DEFAULT_SEARCH_ENGINE,
@@ -8,7 +10,6 @@ import {
   type BrowserProfile,
   type BrowserSearchEngine,
 } from '@spark-outpost/contracts';
-import { clampDevtoolsShare, DEVTOOLS_SHARE } from './devtools-split.ts';
 import { ipc } from './electron-ipc.fixture.ts';
 import { savedPageZooms } from './page-zoom.ts';
 import { BrowserPanes } from './panes.ts';

@@ -1,8 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { clampDevtoolsShare, DEVTOOLS_SHARE } from './devtools-split.ts';
 import path from 'node:path';
 import { z } from 'zod';
 import {
+  clampDevtoolsShare,
+  DEVTOOLS_SHARE,
   BROWSER_ARCHIVED_MAX,
   BROWSER_FAVORITES_MAX,
   BROWSER_SPACES_MAX,
