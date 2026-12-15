@@ -6,15 +6,17 @@ order: 510
 summary: Make a named teammate with a face, role, defaults, instructions and skills, then talk to it or hand it a job.
 ---
 
-Make a named teammate, give it skills and hand it jobs. About 3 minutes.
+Make a Spark. About 3 minutes.
 
 ## Make one
 
-1. In the left bar, open **More**, then **Sparks**.
+1. Open **More**, then **Sparks**.
 2. On **Crew**, select **New Spark**, or **Add** on a suggestion such as **Pip · Code reviewer**.
-3. Type a **Name** and **Role**; **Change look** picks the blob.
+3. Type **Name** and **Role**; **Change look** picks the blob.
 4. Pick the **Provider**, **Model**, **Effort**, **Mode**, **Spark autonomy** and **Default camp**.
 5. Select **Create Spark**. It opens on **Setup**.
+
+Search **Crew**, then open a Spark’s **Run history** for jobs across chats.
 
 ## Give it instructions and skills
 

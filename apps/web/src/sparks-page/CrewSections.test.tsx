@@ -38,7 +38,7 @@ function spark(name: string, section: string | null): TeammateView {
 function show(sparks: TeammateView[], onOpen = vi.fn()) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <CrewSections sparks={sparks} skills={new Map()} onOpen={onOpen} />
+      <CrewSections sparks={sparks} workflows={undefined} onOpen={onOpen} />
     </QueryClientProvider>,
   );
 }
@@ -106,4 +106,20 @@ it('opens the Spark whose row is chosen inside a section', () => {
   fireEvent.click(screen.getByRole('button', { name: /^Open Pip/ }));
 
   expect(onOpen).toHaveBeenCalledWith('id-Pip');
+});
+
+it('counts each workflow once even when the same Spark works in several stages', () => {
+  const pip = spark('Pip', 'Review');
+  const step = { sparkId: pip.id, workflowId: null, stepId: 'check' };
+  const workflow = {
+    id: 'review',
+    name: 'Review',
+    problems: 0,
+    stages: [[step], [{ ...step, stepId: 'verify' }]],
+  };
+  render(
+    <CrewSections sparks={[pip, spark('Bolt', null)]} workflows={[workflow]} onOpen={vi.fn()} />,
+  );
+  expect(screen.getByRole('button', { name: /^Open Pip/ }).textContent).toContain('1 workflow');
+  expect(screen.getByRole('button', { name: /^Open Bolt/ }).textContent).toContain('0 workflows');
 });

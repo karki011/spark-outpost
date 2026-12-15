@@ -211,6 +211,10 @@ export const workflowRunSchema = z.object({
 export type WorkflowRun = z.infer<typeof workflowRunSchema>;
 
 export const workflowRunLogQuerySchema = z.object({
+  kind: workflowRunKindSchema.optional(),
+  source: workflowRunSourceSchema.optional(),
+  sparkId: z.uuid().optional(),
+  q: z.string().trim().max(200).optional(),
   workflow: crewSlugSchema.optional(),
   status: workflowRunStatusSchema.optional(),
   before: z.uuid().optional(),
@@ -218,7 +222,15 @@ export const workflowRunLogQuerySchema = z.object({
 export type WorkflowRunLogQuery = z.infer<typeof workflowRunLogQuerySchema>;
 
 export const workflowRunLogSchema = z.object({
-  rows: z.array(z.object({ run: workflowRunSchema, chatTitle: z.string().nullable() })),
+  rows: z.array(
+    z.object({
+      run: workflowRunSchema,
+      chatTitle: z.string().nullable(),
+      projectName: z.string().nullable().optional(),
+      branch: z.string().nullable().optional(),
+      definitionHash: z.string().length(64).optional(),
+    }),
+  ),
   next: z.uuid().nullable(),
 });
 export type WorkflowRunLog = z.infer<typeof workflowRunLogSchema>;

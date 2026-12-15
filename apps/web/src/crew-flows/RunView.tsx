@@ -1,5 +1,8 @@
 import './workflow-editor.css';
 import './run-view.css';
+import './run-log.css';
+import { saveResponse } from '../ui/save-response.ts';
+import { runMetadata, type RunLogRow, KIND_WORDS } from './run-log-model.ts';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import type { WorkflowRun } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
@@ -19,6 +22,7 @@ import {
 } from './run-model.ts';
 import { RunState } from './RunState.tsx';
 import { RunStepList } from './RunStepList.tsx';
+import { StepEvidence } from './StepEvidence.tsx';
 import { RunStepPanel } from './RunStepPanel.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { useNow, useRunChat, useStopWorkflowRun, useWorkflowRun } from './use-workflow-runs.ts';
@@ -32,6 +36,7 @@ const FlowGraph = lazy(() => import('./FlowGraph.tsx'));
 interface RunViewProps {
   runId: string;
   seed?: WorkflowRun;
+  record?: RunLogRow;
   sparks: readonly CrewSpark[];
   sparkById: ReadonlyMap<string, CrewSpark>;
   backLabel: string;
@@ -45,6 +50,7 @@ function followed(run: WorkflowRun): string | null {
 
 function Loaded({
   run,
+  record,
   sparks,
   sparkById,
   backLabel,
@@ -54,8 +60,8 @@ function Loaded({
   const live = isLive(run);
   const now = useNow(live);
   const stop = useStopWorkflowRun();
-  const chat = useRunChat(run.conversationId);
-  const inChat = run.conversationId !== null && run.kind !== 'review';
+  const inChat = run.conversationId !== null && run.kind === 'run';
+  const chat = useRunChat(inChat ? run.conversationId : null);
 
   const graphSteps = useMemo(
     () =>
@@ -151,10 +157,55 @@ function Loaded({
           <span>{outcome}</span>
         </p>
       )}
-      {!inChat && (
+      {record && (
+        <details className="wf-run-record">
+          <summary>
+            {[
+              run.kind === 'run' ? 'Run details' : KIND_WORDS[run.kind],
+              record.projectName,
+              record.branch,
+              inChat ? record.chatTitle : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </summary>
+          <dl className="wf-run-facts">
+            <dt>Run ID</dt>
+            <dd>{run.id}</dd>
+            {record.definitionHash && (
+              <>
+                <dt>Definition SHA-256</dt>
+                <dd>{record.definitionHash}</dd>
+              </>
+            )}
+            <dt>Started</dt>
+            <dd>{new Date(run.startedAt).toLocaleString()}</dd>
+            {run.finishedAt && (
+              <>
+                <dt>Finished</dt>
+                <dd>{new Date(run.finishedAt).toLocaleString()}</dd>
+              </>
+            )}
+          </dl>
+          <button
+            className="btn line sm"
+            type="button"
+            onClick={() =>
+              void saveResponse(
+                Response.json({ ...runMetadata(run), definitionHash: record.definitionHash }),
+                'run-' + run.id + '.json',
+              )
+            }
+          >
+            Export metadata
+          </button>{' '}
+          IDs, status, usage and timing only
+        </details>
+      )}
+      {run.kind === 'run' && !inChat && (
         <p className="wf-run-outcome" role="note">
           <InfoIcon />
-          <span>The chat this ran in was deleted, so step details and links are gone.</span>
+          <span>This chat was deleted. Saved step output is still available here.</span>
         </p>
       )}
       <div className="wf-body">
@@ -206,6 +257,9 @@ function Loaded({
               }}
               onOpenCard={(approvalId) => openChat(approvalAnchor(approvalId))}
             />
+          )}
+          {selected?.runId && chat.data && (
+            <StepEvidence key={selected.runId} runId={selected.runId} chat={chat.data} />
           )}
         </div>
       </div>

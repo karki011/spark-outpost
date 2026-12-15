@@ -1,6 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   TEAMMATE_SECTION_MAX,
+  providerName,
   autonomyLabel,
   teammateSectionSchema,
   type TeammateView,
@@ -28,7 +32,6 @@ import {
   type IdentityEdits,
   type IdentityValues,
 } from './identity-drafts.ts';
-import { useAgentLine } from './SparkCard.tsx';
 import { DeleteUsedIn } from './SparkUsedIn.tsx';
 import { useSparkSave } from './use-spark-save.ts';
 import { phoneSwitchOff } from '../phone/use-remote-client.ts';
@@ -139,6 +142,16 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
       </div>
     </section>
   );
+}
+
+function useAgentLine(spark: TeammateView): string {
+  const capabilities = useQuery({
+    ...capabilitiesQuery(spark.provider ?? 'claude'),
+    staleTime: CAPABILITIES_STALE_MS,
+    enabled: spark.provider !== null && spark.agentMode !== null,
+  });
+  const agent = spark.provider ? providerName(spark.provider) : 'Default agent';
+  return `${agent} · ${modeLabel(capabilities.data?.modes ?? [], spark.agentMode)}`;
 }
 
 export function SparkSummary({ spark }: { spark: TeammateView }) {

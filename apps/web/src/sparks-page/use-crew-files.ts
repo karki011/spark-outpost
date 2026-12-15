@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CrewFile, SaveCrewFile } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { crewFileKeys, crewFilesApi } from './crew-files-api.ts';
@@ -31,17 +31,6 @@ export function useFollowSparkFolder(sparkId: string, following: boolean) {
       void client.invalidateQueries({ queryKey: crewFileKeys.files(sparkId) });
     }
   }, [client, following, sparkId, updated]);
-}
-
-export function useSkillCounts(sparkIds: readonly string[]) {
-  const folders = useQueries({
-    queries: sparkIds.map((sparkId) => ({
-      queryKey: crewFileKeys.folder(sparkId),
-      queryFn: () => crewFilesApi.folder(sparkId),
-      staleTime: FOLDER_FRESH_MS,
-    })),
-  });
-  return new Map(sparkIds.map((sparkId, index) => [sparkId, folders[index]?.data?.skills.length]));
 }
 
 export function useCrewFile(sparkId: string, path: string, exists: boolean) {

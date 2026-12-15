@@ -15,6 +15,7 @@ import { ROUTE_RULES } from '../src/remote/route-rules.ts';
 import { archiveInactive } from '../src/workflow/archive-inactive.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { newSpark, step, useWorkflowsDir } from './crew-workflow-support.ts';
+import { pairDevice, remoteClient, turnRemoteOn } from './remote-support.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -84,7 +85,7 @@ async function attentionItems() {
 }
 
 describe('the run log', () => {
-  it('lists runs from every source newest first with their chat, without test and review runs', async () => {
+  it('lists runs from every source newest first with their chat, including tests and local reviews', async () => {
     const { conversationId } = await startChat(t, 'Ship the fix');
     await t.db.query(`UPDATE conversations SET title = 'Fix login' WHERE id = $1`, [
       conversationId,
@@ -104,8 +105,12 @@ describe('the run log', () => {
       await startedAgo(id, index);
       ids.push(id);
     }
-    await recorded(conversationId, 'manual', 'test');
-    await recorded(conversationId, 'github_auto', 'review');
+    const testId = await recorded(conversationId, 'manual', 'test');
+    const reviewId = await recorded(conversationId, 'github_auto', 'review');
+    await startedAgo(testId, sources.length);
+    await startedAgo(reviewId, sources.length + 1);
+    ids.push(testId, reviewId);
+    sources.push('manual', 'github_auto');
 
     const listed = await log();
 
@@ -113,6 +118,52 @@ describe('the run log', () => {
     expect(listed.rows.map((row) => row.run.source)).toEqual(sources);
     expect(listed.rows.every((row) => row.chatTitle === 'Fix login')).toBe(true);
     expect(listed.next).toBeNull();
+    expect((await log('?kind=test')).rows.map(({ run }) => run.id)).toEqual([testId]);
+    expect((await log('?source=github_auto')).rows.map(({ run }) => run.id)).toEqual([reviewId]);
+    const app = createTestApp(t);
+    await turnRemoteOn(app);
+    const phone = remoteClient(app, (await pairDevice(app)).cookie);
+    const paired = (await phone.get('/api/workflow-runs').expect(200)).body as WorkflowRunLog;
+    expect(paired.rows.map(({ run }) => run.id)).toEqual(ids.slice(0, -1));
+    await phone.get(`/api/workflow-runs/${reviewId}`).expect(404);
+    const history = (await phone.get('/api/workflows/release-check/runs').expect(200)).body as {
+      runs: WorkflowRun[];
+    };
+    expect(history.runs.map((run) => run.id)).toEqual(ids.slice(0, -2));
+  });
+
+  it('filters the saved steps and launch location after a chat changes camp', async () => {
+    const { conversationId } = await startChat(t, 'Ship');
+    const project = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id,workspace_id,name,root_path) VALUES ($1,$2,'Web UI','/tmp/web')",
+      [project, t.workspaceId],
+    );
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id,project_id,position) VALUES ($1,$2,-1)',
+      [conversationId, project],
+    );
+    await t.db.query(
+      "INSERT INTO chat_worktrees (id,conversation_id,project_id,repo_root,path,branch,base_commit,owns_branch) VALUES ($1,$2,$3,'/tmp/web','/tmp/web/test','spark/test','123',true)",
+      [randomUUID(), conversationId, project],
+    );
+    const id = await recorded(conversationId, 'manual');
+    await t.db.query('DELETE FROM conversation_projects WHERE conversation_id = $1', [
+      conversationId,
+    ]);
+    const { rows } = await log(`?sparkId=${sparkId}&q=WEB%20ui`);
+    expect(rows).toMatchObject([
+      {
+        run: { id },
+        projectName: 'Web UI',
+        branch: 'spark/test',
+        definitionHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      },
+    ]);
+    expect((await log(`?sparkId=${randomUUID()}`)).rows).toEqual([]);
+    expect((await log('?q=%25')).rows).toEqual([]);
+    await client.get('/api/workflow-runs?sparkId=123').expect(400);
+    await client.get('/api/workflow-runs?kind=other').expect(400);
   });
 
   it('filters by workflow and by state', async () => {

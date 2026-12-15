@@ -95,12 +95,10 @@ test('an empty crew offers starters, counts its tabs and holds a place for workf
   await starters.getByRole('button', { name: 'Add Pip, Code reviewer' }).click();
   await expect(main.getByRole('tab', { name: 'Crew 1' })).toBeVisible();
   const card = main.getByRole('button', { name: /^Open Pip\. Code reviewer\./ });
-  await expect(card).toContainText('No skills');
+  await expect(card).toContainText('0 workflows');
 });
 
-test('New Spark creates one and opens it; its card shows agent, mode and skills', async ({
-  page,
-}) => {
+test('New Spark opens Setup and keeps skills in the menu', async ({ page }) => {
   await openSparksPage(page);
   await pageMain(page).getByRole('button', { name: 'New Spark' }).click();
   const sheet = page.getByRole('dialog', { name: 'New Spark' });
@@ -132,15 +130,19 @@ test('New Spark creates one and opens it; its card shows agent, mode and skills'
   await page.getByRole('button', { name: 'All Sparks' }).click();
   const card = pageMain(page).getByRole('button', { name: /^Open Security\./ });
   await expect(card).toContainText('Finds security holes');
-  await expect(card).toContainText('Default agent · Default mode');
-  await expect(card).toContainText('No skills');
+  await expect(card).toContainText('Default agent');
+  await expect(card).toContainText('0 workflows');
   await addSpark(page, { name: 'Lint', role: 'Style and lint rules' });
   await addSpark(page, { name: 'Types', role: 'Type errors' });
   await page.reload();
-  await expect(card).toContainText('1 skill');
+  await expect(card).toBeVisible();
   await expect(pageMain(page).getByRole('tab', { name: 'Crew 3' })).toBeVisible();
   await passesAxe(page);
   await shots(page, 'crew-filled');
+  await openSpark(page, 'Security');
+  await openSparkMenu(page);
+  const skills = sparkMenu(page).getByRole('menuitem', { name: /^Instructions and skills/ });
+  await expect(skills).toHaveText('Instructions and skills1 skill');
 });
 
 test('add a skill and a script, edit, save, rename and delete', async ({ page }) => {
@@ -179,9 +181,8 @@ test('add a skill and a script, edit, save, rename and delete', async ({ page })
     /^---\nname: dependency-audit\ndescription: Check changed/,
   );
   await openSparkMenu(page);
-  await expect(
-    sparkMenu(page).getByRole('menuitem', { name: /^Instructions and skills/ }),
-  ).toHaveText('Instructions and skills1 skill');
+  const skills = sparkMenu(page).getByRole('menuitem', { name: /^Instructions and skills/ });
+  await expect(skills).toHaveText('Instructions and skills1 skill');
   await expect(sparkMenu(page).getByRole('menuitem', { name: /^Files/ })).toHaveText(
     'Files2 files',
   );
@@ -317,6 +318,8 @@ test('the page works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: /^Workflows/ })).toBeFocused();
   await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('searchbox', { name: 'Search Sparks' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(pageMain(page).getByRole('button', { name: /^Open Security\./ })).toBeFocused();
   await page.keyboard.press('Enter');

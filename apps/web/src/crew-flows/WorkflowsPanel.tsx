@@ -10,6 +10,7 @@ import { RunView } from './RunView.tsx';
 import { useCrewSparks } from './spark-lookup.ts';
 import { useWorkflow, useWorkflows } from './use-workflows.ts';
 import { WorkflowEditor } from './WorkflowEditor.tsx';
+import { defaultLibraryFilter } from './WorkflowLibrary.tsx';
 import { WorkflowList } from './WorkflowList.tsx';
 import { WorkflowsEmpty } from './WorkflowsEmpty.tsx';
 import { WorkflowView } from './WorkflowView.tsx';
@@ -49,6 +50,7 @@ function startView(): View {
 }
 
 export function WorkflowsPanel() {
+  const [filter, update] = useState(defaultLibraryFilter);
   const [view, setView] = useState<View>(startView);
   const list = useWorkflows();
   const crew = useCrewSparks();
@@ -194,6 +196,8 @@ export function WorkflowsPanel() {
       )}
       {!loading && !error && (list.data?.length ?? 0) > 0 && (
         <WorkflowList
+          filter={filter}
+          update={update}
           workflows={list.data ?? []}
           sparkById={crew.byId}
           onNew={() => setView({ kind: 'new' })}

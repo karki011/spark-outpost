@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { TeammateView } from '@spark-outpost/contracts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
 import { BackIcon, CheckIcon } from '../ui/icons.tsx';
+import { openRunHistory } from './sparks-route.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { SparkActivity, SparkTotals } from './SparkActivity.tsx';
 import { SparkSummary } from './SparkDetails.tsx';
@@ -120,7 +121,19 @@ export function SparkDetail({
           >
             <BackIcon /> Sparks
           </button>
-          {saved}
+          <div className="spk-head-actions">
+            {saved}
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => openRunHistory({ sparkId: spark.id })}
+            >
+              Run history
+            </button>
+            <button type="button" className="btn line sm" onClick={() => openEditor('setup')}>
+              {locked ? 'Setup' : 'Edit Spark'}
+            </button>
+          </div>
         </header>
         <div className="spk-body spk-home">
           <div className="spk-side">

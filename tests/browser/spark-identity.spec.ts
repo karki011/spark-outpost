@@ -115,7 +115,7 @@ test('a Spark left on an editor comes back on it, with what was typed', async ({
   await expect(again.getByRole('textbox', { name: 'Role' })).toHaveValue('Release reviewer');
 });
 
-test('found something is a look and words on the face, the chip and the card, never a state', async ({
+test('found something appears on the Spark detail and stays off reusable library cards', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -125,9 +125,9 @@ test('found something is a look and words on the face, the chip and the card, ne
   await show(page, pip, live);
   await openSparksPage(page);
 
-  await expect(card(page, 'Pip')).toHaveAccessibleName(/Idle · found something\.$/);
-  await expect(card(page, 'Pip').locator('.tm-face')).toHaveAttribute('data-look', 'found');
-  await expect(card(page, 'Pip').locator('.tm-face-badge')).toHaveText('2');
+  await expect(card(page, 'Pip')).not.toHaveAccessibleName(/found something/);
+  await expect(card(page, 'Pip').locator('.tm-face')).toHaveAttribute('data-look', 'idle');
+  await expect(card(page, 'Pip').locator('.tm-face-badge')).toHaveCount(0);
   await expect(card(page, 'Wren').locator('.tm-face-badge')).toHaveCount(0);
   await passesAxe(page);
 

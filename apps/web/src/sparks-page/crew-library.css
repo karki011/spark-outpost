@@ -1,0 +1,136 @@
+.spk-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spk-section-head {
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.spk-section-toggle {
+  padding-inline: var(--space-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.spk-section-toggle .chev {
+  color: var(--faint);
+  transition: transform 0.15s;
+}
+
+.spk-section[data-open] .spk-section-toggle .chev {
+  transform: rotate(90deg);
+}
+
+.spk-section-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spk-section-toggle .chev {
+    transition: none;
+  }
+}
+
+.spk-crew-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.spk-crew-name {
+  min-width: 0;
+}
+
+.spk-crew-name b,
+.spk-crew-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spk-crew-name b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spk-list {
+  max-width: 1220px;
+  margin-inline: auto;
+}
+.spk-library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.spk-library-filters .inp {
+  width: min(100%, 260px);
+}
+.spk-library-filters .seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.spk-list ul:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-3) var(--space-5);
+}
+.spk-crew-open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.spk-crew-open:hover {
+  background: var(--raise);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.spk-crew-name small,
+.spk-crew-meta,
+.spk-crew-description {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.spk-crew-name small {
+  margin-top: 2px;
+}
+.spk-crew-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  min-height: 3em;
+}
+.spk-crew-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+  margin-top: auto;
+}

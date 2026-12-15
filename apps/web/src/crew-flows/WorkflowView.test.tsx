@@ -156,7 +156,13 @@ describe('the read-only workflow view', () => {
       within(region)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    ).toEqual(['Workflows', 'Edit', 'Run', expect.stringMatching(/^Open the run from /)]);
+    ).toEqual([
+      'Workflows',
+      'Edit',
+      'Run',
+      'View history',
+      expect.stringMatching(/^Open the run from /),
+    ]);
   });
 
   it('starts on Back, and Esc goes back to the list', () => {

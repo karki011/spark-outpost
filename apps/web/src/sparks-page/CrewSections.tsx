@@ -1,12 +1,13 @@
 import { useId, type ReactNode } from 'react';
-import type { TeammateView } from '@spark-outpost/contracts';
+import type { TeammateView, WorkflowSummary } from '@spark-outpost/contracts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { groupBySection, useCollapsedSections } from './crew-sections.ts';
 import { SparkCard } from './SparkCard.tsx';
 
 interface CrewSectionsProps {
   sparks: readonly TeammateView[];
-  skills: ReadonlyMap<string, number | undefined>;
+  workflows: readonly WorkflowSummary[] | undefined;
+  filtering?: boolean;
   onOpen: (sparkId: string) => void;
 }
 
@@ -42,14 +43,20 @@ function Section({ label, count, collapsed, onToggle, children }: SectionProps) 
   );
 }
 
-export function CrewSections({ sparks, skills, onOpen }: CrewSectionsProps) {
+export function CrewSections({ sparks, workflows, onOpen, filtering }: CrewSectionsProps) {
   const [collapsed, toggle] = useCollapsedSections();
-  return groupBySection(sparks).map((group) => {
+  const counts = new Map<string, number>();
+  for (const workflow of workflows ?? []) {
+    const ids = new Set(workflow.stages.flat().map((step) => step.sparkId));
+    for (const id of ids) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const groups = filtering ? [{ key: 'filtered', label: null, sparks }] : groupBySection(sparks);
+  return groups.map((group) => {
     const cards = group.sparks.map((spark) => (
       <SparkCard
         key={spark.id}
         spark={spark}
-        skills={skills.get(spark.id)}
+        workflows={workflows ? (counts.get(spark.id) ?? 0) : undefined}
         onOpen={() => onOpen(spark.id)}
       />
     ));

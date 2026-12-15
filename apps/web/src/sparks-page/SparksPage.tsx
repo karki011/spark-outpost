@@ -58,6 +58,8 @@ export function SparksPage() {
   const locked = !useRemoteClient().allows('settings');
   const workflows = useWorkflowCount();
   const [tab, setTab] = useState<SparksPageTab>('crew');
+  const [history, setHistory] = useState<SparksPageRequest['history']>();
+  const [crewFilter, setCrewFilter] = useState({ search: '', provider: '' });
   const [openId, setOpenId] = useState<string | null>(null);
   const [sparkView, setSparkView] = useState<SparkView>('home');
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -99,6 +101,7 @@ export function SparksPage() {
     useCallback(
       (request: SparksPageRequest) => {
         open(request.sparkId, request.memory ? 'memory' : undefined);
+        setHistory(request.history);
         setTab(request.tab);
         if (request.builder) startBuilder();
       },
@@ -155,7 +158,13 @@ export function SparksPage() {
               <div>
                 <h1 id="sparks-title">Sparks</h1>
                 <p>
-                  Agents with their own instructions and skills.{' '}
+                  {
+                    {
+                      crew: 'Create Sparks to use in chats and workflows.',
+                      workflows: 'Combine Sparks into stages and choose when they run.',
+                      runs: 'Explore results across chats and camps.',
+                    }[tab]
+                  }{' '}
                   <DocLink topic="Sparks" doc={{ page: 'sparks' }} />
                 </p>
               </div>
@@ -181,12 +190,17 @@ export function SparksPage() {
                 { id: 'runs', label: 'Runs' },
               ]}
               value={tab}
-              onChange={(id) => setTab(id as SparksPageTab)}
+              onChange={(id) => {
+                setHistory(undefined);
+                setTab(id as SparksPageTab);
+              }}
             />
           </header>
           {tab === 'crew' ? (
             <div className="spk-body" role="tabpanel" aria-label="Crew">
               <CrewTab
+                filter={crewFilter}
+                onFilter={setCrewFilter}
                 loading={loading}
                 error={error}
                 sparks={teammates}
@@ -198,7 +212,7 @@ export function SparksPage() {
           ) : tab === 'workflows' ? (
             <WorkflowsTab />
           ) : (
-            <RunsTab />
+            <RunsTab initialFilter={history} />
           )}
         </main>
       </WithBuilder>

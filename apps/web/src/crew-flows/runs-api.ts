@@ -14,8 +14,7 @@ export const workflowRunKeys = {
   all: ['crew-workflow-runs'] as const,
   list: (workflowId: string) => ['crew-workflow-runs', 'list', workflowId] as const,
   one: (runId: string) => ['crew-workflow-runs', 'one', runId] as const,
-  log: (workflow: string | null, status: string | null) =>
-    ['crew-workflow-runs', 'log', workflow, status] as const,
+  log: (filters: WorkflowRunLogQuery) => ['crew-workflow-runs', 'log', filters] as const,
   ofTurn: (turnRunId: string) => ['crew-workflow-runs', 'of-turn', turnRunId] as const,
 };
 

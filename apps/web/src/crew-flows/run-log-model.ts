@@ -2,6 +2,9 @@ import {
   shownChatTitle,
   SPARK_JOB_WORKFLOW_ID,
   workflowRunStatusSchema,
+  workflowRunSourceSchema,
+  workflowRunKindSchema,
+  type WorkflowRunKind,
   type WorkflowRun,
   type WorkflowRunLog,
   type WorkflowRunStatus,
@@ -23,6 +26,8 @@ export interface RunLogWords {
 }
 
 function whereWords(run: WorkflowRun, chatTitle: string | null): string {
+  if (run.kind === 'review') return run.pull ?? 'Pull request review';
+  if (run.kind === 'test') return 'Test workspace';
   const chat =
     chatTitle !== null
       ? shownChatTitle(chatTitle)
@@ -32,12 +37,15 @@ function whereWords(run: WorkflowRun, chatTitle: string | null): string {
   return run.pull ? `${chat} · ${run.pull}` : chat;
 }
 
-export function runLogWords({ run, chatTitle }: RunLogRow, now: number): RunLogWords {
+export function runLogWords(
+  { run, chatTitle, projectName, branch }: RunLogRow,
+  now: number,
+): RunLogWords {
   const job = run.workflowId === SPARK_JOB_WORKFLOW_ID;
   return {
     name: job ? `${run.workflowName} (Spark job)` : run.workflowName,
     startedBy: SOURCE_WORDS[run.source],
-    where: whereWords(run, chatTitle),
+    where: [projectName, branch, whereWords(run, chatTitle)].filter(Boolean).join(' · '),
     when: runWhen(run),
     took: runElapsed(run, now),
   };
@@ -59,4 +67,58 @@ export const STATE_CHOICES: readonly PickerChoice[] = [
 export function chosenStatus(choice: string): WorkflowRunStatus | null {
   const parsed = workflowRunStatusSchema.safeParse(choice);
   return parsed.success ? parsed.data : null;
+}
+
+export const KIND_WORDS: Record<WorkflowRunKind, string> = {
+  run: 'Runs & jobs',
+  test: 'Test run',
+  review: 'PR review',
+};
+export const KIND_CHOICES = [
+  { id: ALL, label: 'All types' },
+  ...workflowRunKindSchema.options.map((id) => ({ id, label: KIND_WORDS[id] })),
+];
+export const SOURCE_CHOICES = [
+  { id: ALL, label: 'Any source' },
+  ...workflowRunSourceSchema.options.map((id) => ({ id, label: SOURCE_WORDS[id] })),
+];
+
+export function runMetadata(run: WorkflowRun) {
+  const {
+    id,
+    workflowId,
+    kind,
+    source,
+    status,
+    conversationId,
+    runId,
+    startedAt,
+    finishedAt,
+    spend,
+    steps,
+  } = run;
+  return {
+    id,
+    workflowId,
+    kind,
+    source,
+    status,
+    conversationId,
+    runId,
+    startedAt,
+    finishedAt,
+    spend,
+    steps: steps.map(
+      ({ stepId, sparkId, state, runId, startedAt, finishedAt, dependsOn, outcome }) => ({
+        stepId,
+        sparkId,
+        state,
+        runId,
+        startedAt,
+        finishedAt,
+        dependsOn,
+        outcome,
+      }),
+    ),
+  };
 }

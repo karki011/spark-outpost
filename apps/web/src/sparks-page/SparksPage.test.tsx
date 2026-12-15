@@ -343,3 +343,25 @@ it('text typed while a save is on its way is kept, and what was saved stops bein
   await waitFor(() => expect(field('Role').value).toBe('Docs writer'));
   expect(field('Name').value).toBe('Pippin');
 });
+
+it('filters by provider and instructions and restores the search after opening a Spark', async () => {
+  serve([
+    sparkView('Pip', { instructions: 'Check the release', provider: 'codex' }),
+    sparkView('Wren', { role: 'Release notes', provider: 'claude' }),
+  ]);
+  show();
+  await card('Pip');
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search Sparks' }), {
+    target: { value: 'reLEASE' },
+  });
+  await card('Pip');
+  await card('Wren');
+  fireEvent.click(screen.getByRole('radio', { name: 'Codex' }));
+  expect(screen.queryByRole('button', { name: /^Open Wren/ })).toBeNull();
+  await openSpark('Pip');
+  back();
+  expect(screen.getByRole('radio', { name: 'Codex' }).getAttribute('aria-checked')).toBe('true');
+  expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search Sparks' }).value).toBe(
+    'reLEASE',
+  );
+});

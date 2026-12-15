@@ -126,7 +126,7 @@ test('a Spark’s page shows its state, where it works and who asked, by keyboar
   ]);
 
   await openSparksPage(page);
-  await expect(card(page, 'Pip')).toHaveAccessibleName(/Needs you · 2 running\.$/);
+  await expect(card(page, 'Pip')).not.toHaveAccessibleName(/Needs you|running/);
   await expect(card(page, 'Wren')).not.toHaveAccessibleName(/running|Idle/);
 
   await card(page, 'Pip').focus();
