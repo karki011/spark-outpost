@@ -192,26 +192,28 @@ test('threads sit under the camp conversation with their status word', async ({ 
     await statusMarks.evaluateAll((elements) =>
       elements.map((element) => element.getAttribute('title')),
     ),
-  ).toEqual([
-    'Working',
-    'Needs you',
-    'Working',
-    'Held',
-    'Ready for review',
-    'Working',
-    'Needs you',
-    'Held',
-  ]);
+  ).toEqual(['Needs you', 'Working', 'Held', 'Ready for review', 'Working', 'Needs you', 'Held']);
   await expect(storefront.locator('.parent-mark')).toHaveCount(0);
   const rows = await threadRows(page, 'storefront').all();
   const marks = await Promise.all(rows.map((row) => markX(row)));
   const nested = await Promise.all(
     rows.map((row) => row.evaluate((element) => element.classList.contains('nested'))),
   );
-  const at = (want: boolean) => new Set(marks.filter((_, index) => nested[index] === want));
-  expect(at(true).size).toBe(1);
-  expect(at(false).size).toBe(1);
-  expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
+  const led = await Promise.all(
+    rows.map((row) =>
+      row
+        .locator('.status-mark')
+        .count()
+        .then((count) => count > 0),
+    ),
+  );
+  const at = (want: boolean, lead: boolean) =>
+    new Set(marks.filter((_, index) => nested[index] === want && led[index] === lead));
+  expect(at(true, false).size).toBe(1);
+  expect(at(false, false).size).toBe(1);
+  expect(at(false, true).size).toBe(1);
+  expect(Math.min(...at(false, true))).toBeGreaterThan(Math.max(...at(false, false)));
+  expect(Math.min(...at(true, false))).toBeGreaterThan(Math.max(...at(false, true)));
 
   await open.click();
   await expect(heading(page)).toHaveText('New chat');
@@ -332,7 +334,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
   await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
-  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Working/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Running/);
   const shapes = await sidebar(page)
     .locator('.status-mark, .sub-status')
     .evaluateAll((marks) => {

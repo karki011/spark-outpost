@@ -6,7 +6,7 @@ import {
   type RunStatus,
 } from '@spark-outpost/contracts';
 import { campRows, campView } from './camp-groups.ts';
-import { campHomeMark } from './row-mark.ts';
+import { busyChats, campHomeMark, rollUp } from './row-mark.ts';
 import { activeGroups } from './sidebar-groups.ts';
 import type { NativeTerminalSession } from '@spark-outpost/contracts';
 
@@ -192,6 +192,18 @@ describe('campView', () => {
     const rows = campRows(view([own, chat('a')]).camps);
     expect([...rows.keys()]).toEqual([CAMP_ID, 'a']);
     expect(rows.get('a')?.thread?.status).toBe('done');
+  });
+});
+
+describe('a folded camp', () => {
+  it('still lists a running lead among its busy chats', () => {
+    const lead = chat('lead', { latestRun: run('running') });
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const shown = view([lead, piece]).camps.get('web');
+
+    const busy = busyChats(shown?.threads ?? [], []);
+    expect(busy.map((each) => each.chat.id)).toContain('lead');
+    expect(rollUp(shown?.threads ?? [], [])).toContain('working');
   });
 });
 
