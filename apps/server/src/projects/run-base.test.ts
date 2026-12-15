@@ -158,6 +158,38 @@ describe(
       expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
+    it('still counts its own work after it merged the base and a sub-agent branched off', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-merged-base');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'merge', '-q', '--no-ff', '-m', 'merge base', 'origin/main');
+      const second = join(scratch, 'sub-agent-merged');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-merge', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-merge');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
+    it('still counts its own commit after a pull with rebase and a sub-agent branch', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-pull-rebase');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'pull', '-q', '--rebase', 'origin', 'main');
+      const second = join(scratch, 'sub-agent-pulled');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-pull', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-pull');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
     it('counts everything against the snapshot when the branch did not move', async () => {
       const ref = await takeGitSnapshot(clone, 'run-still');
       await write(clone, 'app.ts', 'two\n');
