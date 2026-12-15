@@ -21,13 +21,13 @@ With **Take notes when I join a meeting** on (Settings → Notifications), every
 
 ## After it ends
 
-Your AI provider writes **Notes** and names an **Untitled meeting**. **Edit** the notes, **Write again**, **Copy**, or **Start a chat** with them.
+Your AI provider writes **Notes** and names an **Untitled meeting**. **Edit** the notes, **Write again**, **Copy**, **Start a chat** with them, or [**Share…**](share-an-artifact.md#share-a-meeting).
 
 **Transcript** has every line. **Context** takes a goal, notes and files to shape the notes. **Search** covers everything.
 
 ## Ask about it
 
-In the meeting's sidebar, ask or choose **Catch me up**, **Suggest a reply** or **Action items**. Answers stream in. Pick the model as in any chat; **Open chat** shows everything.
+In the meeting's sidebar, ask or choose **Catch me up**, **Suggest a reply** or **Action items**. Pick the model as in any chat; **Open chat** shows everything.
 
 ## Choose the model
 

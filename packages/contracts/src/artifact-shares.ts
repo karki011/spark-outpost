@@ -46,24 +46,38 @@ export function displayPasscode(code: string): string {
 export const artifactShareDaysSchema = z.literal(ARTIFACT_SHARE_DAYS);
 export type ArtifactShareDays = z.infer<typeof artifactShareDaysSchema>;
 
-export const artifactShareSchema = z.object({
+export const sharedPageSchema = z.object({
   shareId: z.string(),
-  version: z.number().int().positive(),
   url: z.string(),
   expiresAt: z.string(),
   hasPasscode: z.boolean(),
   createdAt: z.string(),
 });
+export type SharedPageLink = z.infer<typeof sharedPageSchema>;
+
+export const artifactShareSchema = sharedPageSchema.extend({
+  version: z.number().int().positive(),
+});
 export type ArtifactShare = z.infer<typeof artifactShareSchema>;
 
-export const artifactShareStatusSchema = z.object({
+const shareStatusFields = {
   available: z.boolean(),
   service: artifactShareServiceSchema.nullable(),
   host: z.string().nullable(),
   days: z.array(z.number().int().positive()),
+};
+
+export const artifactShareStatusSchema = z.object({
+  ...shareStatusFields,
   share: artifactShareSchema.nullable(),
 });
 export type ArtifactShareStatus = z.infer<typeof artifactShareStatusSchema>;
+
+export const meetingShareStatusSchema = z.object({
+  ...shareStatusFields,
+  share: sharedPageSchema.nullable(),
+});
+export type MeetingShareStatus = z.infer<typeof meetingShareStatusSchema>;
 
 export const ARTIFACT_SHARE_THEME_COLORS = [
   'bg',
@@ -111,11 +125,26 @@ export const createdArtifactShareSchema = z.object({
 });
 export type CreatedArtifactShare = z.infer<typeof createdArtifactShareSchema>;
 
+export const createdMeetingShareSchema = z.object({
+  share: sharedPageSchema,
+  passcode: z.string().nullable(),
+});
+export type CreatedMeetingShare = z.infer<typeof createdMeetingShareSchema>;
+
 export const alreadySharedSchema = z.object({
   error: z.string(),
   share: artifactShareSchema,
 });
 
+export const meetingAlreadySharedSchema = z.object({
+  error: z.string(),
+  share: sharedPageSchema,
+});
+
 export function artifactSharePath(id: string, version: number): string {
   return `/artifacts/${id}/versions/${version}/share`;
+}
+
+export function meetingSharePath(id: string): string {
+  return `/meetings/${id}/share`;
 }

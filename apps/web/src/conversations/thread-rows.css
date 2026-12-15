@@ -23,6 +23,14 @@
   color: var(--accent-text);
 }
 
+.sub-status-dot {
+  width: 6px;
+  height: 6px;
+  margin-inline: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .sub-status[data-status='done'] {
   color: var(--success);
 }

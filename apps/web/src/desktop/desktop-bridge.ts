@@ -228,6 +228,7 @@ export interface SparkDesktop {
     onHourCycle(callback: (cycle: unknown) => void): Unsubscribe;
   };
   viewing?: {
+    onScreenChange?(callback: (onScreen: boolean) => void): Unsubscribe;
     report(chats: string | readonly string[] | null): void;
     get(): Promise<unknown>;
     onChange(callback: (viewed: unknown) => void): Unsubscribe;

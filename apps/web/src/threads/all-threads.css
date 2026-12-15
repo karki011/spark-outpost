@@ -177,3 +177,29 @@
   color: var(--accent-text);
   text-underline-offset: 3px;
 }
+
+.at-views {
+  border-radius: var(--r);
+  background: var(--raise);
+  padding: var(--space-1);
+  flex: none;
+  margin-left: auto;
+  display: flex;
+}
+.at-views .btn[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line);
+}
+@container main (width<=600px) {
+  .all-threads > .head {
+    flex-wrap: wrap;
+  }
+  .at-views {
+    width: 100%;
+  }
+  .at-views .btn {
+    padding-inline: var(--space-1);
+    flex: 1;
+  }
+}

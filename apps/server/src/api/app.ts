@@ -69,6 +69,7 @@ import { zoomRoutes } from '../zoom/routes.ts';
 import type { ZoomService } from '../zoom/service.ts';
 import type { CalendarHost } from '../calendar/host-client.ts';
 import { meetingRoutes } from '../meetings/routes.ts';
+import { meetingShareRoutes } from '../meetings/share-routes.ts';
 import { createMeetingService, type MeetingService } from '../meetings/service.ts';
 import type { GoogleSource } from '../calendar/google/source.ts';
 import type { MicrosoftSource } from '../calendar/microsoft/source.ts';
@@ -213,6 +214,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', chatWorkspaceRoutes(options));
   app.use('/api', conversationActionRoutes(options));
   app.use('/api', artifactShareRoutes(options));
+  app.use('/api', meetingShareRoutes(options));
   app.use('/api', cloudflareRoutes(options));
   app.use('/api', interruptionRoutes(options));
   app.use('/api', chatShareRoutes(options));
@@ -235,6 +237,7 @@ export function createAppParts(options: AppOptions) {
     meetingRoutes({
       db: options.db,
       workspaceId: options.workspaceId,
+      sweepShares: options.sweepShares,
       meetings:
         options.meetings ??
         createMeetingService({

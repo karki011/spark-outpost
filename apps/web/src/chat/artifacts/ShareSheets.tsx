@@ -3,11 +3,10 @@ import { useId, useState, type ReactNode } from 'react';
 import {
   ARTIFACT_SHARE_DEFAULT_DAYS,
   displayPasscode,
-  type ArtifactShare,
   type ArtifactShareDays,
   type ArtifactShareService,
+  type SharedPageLink,
 } from '@spark-outpost/contracts';
-import { formatBytes } from '../../api/attachments.ts';
 import { ChoicePicker } from '../../ui/ChoicePicker.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { CheckIcon } from '../../ui/icons.tsx';
@@ -38,8 +37,7 @@ function SheetButton({ className, busy, autoFocus = false, onClick, children }: 
 
 interface ConfirmSheetProps {
   title: string;
-  version: number;
-  bytes: number;
+  lede: string;
   service: ArtifactShareService | null;
   host: string | null;
   days: readonly number[];
@@ -92,10 +90,7 @@ export function ShareConfirmSheet(props: ConfirmSheetProps) {
       onClose={props.onCancel}
     >
       <h2 id={`${ids}title`}>Share “{props.title}”?</h2>
-      <p className="ashare-lede">
-        This uploads version {props.version} ({formatBytes(props.bytes)}). Anyone with the link can
-        open it.
-      </p>
+      <p className="ashare-lede">{props.lede}</p>
       <div className="ashare-row">
         <b className="ashare-label">Shared from</b>
         <span className="ashare-label ashare-from">
@@ -174,7 +169,9 @@ function CopyField({ label, value, copyLabel: idle, code = false }: CopyFieldPro
 }
 
 interface SharedSheetProps {
-  share: ArtifactShare;
+  share: SharedPageLink;
+  heading: string;
+  noun: string;
   passcode: string | null;
   linkCopied: boolean;
   notice: string | null;
@@ -191,6 +188,8 @@ function endDate(iso: string): string {
 
 export function SharedSheet({
   share,
+  heading,
+  noun,
   passcode,
   linkCopied,
   notice,
@@ -223,7 +222,7 @@ export function SharedSheet({
     >
       <h2 id={`${ids}title`} className="ashare-shared">
         <CheckIcon />
-        Shared · version {share.version}
+        {heading}
       </h2>
       {notice && (
         <p id={`${ids}notice`} className="ashare-note" role="status">
@@ -248,8 +247,8 @@ export function SharedSheet({
       )}
       {!canShareAgain && (
         <p className="ashare-note">
-          Spark can’t make new links now. After you stop sharing, connect Cloudflare to share this
-          version again.
+          Spark can’t make new links now. After you stop sharing, connect Cloudflare to share this{' '}
+          {noun} again.
         </p>
       )}
       <p className="ashare-note">
@@ -261,11 +260,12 @@ export function SharedSheet({
 }
 
 interface ConnectSheetProps {
+  what?: string;
   onCancel: () => void;
   onConnect: () => void;
 }
 
-export function ShareConnectSheet({ onCancel, onConnect }: ConnectSheetProps) {
+export function ShareConnectSheet({ what = 'artifacts', onCancel, onConnect }: ConnectSheetProps) {
   const ids = useId();
   return (
     <ModalFrame
@@ -285,7 +285,7 @@ export function ShareConnectSheet({ onCancel, onConnect }: ConnectSheetProps) {
       }
       onClose={onCancel}
     >
-      <h2 id={`${ids}title`}>Connect Cloudflare to share artifacts</h2>
+      <h2 id={`${ids}title`}>Connect Cloudflare to share {what}</h2>
       <p id={`${ids}text`} className="ashare-lede">
         Shared pages are stored in your own Cloudflare account and served from your address. Set it
         up in Settings → Connectors.

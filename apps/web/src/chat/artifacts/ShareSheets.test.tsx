@@ -12,8 +12,7 @@ function confirm(service: ArtifactShareService, days: number[], host: string | n
   render(
     <ShareConfirmSheet
       title="Deploy failures"
-      version={2}
-      bytes={2048}
+      lede="This uploads version 2 (2.0 KB). Anyone with the link can open it."
       service={service}
       host={host}
       days={days}

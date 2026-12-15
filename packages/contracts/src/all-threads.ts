@@ -18,6 +18,7 @@ export const campThreadRowSchema = z.object({
   title: z.string(),
   camp: z.object({ id: z.uuid(), name: z.string() }),
   status: threadStatusSchema,
+  workingSubagents: z.int().positive().optional(),
   branch: z.string().nullable(),
   pullRequest: threadPullRequestSchema.nullable(),
   provider: z.string().nullable(),

@@ -244,7 +244,12 @@ function ChatShell({ entering }: { entering: boolean }) {
   );
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
-  useSeenChats(onScreenIds, chats, remote);
+  const [worldChat, setWorldChat] = useState<string | null>(null);
+  const viewedIds = useMemo(
+    () => (view === 'threads' && worldChat && settings === null ? [worldChat] : onScreenIds),
+    [view, worldChat, settings, onScreenIds],
+  );
+  useSeenChats(viewedIds, chats, remote);
   const openBeside = useStableCallback((id: string) => {
     closeCloudChat();
     split.openBeside(id, activeId);
@@ -304,7 +309,7 @@ function ChatShell({ entering }: { entering: boolean }) {
             <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />
             {view === 'threads' ? (
               <Suspense fallback={<PageWait label="Lookout" />}>
-                <AllThreadsView onOpenChat={openChat} />
+                <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
               </Suspense>
             ) : cloudChatId ? (
               <CloudChatView key={cloudChatId} id={cloudChatId} />
