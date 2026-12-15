@@ -23,6 +23,7 @@ import { CLIPBOARD_WRITE, pagePermissionAllowed, type InputMarks } from './clipb
 import type { PageZooms } from './page-zoom.ts';
 import { BROWSER_PARTITION, requestAllowed, type GuardFacts } from './request-guard.ts';
 import type { SendsTo } from './selection-menu.ts';
+import { DEVTOOLS_SHARE } from '@spark-outpost/contracts';
 import { showTab } from './devtools-dock.ts';
 import { scaleBounds } from './pane-bounds.ts';
 import { browserSession, devtoolsSession, type SessionGuards } from './sessions.ts';
@@ -128,7 +129,8 @@ export class BrowserPanes {
   }
 
   state(chatId: string): BrowserPaneState {
-    return { chatId, tabs: this.tabsOf(chatId).map((tab) => tab.paneTab()) };
+    const tabs = this.tabsOf(chatId).map((tab) => tab.paneTab());
+    return { chatId, tabs, devtoolsSplit: this.options.devtoolsSplit?.() ?? DEVTOOLS_SHARE };
   }
 
   private changed(pane: ChatPane): void {
@@ -201,7 +203,7 @@ export class BrowserPanes {
         found: (owner, active, matches) => this.options.found(owner, active, matches),
         devtoolsSession: () =>
           devtoolsSession({ blockedPorts: this.options.blockedPorts, log: this.options.log }),
-        devtoolsDocked: (view, docked) => this.dock(view, docked),
+        devtoolsDocked: (view, docked) => this.dock(view, docked, chatId),
         zoomOf: (url) => this.options.pageZooms?.(chatId).of(url) ?? 1,
         used: (owner) => this.options.tabUsed?.(owner),
         pageKey: (owner, input) => this.options.pageKey?.(owner, input) ?? false,
@@ -461,7 +463,7 @@ export class BrowserPanes {
     }
   }
 
-  private dock(view: WebContentsView, docked: boolean): void {
+  private dock(view: WebContentsView, docked: boolean, chatId: string): void {
     const window = this.options.window();
     if (!window || window.isDestroyed()) return;
     if (docked) view.setBounds(HIDDEN_BOUNDS);
@@ -469,6 +471,7 @@ export class BrowserPanes {
     else window.contentView.removeChildView(view);
     if (docked) this.options.viewAdded?.();
     this.layout();
+    this.resync(chatId);
   }
 
   sleepAll(): void {

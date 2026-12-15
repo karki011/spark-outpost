@@ -25,6 +25,7 @@ function tab(id: string, title: string, url: string, active = false): BrowserPan
     audible: false,
     muted: false,
     zoom: 1,
+    devtools: false,
   };
 }
 

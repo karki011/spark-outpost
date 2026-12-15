@@ -1,0 +1,88 @@
+import './devtools-resize.css';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  clampDevtoolsShare,
+  DEVTOOLS_SHARE,
+  DEVTOOLS_SHARE_MAX,
+  DEVTOOLS_SHARE_MIN,
+} from '@spark-outpost/contracts';
+import { sendBrowserCommand } from './browser-store.ts';
+
+const STEP = 0.02;
+const BIG_STEP = 0.1;
+
+const percent = (share: number) => Math.round(share * 100);
+
+interface DevtoolsResizerProps {
+  chatId: string;
+  split: number;
+}
+
+export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
+  const handle = useRef<HTMLDivElement>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
+  const share = dragged ?? split;
+
+  const commit = (next: number) => {
+    setDragged(null);
+    sendBrowserCommand(chatId, { command: 'devtools_split', share: clampDevtoolsShare(next) });
+  };
+
+  const shareAt = (clientY: number) => {
+    const view = handle.current?.closest<HTMLElement>('#bp-view')?.getBoundingClientRect();
+    if (!view || view.height <= 0) return share;
+    return clampDevtoolsShare((view.bottom - clientY) / view.height);
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragged(share);
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragged === null) return;
+    setDragged(shareAt(event.clientY));
+  };
+
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragged === null) return;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    commit(shareAt(event.clientY));
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? BIG_STEP : STEP;
+    const next: Record<string, number | undefined> = {
+      ArrowUp: share + step,
+      ArrowDown: share - step,
+      Home: DEVTOOLS_SHARE_MIN,
+      End: DEVTOOLS_SHARE_MAX,
+      Enter: DEVTOOLS_SHARE,
+    };
+    const picked = next[event.key];
+    if (picked === undefined) return;
+    event.preventDefault();
+    commit(picked);
+  };
+
+  return (
+    <div
+      className="bp-devtools-resize"
+      ref={handle}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Developer tools height"
+      aria-valuemin={percent(DEVTOOLS_SHARE_MIN)}
+      aria-valuemax={percent(DEVTOOLS_SHARE_MAX)}
+      aria-valuenow={percent(share)}
+      aria-valuetext={`Developer tools take ${percent(share)} percent. Arrow keys resize, Enter resets.`}
+      tabIndex={0}
+      style={{ bottom: `${share * 100}%` }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onDoubleClick={() => commit(DEVTOOLS_SHARE)}
+      onKeyDown={onKeyDown}
+    />
+  );
+}

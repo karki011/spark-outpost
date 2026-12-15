@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BrowserPaneTab } from '@spark-outpost/contracts';
+import { DEVTOOLS_SHARE, type BrowserPaneTab } from '@spark-outpost/contracts';
 import { agentOpenedTab, type ChatBrowser } from './browser-store.ts';
 
 function tab(id: string, change: Partial<BrowserPaneTab> = {}): BrowserPaneTab {
@@ -23,12 +23,14 @@ function tab(id: string, change: Partial<BrowserPaneTab> = {}): BrowserPaneTab {
     audible: false,
     muted: false,
     zoom: 1,
+    devtools: false,
     ...change,
   };
 }
 
 const chat = (tabs: BrowserPaneTab[], agentOpened: string | null = null): ChatBrowser => ({
   tabs,
+  devtoolsSplit: DEVTOOLS_SHARE,
   snapshot: null,
   agentOpened,
   notice: null,

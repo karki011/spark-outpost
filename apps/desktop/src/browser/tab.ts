@@ -239,6 +239,7 @@ export class PaneTab {
       audible: this.media.audible,
       muted: this.media.muted,
       zoom: this.hooks.zoomOf(url),
+      devtools: this.devtools !== null,
     };
   }
 
