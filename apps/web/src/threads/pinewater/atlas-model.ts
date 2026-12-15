@@ -5,9 +5,8 @@ export interface Lodge {
   name: string;
   chats: CampThreadRow[];
 }
-export function lodgesFor(rows: CampThreadRow[], projects: readonly CampThreadRow['camp'][] = []) {
+export function lodgesFor(rows: CampThreadRow[]) {
   const camps = new Map<string, Lodge>();
-  for (const { id, name } of projects) camps.set(id, { id, name, chats: [] });
   for (const row of rows) {
     let camp = camps.get(row.camp.id);
     if (!camp) {

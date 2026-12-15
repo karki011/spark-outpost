@@ -30,6 +30,8 @@ Spark remembers **Show** for each camp.
 
 ## Explore your camps
 
+Both maps show only camps with open chats that match your filters. Chats in **History** and hidden workflow runs don’t count.
+
 In **Lookout**, choose **World map** to find a camp or chat. Use the arrow keys to pan and **Home** to fit all camps. Open a chat beside the map to reply without leaving it.
 
 Choose **Camp world** to explore Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.

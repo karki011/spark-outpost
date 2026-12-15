@@ -18,15 +18,22 @@ function row(id: string, camp: string, parent?: string): CampThreadRow {
   };
 }
 
-it('keeps empty camps and puts requests and running chats first without changing list order', () => {
+it('keeps camps with idle chats until their last open chat leaves the results', () => {
+  const rows = [row('idle', 'a'), row('other', 'b')];
+  expect(lodgesFor(rows).map((c) => c.id)).toEqual(['a', 'b']);
+  expect(lodgesFor(rows.slice(1)).map((c) => c.id)).toEqual(['b']);
+  expect(lodgesFor([])).toEqual([]);
+});
+
+it('puts requests and running chats first without changing list order', () => {
   const rows = [
     row('done', 'a'),
     { ...row('busy', 'a'), status: 'working' as const, workingSubagents: 28 },
     { ...row('ask', 'a'), status: 'needs_you' as const },
   ];
-  const camps = lodgesFor(rows, [{ id: 'b', name: 'b' }]);
+  const camps = lodgesFor(rows);
   const { sites } = atlasLayout(camps);
-  expect(sites.map((s) => s.chats.map((chat) => chat.id))).toEqual([['ask', 'busy', 'done'], []]);
+  expect(sites.map((s) => s.chats.map((chat) => chat.id))).toEqual([['ask', 'busy', 'done']]);
   expect(camps[0]?.chats[0]?.id).toBe('done');
   expect(sites[0]?.chats[1]?.workingSubagents).toBe(28);
 });
