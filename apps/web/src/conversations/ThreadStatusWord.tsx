@@ -1,6 +1,7 @@
 import './thread-rows.css';
 import type { ReactNode } from 'react';
 import { THREAD_STATUS_WORDS, type ThreadStatus } from '@spark-outpost/contracts';
+import { THREAD_MARKS } from './row-mark.ts';
 import { BellIcon, CheckIcon, EyeIcon, PauseIcon, StrokeIcon } from '../ui/icons.tsx';
 
 const ICONS: Record<ThreadStatus, ReactNode> = {
@@ -24,6 +25,7 @@ export function ThreadStatusWord({
       <span
         className="sub-status mark-only"
         data-status={status}
+        data-mark={THREAD_MARKS[status]}
         title={word}
         role="img"
         aria-label={word}

@@ -136,19 +136,19 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
 }
 
 test('threads sit under their parent, each with its status mark named', async ({ page }) => {
-  for (const [title, mark, word] of [
-    ['Payments API v2', 'review', 'Ready for review'],
-    ['Cart totals service', 'needs', 'Needs you'],
+  for (const [title, status, word] of [
+    ['Payments API v2', 'ready_for_review', 'Ready for review'],
+    ['Cart totals service', 'needs_you', 'Needs you'],
     ['Checkout UI', 'working', 'Working'],
     ['E2E checkout tests', 'held', 'Held'],
   ] as const) {
     const row = threadRow(page, title);
-    await expect(row.locator('.row-open > .status-mark')).toHaveAttribute('data-mark', mark);
+    await expect(row.locator('.sub-status')).toHaveAttribute('data-status', status);
     await expect(row.locator('.sub-status')).toHaveAttribute('title', word);
   }
   const colour = (title: string) =>
     threadRow(page, title)
-      .locator('.status-mark')
+      .locator('.sub-status')
       .evaluate((element) => getComputedStyle(element).color);
   expect(await colour('Cart totals service')).not.toBe(await colour('E2E checkout tests'));
   await expect(sidebar(page).getByRole('list', { name: /^Threads of/ })).toHaveCount(0);
@@ -200,16 +200,17 @@ test('only an indented thread draws a line, and hover colours the title without 
   ).toBe('pointer');
 });
 
-test('a thread row stays one line, with its mark before the title', async ({ page }) => {
+test('a thread row stays one line, with its mark after the title', async ({ page }) => {
   for (const title of ['Payments API v2', 'Checkout UI']) {
     const row = threadRow(page, title);
+    await expect(row.locator('.status-mark')).toHaveCount(0);
     const [rowBox, markBox, titleBox] = [
       (await row.boundingBox())!,
-      (await row.locator('.status-mark').boundingBox())!,
+      (await row.locator('.sub-status').boundingBox())!,
       (await row.locator('.tt').boundingBox())!,
     ];
     expect(rowBox.height).toBeLessThanOrEqual(30);
-    expect(markBox.x + markBox.width).toBeLessThanOrEqual(titleBox.x);
+    expect(markBox.x).toBeGreaterThanOrEqual(titleBox.x);
     expect(
       Math.abs(markBox.y + markBox.height / 2 - (titleBox.y + titleBox.height / 2)),
     ).toBeLessThan(2);
