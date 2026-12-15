@@ -23,9 +23,9 @@ interface DevtoolsResizerProps {
 
 export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
   const handle = useRef<HTMLDivElement>(null);
-  const [dragged, setDragged] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<{ share: number; from: number } | null>(null);
   const [room, setRoom] = useState(0);
-  const share = dragged ?? split;
+  const share = dragged && dragged.from === split ? dragged.share : split;
   const pageHeight = dockDevtools({ x: 0, y: 0, width: 0, height: room }, share).page.height;
 
   useEffect(() => {
@@ -43,10 +43,8 @@ export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
     view?.style.setProperty('--bp-page-h', `${pageHeight}px`);
   }, [pageHeight]);
 
-  useEffect(() => setDragged(null), [split]);
-
   const commit = (next: number) => {
-    setDragged(clampDevtoolsShare(next));
+    setDragged({ share: tidy(clampDevtoolsShare(next)), from: split });
     sendBrowserCommand(chatId, {
       command: 'devtools_split',
       share: tidy(clampDevtoolsShare(next)),
@@ -61,12 +59,12 @@ export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDragged(share);
+    setDragged({ share, from: split });
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (dragged === null) return;
-    setDragged(shareAt(event.clientY));
+    setDragged({ share: shareAt(event.clientY), from: split });
   };
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
