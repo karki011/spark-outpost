@@ -63,7 +63,7 @@
 }
 
 .rows > li.nested {
-  margin-left: var(--space-2);
+  margin-left: var(--space-6);
   padding-left: var(--space-2);
   border-left: 1px solid var(--line);
 }

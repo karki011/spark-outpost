@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +9,11 @@ import {
   openCampConversation,
 } from '../src/persistence/camp-conversations.ts';
 import { deleteConversation, updateConversation } from '../src/persistence/conversation-actions.ts';
-import { listConversations, pruneEmptyConversations } from '../src/persistence/conversations.ts';
+import {
+  listConversations,
+  pruneEmptyConversations,
+  sendUserMessage,
+} from '../src/persistence/conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
 import { ProjectNotFoundError, updateProject } from '../src/projects/projects.ts';
@@ -89,13 +94,18 @@ describe('a camp’s conversation', () => {
     expect((await chatRow(id))?.title).toBe('Release planning');
   });
 
-  it('is named by its first turn, like any other chat', async () => {
+  it('is named by its first message, like any other chat', async () => {
     const id = await openCampConversation(t.db, t.workspaceId, shop.id);
-    const { rows } = await t.db.query<{ title_source: string }>(
-      'SELECT title_source FROM conversations WHERE id = $1',
-      [id],
+    expect((await chatRow(id))?.title).toBe('New chat');
+
+    await sendUserMessage(
+      t.db,
+      id,
+      { id: randomUUID(), content: 'Add a dark mode to the settings page' },
+      { provider: 'scripted' },
     );
-    expect(rows[0]?.title_source).toBe('message');
+
+    expect((await chatRow(id))?.title).toBe('Add a dark mode to the settings page');
   });
 
   it('is one conversation when two opens race', async () => {
