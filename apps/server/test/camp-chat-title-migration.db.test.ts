@@ -1,3 +1,4 @@
+import { titleFromMessage } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
 import { ensureLocalWorkspace } from '../src/persistence/conversations.ts';
 import { newId } from '../src/persistence/ids.ts';
@@ -26,9 +27,25 @@ describe('upgrading a camp conversation to an ordinary title', () => {
       );
       return id;
     };
+    const say = async (conversationId: string, content: string) => {
+      await db.query(
+        `INSERT INTO messages (id, conversation_id, role, content)
+         VALUES ($1, $2, 'user', $3)`,
+        [newId(), conversationId, content],
+      );
+    };
     const placeholder = await seed('Camp conversation · shop', 'shop');
     const bare = await seed('Camp conversation', 'bare');
     const renamed = await seed('Release planning', 'web');
+    const talked = await seed('Camp conversation · api', 'api');
+    await say(talked, 'Plan deeper Team Map hierarchies\nand split the work');
+    await say(talked, 'merge when green');
+    const wordy = 'Rework the delegation policy so every slice names its done criteria';
+    const longWinded = await seed('Camp conversation · docs', 'docs');
+    await say(longWinded, wordy);
+    const unbroken = 'Investigate camp_conversation_id/parent_conversation_id pointer drift';
+    const noSpace = await seed('Camp conversation · api2', 'api2');
+    await say(noSpace, unbroken);
 
     await runMigrations(db);
 
@@ -42,5 +59,17 @@ describe('upgrading a camp conversation to an ordinary title', () => {
     expect(await read(placeholder)).toEqual({ title: 'New chat', title_source: 'message' });
     expect(await read(bare)).toEqual({ title: 'New chat', title_source: 'message' });
     expect(await read(renamed)).toEqual({ title: 'Release planning', title_source: 'user' });
+    expect(await read(talked)).toEqual({
+      title: 'Plan deeper Team Map hierarchies',
+      title_source: 'message',
+    });
+    expect(await read(longWinded)).toEqual({
+      title: titleFromMessage(wordy),
+      title_source: 'message',
+    });
+    expect(await read(noSpace)).toEqual({
+      title: titleFromMessage(unbroken),
+      title_source: 'message',
+    });
   });
 });
