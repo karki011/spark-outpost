@@ -45,6 +45,56 @@
   color: var(--muted);
 }
 
+.prl-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.prl-top .prl-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.prl-fold {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  color: var(--faint);
+}
+
+.prl-fold:hover,
+.prl-fold:focus-visible {
+  background: var(--raise);
+  color: var(--text);
+}
+
+.prl-fold .chev {
+  transition: transform 0.15s;
+}
+
+.prl-fold[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+
+.prl-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.prl-body[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prl-fold .chev {
+    transition: none;
+  }
+}
+
 .prl-title {
   display: flex;
   align-items: center;

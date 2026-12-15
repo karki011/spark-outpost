@@ -1,8 +1,10 @@
 import './pull-requests.css';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { PrWatch } from '@spark-outpost/contracts';
 import { GitHubIcon } from '../../tasks/TaskIcons.tsx';
-import { BranchIcon } from '../../ui/icons.tsx';
+import { BranchIcon, ChevronIcon } from '../../ui/icons.tsx';
+import { useFolds, type Folded } from '../../ui/use-folds.ts';
+import { useChatWorkspace } from '../project/use-chat-workspace.ts';
 import { providerName } from '../provider-name.ts';
 import {
   branchLine,
@@ -37,9 +39,18 @@ interface PullRequestRowProps {
   onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-function PullRequestRow({ watch, context, onOpenChat }: PullRequestRowProps) {
+interface OwnPullRowProps extends PullRequestRowProps {
+  folds: Folded;
+  chatBranch: string | null;
+}
+
+function startsOpen(watch: PrWatch, chatBranch: string | null): boolean {
+  return chatBranch !== null && watch.branch === chatBranch;
+}
+
+function PullRequestRow({ watch, context, onOpenChat, folds, chatBranch }: OwnPullRowProps) {
   if (watch.thread) return <ThreadPullRow watch={watch} onOpenChat={onOpenChat} />;
-  return <OwnPullRow watch={watch} context={context} />;
+  return <OwnPullRow watch={watch} context={context} folds={folds} chatBranch={chatBranch} />;
 }
 
 function PullTitle({ watch }: { watch: PrWatch }) {
@@ -109,12 +120,27 @@ function ThreadPullRow({ watch, onOpenChat }: ThreadPullRowProps) {
   );
 }
 
-function OwnPullRow({ watch, context }: PullRequestRowProps) {
+function OwnPullRow({ watch, context, folds, chatBranch }: OwnPullRowProps) {
   const indicator = watchIndicator(watch, context.contextFor(watch.roundRunId));
   const refresh = usePullRefresh(watch);
+  const bodyId = useId();
+  const fallback = startsOpen(watch, chatBranch);
+  const open = folds.isOpen(watch.id, fallback);
   return (
     <li className="prl-item">
-      <PullTitle watch={watch} />
+      <div className="prl-top">
+        <PullTitle watch={watch} />
+        <button
+          type="button"
+          className="icon-btn prl-fold"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          aria-label={`Details for pull request #${watch.number}`}
+          onClick={() => folds.toggle(watch.id, fallback)}
+        >
+          <ChevronIcon />
+        </button>
+      </div>
       <PullFacts watch={watch}>
         <RefreshPullButton number={watch.number} refresh={refresh} />
       </PullFacts>
@@ -123,15 +149,17 @@ function OwnPullRow({ watch, context }: PullRequestRowProps) {
           {refresh.problem}
         </p>
       )}
-      {indicator && <WatchDetail indicator={indicator} profile={context.profile} />}
-      <PullDetails watch={watch} />
-      {watch.unknownReason && indicator?.state !== 'no_access' && (
-        <p className="prl-note">{watch.unknownReason}</p>
-      )}
-      <p className="prl-meta">
-        <BranchLine watch={watch} />
-        <span>{openedLine(watch.opened, providerName)}</span>
-      </p>
+      <div id={bodyId} className="prl-body" hidden={!open}>
+        {indicator && <WatchDetail indicator={indicator} profile={context.profile} />}
+        <PullDetails watch={watch} />
+        {watch.unknownReason && indicator?.state !== 'no_access' && (
+          <p className="prl-note">{watch.unknownReason}</p>
+        )}
+        <p className="prl-meta">
+          <BranchLine watch={watch} />
+          <span>{openedLine(watch.opened, providerName)}</span>
+        </p>
+      </div>
     </li>
   );
 }
@@ -149,6 +177,8 @@ export function PullRequestList(props: PullRequestListProps) {
 
 function PullRequestGroups({ conversationId, watches, onOpenChat }: PullRequestListProps) {
   const context = useWatchContext(conversationId);
+  const folds = useFolds(conversationId);
+  const chatBranch = useChatWorkspace(conversationId).data?.current?.branch ?? null;
   return (
     <section className="prl" aria-label="Pull requests">
       {groupByRepo(watches).map((group) => (
@@ -164,6 +194,8 @@ function PullRequestGroups({ conversationId, watches, onOpenChat }: PullRequestL
                 watch={watch}
                 context={context}
                 onOpenChat={onOpenChat}
+                folds={folds}
+                chatBranch={chatBranch}
               />
             ))}
           </ul>

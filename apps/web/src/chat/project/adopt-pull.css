@@ -29,17 +29,20 @@
 
 .adopt-toggle > svg:last-child {
   color: var(--faint);
-  transform: rotate(90deg);
 }
 
 .adopt-toggle[aria-expanded='true'] > svg:last-child {
-  transform: rotate(-90deg);
+  transform: rotate(90deg);
 }
 
 .adopt-list {
   display: grid;
   gap: 6px;
   padding: 0 10px 8px;
+}
+
+.adopt-list[hidden] {
+  display: none;
 }
 
 .adopt-list ul {

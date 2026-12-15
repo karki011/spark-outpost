@@ -28,6 +28,19 @@ async function sharedRefExclusions(root: string, stacked: readonly string[]): Pr
   ];
 }
 
+const MADE_HERE =
+  /^(commit|cherry-pick|revert)\b|\((pick|reword|squash|fixup|continue)\)|: Merge made by/;
+
+async function commitsMadeHere(root: string): Promise<Set<string>> {
+  const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gs', 'HEAD']));
+  const made = new Set<string>();
+  for (const row of rows) {
+    const [commit, subject] = row.split('\t');
+    if (commit && subject && MADE_HERE.test(subject)) made.add(commit);
+  }
+  return made;
+}
+
 async function newestImportedCommit(
   root: string,
   start: string,
@@ -38,7 +51,8 @@ async function newestImportedCommit(
   if (arrived.length === 0) return null;
   const shared = await sharedRefExclusions(root, stacked);
   const own = new Set(lines(await maybe(root, ['rev-list', head, '--not', start, ...shared])));
-  return arrived.find((commit) => !own.has(commit)) ?? null;
+  const madeHere = await commitsMadeHere(root);
+  return arrived.find((commit) => !own.has(commit) && !madeHere.has(commit)) ?? null;
 }
 
 async function treeOf(root: string, commit: string): Promise<string | null> {

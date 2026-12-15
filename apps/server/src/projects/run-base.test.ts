@@ -56,6 +56,7 @@ beforeEach(async () => {
   await write(upstream, 'vitest.config.ts', 'export default {};\n');
   await commitAll(upstream, 'base');
   execFileSync('git', ['clone', '-q', upstream, clone]);
+  git(clone, 'config', 'remote.origin.followRemoteHEAD', 'never');
   git(clone, 'checkout', '-q', '-b', 'spark/chat');
 });
 
@@ -116,8 +117,117 @@ describe(
       await commitAll(clone, 'stacked work');
       git(clone, 'push', '-q', 'origin', 'spark/stacked');
       git(clone, 'checkout', '-q', 'spark/chat');
-      expect(await changedPaths(ref)).toEqual([]);
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
       expect(await changedPaths(ref, ['spark/stacked'])).toEqual(['added feature.ts']);
+    });
+
+    it('leaves out upstream changes after a fast-forward with no remote HEAD', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-ff-no-head');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'remote', 'set-head', 'origin', '-d');
+      git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+      expect(git(clone, 'for-each-ref', 'refs/remotes/origin/HEAD')).toBe('');
+      expect(await changedPaths(ref)).toEqual([]);
+    });
+
+    it('leaves out upstream changes when upstream moved on after the fast-forward', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-ff-behind');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'remote', 'set-head', 'origin', '-d');
+      git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+      await write(upstream, 'tools/design-system-mcp/later.ts', 'export const later = 1;\n');
+      await commitAll(upstream, 'even newer main');
+      git(clone, 'fetch', '-q', 'origin');
+      expect(git(clone, 'for-each-ref', 'refs/remotes/origin/HEAD')).toBe('');
+      expect(await changedPaths(ref)).toEqual([]);
+    });
+
+    it('still counts its own commit after a sub-agent rebases its worktree branch onto it', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-sub-agent');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      git(clone, 'push', '-q', '-u', 'origin', 'spark/chat');
+      const second = join(scratch, 'sub-agent');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/slice', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/slice');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
+    it('still counts its own work after it merged the base and a sub-agent branched off', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-merged-base');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'merge', '-q', '--no-ff', '-m', 'merge base', 'origin/main');
+      const second = join(scratch, 'sub-agent-merged');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-merge', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-merge');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
+    it('still counts its own commit after a pull with rebase and a sub-agent branch', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-pull-rebase');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'pull', '-q', '--rebase', 'origin', 'main');
+      const second = join(scratch, 'sub-agent-pulled');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-pull', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-pull');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
+    });
+
+    it('still counts its own commit after a conflicted rebase was continued', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-rebase-continue');
+      await write(clone, 'vitest.config.ts', 'export default { chat: true };\n');
+      await commitAll(clone, 'agent work');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      try {
+        git(clone, 'rebase', 'origin/main');
+      } catch {
+        await write(clone, 'vitest.config.ts', 'export default { chat: true, upstream: true };\n');
+        git(clone, 'add', '-A');
+        git(clone, '-c', 'core.editor=true', 'rebase', '--continue');
+      }
+      expect(git(clone, 'log', '-g', '--format=%gs', 'HEAD')).toContain('rebase (continue)');
+      const second = join(scratch, 'sub-agent-continued');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-continue', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-continue');
+      expect(await changedPaths(ref)).toEqual(['modified vitest.config.ts']);
+    });
+
+    it('still counts work committed on a branch the chat cut from newer main', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-cut-from-main');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'checkout', '-q', '-b', 'slice/one', 'origin/main');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      git(clone, 'push', '-q', '-u', 'origin', 'slice/one');
+      const second = join(scratch, 'sub-agent-cut');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'slice/two', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'slice/one');
+      git(second, 'push', '-q', '-u', 'origin', 'slice/two');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
     it('counts everything against the snapshot when the branch did not move', async () => {

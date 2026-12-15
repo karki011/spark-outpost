@@ -5,6 +5,7 @@ import { filesLabel } from '../chat/changes/change-rules.ts';
 import { Counts, DiffStat, FileChangeList } from '../chat/changes/FileChangeList.tsx';
 import { diffApi, diffKeys } from '../diff/diff-api.ts';
 import { CoreImpactNote } from '../map/CoreImpactNote.tsx';
+import { OutsideChanges, useOutsidePaths } from './OutsideChanges.tsx';
 import { ShipControl } from '../ship/ShipControl.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { runNames } from './run-names.ts';
@@ -45,6 +46,7 @@ export function ChangesPane({ taskId, conversationId, runs }: ChangesPaneProps) 
   const names = new Map(runNames(runs).map((name, index) => [runs[index]!.id, name]));
   const data = summary.data;
   const groups = data?.runs ?? [];
+  const elsewhere = useOutsidePaths(conversationId, runs);
   const settled = runs.length > 0 && runs.every((run) => isTerminalRunStatus(run.status));
   return (
     <div className="wsec" aria-busy={summary.isPending || undefined}>
@@ -62,8 +64,13 @@ export function ChangesPane({ taskId, conversationId, runs }: ChangesPaneProps) 
       )}
       {summary.isError && <p className="wnote first bad">{summary.error.message}</p>}
       {data && groups.length === 0 && (
-        <p className="wnote first">No file changes in this task yet.</p>
+        <p className="wnote first">
+          {elsewhere.length > 0
+            ? 'No file changes in this chat’s own folders.'
+            : 'No file changes in this task yet.'}
+        </p>
       )}
+      <OutsideChanges paths={elsewhere} />
       {groups.length > 0 && <CoreImpactNote impact={data?.core} />}
       {data && data.files > 0 && viewChanges && (
         <button type="button" className="btn sm line chg-open" onClick={() => viewChanges(taskId)}>

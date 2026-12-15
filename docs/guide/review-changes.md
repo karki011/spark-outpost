@@ -11,33 +11,33 @@ Read what the agent changed and keep or undo it. About 2 minutes.
 
 ## Read the diff
 
-1. Select the changed-lines chip in the chat header, or press **⌘D**.
+1. Select the changed-lines chip in the chat header, or **⌘D**.
 2. Pick a file, or type in **Filter files**.
 3. Switch **Unified** and **Split**, select **Wrap** for long lines; **⌘F** searches.
 4. **Esc** closes the drawer.
 
 ![The Changes drawer with the file list and a diff](images/chats-and-modes-diff-drawer-light.png)
 
-When the chat changed files in several linked repos, the list groups them by repo, each with its branch. **All repos** narrows it to one.
+With several linked repos the list groups by repo and branch; **All repos** narrows it to one.
 
-A new file git isn't tracking yet shows **U** and **untracked**.
+A file git isn't tracking yet shows **U** and **untracked**.
 
-Big, generated and binary files stay folded until you select **Load full file** or **Show diff**.
+Big, generated and binary files stay folded until **Load full file** or **Show diff**.
 
 ## Comment on lines
 
 1. Select lines in the diff. The bar under it names them.
-2. Select **Comment**, write what should change, then **Add note**.
+2. Select **Comment**, write what should change, **Add note**.
 3. Repeat in any file. **Notes** lists them, with **Edit** and **Delete**.
 4. Select **Add 2 to message**, then send.
 
-The agent gets each file, its lines, code and your note, when you send.
+The agent gets each file, its lines, code and your note when you send.
 
-Added notes stay, marked **In message**, to check the fix against. **Resolve** removes one; editing queues it again.
+Notes stay, marked **In message**, to check the fix against. **Resolve** removes one; editing requeues it.
 
 ## Keep or revert
 
-Spark keeps changes itself, in a **Changes kept** record: files, lines, commit and pull request.
+Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, pull request.
 
 | To                                   | Select                                                      |
 | ------------------------------------ | ----------------------------------------------------------- |
@@ -46,8 +46,10 @@ Spark keeps changes itself, in a **Changes kept** record: files, lines, commit a
 | Copy kept changes into your checkout | **Bring changes into** _branch_, expanded                   |
 | Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)              |
 
-**Revert file** restores one file, or deletes one the run created. It refuses a file changed since. Commits and pushes stay. The agent is told next turn.
+**Revert file** restores one file, or deletes one the run created. It refuses a file changed since; commits and pushes stay. The agent is told next turn.
 
-Only the agent's own edits count and revert, not changes pulled in from the main branch. Without git, only its edit tools' changes count; a command's go unseen.
+Only the agent's own edits here count and revert, not changes pulled from the main branch. Without git, only its edit tools' changes count; a command's go unseen.
+
+Files it wrote elsewhere are listed under **Changed outside this chat's folders**, uncounted.
 
 **Next:** [Manage a long chat](compaction.md)
