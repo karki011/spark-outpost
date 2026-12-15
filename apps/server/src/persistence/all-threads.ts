@@ -107,6 +107,9 @@ export async function listAllThreads(
         title: chat.title,
         camp: camps.get(chat.id)!,
         status,
+        ...(status === 'working' && chat.latestRun?.waitingOn
+          ? { workingSubagents: chat.latestRun.waitingOn }
+          : {}),
         branch: chat.branch ?? null,
         pullRequest: pulls.get(chat.id) ?? null,
         provider: chat.terminal?.provider ?? agent?.provider ?? null,

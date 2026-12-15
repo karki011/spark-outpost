@@ -48,6 +48,8 @@ export const IPC = {
   pendingChat: 'spark:pending-chat',
   appRendered: 'spark:rendered',
   attentionReport: 'spark:attention',
+  screenRequest: 'spark:screen-request',
+  screenChanged: 'spark:screen-changed',
   viewingReport: 'spark:viewing',
   viewedGet: 'spark:viewed',
   viewedChanged: 'spark:viewed-changed',

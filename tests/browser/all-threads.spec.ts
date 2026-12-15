@@ -97,14 +97,31 @@ test('the Lookout tab lists open chats in every camp, grouped by status', async 
 test('the status filters narrow the table', async ({ page }) => {
   await openAllThreads(page);
   const working = view(page).getByRole('button', { name: /^Working/ });
+  await expect(working).toHaveAccessibleName('Working 2');
+  expect(await working.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   await working.click();
   await expect(working).toHaveAttribute('aria-pressed', 'true');
-  expect((await titles(page).allInnerTexts()).toSorted()).toEqual([
-    'Checkout UI',
-    'Style guide pass',
-  ]);
+  await expect
+    .poll(async () => (await titles(page).allInnerTexts()).toSorted())
+    .toEqual(['Checkout UI', 'Style guide pass']);
   await view(page).getByRole('button', { name: 'Any status' }).click();
   await expect(titles(page)).toHaveCount(6);
+});
+
+test('Lookout mounts only the selected map and releases it on return to the list', async ({
+  page,
+}) => {
+  await openAllThreads(page);
+  const views = view(page).getByRole('group', { name: 'Lookout views' });
+  await views.getByRole('button', { name: 'World map' }).click();
+  const atlas = view(page).getByRole('region', { name: 'World map' });
+  await expect(atlas.getByRole('button', { name: 'Explore storefront' })).toBeVisible();
+  await views.getByRole('button', { name: 'Camp world' }).click();
+  await expect(atlas).toHaveCount(0);
+  await expect(view(page).getByLabel('Explore with arrow keys.', { exact: false })).toBeVisible();
+  await views.getByRole('button', { name: 'List view' }).click();
+  await expect(table(page)).toBeVisible();
+  await expect(view(page).locator('canvas')).toHaveCount(0);
 });
 
 test('keys reach the view, and a chat opens in place with Enter', async ({ page }) => {

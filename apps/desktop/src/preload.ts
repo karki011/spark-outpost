@@ -116,6 +116,11 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     onHourCycle: (callback: (cycle: unknown) => void) => listen(IPC.hourCycleChanged, callback),
   },
   viewing: {
+    onScreenChange: (callback: (onScreen: boolean) => void) => {
+      const unsubscribe = listen(IPC.screenChanged, callback);
+      ipcRenderer.send(IPC.screenRequest);
+      return unsubscribe;
+    },
     report: (chats: string | readonly string[] | null) =>
       ipcRenderer.send(IPC.viewingReport, chats),
     get: () => ipcRenderer.invoke(IPC.viewedGet),
