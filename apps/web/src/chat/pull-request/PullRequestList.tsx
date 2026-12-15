@@ -44,14 +44,14 @@ interface OwnPullRowProps extends PullRequestRowProps {
   chatBranch: string | null;
 }
 
-const BUSY_STATES: ReadonlySet<WatchState> = new Set(['needs_you', 'agent']);
+const OPEN_STATES: ReadonlySet<WatchState> = new Set(['needs_you', 'agent', 'no_access']);
 
 function startsOpen(
   watch: PrWatch,
   chatBranch: string | null,
   state: WatchState | undefined,
 ): boolean {
-  if (state !== undefined && BUSY_STATES.has(state)) return true;
+  if (state !== undefined && OPEN_STATES.has(state)) return true;
   return chatBranch !== null && watch.branch === chatBranch;
 }
 
