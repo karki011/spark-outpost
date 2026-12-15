@@ -18,7 +18,6 @@ import {
   shownChatTitle,
   type ConversationSummary,
   type TeammateTag,
-  THREAD_STATUS_WORDS,
 } from '@spark-outpost/contracts';
 import { ledByText } from '../projects/camp-leaders.ts';
 import { DotsIcon, GripIcon, PinIcon } from '../ui/icons.tsx';
@@ -189,7 +188,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     chat.match?.parts.map((part) => part.text).join(''),
     linked && `with ${linked.name}`,
     leader && ledByText(leader.name),
-    chat.thread && THREAD_STATUS_WORDS[chat.thread.status],
     autoArchived,
   ]);
   const text = (
