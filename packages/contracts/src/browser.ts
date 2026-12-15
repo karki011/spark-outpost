@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEVTOOLS_SHARE } from './devtools-split.ts';
 import { browserZoomSchema, browserZoomStepSchema } from './browser-tab-basics.ts';
 import { attachmentSchema } from './attachments.ts';
 import { parseUrl, type ParsedUrl } from './url.ts';
@@ -112,12 +113,14 @@ export const browserPaneTabSchema = browserTabSchema.extend({
   audible: z.boolean().default(false),
   muted: z.boolean().default(false),
   zoom: browserZoomSchema.default(1),
+  devtools: z.boolean().default(false),
 });
 export type BrowserPaneTab = z.infer<typeof browserPaneTabSchema>;
 
 export const browserPaneStateSchema = z.object({
   chatId: z.string(),
   tabs: z.array(browserPaneTabSchema).max(BROWSER_TABS_MAX),
+  devtoolsSplit: z.number().min(0).max(1).default(DEVTOOLS_SHARE),
 });
 export type BrowserPaneState = z.infer<typeof browserPaneStateSchema>;
 
@@ -154,6 +157,7 @@ export const browserCommandSchema = z.discriminatedUnion('command', [
   z.object({ command: z.literal('hard_reload'), tabId: z.string() }),
   z.object({ command: z.literal('stop'), tabId: z.string() }),
   z.object({ command: z.literal('devtools'), tabId: z.string() }),
+  z.object({ command: z.literal('devtools_split'), share: z.number().min(0).max(1) }),
   z.object({ command: z.literal('select'), tabId: z.string() }),
   z.object({ command: z.literal('close'), tabId: z.string() }),
   z.object({ command: z.literal('reopen') }),

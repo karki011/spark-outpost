@@ -14,6 +14,7 @@ export interface PaneCommandHooks {
   home?(): string;
   pick?(tab: PaneTab, mode: 'element' | 'region' | 'off'): Promise<void>;
   closed?(tab: PaneTab): void;
+  devtoolsSplit?(share: number): void;
 }
 
 async function navigate(panes: BrowserPanes, key: string, tab: PaneTab, typed: string) {
@@ -47,6 +48,10 @@ export async function runPaneCommand(
     if (panes.tabsOf(key).length >= hooks.tabsMax) return;
     const url = panes.takeClosed(key);
     if (url) await runPaneCommand(panes, key, { command: 'new_tab', url }, hooks);
+    return;
+  }
+  if (action.command === 'devtools_split') {
+    hooks.devtoolsSplit?.(action.share);
     return;
   }
   const tab = panes.tab(key, action.tabId);

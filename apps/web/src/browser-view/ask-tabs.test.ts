@@ -23,6 +23,7 @@ function tab(id: string, title: string, url: string): BrowserPaneTab {
     audible: false,
     muted: false,
     zoom: 1,
+    devtools: false,
   };
 }
 

@@ -56,8 +56,16 @@ export async function withDesktopBrowser(page: Page) {
     const iconListeners = new Set<(profile: unknown) => void>();
     Object.assign(window, {
       browserCalls: calls,
-      browserPush: (chatId: string, tabs: Record<string, unknown>[]) => {
-        const state = { chatId, tabs: tabs.map((item, index) => tab(`t${index + 1}`, item)) };
+      browserPush: (
+        chatId: string,
+        tabs: Record<string, unknown>[],
+        extra: Record<string, unknown> = {},
+      ) => {
+        const state = {
+          chatId,
+          tabs: tabs.map((item, index) => tab(`t${index + 1}`, item)),
+          ...extra,
+        };
         stateListeners.forEach((listener) => listener(state));
       },
       browserSnapshot: (chatId: string, image: string | null) =>

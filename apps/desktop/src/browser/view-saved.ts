@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import {
+  clampDevtoolsShare,
+  DEVTOOLS_SHARE,
   BROWSER_ARCHIVED_MAX,
   BROWSER_FAVORITES_MAX,
   BROWSER_SPACES_MAX,
@@ -91,6 +93,7 @@ const savedViewSchema = z.object({
     .catch(DEFAULT_BROWSER_ARCHIVE)
     .default(DEFAULT_BROWSER_ARCHIVE),
   linksIn: browserLinksInSchema.catch(DEFAULT_LINKS_IN).default(DEFAULT_LINKS_IN),
+  devtoolsSplit: z.number().catch(DEVTOOLS_SHARE).default(DEVTOOLS_SHARE),
 });
 export type SavedView = z.infer<typeof savedViewSchema>;
 
@@ -118,6 +121,7 @@ export function emptySavedView(): SavedView {
     searchEngine: DEFAULT_SEARCH_ENGINE,
     archive: DEFAULT_BROWSER_ARCHIVE,
     linksIn: DEFAULT_LINKS_IN,
+    devtoolsSplit: DEVTOOLS_SHARE,
   };
 }
 
@@ -173,6 +177,7 @@ export function parseSavedView(text: string): SavedView {
       searchEngine: parsed.data.searchEngine,
       archive: parsed.data.archive,
       linksIn: parsed.data.linksIn,
+      devtoolsSplit: clampDevtoolsShare(parsed.data.devtoolsSplit),
     };
   } catch {
     return emptySavedView();
@@ -198,6 +203,8 @@ export interface SavedViewStore {
   setArchive(setting: BrowserArchiveSetting): void;
   linksIn(): BrowserLinksIn;
   setLinksIn(choice: BrowserLinksIn): void;
+  devtoolsSplit(): number;
+  setDevtoolsSplit(share: number): void;
 }
 
 export async function loadSavedView(
@@ -250,6 +257,11 @@ export async function loadSavedView(
     linksIn: () => saved.linksIn,
     setLinksIn: (choice) => {
       saved = { ...saved, linksIn: choice };
+      save();
+    },
+    devtoolsSplit: () => saved.devtoolsSplit,
+    setDevtoolsSplit: (share) => {
+      saved = { ...saved, devtoolsSplit: clampDevtoolsShare(share) };
       save();
     },
   };

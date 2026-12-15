@@ -96,6 +96,7 @@ export const SPEC_GROUPS = {
   'terminal-preview-browser': [
     'browser-address-keys',
     'browser-agent',
+    'browser-devtools-split',
     'browser-pane',
     'browser-pane-input',
     'browser-pane-keys',

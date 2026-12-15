@@ -1,4 +1,4 @@
-import type { BrowserProfile } from '@spark-outpost/contracts';
+import type { BrowserPaneState, BrowserProfile } from '@spark-outpost/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { net, type FakeContents } from './electron.fixture.ts';
 import { savedPageZooms } from './page-zoom.ts';
@@ -19,11 +19,15 @@ const DOCS = 'https://docs.example.com/guide';
 const NEWS = 'https://news.example.com/';
 const hooks = { tabsMax: 12 };
 
-function makePanes(saved = memorySaved(), profile: (key: string) => BrowserProfile = () => 'work') {
+function makePanes(
+  saved = memorySaved(),
+  profile: (key: string) => BrowserProfile = () => 'work',
+  stateChanged: (state: BrowserPaneState) => void = () => undefined,
+) {
   return new BrowserPanes({
     window: () => null,
     blockedPorts: () => new Set(),
-    stateChanged: () => undefined,
+    stateChanged,
     snapshot: () => undefined,
     localOriginSeen: () => undefined,
     contextMenu: () => undefined,
@@ -105,6 +109,35 @@ describe('page zoom', () => {
     again.shown = true;
     contentsOf(again).emit('did-navigate', {}, 'https://docs.example.com/other', 200);
     expect(contentsOf(again).zoomFactor).toBe(1.1);
+  });
+
+  it('zooms on the mouse wheel and keeps it with the origin', async () => {
+    const saved = memorySaved();
+    const pushed: number[] = [];
+    const panes = makePanes(
+      saved,
+      () => 'work',
+      (state) => {
+        const zoom = state.tabs[0]?.zoom;
+        if (zoom !== undefined) pushed.push(zoom);
+      },
+    );
+    const tab = await openTab(panes, DOCS);
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    expect(tab.paneTab().zoom).toBe(1.25);
+    expect(saved.profiles.work.zooms).toEqual({ 'https://docs.example.com': 1.25 });
+    expect(pushed).toContain(1.25);
+    contentsOf(tab).emit('zoom-changed', {}, 'out');
+    expect(tab.paneTab().zoom).toBe(1.1);
+  });
+
+  it('ignores the wheel while an agent call is working on the tab', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    tab.agentBusy = 1;
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    expect(tab.paneTab().zoom).toBe(1);
   });
 
   it('leaves the zoom alone when a tab off screen navigates, so the showing tab keeps it', async () => {

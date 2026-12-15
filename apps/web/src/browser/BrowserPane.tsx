@@ -25,6 +25,7 @@ import {
 import { browserViewAvailable, openChatTabInView } from '../browser-view/view-store.ts';
 import { AddressBar } from './AddressBar.tsx';
 import { CopiedUrl, useCopiedUrl } from './CopiedUrl.tsx';
+import { DevtoolsResizer } from './DevtoolsResizer.tsx';
 import { ToolButton } from './ToolButton.tsx';
 import { BrowserTabs } from './BrowserTabs.tsx';
 import { FindBar } from './FindBar.tsx';
@@ -302,11 +303,20 @@ export function BrowserPane({
         <PreviewBadge chatId={chatId} />
       </div>
       {tab?.handoff && <HandoffBanner key={tab.handoff.approvalId} handoff={tab.handoff} />}
-      <div className="bp-view" id="bp-view" data-page-zoom={tab?.zoom ?? 1} ref={view}>
+      <div
+        className="bp-view"
+        id="bp-view"
+        data-page-zoom={tab?.zoom ?? 1}
+        data-devtools={tab?.devtools ? 'open' : undefined}
+        ref={view}
+      >
         {!focused && <p className="bp-elsewhere">The page shows while this chat is focused.</p>}
         {focused && blank && <StartPage chatId={chatId} tab={tab} />}
         {!blank && browser.snapshot && (
           <img className="bp-snapshot" src={browser.snapshot} alt="" />
+        )}
+        {!blank && tab?.devtools && (
+          <DevtoolsResizer chatId={chatId} split={browser.devtoolsSplit} />
         )}
       </div>
     </section>

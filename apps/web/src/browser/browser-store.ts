@@ -4,6 +4,7 @@ import {
   browserClosedTabSchema,
   browserFoundSchema,
   browserPaneStateSchema,
+  DEVTOOLS_SHARE,
   browserPickSchema,
   browserSelectedTextSchema,
   type BrowserCommand,
@@ -18,12 +19,19 @@ import type { PageFinder } from './FindBar.tsx';
 
 export interface ChatBrowser {
   tabs: readonly BrowserPaneTab[];
+  devtoolsSplit: number;
   snapshot: string | null;
   agentOpened: string | null;
   notice: string | null;
 }
 
-const EMPTY: ChatBrowser = { tabs: [], snapshot: null, agentOpened: null, notice: null };
+const EMPTY: ChatBrowser = {
+  tabs: [],
+  devtoolsSplit: DEVTOOLS_SHARE,
+  snapshot: null,
+  agentOpened: null,
+  notice: null,
+};
 
 let chats: ReadonlyMap<string, ChatBrowser> = new Map();
 const listeners = new Set<() => void>();
@@ -55,10 +63,10 @@ export function agentOpenedTab(
 function accept(raw: unknown, pushed: boolean): void {
   const state = browserPaneStateSchema.safeParse(raw);
   if (!state.success) return;
-  const { chatId, tabs } = state.data;
+  const { chatId, tabs, devtoolsSplit } = state.data;
   const before = chats.get(chatId) ?? EMPTY;
   const agentOpened = agentOpenedTab(pushed ? before : { ...before, tabs }, tabs);
-  update(chatId, { tabs, agentOpened });
+  update(chatId, { tabs, agentOpened, devtoolsSplit });
 }
 
 function connect(): void {

@@ -1,4 +1,6 @@
 import {
+  clampDevtoolsShare,
+  DEVTOOLS_SHARE,
   DEFAULT_BROWSER_ARCHIVE,
   DEFAULT_LINKS_IN,
   DEFAULT_SEARCH_ENGINE,
@@ -50,6 +52,7 @@ export function memorySaved(
   let engine: BrowserSearchEngine = DEFAULT_SEARCH_ENGINE;
   let archive: BrowserArchiveSetting = DEFAULT_BROWSER_ARCHIVE;
   let linksIn: BrowserLinksIn = DEFAULT_LINKS_IN;
+  let devtoolsSplit = DEVTOOLS_SHARE;
   const store: SavedViewStore = {
     get: (profile) => profiles[profile],
     setTabs: (profile, tabs: readonly SavedTab[]) => {
@@ -79,6 +82,10 @@ export function memorySaved(
     linksIn: () => linksIn,
     setLinksIn: (next) => {
       linksIn = next;
+    },
+    devtoolsSplit: () => devtoolsSplit,
+    setDevtoolsSplit: (share) => {
+      devtoolsSplit = clampDevtoolsShare(share);
     },
   };
   return { store, profiles };

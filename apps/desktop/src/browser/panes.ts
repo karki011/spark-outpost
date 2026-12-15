@@ -23,7 +23,10 @@ import { CLIPBOARD_WRITE, pagePermissionAllowed, type InputMarks } from './clipb
 import type { PageZooms } from './page-zoom.ts';
 import { BROWSER_PARTITION, requestAllowed, type GuardFacts } from './request-guard.ts';
 import type { SendsTo } from './selection-menu.ts';
+import { DEVTOOLS_SHARE } from '@spark-outpost/contracts';
 import { showTab } from './devtools-dock.ts';
+import { wireZoomGesture } from './tab-basics.ts';
+import { scaleBounds } from './pane-bounds.ts';
 import { browserSession, devtoolsSession, type SessionGuards } from './sessions.ts';
 import { PaneTab } from './tab.ts';
 import { tabsAfterClose } from './tab-rules.ts';
@@ -51,6 +54,7 @@ export interface PanesOptions {
   slotBounds?(tab: PaneTab): BrowserBounds | null | undefined;
   tabUsed?(tab: PaneTab): void;
   pageKey?(tab: PaneTab, input: Input): boolean;
+  devtoolsSplit?(): number;
 }
 
 export interface ChatHome {
@@ -126,7 +130,8 @@ export class BrowserPanes {
   }
 
   state(chatId: string): BrowserPaneState {
-    return { chatId, tabs: this.tabsOf(chatId).map((tab) => tab.paneTab()) };
+    const tabs = this.tabsOf(chatId).map((tab) => tab.paneTab());
+    return { chatId, tabs, devtoolsSplit: this.options.devtoolsSplit?.() ?? DEVTOOLS_SHARE };
   }
 
   private changed(pane: ChatPane): void {
@@ -185,7 +190,7 @@ export class BrowserPanes {
           ),
         changed: () => this.changed(pane),
         popup: (url, opener, shifted) => this.openPopup(pane, url, opener, shifted),
-        viewCreated: (view) => this.attach(view, tab),
+        viewCreated: (view) => this.attach(view, tab, chatId),
         viewClosed: (view) => this.detach(view, tab),
         gone: (owner) => this.close(chatId, owner.id),
         visited: (url, sameDocument) => {
@@ -199,7 +204,7 @@ export class BrowserPanes {
         found: (owner, active, matches) => this.options.found(owner, active, matches),
         devtoolsSession: () =>
           devtoolsSession({ blockedPorts: this.options.blockedPorts, log: this.options.log }),
-        devtoolsDocked: (view, docked) => this.dock(view, docked),
+        devtoolsDocked: (view, docked) => this.dock(view, docked, chatId),
         zoomOf: (url) => this.options.pageZooms?.(chatId).of(url) ?? 1,
         used: (owner) => this.options.tabUsed?.(owner),
         pageKey: (owner, input) => this.options.pageKey?.(owner, input) ?? false,
@@ -259,8 +264,9 @@ export class BrowserPanes {
     return pagePermissionAllowed(CLIPBOARD_WRITE, this.inputMarks(contents), Date.now());
   }
 
-  private attach(view: WebContentsView, tab: PaneTab): void {
+  private attach(view: WebContentsView, tab: PaneTab, chatId: string): void {
     this.byContents.set(view.webContents.id, tab);
+    wireZoomGesture(this, chatId, tab, view.webContents);
     view.setBounds(HIDDEN_BOUNDS);
     this.options.window()?.contentView.addChildView(view);
     this.options.viewAdded?.();
@@ -441,13 +447,7 @@ export class BrowserPanes {
 
   private zoomed(bounds: BrowserBounds): BrowserBounds {
     const contents = this.options.window()?.webContents;
-    const zoom = contents && !contents.isDestroyed() ? contents.getZoomFactor() : 1;
-    return {
-      x: Math.round(bounds.x * zoom),
-      y: Math.round(bounds.y * zoom),
-      width: Math.round(bounds.width * zoom),
-      height: Math.round(bounds.height * zoom),
-    };
+    return scaleBounds(bounds, contents && !contents.isDestroyed() ? contents.getZoomFactor() : 1);
   }
 
   layout(): void {
@@ -459,12 +459,13 @@ export class BrowserPanes {
         const showsActive =
           placement?.chatId === pane.chatId && !placement.covered && tab.active && !tab.peek;
         const bounds = slot !== undefined ? slot : showsActive ? placement.bounds : null;
-        showTab(tab, locked ? null : bounds, (shown) => this.zoomed(shown));
+        const dock = this.options.devtoolsSplit?.();
+        showTab(tab, locked ? null : bounds, (shown) => this.zoomed(shown), dock);
       }
     }
   }
 
-  private dock(view: WebContentsView, docked: boolean): void {
+  private dock(view: WebContentsView, docked: boolean, chatId: string): void {
     const window = this.options.window();
     if (!window || window.isDestroyed()) return;
     if (docked) view.setBounds(HIDDEN_BOUNDS);
@@ -472,6 +473,7 @@ export class BrowserPanes {
     else window.contentView.removeChildView(view);
     if (docked) this.options.viewAdded?.();
     this.layout();
+    this.resync(chatId);
   }
 
   sleepAll(): void {

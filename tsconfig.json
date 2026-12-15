@@ -13,5 +13,5 @@
     "vitest.config.ts",
     "playwright.config.ts"
   ],
-  "exclude": ["scripts/bench/fixture"]
+  "exclude": ["scripts/bench/fixture", "tests/**/*.local.spec.ts"]
 }

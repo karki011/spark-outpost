@@ -31,6 +31,7 @@ function tab(id: string, change: Partial<BrowserPaneTab> = {}): BrowserPaneTab {
     audible: false,
     muted: false,
     zoom: 1,
+    devtools: false,
     ...change,
   };
 }
