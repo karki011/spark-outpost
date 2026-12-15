@@ -124,6 +124,11 @@ test('a chat lists every pull request it opened, by repo, with checks and review
   ).toHaveText(['#8 Add a changelog', '#7 Tidy the notes']);
 
   const tidy = row(page, 7);
+  const tidyFold = tidy.getByRole('button', { name: 'Details for pull request #7' });
+  await expect(tidyFold).toHaveAttribute('aria-expanded', 'false');
+  await expect(tidy.getByRole('list', { name: 'Failing checks on #7' })).toBeHidden();
+  await tidyFold.click();
+  await row(page, 8).getByRole('button', { name: 'Details for pull request #8' }).click();
   await expect(tidy.getByRole('link', { name: '#7 Tidy the notes' })).toHaveAttribute(
     'href',
     pullUrl({ owner: 'acme', repo: 'widgets', number: 7 }),

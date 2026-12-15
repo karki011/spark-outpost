@@ -1,0 +1,2 @@
+change: The Work panel takes less room and tells the truth about work done elsewhere. **Work on a pull request…** now folds away and starts closed, each pull request card under **Links** folds to its number, title, state and checks, and **Changes** lists the files Spark saw written outside this chat's folders instead of saying nothing changed
+do: Use the chevron on a card to open or close it. Spark remembers each one per chat

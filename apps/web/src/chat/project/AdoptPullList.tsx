@@ -21,14 +21,20 @@ interface AdoptPullListProps {
   conversationId: string;
   projectId: string;
   switchesFrom?: string | null;
+  shown?: boolean;
+  onToggle?: () => void;
 }
 
 export function AdoptPullList({
   conversationId,
   projectId,
   switchesFrom = null,
+  shown,
+  onToggle,
 }: AdoptPullListProps) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = shown ?? ownOpen;
+  const toggle = onToggle ?? (() => setOwnOpen((was) => !was));
   const listId = useId();
   const { remote } = useRemoteClient();
   const pulls = useQuery({
@@ -46,7 +52,7 @@ export function AdoptPullList({
         className="adopt-toggle"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((shown) => !shown)}
+        onClick={toggle}
       >
         <PullRequestIcon />
         <span>{ADOPT_LABEL}</span>

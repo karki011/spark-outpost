@@ -15,11 +15,11 @@ Commit, push or open a pull request. About 2 minutes.
 
 ![Ship this task with the PR option, branch and files](images/ship-panel-light.png)
 
-Ship commits only the task's own files, without secret files. Once a PR exists, the button reads **Update PR**. Nothing merges.
+Ship commits the task's own files, never secret files. Once a PR exists, the button reads **Update PR**. Nothing merges.
 
 ## When the agent publishes
 
-Ask for a PR, or set **Full auto → PR**. After changes, the agent handles publishing, including dirty local work without a remote. Your explicit “do not commit/push/open a PR” instructions win.
+Ask for a PR, or set **Full auto → PR**. The agent then publishes, dirty local work included. Your explicit “do not commit/push/open a PR” instructions win.
 
 In threads: [stacks](stacked-pull-requests.md).
 
@@ -34,14 +34,16 @@ In threads: [stacks](stacked-pull-requests.md).
 
 The push uses your shell's logins; tokens never reach the agent. Without `gh`, the PR opens through your GitHub sign-in.
 
-Chat and terminal pull requests appear above the composer and under **Links**, with checks, reviews and comments. **Refresh** re-reads GitHub.
+Chat and terminal pull requests appear above the composer and under **Links**. **Refresh** re-reads GitHub.
 
-**Links** offers **Track here** for a pull request the agent only mentioned in the chat's repositories: tracked, not followed up. Another chat's shows **Opened in** that chat.
+Each card there folds to its number, title, state and checks; the chevron opens the rest, remembered per chat. This chat's is open.
 
-**PR is clean · ready to merge** under the PR row means checks pass and no review thread or follow-up item is open. You merge; **See all ready** opens [the list](ready-to-merge.md).
+**Links** offers **Track here** for a pull request the agent only mentioned: tracked, not followed up. Another chat's shows **Opened in** it.
+
+**PR is clean · ready to merge** under the row means checks pass with no review thread or follow-up item open. You merge; **See all ready** opens [the list](ready-to-merge.md).
 
 ## Ready for review or draft
 
-In **Settings → GitHub**, set **Open pull requests as** to **Ready for review** (default) or **Draft**. Or ask for a draft in your message.
+In **Settings → GitHub**, set **Open pull requests as** to **Ready for review** (default) or **Draft**; or ask in your message.
 
 **Next:** [Let Spark handle PR feedback](pr-follow-up.md)

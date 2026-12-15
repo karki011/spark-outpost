@@ -19,10 +19,10 @@ Hovering the chip shows where the branch started.
 
 ## Work on a pull request
 
-**Work on a pull request…**, in the chip or **Work** panel, adopts one (only you, on the Mac).
+**Work on a pull request…**, in the chip or folded in the **Work** panel, adopts one (only you, on the Mac).
 
 - The agent pushes there without force, merges to update and handles [feedback](pr-follow-up.md).
-- A fork needs maintainer edits allowed. Otherwise, or for a protected branch, the chat gets a `spark/` branch from it.
+- A fork needs maintainer edits allowed. Otherwise, or for a protected branch, the chat gets a `spark/` branch.
 - A chat with its own branch switches in its worktree; commit first. **Work on it here** in **Links** and [**Start chat**](reviews-page.md#open-a-pull-request) adopt too.
 
 ## For every chat in a camp
