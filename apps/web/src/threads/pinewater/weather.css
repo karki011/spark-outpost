@@ -1,0 +1,96 @@
+.sky-settings {
+  display: grid;
+  gap: var(--space-3);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.sky-settings strong {
+  color: var(--text);
+}
+.sky-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.sky-actions input {
+  flex: 1;
+  min-width: 0;
+}
+.atlas-hud .sky-button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: var(--r-sm);
+}
+.atlas-hud .atlas-find {
+  max-width: calc(100% - 42px);
+}
+.atlas[data-night='true'] canvas {
+  filter: brightness(0.62) saturate(0.8);
+}
+.atlas[data-night='true'] .atlas-layer::before {
+  content: '';
+  position: absolute;
+  inset: -100%;
+  z-index: 0;
+  pointer-events: none;
+  background: #12295b70;
+}
+.atlas-layer canvas {
+  z-index: -1;
+}
+.sky-effect {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sky-effect[data-weather='Cloudy'] {
+  background: linear-gradient(125deg, #33485c35, transparent, #34465e44);
+}
+.sky-effect[data-weather='Fog'] {
+  background: linear-gradient(#e2eef052, transparent, #e3edf36b);
+}
+.sky-effect:is([data-weather='Rain'], [data-weather='Storm']) {
+  background: #25456730;
+}
+.sky-effect[data-weather='Storm'] {
+  background: #182e4e54;
+}
+.sky-effect::before {
+  content: '';
+  position: absolute;
+  inset: -120px -36px 0 0;
+}
+.sky-effect:is([data-weather='Rain'], [data-weather='Storm'])::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='122' height='120'%3E%3Cpath stroke='%23d6edff' opacity='.55' d='M16 16l-3 10M60 76l-2 7M104 32l-3 10M22 109l-2 6M77 4l-2 7M34 56l-2 6M111 85l-3 10'/%3E%3C/svg%3E");
+}
+.sky-effect[data-weather='Snow']::before {
+  background:
+    radial-gradient(circle at 11% 15%, white 1.6px, transparent 2px),
+    radial-gradient(circle at 38% 73%, #fff9 1px, transparent 2px),
+    radial-gradient(circle at 82% 34%, #fff 1px, transparent 1.8px),
+    radial-gradient(circle at 65% 90%, #fffc 1.4px, transparent 2px), #f2f9ff26;
+  background-size: 99px 120px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky-effect:is([data-weather='Rain'], [data-weather='Storm'], [data-weather='Snow'])::before {
+    animation: sky-fall 1s linear infinite;
+  }
+  .sky-effect[data-weather='Snow']::before {
+    animation-duration: 5s;
+  }
+}
+@keyframes sky-fall {
+  to {
+    transform: translateY(120px);
+  }
+}
+
+.pw-layout [data-paused='true'] .sky-effect,
+.atlas[data-paused='true'] .atlas-layer {
+  display: none;
+}

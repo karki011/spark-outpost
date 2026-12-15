@@ -7,7 +7,7 @@ function policy(scriptSources: string, frameSources: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search",
     "worker-src 'self'",
     `frame-src 'self' ${frameSources}`,
     "object-src 'none'",

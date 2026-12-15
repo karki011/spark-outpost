@@ -1,6 +1,6 @@
 import './all-threads.css';
 import '../ui/data-table.css';
-import { useId } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import {
   THREAD_GROUP_ORDER,
   THREAD_STATUS_WORDS,
@@ -20,6 +20,11 @@ import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { clearStatuses, toggleStatus, useAllThreadsFilter } from './all-threads-filter.ts';
 import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
 import { useAllThreads } from './use-all-threads.ts';
+
+import { defaultSky } from './pinewater/weather.ts';
+
+const WorldMap = lazy(() => import('./pinewater/WorldMap.tsx'));
+const CampWorld = lazy(() => import('./pinewater/CampWorld.tsx'));
 
 const COLUMNS = ['Chat', 'Camp', 'Branch', 'Pull request', 'Model'];
 
@@ -43,7 +48,7 @@ function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> | null 
           aria-pressed={filter.statuses.includes(status)}
           onClick={() => toggleStatus(status)}
         >
-          <ThreadStatusWord status={status} />
+          <ThreadStatusWord status={status} staticWorking />
           <span
             className={counts ? 'at-chip-count' : 'at-chip-count waiting'}
             aria-hidden={!counts}
@@ -158,7 +163,20 @@ function emptyText(filtered: boolean): string {
   return filtered ? 'No chats match these filters.' : 'No open chats in any camp.';
 }
 
-export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => void }) {
+export function AllThreadsView({
+  onOpenChat,
+  onWorldChat,
+}: {
+  onOpenChat: (id: string) => void;
+  onWorldChat: (id: string | null) => void;
+}) {
+  const [mode, setMode] = useState<'list' | 'atlas' | 'world'>('list');
+  const [sky, onSky] = useState(defaultSky);
+  const [arrival, setArrival] = useState<string | null>(null);
+  function enter(camp: string | null) {
+    setArrival(camp);
+    setMode('world');
+  }
   const titleId = useId();
   const filter = useAllThreadsFilter();
   const threads = useAllThreads(filter.camp, filter.statuses);
@@ -180,11 +198,61 @@ export function AllThreadsView({ onOpenChat }: { onOpenChat: (id: string) => voi
             {shown && ` · ${shown}`}
           </span>
         )}
+        <div className="at-views" role="group" aria-label="Lookout views">
+          <button
+            type="button"
+            className="btn xs ghost"
+            aria-pressed={mode === 'list'}
+            onClick={() => setMode('list')}
+          >
+            List view
+          </button>
+          <button
+            type="button"
+            className="btn xs ghost"
+            aria-pressed={mode === 'atlas'}
+            onClick={() => setMode('atlas')}
+          >
+            World map
+          </button>
+          <button
+            type="button"
+            className="btn xs ghost"
+            aria-pressed={mode === 'world'}
+            onClick={() => enter(null)}
+          >
+            Camp world
+          </button>
+        </div>
       </header>
       <div className="at-body">
         <StatusFilters counts={counts} />
         {threads.data ? (
-          rows.length > 0 ? (
+          mode !== 'list' ? (
+            <Suspense fallback={<Skeleton label="Opening map" shape="list" rows={6} />}>
+              {mode === 'atlas' ? (
+                <WorldMap
+                  sky={sky}
+                  onSky={onSky}
+                  rows={rows}
+                  filtered={filtered}
+                  onOpenChat={onOpenChat}
+                  onWorldChat={onWorldChat}
+                  onEnter={enter}
+                />
+              ) : (
+                <CampWorld
+                  sky={sky}
+                  onSky={onSky}
+                  rows={rows}
+                  arrival={arrival}
+                  onOpenChat={onOpenChat}
+                  onWorldChat={onWorldChat}
+                  onExit={() => setMode('list')}
+                />
+              )}
+            </Suspense>
+          ) : rows.length > 0 ? (
             <ThreadsTable rows={rows} onOpenChat={onOpenChat} />
           ) : (
             <p className="at-empty">{emptyText(filtered)}</p>

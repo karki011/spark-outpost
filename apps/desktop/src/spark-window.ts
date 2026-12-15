@@ -1,8 +1,15 @@
-import { ipcMain, WebContentsView, type BrowserWindow, type IpcMainEvent } from 'electron';
+import {
+  ipcMain,
+  systemPreferences,
+  WebContentsView,
+  type BrowserWindow,
+  type IpcMainEvent,
+} from 'electron';
 import { targetsApi } from './api-token.ts';
 import { BOOT_STATUS, leaveDelay, type BootStep } from './boot-steps.ts';
 import { IPC } from './ipc-channels.ts';
 import { revealGate } from './reveal-gate.ts';
+import { watchWindowVisibility } from './window-visibility.ts';
 import { guardNavigation, openWindow, type WindowOptions } from './window.ts';
 
 const PAINT_FALLBACK_MS = 1_500;
@@ -113,10 +120,20 @@ export function openSparkWindow(options: SparkWindowOptions): SparkWindow {
     );
   }
 
+  const reportVisibility = watchWindowVisibility(
+    window,
+    (onScreen) => window.webContents.send(IPC.screenChanged, onScreen),
+    process.platform === 'darwin' ? systemPreferences : undefined,
+  );
+  const onScreenRequest = (event: IpcMainEvent) => {
+    if (fromApp(event)) reportVisibility();
+  };
+  ipcMain.on(IPC.screenRequest, onScreenRequest);
   ipcMain.on(IPC.bootPainted, onPainted);
   ipcMain.on(IPC.appRendered, onRendered);
   contents.on('did-finish-load', () => send(IPC.bootStatus, status));
   window.on('closed', () => {
+    ipcMain.off(IPC.screenRequest, onScreenRequest);
     reveal.cancel();
     stopListening();
     closeBoot();

@@ -15,11 +15,19 @@ const ICONS: Record<ThreadStatus, ReactNode> = {
 export function ThreadStatusWord({
   status,
   markOnly = false,
+  staticWorking = false,
 }: {
   status: ThreadStatus;
   markOnly?: boolean;
+  staticWorking?: boolean;
 }) {
   const word = THREAD_STATUS_WORDS[status];
+  const icon =
+    staticWorking && status === 'working' ? (
+      <span className="sub-status-dot" aria-hidden="true" />
+    ) : (
+      ICONS[status]
+    );
   if (markOnly) {
     return (
       <span
@@ -30,13 +38,13 @@ export function ThreadStatusWord({
         role="img"
         aria-label={word}
       >
-        {ICONS[status]}
+        {icon}
       </span>
     );
   }
   return (
     <span className="sub-status" data-status={status}>
-      {ICONS[status]}
+      {icon}
       <span>{word}</span>
     </span>
   );

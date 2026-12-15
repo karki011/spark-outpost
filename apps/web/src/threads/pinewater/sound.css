@@ -1,0 +1,40 @@
+.pinewater-mixer {
+  max-width: 420px;
+  gap: var(--space-4);
+}
+.pinewater-mixer h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.pinewater-level {
+  display: grid;
+  grid-template-columns: 5rem 1fr 3rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+.pinewater-level:first-of-type {
+  font-weight: 600;
+}
+.pinewater-level input {
+  accent-color: var(--accent);
+  width: 100%;
+  min-width: 0;
+}
+.pinewater-level output {
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pinewater-mixer p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pinewater-mixer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
