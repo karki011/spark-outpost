@@ -68,7 +68,7 @@ describe('a chat titled from its agreed plan', () => {
 
   it('keeps a plan title that matches the message title through the end of the turn', async () => {
     const { id, runId } = await chat();
-    await t.db.query(`UPDATE runs SET category = 'build' WHERE id = $1`, [runId]);
+    await t.db.query(`UPDATE runs SET category = 'feature' WHERE id = $1`, [runId]);
     const plan = await propose(id, runId, '# Add a dark mode to the settings page');
     await approvePlanDocument(t.db, plan.id, approval(runId));
     expect((await titleOf(id)).source).toBe('auto');
@@ -81,17 +81,17 @@ describe('a chat titled from its agreed plan', () => {
     const { id, runId } = await chat();
     await t.db.query(
       `UPDATE conversations SET title = 'Dark mode for Settings', title_source = 'auto',
-         title_category = 'fix' WHERE id = $1`,
+         title_category = 'bug_fix' WHERE id = $1`,
       [id],
     );
-    await t.db.query(`UPDATE runs SET category = 'build' WHERE id = $1`, [runId]);
+    await t.db.query(`UPDATE runs SET category = 'feature' WHERE id = $1`, [runId]);
     const plan = await propose(id, runId, '# Dark mode for Settings');
     await approvePlanDocument(t.db, plan.id, approval(runId));
     const { rows } = await t.db.query<{ title_category: string }>(
       'SELECT title_category FROM conversations WHERE id = $1',
       [id],
     );
-    expect(rows[0]!.title_category).toBe('build');
+    expect(rows[0]!.title_category).toBe('feature');
   });
 
   it('leaves the name alone when someone other than the user approved the plan', async () => {
@@ -142,7 +142,7 @@ describe('a chat titled from its agreed plan', () => {
 
   it('keeps the plan title when the turn ends with its own title line', async () => {
     const { id, runId } = await chat();
-    await t.db.query(`UPDATE runs SET category = 'build' WHERE id = $1`, [runId]);
+    await t.db.query(`UPDATE runs SET category = 'feature' WHERE id = $1`, [runId]);
     const plan = await propose(id, runId, '# Dark mode for Settings');
     await approvePlanDocument(t.db, plan.id, approval(runId));
     await recordSuggestedTitle(t.db, runId, 'Settings theme work');

@@ -192,41 +192,41 @@ test('threads sit under the camp conversation with their status word', async ({ 
     await statusMarks.evaluateAll((elements) =>
       elements.map((element) => element.getAttribute('title')),
     ),
-  ).toEqual([
-    'Working',
-    'Needs you',
-    'Working',
-    'Held',
-    'Ready for review',
-    'Working',
-    'Needs you',
-    'Held',
-  ]);
+  ).toEqual(['Needs you', 'Working', 'Held', 'Ready for review', 'Working', 'Needs you', 'Held']);
   await expect(storefront.locator('.parent-mark')).toHaveCount(0);
   const rows = await threadRows(page, 'storefront').all();
   const marks = await Promise.all(rows.map((row) => markX(row)));
   const nested = await Promise.all(
     rows.map((row) => row.evaluate((element) => element.classList.contains('nested'))),
   );
-  const at = (want: boolean) => new Set(marks.filter((_, index) => nested[index] === want));
-  expect(at(true).size).toBe(1);
-  expect(at(false).size).toBe(1);
-  expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
+  const led = await Promise.all(
+    rows.map((row) =>
+      row
+        .locator('.status-mark')
+        .count()
+        .then((count) => count > 0),
+    ),
+  );
+  const at = (want: boolean, lead: boolean) =>
+    new Set(marks.filter((_, index) => nested[index] === want && led[index] === lead));
+  expect(at(true, false).size).toBe(1);
+  expect(at(false, false).size).toBe(1);
+  expect(at(false, true).size).toBe(1);
+  expect(Math.min(...at(false, true))).toBeGreaterThan(Math.max(...at(false, false)));
+  expect(Math.min(...at(true, false))).toBeGreaterThan(Math.max(...at(false, true)));
 
   await open.click();
-  await expect(heading(page)).toHaveText('Camp conversation');
+  await expect(heading(page)).toHaveText('New chat');
   await expect(
     storefront.getByRole('button', { name: 'Camp conversation', exact: true }),
   ).toBeVisible();
   await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
-  const [campId] = await seedChats([
-    { title: 'Camp conversation · storefront', projectIds: [storefrontId] },
-  ]);
+  const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
   await page.reload();
   await openChats(page);
   const own = storefront.locator('.rows > li.row').first();
-  await expect(own.locator('.tt')).toHaveText('Camp conversation');
+  await expect(own.locator('.tt')).toHaveText('Invoice overhaul');
   await expect(own.locator('.rpin')).toBeVisible();
   await expect(own.locator('.sub-status')).toHaveCount(0);
   await expect(own.locator('.rgrip')).toHaveCount(0);
@@ -241,7 +241,7 @@ test('threads sit under the camp conversation with their status word', async ({ 
   expect(numbers[0]).toBe(Math.min(...numbers));
   await page.keyboard.press(`Digit${numbers[0]}`);
   await page.keyboard.up('ControlOrMeta');
-  await expect(heading(page)).toHaveText('Camp conversation');
+  await expect(heading(page)).toHaveText('Invoice overhaul');
   await inBothThemes(page, 'camp-open', false);
 });
 
@@ -334,7 +334,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
   await expect(quiet).toHaveAccessibleDescription('Quiet');
   await expect(markOf(quiet)).toHaveAttribute('data-mark', 'quiet');
   await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
-  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Working/);
+  await expect(rowButton(page, LEAD)).toHaveAccessibleDescription(/^Running/);
   const shapes = await sidebar(page)
     .locator('.status-mark, .sub-status')
     .evaluateAll((marks) => {

@@ -56,6 +56,9 @@ test.beforeEach(async ({ page }) => {
     { title: 'Repro on a paired device', id: leadTwo },
   ]);
   await openChats(page);
+  const fold = project(page).locator('button.camp-done');
+  await expect(fold).toHaveText(/4 done/);
+  await fold.click();
   await expect(rows(page)).toHaveCount(6);
 });
 

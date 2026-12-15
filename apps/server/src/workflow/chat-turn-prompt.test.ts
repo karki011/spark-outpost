@@ -8,7 +8,6 @@ vi.mock('../persistence/setup.ts', () => ({ sparkPreferences: readPreferences })
 vi.mock('../crew-flows/builder-chat.ts', () => ({ builderChatScope: async () => null }));
 const splits = vi.hoisted(() => vi.fn(async () => false));
 vi.mock('../threads/availability.ts', () => ({ splitsIntoThreads: splits }));
-vi.mock('../threads/camp-suggestions.ts', () => ({ suggestsThreads: async () => false }));
 const noCamp = vi.hoisted(() => vi.fn(async () => ({ offersMove: false, projectId: null })));
 vi.mock('../persistence/camp-moves.ts', () => ({ campPromptScope: noCamp }));
 

@@ -1,8 +1,4 @@
-import {
-  CAMP_CONVERSATION_TITLE,
-  isDefaultCampTitle,
-  type ConversationSummary,
-} from '@spark-outpost/contracts';
+import { type ConversationSummary } from '@spark-outpost/contracts';
 import { asCampThread, tuckDone } from './row-mark.ts';
 import type { ActiveGroups } from './sidebar-groups.ts';
 
@@ -20,11 +16,6 @@ export interface CampView {
 
 export const campDoneKey = (projectId: string): string => `camp-done-shown:${projectId}`;
 
-function shownConversation(chat: ConversationSummary): ConversationSummary {
-  if (!isDefaultCampTitle(chat.title)) return chat;
-  return { ...chat, title: CAMP_CONVERSATION_TITLE };
-}
-
 interface CampOptions {
   openIds: readonly string[];
   doneShown: (projectId: string) => boolean;
@@ -34,9 +25,12 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
   const camps = new Map<string, Camp>();
   const groups = grouped.groups.map(({ project, chats }) => {
     const own = chats.find((chat) => chat.id === project.campConversationId) ?? null;
+    const leads = new Set(
+      chats.map((chat) => chat.parent?.id).filter((id): id is string => id != null),
+    );
     const threads = chats
       .filter((chat) => chat !== own)
-      .map((chat, index) => asCampThread(chat, index));
+      .map((chat, index) => (leads.has(chat.id) ? chat : asCampThread(chat, index)));
     const pinned = threads.filter((chat) => chat.pinnedAt);
     const shown = doneShown(project.id);
     const tuck = tuckDone(
@@ -45,7 +39,7 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
       shown,
     );
     camps.set(project.id, {
-      conversation: own && shownConversation(own),
+      conversation: own,
       threads,
       tucked: tuck.done,
       doneShown: shown,

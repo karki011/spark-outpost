@@ -18,8 +18,8 @@ import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
 
 export const NOT_FROM_ANOTHER_CHAT =
   'This turn was started by a message from another chat, so it cannot start threads. Only a report or reply from one of this chat’s own threads can start a turn that does. Tell the user if the work needs splitting.';
-export const ONLY_THE_CAMP_CONVERSATION =
-  'Only a camp’s camp conversation starts threads. Do the work here, with provider sub-agents for parts, or tell the user to ask the camp conversation.';
+export const ONLY_A_CHAT_IN_A_CAMP =
+  'Only a chat in a camp starts threads, since each thread needs a worktree and a branch in the camp’s repository. Do the work here, with provider sub-agents for parts, or tell the user to link a folder to this chat.';
 export const ONLY_A_CHAT_TURN = 'Only a chat’s own turn can start threads.';
 
 const STARTED_NEXT =
@@ -34,7 +34,7 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
   const { rows } = await db.query<{ title: string; thread: boolean; top: boolean; camp: boolean }>(
     `SELECT c.title, r.parent_run_id IS NULL AS top,
        EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread,
-       EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id) AS camp
+       EXISTS (SELECT 1 FROM conversation_projects cp WHERE cp.conversation_id = c.id) AS camp
      FROM conversations c JOIN runs r ON r.conversation_id = c.id
      WHERE c.id = $1 AND r.id = $2`,
     [conversationId, runId],
@@ -42,7 +42,7 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
   const row = rows[0];
   if (!row?.top) throw new SparkToolError(ONLY_A_CHAT_TURN);
   if (row.thread) throw new SparkToolError(THREAD_CANNOT_BE_PARENT);
-  if (!row.camp) throw new SparkToolError(ONLY_THE_CAMP_CONVERSATION);
+  if (!row.camp) throw new SparkToolError(ONLY_A_CHAT_IN_A_CAMP);
   const startedBy = await turnStart(db, runId);
   if (startedBy && !coordinatesOwnThreads(startedBy)) {
     throw new SparkToolError(NOT_FROM_ANOTHER_CHAT);

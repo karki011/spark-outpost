@@ -279,7 +279,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 detail.data?.conversation.titleSource === 'auto' ? 'Renamed by Spark' : undefined
               }
             >
-              {chatHeading(title, repos.length > 0, terminalSession || terminalDraft)}
+              {chatHeading(title, terminalSession || terminalDraft)}
             </h1>
             <ChatHeadStatus chat={detail.data?.conversation} />
             <ChatTicketChips chat={tickets} />

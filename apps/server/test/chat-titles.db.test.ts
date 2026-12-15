@@ -76,4 +76,24 @@ describe('the chat title', () => {
     await turn(id, '#title add dark mode');
     expect(await getSummary(t.db, id)).toMatchObject({ title: FAKE_TITLE, titleSource: 'auto' });
   });
+  it('leaves a chat with a linked ticket named after its ticket', async () => {
+    const id = await newChat();
+    await t.db.query(
+      `INSERT INTO tickets (workspace_id, source, key, title, status, status_name, url, updated_at)
+       VALUES ($1, 'jira', 'WEB-418', 'Export', 'in_progress', 'In Progress',
+         'https://jira.example.test/WEB-418', now())`,
+      [t.workspaceId],
+    );
+    await t.db.query(
+      `INSERT INTO conversation_tickets
+         (workspace_id, conversation_id, source, ticket_key, state, linked_by)
+       VALUES ($1, $2, 'jira', 'WEB-418', 'linked', 'user')`,
+      [t.workspaceId, id],
+    );
+    await t.db.query(`UPDATE conversations SET title = 'WEB-418: Export' WHERE id = $1`, [id]);
+
+    await turn(id, '#title move the date helpers');
+
+    expect(await getSummary(t.db, id)).toMatchObject({ title: 'WEB-418: Export' });
+  });
 });

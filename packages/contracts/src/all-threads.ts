@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { chatRefSchema } from './chat-ref.ts';
-import { isDefaultCampTitle } from './projects.ts';
 import { threadStatusSchema } from './thread-status.ts';
 import { threadPullRequestSchema } from './threads.ts';
 
@@ -41,8 +40,5 @@ export function threadStartedBy(
 ): string | null {
   if (row.startedByYou) return STARTED_BY_YOU;
   if (!row.startedBy) return null;
-  const by = isDefaultCampTitle(row.startedBy.title)
-    ? 'the camp conversation'
-    : row.startedBy.title;
-  return `Started by ${by}`;
+  return `Started by ${row.startedBy.title}`;
 }

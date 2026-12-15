@@ -70,6 +70,13 @@
   gap: 0;
 }
 
+.pblock .rows,
+.pblock .camp-open,
+.pblock .camp-done {
+  width: calc(100% - var(--space-2));
+  margin-left: var(--space-2);
+}
+
 .pblock .row.needs:not(.active) {
   --row-bg: color-mix(in srgb, var(--warn) 11%, var(--row-base));
   background: var(--row-bg);

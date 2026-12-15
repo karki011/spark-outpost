@@ -6,7 +6,7 @@ import {
   type RunStatus,
 } from '@spark-outpost/contracts';
 import { campRows, campView } from './camp-groups.ts';
-import { campHomeMark } from './row-mark.ts';
+import { busyChats, campHomeMark, rollUp } from './row-mark.ts';
 import { activeGroups } from './sidebar-groups.ts';
 import type { NativeTerminalSession } from '@spark-outpost/contracts';
 
@@ -126,25 +126,40 @@ describe('campThreadStatus for a Terminal session', () => {
 });
 
 describe('campView', () => {
-  it('takes the camp conversation out of the threads and shortens its title', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront', pinnedAt: 'x' });
+  it('takes the camp conversation out of the threads and keeps its own title', () => {
+    const own = chat(CAMP_ID, { title: 'Invoice overhaul', pinnedAt: 'x' });
     const result = view([own, chat('a')]);
     const shown = result.camps.get('web');
-    expect(shown?.conversation?.title).toBe('Camp conversation');
+    expect(shown?.conversation?.title).toBe('Invoice overhaul');
     expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
     expect(listed(result)).toEqual(['a']);
   });
 
-  it('keeps the short label after the camp is renamed', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · old-storefront' });
-    const shown = view([own, chat('a')]).camps.get('web');
-    expect(shown?.conversation?.title).toBe('Camp conversation');
-    expect(shown?.threads.map((each) => each.id)).toEqual(['a']);
+  it('keeps a camp conversation that has no title yet as it is', () => {
+    const own = chat(CAMP_ID, { title: 'New chat' });
+    expect(view([own]).camps.get('web')?.conversation?.title).toBe('New chat');
   });
 
-  it('keeps a camp conversation the user renamed as it is', () => {
-    const own = chat(CAMP_ID, { title: 'Release train' });
-    expect(view([own]).camps.get('web')?.conversation?.title).toBe('Release train');
+  it('leaves a chat that has threads as a lead, not a thread row', () => {
+    const lead = chat('lead', { latestRun: run('running') });
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const plainChat = chat('plain');
+    const shown = view([lead, piece, plainChat]).camps.get('web');
+
+    const row = (id: string) => shown?.threads.find((each) => each.id === id);
+    expect(row('lead')?.thread).toBeUndefined();
+    expect(row('plain')?.thread?.status).toBe('done');
+    expect(row('piece')?.thread?.status).toBeDefined();
+  });
+
+  it('keeps a lead out of the done fold, however quiet it is', () => {
+    const lead = chat('lead');
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const quiet = [chat('q1'), chat('q2'), chat('q3')];
+    const shown = listed(view([lead, piece, ...quiet]));
+
+    expect(shown).toContain('lead');
+    expect(shown).not.toContain('q1');
   });
 
   it('gives every other chat in the camp a status word', () => {
@@ -173,10 +188,22 @@ describe('campView', () => {
   });
 
   it('serves the shown rows by id for the list', () => {
-    const own = chat(CAMP_ID, { title: 'Camp conversation · storefront' });
+    const own = chat(CAMP_ID, { title: 'Invoice overhaul' });
     const rows = campRows(view([own, chat('a')]).camps);
     expect([...rows.keys()]).toEqual([CAMP_ID, 'a']);
     expect(rows.get('a')?.thread?.status).toBe('done');
+  });
+});
+
+describe('a folded camp', () => {
+  it('still lists a running lead among its busy chats', () => {
+    const lead = chat('lead', { latestRun: run('running') });
+    const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
+    const shown = view([lead, piece]).camps.get('web');
+
+    const busy = busyChats(shown?.threads ?? [], []);
+    expect(busy.map((each) => each.chat.id)).toContain('lead');
+    expect(rollUp(shown?.threads ?? [], [])).toContain('working');
   });
 });
 

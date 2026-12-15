@@ -101,14 +101,6 @@ describe('chatPrompt', () => {
     expect(build({})).not.toContain('threads');
   });
 
-  it('tells a chat in a camp to suggest threads instead of starting them', () => {
-    const prompt = build({ suggestsThreads: true });
-    expect(prompt).toContain(text.SPLIT_SUGGEST);
-    expect(prompt).toContain('"Suggested threads:"');
-    expect(prompt).not.toContain(text.SPLIT_THREADS_TOOL);
-    expect(build({})).not.toContain('Suggested threads');
-  });
-
   it('tells a chat with no camp to use helpers and offer the move with one labelled line', () => {
     const prompt = build({ movesToCamp: true });
     expect(prompt).toContain(text.SPLIT_NO_CAMP);

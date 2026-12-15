@@ -131,7 +131,7 @@ describe('what a Spark tools session can use', () => {
     expect((await sparkAvailability(deps(), turn)).chat_messages).toBe(false);
   });
 
-  it('offers spark_threads to a camp conversation’s own turn, never to another project chat, a thread, a workflow’s turn, a spoken turn or Ask Spark', async () => {
+  it('offers spark_threads to any chat in a camp, never to a chat with no camp, a thread, a workflow’s turn, a spoken turn or Ask Spark', async () => {
     const plain = await startChat(t, 'Split the work');
     const plainTurn = { ...scopeOf(plain.conversationId), runId: plain.runId };
     expect(await sparkAvailability(deps(), plainTurn)).toMatchObject({
@@ -140,7 +140,7 @@ describe('what a Spark tools session can use', () => {
     });
     const parent = await chatWithProject();
     const turn = { ...scopeOf(parent), runId: await turnIn(t, parent, 'running') };
-    expect((await sparkAvailability(deps(), turn)).threads).toBe(false);
+    expect((await sparkAvailability(deps(), turn)).threads).toBe(true);
     await t.db.query(
       `UPDATE projects SET camp_conversation_id = $1
        WHERE id = (SELECT project_id FROM conversation_projects WHERE conversation_id = $1)`,
@@ -182,7 +182,7 @@ describe('what a Spark tools session can use', () => {
     });
   });
 
-  it('lets a parent stop its threads, but not split again, in a turn a thread’s reply started', async () => {
+  it('lets a parent split and stop its threads in a turn a thread’s reply started, but not on a plain message', async () => {
     const parent = await chatWithProject();
     await finishTurn(t, (await turnsOf(t, parent))[0]!.id, 'succeeded');
     const piece = { id: await addThread(t, parent, 'Orders API'), title: 'Orders API' };
@@ -195,7 +195,7 @@ describe('what a Spark tools session can use', () => {
       return sparkAvailability(deps(), { ...scopeOf(parent), runId });
     };
 
-    expect(await fromPiece('reply')).toMatchObject({ threads: false, thread_stop: true });
+    expect(await fromPiece('reply')).toMatchObject({ threads: true, thread_stop: true });
     expect(await fromPiece('message')).toMatchObject({ threads: false, thread_stop: false });
 
     const stranger = { id: (await startChat(t, 'Other')).conversationId, title: 'Other' };

@@ -5,8 +5,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STARTED_BY_YOU, threadStartedBy } from '@spark-outpost/contracts';
 import { listAllThreads } from '../src/persistence/all-threads.ts';
-import { listChatAsks } from '../src/persistence/chat-asks.ts';
-import { listQueue } from '../src/persistence/chat-queue.ts';
 import {
   resolveChatSettings,
   saveCapabilities,
@@ -16,8 +14,6 @@ import { deleteConversation } from '../src/persistence/conversation-actions.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { claimSuggestion, getSuggestion } from '../src/persistence/thread-suggestions.ts';
 import { threadRows } from '../src/persistence/threads.ts';
-import { turnStart } from '../src/threads/asks.ts';
-import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { planFacts } from '../src/threads/plan-facts.ts';
 import { planThreads } from '../src/threads/plan.ts';
@@ -29,7 +25,7 @@ import {
   startThreadsWithSuggestions,
   suggestionThreadIds,
 } from '../src/threads/suggestions.ts';
-import { fakeTarget, finishTurn, turnsOf } from './chat-ask-fixtures.ts';
+import { fakeTarget, finishTurn } from './chat-ask-fixtures.ts';
 import { addThread, turnIn } from './thread-fixtures.ts';
 import { parentChat, projectAt, threadsOf, type ParentChat } from './thread-plan-fixtures.ts';
 import { asksOf, endTask, startTask, type StartedTask } from './thread-report-fixtures.ts';
@@ -340,7 +336,7 @@ describe('suggested threads in a thread’s report', () => {
   });
 });
 
-describe('suggested threads from a chat the user started', () => {
+describe('a chat in a camp that lists suggested threads', () => {
   async function userChat(projectId: string, title = 'Checkout copy'): Promise<string> {
     const id = randomUUID();
     await createConversation(t.db, t.workspaceId, id, { projectIds: [projectId] });
@@ -354,54 +350,19 @@ describe('suggested threads from a chat the user started', () => {
     return runId;
   }
 
-  it('go to the camp conversation once, as a turn that may start them', async () => {
-    const chat = await userChat(camp.projectId);
-    const runId = await endTurn(chat, SUGGESTING);
-
-    await pass();
-    await pass();
-
-    const [sent, ...more] = await asksOf(t, camp.id, 'suggestion');
-    expect(more).toEqual([]);
-    expect(sent).toMatchObject({ from: { id: chat }, fromRunId: runId, state: null });
-    expect(sent!.suggestions.map((item) => item.title)).toEqual(['Refund endpoint', 'Docs']);
-    const turn = (await turnsOf(t, camp.id)).find((row) => row.user_message_id === sent!.id);
-    expect(await turnStart(t.db, turn!.id)).toMatchObject({ kind: 'suggestion' });
-    expect(await threadNeeds(t.db, { conversationId: camp.id, runId: turn!.id })).toMatchObject({
-      threads: true,
-    });
-  });
-
-  it('wait in the queue of a busy camp conversation, never steered into its turn', async () => {
-    await turnIn(t, camp.id, 'running');
+  it('sends them to no other chat, since it can start threads itself', async () => {
     const chat = await userChat(camp.projectId);
     await endTurn(chat, SUGGESTING);
 
     await pass();
 
-    const [sent] = await asksOf(t, camp.id, 'suggestion');
-    const steered = await t.db.query('SELECT 1 FROM member_messages WHERE id = $1', [sent!.id]);
-    const queued = await t.db.query('SELECT 1 FROM chat_queue WHERE id = $1', [sent!.id]);
-    expect([steered.rowCount, queued.rowCount]).toEqual([0, 1]);
-    const [item] = await listQueue(t.db, camp.id);
-    expect(item!.content).toBe('Suggested threads: Refund endpoint, Docs');
+    expect(await asksOf(t, camp.id, 'suggestion')).toEqual([]);
+    expect(await asksOf(t, chat, 'suggestion')).toEqual([]);
   });
 
-  it('show on the chat that suggested them once the camp conversation starts one', async () => {
-    const chat = await userChat(camp.projectId);
-    await endTurn(chat, SUGGESTING);
-    await pass();
-    const [sent] = await asksOf(t, camp.id, 'suggestion');
-
-    await startSuggestion(deps(), camp.id, sent!.suggestions[0]!.id);
-
-    const mine = (await listChatAsks(t.db, chat)).find((ask) => ask.id === sent!.id);
-    expect(mine!.suggestions.filter((item) => item.startedAt !== null)).toHaveLength(1);
-  });
-
-  it('open the camp conversation when the camp has none yet', async () => {
-    const other = await projectAt(t, scratch, 'site');
-    const chat = await userChat(other.id);
+  it('leaves a camp with no camp conversation without one', async () => {
+    const other = await projectAt(t, scratch, 'docs');
+    const chat = await userChat(other.id, 'Docs pass');
     await endTurn(chat, SUGGESTING);
 
     await pass();
@@ -410,19 +371,6 @@ describe('suggested threads from a chat the user started', () => {
       'SELECT camp_conversation_id FROM projects WHERE id = $1',
       [other.id],
     );
-    const opened = rows[0]!.camp_conversation_id;
-    expect(opened).not.toBeNull();
-    expect(await asksOf(t, opened!, 'suggestion')).toHaveLength(1);
-  });
-
-  it('are not sent for a reply without them, by a thread or by the camp conversation', async () => {
-    const chat = await userChat(camp.projectId);
-    await endTurn(chat, 'Done. Suggested threads: None');
-    await endTurn(camp.id, SUGGESTING);
-    await endTurn(api.id, SUGGESTING);
-
-    await pass();
-
-    expect(await asksOf(t, camp.id, 'suggestion')).toEqual([]);
+    expect(rows[0]?.camp_conversation_id).toBeNull();
   });
 });
