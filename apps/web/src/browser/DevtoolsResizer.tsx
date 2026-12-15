@@ -1,10 +1,12 @@
 import './devtools-resize.css';
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   clampDevtoolsShare,
+  DEVTOOLS_GAP,
   DEVTOOLS_SHARE,
   DEVTOOLS_SHARE_MAX,
   DEVTOOLS_SHARE_MIN,
+  dockDevtools,
 } from '@spark-outpost/contracts';
 import { sendBrowserCommand } from './browser-store.ts';
 
@@ -21,7 +23,24 @@ interface DevtoolsResizerProps {
 export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
   const handle = useRef<HTMLDivElement>(null);
   const [dragged, setDragged] = useState<number | null>(null);
+  const [room, setRoom] = useState(0);
   const share = dragged ?? split;
+  const pageHeight = dockDevtools({ x: 0, y: 0, width: 0, height: room }, share).page.height;
+
+  useEffect(() => {
+    const view = handle.current?.closest<HTMLElement>('#bp-view');
+    if (!view) return;
+    const measure = () => setRoom(Math.round(view.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const view = handle.current?.closest<HTMLElement>('#bp-view');
+    view?.style.setProperty('--bp-page-h', `${pageHeight}px`);
+  }, [pageHeight]);
 
   const commit = (next: number) => {
     setDragged(null);
@@ -77,7 +96,7 @@ export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
       aria-valuenow={percent(share)}
       aria-valuetext={`Developer tools take ${percent(share)} percent. Arrow keys resize, Enter resets.`}
       tabIndex={0}
-      style={{ bottom: `${share * 100}%` }}
+      style={{ top: `${pageHeight}px`, height: `${DEVTOOLS_GAP}px` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

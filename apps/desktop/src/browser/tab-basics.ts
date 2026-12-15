@@ -72,6 +72,7 @@ export function wireZoomGesture(
   contents.on('zoom-changed', (_event, direction) => {
     if (tab.agentBusy > 0) return;
     zoom(panes, key, tab, direction === 'out' ? 'out' : 'in');
+    panes.resync(key);
   });
 }
 

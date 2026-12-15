@@ -1,13 +1,5 @@
 import './browser-pane.css';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { BrowserPaneTab } from '@spark-outpost/contracts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
@@ -316,7 +308,6 @@ export function BrowserPane({
         id="bp-view"
         data-page-zoom={tab?.zoom ?? 1}
         data-devtools={tab?.devtools ? 'open' : undefined}
-        style={{ '--bp-page-share': 1 - browser.devtoolsSplit } as CSSProperties}
         ref={view}
       >
         {!focused && <p className="bp-elsewhere">The page shows while this chat is focused.</p>}

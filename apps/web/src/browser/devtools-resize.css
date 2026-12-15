@@ -3,8 +3,6 @@
   z-index: 3;
   left: 0;
   right: 0;
-  height: 6px;
-  margin-bottom: -3px;
   cursor: row-resize;
   touch-action: none;
 }
@@ -23,7 +21,7 @@
 }
 
 .bp-view[data-devtools='open'] .bp-snapshot {
-  height: calc(var(--bp-page-share, 0.55) * 100%);
+  height: var(--bp-page-h, 100%);
   object-fit: cover;
   object-position: top;
 }

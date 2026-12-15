@@ -109,12 +109,18 @@ describe('page zoom', () => {
 
   it('zooms on the mouse wheel and keeps it with the origin', async () => {
     const saved = memorySaved();
+    const pushed: number[] = [];
     const panes = makePanes(saved);
+    panes.options.stateChanged = (state) => {
+      const zoom = state.tabs[0]?.zoom;
+      if (zoom !== undefined) pushed.push(zoom);
+    };
     const tab = await openTab(panes, DOCS);
     contentsOf(tab).emit('zoom-changed', {}, 'in');
     contentsOf(tab).emit('zoom-changed', {}, 'in');
     expect(tab.paneTab().zoom).toBe(1.25);
     expect(saved.profiles.work.zooms).toEqual({ 'https://docs.example.com': 1.25 });
+    expect(pushed).toContain(1.25);
     contentsOf(tab).emit('zoom-changed', {}, 'out');
     expect(tab.paneTab().zoom).toBe(1.1);
   });
