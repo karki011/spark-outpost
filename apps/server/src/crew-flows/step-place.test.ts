@@ -186,6 +186,7 @@ describe('the pull request a run is about', () => {
       'This run is about pull request acme/app#51: the message named none, so Spark picked the most recently updated of this chat’s 3 open pull requests.',
     );
     expect(block).toContain('That pull request is not the branch checked out in this folder');
+    expect(block).not.toContain('gh pr');
   });
 
   it('names a lone open pull request plainly', () => {

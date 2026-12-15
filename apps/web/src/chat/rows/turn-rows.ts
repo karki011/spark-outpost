@@ -15,6 +15,7 @@ import type { CommandView } from '../commands/command-model.ts';
 import type { StepStatus, StepTimes, StepView } from '../run-projection.ts';
 import { stepCallout, type Callout } from './callouts.ts';
 import { askedStepKeys, type CardSteps } from './asked-steps.ts';
+import { groupRows } from './group-rows.ts';
 import { cardAt, type CardMark } from './card-place.ts';
 import { hideSecrets } from '../status/status-text.ts';
 import { REFUSED_VERB, stepActivity } from '../status/step-activity.ts';
@@ -69,7 +70,14 @@ export interface RowGroup {
   live: LiveItem | null;
 }
 
-export type Row = RowItem | RowGroup;
+export interface PullReads {
+  kind: 'pullReads';
+  key: string;
+  number: string;
+  reads: { section: string; status: CommandView['status'] }[];
+}
+
+export type Row = RowItem | RowGroup | PullReads;
 
 export type TurnRowPart =
   | { kind: 'text'; key: string; text: string }
@@ -342,55 +350,6 @@ function placedItems(input: TurnRowInput): Placed[] {
       shotLast(left) - shotLast(right) ||
       (left.time !== null && right.time !== null ? left.time - right.time : 0),
   );
-}
-
-const GROUPED_TONES = new Set<ToolTone>(['read', 'search', 'edit', 'run', 'tool']);
-
-function groupable(item: RowItem): item is GroupedItem {
-  if (item.kind === 'command') return item.command.status !== 'running';
-  if (item.kind === 'thought') return item.step.status !== 'open';
-  if (item.kind !== 'tool' || item.callout) return false;
-  return item.status !== 'open' && GROUPED_TONES.has(item.tone);
-}
-
-function isCallout(row: Row): boolean {
-  return row.kind === 'tool' && Boolean(row.callout);
-}
-
-function isLive(item: RowItem): item is LiveItem {
-  if (item.kind === 'command') return item.command.status === 'running';
-  if (item.kind === 'thought') return !item.detailsOnly && item.step.status === 'open';
-  if (item.kind === 'tool') return item.status === 'open';
-  return false;
-}
-
-function grouped(items: GroupedItem[]): Row[] {
-  const steps = items.filter((item) => item.kind !== 'thought');
-  if (steps.length < 2) return items;
-  return [{ kind: 'group', key: `group-${items[0]!.key}`, items, live: null }];
-}
-
-function withLiveTail(rows: Row[]): Row[] {
-  const last = rows.at(-1);
-  const before = rows.at(-2);
-  if (!last || before?.kind !== 'group' || last.kind === 'group' || !isLive(last)) return rows;
-  if (isCallout(last)) return rows;
-  return [...rows.slice(0, -2), { ...before, live: last }];
-}
-
-export function groupRows(items: readonly RowItem[]): Row[] {
-  const rows: Row[] = [];
-  let run: GroupedItem[] = [];
-  for (const item of items) {
-    if (groupable(item)) {
-      run.push(item);
-      continue;
-    }
-    rows.push(...grouped(run), item);
-    run = [];
-  }
-  rows.push(...grouped(run));
-  return withLiveTail(rows);
 }
 
 function withTodo(items: readonly RowItem[]): RowItem[] {

@@ -6,7 +6,7 @@ export interface FakeAnswer {
 }
 
 const READ =
-  /^\/repos\/([^/]+)\/([^/]+)\/(?:pulls\/(\d+)\/(files|comments)|issues\/(\d+)\/comments|commits\/([^/]+)\/check-runs)$/;
+  /^\/repos\/([^/]+)\/([^/]+)\/(?:pulls\/(\d+)\/(files|comments)|issues\/(\d+)\/comments|commits\/([^/]+)\/(check-runs|status))$/;
 
 export const fakeSha = (pull: FakePull) => pull.sha ?? `sha-${pull.number}`;
 
@@ -35,7 +35,7 @@ export function pullJson(pull: FakePull) {
   };
 }
 
-function paged<T>(items: readonly T[], query: URLSearchParams): T[] {
+export function paged<T>(items: readonly T[], query: URLSearchParams): T[] {
   const perPage = Number(query.get('per_page') ?? 30);
   const page = Number(query.get('page') ?? 1);
   return items.slice((page - 1) * perPage, page * perPage);
@@ -68,8 +68,15 @@ export function pullReadAnswer(
   const inRepo = pulls.filter((pull) => pull.owner === owner && pull.repo === repo);
   if (sha) {
     const pull = inRepo.find((entry) => fakeSha(entry) === sha);
+    if (match[7] === 'status') {
+      const statuses = pull?.statuses ?? [];
+      return {
+        status: 200,
+        body: { total_count: statuses.length, statuses: paged(statuses, query) },
+      };
+    }
     const runs = pull?.checks ?? pull?.checkRuns ?? [];
-    return { status: 200, body: { total_count: runs.length, check_runs: runs } };
+    return { status: 200, body: { total_count: runs.length, check_runs: paged(runs, query) } };
   }
   const number = Number(pullNumber ?? issueNumber);
   const pull = inRepo.find((entry) => entry.number === number);

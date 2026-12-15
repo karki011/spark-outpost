@@ -164,7 +164,9 @@ export async function sparkAvailability(
     ticket_create: sources.some((open) => open.connection.source !== 'servicenow'),
     servicenow: sources.some((open) => open.connection.source === 'servicenow'),
     slack: slack !== null,
-    pull_requests: project && gitHub.connected,
+    pull_requests: scope.reviewRun
+      ? reviewPost?.review.workspaceId === scope.workspaceId && !!reviewPost.review.host
+      : project && gitHub.connected,
     github: gitHub.connected,
     project,
     publish: project && chat,

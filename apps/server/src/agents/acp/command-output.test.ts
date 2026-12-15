@@ -14,6 +14,26 @@ const delta = (id: string, data: string): SessionUpdate => ({
 });
 
 describe('command tracker', () => {
+  it('stores only a safe PR number and section for Codex PR reads', () => {
+    const outputs = see(true, [
+      {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'pr',
+        kind: 'execute',
+        title: 'spark: spark_pr',
+        rawInput: {
+          server: 'spark',
+          tool: 'spark_pr',
+          arguments: { number: 623, section: 'reviewComments', other: 'private' },
+        },
+      },
+    ]);
+    expect(outputs[0]).toMatchObject({
+      kind: 'command_started',
+      description: 'Pull request #623 · Review comments',
+    });
+  });
+
   it('keeps MCP execute calls out of terminal output for every provider', () => {
     for (const title of [
       'mcp.spark.spark_execute',

@@ -25,16 +25,18 @@ export function canFold(parts: readonly TurnRowPart[]): boolean {
 
 function groupedItems(row: Row): GroupedItem[] {
   if (row.kind === 'group') return row.items;
-  if (row.kind === 'todo') return [];
+  if (row.kind === 'todo' || row.kind === 'pullReads') return [];
   return [row];
 }
 
 export function foldSummary(parts: readonly TurnRowPart[]): string {
-  const items = parts.flatMap((part) =>
-    part.kind === 'rows' ? part.rows.flatMap(groupedItems) : [],
-  );
+  const rows = parts.flatMap((part) => (part.kind === 'rows' ? part.rows : []));
+  const items = rows.flatMap(groupedItems);
+  const reads = rows.reduce((n, row) => (row.kind === 'pullReads' ? n + row.reads.length : n), 0);
   const summary = groupSummary({ kind: 'group', key: 'fold', items, live: null });
-  return summary.charAt(0).toLowerCase() + summary.slice(1);
+  const activity = summary.charAt(0).toLowerCase() + summary.slice(1);
+  const pulls = reads === 1 ? '1 PR read' : reads ? reads + ' PR reads' : '';
+  return [activity, pulls].filter(Boolean).join(', ');
 }
 
 export function foldLead(seconds: number | null): string {

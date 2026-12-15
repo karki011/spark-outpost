@@ -18,14 +18,15 @@ Spark cannot create the app for you. On github.com:
 8. **Webhook → Active**: off. Spark polls; it receives no webhooks.
 9. **Repository permissions** (everything else stays **No access**):
 
-   | Permission    | Access         | Used for                                                                                                  |
-   | ------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-   | Metadata      | Read-only      | Mandatory. Repository default branch, collaborator permission lookups for PR follow-up trust.             |
-   | Contents      | Read and write | Pushing the chat's `spark/*` branch over HTTPS.                                                           |
-   | Pull requests | Read and write | Opening, updating and reading pull requests, reviews, review comments, PR comments and follow-up replies. |
-   | Checks        | Read-only      | Check runs and their annotations on a pull request's head commit.                                         |
+   | Permission      | Access         | Used for                                                                                                  |
+   | --------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+   | Metadata        | Read-only      | Mandatory. Repository default branch, collaborator permission lookups for PR follow-up trust.             |
+   | Contents        | Read and write | Pushing the chat's `spark/*` branch over HTTPS.                                                           |
+   | Pull requests   | Read and write | Opening, updating and reading pull requests, reviews, review comments, PR comments and follow-up replies. |
+   | Checks          | Read-only      | Check runs and their annotations on a pull request's head commit.                                         |
+   | Commit statuses | Read-only      | Legacy CI results on the head commit for `spark_pr`.                                                      |
 
-   Not needed today: **Commit statuses** (Spark reads check runs, not the status API) and **Issues** (comments on a pull request are covered by Pull requests). Add **Workflows: Read and write** only if pushed branches change files under `.github/workflows/`; GitHub refuses those pushes without it.
+   Existing installations need to approve the additional read permission. If GitHub denies access, `spark_pr` returns `statusesComplete: false` and leaves otherwise successful CI pending. Pull requests permission covers comments on a pull request. Add **Workflows: Read and write** only if pushed branches change files under `.github/workflows/`; GitHub refuses those pushes without it.
 
 10. **Account permissions** and **Organization permissions**: none. **Subscribe to events**: none.
 11. **Where can this GitHub App be installed?** Choose **Any account** if other people will use your build; **Only on this account** otherwise.
