@@ -1,0 +1,1 @@
+change: A camp no longer shows a **Camp conversation** row above its chats. The camp's own chat is listed by its name like every other chat, and when it has gone quiet you open it from the camp's **···** menu.

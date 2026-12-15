@@ -3,7 +3,7 @@ title: Threads
 section: Threads
 type: reference
 order: 610
-summary: Pieces the camp conversation splits off, each under the chat that started it.
+summary: Pieces a chat in a camp splits off, each under the chat that started it.
 ---
 
 A thread is a piece a chat splits off, and it reports back to that chat. A chat you start with **New chat** is not a thread. What you type in a thread is your message to it.
