@@ -1,20 +1,10 @@
 import './camp-rows.css';
-import { PinIcon } from '../ui/icons.tsx';
 import { StatusMark } from '../ui/status-marks.tsx';
 
 export const CAMP_CHATS_MOVED = 'Its chats stay in the list with no camp.';
 
 export function campConversationLabel(exists: boolean): string {
   return exists ? 'Camp conversation' : 'Open camp conversation';
-}
-
-export function OpenCampRow({ exists, onOpen }: { exists: boolean; onOpen: () => void }) {
-  return (
-    <button type="button" className="camp-open" onClick={onOpen}>
-      <PinIcon />
-      <span>{campConversationLabel(exists)}</span>
-    </button>
-  );
 }
 
 interface CampDoneFoldProps {

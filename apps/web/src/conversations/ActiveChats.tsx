@@ -2,7 +2,7 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
 import { nestThreads } from './camp-nesting.ts';
-import { CampDoneFold, OpenCampRow } from './CampRows.tsx';
+import { CampDoneFold } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
 import { busyChats, rollUp } from './row-mark.ts';
@@ -28,7 +28,6 @@ interface ActiveChatsProps {
   openIds: readonly string[];
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
-  onOpenCamp: (project: Project) => void;
   onToggleDone: (projectId: string) => void;
   onNewInProject: (projectId: string) => void;
   onProjectMenu: (projectId: string, element: HTMLElement) => void;
@@ -52,7 +51,6 @@ export function ActiveChats({
   openIds,
   renderRows,
   onOpenChat,
-  onOpenCamp,
   onToggleDone,
   onNewInProject,
   onProjectMenu,
@@ -107,18 +105,12 @@ export function ActiveChats({
               onMenu={(element) => onProjectMenu(project.id, element)}
               onRename={(name) => onProjectRename(project, name)}
             >
-              {camp.conversation
-                ? renderRows(`camp:${project.id}`, [camp.conversation], {
-                    sortable: false,
-                    enabled: false,
-                    leads: new Set([camp.conversation.id]),
-                  })
-                : !searching && (
-                    <OpenCampRow
-                      exists={project.campConversationId != null}
-                      onOpen={() => onOpenCamp(project)}
-                    />
-                  )}
+              {camp.conversation &&
+                renderRows(`camp:${project.id}`, [camp.conversation], {
+                  sortable: false,
+                  enabled: false,
+                  leads: new Set([camp.conversation.id]),
+                })}
               {renderRows(pinnedIn(project.id), pinned.rows, {
                 sortable: pinned.nested.size === 0,
                 enabled: open,

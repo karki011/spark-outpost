@@ -33,7 +33,7 @@ summary: One-line definitions of the words you see in Spark Outpost - agent, mod
 | **Spark**              | The assistant layer around the agents; also a [named teammate](sparks.md) you make.    |
 | **Spark autonomy**     | What Spark does with finished work: **Automatic** or **Full auto → PR**.               |
 | **Spark Island**       | The Mac app's [panel](desktop-companion.md) atop the screen.                           |
-| **Thread**             | A chat in a camp, [started](split-into-threads.md) by its camp conversation or you.    |
+| **Thread**             | A chat in a camp, [started](split-into-threads.md) by another chat or you.             |
 | **Threads**            | A Work panel tab on a chat that [split a job](threads.md): its threads by status.      |
 | **Sub-agent**          | A [helper](follow-a-turn.md#see-whats-happening) the agent starts itself.              |
 | **SPARK.md**           | A [Spark's](sparks.md) instructions, followed in every chat.                           |

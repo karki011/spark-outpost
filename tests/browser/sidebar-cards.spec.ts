@@ -175,8 +175,7 @@ test('a camp is a filled card with a roll-up of what its threads are doing', asy
 test('threads sit under the camp conversation with their status word', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.sub-tray, .row-tree, .sub-count')).toHaveCount(0);
-  const open = storefront.getByRole('button', { name: 'Open camp conversation' });
-  await expect(open).toBeVisible();
+  await expect(storefront.getByRole('button', { name: /camp conversation/i })).toHaveCount(0);
   await expect(threadRows(page, 'storefront').locator('.tt')).toHaveText([
     LEAD,
     'Cart totals service',
@@ -215,12 +214,6 @@ test('threads sit under the camp conversation with their status word', async ({ 
   expect(Math.min(...at(false, true))).toBeGreaterThan(Math.max(...at(false, false)));
   expect(Math.min(...at(true, false))).toBeGreaterThan(Math.max(...at(false, true)));
 
-  await open.click();
-  await expect(heading(page)).toHaveText('New chat');
-  await expect(
-    storefront.getByRole('button', { name: 'Camp conversation', exact: true }),
-  ).toBeVisible();
-  await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
   const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
   await page.reload();
@@ -230,7 +223,7 @@ test('threads sit under the camp conversation with their status word', async ({ 
   await expect(own.locator('.rpin')).toBeVisible();
   await expect(own.locator('.sub-status')).toHaveCount(0);
   await expect(own.locator('.rgrip')).toHaveCount(0);
-  await expect(storefront.getByRole('button', { name: 'Open camp conversation' })).toHaveCount(0);
+  await expect(storefront.getByRole('button', { name: /camp conversation/i })).toHaveCount(0);
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
   await rowButton(page, LEAD).click();
   await page.keyboard.down('ControlOrMeta');
@@ -242,7 +235,7 @@ test('threads sit under the camp conversation with their status word', async ({ 
   await page.keyboard.press(`Digit${numbers[0]}`);
   await page.keyboard.up('ControlOrMeta');
   await expect(heading(page)).toHaveText('Invoice overhaul');
-  await inBothThemes(page, 'camp-open', false);
+  await inBothThemes(page, 'camp-card', false);
 });
 
 test('a folded project still lists its busy chats, and one opens from there', async ({ page }) => {
@@ -387,7 +380,7 @@ test('a chat with a pull request shows its state after the title', async ({ page
   await inBothThemes(page, 'pull-requests', true);
 });
 
-test('rows, the camp conversation row and the done fold are reached with Tab', async ({ page }) => {
+test('rows and the done fold are reached with Tab', async ({ page }) => {
   const next = async (target: Locator) => {
     for (let press = 0; press < 6; press += 1) {
       await page.keyboard.press('Tab');
@@ -396,7 +389,6 @@ test('rows, the camp conversation row and the done fold are reached with Tab', a
     throw new Error('Tab did not reach the next row');
   };
   await card(page, 'storefront').locator('.proj-head').focus();
-  await next(card(page, 'storefront').getByRole('button', { name: 'Open camp conversation' }));
   await next(rowButton(page, LEAD));
   await rowButton(page, 'E2E checkout tests').focus();
   await next(rowButton(page, 'Payments API v2'));
@@ -448,7 +440,7 @@ test('the cards fit a phone with touch-sized rows', async ({ browser }) => {
   await expect(threadRows(page, 'storefront')).toHaveCount(8);
   await expectNoSidewaysScroll(page);
   const heights = await sidebar(page)
-    .locator('.row-open, .camp-done, .camp-open, .proj-head')
+    .locator('.row-open, .camp-done, .proj-head')
     .evaluateAll((targets) => targets.map((target) => target.getBoundingClientRect().height));
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
   await card(page, 'infra').locator('.proj-head').click();
