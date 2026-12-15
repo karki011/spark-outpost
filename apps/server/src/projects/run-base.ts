@@ -28,6 +28,22 @@ async function sharedRefExclusions(root: string, stacked: readonly string[]): Pr
   ];
 }
 
+async function branchesAhead(root: string, head: string): Promise<string[]> {
+  const local = lines(
+    await maybe(root, ['branch', '--format=%(refname:short)', '--contains', head]),
+  );
+  const remote = lines(
+    await maybe(root, ['branch', '-r', '--format=%(refname:short)', '--contains', head]),
+  );
+  const ahead: string[] = [];
+  for (const name of [...local, ...remote.map((ref) => ref.replace(/^[^/]+\//, ''))]) {
+    if (name === '' || name.includes('HEAD')) continue;
+    const tip = await maybe(root, ['rev-parse', '--verify', '-q', name]);
+    if (tip && tip !== head) ahead.push(name);
+  }
+  return ahead;
+}
+
 async function newestImportedCommit(
   root: string,
   start: string,
@@ -36,7 +52,10 @@ async function newestImportedCommit(
 ): Promise<string | null> {
   const arrived = lines(await maybe(root, ['rev-list', '--topo-order', head, '--not', start]));
   if (arrived.length === 0) return null;
-  const shared = await sharedRefExclusions(root, stacked);
+  const shared = await sharedRefExclusions(root, [
+    ...stacked,
+    ...(await branchesAhead(root, head)),
+  ]);
   const own = new Set(lines(await maybe(root, ['rev-list', head, '--not', start, ...shared])));
   return arrived.find((commit) => !own.has(commit)) ?? null;
 }

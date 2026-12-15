@@ -8,7 +8,7 @@ summary: Commit, push or open a pull request from a chat, and choose whether pul
 
 Commit, push or open a pull request. About 2 minutes.
 
-1. Open **Work → Changes → Open PR**, **Push branch** or **Commit**.
+1. Open **Work → Changes**.
 2. Choose **How to ship**: **Commit**, **Push** or **PR**.
 3. Check branch, files and **Pull request title**.
 4. Select **Open PR**, **Push branch** or **Commit**.
@@ -36,7 +36,7 @@ The push uses your shell's logins; tokens never reach the agent. Without `gh`, t
 
 Chat and terminal pull requests appear above the composer and under **Links**; **Refresh** re-reads GitHub.
 
-Each card folds to state and checks; the chevron opens the rest, per chat.
+Each card folds to state and checks; the chevron opens the rest, remembered per chat.
 
 **Links** offers **Track here** for a pull request the agent only mentioned in the chat's repositories: tracked, not followed up. Another chat's shows **Opened in** that chat.
 

@@ -116,8 +116,22 @@ describe(
       await commitAll(clone, 'stacked work');
       git(clone, 'push', '-q', 'origin', 'spark/stacked');
       git(clone, 'checkout', '-q', 'spark/chat');
-      expect(await changedPaths(ref)).toEqual([]);
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
       expect(await changedPaths(ref, ['spark/stacked'])).toEqual(['added feature.ts']);
+    });
+
+    it('still counts its own commit after a sub-agent rebases its worktree branch onto it', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-sub-agent');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      git(clone, 'push', '-q', '-u', 'origin', 'spark/chat');
+      const second = join(scratch, 'sub-agent');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/slice', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'spark/chat');
+      git(second, 'push', '-q', '-u', 'origin', 'sub-agent/slice');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
     it('counts everything against the snapshot when the branch did not move', async () => {
