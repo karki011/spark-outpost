@@ -107,6 +107,26 @@ describe('page zoom', () => {
     expect(contentsOf(again).zoomFactor).toBe(1.1);
   });
 
+  it('zooms on the mouse wheel and keeps it with the origin', async () => {
+    const saved = memorySaved();
+    const panes = makePanes(saved);
+    const tab = await openTab(panes, DOCS);
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    expect(tab.paneTab().zoom).toBe(1.25);
+    expect(saved.profiles.work.zooms).toEqual({ 'https://docs.example.com': 1.25 });
+    contentsOf(tab).emit('zoom-changed', {}, 'out');
+    expect(tab.paneTab().zoom).toBe(1.1);
+  });
+
+  it('ignores the wheel while an agent call is working on the tab', async () => {
+    const panes = makePanes();
+    const tab = await openTab(panes, DOCS);
+    tab.agentBusy = 1;
+    contentsOf(tab).emit('zoom-changed', {}, 'in');
+    expect(tab.paneTab().zoom).toBe(1);
+  });
+
   it('leaves the zoom alone when a tab off screen navigates, so the showing tab keeps it', async () => {
     const panes = makePanes();
     const hidden = await openTab(panes, 'http://localhost:5173/');

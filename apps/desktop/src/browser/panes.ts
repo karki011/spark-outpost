@@ -25,6 +25,7 @@ import { BROWSER_PARTITION, requestAllowed, type GuardFacts } from './request-gu
 import type { SendsTo } from './selection-menu.ts';
 import { DEVTOOLS_SHARE } from '@spark-outpost/contracts';
 import { showTab } from './devtools-dock.ts';
+import { wireZoomGesture } from './tab-basics.ts';
 import { scaleBounds } from './pane-bounds.ts';
 import { browserSession, devtoolsSession, type SessionGuards } from './sessions.ts';
 import { PaneTab } from './tab.ts';
@@ -189,7 +190,7 @@ export class BrowserPanes {
           ),
         changed: () => this.changed(pane),
         popup: (url, opener, shifted) => this.openPopup(pane, url, opener, shifted),
-        viewCreated: (view) => this.attach(view, tab),
+        viewCreated: (view) => this.attach(view, tab, chatId),
         viewClosed: (view) => this.detach(view, tab),
         gone: (owner) => this.close(chatId, owner.id),
         visited: (url, sameDocument) => {
@@ -263,8 +264,9 @@ export class BrowserPanes {
     return pagePermissionAllowed(CLIPBOARD_WRITE, this.inputMarks(contents), Date.now());
   }
 
-  private attach(view: WebContentsView, tab: PaneTab): void {
+  private attach(view: WebContentsView, tab: PaneTab, chatId: string): void {
     this.byContents.set(view.webContents.id, tab);
+    wireZoomGesture(this, chatId, tab, view.webContents);
     view.setBounds(HIDDEN_BOUNDS);
     this.options.window()?.contentView.addChildView(view);
     this.options.viewAdded?.();

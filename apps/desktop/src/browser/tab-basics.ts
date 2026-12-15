@@ -1,3 +1,4 @@
+import type { WebContents } from 'electron';
 import {
   browserPipResultSchema,
   nextBrowserZoom,
@@ -60,6 +61,18 @@ function zoom(panes: BrowserPanes, key: string, tab: PaneTab, step: 'in' | 'out'
   if (!zooms) return;
   zooms.set(url, nextBrowserZoom(zooms.of(url), step));
   tab.media.syncZoom();
+}
+
+export function wireZoomGesture(
+  panes: BrowserPanes,
+  key: string,
+  tab: PaneTab,
+  contents: WebContents,
+): void {
+  contents.on('zoom-changed', (_event, direction) => {
+    if (tab.agentBusy > 0) return;
+    zoom(panes, key, tab, direction === 'out' ? 'out' : 'in');
+  });
 }
 
 function print(panes: BrowserPanes, tab: PaneTab): void {
