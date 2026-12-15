@@ -187,7 +187,12 @@ test('threads sit under the camp conversation with their status word', async ({ 
     'Billing migration',
     'Draft release notes',
   ]);
-  await expect(threadRows(page, 'storefront').locator('.sub-status')).toHaveText([
+  const statusMarks = threadRows(page, 'storefront').locator('.sub-status');
+  expect(
+    await statusMarks.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('title')),
+    ),
+  ).toEqual([
     'Working',
     'Needs you',
     'Working',

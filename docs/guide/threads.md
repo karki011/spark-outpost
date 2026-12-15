@@ -18,7 +18,7 @@ Only the camp conversation starts them: [ask it to split](split-into-threads.md)
 | Camp line                                       | Its name, [leader](glossary.md#camp-leader), thread count and what its threads do, such as **1 needs you · 2 working** |
 | Thread row                                      | A mark and its status word                                                                                             |
 | **N done**                                      | Finished threads in one row per camp; **Show** lists them                                                              |
-| **Lookout** tab, or **Lookout** in the left bar | Every chat in every camp by status; filter by camp or status                                                           |
+| **Lookout**, above your camps in the Camps sidebar | Every chat in every camp, grouped by status; filter by status                                                          |
 | **History**, search, Home, island               | A row marked **↳** with the camp conversation's name                                                                   |
 | After the camp conversation is deleted          | A chat marked **was part of** and the camp conversation's name                                                         |
 | Top of a thread                                 | **‹** and the camp conversation's name lead back; the status beside the title                                          |

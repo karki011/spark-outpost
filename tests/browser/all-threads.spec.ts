@@ -64,17 +64,15 @@ const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const view = (page: Page) => page.getByRole('main', { name: 'Lookout' });
 const table = (page: Page) => view(page).getByRole('table');
 const titles = (page: Page) => table(page).locator('.at-open');
-const campChoice = (page: Page, name: RegExp) =>
-  sidebar(page).getByRole('list', { name: 'Camps' }).getByRole('button', { name });
+const lookoutRow = (page: Page) => sidebar(page).getByRole('button', { name: 'Lookout' });
 
 async function openAllThreads(page: Page): Promise<void> {
-  await sidebar(page).getByRole('tab', { name: 'Lookout' }).click();
+  await lookoutRow(page).click();
   await expect(table(page)).toBeVisible();
 }
 
 test('the Lookout tab lists open chats in every camp, grouped by status', async ({ page }) => {
   await openAllThreads(page);
-  await expect(rail(page).locator('[aria-current="page"]')).toContainText('Lookout');
   await expect(table(page).locator('.at-group th')).toHaveText([
     /^Needs you · 1/,
     /^Ready for review · 1/,
@@ -96,12 +94,8 @@ test('the Lookout tab lists open chats in every camp, grouped by status', async 
   await expect(table(page)).not.toContainText('Old idea');
 });
 
-test('the camp filter and status filters narrow the table', async ({ page }) => {
+test('the status filters narrow the table', async ({ page }) => {
   await openAllThreads(page);
-  await expect(campChoice(page, /^All camps, 6 chats/)).toHaveAttribute('aria-pressed', 'true');
-  await campChoice(page, /^handbook/).click();
-  await expect(titles(page)).toHaveText(['Style guide pass']);
-  await campChoice(page, /^All camps/).click();
   const working = view(page).getByRole('button', { name: /^Working/ });
   await working.click();
   await expect(working).toHaveAttribute('aria-pressed', 'true');
@@ -109,39 +103,28 @@ test('the camp filter and status filters narrow the table', async ({ page }) => 
     'Checkout UI',
     'Style guide pass',
   ]);
-  await expect(campChoice(page, /^storefront, 1 chat$/)).toBeVisible();
   await view(page).getByRole('button', { name: 'Any status' }).click();
   await expect(titles(page)).toHaveCount(6);
 });
 
 test('keys reach the view, and a chat opens in place with Enter', async ({ page }) => {
-  const active = sidebar(page).getByRole('tab', { name: /^Active/ });
-  await active.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(sidebar(page).getByRole('tab', { name: 'Lookout' })).toBeFocused();
+  await lookoutRow(page).focus();
+  await page.keyboard.press('Enter');
   await expect(table(page)).toBeVisible();
+  await expect(lookoutRow(page)).toHaveAttribute('aria-current', 'page');
   await titles(page).filter({ hasText: 'Checkout UI' }).focus();
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveCount(0);
   await expect(page.locator('header.chat-head h1')).toHaveText('Checkout UI');
-  await expect(sidebar(page).getByRole('tab', { name: /^Active/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
 });
 
-test('the Lookout left bar item opens the same view, and Camps goes back', async ({ page }) => {
-  await rail(page)
-    .getByRole('button', { name: /^Lookout/ })
-    .click();
-  await expect(table(page)).toBeVisible();
-  await expect(sidebar(page).getByRole('tab', { name: 'Lookout' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await rail(page)
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+test('the Lookout row marks itself, and a camp chat goes back to the chats list', async ({
+  page,
+}) => {
+  await openAllThreads(page);
+  await expect(lookoutRow(page)).toHaveAttribute('aria-current', 'page');
+  await expect(rail(page).getByRole('button', { name: /^Lookout/ })).toHaveCount(0);
+  await lookoutRow(page).click();
   await expect(view(page)).toHaveCount(0);
   await expect(sidebar(page).getByRole('tab', { name: /^Active/ })).toHaveAttribute(
     'aria-selected',

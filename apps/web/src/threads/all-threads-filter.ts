@@ -23,10 +23,6 @@ export function useAllThreadsFilter(): AllThreadsFilter {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-export function chooseCamp(camp: string | null): void {
-  publish({ ...current, camp });
-}
-
 export function toggledStatuses(
   statuses: readonly ThreadStatus[],
   status: ThreadStatus,

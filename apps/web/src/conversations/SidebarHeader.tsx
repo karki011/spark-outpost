@@ -8,7 +8,7 @@ import { phoneSwitchOff } from '../phone/use-remote-client.ts';
 
 export type SidebarTab = 'active' | 'history' | 'threads';
 
-const TAB_ORDER: readonly SidebarTab[] = ['active', 'history', 'threads'];
+const TAB_ORDER: readonly SidebarTab[] = ['active', 'history'];
 
 export const LIST_PANEL_ID = 'chat-list-panel';
 export const SEARCH_DELAY_MS = 180;
@@ -195,7 +195,6 @@ export function SidebarTabs({
       <button {...tabProps('history')}>
         History <span className="cnt">{historyCount || ''}</span>
       </button>
-      <button {...tabProps('threads')}>Lookout</button>
     </div>
   );
 }

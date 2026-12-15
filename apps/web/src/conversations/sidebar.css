@@ -404,3 +404,49 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+.lookout-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lookout-row-icon {
+  display: flex;
+  color: var(--faint);
+}
+
+.lookout-row-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lookout-row-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.lookout-row-hint {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+@media (hover: hover) {
+  .lookout-row:hover {
+    background: var(--raise);
+  }
+}
+
+.lookout-row.on {
+  background: var(--sel);
+  color: var(--accent-text);
+}

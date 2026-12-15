@@ -11,11 +11,31 @@ const ICONS: Record<ThreadStatus, ReactNode> = {
   done: <CheckIcon className="sub-status-check" />,
 };
 
-export function ThreadStatusWord({ status }: { status: ThreadStatus }) {
+export function ThreadStatusWord({
+  status,
+  markOnly = false,
+}: {
+  status: ThreadStatus;
+  markOnly?: boolean;
+}) {
+  const word = THREAD_STATUS_WORDS[status];
+  if (markOnly) {
+    return (
+      <span
+        className="sub-status mark-only"
+        data-status={status}
+        title={word}
+        role="img"
+        aria-label={word}
+      >
+        {ICONS[status]}
+      </span>
+    );
+  }
   return (
     <span className="sub-status" data-status={status}>
       {ICONS[status]}
-      <span>{THREAD_STATUS_WORDS[status]}</span>
+      <span>{word}</span>
     </span>
   );
 }

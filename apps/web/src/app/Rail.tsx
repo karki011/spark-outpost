@@ -33,7 +33,6 @@ import {
   RESUME_ICON,
   SETTINGS_ICON,
   SPARKS_ICON,
-  THREADS_ICON,
 } from './rail-icons.tsx';
 import './rail.css';
 
@@ -85,7 +84,6 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
       </svg>
     ),
   },
-  { id: 'threads', label: 'Lookout', icon: THREADS_ICON },
   {
     id: 'browser',
     label: 'Browser',
@@ -180,7 +178,7 @@ const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
 ];
 
 const MAC_ONLY: ReadonlySet<AppView> = new Set(['browser', 'today', 'github', 'spark-run']);
-const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks', 'threads']);
+const PHONE_MORE: ReadonlySet<AppView> = new Set(['map', 'sparks']);
 const PHONE_VIEWS = VIEWS.filter((item) => !PHONE_MORE.has(item.id) && !MAC_ONLY.has(item.id));
 const IN_FLYOUT: ReadonlySet<AppView> = new Set([
   'sparks',

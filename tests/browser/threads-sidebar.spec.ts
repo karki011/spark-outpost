@@ -135,7 +135,7 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(found).toEqual([]);
 }
 
-test('threads sit under their parent, each with its status mark and word', async ({ page }) => {
+test('threads sit under their parent, each with its status mark named', async ({ page }) => {
   for (const [title, mark, word] of [
     ['Payments API v2', 'review', 'Ready for review'],
     ['Cart totals service', 'needs', 'Needs you'],
@@ -144,7 +144,7 @@ test('threads sit under their parent, each with its status mark and word', async
   ] as const) {
     const row = threadRow(page, title);
     await expect(row.locator('.row-open > .status-mark')).toHaveAttribute('data-mark', mark);
-    await expect(row.locator('.row-word')).toHaveText(word);
+    await expect(row.locator('.sub-status')).toHaveAttribute('title', word);
   }
   const colour = (title: string) =>
     threadRow(page, title)
