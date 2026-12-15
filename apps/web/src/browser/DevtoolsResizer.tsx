@@ -14,6 +14,7 @@ const STEP = 0.02;
 const BIG_STEP = 0.1;
 
 const percent = (share: number) => Math.round(share * 100);
+const tidy = (share: number) => Math.round(share * 1000) / 1000;
 
 interface DevtoolsResizerProps {
   chatId: string;
@@ -44,7 +45,10 @@ export function DevtoolsResizer({ chatId, split }: DevtoolsResizerProps) {
 
   const commit = (next: number) => {
     setDragged(null);
-    sendBrowserCommand(chatId, { command: 'devtools_split', share: clampDevtoolsShare(next) });
+    sendBrowserCommand(chatId, {
+      command: 'devtools_split',
+      share: tidy(clampDevtoolsShare(next)),
+    });
   };
 
   const shareAt = (clientY: number) => {
