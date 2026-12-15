@@ -67,10 +67,9 @@ import { useTeammates } from '../teammates/use-teammates.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 
 const HOVER_OPEN_MS = 550;
-const PANEL_LABELS: Record<SidebarTab, string> = {
+const PANEL_LABELS: Record<'active' | 'history', string> = {
   active: 'Active chats',
   history: 'Archived chats',
-  threads: 'Camp filter',
 };
 
 interface ConversationListProps {
@@ -391,7 +390,7 @@ export const ConversationList = memo(function ConversationList({
               ref={listRef}
               id={LIST_PANEL_ID}
               role="tabpanel"
-              aria-label={PANEL_LABELS[tab]}
+              aria-label={PANEL_LABELS[tab === 'threads' ? 'active' : tab]}
               className={`list${dnd.active ? ' dragging' : ''}`}
               data-projection={dnd.shift ?? undefined}
               aria-busy={searching && results.isFetching}
