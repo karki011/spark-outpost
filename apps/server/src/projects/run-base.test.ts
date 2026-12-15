@@ -203,6 +203,7 @@ describe(
         git(clone, 'add', '-A');
         git(clone, '-c', 'core.editor=true', 'rebase', '--continue');
       }
+      expect(git(clone, 'log', '-g', '--format=%gs', 'HEAD')).toContain('rebase (continue)');
       const second = join(scratch, 'sub-agent-continued');
       git(clone, 'worktree', 'add', '-q', second, '-b', 'sub-agent/after-continue', 'origin/main');
       await write(second, 'slice.ts', 'export const slice = 2;\n');
@@ -210,6 +211,23 @@ describe(
       git(second, 'rebase', '-q', 'spark/chat');
       git(second, 'push', '-q', '-u', 'origin', 'sub-agent/after-continue');
       expect(await changedPaths(ref)).toEqual(['modified vitest.config.ts']);
+    });
+
+    it('still counts work committed on a branch the chat cut from newer main', async () => {
+      const ref = await takeGitSnapshot(clone, 'run-cut-from-main');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'checkout', '-q', '-b', 'slice/one', 'origin/main');
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'agent work');
+      git(clone, 'push', '-q', '-u', 'origin', 'slice/one');
+      const second = join(scratch, 'sub-agent-cut');
+      git(clone, 'worktree', 'add', '-q', second, '-b', 'slice/two', 'origin/main');
+      await write(second, 'slice.ts', 'export const slice = 2;\n');
+      await commitAll(second, 'sub-agent work');
+      git(second, 'rebase', '-q', 'slice/one');
+      git(second, 'push', '-q', '-u', 'origin', 'slice/two');
+      expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
     it('counts everything against the snapshot when the branch did not move', async () => {
