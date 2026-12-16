@@ -319,3 +319,32 @@ it('separates anonymous background text from the next prompt even when idle is d
   expect(await read()).toMatchObject({ params: { update: { content: { text: 'same' } } } });
   expect(await read()).toMatchObject({ id: 2 });
 });
+
+it('preserves a completed foreground while background output starts before acceptance', async () => {
+  const { write, read, send } = await pair();
+  const snapshot = (text: string) => ({
+    jsonrpc,
+    method: 'session/update',
+    params: {
+      sessionId: 'root',
+      update: { sessionUpdate: 'agent_message', content: [{ type: 'text', text }] },
+    },
+  });
+  await write(prompt);
+  send(running);
+  send(snapshot('reply'));
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'reply' } } } });
+  send(idle('root', 'cancelled'));
+  send(running);
+  send(snapshot('reply'));
+  send(accepted);
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'reply' } } } });
+  expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'cancelled' } });
+  send(idle());
+  expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Idle: true } } } });
+  send(snapshot('draft'));
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'draft' } } } });
+  send(idle());
+  send(snapshot('fixed'));
+  expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Replace: true } } } });
+});

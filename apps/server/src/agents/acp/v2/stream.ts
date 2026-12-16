@@ -138,10 +138,9 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
             if (root && params.sessionId === root && update.sessionUpdate === 'state_update') {
               if (update.state === 'running' || update.state === 'requires_action') {
                 active = true;
-                if (turn) delete turn.idle;
               } else if (update.state === 'idle' && active) {
                 active = false;
-                if (turn) {
+                if (turn && !turn.idle) {
                   turn.idle = update;
                   finish(controller);
                 } else {

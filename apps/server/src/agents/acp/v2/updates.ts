@@ -127,12 +127,19 @@ function sessionUpdates(sessionId: string) {
   const tools = createToolUpdates();
   const message = messages();
   let fallbackId = randomUUID();
+  let backgroundActive = false;
+  let lastPrompt: string | undefined;
   const tasks = backgroundTasks(sessionId);
   const children = new Set<string>();
   let checklist: unknown;
   let usage: Fields = {};
   const metadata = new Map<string, unknown>();
   return (update: Fields, anonymousId?: string): Fields[] => {
+    if (anonymousId && anonymousId !== lastPrompt) {
+      lastPrompt = anonymousId;
+      fallbackId = randomUUID();
+      backgroundActive = false;
+    }
     switch (update.sessionUpdate) {
       case 'user_message':
       case 'user_message_chunk':
@@ -147,7 +154,12 @@ function sessionUpdates(sessionId: string) {
       case 'terminal_output_chunk':
         return tools(update);
       case 'state_update':
-        if (update.state === 'idle') fallbackId = randomUUID();
+        if (!anonymousId && (update.state === 'running' || update.state === 'requires_action')) {
+          backgroundActive = true;
+        } else if (update.state === 'idle' && backgroundActive) {
+          backgroundActive = false;
+          fallbackId = randomUUID();
+        }
         return tasks(update.background);
       case 'subagent_update': {
         const id = update.sessionId;
