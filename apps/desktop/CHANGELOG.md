@@ -4,6 +4,12 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.6-beta.2
+
+- **Find reviews that need you.** Open Focus in GitHub Reviews to see pull requests that need your attention. Search review settings by repository or owner, with enabled repositories first.
+- **Claude cache usage is back in ACP v2.** Open the context ring to check the estimated cache lifetime. Spark skips cache-based summaries when the last turn lacks reliable usage data.
+- **Keep your place in long chats.** Late usage reports and subagent summaries no longer interfere with the main chat’s compaction decisions.
+
 ## 0.1.6-beta.1
 
 - **Try ACP v2 across providers.** Turn on **ACP v2 preview** in **Settings → Chats & autonomy**. Spark tries v2 on the next connection and falls back to v1 when needed. Running chats continue uninterrupted.
