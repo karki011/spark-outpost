@@ -301,6 +301,7 @@ export function sparkMcpServer(
   scope: SparkScope,
   available: SparkAvailability,
   stopped?: AbortSignal,
+  requestedTool?: string,
 ): McpServer {
   const tools = sparkToolsFor(scope, available);
   const server = new McpServer(
@@ -311,7 +312,8 @@ export function sparkMcpServer(
   const composesActions = tools.some((tool) => tool.acts);
   const acts = (tool: SparkTool) =>
     tool.acts === true || (tool.name === 'spark_execute' && composesActions);
-  for (const tool of tools) {
+  const requested = requestedTool && tools.find((tool) => tool.name === requestedTool);
+  for (const tool of requested ? [requested] : tools) {
     server.registerTool(
       tool.name,
       {

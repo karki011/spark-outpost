@@ -68,7 +68,9 @@ function toolUpdate(message: Message): Message | null {
   if (message.method !== SESSION_UPDATE) return null;
   const update = asRecord(asRecord(message.params)?.update);
   const kind = update?.sessionUpdate;
-  return kind === 'tool_call' || kind === 'tool_call_update' ? update : null;
+  return kind === 'tool_call' || kind === 'tool_call_update' || kind === 'tool_call_content_chunk'
+    ? update
+    : null;
 }
 
 function withToolOutputRedacted(message: Message): Message {
@@ -203,7 +205,20 @@ export function createProtocolRecorder(): ProtocolRecorder {
     `${direction === 'to_agent' ? 'from_agent' : 'to_agent'}:${id}`;
 
   const scrubSecrets = (direction: ProtocolDirection, message: Message, rpcId: string | null) => {
-    if (message.method === AUTH_STATUS) return withoutEmails(message) as Message;
+    if (message.method === SESSION_UPDATE) {
+      const params = asRecord(message.params);
+      const update = asRecord(params?.update);
+      if (
+        update?.sessionUpdate === 'terminal_output_chunk' ||
+        update?.sessionUpdate === 'terminal_update'
+      ) {
+        const { data, output, ...metadata } = update;
+        if (data !== undefined || output !== undefined)
+          return { ...message, params: { ...params, update: metadata } };
+      }
+    }
+    if (message.method === AUTH_STATUS || message.method === 'auth/status_update')
+      return withoutEmails(message) as Message;
     if (typeof message.method === 'string' && SESSION_OPENERS.has(message.method)) {
       return withMcpSecretsRedacted(message);
     }

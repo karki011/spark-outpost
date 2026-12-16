@@ -1,3 +1,4 @@
+import { recordRunMetrics } from '../src/workflow/run-metadata.ts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { analyticsInsightsSchema } from '@spark-outpost/contracts';
@@ -54,6 +55,34 @@ async function seedCachedTurn(
 }
 
 describe('GET /api/analytics/insights', () => {
+  it('groups recorded first output by provider and wire version, skipping older turns', async () => {
+    const chat = await seedProjectChat(t.db, t.workspaceId, 'timings');
+    await seedAnalyticsTurn(t.db, { conversationId: chat, createdAt: minutesAgo(30) });
+    for (const [provider, acpVersion, firstOutputMs] of [
+      ['claude', 1, 102],
+      ['claude', 1, 500],
+      ['claude', 2, 330],
+      ['codex', 2, 500],
+    ] as const) {
+      const runId = await seedAnalyticsTurn(t.db, {
+        conversationId: chat,
+        provider,
+        createdAt: minutesAgo(2),
+      });
+      await recordRunMetrics(t.db, runId, {
+        durationMs: 801,
+        toolCallCount: 1,
+        acpVersion,
+        firstOutputMs,
+      });
+    }
+    expect((await insights()).responseTimes).toEqual([
+      { provider: 'claude', version: 1, count: 2, medianMs: 301 },
+      { provider: 'claude', version: 2, count: 1, medianMs: 330 },
+      { provider: 'codex', version: 2, count: 1, medianMs: 500 },
+    ]);
+  });
+
   it('answers five rows that wait for data in an empty workspace', async () => {
     const report = await insights();
     expect(report.totalUsd).toBe(0);

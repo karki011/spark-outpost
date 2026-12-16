@@ -78,6 +78,24 @@ describe('audit recorder', () => {
     expect(calls).toBe(1);
   });
 
+  it('counts v2 calls once across chunks and status changes in a turn', async () => {
+    const { audit } = recorder();
+    for (const [toolCallId, sessionUpdate] of [
+      ['a', 'tool_call_update'],
+      ['a', 'tool_call_content_chunk'],
+      ['b', 'tool_call_content_chunk'],
+      ['b', 'tool_call_update'],
+      ['a', 'tool_call_update'],
+    ]) {
+      audit.message('from_agent', {
+        method: 'session/update',
+        params: { update: { toolCallId, sessionUpdate } },
+      });
+    }
+    expect(audit.toolCallCount()).toBe(2);
+    await audit.close();
+  });
+
   it('counts tool calls the agent starts', async () => {
     const { audit } = recorder();
     const update = (sessionUpdate: string) => ({

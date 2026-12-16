@@ -1,0 +1,171 @@
+import type { AnyMessage } from '@agentclientprotocol/sdk/unstable';
+import { afterEach, expect, it, vi } from 'vitest';
+import { protocolStream } from './stream.ts';
+
+const jsonrpc = '2.0' as const;
+const init = {
+  jsonrpc,
+  id: 0,
+  method: 'initialize',
+  params: { protocolVersion: 1, clientInfo: { name: 'spark', version: '1' } },
+};
+const prompt = {
+  jsonrpc,
+  id: 1,
+  method: 'session/prompt',
+  params: { sessionId: 'root', prompt: [{ type: 'text', text: 'Hello' }] },
+};
+const idle = (sessionId = 'root', stopReason = 'end_turn') => ({
+  jsonrpc,
+  method: 'session/update',
+  params: { sessionId, update: { sessionUpdate: 'state_update', state: 'idle', stopReason } },
+});
+const accepted = { jsonrpc, id: 1, result: { messageId: 'a' } };
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+async function initialize(acpV2?: boolean) {
+  const writes: AnyMessage[] = [];
+  let send!: (message: AnyMessage) => void;
+  const stream = protocolStream(
+    {
+      readable: new ReadableStream<AnyMessage>({
+        start(controller) {
+          send = (m) => controller.enqueue(m);
+        },
+      }),
+      writable: new WritableStream<AnyMessage>({
+        write(m) {
+          writes.push(m);
+        },
+      }),
+    },
+    acpV2,
+  );
+  const reader = stream.readable.getReader();
+  const writer = stream.writable.getWriter();
+  const read = async () => (await reader.read()).value;
+  const write = (m: AnyMessage) => writer.write(m);
+  await write(init);
+  return { write, read, send, writes, stream };
+}
+
+it.each([
+  [undefined, undefined, 1],
+  [undefined, '1', 2],
+  [false, '1', 1],
+  [true, '0', 2],
+] as const)('offers the configured version (saved %s, env %s)', async (saved, env, version) => {
+  vi.stubEnv('SPARK_ACP_V2', env);
+  const { writes } = await initialize(saved);
+  expect(writes[0]).toMatchObject({ params: { protocolVersion: version } });
+});
+
+it.each([-32000, -32603])(
+  'passes through initialization error %i without retrying',
+  async (code) => {
+    const { read, send, writes } = await initialize(true);
+    const response = { jsonrpc, id: 0, error: { code, message: 'Initialization failed' } };
+    send(response);
+    expect(await read()).toEqual(response);
+    expect(writes).toHaveLength(1);
+  },
+);
+
+it('returns a second version rejection without another retry', async () => {
+  const { read, send, writes } = await initialize(true);
+  const error = { code: -32022, message: 'Unsupported protocol version' };
+  send({ jsonrpc, id: 0, error });
+  send({ jsonrpc, id: 0, error });
+  expect(await read()).toEqual({ jsonrpc, id: 0, error });
+  expect(writes.slice(1)).toEqual([init]);
+});
+
+async function pair(version = 2) {
+  const { write, read, send, writes, stream } = await initialize(true);
+  expect(writes[0]).toMatchObject({ params: { protocolVersion: 2 } });
+  if (version < 0)
+    send({ jsonrpc, id: 0, error: { code: version, message: 'Unsupported initialization' } });
+  send({
+    jsonrpc,
+    id: 0,
+    result: { protocolVersion: Math.max(1, version), capabilities: { session: {} } },
+  });
+  expect(await read()).toMatchObject({ id: 0, result: { protocolVersion: 1 } });
+  expect(stream.wireVersion).toBe(Math.max(1, version));
+  return { write, read, send, writes };
+}
+
+it.each([1, -32602, -32600, -32022])(
+  'preserves v1 after downgrade or rejected initialization (%i)',
+  async (version) => {
+    const { write, read, send, writes } = await pair(version);
+    if (version < 0) expect(writes[1]).toEqual(init);
+    await write(prompt);
+    expect(writes.at(-1)).toEqual(prompt);
+    const result = { jsonrpc, id: 1, result: { stopReason: 'end_turn' } };
+    send(result);
+    expect(await read()).toEqual(result);
+    expect(writes).toHaveLength(version === 1 ? 2 : 3);
+  },
+);
+
+it.each([true, false])('waits for both acceptance and root idle (idle first %s)', async (early) => {
+  const { write, read, send } = await pair();
+  await write(prompt);
+  send(idle('child', 'cancelled'));
+  send(early ? idle() : accepted);
+  const checkpoint = { jsonrpc, method: '_checkpoint', params: {} };
+  send(checkpoint);
+  expect(await read()).toEqual(checkpoint);
+  send(early ? accepted : idle());
+  expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
+});
+
+it('combines concurrent steering into a single stop and passes through cancellation', async () => {
+  const { write, read, send, writes } = await pair();
+  await write(prompt);
+  send(accepted);
+  await write({ ...prompt, id: 2, method: '_session/steering' });
+  expect(writes.at(-1)).toEqual({ ...prompt, id: 2 });
+  send({ jsonrpc, id: 2, result: { messageId: 'b' } });
+  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'injected' } });
+  const cancel = { jsonrpc, method: 'session/cancel', params: { sessionId: 'root' } };
+  await write(cancel);
+  expect(writes.at(-1)).toEqual(cancel);
+  send(idle('root', 'cancelled'));
+  expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'cancelled' } });
+});
+
+it('does not replay failed work or offer unknown permissions', async () => {
+  const { write, read, send, writes } = await pair();
+  await write(prompt);
+  send({
+    jsonrpc,
+    id: 1,
+    method: 'session/request_permission',
+    params: { sessionId: 'root', title: 'unknown', subject: { type: 'unsupported' } },
+  });
+  send(accepted);
+  send(idle('root', 'error'));
+  expect(await read()).toMatchObject({ id: 1, error: { code: -32603 } });
+  expect(writes).toHaveLength(3);
+  expect(writes.at(-1)).toMatchObject({ id: 1, result: { outcome: { outcome: 'cancelled' } } });
+});
+
+it('settles background work after the initial stop and never sends a stale steer', async () => {
+  const { write, read, send, writes } = await pair();
+  await write(prompt);
+  send(accepted);
+  send(idle());
+  expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
+  await write({ ...prompt, id: 2, method: '_session/steering' });
+  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'promptRequired' } });
+  expect(writes).toHaveLength(2);
+  send(idle());
+  expect(await read()).toMatchObject({
+    params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } } },
+  });
+});

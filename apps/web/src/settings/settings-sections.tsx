@@ -30,6 +30,7 @@ import { MORNING_BRIEF_LABEL } from '../spark/MorningBriefSetting.tsx';
 import { ResetSection, KEEP_KEYS_LABEL } from '../reset/ResetSection.tsx';
 import { HelpSection, helpRows } from '../help/HelpSection.tsx';
 import { AUTO_CONTINUE_LABEL } from './AutoContinueSetting.tsx';
+import { ACP_V2_LABEL } from './AcpV2Setting.tsx';
 import { ARCHIVE_INACTIVE_LABEL } from './ArchiveInactiveSetting.tsx';
 import { CODE_MODE_LABEL } from './CodeModeSetting.tsx';
 import { PLUGINS_LABEL } from './PluginsSettings.tsx';
@@ -267,6 +268,7 @@ export const SETTINGS_SECTIONS = [
       COLLAPSE_TURNS_LABEL,
       ARCHIVE_INACTIVE_LABEL,
       CODE_MODE_LABEL,
+      ACP_V2_LABEL,
       INSTRUCTIONS_LABEL,
       TERMINAL_RECORD_LABEL,
       PLUGINS_LABEL,

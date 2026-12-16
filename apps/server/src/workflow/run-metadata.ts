@@ -178,6 +178,8 @@ export async function recordFollowedInstructions(
 }
 
 export interface RunMetrics {
+  acpVersion?: 1 | 2;
+  firstOutputMs?: number;
   memoryDelivery?: MemoryDelivery | null;
   durationMs: number;
   toolCallCount: number;
@@ -212,10 +214,18 @@ export async function recordRunMetrics(
 ): Promise<void> {
   const { rows } = await db.query<CostInputs>(
     `UPDATE runs SET duration_ms = $2, tool_call_count = $3,
-       memory_delivery = COALESCE(memory_delivery, $4::jsonb) WHERE id = $1
+       memory_delivery = COALESCE(memory_delivery, $4::jsonb),
+       acp_version = COALESCE(acp_version, $5), first_output_ms = COALESCE(first_output_ms, $6) WHERE id = $1
      RETURNING provider, COALESCE(used_model, model) AS model, cost_usd, input_tokens,
        output_tokens, cached_read_tokens, cached_write_tokens`,
-    [runId, Math.round(metrics.durationMs), metrics.toolCallCount, metrics.memoryDelivery ?? null],
+    [
+      runId,
+      Math.round(metrics.durationMs),
+      metrics.toolCallCount,
+      metrics.memoryDelivery ?? null,
+      metrics.acpVersion ?? null,
+      metrics.firstOutputMs ?? null,
+    ],
   );
   const run = rows[0];
   if (!run || run.cost_usd !== null || !standardTier) return;

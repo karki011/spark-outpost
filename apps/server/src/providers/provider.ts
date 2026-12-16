@@ -103,6 +103,7 @@ export interface LiveTurn {
 }
 
 export interface ProviderTurn {
+  acpV2?: boolean;
   prompt: string;
   live?: LiveTurn;
   attachments?: readonly TurnAttachment[];
@@ -137,7 +138,7 @@ export interface ProviderTurn {
   userMcp?: readonly UserMcpLaunch[];
   spark?: SparkSessionPrefs;
   sparkScope?: SparkScope;
-  clock?: { mark(phase: string): void };
+  clock?: { mark(phase: string): void; negotiated?(version: 1 | 2): void };
 }
 
 export type MessagePhase = 'commentary' | 'final';

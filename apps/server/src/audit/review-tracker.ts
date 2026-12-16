@@ -44,7 +44,9 @@ export function createReviewTracker(): ReviewTracker {
 export function permissionToolCallId(message: unknown): string | null {
   const fields = objectFields(message);
   if (fields.method !== 'session/request_permission') return null;
-  const id = objectFields(objectFields(fields.params).toolCall).toolCallId;
+  const params = objectFields(fields.params);
+  const subject = objectFields(params.subject);
+  const id = objectFields(params.toolCall ?? subject.toolCall).toolCallId ?? subject.toolCallId;
   return typeof id === 'string' ? id : null;
 }
 

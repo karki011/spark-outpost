@@ -2,6 +2,8 @@ import type { ProviderOutput } from '../providers/provider.ts';
 
 export interface StartClock {
   mark(phase: string): void;
+  negotiated(version: 1 | 2): void;
+  metrics(): { acpVersion: 1 | 2; firstOutputMs: number } | null;
   firstOutput(): string | null;
 }
 
@@ -19,6 +21,7 @@ export function createStartClock(now: () => number = () => performance.now()): S
   const phases: string[] = [];
   const began = now();
   let last = began;
+  let version: 1 | 2 | undefined;
   let reported = false;
   const mark = (phase: string) => {
     if (reported) return;
@@ -28,6 +31,14 @@ export function createStartClock(now: () => number = () => performance.now()): S
   };
   return {
     mark,
+    negotiated(value) {
+      if (!reported) version = value;
+    },
+    metrics() {
+      return reported && version
+        ? { acpVersion: version, firstOutputMs: Math.round(last - began) }
+        : null;
+    },
     firstOutput() {
       if (reported) return null;
       mark('first output');

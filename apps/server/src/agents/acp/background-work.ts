@@ -25,6 +25,7 @@ const ORIGIN_KEY = '_claude/origin';
 const originSchema = z.object({ kind: z.string().min(1) });
 
 export function endsAgentCycle(update: SessionUpdate): boolean {
+  if (update.sessionUpdate === 'session_info_update') return update._meta?.sparkV2Idle === true;
   if (update.sessionUpdate !== 'usage_update') return false;
   if (update.cost) return true;
   return originSchema.safeParse(objectFields(update._meta)[ORIGIN_KEY]).success;

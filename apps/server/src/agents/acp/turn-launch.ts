@@ -22,7 +22,7 @@ import { supportsDo, type AgentDefinition } from './agents.ts';
 import { CODEX_PLAIN_SANDBOX_NOTE, prepareCodexLaunch } from './codex-launch.ts';
 import { codexGitWrites } from './codex-permissions.ts';
 import { codexUserMcpNames } from './codex-mcp.ts';
-import { connectionKey, type ConnectionKey } from './connection-key.ts';
+import { connectionKey, launchInstructions, type ConnectionKey } from './connection-key.ts';
 import { noFolderAccessNote, primaryOnlyNote } from './folder-notes.ts';
 import { startLiveConnection, type LiveConnection } from './live-connection.ts';
 import {
@@ -190,6 +190,7 @@ export async function planLaunch(
   const cannotPush = working || (turn.changesProject === true && turn.publishes !== true);
   const key = connectionKey({
     agent: definition.id,
+    acpV2: turn.acpV2,
     launch: options.launch ?? definition.launch(),
     method: turn.settings.method,
     cwd,
@@ -203,7 +204,7 @@ export async function planLaunch(
     ...(plugins
       ? { userPlugins: (turn.userPlugins ?? []).map((plugin) => plugin.fingerprint) }
       : {}),
-    instructions: turn.spark ?? null,
+    instructions: launchInstructions(turn, definition.repoStyle === 'codex'),
     sparkTools: spark,
     session: [turn.changesProject === true, turn.planning === true, stepEdits],
     codexServers: own,
@@ -285,6 +286,7 @@ export async function spawnConnection(
       home: workspace.home,
       env,
       readsFiles: workspace.policy !== null,
+      acpV2: turn.acpV2,
       tracksBackground: definition.cli === 'claude',
       cliDelivery: await claudeCliDelivery(located),
       key: plan.key,

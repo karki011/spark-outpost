@@ -29,6 +29,7 @@ import { withCliDelivery } from './session-request-meta.ts';
 import { shareWithAgent } from '../../hosted/agent-user.ts';
 
 export interface ProbeOptions {
+  acpV2?: boolean;
   launch?: AgentLaunch;
   locateCli?: CliLocator;
   env?: Record<string, string>;
@@ -98,7 +99,9 @@ export async function probeCapabilities(
       ? readCodexModelFacts(located.CODEX_PATH)
       : Promise.resolve(null);
     const delivery = await claudeCliDelivery(located);
-    agent = startAgentProcess(null, options.launch ?? definition.launch(), workdir, env);
+    agent = startAgentProcess(null, options.launch ?? definition.launch(), workdir, env, {
+      acpV2: options.acpV2,
+    });
     const running = agent;
     let account: ProviderAccount | null = null;
     const client = acp

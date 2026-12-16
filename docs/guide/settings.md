@@ -65,14 +65,15 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **Collapse finished turns**                                               | On                     | [Turns](follow-a-turn.md#after-a-turn)                 |
 | **Archive inactive chats**                                                | **After 2 days**       | [Chat list](statuses-and-limits.md#chat-list)          |
 | **Code Mode**                                                             | On                     | [Below](#code-mode)                                    |
+| **ACP v2 preview**                                                        | Off                    | [ACP](custom-agents.md#acp-v2-preview)                 |
 | **Record Terminal sessions like chats**                                   | On                     | [Below](#record-terminal-sessions)                     |
 | **Plugins**                                                               | Off                    | [Plugins](use-claude-plugins.md)                       |
 
-**Custom instructions**: text or a UTF-8 file, 16 KB.
+**Custom instructions**: text or UTF-8 file, 16 KB.
 
 ### Code Mode
 
-Agents combine Spark tools locally; cards still apply. Off: direct tools only. An installation can disable it.
+Agents combine Spark tools locally with cards. Off or disabled by installation: direct tools only.
 
 ### Record Terminal sessions
 
@@ -100,7 +101,7 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 | Section                         | Holds                                                                                                                                      | More                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
 | **Connectors**                  | GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). | [Connect](tickets-and-github.md) |
-| **Connectors**: **MCP servers** | Off until on for all chats, a camp or one chat.                                                                                            | [Glossary](glossary.md)          |
+| **Connectors**: **MCP servers** | Off by default. Scope: all chats, camp or chat.                                                                                            | [Glossary](glossary.md)          |
 
 **Hosted Spark**: [Cloud chats](cloud-chats.md).
 

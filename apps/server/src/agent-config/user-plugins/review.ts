@@ -1,3 +1,4 @@
+import { acpV2Enabled } from '../../persistence/acp-v2-settings.ts';
 import { digestModelFor } from '../../digest/service.ts';
 import type { Db } from '../../persistence/db.ts';
 import type { Lease } from '../../persistence/jobs.ts';
@@ -87,7 +88,7 @@ function toolName(output: ProviderOutput): string | null {
 
 export async function askReviewModel(
   provider: Provider,
-  input: Pick<RunInput, 'prompt' | 'settings'>,
+  input: Pick<RunInput, 'prompt' | 'settings'> & { acpV2?: boolean },
   signal: AbortSignal,
   onUsage: (output: ProviderOutput) => Promise<void> = async () => undefined,
 ): Promise<ReviewReply> {
@@ -95,6 +96,7 @@ export async function askReviewModel(
   const tools: string[] = [];
   for await (const output of provider.run({
     prompt: input.prompt,
+    ...(input.acpV2 !== undefined ? { acpV2: input.acpV2 } : {}),
     history: [],
     settings: input.settings,
     signal,
@@ -127,7 +129,7 @@ async function reviewOutcome(deps: TurnDeps, lease: Lease, input: RunInput, sign
   try {
     const reply = await askReviewModel(
       provider,
-      input,
+      { ...input, acpV2: await acpV2Enabled(deps.db, input.workspaceId) },
       signal,
       usageRecorder(deps.db, lease.runId, input.provider),
     );

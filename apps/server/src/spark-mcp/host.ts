@@ -85,6 +85,12 @@ function toolCallId(body: unknown): string | null {
     : null;
 }
 
+function requestedTool(body: unknown): string | undefined {
+  const { method, params } = message(body);
+  if (method !== 'tools/call' || !params || typeof params !== 'object') return undefined;
+  return 'name' in params && typeof params.name === 'string' ? params.name : undefined;
+}
+
 function cancelledId(body: unknown): string | null {
   const { method, params } = message(body);
   if (method !== 'notifications/cancelled' || params === null || typeof params !== 'object') {
@@ -144,7 +150,13 @@ export async function startSparkMcpHost(
     const key = call === null ? null : `${grant}:${call}`;
     const controller = new AbortController();
     if (key) calls.set(key, controller);
-    const server = sparkMcpServer(deps, { ...session.scope }, session.available, controller.signal);
+    const server = sparkMcpServer(
+      deps,
+      { ...session.scope },
+      session.available,
+      controller.signal,
+      requestedTool(body),
+    );
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true });
     res.on('close', () => {
       controller.abort();

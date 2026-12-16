@@ -134,6 +134,8 @@ export async function sparkAvailability(
     anyCrew,
     chatMessages,
     threads,
+    reviewPost,
+    gitHub,
   ] = await Promise.all([
     connectedSources(tickets),
     openSlack(slackDepsFor(deps, scope)),
@@ -150,9 +152,9 @@ export async function sparkAvailability(
     hasWorkflowOrSpark(deps, scope),
     scope.assistant ? true : chatMessagesNeed(deps.db, scope),
     scope.assistant ? ASK_SPARK_THREADS : threadNeeds(deps.db, scope),
+    scope.assistant ? null : postGrant(deps.db, scope.runId),
+    gitHubReach(deps, scope),
   ]);
-  const reviewPost = scope.assistant ? null : await postGrant(deps.db, scope.runId);
-  const gitHub = await gitHubReach(deps, scope);
   const chat = scope.assistant !== true;
   const hasMacHost = deps.mac !== undefined;
   const macNote = macHowTo(hasMacHost, macRefused);

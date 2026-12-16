@@ -1,0 +1,224 @@
+import type { AnyMessage, AnyResponse, Stream } from '@agentclientprotocol/sdk/unstable';
+import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
+import { objectFields } from '../object-fields.ts';
+import { STEER_METHOD } from '../steering.ts';
+import { fromV2Request, fromV2Result, toV2Request, toV2Result, type Fields } from './setup.ts';
+import { createUpdateMapper } from './updates.ts';
+
+type Id = string | number | null;
+interface Call {
+  method: string;
+  params: Fields;
+}
+interface Foreground {
+  id: Id;
+  sessionId: unknown;
+  pending: Set<Id>;
+  idle?: Fields;
+}
+
+function stopped(id: Id, idle: Fields): AnyMessage {
+  const { stopReason, usage, _meta } = idle;
+  if (stopReason === 'error') {
+    const { code, message, data } = objectFields(idle.error);
+    return {
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code: typeof code === 'number' ? code : -32603,
+        message: typeof message === 'string' ? message : 'Agent stopped with an error.',
+        data,
+      },
+    };
+  }
+  return { jsonrpc: '2.0', id, result: { stopReason: stopReason ?? 'end_turn', usage, _meta } };
+}
+
+export type ProtocolStream = Stream & { readonly wireVersion?: 1 | 2 | undefined };
+
+export function protocolStream(stream: Stream, acpV2?: boolean): ProtocolStream {
+  return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream) : stream;
+}
+
+function initializeDecision(response: AnyResponse): 'retry-v1' | 'passthrough' | 'v2' {
+  if ('error' in response) {
+    return [-32600, -32602, -32022].includes(response.error.code) ? 'retry-v1' : 'passthrough';
+  }
+  return objectFields(response.result).protocolVersion === 2 ? 'v2' : 'passthrough';
+}
+
+function negotiateStream(stream: Stream): ProtocolStream {
+  const sent = new Map<Id, Call>();
+  const received = new Map<Id, Call>();
+  const writer = stream.writable.getWriter();
+  const updates = createUpdateMapper();
+  let version: 1 | 2 | undefined;
+  let turn: Foreground | undefined;
+  let root: unknown;
+  let deliver!: (message: AnyMessage) => void;
+
+  const outbound = (message: AnyMessage): AnyMessage => {
+    if (version === 1) return message;
+    if ('method' in message) {
+      const { method } = message;
+      const params = objectFields(message.params);
+      if ('id' in message) sent.set(message.id, { method, params });
+      if (method === 'session/prompt' && 'id' in message) {
+        root = params.sessionId;
+        turn = { id: message.id, sessionId: params.sessionId, pending: new Set([message.id]) };
+        return message;
+      }
+      if (method === STEER_METHOD && 'id' in message) {
+        turn?.pending.add(message.id);
+        return {
+          ...message,
+          method: 'session/prompt',
+          params: { sessionId: params.sessionId, prompt: params.prompt },
+        };
+      }
+      return { ...message, ...toV2Request(method, params) };
+    }
+    const call = received.get(message.id);
+    received.delete(message.id);
+    if (!call || 'error' in message) return message;
+    return {
+      ...message,
+      result: toV2Result(call.method, objectFields(message.result), call.params),
+    };
+  };
+
+  const finish = (controller: TransformStreamDefaultController<AnyMessage>) => {
+    if (!turn?.idle || turn.pending.size) return;
+    controller.enqueue(stopped(turn.id, turn.idle));
+    turn = undefined;
+  };
+
+  const readable = stream.readable.pipeThrough(
+    new TransformStream<AnyMessage, AnyMessage>({
+      start(controller) {
+        deliver = (message) => controller.enqueue(message);
+      },
+      async transform(message, controller) {
+        if (version === 1) return controller.enqueue(message);
+        if ('method' in message) {
+          const { method } = message;
+          const params = objectFields(message.params);
+          if (method === 'session/update') {
+            for (const mapped of updates(params))
+              controller.enqueue({ ...message, params: mapped });
+            const update = objectFields(params.update);
+            if (
+              !turn &&
+              root &&
+              params.sessionId === root &&
+              update.sessionUpdate === 'state_update' &&
+              update.state === 'idle'
+            ) {
+              controller.enqueue({
+                ...message,
+                params: {
+                  sessionId: root,
+                  update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } },
+                },
+              });
+            }
+            if (
+              turn &&
+              params.sessionId === turn.sessionId &&
+              update.sessionUpdate === 'state_update'
+            ) {
+              if (update.state === 'idle') {
+                turn.idle = update;
+                finish(controller);
+              } else delete turn.idle;
+            }
+            return;
+          }
+          const mapped = fromV2Request(method, params);
+          if ('id' in message) {
+            const denied =
+              method === 'session/request_permission' &&
+              Array.isArray(mapped.params.options) &&
+              !mapped.params.options.length;
+            if (
+              denied ||
+              (method === 'elicitation/create' && mapped.params.mode === '_unsupported')
+            ) {
+              await writer.write({
+                jsonrpc: '2.0',
+                id: message.id,
+                result: toV2Result(method, {}, params),
+              });
+              return;
+            }
+            received.set(message.id, { method, params });
+          }
+          return controller.enqueue({ ...message, ...mapped });
+        }
+        const { id } = message;
+        const call = sent.get(id);
+        sent.delete(id);
+        if (!call) return controller.enqueue(message);
+        const { method, params } = call;
+        if (method === 'initialize') {
+          const decision = initializeDecision(message);
+          version = decision === 'v2' ? 2 : 1;
+          if (decision === 'retry-v1') {
+            await writer.write({ jsonrpc: '2.0', id, method, params });
+            return;
+          }
+          if (decision === 'passthrough') return controller.enqueue(message);
+        }
+        if (method === 'session/prompt' || method === STEER_METHOD) {
+          turn?.pending.delete(id);
+          if ('error' in message) {
+            if (method === 'session/prompt') turn = undefined;
+            controller.enqueue(message);
+          } else if (method === STEER_METHOD) {
+            controller.enqueue({ ...message, result: { outcome: 'injected' } });
+          }
+          finish(controller);
+          return;
+        }
+        if ('error' in message) return controller.enqueue(message);
+        const result = fromV2Result(method, objectFields(message.result), params);
+        controller.enqueue({ ...message, result });
+        if (Array.isArray(result.availableCommands)) {
+          const commands = {
+            sessionUpdate: 'available_commands_update',
+            availableCommands: result.availableCommands,
+          };
+          for (const mapped of updates({
+            sessionId: result.sessionId ?? params.sessionId,
+            update: commands,
+          })) {
+            controller.enqueue({ jsonrpc: '2.0', method: 'session/update', params: mapped });
+          }
+        }
+      },
+    }),
+  );
+  return {
+    get wireVersion() {
+      return version;
+    },
+    readable,
+    writable: new WritableStream<AnyMessage>({
+      write(message) {
+        if (
+          version === 2 &&
+          'method' in message &&
+          message.method === STEER_METHOD &&
+          'id' in message &&
+          (!turn || turn.sessionId !== objectFields(message.params).sessionId)
+        ) {
+          deliver({ jsonrpc: '2.0', id: message.id, result: { outcome: 'promptRequired' } });
+          return;
+        }
+        return writer.write(outbound(message));
+      },
+      close: () => writer.close(),
+      abort: (reason) => writer.abort(reason),
+    }),
+  };
+}

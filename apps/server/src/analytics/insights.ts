@@ -4,7 +4,7 @@ import type { Queryable } from '../persistence/db.ts';
 import type { ApprovalFact, InsightTurn } from './insight-facts.ts';
 import { cacheRebuildInsight, contextWeightInsight } from './insights-cost.ts';
 import { approvalWaitInsight, effortInsight, failureLoopInsight } from './insights-habits.ts';
-import { roundTo } from './tally.ts';
+import { quantile, roundTo } from './tally.ts';
 
 const STATE_ORDER: Record<Insight['state'], number> = { found: 0, clear: 1, not_enough_data: 2 };
 
@@ -34,6 +34,25 @@ export function buildInsights(
   };
 }
 
+function responseTimes(turns: readonly InsightTurn[]) {
+  const groups = new Map<string, { provider: string; version: number; samples: number[] }>();
+  for (const { provider, latency } of turns) {
+    if (!latency) continue;
+    const key = provider + ':' + latency.version;
+    const group = groups.get(key) ?? { provider, version: latency.version, samples: [] };
+    group.samples.push(latency.ms);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.provider.localeCompare(b.provider) || a.version - b.version)
+    .map(({ provider, version, samples }) => ({
+      provider,
+      version,
+      count: samples.length,
+      medianMs: Math.round(quantile(samples, 0.5)!),
+    }));
+}
+
 export async function insightsReport(
   db: Queryable,
   workspaceId: string,
@@ -43,5 +62,5 @@ export async function insightsReport(
     insightTurns(db, workspaceId, window),
     approvalFacts(db, workspaceId, window),
   ]);
-  return { window, ...buildInsights(turns, cards) };
+  return { window, responseTimes: responseTimes(turns), ...buildInsights(turns, cards) };
 }

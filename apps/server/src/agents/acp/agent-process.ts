@@ -2,6 +2,7 @@ import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import type { AgentLaunch } from './agents.ts';
+import { protocolStream, type ProtocolStream } from './v2/stream.ts';
 import { tapStream } from './protocol-tap.ts';
 import { runSandbox } from '../../hosted/sandbox/run-sandbox.ts';
 
@@ -17,7 +18,7 @@ export class AgentExitedError extends Error {
 }
 
 export interface AgentProcess {
-  stream: acp.Stream;
+  stream: ProtocolStream;
   exited: Promise<never>;
   stderrTail(): string;
   stopping(): void;
@@ -29,8 +30,11 @@ export function startAgentProcess(
   launch: AgentLaunch,
   cwd: string,
   env: Record<string, string>,
-  observer?: ProtocolObserver,
-  ownGroup = false,
+  {
+    observer,
+    ownGroup = false,
+    acpV2,
+  }: { observer?: ProtocolObserver; ownGroup?: boolean; acpV2?: boolean | undefined } = {},
 ): AgentProcess {
   const started = runSandbox().spawn(runKey, {
     command: launch.command,
@@ -56,8 +60,9 @@ export function startAgentProcess(
     Writable.toWeb(child.stdin),
     Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
   );
+  const observed = observer ? tapStream(stream, observer) : stream;
   return {
-    stream: observer ? tapStream(stream, observer) : stream,
+    stream: protocolStream(observed, acpV2),
     exited,
     stderrTail: () => stderr,
     stopping: () => started.stopping(),

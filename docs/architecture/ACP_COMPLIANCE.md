@@ -132,4 +132,4 @@ Adapter-specific behaviour we rely on for hardening — Claude's `_meta.claudeCo
 
 ## Upgrades
 
-Tracked in the [PATCHES.md upgrade checklist](PATCHES.md#upgrade-checklist-for-codex-acp) for codex-acp, since most upgrade advice is about which patch parts it makes obsolete. `@agentclientprotocol/sdk` is on 2.8.0 since November 18, 2026 (2.7.0 since November 16, 2.4.0 since November 8), imported from its `/unstable` entrypoint because Spark reads the unstable prompt `usage`; the stable entrypoint would strip it. Notices and compaction are stable v1 in 2.4.0.
+Tracked in the [PATCHES.md upgrade checklist](PATCHES.md#upgrade-checklist-for-codex-acp) for codex-acp, since most upgrade advice is about which patch parts it makes obsolete. `@agentclientprotocol/sdk` is on 2.12.0 since December 15, 2026 (2.8.0 since November 18, 2.7.0 since November 16, 2.4.0 since November 8), imported from its `/unstable` entrypoint because Spark reads the unstable prompt `usage`; the stable entrypoint would strip it. Notices and compaction are stable v1 in 2.4.0.

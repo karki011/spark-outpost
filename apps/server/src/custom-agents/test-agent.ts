@@ -23,6 +23,7 @@ export interface AgentTestOutcome {
 }
 
 export interface AgentTestDeps {
+  acpV2?: boolean;
   loginEnv?: LoginShellEnv | undefined;
   env?: Record<string, string> | undefined;
   timeoutMs?: number;
@@ -122,6 +123,7 @@ export async function testCustomAgent(
       {
         launch,
         env: login,
+        ...(deps.acpV2 !== undefined ? { acpV2: deps.acpV2 } : {}),
         ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
         initialized: (value) => (init = value),
         opened: (value) => (session = value),

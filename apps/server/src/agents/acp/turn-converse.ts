@@ -169,6 +169,8 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       ? liveSession(connection)
       : await startSession(context, gates);
     const { init, opened, request: newSession } = started;
+    const version = connection.agent.stream.wireVersion ?? init.protocolVersion;
+    if (version === 1 || version === 2) turn.clock?.negotiated?.(version);
     const { session, continued } = opened;
     const support = promptSupport(init, definition.cli === 'claude');
     if (!support.image && turn.attachments?.some((attachment) => attachment.kind === 'image')) {

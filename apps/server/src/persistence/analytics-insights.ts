@@ -5,6 +5,8 @@ import type { Queryable } from './db.ts';
 import { WINDOW_FILTER, windowParams } from './analytics-window.ts';
 
 interface TurnRow {
+  acp_version: number | null;
+  first_output_ms: number | null;
   id: string;
   conversation_id: string;
   title: string;
@@ -35,7 +37,7 @@ interface TurnRow {
 }
 
 const TURNS_SQL = `
-SELECT r.id, r.conversation_id, c.title, c.kind <> 'crew' AS listed, r.created_at, r.finished_at,
+SELECT r.acp_version,r.first_output_ms, r.id, r.conversation_id, c.title, c.kind <> 'crew' AS listed, r.created_at, r.finished_at,
   r.status, r.input_tokens, r.cached_read_tokens, r.cached_write_tokens,
   r.provider, COALESCE(r.used_model, r.model) AS model, r.route->>'modelLabel' AS model_label,
   COALESCE(r.used_effort, r.effort) AS effort, r.context_used, r.context_size,
@@ -62,6 +64,9 @@ ORDER BY r.conversation_id, r.created_at, r.id`;
 function toTurn(row: TurnRow): InsightTurn {
   const model = row.cache_model ?? row.model;
   return {
+    ...(row.acp_version && row.first_output_ms !== null
+      ? { latency: { version: row.acp_version, ms: row.first_output_ms } }
+      : {}),
     id: row.id,
     conversationId: row.conversation_id,
     title: row.title,

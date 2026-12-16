@@ -1,3 +1,4 @@
+import { objectFields } from '../agents/acp/object-fields.ts';
 import type { ProtocolDirection } from '@spark-outpost/contracts';
 import { fitsOneEntry, textChunk, withChunkAdded, type TextChunk } from '../audit/merge-chunks.ts';
 import { createProtocolRecorder, type ProtocolEntry } from '../audit/protocol-entry.ts';
@@ -27,14 +28,6 @@ export interface AuditRecorder extends ProtocolObserver {
   discard(): void;
 }
 
-function isToolCall(direction: ProtocolDirection, message: unknown): boolean {
-  if (direction !== 'from_agent' || message === null || typeof message !== 'object') return false;
-  const { method, params } = message as { method?: unknown; params?: { update?: unknown } };
-  if (method !== 'session/update') return false;
-  const update = params?.update as { sessionUpdate?: unknown } | undefined;
-  return update?.sessionUpdate === 'tool_call';
-}
-
 export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorder {
   const batchSize = options.batchSize ?? 50;
   const flushMs = options.flushMs ?? 250;
@@ -49,6 +42,7 @@ export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorde
   let stopped = false;
   let reportedError = false;
   let toolCalls = 0;
+  const seenTools = new Set<string>();
   let stderrPending = '';
   let stderrKept = 0;
   let stderrOmitted = 0;
@@ -123,19 +117,30 @@ export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorde
     }
   };
 
-  const unreviewedFrom = (direction: ProtocolDirection, message: unknown) => {
+  const trackAgentMessage = (direction: ProtocolDirection, message: unknown) => {
     if (direction !== 'from_agent') return false;
     const asked = permissionToolCallId(message);
     if (asked) review.asked(asked);
-    return review.settle(sessionUpdateOf(message)) !== null;
+    const update = objectFields(sessionUpdateOf(message));
+    const { sessionUpdate, toolCallId } = update;
+    if (
+      sessionUpdate === 'tool_call' ||
+      sessionUpdate === 'tool_call_update' ||
+      sessionUpdate === 'tool_call_content_chunk'
+    ) {
+      if (typeof toolCallId === 'string') {
+        if (sessionUpdate === 'tool_call' || !seenTools.has(toolCallId)) toolCalls += 1;
+        seenTools.add(toolCallId);
+      }
+    }
+    return review.settle(update) !== null;
   };
 
   return {
     message(direction, message, marks) {
       if (stopped) return;
-      if (isToolCall(direction, message)) toolCalls += 1;
       const entry = protocol.entry(direction, message, now());
-      const unreviewed = unreviewedFrom(direction, message) || marks?.unreviewed === true;
+      const unreviewed = trackAgentMessage(direction, message) || marks?.unreviewed === true;
       enqueue(unreviewed ? { ...entry, unreviewed: true } : entry);
     },
     stderr(chunk) {

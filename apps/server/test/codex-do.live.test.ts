@@ -79,7 +79,7 @@ async function toolCallIds(runIds: readonly string[]): Promise<Map<string, strin
             payload->'params'->'update'->>'kind' AS kind
      FROM run_protocol_log
      WHERE run_id = ANY($1::uuid[]) AND method = 'session/update'
-       AND payload->'params'->'update'->>'sessionUpdate' = 'tool_call'`,
+       AND payload->'params'->'update'->>'sessionUpdate' IN ('tool_call','tool_call_update')`,
     [runIds],
   );
   return new Map(rows.map((row) => [row.id, row.kind ?? 'other']));
@@ -157,6 +157,7 @@ describe('Codex Do, live (gpt-6-luna · low)', () => {
         }),
       );
       expect(result.status).toBe('succeeded');
+      expect(result.tools.size).toBeGreaterThan(0);
       const gatedIds = new Set(result.gated.map((row) => row.tool_call_id));
       for (const id of result.tools.keys()) expect(gatedIds.has(id)).toBe(true);
       expect(result.readme).toContain('Checked by Codex.');

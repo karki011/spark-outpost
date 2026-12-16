@@ -1,3 +1,4 @@
+import type { StartClock } from './start-clock.ts';
 import type { MemoryDelivery } from '../memory/delivery.ts';
 import { backgroundParking } from './background-parking.ts';
 import type { ParkedTurns } from './parked-turns.ts';
@@ -69,7 +70,6 @@ import type { RunControl } from './run-control.ts';
 export { startControl, type RunControl, type StopReason } from './run-control.ts';
 
 const INBOX_POLL_MS = 1000;
-
 export type Append = (event: RunEvent, options?: AppendOptions) => Promise<number | null>;
 
 export interface TurnDeps {
@@ -101,7 +101,7 @@ export interface TurnOptions {
   keepSnapshot?: RunSnapshot | undefined;
   secondPrompt?: boolean;
   prefs?: SparkPreferences;
-  clock?: { mark(phase: string): void };
+  clock?: StartClock;
 }
 
 export interface TurnResult {
@@ -185,6 +185,7 @@ export async function runAgentTurn(
       .recordMetrics(
         lease.runId,
         {
+          ...options.clock?.metrics(),
           durationMs: Date.now() - startedAt,
           toolCallCount: audit.toolCallCount(),
           memoryDelivery: deps.memoryDelivery?.() ?? null,
@@ -194,7 +195,6 @@ export async function runAgentTurn(
       )
       .catch((error: unknown) => console.error('Could not record run metrics', error));
   };
-
   const reply = createReplyText(append);
   const say = reply.say;
   const titles = hidesTitleLine(input) ? createTitleFilter() : null;
@@ -331,6 +331,7 @@ export async function runAgentTurn(
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,
+        acpV2: spark.acpV2,
         ...(input.acpAgentId !== undefined ? { acpAgentId: input.acpAgentId } : {}),
         projectRoots: input.projectRoots,
         signal: control.signal,

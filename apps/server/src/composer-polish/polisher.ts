@@ -1,3 +1,4 @@
+import { acpV2Enabled } from '../persistence/acp-v2-settings.ts';
 import type { PolishRequest, PolishResult } from '@spark-outpost/contracts';
 import { ProviderError } from '../providers/provider.ts';
 import type { CliLocator } from '../agents/acp/agent-cli.ts';
@@ -43,7 +44,15 @@ export const fakePolishRunner: PolishRunner = async (_definition, prompt) => {
 
 export function createPolisher(deps: PolisherDeps): Polisher {
   const inFlight = new Map<AbortController, Promise<unknown>>();
-  const run = deps.run ?? (deps.fake ? fakePolishRunner : runPolish);
+  const run: PolishRunner =
+    deps.run ??
+    (deps.fake
+      ? fakePolishRunner
+      : async (definition, prompt, options) =>
+          runPolish(definition, prompt, {
+            ...options,
+            acpV2: await acpV2Enabled(deps.db, deps.workspaceId),
+          }));
   const now = deps.now ?? Date.now;
   let closed = false;
 

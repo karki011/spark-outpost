@@ -11,6 +11,12 @@ summary: Compare memory use and read the five activity checks in Analytics → I
 
 Below the rows, [Suggestions from your chats](chat-suggestions.md) is a separate part that uses a model and is off until you turn it on.
 
+## Time to first activity
+
+Compare the median wait by provider and the ACP version each connection actually used. The timer starts when Spark begins work on a chat turn and stops at the first thought, tool call or reply text.
+
+Older turns without timings are excluded. The table appears after the first measured turn in the selected range. Differences in tasks, models and connection reuse can affect timing.
+
 ## Memory impact
 
 On this computer, filter by Spark, Camp or provider. **After** covers selected days starting no earlier than the first recorded day with memory. **Before** covers equally many days immediately before that first day. Each metric needs 20 samples per period.
