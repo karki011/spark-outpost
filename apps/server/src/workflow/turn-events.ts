@@ -79,6 +79,7 @@ function anchorMark(reply: ReplySoFar | undefined): StepMark {
 }
 
 interface Thought {
+  messages: Map<string, string>;
   id: string;
   redaction: RedactionFilter;
 }
@@ -105,12 +106,23 @@ export function createTurnEvents({
   const startedCalls = new Set<string>();
   let thought: Thought | null = null;
 
-  const think = async (delta: string, replace = false) => {
+  const think = async ({
+    delta,
+    replace,
+    messageId = '',
+  }: Extract<ProviderOutput, { kind: 'thought_delta' }>) => {
     if (!thought) {
-      thought = { id: newId(), redaction: createRedactionFilter(secretValues) };
+      thought = {
+        id: newId(),
+        messages: new Map(),
+        redaction: createRedactionFilter(secretValues),
+      };
       for (const event of runEvents.reasoningStart(thought.id)) await append(event);
     }
+    const { messages } = thought;
+    messages.set(messageId, replace ? delta : (messages.get(messageId) ?? '') + delta);
     if (replace) {
+      delta = [...messages.values()].join('');
       thought.redaction = createRedactionFilter(secretValues);
       await append(runEvents.activity(thought.id, 'spark.thought.replace', { text: '' }));
     }
@@ -206,7 +218,7 @@ export function createTurnEvents({
         );
       }
       if (output.kind === 'file_focus') await append(runEvents.fileFocus(output));
-      if (output.kind === 'thought_delta') await think(output.delta, output.replace);
+      if (output.kind === 'thought_delta') await think(output);
       if (output.kind === 'tool_started') {
         await startCall(output.id, output.name, output.subagent);
       }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createSubagentRouter } from '../subagent-stream.ts';
 import { createTurnMapper } from '../subagent-updates.ts';
 import { createCommandTracker } from '../command-output.ts';
+import { createReplyText } from '../../../workflow/reply-text.ts';
 import { createBackgroundWork, endsAgentCycle } from '../background-work.ts';
 import { createUpdateMapper } from './updates.ts';
 import { fromV2ToolCall } from './tool-call.ts';
@@ -44,9 +45,23 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
     ).toMatchObject([{ kind: 'text_delta', delta: ' world' }]);
     expect(send('agent_thought', { messageId: 'a', content: [text('think')] })).toContainEqual({
       kind: 'thought_delta',
+      messageId: 'a',
       delta: 'think',
     });
     expect(send('_unknown', {})).toEqual([]);
+  });
+
+  it('corrects an anonymous message without appending another copy', async () => {
+    const { send } = session();
+    const reply = createReplyText(async () => undefined);
+    const outputs = [
+      ...send('agent_message_chunk', { content: text('first draft ') }),
+      ...send('agent_message', { content: [text('fixed text')] }),
+    ];
+    for (const output of outputs) if (output.kind === 'text_delta') await reply.write(output);
+    await reply.flush();
+    expect(reply.result().text).toBe('fixed text');
+    expect(reply.result().agentMessages).toHaveLength(1);
   });
 
   it('replaces corrections, truncations and empty snapshots before appending again', () => {

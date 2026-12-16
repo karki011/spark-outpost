@@ -252,3 +252,25 @@ it('keeps steering local until the agent actually starts foreground work', async
   expect(await read()).toMatchObject({ id: 2, result: { outcome: 'later' } });
   expect(writes).toHaveLength(2);
 });
+
+it('does not inherit foreground state from a background cycle', async () => {
+  const { write, read, send, writes } = await pair();
+  await write(prompt);
+  send(running);
+  send(accepted);
+  send(idle());
+  expect(await read()).toMatchObject({ id: 1 });
+  send(running);
+  const checkpoint = { jsonrpc, method: '_checkpoint', params: {} };
+  send(checkpoint);
+  expect(await read()).toEqual(checkpoint);
+  await write({ ...prompt, id: 2 });
+  await write({ ...prompt, id: 3, method: '_session/steering' });
+  expect(await read()).toMatchObject({ id: 3, result: { outcome: 'later' } });
+  expect(writes).toHaveLength(3);
+  send({ ...accepted, id: 2 });
+  send(idle());
+  send(running);
+  send(idle('root', 'cancelled'));
+  expect(await read()).toMatchObject({ id: 2, result: { stopReason: 'cancelled' } });
+});

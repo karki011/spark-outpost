@@ -63,3 +63,15 @@ it('accepts a late execute classification exactly once', () => {
   expect(call({ status: 'completed' })).toMatchObject([{ kind: 'command_finished' }]);
   expect(start()).toEqual([]);
 });
+
+it('skips replayed bytes without moving the terminal offset backwards', () => {
+  const { start, chunk } = session();
+  start();
+  expect(chunk(Buffer.from('abc'), 0)).toMatchObject([{ data: 'abc' }]);
+  expect(chunk(Buffer.from('ab'), 0)).toEqual([]);
+  expect(chunk(Buffer.from('bcd'), 1)).toMatchObject([{ data: 'd' }]);
+  expect(chunk(Buffer.from('e'), 4)).toMatchObject([{ data: 'e' }]);
+  const bytes = Buffer.from('🌳');
+  expect(chunk(bytes.subarray(0, 2), 5)).toEqual([]);
+  expect(chunk(bytes, 5)).toMatchObject([{ data: '🌳' }]);
+});

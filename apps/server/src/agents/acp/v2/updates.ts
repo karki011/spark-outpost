@@ -1,4 +1,4 @@
-import { createHash, type Hash } from 'node:crypto';
+import { createHash, randomUUID, type Hash } from 'node:crypto';
 import { objectFields } from '../object-fields.ts';
 import { fromV2ConfigOptions, type Fields } from './setup.ts';
 import { supportedBlock } from './tool-call.ts';
@@ -57,14 +57,28 @@ function childState(state: Fields) {
 
 function messages() {
   const seen = new Map<string, { length: number; hash: Hash }>();
-  return (update: Fields): Fields[] => {
+  return (update: Fields, fallbackId: string): Fields[] => {
     const tag = String(update.sessionUpdate);
     const chunk = tag.endsWith('_chunk');
     const sessionUpdate = chunk ? tag : tag + '_chunk';
+    if (typeof update.messageId !== 'string' || !update.messageId.trim())
+      update = { ...update, messageId: fallbackId };
     const key = JSON.stringify([sessionUpdate, update.messageId]);
     const items = chunk ? [update.content] : update.content === null ? [] : update.content;
     if (!Array.isArray(items)) return [];
-    const blocks = items.filter(supportedBlock).map(objectFields);
+    const supported = items.filter(supportedBlock).map(objectFields);
+    const blocks =
+      tag === 'agent_thought'
+        ? [
+            {
+              type: 'text',
+              text: supported
+                .filter((block) => block.type === 'text')
+                .map((block) => block.text)
+                .join(''),
+            },
+          ]
+        : supported;
     const previous = seen.get(key);
     const rendered = blocks.map((block) =>
       block.type === 'text' ? String(block.text) : '\0' + JSON.stringify(block) + '\0',
@@ -112,6 +126,7 @@ function messages() {
 function sessionUpdates(sessionId: string) {
   const tools = createToolUpdates();
   const message = messages();
+  let fallbackId = randomUUID();
   const tasks = backgroundTasks(sessionId);
   const children = new Set<string>();
   let checklist: unknown;
@@ -125,13 +140,14 @@ function sessionUpdates(sessionId: string) {
       case 'agent_message_chunk':
       case 'agent_thought':
       case 'agent_thought_chunk':
-        return message(update);
+        return message(update, fallbackId);
       case 'tool_call_update':
       case 'tool_call_content_chunk':
       case 'terminal_update':
       case 'terminal_output_chunk':
         return tools(update);
       case 'state_update':
+        if (update.state === 'idle') fallbackId = randomUUID();
         return tasks(update.background);
       case 'subagent_update': {
         const id = update.sessionId;

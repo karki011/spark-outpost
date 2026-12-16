@@ -49,11 +49,13 @@ export function createToolUpdates() {
           : delta
             ? current.nextOffset
             : 0;
-      const gap = delta && offset !== current.nextOffset;
+      const overlap = delta ? Math.max(0, current.nextOffset - offset) : 0;
+      if (delta && overlap >= bytes.length) return [];
+      const gap = delta && offset > current.nextOffset;
       if (!delta || gap) current.decoder = new TextDecoder();
       const decoded =
         (gap ? '\n[… output discontinuity …]\n' : '') +
-        current.decoder.decode(bytes, { stream: true });
+        current.decoder.decode(bytes.subarray(overlap), { stream: true });
       current.nextOffset = offset + bytes.length;
       if (!delta) delete meta.terminal_output_delta;
       meta[key] = {

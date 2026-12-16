@@ -80,6 +80,7 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
       const params = objectFields(message.params);
       if ('id' in message) sent.set(message.id, { method, params });
       if (method === 'session/prompt' && 'id' in message) {
+        active = false;
         root = params.sessionId;
         turn = { id: message.id, sessionId: params.sessionId, pending: new Set([message.id]) };
         return message;

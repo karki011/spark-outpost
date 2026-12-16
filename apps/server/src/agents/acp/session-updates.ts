@@ -304,10 +304,14 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
         case 'agent_thought_chunk': {
           const text = update.content.type === 'text' ? update.content.text : '';
           const replace = update._meta?.sparkV2Replace === true;
-          const thought: ProviderOutput[] =
-            text || replace
-              ? [{ kind: 'thought_delta', delta: text, ...(replace ? { replace: true } : {}) }]
-              : [];
+          const thought: ProviderOutput[] = [];
+          if (text || replace)
+            thought.push({
+              kind: 'thought_delta',
+              delta: text,
+              ...(update.messageId ? { messageId: update.messageId } : {}),
+              ...(replace ? { replace: true } : {}),
+            });
           if (thinking) return thought;
           thinking = true;
           return [{ kind: 'step_started', name: THINKING_STEP }, ...thought];
