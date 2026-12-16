@@ -243,8 +243,6 @@ export function createProtocolRecorder(): ProtocolRecorder {
       if (secret || (toolCallId && secretToolCalls.has(toolCallId))) {
         return withToolOutputRedacted(message);
       }
-      // A later update can reveal a secret path after the chunk has been persisted.
-      // Keep chunk metadata only, as for terminal output. Leave the live stream intact.
       if (tool.sessionUpdate === 'tool_call_content_chunk') {
         const metadata = { ...tool };
         delete metadata.content;
