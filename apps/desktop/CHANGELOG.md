@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.5-beta.6
+
+- **Find a reusable Spark or workflow by name.** The **Crew** and **Workflows** tabs read as libraries: each card shows what the definition is and which provider it runs on, not a live status, and **History** opens the **Runs** tab filtered to that Spark or workflow. A Spark's own activity stays on its page.
+- **Follow a run back to where it started.** **Runs** lists jobs, workflow runs, temporary tests and local pull request reviews together, with the steps each took and an export of its metadata, and a run keeps its step output even when its chat is gone. A run started from now on also records the camp and branch it was launched from; runs from before this version have neither.
+- **Open a camp's own chat by its name.** A camp no longer shows a **Camp conversation** row above its chats. That row opened the camp's own chat, which looked like a new one when nothing had been said in it; the chat is now listed by its name like every other chat, and the camp's **···** menu opens it when it has gone quiet.
+- **See only working camps on the Lookout maps.** Registering a camp, or archiving its last chat, left an empty lodge standing on the **World map** and in **Camp world**. Both now show the camps the Lookout lists, so a camp whose chats are all archived, or only hidden workflow runs, keeps no place on the map.
+
 ## 0.1.5-beta.5
 
 - **Explore your camps on a map.** The **Lookout** gains a **World map** and **Camp world**: find a camp, open a chat beside the map, or walk Pinewater Valley on foot. Sound and local weather are optional, and leaving the Lookout stops both.
