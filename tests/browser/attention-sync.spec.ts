@@ -25,8 +25,9 @@ async function captureReports(page: Page) {
 }
 
 async function islandCount(page: Page): Promise<number> {
-  const count = island(page).locator('.isl-pbadge');
-  return (await count.count()) > 0 ? Number(await count.innerText()) : 0;
+  const badges = await island(page).locator('.isl-pbadge').allInnerTexts();
+  expect(badges.length).toBeLessThanOrEqual(1);
+  return Number(badges[0] ?? 0);
 }
 
 async function dockCount(page: Page): Promise<number> {
