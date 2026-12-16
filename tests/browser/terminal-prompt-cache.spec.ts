@@ -58,9 +58,11 @@ test('the Terminal bar counts down from the last request with the lifetime the s
   );
   await open(page);
 
-  await expect(timer(page)).toHaveText('Cache warm · 2 min left');
+  await expect(timer(page)).toHaveText('Cache warm · ~2 min left');
   await page.clock.fastForward(2 * MINUTE);
-  await expect(timer(page)).toHaveText('Cache cold · next message re-writes ~182K tokens (~$0.91)');
+  await expect(timer(page)).toHaveText(
+    'Cache may have expired · possible rewrite ~182K tokens (~$0.91)',
+  );
 });
 
 test('the Terminal Cost tab shows the cache hit rate', async ({ page }) => {
@@ -104,7 +106,9 @@ test('a Claude Code resume that says the cache expired shows cold at once', asyn
   );
   await open(page);
 
-  await expect(timer(page)).toHaveText('Cache cold · next message re-writes ~330K tokens (~$6.60)');
+  await expect(timer(page)).toHaveText(
+    'Cache may have expired · possible rewrite ~330K tokens (~$6.60)',
+  );
 });
 
 test('no timer while the agent works, waits on a card, or sub-agents still run', async ({
@@ -136,5 +140,5 @@ test('no timer while the agent works, waits on a card, or sub-agents still run',
 
   await sql(`UPDATE native_terminal_mod_turns SET duration_ms = 5000 WHERE turn_id = 'sub-turn'`);
   await page.clock.fastForward(3_000);
-  await expect(timer(page)).toHaveText(/^Cache warm · \d+ min left$/);
+  await expect(timer(page)).toHaveText(/^Cache warm · ~\d+ min left$/);
 });

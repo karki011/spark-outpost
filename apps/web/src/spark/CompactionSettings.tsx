@@ -17,7 +17,7 @@ const WARN_INFO = {
     { label: 'Range', text: 'From 30% to 90%, at least 5 points below the compaction point.' },
     { label: 'Applies to', text: 'Every chat, from its next reply.' },
   ],
-  footer: 'A warning only; nothing is compacted.',
+  footer: 'If enabled, natural breaks can trigger compaction from this point.',
 };
 
 const COMPACT_INFO = {
@@ -25,7 +25,10 @@ const COMPACT_INFO = {
   items: [
     { label: 'On', text: 'Spark compacts and notes it in the work log.' },
     { label: 'Keep going', text: 'The card returns 10 points later, at most at 95%.' },
-    { label: 'Off', text: 'Spark only warns and offers the card; it never compacts by itself.' },
+    {
+      label: 'Off',
+      text: 'Spark asks before compacting. Your agent can still compact on its own.',
+    },
   ],
   footer: 'The full transcript always stays in the chat.',
 };
@@ -48,7 +51,7 @@ const IDLE_INFO = {
 };
 
 const BREAK_INFO = {
-  lead: 'Past the warning point, Spark compacts before your next message when the last turn ended at a natural break.',
+  lead: 'From the warning point, a natural break can trigger compaction before your next message, even with a warm cache.',
   items: [
     {
       label: 'Natural break',
@@ -175,30 +178,30 @@ function CompactAtSetting({ profile }: { profile: Profile }) {
 }
 
 const COLD_INFO = {
-  lead: 'When you come back to a large Claude chat after its prompt cache expired, Spark starts your message from its own summary, so the agent doesn’t re-read the whole chat at full price.',
+  lead: 'Spark estimates cache expiry from Claude’s usage reports. This can trigger compaction before the context threshold.',
   items: [
     {
       label: 'When',
-      text: 'The chat holds 100K tokens or more and the cache lifetime has passed.',
+      text: 'The chat holds at least 100K tokens and the longest reported cache lifetime has passed.',
     },
     { label: 'Summary', text: 'Built by Spark from the chat, with no model call.' },
-    { label: 'Automatic off', text: 'A card asks first, each time the cache has expired.' },
+    { label: 'Automatic off', text: 'A card asks before Spark starts from a summary.' },
     { label: 'Not covered', text: 'Codex, a cache that expires mid-turn, Terminal sessions.' },
   ],
   footer: 'The full transcript always stays in the chat.',
 };
 
 function coldHint(on: boolean, profile: Profile): string {
-  if (!on) return 'Spark resumes the chat and the agent re-reads all of it.';
+  if (!on) return 'Cache expiry alone won’t trigger compaction.';
   return profile.autoCompact
-    ? 'Spark starts your next message from a summary.'
+    ? 'Spark may start from a summary after estimated expiry in chats with at least 100K tokens.'
     : 'Spark asks with a card before your next message.';
 }
 
 function breakHint(on: boolean, profile: Profile): string {
-  if (!on) return `Spark waits for ${profile.compactAtPercent}%.`;
+  if (!on) return `Finishing a plan or opening a PR won’t trigger compaction.`;
   const action = profile.autoCompact ? 'compacts' : 'asks with the card';
-  return `From ${profile.compactWarnPercent}%, Spark ${action} when the last turn finished its plan or opened a pull request.`;
+  return `From ${profile.compactWarnPercent}%, Spark ${action} after a completed plan or an opened PR, even with a warm cache.`;
 }
 
 function BreakSetting({ profile }: { profile: Profile }) {

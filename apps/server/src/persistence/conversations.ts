@@ -292,7 +292,7 @@ export async function getConversationDetail(
     ...(interruption ? { interruption } : {}),
     ...(Object.keys(subagents).length > 0 ? { subagents } : {}),
     ...(Object.keys(backgroundTasks).length > 0 ? { backgroundTasks } : {}),
-    ...(promptCache.last ? { promptCache } : {}),
+    ...(promptCache.last || Object.keys(promptCache.rebuilds).length > 0 ? { promptCache } : {}),
     ...(asks.length > 0 ? { asks } : {}),
     ...(threadStarts.length > 0 ? { threadStarts } : {}),
     ...(aboutMeNotes.length > 0 ? { aboutMeNotes } : {}),

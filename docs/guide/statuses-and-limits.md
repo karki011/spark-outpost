@@ -91,17 +91,17 @@ With **Reduce motion** on, only faces change.
 
 ## Prompt cache
 
-Idle Claude chats badge the context ring; Terminal sessions say **Cache warm · …**. Never during a turn, sub-agent or card.
+Idle Claude chats badge the context ring; timers are estimates. Never during a turn, sub-agent or card.
 
-| Shows                                                                                 | Means                                   |
-| ------------------------------------------------------------------------------------- | --------------------------------------- |
-| Green badge, **Prompt cache warm · 42 min left**                                      | Time left in the last write's lifetime. |
-| Blue badge, **Prompt cache expires in 1 min**                                         | Last minute of 5, or last 5 of 60.      |
-| Slashed badge, **Prompt cache expired, next message re-writes ~182K tokens (~$3.64)** | About tokens × cache-write price.       |
-| Clock badge, **Prompt cache last used 12 min ago**                                    | Lifetime unknown.                       |
-| **This turn re-wrote …**                                                              | At least half the last context.         |
-| **Cache hit** in **Cost**                                                             | Cache reads ÷ all input tokens.         |
-| **Next message re-sends ~182K tokens uncached**                                       | Another model picked.                   |
+| Shows                                              | Means                                |
+| -------------------------------------------------- | ------------------------------------ |
+| Green badge, **Prompt cache warm · ~42 min left**  | Longest reported lifetime remaining. |
+| Blue badge, **Prompt cache expires in ~1 min**     | Last minute of 5, or last 5 of 60.   |
+| Slashed badge, **Prompt cache may have expired**   | Estimated cost to rebuild in full.   |
+| Clock badge, **Prompt cache last used 12 min ago** | Lifetime unknown.                    |
+| **This turn re-wrote …**                           | At least half the last context.      |
+| **Cache hit** in **Cost**                          | Cache reads ÷ all input tokens.      |
+| **Next message re-sends ~182K tokens uncached**    | Another model picked.                |
 
 ## Limits
 

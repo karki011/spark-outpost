@@ -26,7 +26,7 @@ export async function naturalBreak(
 ): Promise<NaturalBreak | null> {
   const { rows } = await db.query<PreviousTurn>(
     `WITH previous AS (
-       SELECT r.id, r.status, r.todo, r.created_at, COALESCE(r.finished_at, now()) AS ended_at
+       SELECT r.id, r.provider, r.acp_agent_id, r.status, r.todo, r.created_at, COALESCE(r.finished_at, now()) AS ended_at
        FROM runs r
        WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL AND r.id <> $2
          AND r.created_at < (SELECT created_at FROM runs WHERE id = $2)
@@ -38,7 +38,12 @@ export async function naturalBreak(
          WHERE w.conversation_id = $1 AND w.opened_via IN ('ship', 'agent')
            AND (w.opened_run_id = p.id OR w.created_at BETWEEN p.created_at AND p.ended_at)
        ) AS pull_request
-     FROM previous p`,
+     FROM previous p
+     WHERE NOT EXISTS (
+       SELECT 1 FROM compactions c
+       WHERE c.conversation_id = $1 AND c.run_id = p.id AND c.method = 'agent-auto'
+         AND (c.agent_key IS NULL OR c.agent_key = concat_ws(':', 'chat', p.provider, p.acp_agent_id))
+     )`,
     [input.identity.threadId, input.identity.runId],
   );
   return breakOf(rows[0]);

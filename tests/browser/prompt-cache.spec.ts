@@ -50,7 +50,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-test('the context ring badge counts the cache down, then says what the next message re-writes', async ({
+test('the context ring badge counts the cache down, then estimates the possible rewrite', async ({
   page,
 }) => {
   const { runId } = await claudeChat('succeeded');
@@ -59,26 +59,26 @@ test('the context ring badge counts the cache down, then says what the next mess
 
   await expect(page.locator('.comp-bar').getByText(/Cache warm|Cache cold/)).toHaveCount(0);
   await expect(badge(page)).toHaveAttribute('data-cache-badge', 'warm');
-  await expect(ring(page)).toHaveAccessibleName(/\. Prompt cache warm · 42 min left$/);
-  await expect(ring(page)).toHaveAttribute('title', /Prompt cache warm · 42 min left/);
+  await expect(ring(page)).toHaveAccessibleName(/\. Prompt cache warm · ~42 min left$/);
+  await expect(ring(page)).toHaveAttribute('title', /Prompt cache warm · ~42 min left/);
   await ring(page).click();
   const row = page.locator('.ctx-cache');
-  await expect(row).toContainText('Warm · 42 min left');
+  await expect(row).toContainText('Warm · ~42 min left');
   await expect(row).toContainText('1 hour after the last request');
   await page.keyboard.press('Escape');
 
   await page.clock.fastForward(MINUTE);
-  await expect(ring(page)).toHaveAccessibleName(/Prompt cache warm · 41 min left$/);
+  await expect(ring(page)).toHaveAccessibleName(/Prompt cache warm · ~41 min left$/);
   await page.clock.fastForward(36 * MINUTE);
   await expect(badge(page)).toHaveAttribute('data-cache-badge', 'expiring');
-  await expect(ring(page)).toHaveAccessibleName(/Prompt cache expires in 5 min$/);
+  await expect(ring(page)).toHaveAccessibleName(/Prompt cache expires in ~5 min$/);
   await page.clock.fastForward(5 * MINUTE);
   await expect(badge(page)).toHaveAttribute('data-cache-badge', 'expired');
   await expect(ring(page)).toHaveAccessibleName(
-    /Prompt cache expired, next message re-writes ~182K tokens \(~\$1\.46\)$/,
+    /Prompt cache may have expired, possible rewrite ~182K tokens \(~\$1\.46\)$/,
   );
   await expect(
-    page.locator('[aria-live="polite"]').filter({ hasText: 'Prompt cache expired' }),
+    page.locator('[aria-live="polite"]').filter({ hasText: 'Prompt cache may have expired' }),
   ).toHaveCount(1);
 });
 
@@ -142,7 +142,7 @@ test('a turn that re-wrote the cache carries a dim note', async ({ page }) => {
   await open(page);
 
   await expect(page.getByText('This turn re-wrote 182K tokens (~$1.46)')).toBeVisible();
-  await expect(ring(page)).toHaveAccessibleName(/Prompt cache warm · 59 min left$/);
+  await expect(ring(page)).toHaveAccessibleName(/Prompt cache warm · ~59 min left$/);
 });
 
 test('an expired cache on a large chat says Spark starts the next message from a summary', async ({
@@ -156,7 +156,7 @@ test('an expired cache on a large chat says Spark starts the next message from a
   await expect(badge(page)).toHaveAttribute('data-cache-badge', 'expired');
   await ring(page).click();
   const row = page.locator('.ctx-cache');
-  await expect(row).toContainText('Spark starts your next message from a summary instead.');
+  await expect(row).toContainText('Spark may start your next message from a summary.');
   await expect(row).not.toContainText('it changes nothing');
   await page.keyboard.press('Escape');
 
@@ -168,38 +168,34 @@ test('an expired cache on a large chat says Spark starts the next message from a
   await sql('UPDATE profiles SET compact_cold_cache = false');
   await page.reload();
   await ring(page).click();
-  await expect(row).toContainText('Spark only shows this; it changes nothing.');
+  await expect(row).not.toContainText('Spark asks');
+  await expect(row).toContainText('Spark estimates');
 });
 
 test('an expired cache of another agent changes nothing', async ({ page }) => {
   const { runId } = await claudeChat('succeeded');
   await sql(
-    `UPDATE runs SET provider = 'codex', context_used = 182000, context_size = 1000000
+    `UPDATE runs SET provider = 'codex', context_used = 182000, context_size = 200000
      WHERE id = $1`,
     [runId],
   );
   await cached(runId, 300, 30);
   await open(page);
 
-  await ring(page).click();
-  await expect(page.locator('.ctx-cache')).toContainText(
-    'Spark only shows this; it changes nothing.',
-  );
+  await expect(ring(page)).toBeVisible();
+  await expect(badge(page)).toHaveCount(0);
 });
 
 for (const status of ['cancelled', 'outcome_unknown']) {
   test(`an expired cache after a ${status} turn changes nothing`, async ({ page }) => {
     const { runId } = await claudeChat(status);
-    await sql('UPDATE runs SET context_used = 182000, context_size = 1000000 WHERE id = $1', [
+    await sql('UPDATE runs SET context_used = 182000, context_size = 200000 WHERE id = $1', [
       runId,
     ]);
     await cached(runId, 300, 30);
     await open(page);
-
-    await ring(page).click();
-    await expect(page.locator('.ctx-cache')).toContainText(
-      'Spark only shows this; it changes nothing.',
-    );
+    await expect(ring(page)).toBeVisible();
+    await expect(badge(page)).toHaveCount(0);
   });
 }
 
@@ -210,7 +206,6 @@ test('an expired cache on a small chat changes nothing', async ({ page }) => {
   await open(page);
 
   await ring(page).click();
-  await expect(page.locator('.ctx-cache')).toContainText(
-    'Spark only shows this; it changes nothing.',
-  );
+  await expect(page.locator('.ctx-cache')).toContainText('Spark estimates');
+  await expect(page.locator('.ctx-cache')).not.toContainText('start your next message');
 });

@@ -21,7 +21,7 @@ Past red, Spark compacts before your next message, never mid-reply or with a car
 
 Past amber, it also compacts after a finished plan or a newly opened pull request.
 
-The work log says why it compacted.
+Work logs include [estimated cache expiry](expired-cache.md).
 
 ## Read the summary
 
@@ -34,9 +34,9 @@ A handoff: goal, state, finished outputs, next steps, **Your decisions**, open q
 ## Change when Spark compacts
 
 1. Open **Settings → Chats & autonomy** and find **Context compaction**.
-2. Set **Warn at** (30% to 90%). It only colours the ring.
+2. Set **Warn at** (30% to 90%). This also sets the natural break threshold.
 3. Set **Compact automatically at** (40% to 95%), or switch it off.
-4. Switch off **Compact at a natural break** to wait for it.
+4. Switch off **Compact at a natural break** to skip that trigger.
 
 ## Compact idle chats
 

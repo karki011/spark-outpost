@@ -31,17 +31,18 @@ function liveBadge(
   const minutes = minutesLeft(last, ttlSeconds, now);
   const left = minutes / (ttlSeconds / 60);
   if (minutes <= expiringFrom(ttlSeconds)) {
-    const status = `Expires in ${minutes} min`;
+    const status = minutes === 0 ? 'Expiring now' : `Expires in ~${minutes} min`;
     return {
       kind: 'expiring',
       left,
       status,
-      sentence: `Prompt cache expires in ${minutes} min`,
+      sentence:
+        minutes === 0 ? 'Prompt cache expiring now' : `Prompt cache expires in ~${minutes} min`,
       tip,
     };
   }
-  const status = `Warm · ${minutes} min left`;
-  return { kind: 'warm', left, status, sentence: `Prompt cache warm · ${minutes} min left`, tip };
+  const status = `Warm · ~${minutes} min left`;
+  return { kind: 'warm', left, status, sentence: `Prompt cache warm · ~${minutes} min left`, tip };
 }
 
 function capitalized(text: string): string {
@@ -51,8 +52,8 @@ function capitalized(text: string): string {
 export function cacheBadge(last: PromptCacheLast, now: number): CacheBadge {
   const view = cacheView(last, now);
   if (view.state === 'cold') {
-    const sentence = `Prompt cache expired, ${rewriteSentence(last)}`;
-    return { kind: 'expired', left: 0, status: 'Expired', sentence, tip: view.tip };
+    const sentence = `Prompt cache may have expired, ${rewriteSentence(last)}`;
+    return { kind: 'expired', left: 0, status: 'Likely expired', sentence, tip: view.tip };
   }
   if (view.state === 'unknown') {
     const used = lastUsedText(last, now);

@@ -74,6 +74,17 @@ describe.each(['claude', 'codex'] as const)('live %s ACP negotiation', (id) => {
       expect(replyText(resumed)).toContain(marker);
       const version = process.env.SPARK_ACP_V2 === '1' ? 2 : 1;
       expect(versions).toEqual([version, version]);
+      if (id === 'claude') {
+        const seen = new Set<string>();
+        for (const turn of [first, second, resumed]) {
+          const requests = turn.filter((output) => output.kind === 'request_usage');
+          expect(requests.length).toBeGreaterThan(0);
+          for (const { request } of requests) {
+            expect(seen.has(request.key)).toBe(false);
+          }
+          for (const { request } of requests) seen.add(request.key);
+        }
+      }
     } finally {
       console.log(id, { versions });
       await provider.sessions?.closeAll();

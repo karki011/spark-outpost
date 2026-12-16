@@ -18,6 +18,6 @@ export async function getConversationRuns(
   return {
     runs: runs.filter((run) => !run.parentRunId),
     usageTotals: conversationUsage(runs),
-    ...(promptCache.last ? { promptCache } : {}),
+    ...(promptCache.last || Object.keys(promptCache.rebuilds).length > 0 ? { promptCache } : {}),
   };
 }

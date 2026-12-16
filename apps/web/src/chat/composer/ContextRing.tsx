@@ -32,13 +32,15 @@ import { formatTokens } from './model-options.ts';
 const RING = 50.27;
 const SHOWN_ABOVE_PERCENT = 50;
 
-function ringNote(level: ContextLevel, thresholds: CompactionThresholds): string {
+function ringNote(level: ContextLevel, thresholds: RingSettings): string {
   const at = thresholds.compactPercent;
   if (level === 'ok') return 'Plenty of room left in this chat.';
   if (level === 'warm') {
-    return thresholds.autoCompact
-      ? `Getting full. Spark compacts the chat at ${at}%; the full transcript stays here.`
-      : `Getting full. Spark asks about compacting at ${at}%; the full transcript stays here.`;
+    const action = thresholds.autoCompact ? 'compacts the chat' : 'asks about compacting';
+    const early = thresholds.compactAtBreak
+      ? ` From ${thresholds.warnPercent}%, this can happen after a completed plan or an opened PR, even with a warm cache.`
+      : '';
+    return `Getting full. Spark ${action} at ${at}%.${early}`;
   }
   return thresholds.autoCompact
     ? 'Almost full. Spark compacts the chat before your next message.'
@@ -46,22 +48,25 @@ function ringNote(level: ContextLevel, thresholds: CompactionThresholds): string
 }
 
 interface RingSettings extends CompactionThresholds {
+  compactAtBreak: boolean;
   compactColdCache: boolean;
 }
 
 function useThresholds(): RingSettings {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const profile = setup.data?.profile;
-  if (!profile) return { ...DEFAULT_COMPACTION_THRESHOLDS, compactColdCache: true };
+  if (!profile)
+    return { ...DEFAULT_COMPACTION_THRESHOLDS, compactColdCache: false, compactAtBreak: false };
   return {
     warnPercent: profile.compactWarnPercent,
     compactPercent: profile.compactAtPercent,
     autoCompact: profile.autoCompact,
+    compactAtBreak: profile.compactAtBreak,
     compactColdCache: profile.compactColdCache,
   };
 }
 
-export const COLD_COMPACTS = 'Spark starts your next message from a summary instead.';
+export const COLD_COMPACTS = 'Spark may start your next message from a summary.';
 export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
 
 function coldAction(
@@ -71,8 +76,10 @@ function coldAction(
   settings: RingSettings,
   resumesCleanly: boolean,
 ) {
-  if (!resumesCleanly || badge?.kind !== 'expired' || last?.ttlSeconds == null) return null;
+  if (!resumesCleanly || !badge || last?.ttlSeconds == null) return null;
   if (!coldCacheApplies(used, settings.compactColdCache)) return null;
+  if (badge.kind !== 'expired')
+    return 'Cache expiry can trigger compaction independently of context use.';
   return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
 }
 
@@ -130,8 +137,8 @@ export function ContextRing({
   const percent = contextPercent(used, size);
   const thresholds = useThresholds();
   const level = contextLevel(percent, thresholds);
-  const lastCache = useIdleCache(conversationId);
-  const lastRun = runs.at(-1);
+  const lastCache = useIdleCache(conversationId, provider);
+  const lastRun = runs.findLast((run) => !run.parentRunId);
   const resumesCleanly = lastRun?.provider === provider && lastRun.status === 'succeeded';
   const cache = useRingCache(lastCache);
   const label = cache.badge

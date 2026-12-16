@@ -43,7 +43,7 @@ const TITLES: Record<CheckpointPayload['kind'], string> = {
   compact: 'This chat is almost full',
 };
 
-export const CACHE_EXPIRED_TITLE = 'This chat’s prompt cache expired';
+export const CACHE_EXPIRED_TITLE = 'This chat’s prompt cache may have expired';
 
 export const SPARK_QUESTIONS_TITLE = 'Spark has a few questions';
 const SPARK_QUESTION_TITLE = 'Spark has a question';
