@@ -62,10 +62,8 @@ function FindingRow({ finding, showSeverity, share }: FindingRowProps) {
 export function FindingCounts({ counts }: { counts: ReviewFindingCounts }) {
   return (
     <p className="rv-counts">
-      {FINDING_SEVERITIES.map((severity) => (
-        <span key={severity} data-zero={counts[severity] === 0 ? '' : undefined}>
-          <SeverityMark severity={severity} text={`${counts[severity]} ${severity}`} />
-        </span>
+      {FINDING_SEVERITIES.filter((severity) => counts[severity] > 0).map((severity) => (
+        <SeverityMark key={severity} severity={severity} text={`${counts[severity]} ${severity}`} />
       ))}
     </p>
   );

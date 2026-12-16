@@ -185,14 +185,14 @@ export function reviewerFacts(review: GithubReview): string {
   const took = review.finishedAt ? span(review.startedAt, review.finishedAt, 0) : null;
   return [
     review.reviewer.name,
-    review.reviewer.kind === 'workflow' ? 'Workflow' : 'Spark',
-    ...(review.steps.length > 0 ? [stepsWord(review.steps.length)] : []),
+    liveFacts(review),
     ...(took === null ? [] : [`took ${tookText(took)}`]),
   ].join(' · ');
 }
 
 export function liveFacts(review: GithubReview): string {
   return [
+    ...(review.startedFrom === 'github_auto' ? ['Automatic review'] : []),
     review.reviewer.kind === 'workflow' ? 'Workflow' : 'Spark',
     ...(review.steps.length > 0 ? [stepsWord(review.steps.length)] : []),
   ].join(' · ');

@@ -55,7 +55,9 @@ function AutomaticRow({ settings, onChange }: RowProps) {
       hint={
         blocked
           ? NEEDS_REVIEWER
-          : 'Starts when someone asks for your review. Off, a review starts only when you choose Review now.'
+          : settings.autoReview
+            ? 'Review requests and new commits trigger a review in enabled repositories. Drafts wait.'
+            : 'Choose Review now to start a review. Your repository choices stay saved.'
       }
       hintId={hintId}
       disabled={blocked}
@@ -85,7 +87,7 @@ function ReviewWithRow({ settings, groups, loading, onChange, onOpenSparks }: Re
   return (
     <SettingRow
       label={REVIEW_WITH}
-      hint="Whether it comments, approves or keeps the result here is set in its own instructions."
+      hint="The reviewer’s instructions decide whether to comment, approve or keep results in Spark."
       hintId={hintId}
     >
       <div className="rv-wide rv-with">
@@ -93,7 +95,6 @@ function ReviewWithRow({ settings, groups, loading, onChange, onOpenSparks }: Re
           label={REVIEW_WITH}
           describedBy={hintId}
           placeholder="Choose a Spark or workflow"
-          showNote={false}
           disabled={loading}
           value={reviewerKey(settings.reviewer)}
           choices={[{ id: NO_REVIEWER_KEY, label: 'None' }, ...options.map(choiceOf)]}
@@ -123,7 +124,7 @@ function RepositoriesRow({ settings, onChange }: RowProps) {
   return (
     <SettingRow
       label={REPOSITORIES}
-      hint="A switch only decides whether reviews start on their own. Camp repositories are reviewed in a full checkout, others from the diff."
+      hint="Switches control automatic reviews. All pull requests stay visible."
       hintId={hintId}
     >
       <ReviewRepos settings={settings} describedBy={hintId} onChange={onChange} />

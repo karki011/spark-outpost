@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { parsePullLink, type GithubInboxProblem } from '@spark-outpost/contracts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
@@ -10,17 +10,7 @@ import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { ListResizer, useListWidth } from './ListResizer.tsx';
 import { PullDetail } from './PullDetail.tsx';
 import { PullList } from './PullList.tsx';
-import {
-  findRow,
-  mineGroups,
-  queryTerms,
-  resultsLine,
-  rowCount,
-  searchGroups,
-  toReviewGroups,
-  type PullRow,
-  type ReviewsTab,
-} from './pull-rows.ts';
+import { rowCount, resultsLine, type PullRow, type ReviewsTab } from './pull-rows.ts';
 import { readyListRequested, readyListShown, useReadyListRequests } from './ready-request.ts';
 import { ReviewIcon } from './review-icons.tsx';
 import { autoLine, checkoutWord } from './review-settings-model.ts';
@@ -29,6 +19,8 @@ import { useLinkedPulls, useLinkReview } from './review/use-pull-review.ts';
 import { SearchField, useFindShortcut } from './SearchField.tsx';
 import { useGithubInbox } from './use-github-inbox.ts';
 import { useReviewSettings } from './use-review-settings.ts';
+import { QueueNav, QueueTools } from './QueueTools.tsx';
+import { useReviewQueue } from './use-review-queue.ts';
 import './reviews.css';
 import './reviews-list.css';
 import './reviews-findings.css';
@@ -37,6 +29,7 @@ import './reviews-layout.css';
 import './github-ready.css';
 
 const TAB_LABEL: Record<ReviewsTab, string> = {
+  focus: 'Focus',
   review: 'To review',
   mine: 'Your pull requests',
 };
@@ -132,30 +125,41 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
   const now = useMinuteClock();
   const data = inbox.data;
 
-  const items = useMemo(() => data?.items ?? [], [data]);
-  const reviewGroups = useMemo(
-    () => toReviewGroups(items, linked.data ?? []),
-    [items, linked.data],
-  );
-  const ownGroups = useMemo(() => mineGroups(items), [items]);
-  const terms = useMemo(() => queryTerms(query), [query]);
-  const searching = terms.length > 0;
-  const found = useMemo(
-    () => searchGroups(reviewGroups, ownGroups, terms),
-    [reviewGroups, ownGroups, terms],
-  );
-  const shown = searching ? found : tab === 'review' ? reviewGroups : ownGroups;
-  const openRow = findRow(reviewGroups, openId) ?? findRow(ownGroups, openId);
-
+  const {
+    reviewGroups,
+    ownGroups,
+    focus,
+    terms,
+    searching,
+    groups,
+    shown,
+    openRow,
+    index,
+    rows,
+    setFilter,
+    scroll,
+    compact,
+    filter,
+    toggleDensity,
+  } = useReviewQueue(data?.items, linked.data, tab, query, openId);
+  const waiting = linked.data === undefined && (searching || tab !== 'mine');
+  const detail = useRef<HTMLDivElement>(null);
+  const selectTab = (next: ReviewsTab) => {
+    setTab(next);
+    setFilter('all');
+    setOpenId(null);
+  };
   const linkReview = useLinkReview((review) => {
     setQuery('');
     setTab('review');
+    setFilter('all');
     setSettingsOpen(false);
     setOpenId(review.pull);
   });
   const onQuery = (next: string) => {
     if (linkReview.isError) linkReview.reset();
     setQuery(next);
+    setFilter('all');
   };
   const pasted = parsePullLink(query);
   const pastedRepo = settings?.repos.find(
@@ -168,6 +172,7 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
   };
   const open = (row: PullRow) => {
     setSettingsOpen(false);
+    if (row.id !== openId) detail.current?.scrollTo(0, 0);
     setOpenId(row.id);
     focusBackWhenListHides();
     if (row.item && row.fresh) seen.mutate({ id: row.id, headSha: row.headSha });
@@ -177,8 +182,30 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
     setOpenId(null);
     focusRow(openRow.id);
   };
+  const move = (step: number) => {
+    const row = rows[index + step];
+    if (row) {
+      open(row);
+      focusRow(row.id);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (
+      !settingsOpen &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      (event.key === 'j' || event.key === 'k') &&
+      event.target instanceof HTMLElement &&
+      !event.target.closest('input,textarea,select,[contenteditable],[role="menu"],[aria-haspopup]')
+    ) {
+      event.preventDefault();
+      move(event.key === 'j' ? 1 : -1);
+      return;
+    }
+    if (event.key !== 'Escape') return;
     if (!settingsOpen && !openRow) return;
     if (document.querySelector('[aria-modal="true"], .choice-menu.open')) return;
     event.preventDefault();
@@ -191,9 +218,9 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
     data?.connected &&
     settings !== undefined &&
     settings.repos.length === 0 &&
-    items.length === 0 &&
-    (linked.data ?? []).length === 0;
-  const pane = settingsOpen ? 'settings' : openRow ? 'detail' : 'none';
+    data.items.length === 0 &&
+    linked.data?.length === 0;
+  const pane = openRow ? 'detail' : 'none';
 
   return (
     <main className="page rv" aria-labelledby="rv-title" data-pane={pane} onKeyDown={onKeyDown}>
@@ -245,7 +272,7 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
           {searching ? (
             <div className="rv-results" role="status">
               <span>
-                <b>{resultsLine(rowCount(found))}</b> for “{query.trim()}”
+                <b>{waiting ? 'Search' : resultsLine(rowCount(groups))}</b> for “{query.trim()}”
               </span>
               <button type="button" className="btn line xs" onClick={() => onQuery('')}>
                 <XIcon />
@@ -257,16 +284,25 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
               <PageTabs
                 ariaLabel="Pull requests"
                 options={[
-                  { id: 'review', label: TAB_LABEL.review, count: rowCount(reviewGroups) },
+                  {
+                    id: 'review',
+                    label: TAB_LABEL.review,
+                    count: linked.data === undefined ? null : rowCount(reviewGroups),
+                  },
+                  {
+                    id: 'focus',
+                    label: TAB_LABEL.focus,
+                    count: linked.data === undefined ? null : rowCount(focus),
+                  },
                   { id: 'mine', label: TAB_LABEL.mine, count: rowCount(ownGroups) },
                 ]}
                 value={tab}
-                onChange={(id) => setTab(id === 'mine' ? 'mine' : 'review')}
+                onChange={(id) => selectTab(id as ReviewsTab)}
               />
             </div>
           )}
           <Problems problems={data.problems} />
-          {empty && !settingsOpen ? (
+          {empty ? (
             <NoRepositories onAdd={() => setSettingsOpen(true)} />
           ) : (
             <div className="rv-body">
@@ -274,34 +310,65 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
                 className="rv-list"
                 aria-label={searching ? 'Search results' : TAB_LABEL[tab]}
                 style={list.style}
+                data-compact={compact || undefined}
               >
-                <div className="rv-list-scroll">
-                  <PullList
-                    groups={shown}
-                    openId={openRow?.id ?? null}
-                    terms={terms}
-                    query={query}
-                    now={now}
-                    empty={
-                      searching
-                        ? 'No pull request here matches.'
-                        : tab === 'review'
-                          ? 'Nothing is waiting for your review.'
-                          : 'You have no open pull requests.'
-                    }
-                    onOpen={open}
+                {!searching && tab !== 'focus' && !waiting && groups.length > 0 && (
+                  <QueueTools
+                    groups={groups}
+                    filter={filter}
+                    onFilter={(value) => {
+                      setFilter(value);
+                      setOpenId(null);
+                    }}
+                    compact={compact}
+                    onDensity={toggleDensity}
                   />
+                )}
+                <div className="rv-list-scroll" ref={scroll}>
+                  {waiting && (
+                    <QueryWait query={linked} what="linked reviews">
+                      <Skeleton label="Loading linked reviews" shape="lines" rows={2} />
+                    </QueryWait>
+                  )}
+                  {(!waiting || shown.length > 0) && (
+                    <PullList
+                      groups={shown}
+                      openId={openRow?.id ?? null}
+                      terms={terms}
+                      query={query}
+                      now={now}
+                      empty={
+                        filter !== 'all'
+                          ? 'No pull requests match this status.'
+                          : tab === 'focus' && !searching
+                            ? 'Nothing needs your attention.'
+                            : searching
+                              ? 'No pull request here matches.'
+                              : tab === 'review'
+                                ? 'Nothing is waiting for your review.'
+                                : 'You have no open pull requests.'
+                      }
+                      onOpen={open}
+                    />
+                  )}
                 </div>
                 <ListResizer width={list.width} onWidth={list.setWidth} />
               </section>
-              <div className="rv-pane">
-                {settingsOpen ? (
-                  <ReviewSettingsPanel onClose={closeSettings} />
-                ) : openRow ? (
+              <div className="rv-pane" ref={detail}>
+                {!waiting && index >= 0 && rows.length > 1 && (
+                  <QueueNav index={index} total={rows.length} move={move} />
+                )}
+                {openRow ? (
                   <PullDetail
                     key={openRow.id}
                     row={openRow}
-                    backLabel={searching ? 'Results' : TAB_LABEL[openRow.mine ? 'mine' : 'review']}
+                    backLabel={
+                      tab === 'focus' && !searching
+                        ? 'Focus'
+                        : searching
+                          ? 'Results'
+                          : TAB_LABEL[openRow.mine ? 'mine' : 'review']
+                    }
                     onBack={back}
                     onSettings={() => setSettingsOpen(true)}
                     onOpenChat={onOpenChat}
@@ -317,6 +384,7 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
           )}
         </>
       )}
+      {settingsOpen && <ReviewSettingsPanel onClose={closeSettings} />}
     </main>
   );
 }

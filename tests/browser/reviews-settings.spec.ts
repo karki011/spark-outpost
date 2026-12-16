@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openSettingsTab } from './rail-menu.ts';
-import { expectAxeClean, openReviews, settings, stubReviewsPage } from './reviews-support.ts';
+import {
+  expectAxeClean,
+  openReviews,
+  rowOf,
+  settings,
+  stubReviewsPage,
+} from './reviews-support.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -25,7 +31,7 @@ test('the gear opens the review settings beside the list and saves each change',
   await expect(auto).toBeChecked();
   await expect(panel.getByRole('button', { name: 'Review with' })).toContainText('Wren');
   await expect(panel).toContainText('1 of 10 on');
-  const camps = panel.getByRole('list', { name: 'Camp repositories' });
+  const camps = panel.getByRole('list', { name: 'Review repositories' });
   await expect(camps.getByRole('listitem')).toHaveCount(2);
   await expect(camps).toContainText('Full checkout');
   await expect(camps.getByRole('switch', { name: 'Review api automatically' })).toBeChecked();
@@ -69,7 +75,7 @@ test('another repository is added by hand, reviewed from the diff, and removed',
   await input.fill('tessellate/atlas-ui');
   await input.press('Enter');
 
-  const others = panel.getByRole('list', { name: 'Other repositories' });
+  const others = panel.getByRole('list', { name: 'Review repositories' });
   await expect(others).toContainText('atlas-ui');
   await expect(others).toContainText('Diff only');
   await expect
@@ -77,7 +83,7 @@ test('another repository is added by hand, reviewed from the diff, and removed',
     .toContainEqual({ repo: 'tessellate/atlas-ui', on: false });
 
   await others.getByRole('button', { name: 'Remove atlas-ui' }).click();
-  await expect(others).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Remove atlas-ui' })).toHaveCount(0);
   await expect
     .poll(() => last(server.saved)?.repos)
     .not.toContainEqual({ repo: 'tessellate/atlas-ui', on: false });
@@ -118,8 +124,57 @@ test('Settings → GitHub shows the same three review settings', async ({ page }
   const auto = dialog.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Review with' })).toContainText('Wren');
-  await expect(dialog.getByRole('list', { name: 'Camp repositories' })).toContainText('api');
+  await expect(dialog.getByRole('list', { name: 'Review repositories' })).toContainText('api');
   await auto.click();
   await expect.poll(() => last(server.saved)?.autoReview).toBe(false);
   await expect(dialog.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
+});
+
+test('the settings drawer keeps the selected review and its size while switching tabs', async ({
+  page,
+}) => {
+  await stubReviewsPage(page);
+  const main = await openReviews(page);
+  const title = 'Rotate refresh tokens';
+  await rowOf(page, title).click();
+  const detail = main.getByRole('article', { name: title });
+  await expect(detail).toBeVisible();
+  const width = () => detail.evaluate((node) => node.clientWidth);
+  const before = await width();
+  const gear = main.getByRole('button', { name: 'Review settings' });
+  await gear.click();
+  const drawer = main.getByRole('complementary', { name: 'Review settings' });
+  await drawer.getByRole('tab', { name: 'Your pull requests' }).click();
+  await expect(drawer.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
+  await expect(drawer.getByRole('switch', { name: 'Review automatically' })).toBeHidden();
+  expect(await width()).toEqual(before);
+  await drawer.getByRole('tab', { name: 'Incoming reviews' }).click();
+  await expect(drawer.getByRole('switch', { name: 'Review automatically' })).toBeVisible();
+  await drawer.getByRole('button', { name: 'Done' }).click();
+  await expect(gear).toBeFocused();
+  await expect(detail).toBeVisible();
+});
+
+test('the drawer waits for repository counts without flashing an empty state', async ({ page }) => {
+  await stubReviewsPage(page);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/github/review-settings', async (route) => {
+    await pending;
+    await route.fallback();
+  });
+  try {
+    const main = await openReviews(page);
+    await main.getByRole('button', { name: 'Review settings' }).click();
+    const drawer = main.getByRole('complementary', { name: 'Review settings' });
+    await expect(drawer.getByText('Loading review settings')).toBeAttached();
+    await expect(drawer).not.toContainText('0 of 10 on');
+    await expect(drawer).not.toContainText('No repositories yet');
+    release();
+    await expect(drawer).toContainText('1 of 10 on');
+  } finally {
+    release();
+  }
 });

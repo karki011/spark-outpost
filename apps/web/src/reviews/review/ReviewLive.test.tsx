@@ -109,6 +109,20 @@ describe('the live review', () => {
     expect(screen.queryByText('README.md')).toBeNull();
   });
 
+  it('distinguishes pending live data from a completed review', () => {
+    show({ live: undefined, review: { ...running, startedFrom: 'github_auto' } });
+    expect(screen.getByText('Loading review activity')).toBeTruthy();
+    expect(screen.getByText(/Automatic review · Spark/)).toBeTruthy();
+    expect(screen.queryByText('No findings')).toBeNull();
+  });
+
+  it('keeps the last findings when refreshing activity fails', () => {
+    show({ liveError: 'Disconnected' });
+    expect(screen.getByRole('alert').textContent).toContain('Disconnected');
+    expect(screen.getByRole('region', { name: 'Findings so far' })).toBeTruthy();
+    expect(screen.queryByText('Loading review activity')).toBeNull();
+  });
+
   it('lists the findings marked so far', () => {
     show();
     const found = screen.getByRole('region', { name: 'Findings so far' });

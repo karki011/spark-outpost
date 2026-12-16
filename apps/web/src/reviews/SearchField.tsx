@@ -19,12 +19,17 @@ export function useFindShortcut(inputRef: RefObject<HTMLInputElement | null>): v
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'f' || !(event.metaKey || event.ctrlKey)) return;
-      if (event.altKey || event.shiftKey || !inputRef.current) return;
+      if (event.altKey || event.shiftKey) return;
+      const panel = document.querySelector('.rv-insp');
+      const input = panel
+        ? panel.querySelector<HTMLInputElement>('[role=tabpanel]:not([hidden]) input[type=search]')
+        : inputRef.current;
+      if (!input) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
-      inputRef.current.closest('.rv-search')?.setAttribute('data-open', '');
-      inputRef.current.focus();
-      inputRef.current.select();
+      input.closest('.rv-search')?.setAttribute('data-open', '');
+      input.focus();
+      input.select();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

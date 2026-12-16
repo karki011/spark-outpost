@@ -110,7 +110,7 @@ describe('the finished review', () => {
     expect(within(card).getByText('a41c9e2')).toBeTruthy();
     expect(within(card).getByText('2 high')).toBeTruthy();
     expect(within(card).getByText('1 medium')).toBeTruthy();
-    expect(within(card).getByText('0 critical')).toBeTruthy();
+    expect(within(card).queryByText('0 critical')).toBeNull();
     expect(within(card).getByRole('button', { name: 'Review again' })).toBeTruthy();
   });
 
@@ -168,6 +168,19 @@ describe('the finished review', () => {
     expect(screen.getByText('The review failed')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('The agent could not start.');
     expect(screen.queryByRole('button', { name: /Send to chat/ })).toBeNull();
+  });
+
+  it('identifies automatic workflows without inventing a GitHub post', () => {
+    show(
+      review({
+        startedFrom: 'github_auto',
+        reviewer: { kind: 'workflow', id: 'workflow1', name: 'PR review' },
+        body: 'No findings.',
+      }),
+    );
+    expect(screen.getByText(/PR review · Automatic review · Workflow/)).toBeTruthy();
+    expect(screen.getByText('No GitHub post recorded')).toBeTruthy();
+    expect(screen.queryByText('0 high')).toBeNull();
   });
 
   it('opens the run behind the review', () => {

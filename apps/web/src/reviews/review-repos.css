@@ -1,0 +1,52 @@
+.rv-repo-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding-block: var(--space-2);
+}
+.rv-repo-actions,
+.rv-repo-results,
+.rv-repo-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+.rv-repo-actions {
+  flex-wrap: wrap;
+}
+.rv-repo-actions .rv-repos-count {
+  margin: 0;
+  color: var(--muted);
+}
+.rv-repo-search {
+  margin-block: var(--space-2);
+}
+.rv-repo-search .inp {
+  min-width: 0;
+  flex: 1;
+}
+.rv-repo-search .choice-picker {
+  flex: 0 0 106px;
+}
+.rv-repo-results {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rv-repo-results span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rv-repo button {
+  scroll-margin-top: 148px;
+}
+.rv-repo-tools .rv-add {
+  width: 100%;
+}
+.rv-insp-body:has(.rv-repos-box) {
+  container-type: size;
+}
+.rv-insp-body .rv-repos-box[data-filtering] {
+  min-height: 100cqh;
+}

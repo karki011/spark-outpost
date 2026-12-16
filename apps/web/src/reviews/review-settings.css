@@ -14,33 +14,95 @@
 }
 
 .rv-insp {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding: var(--space-4) var(--space-5) var(--space-6);
+  width: min(456px, 100%);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  box-shadow: -12px 0 32px color-mix(in srgb, var(--text) 8%, transparent);
 }
 
-.rv-insp-head {
+.rv-insp-head,
+.rv-insp-foot {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+}
+
+.rv-insp-head > svg {
+  color: var(--muted);
 }
 
 .rv-insp-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .rv-insp-head h2:focus-visible {
   outline: none;
 }
 
-.rv-insp-more {
-  align-self: flex-start;
-  margin-top: var(--space-4);
+.rv-insp .page-tabs {
+  flex: none;
+  margin: 0;
+  padding-inline: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.rv-insp .page-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.rv-insp-body {
+  flex: 1;
+  min-height: 0;
+  padding-inline: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rv-insp-body .set-row {
+  padding-block: var(--space-4);
+}
+
+.rv-insp-body .set-row-head {
+  font-size: 14px;
+}
+
+.rv-insp-body .set-row-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rv-insp-body .set-row:has(.seg) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rv-insp-body .set-row:has(.seg) .set-row-control {
+  grid-row: auto;
+  grid-column: 1;
+  margin-top: var(--space-2);
+}
+
+.rv-insp-body .seg,
+.rv-insp-body .rv-with .choice-picker {
+  width: 100%;
+  max-width: 100%;
+}
+
+.rv-insp-foot {
+  justify-content: center;
+  border-top: 1px solid var(--line);
 }
 
 .rv-set .set-row:has(.rv-wide) {
@@ -51,6 +113,10 @@
   grid-row: auto;
   grid-column: 1;
   margin-top: var(--space-2);
+}
+
+.rv-set .set-row:has(.rv-repos-box) .set-row-hint {
+  grid-row: 2;
 }
 
 .rv-wide {
@@ -90,12 +156,6 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   list-style: none;
-}
-
-.rv-repos-sub {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: 12.5px;
-  color: var(--muted);
 }
 
 .rv-repo {
@@ -164,4 +224,10 @@
 .rv-add .rv-error {
   flex-basis: 100%;
   margin: 0;
+}
+
+.rv-with .field-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }

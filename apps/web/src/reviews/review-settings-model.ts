@@ -48,12 +48,24 @@ export function canSwitchOn(settings: Pick<GithubReviewSettings, 'repos'>): bool
   return onCount(settings) < GITHUB_REVIEW_ON_LIMIT;
 }
 
-export function campRepos(settings: Pick<GithubReviewSettings, 'repos'>): GithubReviewRepo[] {
-  return settings.repos.filter((entry) => entry.camp !== null);
-}
-
-export function otherRepos(settings: Pick<GithubReviewSettings, 'repos'>): GithubReviewRepo[] {
-  return settings.repos.filter((entry) => entry.camp === null);
+export function visibleRepos(
+  repos: GithubReviewRepo[],
+  initiallyOn: ReadonlySet<string>,
+  search: string,
+  filter: string,
+): GithubReviewRepo[] {
+  const terms = search.toLowerCase().trim().split(/\s+/);
+  return repos
+    .filter(({ repo, on }) => {
+      if ((filter === 'enabled' && !on) || (filter === 'disabled' && on)) return false;
+      const name = repo.toLowerCase();
+      return terms.every((term) => name.includes(term));
+    })
+    .sort(
+      (a, b) =>
+        Number(initiallyOn.has(b.repo)) - Number(initiallyOn.has(a.repo)) ||
+        a.repo.localeCompare(b.repo),
+    );
 }
 
 const REPO_URL = /^(?:https?:\/\/)?github\.com\/([^/\s]+\/[^/\s#?]+?)(?:\.git)?\/?$/i;

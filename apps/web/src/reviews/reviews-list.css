@@ -155,3 +155,62 @@
 .rv-st[data-tone='done'] {
   color: var(--text);
 }
+.rv-list {
+  display: flex;
+  flex-direction: column;
+}
+.rv-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-anchor: none;
+  scroll-padding-block: var(--space-2);
+}
+.rv-tools,
+.rv-nav {
+  display: flex;
+  gap: var(--space-1);
+  flex: none;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.rv-tools {
+  justify-content: space-between;
+}
+.rv-tools .rv-active-reviews {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rv-tools .choice-picker {
+  min-width: 0;
+}
+.rv-tools .field-button {
+  font-size: 12px;
+}
+.rv-nav {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.rv-list:not([data-compact]) .rv-row {
+  padding-block: var(--space-4);
+}
+.rv-list:not([data-compact]) .rv-row-title {
+  font-size: 14px;
+}
+.rv-list:not([data-compact]) .rv-row-meta {
+  margin-top: var(--space-1);
+}
+.rv-row[aria-current='true'] {
+  box-shadow: inset 2px 0 var(--accent-text);
+}
+.rv-row-status {
+  max-width: 160px;
+  min-width: 0;
+}
+.rv-row-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
