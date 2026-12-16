@@ -5,6 +5,8 @@ import {
   type GithubReviewStep,
   type ReviewActivity,
 } from '@spark-outpost/contracts';
+import { useMemo } from 'react';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { openWorkflowRun } from '../../crew-flows/run-route.ts';
 import { ReviewIcon, type ReviewIconName } from '../review-icons.tsx';
 import { FindingsSoFar, PathText } from './Findings.tsx';
@@ -82,12 +84,14 @@ function StepRow({ step, activity, startedAt, now }: StepRowProps) {
 interface ReviewLiveProps {
   review: GithubReview;
   live: GithubReviewLive | undefined;
+  liveError?: string | undefined;
   now: number;
   busy: boolean;
   onStop: (() => void) | null;
 }
 
-export function ReviewLive({ review, live, now, busy, onStop }: ReviewLiveProps) {
+export function ReviewLive({ review, live, liveError, now, busy, onStop }: ReviewLiveProps) {
+  const findings = useMemo(() => reviewFindingsIn(live?.text), [live?.text]);
   const runId = review.workflowRunId;
   const queued = review.state === 'queued';
   const activityOf = (stepId: string) =>
@@ -141,7 +145,13 @@ export function ReviewLive({ review, live, now, busy, onStop }: ReviewLiveProps)
         )}
         {review.chatId && <p className="rv-note rv-card-note">Started in a chat. Stop it there.</p>}
       </section>
-      <FindingsSoFar findings={reviewFindingsIn(live?.text)} />
+      {liveError && (
+        <p className="rv-error" role="alert">
+          Couldn't refresh review activity. {liveError}
+        </p>
+      )}
+      {!queued && !live && !liveError && <Skeleton label="Loading review activity" rows={2} />}
+      <FindingsSoFar findings={findings} />
     </>
   );
 }

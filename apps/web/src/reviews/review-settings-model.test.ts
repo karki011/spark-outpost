@@ -5,10 +5,9 @@ import {
   NOT_A_REPOSITORY,
   applyChange,
   autoLine,
-  campRepos,
+  visibleRepos,
   canSwitchOn,
   checkoutWord,
-  otherRepos,
   repoToAdd,
   toUpdate,
 } from './review-settings-model.ts';
@@ -25,12 +24,21 @@ const settings: GithubReviewSettings = {
 };
 
 describe('review settings', () => {
-  it('splits camp repositories from the ones added by hand', () => {
-    expect(campRepos(settings).map((entry) => entry.repo)).toEqual([
+  it('keeps enabled repositories first without shuffling rows during edits', () => {
+    const start = new Set(['northwind/harbor-api']);
+    const edited = applyChange(settings, { repo: 'northwind/harbor-api', on: false });
+    expect(visibleRepos(edited.repos, start, '', 'all').map((r) => r.repo)).toEqual([
       'northwind/harbor-api',
+      'northwind/field-kit',
       'northwind/handbook',
     ]);
-    expect(otherRepos(settings).map((entry) => entry.repo)).toEqual(['northwind/field-kit']);
+    expect(visibleRepos(edited.repos, start, '', 'enabled')).toEqual([]);
+    expect(visibleRepos(settings.repos, start, 'NORTH ha', 'disabled')).toEqual([
+      settings.repos[1],
+    ]);
+  });
+
+  it('distinguishes checkouts from diff reviews', () => {
     expect(checkoutWord(settings.repos[0])).toBe('Full checkout');
     expect(checkoutWord(settings.repos[2])).toBe('Diff only');
     expect(checkoutWord(undefined)).toBe('Diff only');

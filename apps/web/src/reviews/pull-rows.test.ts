@@ -1,3 +1,4 @@
+import { focusQueue } from './review-queue.ts';
 import { describe, expect, it } from 'vitest';
 import type { GithubLinkedPull } from '@spark-outpost/contracts';
 import { inboxItem as item } from './inbox-item-fixture.ts';
@@ -125,5 +126,32 @@ describe('searching both tabs', () => {
       { text: 's', hit: false },
     ]);
     expect(highlightParts('Plain', [])).toEqual([{ text: 'Plain', hit: false }]);
+  });
+});
+
+describe('Focus totals', () => {
+  it('shows current incomplete reviews without carrying stale findings forward', () => {
+    const partial = { ...linked.review, notChecked: 1 };
+    for (const [review, count] of [
+      [linked.review, 0],
+      [partial, 1],
+      [{ ...partial, stale: true }, 0],
+      [{ ...partial, state: 'running' }, 0],
+      [{ ...linked.review, state: 'failed' }, 1],
+    ] as const) {
+      const incoming = toReviewGroups([], [{ ...linked, review }]);
+      expect(rowCount(focusQueue(incoming, []))).toBe(count);
+    }
+  });
+
+  it('includes blocked and merge-ready work alongside outstanding requests', () => {
+    const own = mineGroups([
+      item({ id: 'ready', mine: true, group: 'ready_to_merge' }),
+      item({ id: 'blocked', mine: true, group: 'waiting', checks: 'failing' }),
+      item({ id: 'pending', mine: true, group: 'waiting' }),
+    ]);
+    const focus = focusQueue(toReviewGroups([item()], []), own);
+    expect(rowCount(focus)).toBe(3);
+    expect(findRow(focus, 'pending')).toBeNull();
   });
 });

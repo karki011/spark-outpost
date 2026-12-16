@@ -138,7 +138,14 @@ export function ReviewFinished({ row, review, now, actions, onOpenChat }: Review
             </div>
           </div>
         </div>
-        {review.state === 'done' && parsed.marked && <FindingCounts counts={parsed.counts} />}
+        {review.state === 'done' && parsed.findings.length > 0 && (
+          <FindingCounts counts={parsed.counts} />
+        )}
+        {review.state === 'done' &&
+          review.startedFrom === 'github_auto' &&
+          review.posted.length === 0 && (
+            <p className="rv-note rv-card-note">No GitHub post recorded</p>
+          )}
         {review.error && (
           <p className="rv-error rv-card-note" role="alert">
             {review.error}
@@ -169,14 +176,14 @@ export function ReviewFinished({ row, review, now, actions, onOpenChat }: Review
       {body && parsed.findings.length === 0 && (
         <section aria-label="Review">
           <h3 className="rv-sech">Review</h3>
-          <div className="rv-plain rv-body">
+          <div className="rv-plain rv-prose">
             <Markdown text={body} />
           </div>
         </section>
       )}
       {body && parsed.findings.length > 0 && (
         <Disclosure title="Full reply" className="rv-fold">
-          <div className="rv-body">
+          <div className="rv-prose">
             <Markdown text={body} />
           </div>
         </Disclosure>

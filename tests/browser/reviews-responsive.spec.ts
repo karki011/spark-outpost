@@ -96,7 +96,7 @@ test('at a narrow width Reviews shows the list or the detail, with Back', async 
 
   await main.getByRole('button', { name: 'Review settings' }).click();
   await expect(main.getByRole('complementary', { name: 'Review settings' })).toBeVisible();
-  await expect(list).toBeHidden();
+  await expect(list).toBeVisible();
   await main.getByRole('button', { name: 'Close review settings' }).click();
   await expect(list).toBeVisible();
 });

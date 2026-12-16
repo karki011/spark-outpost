@@ -17,7 +17,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-test('the left bar opens Reviews with its two tabs and groups', async ({ page }) => {
+test('the left bar opens Reviews with its tabs and groups', async ({ page }) => {
   await stubReviewsPage(page);
   await page.goto('/');
   const item = rail(page).getByRole('button', { name: /^Reviews/ });

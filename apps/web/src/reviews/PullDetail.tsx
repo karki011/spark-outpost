@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GithubReview } from '@spark-outpost/contracts';
 import { webLink } from '../links/web-link.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
@@ -125,20 +125,26 @@ function selectedReview(reviews: readonly GithubReview[], id: string | null): Gi
 
 export function PullDetail({ row, backLabel, onBack, onSettings, onOpenChat }: PullDetailProps) {
   const { reviews, busy, actionError, start, stop } = usePullReview(row.id);
+  const detail = useRef<HTMLElement>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const list = reviews.data ?? [];
   const review = selectedReview(list, pickedId);
   const working = review !== null && isWorking(review.state);
   const live = useReviewLive(working ? review : null);
-  const now = useSecondClock(working);
+  const now = useSecondClock(review?.state === 'running');
   const links = <PullLinks row={row} onOpenChat={onOpenChat} />;
+  const pickReview = (id: string) => {
+    setPickedId(id);
+    detail.current?.focus();
+    detail.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+  };
   const startReview = () => {
     setPickedId(null);
     start();
   };
 
   return (
-    <article className="rv-detail" aria-labelledby="rv-detail-title">
+    <article ref={detail} tabIndex={-1} className="rv-detail" aria-labelledby="rv-detail-title">
       <Head row={row} backLabel={backLabel} onBack={onBack} />
       {reviews.isPending && <Skeleton label="Loading reviews" shape="lines" rows={4} />}
       {reviews.error && (
@@ -175,6 +181,7 @@ export function PullDetail({ row, backLabel, onBack, onSettings, onOpenChat }: P
           <ReviewLive
             review={review}
             live={live.data}
+            liveError={live.error?.message}
             now={now}
             busy={busy}
             onStop={review.chatId ? null : () => stop(review.id)}
@@ -182,21 +189,21 @@ export function PullDetail({ row, backLabel, onBack, onSettings, onOpenChat }: P
         </>
       )}
       {review && !working && (
-        <>
-          <ReviewHistory reviews={list} selectedId={review.id} now={now} onSelect={setPickedId} />
-          <ReviewFinished
-            row={row}
-            review={review}
-            now={now}
-            onOpenChat={onOpenChat}
-            actions={
-              <>
-                <StartButton again busy={busy} onStart={startReview} onSettings={onSettings} />
-                {links}
-              </>
-            }
-          />
-        </>
+        <ReviewFinished
+          row={row}
+          review={review}
+          now={now}
+          onOpenChat={onOpenChat}
+          actions={
+            <>
+              <StartButton again busy={busy} onStart={startReview} onSettings={onSettings} />
+              {links}
+            </>
+          }
+        />
+      )}
+      {review && !working && list.length > 1 && (
+        <ReviewHistory reviews={list} selectedId={review.id} now={now} onSelect={pickReview} />
       )}
       {row.item && <MissingFolder item={row.item} />}
       {row.item?.mine && <ReadyBlock item={row.item} now={now} />}

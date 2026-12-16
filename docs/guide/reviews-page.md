@@ -8,41 +8,31 @@ summary: See the pull requests waiting for your review and your own on the Revie
 
 About 2 minutes. Mac app only.
 
-First [connect GitHub](tickets-and-github.md#connect-github). Until then the page shows **Open Connectors**.
+[Connect GitHub](tickets-and-github.md#connect-github), then open **Reviews**. Spark checks every 2 minutes. A dot marks new activity.
 
-## Find your pull requests
+## Find a pull request
 
-1. Select **Reviews** in the left bar; a dot means new activity.
-2. **To review** lists **Review requested**, then **Reviewed by you**.
-3. **Your pull requests** lists [**Ready to merge**](ready-to-merge.md), **Almost ready** and **Not ready yet**.
+- **To review** groups review requests and pull requests you reviewed.
+- **Focus** gathers outstanding requests, review problems and your own blocked or [merge-ready](ready-to-merge.md) work.
+- **Your pull requests** groups your work by merge readiness.
 
-Each row shows its latest review, such as **Reviewing** or **Reviewed**. Spark checks every 2 minutes.
+Filter with **All statuses**. Toggle **Comfortable** or **Compact** for spacing. Drag the divider to resize, or focus it and press ← or →. Double-click to reset.
 
-Drag the list's edge to resize it, or focus it and press ← or →. Double-click to reset.
-
-## Search
-
-Press ⌘F, or select **Search pull requests or paste a link**. Each word must match a title, number, author or repository, in both tabs. **Clear** or Esc ends the search.
-
-Paste a pull request link and press Return to **Review this pull request**. It is listed under **Reviewed from a link**.
+Press ⌘F to search titles, numbers, authors and repositories across lists. Paste a pull request link and press Return to review it. Esc clears search.
 
 ## Open a pull request
 
-1. Select a row. This marks it seen.
-2. Read [its review](review-pull-requests.md), or select **Review now**.
-3. Select **View on GitHub**, **Open chat** or **Start chat**, which works on its branch where it can.
-
-In a narrow window the page shows the list or the details; the button at the top goes back. Esc does too.
+Select a row to mark it seen. Read [the review](review-pull-requests.md), select **Review now**, open GitHub or start a chat. J and K move forward and back. In narrow windows, Esc returns to the list.
 
 ## Review with a Spark or workflow
 
-1. Select the gear at the top, or open **Settings → GitHub**.
-2. Under **Review with**, pick a Spark or workflow; its own instructions apply. None yet? **Add Pip**.
-3. Under **Repositories**, switch on up to 10. **Add repository…** adds one that is not a camp.
-4. Turn on **Review automatically**.
+1. Select the gear and open **Incoming reviews**.
+2. Under **Review with**, choose a Spark or workflow.
+3. Search by owner or repository, or filter by enabled status. Enabled repositories appear first on opening. Switch on up to 10. **Add repository…** includes repositories outside camps.
+4. Turn on **Review automatically**. Changes save automatically.
 
-Requested reviews then start on their own, and again on new commits; drafts wait. A switched-off repository still lists its pull requests.
+Requested reviews rerun on new commits. Drafts wait. Camp repositories get a checkout, others the diff. Reviewers may comment or approve but never merge. Disabled repositories stay listed.
 
-Camp repositories get a full checkout, others the diff. In a switched-on repository the reviewer may comment or approve; it never merges.
+Use **Your pull requests** in settings to configure follow-up on your work.
 
 **Next:** [Read a pull request review](review-pull-requests.md)

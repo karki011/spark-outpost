@@ -32,7 +32,7 @@ function Description({ details }: { details: GithubPullDetails }) {
     <>
       <div
         id={bodyId}
-        className="rv-body rv-desc"
+        className="rv-prose rv-desc"
         data-collapsed={long && !expanded ? '' : undefined}
       >
         <Markdown text={body} />
