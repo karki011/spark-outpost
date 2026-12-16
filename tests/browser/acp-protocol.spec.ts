@@ -198,6 +198,7 @@ for (const provider of ['claude', 'codex'] as const) {
       await expect(pending).toBeVisible();
       expect(await prompts()).toHaveLength(1);
       await input.fill('Stop writing. Reply only with ' + steer);
+      await expect(page.getByRole('button', { name: 'Queue message', exact: true })).toBeEnabled();
       const sent = page.waitForResponse((r) => r.url().endsWith('/queue/send-now'));
       await input.press('ControlOrMeta+Enter');
       expect((await (await sent).json()).outcome).toBe('steering');
