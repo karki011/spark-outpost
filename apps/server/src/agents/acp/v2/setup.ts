@@ -1,3 +1,5 @@
+import { accessSync, constants, statSync } from 'node:fs';
+import { envValue, pathDirectories } from '../../../terminal/windows-cli.ts';
 import path from 'node:path';
 import { approvalOptionSchema } from '@spark-outpost/contracts';
 import * as v2 from '@agentclientprotocol/sdk/experimental/v2/unstable';
@@ -108,18 +110,60 @@ function configValue(params: Fields) {
   return { ...params, type: typeof params.value === 'boolean' ? 'boolean' : 'id' };
 }
 
-function sessionParams(params: Fields): Fields {
+function stdioCommand(server: Fields, cwd: unknown, env: NodeJS.ProcessEnv): string {
+  const { command, name } = server;
+  if (typeof command === 'string' && command) {
+    if (path.isAbsolute(command)) return command;
+    const windows = process.platform === 'win32';
+    const relative = command.includes('/') || (windows && command.includes('\\'));
+    const dirs = relative
+      ? [cwd]
+      : windows
+        ? pathDirectories(env)
+        : (env.PATH ?? '').split(path.delimiter);
+    const extensions =
+      windows && !path.extname(command)
+        ? (envValue(env, 'PATHEXT') || '.EXE;.CMD;.BAT;.COM').split(';')
+        : [''];
+    for (const dir of dirs) {
+      if (typeof dir !== 'string' || !path.isAbsolute(dir)) continue;
+      for (const ext of extensions) {
+        const file = path.resolve(dir, command + ext);
+        try {
+          if (!statSync(file).isFile()) continue;
+          accessSync(file, constants.X_OK);
+          return file;
+        } catch {
+          continue;
+        }
+      }
+    }
+  }
+  throw new Error(
+    `Cannot find the executable for MCP server "${name}". Check the command and agent PATH.`,
+  );
+}
+
+function sessionParams(params: Fields, env: NodeJS.ProcessEnv): Fields {
   const { mcpServers, configOptions } = params;
   return {
     ...params,
     ...(Array.isArray(mcpServers) && {
-      mcpServers: mcpServers.map((server) => ({ type: 'stdio', ...server })),
+      mcpServers: mcpServers.map((server) =>
+        server.type && server.type !== 'stdio'
+          ? server
+          : { ...server, type: 'stdio', command: stdioCommand(server, params.cwd, env) },
+      ),
     }),
     ...(Array.isArray(configOptions) && { configOptions: configOptions.map(configValue) }),
   };
 }
 
-export function toV2Request(method: string, params: Fields): { method: string; params: Fields } {
+export function toV2Request(
+  method: string,
+  params: Fields,
+  env: NodeJS.ProcessEnv = process.env,
+): { method: string; params: Fields } {
   switch (method) {
     case 'initialize':
       return { method, params: initialize(params) };
@@ -130,13 +174,13 @@ export function toV2Request(method: string, params: Fields): { method: string; p
     case 'session/load':
       return {
         method: 'session/resume',
-        params: { ...sessionParams(params), replayFrom: { type: 'start' } },
+        params: { ...sessionParams(params, env), replayFrom: { type: 'start' } },
       };
     case 'session/new':
     case 'session/resume':
     case 'session/fork':
     case 'session/options':
-      return { method, params: sessionParams(params) };
+      return { method, params: sessionParams(params, env) };
     case 'session/set_config_option':
       return { method, params: configValue(params) };
     default:
@@ -209,10 +253,13 @@ function permission(params: Fields) {
     sessionId,
     options,
     toolCall: { ...toolCall, title: toolCall.title ?? title },
-    _meta:
-      typeof description === 'string'
-        ? { ...meta, permission: { ...objectFields(meta.permission), description } }
-        : params._meta,
+    _meta: {
+      ...meta,
+      sparkPermissionTitle: title,
+      ...(typeof description === 'string' && {
+        permission: { ...objectFields(meta.permission), description },
+      }),
+    },
   };
 }
 

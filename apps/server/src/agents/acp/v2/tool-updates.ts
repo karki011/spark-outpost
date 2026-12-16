@@ -6,6 +6,7 @@ type Fields = Record<string, unknown>;
 
 interface Terminal {
   decoder: TextDecoder;
+  nextOffset: number;
   toolCallId?: string;
   meta: Fields;
 }
@@ -19,7 +20,7 @@ export function createToolUpdates() {
   function terminal(id: string): Terminal {
     let known = terminals.get(id);
     if (!known) {
-      known = { decoder: new TextDecoder(), meta: {} };
+      known = { decoder: new TextDecoder(), nextOffset: 0, meta: {} };
       terminals.set(id, known);
     }
     return known;
@@ -29,16 +30,31 @@ export function createToolUpdates() {
     const id = update.terminalId;
     if (typeof id !== 'string') return [];
     const current = terminal(id);
-    const { meta, decoder, toolCallId } = current;
+    const { meta, toolCallId } = current;
     if (update.cwd) meta.terminal_info = { terminal_id: id, cwd: update.cwd };
     if (update.exitStatus)
       meta.terminal_exit = { terminal_id: id, exit_code: objectFields(update.exitStatus).exitCode };
     const delta = update.sessionUpdate === 'terminal_output_chunk';
-    const data = delta ? update.data : objectFields(update.output).data;
+    const source = delta ? update : objectFields(update.output);
+    const data = !delta && update.output === null ? '' : source.data;
     if (typeof data === 'string') {
       const key = delta && !meta.terminal_output ? 'terminal_output_delta' : 'terminal_output';
       const previous = objectFields(meta[key]).data;
-      const decoded = decoder.decode(Buffer.from(data, 'base64'), { stream: delta });
+      const bytes = Buffer.from(data, 'base64');
+      const offset =
+        typeof source.offset === 'number' &&
+        Number.isSafeInteger(source.offset) &&
+        source.offset >= 0
+          ? source.offset
+          : delta
+            ? current.nextOffset
+            : 0;
+      const gap = delta && offset !== current.nextOffset;
+      if (!delta || gap) current.decoder = new TextDecoder();
+      const decoded =
+        (gap ? '\n[… output discontinuity …]\n' : '') +
+        current.decoder.decode(bytes, { stream: true });
+      current.nextOffset = offset + bytes.length;
       if (!delta) delete meta.terminal_output_delta;
       meta[key] = {
         terminal_id: id,

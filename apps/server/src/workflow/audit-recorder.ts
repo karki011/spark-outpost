@@ -34,7 +34,10 @@ export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorde
   const stderrCap = options.stderrCapBytes ?? STDERR_CAP_BYTES;
   const now = options.now ?? (() => new Date());
   const protocol = createProtocolRecorder();
-  const review = createReviewTracker();
+  const sessions = new Map<
+    string,
+    { review: ReturnType<typeof createReviewTracker>; seenTools: Set<string> }
+  >();
   let buffer: ProtocolEntry[] = [];
   let openChunk: (TextChunk & { entry: ProtocolEntry }) | null = null;
   let chain: Promise<void> = Promise.resolve();
@@ -42,7 +45,7 @@ export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorde
   let stopped = false;
   let reportedError = false;
   let toolCalls = 0;
-  const seenTools = new Set<string>();
+
   let stderrPending = '';
   let stderrKept = 0;
   let stderrOmitted = 0;
@@ -119,6 +122,14 @@ export function createAuditRecorder(options: AuditRecorderOptions): AuditRecorde
 
   const trackAgentMessage = (direction: ProtocolDirection, message: unknown) => {
     if (direction !== 'from_agent') return false;
+    const { sessionId } = objectFields(objectFields(message).params);
+    const key = typeof sessionId === 'string' ? sessionId : '';
+    let session = sessions.get(key);
+    if (!session) {
+      session = { review: createReviewTracker(), seenTools: new Set<string>() };
+      sessions.set(key, session);
+    }
+    const { review, seenTools } = session;
     const asked = permissionToolCallId(message);
     if (asked) review.asked(asked);
     const update = objectFields(sessionUpdateOf(message));

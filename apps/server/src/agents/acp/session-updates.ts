@@ -303,7 +303,11 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
       switch (update.sessionUpdate) {
         case 'agent_thought_chunk': {
           const text = update.content.type === 'text' ? update.content.text : '';
-          const thought: ProviderOutput[] = text ? [{ kind: 'thought_delta', delta: text }] : [];
+          const replace = update._meta?.sparkV2Replace === true;
+          const thought: ProviderOutput[] =
+            text || replace
+              ? [{ kind: 'thought_delta', delta: text, ...(replace ? { replace: true } : {}) }]
+              : [];
           if (thinking) return thought;
           thinking = true;
           return [{ kind: 'step_started', name: THINKING_STEP }, ...thought];
@@ -316,18 +320,24 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
               : []),
           ];
           const chunk = messageText(update.content);
-          if (chunk === '') return [...stopThinking(), ...linked];
+          const replace = update._meta?.sparkV2Replace === true;
+          if (chunk === '' && !replace) return [...stopThinking(), ...linked];
           const messageId = update.messageId ?? null;
           const separator =
-            wroteText && messageId !== null && lastMessageId !== null && messageId !== lastMessageId
+            !replace &&
+            wroteText &&
+            messageId !== null &&
+            lastMessageId !== null &&
+            messageId !== lastMessageId
               ? '\n\n'
               : '';
-          lastMessageId = messageId ?? lastMessageId;
+          if (!replace) lastMessageId = messageId ?? lastMessageId;
           wroteText = true;
           const next = separator ? { newMessage: true } : {};
           const said = {
             kind: 'text_delta',
             delta: separator + chunk,
+            ...(replace ? { replace: true } : {}),
             ...next,
             ...(messageId ? { messageId } : {}),
           } as const;

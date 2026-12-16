@@ -80,6 +80,7 @@ export interface ApprovalRequest {
   address?: string | null;
   mode?: string | null;
   mcpServer?: string | null;
+  promptTitle?: string;
   agentReason?: string | null;
   subagent?: string | null;
   attachedFiles?: readonly string[];

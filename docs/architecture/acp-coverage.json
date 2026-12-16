@@ -419,7 +419,7 @@
   "agent-method:session/set_title": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/session-name.ts, apps/server/src/agents/acp/turn-converse.ts",
-    "note": "Called only when sessionCapabilities.title is advertised: before a new session's first prompt and again on the next turn after the user renames the chat. The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name. A refusal is ignored."
+    "note": "Called only when sessionCapabilities.title is advertised: before a new session's first prompt and again on the next turn after the user renames the chat. The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name on that live connection. After resume, a normalized title can trigger another call. A refusal is ignored."
   },
   "agent-method:auth/status": {
     "status": "supported",

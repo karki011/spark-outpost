@@ -26,7 +26,7 @@ const originSchema = z.object({ kind: z.string().min(1) });
 
 export function endsAgentCycle(update: SessionUpdate): boolean {
   if (update.sessionUpdate === 'session_info_update') return update._meta?.sparkV2Idle === true;
-  if (update.sessionUpdate !== 'usage_update') return false;
+  if (update.sessionUpdate !== 'usage_update' || update._meta?.sparkV2Usage === true) return false;
   if (update.cost) return true;
   return originSchema.safeParse(objectFields(update._meta)[ORIGIN_KEY]).success;
 }
@@ -83,8 +83,14 @@ export function createBackgroundWork(now: () => number = Date.now): BackgroundWo
       }
       if (mark.event === 'ended') agents.delete(mark.id);
       if (mark.event === 'task' && !mark.turn) {
-        if (mark.ended) tasks.delete(mark.id);
-        else tasks.add(mark.id);
+        if (mark.ended) {
+          tasks.delete(mark.id);
+          owners.delete(mark.id);
+        } else {
+          tasks.add(mark.id);
+          if (mark.info?.kind === 'sparkV2Subagent' && mark.info.toolCallId)
+            owners.set(mark.id, firstGenerationId(mark.info.toolCallId));
+        }
         if (mark.name) names.set(mark.id, mark.name);
       }
       if (mark.event === 'update') {

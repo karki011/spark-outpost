@@ -303,6 +303,23 @@ export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent
     case EventType.RUN_ERROR:
       return { ...next, status: 'failed', error: event.message };
     case EventType.ACTIVITY_SNAPSHOT: {
+      if (
+        event.activityType === 'spark.reply.replace' &&
+        !event.subagentRunId &&
+        typeof event.content.text === 'string'
+      ) {
+        if (event.messageId === state.replyId) return { ...next, text: event.content.text };
+        if (event.messageId === state.publishId)
+          return { ...next, publishText: event.content.text };
+      }
+      if (event.activityType === 'spark.thought.replace') {
+        return {
+          ...next,
+          steps: state.steps.map((step) =>
+            step.reasoningId === event.messageId ? { ...step, thought: '' } : step,
+          ),
+        };
+      }
       if (event.activityType === MODEL_SWITCH_ACTIVITY) {
         const change = modelSwitchSchema.safeParse(event.content);
         return change.success ? { ...next, modelSwitch: change.data } : next;

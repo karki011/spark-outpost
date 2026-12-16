@@ -1,3 +1,4 @@
+import { createHash, type Hash } from 'node:crypto';
 import { objectFields } from '../object-fields.ts';
 import { fromV2ConfigOptions, type Fields } from './setup.ts';
 import { supportedBlock } from './tool-call.ts';
@@ -6,24 +7,28 @@ import { createToolUpdates } from './tool-updates.ts';
 function backgroundTasks(sessionId: string) {
   let active = new Set<string>();
   return (items: unknown): Fields[] => {
+    if (items === null) items = [];
     if (!Array.isArray(items)) return [];
     const next = new Set<string>();
     const updates: Fields[] = [];
     for (const value of items) {
       const item = objectFields(value);
-      const id =
-        item.type === 'terminal'
+      const child = item.type === 'subagent';
+      const id = child
+        ? item.sessionId
+        : item.type === 'terminal'
           ? item.terminalId
           : item.type === 'tool_call'
             ? item.toolCallId
             : null;
-      if (typeof id !== 'string') continue;
+      if (typeof id !== 'string' || !id || (child && id === sessionId)) continue;
       const asyncTaskId = JSON.stringify([sessionId, item.type, id]);
       if (!active.has(asyncTaskId) && !next.has(asyncTaskId))
         updates.push({
           sessionUpdate: 'async_task_spawned',
           asyncTaskId,
           toolCallId: id,
+          ...(child ? { taskType: 'sparkV2Subagent' } : {}),
           canStop: false,
         });
       next.add(asyncTaskId);
@@ -51,32 +56,55 @@ function childState(state: Fields) {
 }
 
 function messages() {
-  const lengths = new Map<string, number>();
+  const seen = new Map<string, { length: number; hash: Hash }>();
   return (update: Fields): Fields[] => {
     const tag = String(update.sessionUpdate);
     const chunk = tag.endsWith('_chunk');
     const sessionUpdate = chunk ? tag : tag + '_chunk';
     const key = JSON.stringify([sessionUpdate, update.messageId]);
-    const items = chunk ? [update.content] : update.content;
+    const items = chunk ? [update.content] : update.content === null ? [] : update.content;
     if (!Array.isArray(items)) return [];
-    let skip = chunk ? 0 : (lengths.get(key) ?? 0);
-    let size = chunk ? (lengths.get(key) ?? 0) : 0;
+    const blocks = items.filter(supportedBlock).map(objectFields);
+    const previous = seen.get(key);
+    const rendered = blocks.map((block) =>
+      block.type === 'text' ? String(block.text) : '\0' + JSON.stringify(block) + '\0',
+    );
+    const current = rendered.join('');
+    const hash = () => createHash('sha256');
+    if (chunk) {
+      seen.set(key, {
+        length: (previous?.length ?? 0) + current.length,
+        hash: (previous?.hash ?? hash()).update(current, 'utf16le'),
+      });
+      return blocks.map((content) => ({ ...update, sessionUpdate, content }));
+    }
+    seen.set(key, { length: current.length, hash: hash().update(current, 'utf16le') });
+    const replace =
+      previous !== undefined &&
+      (previous.length > current.length ||
+        !previous.hash
+          .digest()
+          .equals(hash().update(current.slice(0, previous.length), 'utf16le').digest()));
+    let skip = replace ? 0 : (previous?.length ?? 0);
     const result: Fields[] = [];
-    for (const item of items) {
-      if (!supportedBlock(item)) continue;
-      const block = objectFields(item);
-      const text = block.type === 'text' && typeof block.text === 'string' ? block.text : null;
-      const length = text?.length ?? 1;
-      size += length;
-      if (skip >= length) {
+    if (replace && blocks[0]?.type !== 'text') blocks.unshift({ type: 'text', text: '' });
+    for (const [index, block] of blocks.entries()) {
+      const length = rendered[index]?.length ?? 0;
+      if (!replace && skip >= length) {
         skip -= length;
         continue;
       }
-      const content = skip && text !== null ? { ...block, text: text.slice(skip) } : block;
-      result.push({ ...update, sessionUpdate, content });
+      const content = skip ? { ...block, text: String(block.text).slice(skip) } : block;
+      result.push({
+        ...update,
+        sessionUpdate,
+        content,
+        ...(replace && index === 0
+          ? { _meta: { ...objectFields(update._meta), sparkV2Replace: true } }
+          : {}),
+      });
       skip = 0;
     }
-    lengths.set(key, size);
     return result;
   };
 }
@@ -87,6 +115,8 @@ function sessionUpdates(sessionId: string) {
   const tasks = backgroundTasks(sessionId);
   const children = new Set<string>();
   let checklist: unknown;
+  let usage: Fields = {};
+  const metadata = new Map<string, unknown>();
   return (update: Fields): Fields[] => {
     switch (update.sessionUpdate) {
       case 'user_message':
@@ -167,7 +197,26 @@ function sessionUpdates(sessionId: string) {
       }
       case 'config_option_update':
         return [{ ...update, configOptions: fromV2ConfigOptions(update.configOptions) }];
-      case 'usage_update':
+      case 'usage_update': {
+        usage = { ...usage, ...update };
+        if (update._meta === null) metadata.clear();
+        for (const [key, value] of Object.entries(objectFields(update._meta))) {
+          if (value === null) metadata.delete(key);
+          else metadata.set(key, value);
+        }
+        return [
+          {
+            ...usage,
+            used: usage.used ?? 0,
+            size: usage.size ?? 0,
+            _meta: {
+              ...Object.fromEntries(metadata),
+              sparkV2Usage: true,
+              sparkV2NoSize: usage.size == null,
+            },
+          },
+        ];
+      }
       case 'session_info_update':
       case 'notice':
       case 'compaction_update':

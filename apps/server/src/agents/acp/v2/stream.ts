@@ -43,11 +43,15 @@ function stopped(id: Id, idle: Fields): AnyMessage {
 
 export type ProtocolStream = Stream & { readonly wireVersion?: 1 | 2 | undefined };
 
-export function protocolStream(stream: Stream, acpV2?: boolean): ProtocolStream {
-  return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream) : stream;
+export function protocolStream(
+  stream: Stream,
+  acpV2?: boolean,
+  launchEnv?: NodeJS.ProcessEnv,
+): ProtocolStream {
+  return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream, launchEnv) : stream;
 }
 
-function retryLegacy(response: AnyResponse): boolean {
+export function retryLegacy(response: AnyResponse): boolean {
   if (!('error' in response)) return false;
   const { code, data } = response.error;
   if (code === -32022) {
@@ -57,7 +61,7 @@ function retryLegacy(response: AnyResponse): boolean {
   return code === -32600 || code === -32602;
 }
 
-function negotiateStream(stream: Stream): ProtocolStream {
+function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): ProtocolStream {
   const sent = new Map<Id, Call>();
   const received = new Map<Id, Call>();
   const writer = stream.writable.getWriter();
@@ -66,6 +70,7 @@ function negotiateStream(stream: Stream): ProtocolStream {
   let version: 1 | 2 | undefined;
   let turn: Foreground | undefined;
   let root: unknown;
+  let active = false;
   let deliver!: (message: AnyMessage) => void;
 
   const outbound = (message: AnyMessage): AnyMessage => {
@@ -87,7 +92,7 @@ function negotiateStream(stream: Stream): ProtocolStream {
           params: { sessionId: params.sessionId, prompt: params.prompt },
         };
       }
-      return { ...message, ...toV2Request(method, params) };
+      return { ...message, ...toV2Request(method, params, launchEnv) };
     }
     const call = received.get(message.id);
     received.delete(message.id);
@@ -118,30 +123,28 @@ function negotiateStream(stream: Stream): ProtocolStream {
             for (const mapped of updates(params))
               controller.enqueue({ ...message, params: mapped });
             const update = objectFields(params.update);
-            if (
-              !turn &&
-              root &&
-              params.sessionId === root &&
-              update.sessionUpdate === 'state_update' &&
-              update.state === 'idle'
-            ) {
-              controller.enqueue({
-                ...message,
-                params: {
-                  sessionId: root,
-                  update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } },
-                },
-              });
-            }
-            if (
-              turn &&
-              params.sessionId === turn.sessionId &&
-              update.sessionUpdate === 'state_update'
-            ) {
-              if (update.state === 'idle') {
-                turn.idle = update;
-                finish(controller);
-              } else delete turn.idle;
+            if (root && params.sessionId === root && update.sessionUpdate === 'state_update') {
+              if (update.state === 'running' || update.state === 'requires_action') {
+                active = true;
+                if (turn) delete turn.idle;
+              } else if (update.state === 'idle' && active) {
+                active = false;
+                if (turn) {
+                  turn.idle = update;
+                  finish(controller);
+                } else {
+                  controller.enqueue({
+                    ...message,
+                    params: {
+                      sessionId: root,
+                      update: {
+                        sessionUpdate: 'session_info_update',
+                        _meta: { sparkV2Idle: true },
+                      },
+                    },
+                  });
+                }
+              }
             }
             return;
           }
@@ -207,16 +210,28 @@ function negotiateStream(stream: Stream): ProtocolStream {
         if (method === 'session/prompt' || method === STEER_METHOD) {
           turn?.pending.delete(id);
           if ('error' in message) {
-            if (method === 'session/prompt') turn = undefined;
+            if (method === 'session/prompt') {
+              turn = undefined;
+              active = false;
+            }
             controller.enqueue(message);
           } else if (method === STEER_METHOD) {
-            controller.enqueue({ ...message, result: { outcome: 'injected' } });
+            const { messageId } = objectFields(message.result);
+            const outcome =
+              typeof messageId === 'string' && messageId ? 'accepted' : 'promptRequired';
+            controller.enqueue({ ...message, result: { outcome } });
           }
           finish(controller);
           return;
         }
         if ('error' in message) return controller.enqueue(message);
         const result = fromV2Result(method, objectFields(message.result), params);
+        if (
+          ['session/resume', 'session/load', 'session/new', 'session/fork'].includes(method) &&
+          result.availableCommands == null
+        ) {
+          result.availableCommands = [];
+        }
         controller.enqueue({ ...message, result });
         if (Array.isArray(result.availableCommands)) {
           const commands = {
@@ -245,12 +260,38 @@ function negotiateStream(stream: Stream): ProtocolStream {
           'method' in message &&
           message.method === STEER_METHOD &&
           'id' in message &&
-          (!turn || turn.sessionId !== objectFields(message.params).sessionId)
+          (!active ||
+            !turn ||
+            turn.idle ||
+            turn.sessionId !== objectFields(message.params).sessionId)
         ) {
-          deliver({ jsonrpc: '2.0', id: message.id, result: { outcome: 'promptRequired' } });
+          const outcome =
+            turn &&
+            !active &&
+            !turn.idle &&
+            turn.sessionId === objectFields(message.params).sessionId
+              ? 'later'
+              : 'promptRequired';
+          deliver({ jsonrpc: '2.0', id: message.id, result: { outcome } });
           return;
         }
-        return writer.write(outbound(message));
+        let outgoing: AnyMessage;
+        try {
+          outgoing = outbound(message);
+        } catch (error) {
+          if (!('id' in message) || !('method' in message)) throw error;
+          sent.delete(message.id);
+          deliver({
+            jsonrpc: '2.0',
+            id: message.id,
+            error: {
+              code: -32602,
+              message: error instanceof Error ? error.message : 'Invalid session parameters',
+            },
+          });
+          return;
+        }
+        return writer.write(outgoing);
       },
       close: () => writer.close(),
       abort: (reason) => writer.abort(reason),

@@ -117,3 +117,28 @@ describe('the final reply of a turn', () => {
     expect(reply.result().finalReply).toBeNull();
   });
 });
+
+it('rebuilds the visible reply with redaction when a snapshot corrects earlier text', async () => {
+  const events: RunEvent[] = [];
+  const reply = createReplyText(async (event) => events.push(event), ['SECRET']);
+  await reply.write({ kind: 'text_delta', messageId: 'a', delta: 'first ', phase: 'commentary' });
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'b',
+    newMessage: true,
+    delta: '\n\nlast',
+    phase: 'final',
+  });
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'a',
+    delta: 'updated SECRET ',
+    replace: true,
+  });
+  await reply.flush();
+  expect(reply.result().text).toContain('updated');
+  expect(reply.result().text).not.toContain('first');
+  expect(reply.result().finalReply).toBe('last');
+  expect(JSON.stringify(events)).not.toContain('SECRET');
+  expect(events).toContainEqual(expect.objectContaining({ activityType: 'spark.reply.replace' }));
+});

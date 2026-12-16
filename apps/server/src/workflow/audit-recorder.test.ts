@@ -96,6 +96,31 @@ describe('audit recorder', () => {
     await audit.close();
   });
 
+  it('keeps review evidence and tool counts separate for identical IDs in different sessions', async () => {
+    const { audit, batches } = recorder();
+    audit.message('from_agent', {
+      method: 'session/request_permission',
+      params: { sessionId: 'a', subject: { toolCallId: '1' } },
+    });
+    for (const sessionId of ['a', 'b']) {
+      audit.message('from_agent', {
+        method: 'session/update',
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: '1',
+            kind: 'edit',
+            status: 'completed',
+          },
+        },
+      });
+    }
+    await audit.close();
+    expect(audit.toolCallCount()).toBe(2);
+    expect(batches.flat().map((entry) => entry.unreviewed === true)).toEqual([false, false, true]);
+  });
+
   it('counts tool calls the agent starts', async () => {
     const { audit } = recorder();
     const update = (sessionUpdate: string) => ({

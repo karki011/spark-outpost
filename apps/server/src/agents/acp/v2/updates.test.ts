@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createSubagentRouter } from '../subagent-stream.ts';
 import { createTurnMapper } from '../subagent-updates.ts';
 import { createCommandTracker } from '../command-output.ts';
-import { createBackgroundWork } from '../background-work.ts';
+import { createBackgroundWork, endsAgentCycle } from '../background-work.ts';
 import { createUpdateMapper } from './updates.ts';
 import { fromV2ToolCall } from './tool-call.ts';
 
@@ -47,6 +47,49 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
       delta: 'think',
     });
     expect(send('_unknown', {})).toEqual([]);
+  });
+
+  it('replaces corrections, truncations and empty snapshots before appending again', () => {
+    const { send } = session();
+    send('agent_message_chunk', { messageId: 'm', content: text('abc') });
+    for (const delta of ['axc', 'ax', '']) {
+      expect(
+        send('agent_message', { messageId: 'm', content: delta ? [text(delta)] : [] }),
+      ).toMatchObject([{ kind: 'text_delta', messageId: 'm', delta, replace: true }]);
+    }
+    expect(send('agent_message', { messageId: 'm', content: [text('again')] })).toEqual([
+      { kind: 'text_delta', messageId: 'm', delta: 'again' },
+    ]);
+  });
+
+  it('deduplicates root background references but retains them past a child idle', () => {
+    const { work, send } = session();
+    const ref = { type: 'subagent', sessionId: 'c' };
+    send('subagent_update', { sessionId: 'c', title: 'Review' });
+    send('state_update', { background: [ref, ref] });
+    expect(work.count()).toEqual({ agents: 1, tasks: 0, names: ['Review'] });
+    send('subagent_update', { sessionId: 'c', state: { state: 'idle' } });
+    expect(work.count().agents).toBe(1);
+    send('state_update', { background: [] });
+    expect(work.busy()).toBe(false);
+    send('state_update', { background: [ref] });
+    expect(work.count().agents).toBe(1);
+    send('state_update', { background: [] });
+    expect(work.busy()).toBe(false);
+  });
+
+  it('merges usage patches per session and waits for explicit v2 idle despite cost', () => {
+    const map = createUpdateMapper();
+    const usage = (patch: Record<string, unknown>, sessionId = 's') =>
+      map({ sessionId, update: { sessionUpdate: 'usage_update', ...patch } })[0]
+        ?.update as SessionUpdate;
+    const cost = { currency: 'USD', amount: 0.05 };
+    const full = usage({ used: 120, size: 1000, cost });
+    expect(endsAgentCycle(full)).toBe(false);
+    expect(endsAgentCycle({ ...full, _meta: {} })).toBe(true);
+    expect(usage({ used: 130 })).toMatchObject({ used: 130, size: 1000, cost });
+    expect(usage({ used: 1 }, 'other')).not.toHaveProperty('cost');
+    expect(usage({ size: null, cost: null })).toMatchObject({ used: 130, size: 0, cost: null });
   });
 
   it('keeps child activity off the main transcript and reports child usage and outcome', () => {

@@ -34,7 +34,7 @@ export function createSubagentActivity(): SubagentActivity {
   const hear = (update: Extract<SessionUpdate, { sessionUpdate: 'agent_message_chunk' }>) => {
     if (update.content.type !== 'text') return;
     const id = update.messageId ?? null;
-    if (id !== messageId) said = '';
+    if (id !== messageId || update._meta?.sparkV2Replace === true) said = '';
     messageId = id;
     said += update.content.text;
   };

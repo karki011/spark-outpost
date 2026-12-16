@@ -22,7 +22,7 @@ export interface TaskRecords {
   takeChanged(): TaskRecord[];
 }
 
-const HIDDEN_KINDS = new Set(['monitor', 'turn']);
+const HIDDEN_KINDS = new Set(['monitor', 'turn', 'sparkV2Subagent']);
 const FALLBACK_TITLE = 'Background task';
 
 function commandOf(update: SessionUpdate): { id: string; command: string } | null {

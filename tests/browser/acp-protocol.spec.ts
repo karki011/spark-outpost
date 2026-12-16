@@ -188,8 +188,7 @@ for (const provider of ['claude', 'codex'] as const) {
       await expect
         .poll(async () => (await prompts())[0]?.status, { timeout: 60000 })
         .toBe('running');
-      await input.fill('Reply only with ' + queue);
-      await input.press('Enter');
+      await send(page, 'Reply only with ' + queue);
       const pending = page
         .getByRole('list', { name: 'Queued messages' })
         .getByRole('listitem')

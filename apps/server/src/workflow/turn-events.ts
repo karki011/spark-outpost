@@ -105,10 +105,14 @@ export function createTurnEvents({
   const startedCalls = new Set<string>();
   let thought: Thought | null = null;
 
-  const think = async (delta: string) => {
+  const think = async (delta: string, replace = false) => {
     if (!thought) {
       thought = { id: newId(), redaction: createRedactionFilter(secretValues) };
       for (const event of runEvents.reasoningStart(thought.id)) await append(event);
+    }
+    if (replace) {
+      thought.redaction = createRedactionFilter(secretValues);
+      await append(runEvents.activity(thought.id, 'spark.thought.replace', { text: '' }));
     }
     const clean = storableText(thought.redaction.push(delta));
     if (clean) await append(runEvents.reasoningContent(thought.id, clean));
@@ -202,7 +206,7 @@ export function createTurnEvents({
         );
       }
       if (output.kind === 'file_focus') await append(runEvents.fileFocus(output));
-      if (output.kind === 'thought_delta') await think(output.delta);
+      if (output.kind === 'thought_delta') await think(output.delta, output.replace);
       if (output.kind === 'tool_started') {
         await startCall(output.id, output.name, output.subagent);
       }

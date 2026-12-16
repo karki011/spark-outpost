@@ -20,6 +20,10 @@ const idle = (sessionId = 'root', stopReason = 'end_turn') => ({
   method: 'session/update',
   params: { sessionId, update: { sessionUpdate: 'state_update', state: 'idle', stopReason } },
 });
+const running = {
+  ...idle(),
+  params: { sessionId: 'root', update: { sessionUpdate: 'state_update', state: 'running' } },
+};
 const accepted = { jsonrpc, id: 1, result: { messageId: 'a' } };
 
 afterEach(() => {
@@ -115,6 +119,7 @@ it.each([1, -32602, -32600, -32022])(
 it.each([true, false])('waits for both acceptance and root idle (idle first %s)', async (early) => {
   const { write, read, send } = await pair();
   await write(prompt);
+  send(running);
   send(idle('child', 'cancelled'));
   send(early ? idle() : accepted);
   const checkpoint = { jsonrpc, method: '_checkpoint', params: {} };
@@ -127,11 +132,15 @@ it.each([true, false])('waits for both acceptance and root idle (idle first %s)'
 it('combines concurrent steering into a single stop and passes through cancellation', async () => {
   const { write, read, send, writes } = await pair();
   await write(prompt);
+  send(running);
   send(accepted);
+  const checkpoint = { jsonrpc, method: '_checkpoint', params: {} };
+  send(checkpoint);
+  expect(await read()).toEqual(checkpoint);
   await write({ ...prompt, id: 2, method: '_session/steering' });
   expect(writes.at(-1)).toEqual({ ...prompt, id: 2 });
   send({ jsonrpc, id: 2, result: { messageId: 'b' } });
-  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'injected' } });
+  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'accepted' } });
   const cancel = { jsonrpc, method: 'session/cancel', params: { sessionId: 'root' } };
   await write(cancel);
   expect(writes.at(-1)).toEqual(cancel);
@@ -142,6 +151,7 @@ it('combines concurrent steering into a single stop and passes through cancellat
 it('does not replay failed work or offer unknown permissions', async () => {
   const { write, read, send, writes } = await pair();
   await write(prompt);
+  send(running);
   send({
     jsonrpc,
     id: 1,
@@ -158,12 +168,14 @@ it('does not replay failed work or offer unknown permissions', async () => {
 it('settles background work after the initial stop and never sends a stale steer', async () => {
   const { write, read, send, writes } = await pair();
   await write(prompt);
+  send(running);
   send(accepted);
   send(idle());
   expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
   await write({ ...prompt, id: 2, method: '_session/steering' });
   expect(await read()).toMatchObject({ id: 2, result: { outcome: 'promptRequired' } });
   expect(writes).toHaveLength(2);
+  send(running);
   send(idle());
   expect(await read()).toMatchObject({
     params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } } },
@@ -210,3 +222,33 @@ it.each([undefined, null, true, [1]])(
     expect(writes).toHaveLength(1);
   },
 );
+
+it('ignores stale idle snapshots until the new foreground starts', async () => {
+  const { write, send, read } = await pair();
+  await write(prompt);
+  send(idle());
+  send(accepted);
+  send(idle());
+  send(running);
+  send(idle('root', 'cancelled'));
+  expect(await read()).toMatchObject({ id: 1, result: { stopReason: 'cancelled' } });
+});
+
+it('clears stale available commands when resume omits the replacement list', async () => {
+  const { write, send, read } = await pair();
+  await write({ jsonrpc, id: 3, method: 'session/resume', params: { sessionId: 'root' } });
+  send({ jsonrpc, id: 3, result: {} });
+  expect(await read()).toMatchObject({ id: 3 });
+  expect(await read()).toMatchObject({
+    params: { update: { sessionUpdate: 'available_commands_update', availableCommands: [] } },
+  });
+});
+
+it('keeps steering local until the agent actually starts foreground work', async () => {
+  const { write, send, read, writes } = await pair();
+  await write(prompt);
+  send(accepted);
+  await write({ ...prompt, id: 2, method: '_session/steering' });
+  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'later' } });
+  expect(writes).toHaveLength(2);
+});

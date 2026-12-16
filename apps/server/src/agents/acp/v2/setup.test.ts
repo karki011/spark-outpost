@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { displayTitle } from '../../../workflow/approval-payload.ts';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import { CLIENT_INFO, turnCapabilities } from '../client-info.ts';
@@ -103,6 +105,18 @@ describe('ACP v2 setup', () => {
     });
   });
 
+  it('resolves a bare stdio executable using only the launch PATH', () => {
+    const request = {
+      cwd: process.cwd(),
+      mcpServers: [{ name: 'tools', command: path.basename(process.execPath) }],
+    };
+    const env = { PATH: path.dirname(process.execPath) };
+    expect(toV2Request('session/new', request, env).params.mcpServers).toEqual([
+      { name: 'tools', type: 'stdio', command: process.execPath },
+    ]);
+    expect(() => toV2Request('session/load', request, { PATH: '' })).toThrow('MCP server "tools"');
+  });
+
   it('keeps grouped choices and booleans usable across setting changes', () => {
     const configOptions = [
       {
@@ -153,6 +167,22 @@ describe('ACP v2 client requests', () => {
       agentReason: 'Verify',
     });
     expect(toV2Result(method, selected, request)).toEqual(selected);
+  });
+
+  it('displays the request title separately from the underlying action', () => {
+    const params = fromV2Request(method, {
+      ...request,
+      title: 'Allow changes?',
+      subject: { type: 'tool_call', toolCall: { toolCallId: 'edit', kind: 'edit', title: 'Edit' } },
+    }).params as acp.RequestPermissionRequest;
+    const gate = approvalRequestFrom(params, {
+      cwd: '/repo',
+      roots: [],
+      home: '/home',
+      rpcId: 'r',
+    });
+    expect(gate.title).toBe('Edit');
+    expect(displayTitle(gate)).toBe('Allow changes?');
   });
 
   it('preserves the nested tool call, ignoring any competing top-level tool call', () => {

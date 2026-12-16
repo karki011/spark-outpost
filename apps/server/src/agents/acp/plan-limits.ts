@@ -90,7 +90,7 @@ export function usageOutputs(update: UsageUpdate): ProviderOutput[] {
   const usage: ProviderOutput = {
     kind: 'usage',
     contextUsed: update.used,
-    contextSize: update.size,
+    contextSize: update._meta?.sparkV2NoSize === true ? null : update.size,
     costUsd: update.cost?.currency === 'USD' ? update.cost.amount : null,
     ...(model ? { model } : {}),
   };
