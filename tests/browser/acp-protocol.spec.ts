@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { resetTestDatabase, openTestDb } from './database.ts';
+import { openChats } from './navigation.ts';
 import { openSettingsTab } from './rail-menu.ts';
 import { chatRepo, linkedChat } from './project-chat-kit.ts';
 
@@ -147,6 +148,77 @@ console.log('proof',require('node:crypto').createHash('sha256').update('${proof}
     } finally {
       await db.end();
       repo.remove();
+    }
+  });
+}
+
+for (const provider of ['claude', 'codex'] as const) {
+  test(`live ${provider} ACP v2 steers ahead of the queue`, async ({ page }, info) => {
+    test.skip(!info.config.metadata.liveAcp, 'Requires live agents');
+    await resetTestDatabase({ onboarded: true, connected: [provider] });
+    const db = openTestDb();
+    const steer = 'STEER-' + randomUUID(),
+      queue = 'QUEUE-' + randomUUID();
+    const initial =
+      'Write a 650 word story about a lighthouse. No tools. If interrupted, stop and obey the new request immediately.';
+    const prompts = async () =>
+      (
+        await db.query(
+          `select r.id, r.status, r.acp_version, r.started_at, r.finished_at,
+ l.payload::text like $1 as steer, l.payload::text like $2 as queued
+ from runs r join run_protocol_log l on r.id=l.run_id
+ where r.conversation_id=(select conversation_id from messages where role='user' and content=$3 limit 1)
+ and l.direction='to_agent' and l.method='session/prompt' order by r.created_at,l.seq`,
+          ['%' + steer + '%', '%' + queue + '%', initial],
+        )
+      ).rows;
+    try {
+      await page.goto('/');
+      await openSettingsTab(page, 'Chats & autonomy');
+      const toggle = page.getByRole('switch', { name: 'ACP v2 preview', exact: true });
+      if (!(await toggle.isChecked())) await toggle.click();
+      await expect
+        .poll(async () => (await (await page.request.get('/api/setup')).json()).profile.acpV2)
+        .toBe(true);
+      await page.keyboard.press('Escape');
+      await openChats(page);
+      await page.getByRole('button', { name: 'New chat' }).first().click();
+      const input = page.getByRole('textbox', { name: 'Message' });
+      await input.fill(initial);
+      await input.press('Enter');
+      await expect
+        .poll(async () => (await prompts())[0]?.status, { timeout: 60000 })
+        .toBe('running');
+      await input.fill('Reply only with ' + queue);
+      await input.press('Enter');
+      const pending = page
+        .getByRole('list', { name: 'Queued messages' })
+        .getByRole('listitem')
+        .filter({ hasText: queue });
+      await expect(pending).toBeVisible();
+      expect(await prompts()).toHaveLength(1);
+      await input.fill('Stop writing. Reply only with ' + steer);
+      const sent = page.waitForResponse((r) => r.url().endsWith('/queue/send-now'));
+      await input.press('ControlOrMeta+Enter');
+      expect((await (await sent).json()).outcome).toBe('steering');
+      await expect
+        .poll(async () => (await prompts()).find((row) => row.queued)?.status, { timeout: 90000 })
+        .toBe('succeeded');
+      const rows = await prompts();
+      expect(rows.map((r) => [r.steer, r.queued, r.acp_version, r.status])).toEqual([
+        [false, false, 2, 'succeeded'],
+        [true, false, 2, 'succeeded'],
+        [false, true, 2, 'succeeded'],
+      ]);
+      expect(rows[1].id).toBe(rows[0].id);
+      expect(rows[2].id).not.toBe(rows[0].id);
+      expect(rows[2].started_at.getTime()).toBeGreaterThanOrEqual(rows[0].finished_at.getTime());
+      await expect(pending).toHaveCount(0);
+      const replies = page.locator('.msg.ai');
+      await expect(replies.first().locator('.md').last()).toContainText(steer);
+      await expect(replies.last().locator('.md').last()).toContainText(queue);
+    } finally {
+      await db.end();
     }
   });
 }
