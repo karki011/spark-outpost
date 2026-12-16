@@ -291,3 +291,31 @@ it('keeps anonymous corrections together across a stale idle', async () => {
   const corrected = await read();
   expect(corrected).toMatchObject({ params: { update: { _meta: { sparkV2Replace: true } } } });
 });
+
+it('separates anonymous background text from the next prompt even when idle is delayed', async () => {
+  const { write, send, read } = await pair();
+  await write(prompt);
+  send(running);
+  send(accepted);
+  send(idle());
+  expect(await read()).toMatchObject({ id: 1 });
+  send(running);
+  const snapshot = {
+    jsonrpc,
+    method: 'session/update',
+    params: {
+      sessionId: 'root',
+      update: { sessionUpdate: 'agent_message', content: [{ type: 'text', text: 'same' }] },
+    },
+  };
+  send(snapshot);
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'same' } } } });
+  await write({ ...prompt, id: 2 });
+  send(idle());
+  send(running);
+  send(snapshot);
+  send({ ...accepted, id: 2 });
+  send(idle());
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'same' } } } });
+  expect(await read()).toMatchObject({ id: 2 });
+});

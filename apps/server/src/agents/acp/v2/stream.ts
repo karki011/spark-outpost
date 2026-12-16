@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { AnyMessage, AnyResponse, Stream } from '@agentclientprotocol/sdk/unstable';
 import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
 import { objectFields } from '../object-fields.ts';
@@ -18,6 +19,7 @@ interface Call {
   params: Fields;
 }
 interface Foreground {
+  anonymousId: string;
   id: Id;
   sessionId: unknown;
   pending: Set<Id>;
@@ -82,7 +84,12 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
       if (method === 'session/prompt' && 'id' in message) {
         active = false;
         root = params.sessionId;
-        turn = { id: message.id, sessionId: params.sessionId, pending: new Set([message.id]) };
+        turn = {
+          anonymousId: randomUUID(),
+          id: message.id,
+          sessionId: params.sessionId,
+          pending: new Set([message.id]),
+        };
         return message;
       }
       if (method === STEER_METHOD && 'id' in message) {
@@ -121,7 +128,11 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           const { method } = message;
           const params = objectFields(message.params);
           if (method === 'session/update') {
-            for (const mapped of updates(params, params.sessionId === root && !active))
+            const anonymousId =
+              turn && params.sessionId === turn.sessionId && !turn.idle
+                ? turn.anonymousId
+                : undefined;
+            for (const mapped of updates(params, anonymousId))
               controller.enqueue({ ...message, params: mapped });
             const update = objectFields(params.update);
             if (root && params.sessionId === root && update.sessionUpdate === 'state_update') {
