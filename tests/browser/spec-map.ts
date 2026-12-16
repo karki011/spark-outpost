@@ -169,7 +169,14 @@ export const SPEC_GROUPS = {
     'sidebar-tidy',
   ],
   tasks: ['todo'],
-  github: ['reviews-page', 'reviews-search', 'reviews-settings', 'reviews-responsive'],
+  github: [
+    'reviews-page',
+    'reviews-queue',
+    'reviews-repositories',
+    'reviews-search',
+    'reviews-settings',
+    'reviews-responsive',
+  ],
   tickets: [
     'atlassian-connector',
     'connectors',
