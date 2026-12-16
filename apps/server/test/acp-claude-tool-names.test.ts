@@ -48,10 +48,13 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-async function steps(): Promise<ProviderOutput[]> {
+async function steps(acpV2 = false): Promise<ProviderOutput[]> {
   const outputs: ProviderOutput[] = [];
+  const versions: number[] = [];
   for await (const output of provider.run({
     mode: 'do',
+    acpV2,
+    clock: { mark() {}, negotiated: (version) => versions.push(version) },
     changesProject: true,
     prompt: 'Look at cart.js.',
     history: [],
@@ -68,14 +71,25 @@ async function steps(): Promise<ProviderOutput[]> {
     spark: { displayName: 'Alex', personality: 'friendly', chatPrompt: ENGINEERING },
     session: { workdir: join(base, 'work'), resume: null, freshReason: null },
   })) {
-    if (output.kind === 'step_started' || output.kind === 'step_finished') outputs.push(output);
+    outputs.push(output);
   }
+  expect(versions).toEqual([acpV2 ? 2 : 1]);
   return outputs;
 }
 
 describe.skipIf(spawnSync('claude', ['--version']).status !== 0)(
   'ACP tool names from claude-agent-acp 0.118.0',
   () => {
+    it('reports Claude cache buckets with the installed v2 adapter', async () => {
+      const outputs = await steps(true);
+      const requests = outputs.flatMap((output) =>
+        output.kind === 'request_usage' ? [output.request] : [],
+      );
+      expect(requests).toContainEqual(
+        expect.objectContaining({ cachedWrite: 700, buckets: { short: 0, long: 700 } }),
+      );
+    }, 120_000);
+
     it('names each step with the Claude tool it ran, on start and finish', async () => {
       api.useTool({ name: 'Read', input: { file_path: join(repo, 'cart.js') } });
       api.useTool({ name: 'Grep', input: { pattern: 'total', path: repo } });

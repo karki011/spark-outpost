@@ -23,7 +23,7 @@ afterEach(async () => {
   await h.stop();
 });
 
-const COLD_LINE = 'Context compacted because the prompt cache had expired';
+const COLD_LINE = 'Context compacted after estimated prompt cache expiry';
 const HOUR = 3600;
 
 async function lastRequest(runId: string, secondsAgo: number, ttlSeconds: number | null) {
@@ -81,6 +81,33 @@ describe('compaction when the prompt cache expired', { timeout: 60_000 }, () => 
     expect(await sessionsOf(h, id)).toHaveLength(1);
   });
 
+  it('does not reuse an expired record after a turn with no cache telemetry', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 60, 300);
+    await say(h, id, 'Continue without telemetry #ctx55');
+    await lastRequest(first.run.id, 360, 300);
+    const next = await say(h, id, 'Write tests #ctx55');
+    expect(compacted(next.steps)).toBe(false);
+    expect(await compactionsOf(h, id)).toEqual([]);
+  });
+
+  it('does not reuse cache evidence recorded before native compaction', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 3 * HOUR, 300);
+    await h.t.db.query(
+      `INSERT INTO compactions (id, conversation_id, run_id, method)
+       VALUES (gen_random_uuid(), $1, $2, 'agent-auto')`,
+      [id, first.run.id],
+    );
+    const next = await say(h, id, 'Write tests #ctx55');
+    expect(compacted(next.steps)).toBe(false);
+    expect((await compactionsOf(h, id)).map((row) => row.method)).toEqual(['agent-auto']);
+  });
+
   it('keeps the lifetime an earlier turn reported, and ignores another agent’s cache', async () => {
     h = await startCompactionHarness(['compact']);
     const id = await newChat(h, 'hands-off');
@@ -124,7 +151,7 @@ describe('compaction when the prompt cache expired', { timeout: 60_000 }, () => 
       'SELECT title, reason FROM approvals WHERE id = $1',
       [card.id],
     );
-    expect(rows[0]?.title).toBe('This chat’s prompt cache expired');
+    expect(rows[0]?.title).toBe('This chat’s prompt cache may have expired');
     expect(rows[0]?.reason).toContain('This chat was idle 3h');
     expect(rows[0]?.reason).toContain('about 110K tokens');
     await decideApproval(h.t.db, h.t.workspaceId, card.id, {

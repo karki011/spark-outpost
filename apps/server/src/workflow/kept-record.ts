@@ -88,7 +88,7 @@ export function compactCard(reason: string, askAgainAt: number): CheckpointCard 
   };
 }
 
-export const COLD_CACHE_CARD_TITLE = 'This chat’s prompt cache expired';
+export const COLD_CACHE_CARD_TITLE = 'This chat’s prompt cache may have expired';
 
 export function coldCacheCard(reason: string): CheckpointCard {
   return {

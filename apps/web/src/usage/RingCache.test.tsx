@@ -45,19 +45,19 @@ afterEach(() => {
 describe('useRingCache', () => {
   it('steps the badge once a minute and announces only the change to expired', () => {
     render(<Ring cache={last} />);
-    expect(label()).toBe('Prompt cache warm · 3 min left');
+    expect(label()).toBe('Prompt cache warm · ~3 min left');
     expect(glyph()?.getAttribute('data-cache-badge')).toBe('warm');
     expect(vi.getTimerCount()).toBe(1);
     act(() => void vi.advanceTimersByTime(MINUTE));
-    expect(label()).toBe('Prompt cache warm · 2 min left');
+    expect(label()).toBe('Prompt cache warm · ~2 min left');
     act(() => void vi.advanceTimersByTime(MINUTE));
-    expect(label()).toBe('Prompt cache expires in 1 min');
+    expect(label()).toBe('Prompt cache expires in ~1 min');
     expect(glyph()?.getAttribute('data-cache-badge')).toBe('expiring');
     expect(announced()).toBe('');
     act(() => void vi.advanceTimersByTime(MINUTE));
-    expect(label()).toBe('Prompt cache expired, next message re-writes ~182K tokens (~$2.28)');
+    expect(label()).toBe('Prompt cache may have expired, possible rewrite ~182K tokens (~$2.28)');
     expect(glyph()?.getAttribute('data-cache-badge')).toBe('expired');
-    expect(announced()).toBe('Prompt cache expired');
+    expect(announced()).toBe('Prompt cache may have expired');
   });
 
   it('does not announce a cache that was already expired when it appeared', () => {
@@ -74,14 +74,14 @@ describe('useRingCache', () => {
     expect(label()).toBe('');
     vi.setSystemTime(AT + 4 * MINUTE + 10_000);
     rerender(<Ring cache={{ ...last, at: new Date(AT + 4 * MINUTE).toISOString() }} />);
-    expect(label()).toBe('Prompt cache warm · 5 min left');
+    expect(label()).toBe('Prompt cache warm · ~5 min left');
     expect(announced()).toBe('');
   });
 
   it('puts the state in words in the popover row', () => {
     render(<Ring cache={last} />);
     expect(screen.getByText('Prompt cache')).toBeTruthy();
-    expect(screen.getByText('Warm · 3 min left')).toBeTruthy();
+    expect(screen.getByText('Warm · ~3 min left')).toBeTruthy();
     expect(screen.getByText(/5 minutes after the last request/)).toBeTruthy();
   });
 });

@@ -18,8 +18,8 @@ export interface CacheBuckets {
 
 export function cacheTtlOf(buckets: CacheBuckets | null): CacheTtlSeconds | null {
   if (!buckets) return null;
-  if (buckets.short > 0) return 300;
-  return buckets.long > 0 ? 3600 : null;
+  if (buckets.long > 0) return 3600;
+  return buckets.short > 0 ? 300 : null;
 }
 
 export interface RequestTokens {
@@ -127,6 +127,8 @@ export function buildPromptCache(
   let ttl: CacheTtlSeconds | null = null;
   let previous: RunCacheRow | null = null;
   for (const row of rows) {
+    if (previous && (previous.provider !== row.provider || previous.model !== row.model))
+      ttl = null;
     ttl = row.ttlSeconds ?? ttl;
     const shownTtl = ttl ?? session?.ttlSeconds ?? null;
     if (previous && isCacheRebuild(row.firstWrite, previous.lastContext)) {

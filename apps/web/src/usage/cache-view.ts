@@ -1,10 +1,14 @@
-import type { CacheRebuild, PromptCacheLast } from '@spark-outpost/contracts';
+import {
+  promptCacheExpired,
+  type CacheRebuild,
+  type PromptCacheLast,
+} from '@spark-outpost/contracts';
 import { formatTokens } from '../chat/composer/model-options.ts';
 import { formatCost } from './format.ts';
 
 const MINUTE_MS = 60_000;
 
-export const CACHE_EXPIRED = 'Prompt cache expired';
+export const CACHE_EXPIRED = 'Prompt cache may have expired';
 
 export type CacheState = 'warm' | 'cold' | 'unknown';
 
@@ -39,20 +43,18 @@ function estimateNote(last: PromptCacheLast): string {
     : ' The price is about tokens × the list cache-write price.';
 }
 
-export const SHOWS_ONLY = 'Spark only shows this; it changes nothing.';
-
 function knownTip(last: PromptCacheLast): string {
   const lifetime =
-    last.ttlSeconds === null
+    last.expired === true
       ? 'Claude Code reported that the cache had likely expired when this session resumed.'
-      : `The provider keeps the prompt cache for ${lifetimeText(last)} after the last request.`;
-  return `${lifetime} Send before then and the context is read from the cache. After that, the next message writes about ${tokensText(last.contextTokens, last.rewriteUsd)} again.${estimateNote(last)} ${SHOWS_ONLY}`;
+      : `Spark estimates up to ${lifetimeText(last)} after the last request. Parts of the cache may expire sooner.`;
+  return `${lifetime} Rebuilding the full cache could write ${tokensText(last.contextTokens, last.rewriteUsd)}.${estimateNote(last)}`;
 }
 
-const UNKNOWN_TIP = `Spark could not tell how long this provider keeps the prompt cache, so it shows only when the cache was last used. ${SHOWS_ONLY}`;
+const UNKNOWN_TIP = 'Cache lifetime unknown. Spark shows when it last received usage data.';
 
 export function rewriteSentence(last: PromptCacheLast): string {
-  return `next message re-writes ${rewriteText(last.contextTokens, last.rewriteUsd)}`;
+  return `possible rewrite ${rewriteText(last.contextTokens, last.rewriteUsd)}`;
 }
 
 export function lastUsedText(last: PromptCacheLast, now: number): string {
@@ -61,7 +63,11 @@ export function lastUsedText(last: PromptCacheLast, now: number): string {
 }
 
 function coldView(last: PromptCacheLast): CacheView {
-  return { state: 'cold', text: `Cache cold · ${rewriteSentence(last)}`, tip: knownTip(last) };
+  return {
+    state: 'cold',
+    text: `Cache may have expired · ${rewriteSentence(last)}`,
+    tip: knownTip(last),
+  };
 }
 
 export function cacheView(last: PromptCacheLast, now: number): CacheView {
@@ -70,9 +76,13 @@ export function cacheView(last: PromptCacheLast, now: number): CacheView {
   if (expiry === null) {
     return { state: 'unknown', text: `Cache ${lastUsedText(last, now)}`, tip: UNKNOWN_TIP };
   }
-  if (now >= expiry) return coldView(last);
+  if (promptCacheExpired(Date.parse(last.at), last.ttlSeconds!, now)) return coldView(last);
   const left = Math.min(Math.ceil((expiry - now) / MINUTE_MS), last.ttlSeconds! / 60);
-  return { state: 'warm', text: `Cache warm · ${left} min left`, tip: knownTip(last) };
+  return {
+    state: 'warm',
+    text: left === 0 ? 'Cache expiring now' : `Cache warm · ~${left} min left`,
+    tip: knownTip(last),
+  };
 }
 
 export function nextCacheChange(last: PromptCacheLast, now: number): number | null {
@@ -83,7 +93,8 @@ export function nextCacheChange(last: PromptCacheLast, now: number): number | nu
     const minutes = Math.floor(Math.max(0, now - at) / MINUTE_MS);
     return at + (minutes + 1) * MINUTE_MS;
   }
-  if (now >= expiry) return null;
+  if (now > expiry) return null;
+  if (expiry - now <= MINUTE_MS) return expiry + 1;
   const left = Math.ceil((expiry - now) / MINUTE_MS);
   return expiry - (left - 1) * MINUTE_MS;
 }

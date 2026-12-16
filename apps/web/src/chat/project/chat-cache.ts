@@ -9,11 +9,15 @@ export function chatIdle(detail: ConversationDetail): boolean {
   return !detail.approvals.some((approval) => approval.status === 'pending');
 }
 
-export function useIdleCache(conversationId: string): PromptCacheLast | null {
+export function useIdleCache(
+  conversationId: string,
+  provider: string | null,
+): PromptCacheLast | null {
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
   }).data;
   if (!detail || !chatIdle(detail)) return null;
+  if (!provider || detail.conversation.latestRun?.provider !== provider) return null;
   return detail.promptCache?.last ?? null;
 }

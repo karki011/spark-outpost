@@ -38,8 +38,8 @@ describe('cacheTtlOf', () => {
     expect(cacheTtlOf({ short: 500, long: 0 })).toBe(300);
   });
 
-  it('takes 5 minutes when a write used both buckets, since that part expires first', () => {
-    expect(cacheTtlOf({ short: 1, long: 500 })).toBe(300);
+  it('waits for the longer lifetime when only part of a write expires early', () => {
+    expect(cacheTtlOf({ short: 1, long: 500 })).toBe(3600);
   });
 
   it('knows nothing from a request that wrote nothing or sent no buckets', () => {
@@ -96,6 +96,16 @@ describe('buildPromptCache', () => {
       model: 'claude-opus-5-5',
     });
   });
+
+  it.each([{ provider: 'other' }, { model: 'other' }])(
+    'drops the lifetime after a change to %o',
+    (change) => {
+      const rows = [row('a', { ttlSeconds: 3600 }), row('b', { ...change, firstWrite: 100_000 })];
+      const cache = buildPromptCache(rows, null, 0, priceFor);
+      expect(cache.last?.ttlSeconds).toBeNull();
+      expect(cache.rebuilds.b?.usd).toBeNull();
+    },
+  );
 
   it('shows no lifetime and no price when no request said which bucket it used', () => {
     const cache = buildPromptCache([row('a', { firstWrite: 0 }), row('b')], null, 0, priceFor);

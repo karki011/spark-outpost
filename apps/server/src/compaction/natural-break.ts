@@ -38,7 +38,11 @@ export async function naturalBreak(
          WHERE w.conversation_id = $1 AND w.opened_via IN ('ship', 'agent')
            AND (w.opened_run_id = p.id OR w.created_at BETWEEN p.created_at AND p.ended_at)
        ) AS pull_request
-     FROM previous p`,
+     FROM previous p
+     WHERE NOT EXISTS (
+       SELECT 1 FROM compactions c
+       WHERE c.conversation_id = $1 AND c.run_id = p.id AND c.method = 'agent-auto'
+     )`,
     [input.identity.threadId, input.identity.runId],
   );
   return breakOf(rows[0]);

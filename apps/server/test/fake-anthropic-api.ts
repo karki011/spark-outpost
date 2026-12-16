@@ -62,7 +62,12 @@ function events(model: string, use: ToolUse | null, id: string): string {
     content: [],
     stop_reason: null,
     stop_sequence: null,
-    usage: { input_tokens: 1, output_tokens: 1 },
+    usage: {
+      input_tokens: 1,
+      output_tokens: 1,
+      cache_creation_input_tokens: 700,
+      cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 700 },
+    },
   };
   const sent: StreamEvent[] = [
     ['message_start', { type: 'message_start', message }],

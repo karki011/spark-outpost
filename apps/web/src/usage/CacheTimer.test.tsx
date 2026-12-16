@@ -36,18 +36,18 @@ describe('CacheTimer', () => {
 
   it('counts down once a minute and announces only the change to cold', () => {
     render(<CacheTimer last={last} idle />);
-    expect(screen.getByText('Cache warm · 3 min left')).toBeTruthy();
+    expect(screen.getByText('Cache warm · ~3 min left')).toBeTruthy();
     act(() => void vi.advanceTimersByTime(MINUTE));
-    expect(screen.getByText('Cache warm · 2 min left')).toBeTruthy();
+    expect(screen.getByText('Cache warm · ~2 min left')).toBeTruthy();
     expect(status().textContent).toBe('');
     act(() => void vi.advanceTimersByTime(30_000));
-    expect(screen.getByText('Cache warm · 1 min left')).toBeTruthy();
+    expect(screen.getByText('Cache warm · ~1 min left')).toBeTruthy();
     expect(status().textContent).toBe('');
-    act(() => void vi.advanceTimersByTime(MINUTE));
+    act(() => void vi.advanceTimersByTime(MINUTE + 1));
     expect(
-      screen.getByText('Cache cold · next message re-writes ~182K tokens (~$2.28)'),
+      screen.getByText('Cache may have expired · possible rewrite ~182K tokens (~$2.28)'),
     ).toBeTruthy();
-    expect(status().textContent).toBe('Prompt cache expired');
+    expect(status().textContent).toBe('Prompt cache may have expired');
   });
 
   it('adds nothing, not even a live region, without cache figures', () => {

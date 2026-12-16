@@ -30,6 +30,10 @@ export interface CompactionSettings extends CompactionThresholds {
 
 export const COLD_CACHE_MIN_TOKENS = 100_000;
 
+export function promptCacheExpired(lastAtMs: number, ttlSeconds: number, nowMs: number): boolean {
+  return nowMs > lastAtMs + ttlSeconds * 1000;
+}
+
 export function coldCacheApplies(contextTokens: number, compactColdCache: boolean): boolean {
   return compactColdCache && contextTokens >= COLD_CACHE_MIN_TOKENS;
 }

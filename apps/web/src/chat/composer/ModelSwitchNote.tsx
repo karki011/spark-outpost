@@ -19,7 +19,7 @@ interface ModelSwitchNoteProps {
 
 export function ModelSwitchNote({ conversationId, settings, runs }: ModelSwitchNoteProps) {
   const now = useMinute();
-  const last = useIdleCache(conversationId);
+  const last = useIdleCache(conversationId, settings?.provider ?? null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const provider = settings?.provider ?? null;
   const cards = useQuery({

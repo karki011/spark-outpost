@@ -40,7 +40,7 @@ describe('the cold cache wording', () => {
     expect(idleText(3 * 3_600_000)).toBe('3h');
     expect(idleText(3 * 3_600_000 + 20 * 60_000)).toBe('3h 20m');
     expect(coldLine(3 * 3_600_000)).toBe(
-      'Context compacted because the prompt cache had expired (idle 3h)',
+      'Context compacted after estimated prompt cache expiry (idle 3h)',
     );
   });
 

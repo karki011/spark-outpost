@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PromptCacheLast } from '@spark-outpost/contracts';
 import { cacheBadge, type CacheBadge, type CacheBadgeKind } from './cache-badge.ts';
-import { CACHE_EXPIRED, nextCacheChange, SHOWS_ONLY } from './cache-view.ts';
+import { CACHE_EXPIRED, nextCacheChange } from './cache-view.ts';
 import './ring-cache.css';
 
 const CENTER = 7;
@@ -87,7 +87,7 @@ export function CacheBadgeGlyph({ badge }: { badge: CacheBadge }) {
 }
 
 export function CacheRow({ badge, action }: { badge: CacheBadge; action?: string | null }) {
-  const tip = action ? badge.tip.replace(SHOWS_ONLY, action) : badge.tip;
+  const tip = action ? `${badge.tip} ${action}` : badge.tip;
   return (
     <div className="ctx-cache">
       <div className="ctx-cache-h">

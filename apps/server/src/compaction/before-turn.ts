@@ -1,5 +1,6 @@
 import {
   CHECKPOINT_OPTION,
+  coldCacheApplies,
   reaskPercent,
   type CompactionSettings,
   type CompactionThresholds,
@@ -248,9 +249,15 @@ async function coldBefore(
   candidate: Candidate,
   thresholds: CompactionSettings,
 ): Promise<ColdCache | null> {
-  if (input.assistant || !thresholds.compactColdCache || !candidate.settled) return null;
+  if (input.assistant || !candidate.settled) return null;
+  if (!coldCacheApplies(candidate.reading.used, thresholds.compactColdCache)) return null;
   if (!candidate.session.agentKey.startsWith(CONVERSATION_KEY_PREFIX)) return null;
-  const last = await lastCacheWrite(deps.db, input.identity.threadId, input.provider);
+  const last = await lastCacheWrite(
+    deps.db,
+    input.identity.threadId,
+    input.provider,
+    input.identity.runId,
+  );
   return coldCacheAt(last, new Date());
 }
 

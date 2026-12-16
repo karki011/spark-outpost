@@ -25,6 +25,14 @@ const opus = { provider: 'claude', model: 'opus-5.5', modelLabel: 'Opus 5.5', ef
 const sonnet = { provider: 'claude', model: 'sonnet-5', modelLabel: 'Sonnet 5', effort: 'medium' };
 
 describe('checkpoint wording', () => {
+  it('uses the expiry flag rather than the persisted card title', () => {
+    const payload = checkpoint({ kind: 'compact' }).payload.checkpoint!;
+    expect(checkpointTitle({ ...payload, cacheExpired: true })).toBe(
+      'This chat’s prompt cache may have expired',
+    );
+    expect(checkpointTitle(payload)).toBe('This chat is almost full');
+  });
+
   it('suggests the escalated model for a retry', () => {
     const payload = checkpoint({ kind: 'retry', from: sonnet, to: opus }).payload.checkpoint!;
     expect(retryLine(payload)).toBe('Retry with Opus 5.5 · high?');

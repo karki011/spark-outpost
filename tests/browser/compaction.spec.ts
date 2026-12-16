@@ -50,6 +50,7 @@ test('the ring warns at 60%, the card compacts at 80%, and the divider shows the
   await expect(page.getByRole('dialog', { name: 'Context window' })).toContainText(
     'Getting full. Spark asks about compacting at 80%',
   );
+  await expect(page.locator('.ctx-note')).toContainText('even with a warm cache');
   await page.keyboard.press('Escape');
 
   await sendAndWait(page, 'Go deeper #ctx90', 2);

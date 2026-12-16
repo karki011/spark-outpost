@@ -17,19 +17,20 @@ const last = (extra: Partial<PromptCacheLast> = {}): PromptCacheLast => ({
 
 describe('cacheView', () => {
   it('counts down whole minutes from the last request', () => {
-    expect(cacheView(last(), AT + 18 * MINUTE).text).toBe('Cache warm · 42 min left');
-    expect(cacheView(last(), AT + 59 * MINUTE + 30_000).text).toBe('Cache warm · 1 min left');
-    expect(cacheView(last({ ttlSeconds: 300 }), AT).text).toBe('Cache warm · 5 min left');
+    expect(cacheView(last(), AT + 18 * MINUTE).text).toBe('Cache warm · ~42 min left');
+    expect(cacheView(last(), AT + 59 * MINUTE + 30_000).text).toBe('Cache warm · ~1 min left');
+    expect(cacheView(last({ ttlSeconds: 300 }), AT).text).toBe('Cache warm · ~5 min left');
   });
 
   it('never shows more than the lifetime when the clocks disagree', () => {
-    expect(cacheView(last(), AT - 5 * MINUTE).text).toBe('Cache warm · 60 min left');
+    expect(cacheView(last(), AT - 5 * MINUTE).text).toBe('Cache warm · ~60 min left');
   });
 
-  it('turns cold at the lifetime and prices the re-write', () => {
-    const view = cacheView(last(), AT + 60 * MINUTE);
+  it('only turns cold after the lifetime and prices the possible rewrite', () => {
+    expect(cacheView(last(), AT + 60 * MINUTE).state).toBe('warm');
+    const view = cacheView(last(), AT + 60 * MINUTE + 1);
     expect(view.state).toBe('cold');
-    expect(view.text).toBe('Cache cold · next message re-writes ~182K tokens (~$3.64)');
+    expect(view.text).toBe('Cache may have expired · possible rewrite ~182K tokens (~$3.64)');
     expect(view.tip).toContain('1 hour');
   });
 
@@ -54,7 +55,7 @@ describe('cacheView', () => {
 
   it('leaves the price out when there is none', () => {
     expect(cacheView(last({ rewriteUsd: null }), AT + 61 * MINUTE).text).toBe(
-      'Cache cold · next message re-writes ~182K tokens',
+      'Cache may have expired · possible rewrite ~182K tokens',
     );
   });
 });
@@ -62,8 +63,9 @@ describe('cacheView', () => {
 describe('nextCacheChange', () => {
   it('wakes once a minute at the boundaries, then at expiry, then never', () => {
     expect(nextCacheChange(last(), AT + 18 * MINUTE + 10_000)).toBe(AT + 19 * MINUTE);
-    expect(nextCacheChange(last(), AT + 59 * MINUTE + 1)).toBe(AT + 60 * MINUTE);
-    expect(nextCacheChange(last(), AT + 60 * MINUTE)).toBeNull();
+    expect(nextCacheChange(last(), AT + 59 * MINUTE + 1)).toBe(AT + 60 * MINUTE + 1);
+    expect(nextCacheChange(last(), AT + 60 * MINUTE)).toBe(AT + 60 * MINUTE + 1);
+    expect(nextCacheChange(last(), AT + 60 * MINUTE + 1)).toBeNull();
     expect(nextCacheChange(last({ expired: true }), AT)).toBeNull();
   });
 

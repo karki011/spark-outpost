@@ -8,7 +8,11 @@ import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import { moveModUsage } from '../src/persistence/native-terminal-mod-usage.ts';
-import { promptCacheFor, recordRequestUsage } from '../src/persistence/prompt-cache.ts';
+import {
+  lastCacheWrite,
+  promptCacheFor,
+  recordRequestUsage,
+} from '../src/persistence/prompt-cache.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import type { RequestUsage } from '../src/providers/provider.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
@@ -122,6 +126,53 @@ describe('a chat’s prompt cache', () => {
       ttlSeconds: 3600,
       expired: null,
     });
+  });
+
+  it('hides a stale timer across missing telemetry and keeps historical rebuilds', async () => {
+    const chat = await newChat();
+    await recordRequestUsage(t.db, await turn(chat), usage('a'), AT);
+    const second = await turn(chat);
+    await recordRequestUsage(t.db, second, usage('b', { cachedWrite: 180_000 }), later(1));
+    await turn(chat);
+    const cache = (await detail(chat)).promptCache;
+    expect(cache?.last).toBeNull();
+    expect(cache?.rebuilds[second]?.tokens).toBe(180_000);
+    await recordRequestUsage(t.db, await turn(chat), usage('c', { buckets: null }), later(2));
+    expect((await promptCacheFor(t.db, chat)).last?.ttlSeconds).toBeNull();
+  });
+
+  it('does not borrow lifetimes across model switches or skip a more recent provider', async () => {
+    const chat = await newChat();
+    await recordRequestUsage(t.db, await turn(chat), usage('a'), AT);
+    const second = await turn(chat);
+    await recordRequestUsage(
+      t.db,
+      second,
+      usage('b', { model: 'sonnet', buckets: null }),
+      later(1),
+    );
+    expect((await promptCacheFor(t.db, chat)).last?.ttlSeconds).toBeNull();
+    const current = await turn(chat);
+    expect((await lastCacheWrite(t.db, chat, 'claude', current))?.ttlSeconds).toBeNull();
+    await t.db.query("UPDATE runs SET provider = 'codex' WHERE id = $1", [second]);
+    expect(await lastCacheWrite(t.db, chat, 'claude', current)).toBeNull();
+  });
+
+  it('ignores pending turns but does not compact across a running turn', async () => {
+    const chat = await newChat();
+    const previous = await turn(chat);
+    await recordRequestUsage(t.db, previous, usage('a'), AT);
+    const current = await turn(chat);
+    await t.db.query("UPDATE runs SET model = 'sonnet' WHERE id = $1", [current]);
+    expect(await lastCacheWrite(t.db, chat, 'claude', current)).toBeNull();
+    await t.db.query('UPDATE runs SET model = NULL WHERE id = $1', [current]);
+    const pending = await turn(chat);
+    await t.db.query("UPDATE runs SET status = 'queued', finished_at = NULL WHERE id = $1", [
+      pending,
+    ]);
+    expect((await lastCacheWrite(t.db, chat, 'claude', current))?.lastAt).toEqual(AT);
+    await t.db.query("UPDATE runs SET status = 'running' WHERE id = $1", [pending]);
+    expect(await lastCacheWrite(t.db, chat, 'claude', current)).toBeNull();
   });
 
   it('serves nothing for a chat without request figures', async () => {
