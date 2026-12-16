@@ -4,6 +4,12 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.6-beta.1
+
+- **Try ACP v2 across providers.** Turn on **ACP v2 preview** in **Settings → Chats & autonomy**. Spark tries v2 on the next connection and falls back to v1 when needed. Running chats continue uninterrupted.
+- **Codex can reuse a session** for follow-up messages, saving setup time between turns.
+- **See response times in Insights.** Compare how long it takes agents to start responding.
+
 ## 0.1.5
 
 - **Projects are now camps.** Every place you saw "project" now says camp: **Choose camp**, **Add camp**, **Settings → Camps**, the camp map. Nothing moves and your folders stay linked, and a spoken command takes either word.
