@@ -158,6 +158,58 @@ describe('a chat’s prompt cache', () => {
     expect(await lastCacheWrite(t.db, chat, 'claude', current)).toBeNull();
   });
 
+  it('rejects a late report even when the two newest turns have lifetimes', async () => {
+    const chat = await newChat();
+    const oldest = await turn(chat);
+    await recordRequestUsage(t.db, await turn(chat), usage('b'), AT);
+    await recordRequestUsage(t.db, await turn(chat), usage('c'), later(1));
+    await recordRequestUsage(t.db, oldest, usage('a'), later(2));
+    expect((await promptCacheFor(t.db, chat)).last).toBeNull();
+    expect(await lastCacheWrite(t.db, chat, 'claude', await turn(chat))).toBeNull();
+  });
+
+  it('keeps the lifetime when the user picks the model the default resolved to', async () => {
+    const chat = await newChat();
+    await recordRequestUsage(t.db, await turn(chat), usage('a'), AT);
+    const current = await turn(chat);
+    await t.db.query('UPDATE runs SET model = $2 WHERE id = $1', [current, usage('a').model]);
+    expect((await lastCacheWrite(t.db, chat, 'claude', current))?.ttlSeconds).toBe(3600);
+    await recordRequestUsage(t.db, current, usage('b', { buckets: null }), later(1));
+    expect((await promptCacheFor(t.db, chat)).last?.ttlSeconds).toBe(3600);
+  });
+
+  it('ignores child compaction recorded on the main run', async () => {
+    const chat = await newChat();
+    const owner = await turn(chat);
+    await recordRequestUsage(t.db, owner, usage('a'), AT);
+    await t.db.query(
+      `INSERT INTO compactions (id, conversation_id, run_id, method, agent_key)
+       VALUES (gen_random_uuid(), $1, $2, 'agent-auto', 'key:builder')`,
+      [chat, owner],
+    );
+    expect((await promptCacheFor(t.db, chat)).last?.ttlSeconds).toBe(3600);
+    expect((await lastCacheWrite(t.db, chat, 'claude', await turn(chat)))?.ttlSeconds).toBe(3600);
+  });
+
+  it('drops the old lifetime when folding a handback from another model', async () => {
+    const chat = await newChat();
+    const owner = await turn(chat);
+    await recordRequestUsage(t.db, owner, usage('a'), AT);
+    const handback = await turn(chat);
+    await recordRequestUsage(
+      t.db,
+      handback,
+      usage('b', { model: 'sonnet', buckets: null }),
+      later(1),
+    );
+    await moveModUsage(t.db, handback, owner);
+    const { rows } = await t.db.query(
+      'SELECT model, ttl_seconds FROM run_prompt_cache WHERE run_id = $1',
+      [owner],
+    );
+    expect(rows).toEqual([{ model: 'sonnet', ttl_seconds: null }]);
+  });
+
   it('ignores pending turns but does not compact across a running turn', async () => {
     const chat = await newChat();
     const previous = await turn(chat);

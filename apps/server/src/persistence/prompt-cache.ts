@@ -26,6 +26,19 @@ const NEWER = (column: string) =>
   `CASE WHEN EXCLUDED.last_at >= run_prompt_cache.last_at
      THEN EXCLUDED.${column} ELSE run_prompt_cache.${column} END`;
 
+const MERGE_LATEST = `last_key = ${NEWER('last_key')},
+       last_context = ${NEWER('last_context')},
+       model = CASE WHEN EXCLUDED.last_at >= run_prompt_cache.last_at
+         THEN COALESCE(EXCLUDED.model, run_prompt_cache.model) ELSE run_prompt_cache.model END,
+       ttl_seconds = CASE
+         WHEN EXCLUDED.model IS NOT NULL AND run_prompt_cache.model IS NOT NULL
+              AND EXCLUDED.model <> run_prompt_cache.model
+           THEN ${NEWER('ttl_seconds')}
+         WHEN EXCLUDED.last_at >= run_prompt_cache.last_at
+         THEN COALESCE(EXCLUDED.ttl_seconds, run_prompt_cache.ttl_seconds)
+         ELSE COALESCE(run_prompt_cache.ttl_seconds, EXCLUDED.ttl_seconds) END,
+       last_at = GREATEST(EXCLUDED.last_at, run_prompt_cache.last_at)`;
+
 export async function recordCacheRequest(
   db: Queryable,
   runId: string,
@@ -38,18 +51,7 @@ export async function recordCacheRequest(
      ON CONFLICT (run_id) DO UPDATE SET
        first_write = CASE WHEN run_prompt_cache.first_key = EXCLUDED.first_key
          THEN EXCLUDED.first_write ELSE run_prompt_cache.first_write END,
-       last_key = ${NEWER('last_key')},
-       last_context = ${NEWER('last_context')},
-       model = CASE WHEN EXCLUDED.last_at >= run_prompt_cache.last_at
-         THEN COALESCE(EXCLUDED.model, run_prompt_cache.model) ELSE run_prompt_cache.model END,
-       ttl_seconds = CASE
-         WHEN EXCLUDED.model IS NOT NULL AND run_prompt_cache.model IS NOT NULL
-              AND EXCLUDED.model <> run_prompt_cache.model
-           THEN ${NEWER('ttl_seconds')}
-         WHEN EXCLUDED.last_at >= run_prompt_cache.last_at
-         THEN COALESCE(EXCLUDED.ttl_seconds, run_prompt_cache.ttl_seconds)
-         ELSE COALESCE(run_prompt_cache.ttl_seconds, EXCLUDED.ttl_seconds) END,
-       last_at = GREATEST(EXCLUDED.last_at, run_prompt_cache.last_at)`,
+       ${MERGE_LATEST}`,
     [
       runId,
       storedLabel(request.key),
@@ -89,12 +91,7 @@ export async function moveCacheRecord(
      SELECT $2, first_key, first_write, last_key, last_context, last_at, model, ttl_seconds
      FROM run_prompt_cache WHERE run_id = $1
      ON CONFLICT (run_id) DO UPDATE SET
-       last_key = ${NEWER('last_key')},
-       last_context = ${NEWER('last_context')},
-       model = ${NEWER('model')},
-       ttl_seconds = COALESCE(${NEWER('ttl_seconds')}, run_prompt_cache.ttl_seconds,
-         EXCLUDED.ttl_seconds),
-       last_at = GREATEST(EXCLUDED.last_at, run_prompt_cache.last_at)`,
+       ${MERGE_LATEST}`,
     [runId, ownerRunId],
   );
 }
@@ -196,6 +193,7 @@ const CACHE_TURNS = `SELECT r.id AS run_id, r.created_at, r.status, r.provider, 
     COALESCE(p.model, r.used_model, r.model) AS model,
     p.first_write, p.last_context, p.last_at, p.ttl_seconds,
     EXISTS (SELECT 1 FROM compactions c WHERE c.run_id = r.id AND c.method = 'agent-auto'
+      AND (c.agent_key IS NULL OR c.agent_key = concat_ws(':', 'chat', r.provider, r.acp_agent_id))
       AND c.created_at >= p.last_at) AS compacted
   FROM runs r LEFT JOIN run_prompt_cache p ON p.run_id = r.id
   WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL`;
@@ -206,20 +204,29 @@ type CacheTurn = { status: string; compacted: boolean; requested_model: string |
 
 const LOOKBACK = 32;
 
+function sameSelection(
+  previous: CacheRow & { requested_model: string | null },
+  requested: string | null,
+): boolean {
+  return (
+    previous.requested_model === requested ||
+    (previous.requested_model === null && requested === previous.model)
+  );
+}
+
 function latestEvidence(turns: CacheTurn[]): CacheRow | null {
   const latest = turns[0];
   if (!latest?.last_at || latest.compacted || latest.status !== 'succeeded') return null;
-  const previous = turns[1];
-  if (previous?.last_at && previous.last_at > latest.last_at) return null;
+  const recent = turns.slice(1, LOOKBACK);
+  if (recent.some((turn) => turn.last_at && turn.last_at > latest.last_at)) return null;
   if (latest.ttl_seconds !== null || !latest.model) return latest;
-  for (const turn of turns.slice(1, LOOKBACK)) {
+  for (const turn of recent) {
     if (
       !turn.last_at ||
       turn.compacted ||
-      turn.last_at > latest.last_at ||
       turn.status !== 'succeeded' ||
       turn.provider !== latest.provider ||
-      turn.requested_model !== latest.requested_model ||
+      !sameSelection(turn, latest.requested_model) ||
       turn.model !== latest.model
     )
       break;
@@ -284,7 +291,8 @@ export async function lastCacheWrite(
      ORDER BY recent.created_at DESC, recent.run_id DESC`,
     [conversationId, currentRunId, LOOKBACK],
   );
-  if (rows[0]?.requested_model !== rows[0]?.current_model) return null;
+  const previous = rows[0];
+  if (!previous?.last_at || !sameSelection(previous, previous.current_model)) return null;
   const row = latestEvidence(rows);
   if (!row || row.provider !== provider) return null;
   return {

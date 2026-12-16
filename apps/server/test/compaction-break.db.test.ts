@@ -80,6 +80,19 @@ describe('compaction at a natural break', { timeout: 60_000 }, () => {
     expect((await compactionsOf(h, id)).map((row) => row.method)).toEqual(['agent']);
   });
 
+  it('keeps a natural break after only a child session compacted', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    const done = await say(h, id, 'Build the parser #ctx65');
+    await finishPlan(done.run.id);
+    await h.t.db.query(
+      `INSERT INTO compactions (id, conversation_id, run_id, method, agent_key)
+       VALUES (gen_random_uuid(), $1, $2, 'agent-auto', 'key:builder')`,
+      [id, done.run.id],
+    );
+    expect((await say(h, id, 'Now the docs')).steps).toContain(PLAN_LINE);
+  });
+
   it('does not compact a finished plan again after the agent already compacted', async () => {
     h = await startCompactionHarness(['compact']);
     const id = await newChat(h, 'hands-off');
