@@ -168,6 +168,17 @@ describe('ACP v2 client requests', () => {
   it('never selects an unoffered id, an ambiguous choice or an unsupported subject', () => {
     for (const change of [
       { subject: null },
+      { subject: { type: 'tool_call' } },
+      { subject: { type: 'tool_call', toolCall: {} } },
+      { subject: { type: 'tool_call', toolCall: { toolCallId: 1 } } },
+      { subject: { ...command, command: null } },
+      { subject: { ...command, command: 1 } },
+      { subject: { ...command, cwd: undefined } },
+      { subject: { ...command, cwd: 1 } },
+      { subject: { ...command, toolCallId: 1 } },
+      { subject: { ...command, terminalId: ' ' } },
+      { options: [allow, { ...allow, optionId: ' ' }] },
+      { options: [allow, null] },
       { subject: { type: 'tool_call', toolCall: { toolCallId: 'id', kind: 4 } } },
       { subject: { type: 'future' } },
       { subject: { ...command, cwd: 'relative' } },

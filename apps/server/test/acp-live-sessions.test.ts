@@ -244,8 +244,13 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
     const updated = { ...spark, chatPrompt: 'Use available tier models.' };
     const second = await send(target, { spark: updated });
     const third = await send(target, { spark: updated });
-    expect(second.text).toContain(updated.chatPrompt);
+    expect(second.text.split(updated.chatPrompt)).toHaveLength(2);
+    expect(second.text).not.toContain('Use default delegation.');
     expect(third.text).not.toContain(updated.chatPrompt);
+    // Restoring the launch instructions must supersede the intervening update, too.
+    const restored = await send(target, { spark });
+    expect(restored.text.split('Use default delegation.')).toHaveLength(2);
+    expect(restored.text).not.toContain(updated.chatPrompt);
     expect(log.count('initialize')).toBe(1);
     expect(log.count('session/resume')).toBe(0);
     await send(target, { spark: { ...updated, agentInstructions: 'New custom instructions.' } });

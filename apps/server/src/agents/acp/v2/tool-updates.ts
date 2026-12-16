@@ -89,7 +89,7 @@ export function createToolUpdates() {
     }
     if (final) {
       const parts = text.get(id);
-      if (parts && parts.length > 1) {
+      if (parts?.length) {
         const items = Array.isArray(call.content)
           ? call.content.filter((item) => objectFields(objectFields(item).content).type !== 'text')
           : [];

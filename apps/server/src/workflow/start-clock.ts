@@ -11,6 +11,7 @@ const AGENT_OUTPUT = new Set<ProviderOutput['kind']>([
   'text_delta',
   'thought_delta',
   'tool_started',
+  'command_started',
 ]);
 
 export function startsReply(output: ProviderOutput): boolean {

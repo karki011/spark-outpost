@@ -34,6 +34,9 @@ describe('the turn start clock', () => {
   it('counts text, thinking and tool calls as the start of a reply, not session notes', () => {
     expect(startsReply({ kind: 'thought_delta', delta: 'hm' })).toBe(true);
     expect(startsReply({ kind: 'tool_started', id: '1', name: 'Read' })).toBe(true);
+    expect(
+      startsReply({ kind: 'command_started', id: '2', command: 'pwd', cwd: null, live: false }),
+    ).toBe(true);
     expect(startsReply({ kind: 'agent_info', name: 'Claude', version: '1' })).toBe(false);
   });
 });

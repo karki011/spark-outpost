@@ -160,17 +160,24 @@ export function fromV2Result(method: string, result: Fields, _params: Fields): F
   }
 }
 
+function nonblank(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 function permissionTool(subject: v2.RequestPermissionSubject): Fields | null {
   if (v2.RequestPermissionSubject.isToolCall(subject)) {
     const { toolCall } = subject;
-    if (!toolCall.toolCallId.trim()) return null;
+    if (!nonblank(toolCall?.toolCallId)) return null;
     if (toolCall.title != null && typeof toolCall.title !== 'string') return null;
     if (toolCall.kind != null && typeof toolCall.kind !== 'string') return null;
     return fromV2ToolCall(toolCall);
   }
   if (v2.RequestPermissionSubject.isCommand(subject)) {
     const { command, cwd, toolCallId, terminalId } = subject;
-    if (!command.trim() || !path.isAbsolute(cwd)) return null;
+    if (!nonblank(command)) return null;
+    if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return null;
+    if (toolCallId != null && !nonblank(toolCallId)) return null;
+    if (terminalId != null && !nonblank(terminalId)) return null;
     return {
       toolCallId: toolCallId || terminalId || 'command',
       kind: 'execute',
@@ -183,14 +190,14 @@ function permissionTool(subject: v2.RequestPermissionSubject): Fields | null {
 
 function permission(params: Fields) {
   const { sessionId, title, subject, options, description } = params;
-  if (typeof sessionId !== 'string' || !sessionId || typeof title !== 'string') return null;
+  if (!nonblank(sessionId) || typeof title !== 'string') return null;
   const toolCall = permissionTool(subject as v2.RequestPermissionSubject);
   if (!toolCall || !Array.isArray(options)) return null;
   const ids = new Set<string>();
   for (const option of options) {
     if (
       !approvalOptionSchema.safeParse(option).success ||
-      !option.optionId ||
+      !nonblank(option.optionId) ||
       ids.has(option.optionId)
     ) {
       return null;

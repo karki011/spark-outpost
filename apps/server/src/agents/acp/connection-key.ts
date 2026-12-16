@@ -30,6 +30,9 @@ export function changedParts(before: ConnectionKey, after: ConnectionKey): strin
 export function launchInstructions(turn: ProviderTurn, codex: boolean) {
   if (!turn.spark) return null;
   const prefs = { ...turn.spark, acpV2: undefined };
+  // turn-converse regenerates Codex developerInstructions on every turn and
+  // withChangedInstructions delivers a changed prompt once on live reuse.
+  // Keep the text in the launch key when that delivery path is disabled.
   if (codex && prefs.chatPrompt && !turn.session?.skipsInstructionsNote) {
     return { ...prefs, chatPrompt: true };
   }

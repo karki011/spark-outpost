@@ -139,6 +139,19 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
     ).toEqual([{ kind: 'usage', contextUsed: 120, contextSize: 1000, costUsd: 0.05 }]);
   });
 
+  it('keeps a single text chunk when the command completes without content', () => {
+    const { send } = session();
+    const toolCallId = 'pwd';
+    send('tool_call_update', { toolCallId, title: 'pwd', kind: 'execute', status: 'pending' });
+    send('tool_call_content_chunk', {
+      toolCallId,
+      content: { type: 'content', content: text('/work') },
+    });
+    expect(send('tool_call_update', { toolCallId, status: 'completed' })).toContainEqual(
+      expect.objectContaining({ kind: 'command_output', id: toolCallId, data: '/work' }),
+    );
+  });
+
   it('joins tool text chunks and closes cancelled calls', () => {
     const { send } = session();
     const toolCallId = 't';

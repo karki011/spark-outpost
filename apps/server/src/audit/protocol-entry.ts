@@ -73,6 +73,16 @@ function toolUpdate(message: Message): Message | null {
     : null;
 }
 
+function touchesSecretDiff(content: unknown): boolean {
+  const items = Array.isArray(content) ? content : [content];
+  return items.some((item) => {
+    const diff = asRecord(item);
+    return (
+      diff?.type === 'diff' && (mentionsSecretFile(diff.path) || mentionsSecretFile(diff.changes))
+    );
+  });
+}
+
 function withToolOutputRedacted(message: Message): Message {
   const params = asRecord(message.params) ?? {};
   const update = asRecord(params.update) ?? {};
@@ -226,10 +236,20 @@ export function createProtocolRecorder(): ProtocolRecorder {
     if (tool) {
       const toolCallId = typeof tool.toolCallId === 'string' ? tool.toolCallId : null;
       const secret =
-        mentionsSecretFile(tool.rawInput ?? null) || mentionsSecretFile(tool.locations ?? null);
+        mentionsSecretFile(tool.rawInput ?? null) ||
+        mentionsSecretFile(tool.locations ?? null) ||
+        touchesSecretDiff(tool.content);
       if (secret && toolCallId) secretToolCalls.add(toolCallId);
       if (secret || (toolCallId && secretToolCalls.has(toolCallId))) {
         return withToolOutputRedacted(message);
+      }
+      // A later update can reveal a secret path after the chunk has been persisted.
+      // Keep chunk metadata only, as for terminal output. Leave the live stream intact.
+      if (tool.sessionUpdate === 'tool_call_content_chunk') {
+        const metadata = { ...tool };
+        delete metadata.content;
+        delete metadata.rawOutput;
+        return { ...message, params: { ...asRecord(message.params), update: metadata } };
       }
       return message;
     }
