@@ -68,7 +68,19 @@ function toolUpdate(message: Message): Message | null {
   if (message.method !== SESSION_UPDATE) return null;
   const update = asRecord(asRecord(message.params)?.update);
   const kind = update?.sessionUpdate;
-  return kind === 'tool_call' || kind === 'tool_call_update' ? update : null;
+  return kind === 'tool_call' || kind === 'tool_call_update' || kind === 'tool_call_content_chunk'
+    ? update
+    : null;
+}
+
+function touchesSecretDiff(content: unknown): boolean {
+  const items = Array.isArray(content) ? content : [content];
+  return items.some((item) => {
+    const diff = asRecord(item);
+    return (
+      diff?.type === 'diff' && (mentionsSecretFile(diff.path) || mentionsSecretFile(diff.changes))
+    );
+  });
 }
 
 function withToolOutputRedacted(message: Message): Message {
@@ -203,7 +215,20 @@ export function createProtocolRecorder(): ProtocolRecorder {
     `${direction === 'to_agent' ? 'from_agent' : 'to_agent'}:${id}`;
 
   const scrubSecrets = (direction: ProtocolDirection, message: Message, rpcId: string | null) => {
-    if (message.method === AUTH_STATUS) return withoutEmails(message) as Message;
+    if (message.method === SESSION_UPDATE) {
+      const params = asRecord(message.params);
+      const update = asRecord(params?.update);
+      if (
+        update?.sessionUpdate === 'terminal_output_chunk' ||
+        update?.sessionUpdate === 'terminal_update'
+      ) {
+        const { data, output, ...metadata } = update;
+        if (data !== undefined || output !== undefined)
+          return { ...message, params: { ...params, update: metadata } };
+      }
+    }
+    if (message.method === AUTH_STATUS || message.method === 'auth/status_update')
+      return withoutEmails(message) as Message;
     if (typeof message.method === 'string' && SESSION_OPENERS.has(message.method)) {
       return withMcpSecretsRedacted(message);
     }
@@ -211,10 +236,18 @@ export function createProtocolRecorder(): ProtocolRecorder {
     if (tool) {
       const toolCallId = typeof tool.toolCallId === 'string' ? tool.toolCallId : null;
       const secret =
-        mentionsSecretFile(tool.rawInput ?? null) || mentionsSecretFile(tool.locations ?? null);
+        mentionsSecretFile(tool.rawInput ?? null) ||
+        mentionsSecretFile(tool.locations ?? null) ||
+        touchesSecretDiff(tool.content);
       if (secret && toolCallId) secretToolCalls.add(toolCallId);
       if (secret || (toolCallId && secretToolCalls.has(toolCallId))) {
         return withToolOutputRedacted(message);
+      }
+      if (tool.sessionUpdate === 'tool_call_content_chunk') {
+        const metadata = { ...tool };
+        delete metadata.content;
+        delete metadata.rawOutput;
+        return { ...message, params: { ...asRecord(message.params), update: metadata } };
       }
       return message;
     }

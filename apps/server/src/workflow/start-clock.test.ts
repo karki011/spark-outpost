@@ -7,6 +7,19 @@ function clockAt(times: number[]) {
 }
 
 describe('the turn start clock', () => {
+  it('only measures replies with a negotiated version and freezes at first output', () => {
+    const clock = clockAt([10, 40, 88]);
+    clock.negotiated(1);
+    expect(clock.metrics()).toBeNull();
+    clock.firstOutput();
+    clock.negotiated(2);
+    clock.mark('later');
+    expect(clock.metrics()).toEqual({ acpVersion: 1, firstOutputMs: 30 });
+    const other = clockAt([10, 80]);
+    other.firstOutput();
+    expect(other.metrics()).toBeNull();
+  });
+
   it('reports each phase and the total once, at the first agent output', () => {
     const clock = clockAt([100, 150, 1150, 4150]);
     clock.mark('work place');
@@ -21,6 +34,9 @@ describe('the turn start clock', () => {
   it('counts text, thinking and tool calls as the start of a reply, not session notes', () => {
     expect(startsReply({ kind: 'thought_delta', delta: 'hm' })).toBe(true);
     expect(startsReply({ kind: 'tool_started', id: '1', name: 'Read' })).toBe(true);
+    expect(
+      startsReply({ kind: 'command_started', id: '2', command: 'pwd', cwd: null, live: false }),
+    ).toBe(true);
     expect(startsReply({ kind: 'agent_info', name: 'Claude', version: '1' })).toBe(false);
   });
 });

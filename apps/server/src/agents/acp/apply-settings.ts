@@ -276,7 +276,7 @@ export async function applySessionSettings(
       model: currentValue(options, 'model'),
       effort: currentValue(options, 'thought_level'),
     },
-    values: currentValues(options),
+    values: currentValues(options, fastOption),
     using: usingLabel(options, definition.name),
     live,
   };
@@ -320,14 +320,15 @@ async function applyFast(
     const model = currentName(live.options(), 'model') ?? agentName;
     return wanted ? `${model} doesn't offer fast mode; running at standard speed` : null;
   }
-  if (toggle.currentValue === wanted) return null;
+  const value = toggle.type === 'select' ? (wanted ? 'fast' : 'off') : wanted;
+  if (toggle.currentValue === value) return null;
   const refused = `${agentName} couldn't turn fast mode ${wanted ? 'on' : 'off'}`;
   try {
-    await live.setValue(id, wanted);
+    await live.setValue(id, value);
   } catch {
     return refused;
   }
-  return fastToggle(live.options(), id)?.currentValue === wanted ? null : refused;
+  return fastToggle(live.options(), id)?.currentValue === value ? null : refused;
 }
 
 async function resolvedByAgent(

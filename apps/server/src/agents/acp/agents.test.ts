@@ -303,7 +303,7 @@ describe('Codex launch', () => {
 
     it("offers no mode for a Codex permission profile, which would skip Spark's own profile", () => {
       const modes = modeList();
-      const list = modes.slice(modes.indexOf('return ['));
+      const list = modes.slice(modes.indexOf('const modes = ['));
       expect(list).not.toContain('profileModes');
       expect(list.slice(0, list.indexOf('];'))).toMatch(/AgentFullAccess\s*$/);
     });
@@ -337,8 +337,8 @@ describe('Codex launch', () => {
 
     it('marks session roots untrusted so a repo’s .codex/config.toml is never loaded', () => {
       const config = source.slice(
-        source.indexOf('async createSessionConfig('),
-        source.indexOf('mergeSandboxWorkspaceWriteRoots(mergedConfig'),
+        source.indexOf('function sessionWorkspaceConfig('),
+        source.indexOf('function optionReader('),
       );
       expect(config).toContain('trust_level: "untrusted"');
       expect(source).not.toContain('trust_level: "trusted"');

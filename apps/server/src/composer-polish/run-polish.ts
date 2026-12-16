@@ -21,6 +21,7 @@ import { shareWithAgent } from '../hosted/agent-user.ts';
 export const POLISH_TIMEOUT_MS = 120_000;
 
 export interface PolishRunOptions {
+  acpV2?: boolean;
   model: string | null;
   signal: AbortSignal;
   launch?: AgentLaunch;
@@ -93,14 +94,10 @@ export async function runPolish(
     };
     const delivery = await claudeCliDelivery(located);
     if (options.signal.aborted) throw new ProviderError('Polish stopped.');
-    agent = startAgentProcess(
-      null,
-      options.launch ?? definition.launch(),
-      workdir,
-      env,
-      undefined,
-      true,
-    );
+    agent = startAgentProcess(null, options.launch ?? definition.launch(), workdir, env, {
+      ownGroup: true,
+      acpV2: options.acpV2,
+    });
     const running = agent;
     const client = acp
       .client(CLIENT_INFO)

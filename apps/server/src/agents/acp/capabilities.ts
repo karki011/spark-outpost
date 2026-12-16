@@ -8,6 +8,7 @@ import type {
 } from '../../providers/provider.ts';
 import type { AgentDefinition, AgentOffers } from './agents.ts';
 import { sessionOptions } from './legacy-options.ts';
+import { CODEX_FAST_OPTION } from './fast-option.ts';
 import { choices, currentValue, findOption } from './session-config.ts';
 
 const LEGACY = /^(older|legacy|deprecated)\b/i;
@@ -89,11 +90,19 @@ function configInfo(option: SessionConfigOption): ConfigOptionInfo {
   };
 }
 
-export function currentValues(options: readonly SessionConfigOption[]): ConfigValues {
+export function currentValues(
+  options: readonly SessionConfigOption[],
+  fastOption?: string,
+): ConfigValues {
   return Object.fromEntries(
     options
       .filter((option) => !isCoreOption(options, option))
-      .map((option) => [option.id, option.currentValue]),
+      .map((option) => [
+        option.id,
+        option.id === CODEX_FAST_OPTION && option.id === fastOption && option.type === 'select'
+          ? option.currentValue === 'fast'
+          : option.currentValue,
+      ]),
   );
 }
 
@@ -110,9 +119,12 @@ function extraOptions(
 export function fastToggle(
   options: readonly SessionConfigOption[],
   fastOption: string | undefined,
-): Extract<SessionConfigOption, { type: 'boolean' }> | null {
+): SessionConfigOption | null {
   const option = options.find((candidate) => candidate.id === fastOption);
-  return option?.type === 'boolean' ? option : null;
+  if (option?.type === 'boolean') return option;
+  if (option?.type !== 'select' || option.id !== CODEX_FAST_OPTION) return null;
+  const speeds = choices(option).map((choice) => choice.value);
+  return speeds.includes('off') && speeds.includes('fast') ? option : null;
 }
 
 function fastOffer(

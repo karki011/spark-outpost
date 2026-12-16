@@ -102,6 +102,7 @@ function finalText(update: ToolUpdate): string {
 
 export function createCommandTracker(live: boolean): CommandTracker {
   const open = new Map<string, OpenCommand>();
+  const finished = new Set<string>();
 
   const produced = (update: ToolUpdate, command: OpenCommand): ProviderOutput[] => {
     const id = update.toolCallId;
@@ -128,6 +129,7 @@ export function createCommandTracker(live: boolean): CommandTracker {
       exitCode: code,
     });
     open.delete(id);
+    finished.add(id);
     return outputs;
   };
 
@@ -163,7 +165,7 @@ export function createCommandTracker(live: boolean): CommandTracker {
       if (isMcpToolName(toolNameOf(update) ?? update.title ?? '')) return [];
       const known = open.get(update.toolCallId);
       if (known) return seen(update, known);
-      if (update.sessionUpdate !== 'tool_call' || update.kind !== 'execute') return [];
+      if (update.kind !== 'execute' || finished.has(update.toolCallId)) return [];
       const command: OpenCommand = {
         streamed: false,
         started: false,

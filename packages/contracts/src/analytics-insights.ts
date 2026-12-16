@@ -104,5 +104,15 @@ export const analyticsInsightsSchema = z.object({
   window: analyticsWindowSchema,
   totalUsd: money,
   insights: z.array(insightSchema),
+  responseTimes: z
+    .array(
+      z.object({
+        provider: z.string(),
+        version: z.number().int(),
+        count: z.number().int().positive(),
+        medianMs: z.number().int().nonnegative(),
+      }),
+    )
+    .optional(),
 });
 export type AnalyticsInsights = z.infer<typeof analyticsInsightsSchema>;

@@ -82,6 +82,7 @@ function chat(provider: Provider): Chat {
 }
 
 interface Send {
+  acpV2?: boolean;
   prompt?: string;
   mode?: string;
   continuation?: boolean;
@@ -97,6 +98,7 @@ async function send(target: Chat, send: Send = {}) {
   const outputs: ProviderOutput[] = [];
   for await (const output of target.provider.run({
     prompt: send.prompt ?? 'hello',
+    ...(send.acpV2 !== undefined ? { acpV2: send.acpV2 } : {}),
     history: [],
     settings: { ...settings, mode: send.mode ?? null },
     signal: send.signal ?? new AbortController().signal,
@@ -149,6 +151,19 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
         (output) => output.kind === 'step_started' && output.name === 'Continued session',
       ),
     ).toBe(true);
+  });
+
+  it('reconnects once when the preview preference changes and keeps the same chat', async () => {
+    const log = methodLog(store);
+    const target = chat(providerFor(claude, log.file));
+    await send(target, { acpV2: false });
+    const id = target.session?.sessionId;
+    await send(target, { acpV2: true });
+    await send(target, { acpV2: true });
+    expect(log.count('initialize')).toBe(2);
+    expect(log.count('session/resume')).toBe(1);
+    expect(log.count('session/prompt')).toBe(3);
+    expect(target.session?.sessionId).toBe(id);
   });
 
   it('switches the mode on the live session between messages', async () => {
@@ -214,6 +229,31 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
     expect(after.text).toContain('prompt=after');
     expect(log.count('initialize')).toBe(2);
     expect(log.count('session/resume')).toBe(1);
+  });
+
+  it('updates generated Codex instructions once without restarting the agent', async () => {
+    const log = methodLog(store);
+    const target = chat(providerFor(agentDefinitions.codex, log.file));
+    const spark: SparkSessionPrefs = {
+      displayName: 'Sam',
+      personality: 'facts',
+      agentInstructions: '',
+      chatPrompt: 'Use default delegation.',
+    };
+    await send(target, { spark });
+    const updated = { ...spark, chatPrompt: 'Use available tier models.' };
+    const second = await send(target, { spark: updated });
+    const third = await send(target, { spark: updated });
+    expect(second.text.split(updated.chatPrompt)).toHaveLength(2);
+    expect(second.text).not.toContain('Use default delegation.');
+    expect(third.text).not.toContain(updated.chatPrompt);
+    const restored = await send(target, { spark });
+    expect(restored.text.split('Use default delegation.')).toHaveLength(2);
+    expect(restored.text).not.toContain(updated.chatPrompt);
+    expect(log.count('initialize')).toBe(1);
+    expect(log.count('session/resume')).toBe(0);
+    await send(target, { spark: { ...updated, agentInstructions: 'New custom instructions.' } });
+    expect(log.count('initialize')).toBe(2);
   });
 
   it('reopens with a resume when Compact idle conversations changes between messages', async () => {

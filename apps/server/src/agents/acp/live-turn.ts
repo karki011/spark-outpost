@@ -21,6 +21,7 @@ function reopenReason(live: LiveConnection, turn: ProviderTurn, plan: LaunchPlan
   const sessionId = live.opened()?.session.sessionId;
   if (turn.session?.resume?.sessionId !== sessionId) return ['session'];
   const changed = live.key ? changedParts(live.key, plan.key) : ['key'];
+  if (changed.length === 1 && changed[0] === 'acpV2' && live.background?.busy()) return null;
   return changed.length > 0 ? changed : null;
 }
 

@@ -62,6 +62,7 @@ export interface TrackedSettings {
 }
 
 export interface ModePolicy {
+  fastOption?: string | undefined;
   allowed(mode: string): boolean;
   name(mode: string): string;
 }
@@ -71,12 +72,13 @@ type SessionSettingsOutput = Extract<ProviderOutput, { kind: 'session_settings' 
 function settingsFrom(
   options: readonly SessionConfigOption[],
   previous: TrackedSettings,
+  fastOption?: string,
 ): TrackedSettings {
   return {
     model: currentValue(options, 'model') ?? previous.model,
     effort: currentValue(options, 'thought_level') ?? previous.effort,
     mode: currentValue(options, 'mode') ?? previous.mode,
-    values: { ...previous.values, ...currentValues(options) },
+    values: { ...previous.values, ...currentValues(options, fastOption) },
   };
 }
 
@@ -301,7 +303,15 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
       switch (update.sessionUpdate) {
         case 'agent_thought_chunk': {
           const text = update.content.type === 'text' ? update.content.text : '';
-          const thought: ProviderOutput[] = text ? [{ kind: 'thought_delta', delta: text }] : [];
+          const replace = update._meta?.sparkV2Replace === true;
+          const thought: ProviderOutput[] = [];
+          if (text || replace)
+            thought.push({
+              kind: 'thought_delta',
+              delta: text,
+              ...(update.messageId ? { messageId: update.messageId } : {}),
+              ...(replace ? { replace: true } : {}),
+            });
           if (thinking) return thought;
           thinking = true;
           return [{ kind: 'step_started', name: THINKING_STEP }, ...thought];
@@ -314,18 +324,24 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
               : []),
           ];
           const chunk = messageText(update.content);
-          if (chunk === '') return [...stopThinking(), ...linked];
+          const replace = update._meta?.sparkV2Replace === true;
+          if (chunk === '' && !replace) return [...stopThinking(), ...linked];
           const messageId = update.messageId ?? null;
           const separator =
-            wroteText && messageId !== null && lastMessageId !== null && messageId !== lastMessageId
+            !replace &&
+            wroteText &&
+            messageId !== null &&
+            lastMessageId !== null &&
+            messageId !== lastMessageId
               ? '\n\n'
               : '';
-          lastMessageId = messageId ?? lastMessageId;
+          if (!replace) lastMessageId = messageId ?? lastMessageId;
           wroteText = true;
           const next = separator ? { newMessage: true } : {};
           const said = {
             kind: 'text_delta',
             delta: separator + chunk,
+            ...(replace ? { replace: true } : {}),
             ...next,
             ...(messageId ? { messageId } : {}),
           } as const;
@@ -405,7 +421,9 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
         case 'current_mode_update':
           return tracked ? changeSettings({ ...tracked, mode: update.currentModeId }) : [];
         case 'config_option_update':
-          return tracked ? changeSettings(settingsFrom(update.configOptions, tracked)) : [];
+          return tracked
+            ? changeSettings(settingsFrom(update.configOptions, tracked, policy?.fastOption))
+            : [];
         case 'session_info_update': {
           const reported = sessionFailure(update._meta);
           const titled: ProviderOutput[] = update.title

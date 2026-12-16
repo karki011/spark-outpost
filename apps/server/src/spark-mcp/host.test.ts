@@ -1,3 +1,4 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -49,6 +50,41 @@ describe('Spark tools host', () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { result: { tools: { name: string }[] } };
     expect(body.result.tools.map((tool) => tool.name)).toContain('spark_providers');
+  });
+
+  it('registers only the requested available tool for calls and still lists the full offer', async () => {
+    const grant = await host.grant(scope);
+    const auth = { Authorization: `Bearer ${grant.token}` };
+    const call = async (name: string) => {
+      const response = await post(
+        grant.url,
+        auth,
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: { name, arguments: { section: 'overview' } },
+        }),
+      );
+      return response.json();
+    };
+    const registration = vi.spyOn(McpServer.prototype, 'registerTool');
+    try {
+      expect(await call('spark_guide')).toMatchObject({ result: { content: [{ type: 'text' }] } });
+      expect(registration).toHaveBeenCalledTimes(1);
+      expect(await call('spark_jira')).toMatchObject({ result: { isError: true } });
+      const response = await post(grant.url, auth);
+      expect(await response.json()).toMatchObject({
+        result: {
+          tools: expect.arrayContaining([
+            expect.objectContaining({ name: 'spark_guide' }),
+            expect.objectContaining({ name: 'spark_providers' }),
+          ]),
+        },
+      });
+    } finally {
+      registration.mockRestore();
+    }
   });
 
   it('refuses missing, wrong and revoked tokens', async () => {

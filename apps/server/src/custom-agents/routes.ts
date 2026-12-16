@@ -1,3 +1,4 @@
+import { acpV2Enabled } from '../persistence/acp-v2-settings.ts';
 import { Router, type Response } from 'express';
 import {
   createCustomAgentRequestSchema,
@@ -117,7 +118,10 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     const agent = await getCustomAgent(db, workspaceId, id);
     if (!agent) return notFound(res);
     const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
-    const outcome = await testCustomAgent(agent.name, launch, { loginEnv });
+    const outcome = await testCustomAgent(agent.name, launch, {
+      loginEnv,
+      acpV2: await acpV2Enabled(db, workspaceId),
+    });
     const probe = outcome.probe ? withoutAuthEnv(outcome.probe) : null;
     const change = probe ? { probe, ...defaultsFrom(agent, probe) } : {};
     const saved = (await updateCustomAgent(db, workspaceId, id, change)) ?? agent;
@@ -139,7 +143,12 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
     const fresh =
       offered?.type === 'terminal'
-        ? (await testCustomAgent(agent.name, launch, { loginEnv })).probe
+        ? (
+            await testCustomAgent(agent.name, launch, {
+              loginEnv,
+              acpV2: await acpV2Enabled(db, workspaceId),
+            })
+          ).probe
         : null;
     const method = fresh?.auth.find((entry) => entry.id === methodId);
     if (method?.type !== 'terminal') {

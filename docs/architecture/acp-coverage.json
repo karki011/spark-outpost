@@ -1,8 +1,8 @@
 {
   "agent-method:initialize": {
     "status": "partial",
-    "where": "apps/server/src/agents/acp/acp-provider.ts, apps/server/src/agents/acp/probe.ts, apps/server/src/agents/acp/errors.ts, apps/server/src/agents/acp/agent-info.ts",
-    "note": "Runs and the capability probe both refuse an agent that answers with another protocolVersion (errors.ts assertProtocolVersion). A run stores agentInfo's name and version (printable ASCII, at most 200 and 100 characters; otherwise nothing) and the audit's By run table shows them; its title is ignored, and so are authMethods. clientInfo.version is hard-coded to 0.0.0."
+    "where": "apps/server/src/agents/acp/agent-process.ts, apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/errors.ts",
+    "note": "Defaults to v1. The opt-in v2 transport preserves the negotiated wire version for audit and normalizes v2 responses for the existing client. Unsupported versions fail before a prompt."
   },
   "agent-method:authenticate": {
     "status": "missing",
@@ -279,6 +279,16 @@
     "where": "apps/server/src/agents/acp/session-open.ts",
     "note": "Read from initialize; preferred over session/load. Without either, a stored session is ignored and the turn starts fresh without a note."
   },
+  "agent-capability:auth.status": {
+    "status": "supported",
+    "where": "apps/server/src/agents/acp/auth-status.ts",
+    "note": "The client requests account status only when the agent advertises support."
+  },
+  "agent-capability:sessionCapabilities.title": {
+    "status": "supported",
+    "where": "apps/server/src/agents/acp/session-name.ts",
+    "note": "The client checks title support before naming the session."
+  },
   "agent-capability:sessionCapabilities.close": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/session-open.ts",
@@ -409,7 +419,7 @@
   "agent-method:session/set_title": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/session-name.ts, apps/server/src/agents/acp/turn-converse.ts",
-    "note": "Called only when sessionCapabilities.title is advertised: before a new session's first prompt and again on the next turn after the user renames the chat. The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name. A refusal is ignored."
+    "note": "Called only when sessionCapabilities.title is advertised: before a new session's first prompt and again on the next turn after the user renames the chat. The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name on that live connection. After resume, a normalized title can trigger another call. A refusal is ignored."
   },
   "agent-method:auth/status": {
     "status": "supported",
@@ -420,5 +430,37 @@
     "status": "supported",
     "where": "apps/server/src/agents/acp/auth-status.ts, apps/server/src/agents/acp/live-connection.ts",
     "note": "Read beside the vendor _auth/status_update. unauthenticated is stored as Not logged in; authenticated keeps the active account's label and the kind and plan from its _meta.claudeCode. Other states, and a payload that doesn't parse, are ignored."
+  },
+  "session-update:plan_update": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "session-update:plan_removed": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "session-update:subagent_update": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "session-update:session_message": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "session-update:session_message_chunk": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "tool-call-content:session": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "client-capability:subagents": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+  },
+  "client-capability:plan": {
+    "status": "missing",
+    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
   }
 }

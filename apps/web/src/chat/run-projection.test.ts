@@ -399,3 +399,24 @@ describe('shownSteps', () => {
     expect(text.lastAt).toBeNull();
   });
 });
+
+it('replaces streamed text on an authoritative correction before later deltas', () => {
+  const old = applyRunEvent(initialRunProjection, 1, {
+    type: EventType.TEXT_MESSAGE_CONTENT,
+    messageId: 'm',
+    delta: 'abc',
+  });
+  const fixed = applyRunEvent(old, 2, {
+    type: EventType.ACTIVITY_SNAPSHOT,
+    activityType: 'spark.reply.replace',
+    messageId: 'm',
+    content: { text: 'axc' },
+    replace: true,
+  });
+  const appended = applyRunEvent(fixed, 3, {
+    type: EventType.TEXT_MESSAGE_CONTENT,
+    messageId: 'm',
+    delta: 'd',
+  });
+  expect(appended.text).toBe('axcd');
+});

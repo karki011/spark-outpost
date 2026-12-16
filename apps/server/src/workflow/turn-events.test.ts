@@ -127,6 +127,26 @@ describe('turn events', () => {
     expect(text.join('')).toBe('use [redacted:secret_value] then stop');
   });
 
+  it('rebuilds all thought messages in order when one is corrected', async () => {
+    const events = await eventsFor([
+      { kind: 'thought_delta', messageId: 'a', delta: 'first hunter2-value ' },
+      { kind: 'thought_delta', messageId: 'b', delta: 'old ' },
+      { kind: 'thought_delta', messageId: 'c', delta: 'last' },
+      { kind: 'thought_delta', messageId: 'b', delta: 'new ', replace: true },
+    ]);
+    let text = '';
+    for (const event of events) {
+      if (
+        event.type === EventType.ACTIVITY_SNAPSHOT &&
+        event.activityType === 'spark.thought.replace'
+      )
+        text = '';
+      if (event.type === EventType.REASONING_MESSAGE_CONTENT) text += event.delta;
+    }
+    expect(text).toBe('first [redacted:secret_value] new last');
+    expect(JSON.stringify(events)).not.toContain('hunter2-value');
+  });
+
   it('ends thinking that is still open when the turn closes, and only once', async () => {
     const written: RunEvent[] = [];
     const events = createTurnEvents({

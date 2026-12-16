@@ -1,3 +1,4 @@
+import type { StartClock } from './start-clock.ts';
 import type { MemoryDelivery } from '../memory/delivery.ts';
 import { backgroundParking } from './background-parking.ts';
 import type { ParkedTurns } from './parked-turns.ts';
@@ -13,8 +14,7 @@ import { LeaseLostError, RUN_SIGNAL_FALLBACK_MS, type RunStore } from '../run-st
 import { isReport } from '../run-store/run-reports.ts';
 import { ProviderError, type Provider, type ProviderOutput } from '../providers/provider.ts';
 import { createSessionTitleWatch } from '../titles/session-title.ts';
-import { createTitleFilter, hidesTitleLine } from '../titles/title-line.ts';
-import { createRedactionFilter } from '../audit/redact-stream.ts';
+import { hidesTitleLine } from '../titles/title-line.ts';
 import { withoutSecretValues } from '../audit/secret-values.ts';
 import { turnSecretValues } from '../approvals/secret-send.ts';
 import {
@@ -69,7 +69,6 @@ import type { RunControl } from './run-control.ts';
 export { startControl, type RunControl, type StopReason } from './run-control.ts';
 
 const INBOX_POLL_MS = 1000;
-
 export type Append = (event: RunEvent, options?: AppendOptions) => Promise<number | null>;
 
 export interface TurnDeps {
@@ -101,7 +100,7 @@ export interface TurnOptions {
   keepSnapshot?: RunSnapshot | undefined;
   secondPrompt?: boolean;
   prefs?: SparkPreferences;
-  clock?: { mark(phase: string): void };
+  clock?: StartClock;
 }
 
 export interface TurnResult {
@@ -185,6 +184,7 @@ export async function runAgentTurn(
       .recordMetrics(
         lease.runId,
         {
+          ...options.clock?.metrics(),
           durationMs: Date.now() - startedAt,
           toolCallCount: audit.toolCallCount(),
           memoryDelivery: deps.memoryDelivery?.() ?? null,
@@ -194,10 +194,7 @@ export async function runAgentTurn(
       )
       .catch((error: unknown) => console.error('Could not record run metrics', error));
   };
-
-  const reply = createReplyText(append);
-  const say = reply.say;
-  const titles = hidesTitleLine(input) ? createTitleFilter() : null;
+  const reply = createReplyText(append, secretValues, hidesTitleLine(input));
   let turnSession: TurnSession | null = null;
   let assistantTurn: AssistantTurn | null = null;
   const ended = async (settled: TurnResult) => {
@@ -229,16 +226,11 @@ export async function runAgentTurn(
         replySoFar: () => replySoFar(),
         observed: observations.record,
       });
-  const redaction = createRedactionFilter(secretValues);
   const sessionTitle = createSessionTitleWatch(secretValues, input.chatTitle);
   const parking = backgroundParking(deps.parked, () => control.stop('quit'));
   const watch = { ...input, db: deps.db, runId: lease.runId, observations };
   const observer = watchedSends(scannedObserver(audit, secretValues, observations.record), watch);
-  const sayText = (delta: string) => say(titles ? titles.push(delta) : delta);
-  const replySoFar = () => ({
-    shown: reply.text(),
-    held: redaction.pending() + (titles?.pending() ?? 0),
-  });
+  const replySoFar = reply.soFar;
   const outputQuiet = createOutputQuiet();
   const guard = { ...input, db: deps.db, runId: lease.runId, append };
   const commands = createCommandRecorder({ ...guard, steps: store, secretValues, replySoFar });
@@ -331,6 +323,7 @@ export async function runAgentTurn(
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,
+        acpV2: spark.acpV2,
         ...(input.acpAgentId !== undefined ? { acpAgentId: input.acpAgentId } : {}),
         projectRoots: input.projectRoots,
         signal: control.signal,
@@ -438,23 +431,16 @@ export async function runAgentTurn(
       if (output.kind === 'web_read') {
         for (const label of output.labels) observations.record({ source: 'web_page', label });
       }
-      if (output.kind === 'text_delta') {
-        reply.noteAgent(output);
-        const finalStarts = reply.mark(output.phase, replySoFar().held);
-        if (output.newMessage) titles?.endMessage(redaction.pending());
-        if (finalStarts) titles?.startMessage(redaction.pending());
-        await sayText(redaction.push(output.delta));
-      }
-      if (parking.observe(output)) await sayText(redaction.finish());
+      if (output.kind === 'text_delta') await reply.write(output);
+      if (parking.observe(output)) await reply.flush();
       await commands.observe(output);
     }
     await events.close();
     await commands.close();
     await rails?.finish();
-    await sayText(redaction.finish());
-    if (titles) {
-      const ending = titles.finish();
-      await say(ending.text);
+    await reply.flush();
+    const ending = await reply.endTitle();
+    if (ending) {
       const proposed = input.askTitle ? (ending.title ?? sessionTitle.latest()) : null;
       if (proposed) await store.recordSuggestedTitle(lease.runId, proposed);
     }
@@ -473,9 +459,9 @@ export async function runAgentTurn(
       audit.discard();
       return result('lease_lost');
     }
-    await sayText(redaction.finish()).catch((failure: unknown) =>
-      console.error('Could not save the end of the reply', failure),
-    );
+    await reply
+      .flush()
+      .catch((failure: unknown) => console.error('Could not save the end of the reply', failure));
     await events.close().catch(() => undefined);
     await commands.close().catch(() => undefined);
     await settleAudit();

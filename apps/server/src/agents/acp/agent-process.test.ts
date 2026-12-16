@@ -103,3 +103,34 @@ describe('stopping an agent process', () => {
     }
   });
 });
+
+it('restarts a v1-only agent after it rejects v2 and exits', async () => {
+  const script = `
+    process.stdin.once('data', chunk => {
+      const {id, params} = JSON.parse(chunk.toString());
+      const response = params.protocolVersion === 2
+        ? {error:{code:-32602,message:'Unknown protocol'}}
+        : {result:{protocolVersion:1}};
+      console.log(JSON.stringify({jsonrpc:'2.0', id, ...response}));
+      if (response.error) process.exit(1);
+      setInterval(()=>{},1000);
+    });`;
+  const agent = startAgentProcess(
+    null,
+    { command: process.execPath, args: ['-e', script] },
+    tmpdir(),
+    AGENT_ENV,
+    { acpV2: true },
+  );
+  try {
+    const reader = agent.stream.readable.getReader();
+    await agent.stream.writable
+      .getWriter()
+      .write({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: 1 } });
+    const result = await Promise.race([reader.read(), agent.exited]);
+    expect(result.value).toMatchObject({ id: 0, result: { protocolVersion: 1 } });
+    expect(agent.stream.wireVersion).toBe(1);
+  } finally {
+    await agent.kill();
+  }
+});

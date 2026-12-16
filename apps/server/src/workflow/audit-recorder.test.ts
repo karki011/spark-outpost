@@ -78,6 +78,49 @@ describe('audit recorder', () => {
     expect(calls).toBe(1);
   });
 
+  it('counts v2 calls once across chunks and status changes in a turn', async () => {
+    const { audit } = recorder();
+    for (const [toolCallId, sessionUpdate] of [
+      ['a', 'tool_call_update'],
+      ['a', 'tool_call_content_chunk'],
+      ['b', 'tool_call_content_chunk'],
+      ['b', 'tool_call_update'],
+      ['a', 'tool_call_update'],
+    ]) {
+      audit.message('from_agent', {
+        method: 'session/update',
+        params: { update: { toolCallId, sessionUpdate } },
+      });
+    }
+    expect(audit.toolCallCount()).toBe(2);
+    await audit.close();
+  });
+
+  it('keeps review evidence and tool counts separate for identical IDs in different sessions', async () => {
+    const { audit, batches } = recorder();
+    audit.message('from_agent', {
+      method: 'session/request_permission',
+      params: { sessionId: 'a', subject: { toolCallId: '1' } },
+    });
+    for (const sessionId of ['a', 'b']) {
+      audit.message('from_agent', {
+        method: 'session/update',
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: '1',
+            kind: 'edit',
+            status: 'completed',
+          },
+        },
+      });
+    }
+    await audit.close();
+    expect(audit.toolCallCount()).toBe(2);
+    expect(batches.flat().map((entry) => entry.unreviewed === true)).toEqual([false, false, true]);
+  });
+
   it('counts tool calls the agent starts', async () => {
     const { audit } = recorder();
     const update = (sessionUpdate: string) => ({

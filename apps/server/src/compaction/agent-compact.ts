@@ -126,6 +126,7 @@ export async function compactInSession(
     ...(extras.repo.length > 0 ? { repo: extras.repo } : {}),
     ...(extras.userMcp.length > 0 ? { userMcp: extras.userMcp } : {}),
     spark: extras.spark,
+    acpV2: extras.spark.acpV2,
     sparkScope: {
       workspaceId: input.workspaceId,
       conversationId: input.identity.threadId,

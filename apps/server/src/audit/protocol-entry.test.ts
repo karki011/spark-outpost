@@ -199,3 +199,72 @@ describe('protocol entries', () => {
     expect(elapsed).toBeLessThan(200);
   });
 });
+
+it('omits encoded terminal data and secret file chunks in ACP v2 audits', () => {
+  const recorder = createProtocolRecorder();
+  const record = (update: unknown) =>
+    JSON.stringify(
+      recorder.entry('from_agent', { method: 'session/update', params: { sessionId: 's', update } })
+        .payload,
+    );
+  record({ sessionUpdate: 'tool_call_update', toolCallId: 't', rawInput: { path: '/tmp/.env' } });
+  expect(
+    record({
+      sessionUpdate: 'tool_call_content_chunk',
+      toolCallId: 't',
+      content: 'private-output',
+    }),
+  ).not.toContain('private-output');
+  expect(
+    record({ sessionUpdate: 'terminal_output_chunk', terminalId: 'term', data: 'YWJjZA==' }),
+  ).not.toContain('YWJjZA==');
+  expect(
+    record({ sessionUpdate: 'terminal_update', terminalId: 'term', output: { data: 'YWJjZA==' } }),
+  ).not.toContain('YWJjZA==');
+});
+
+it.each(['path', 'oldPath'])('redacts v2 diffs identified solely by changes[].%s', (field) => {
+  const recorder = createProtocolRecorder();
+  const record = (update: unknown) =>
+    recorder.entry('from_agent', { method: 'session/update', params: { update } }).payload;
+  const diff = {
+    type: 'diff',
+    changes: [{ path: '/work/config', [field]: '/work/.env' }],
+    patch: { format: 'git_patch', text: 'private-patch' },
+  };
+  const update = { sessionUpdate: 'tool_call_update', toolCallId: 't' };
+  expect(JSON.stringify(record({ ...update, content: [diff] }))).not.toContain('private-patch');
+  expect(JSON.stringify(record({ ...update, rawOutput: 'private-output' }))).not.toContain(
+    'private-output',
+  );
+  expect(
+    JSON.stringify(
+      record({
+        ...update,
+        toolCallId: 'public',
+        content: [{ ...diff, changes: [{ path: '/work/main.ts' }] }],
+      }),
+    ),
+  ).toContain('private-patch');
+});
+
+it('keeps only metadata when a chunk arrives before a secret path is known', () => {
+  const recorder = createProtocolRecorder();
+  const update = {
+    sessionUpdate: 'tool_call_content_chunk',
+    toolCallId: 't',
+    content: { type: 'content', content: { type: 'text', text: 'private-output' } },
+  };
+  const entry = recorder.entry('from_agent', {
+    method: 'session/update',
+    params: { sessionId: 's', update },
+  });
+  expect(entry.payload).toEqual({
+    method: 'session/update',
+    params: {
+      sessionId: 's',
+      update: { sessionUpdate: 'tool_call_content_chunk', toolCallId: 't' },
+    },
+  });
+  expect(update.content.content.text).toBe('private-output');
+});

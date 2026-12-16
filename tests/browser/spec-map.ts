@@ -3,6 +3,7 @@ export { PATH_RULES } from './spec-path-rules.ts';
 
 export const SPEC_GROUPS = {
   chat: [
+    'acp-protocol',
     'agent-continues',
     'agent-sleep',
     'background-tasks',
@@ -238,6 +239,7 @@ export const SPEC_GROUPS = {
     'reset',
     'settings',
     'codemode-setting',
+    'acp-v2-setting',
     'user-plugins',
     'control-sizes',
     'settings-groups',

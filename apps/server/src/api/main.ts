@@ -325,7 +325,7 @@ const tunnelRunner = existsSync(config.SPARK_CLOUDFLARED_BIN)
   : null;
 const fake = config.AGENT_RUNTIME === 'fake';
 const cliLocator = loginShellLocator(loginShell);
-const agentProbe = agentProbes(fake, secrets, cliLocator);
+const agentProbe = agentProbes(fake, secrets, cliLocator, db, workspaceId);
 const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
 const hosted = hostedAccessOf(config, fetch);
 const { app, reconcileRemote } = createAppParts({

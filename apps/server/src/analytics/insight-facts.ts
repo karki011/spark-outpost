@@ -10,6 +10,7 @@ export interface TurnCache {
 }
 
 export interface InsightTurn {
+  latency?: { version: number; ms: number };
   id: string;
   conversationId: string;
   title: string;

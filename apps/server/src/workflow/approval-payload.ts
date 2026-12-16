@@ -16,7 +16,7 @@ function relativeLabel(request: ApprovalRequest, target: string): string {
 }
 
 export function displayTitle(request: ApprovalRequest): string {
-  const title = request.title.trim() || 'an action';
+  const title = request.promptTitle?.trim() || request.title.trim() || 'an action';
   return request.paths.reduce(
     (text, target) => text.replaceAll(target, relativeLabel(request, target)),
     title,

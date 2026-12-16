@@ -2,6 +2,43 @@
 
 How Spark Outpost runs Claude, Codex and Z.ai (GLM) through the Agent Client Protocol, what the September 25, 2026 spike found, and the limits that remain.
 
+## ACP v2 preview
+
+Use **Settings → Chats & autonomy → Agent sessions → ACP v2 preview** for Claude, Codex, Z.ai and custom ACP agents. The choice applies on the next connection. The default is v1. Setting `SPARK_ACP_V2=1` changes the default only until a user saves a choice. Non-ACP providers are unchanged.
+
+Capability probes and conversations use the same transport in `apps/server/src/agents/acp/v2/`. The raw protocol log retains the agent’s chosen version. A v1 response continues on v1. Following [ACP initialization](https://agentclientprotocol.com/protocol/v2/initialization), Spark offers version 2 with client info and capabilities when the preview is enabled. It retries initialization once with v1 for legacy request or parameter errors or an unsupported version error, unless the agent explicitly excludes v1 from its supported versions. Spark records the negotiated version only after a valid response. A v2 response must advertise session support before Spark can start a chat. Unknown capability names are ignored. A rejected initialization gets a fresh adapter process for the v1 retry. Authentication errors, process exits alone and prompt failures never replay a turn.
+
+The bridge keeps Spark’s existing permission and question handlers. A turn completes after prompt acceptance and a transition from active to idle in the root session. Repeated idle snapshots do not complete new turns. A second prompt can steer a running session. Its message ID confirms insertion into the conversation. The adapter decides when to act on it. Child sessions have separate update histories. Background activity can be displayed without individual stop controls. A corrected message snapshot replaces streamed text for that message. Keep v1 available for adapters with incompatible draft capabilities.
+
+### Retiring v1 on the wire
+
+1. Verify that supported adapters actually return version 2 and complete live turns, including permissions, cancellation and resume. A successful turn after fallback still uses v1.
+2. Change the default in `effectiveAcpV2` first, preserving saved choices. Once v1 support ends, remove the preview setting and environment override, then make `protocolStream` always use the bridge.
+3. In `v2/stream.ts`, remove the v1 retry and passthrough branches. Reject incompatible versions during initialization and test that no prompt reaches the adapter. Keep the translation in `v2/setup.ts` until Spark migrates its internal v1 SDK types and handlers separately.
+
+### Live validation
+
+Use a dedicated test database, authenticated Claude and Codex CLIs and a nonzero unused browser port slot. These tests use real provider quota. Run each command with and without the preview variable. The provider test checks the initial version. The browser test flips the saved switch and verifies the opposite version in the audit log.
+
+```sh
+SPARK_ACP_V2=1 pnpm exec vitest run --project live apps/server/test/acp-protocol.live.test.ts
+SPARK_ACP_V2=1 SPARK_TEST_PORT_SLOT=381 pnpm exec playwright test --config playwright.acp-live.config.ts
+```
+
+For a longer check, leave the preview variable unset and run the browser suite with `-g extended`. It enables the switch, exercises shell commands, an intentionally failing fixture test, Spark tools and diff review, then checks recall without tools. Verify one session ID per chat, five prompts, v2 on every handshake and recorded tool counts against the raw log. A changed instruction set can require a reconnect.
+
+For separate PR and browser checks, run the following with authenticated GitHub CLI access and Playwright Chromium installed. The PR test reads a public pull request. The browser test supplies a controlled Chromium page through the Spark browser host interface. Neither tests desktop window management.
+
+```sh
+SPARK_ACP_V2=1 pnpm exec vitest run --project live apps/server/test/acp-pr-read.live.test.ts apps/server/test/acp-browser.live.test.ts
+```
+
+### Compare ACP versions
+
+Run `SPARK_ACP_BENCH=1 pnpm exec vitest run --project live apps/server/test/acp-benchmark.live.test.ts --reporter verbose` with authenticated CLIs. Add `-t "benchmarks claude"` or `-t "benchmarks codex"` to select a provider. Each provider uses 24 live prompts. The test alternates version order across four pairs and verifies the negotiated version, tool use, marker recall and session identity.
+
+Each `ACP_SAMPLE` line reports milliseconds since the provider turn began. Compare medians within the same provider and phase. `promptMs` measures time to send the prompt, `first` measures the first tool step or nonblank text, `text` measures the first nonblank text and `total` includes turn completion. `bytes` estimates JSON traffic in both directions. Cold turns read a file. Warm and resumed turns repeat the marker without tools. Resume excludes the time to close the previous process. Measurements include provider latency and exclude the UI and database.
+
 ## What runs today
 
 One chat is one agent session. A chat without a camp answers from the saved conversation; a chat with one reads or changes the camp under the approval gate. Spark runs no roles of its own ([SIMPLE_ORCHESTRATION.md](SIMPLE_ORCHESTRATION.md)); where a section below names a Builder, a Critic, a piece or routing, it describes the removed harness and is kept as a record of what was verified then.

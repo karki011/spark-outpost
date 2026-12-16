@@ -103,6 +103,7 @@ export interface LiveTurn {
 }
 
 export interface ProviderTurn {
+  acpV2?: boolean;
   prompt: string;
   live?: LiveTurn;
   attachments?: readonly TurnAttachment[];
@@ -137,7 +138,7 @@ export interface ProviderTurn {
   userMcp?: readonly UserMcpLaunch[];
   spark?: SparkSessionPrefs;
   sparkScope?: SparkScope;
-  clock?: { mark(phase: string): void };
+  clock?: { mark(phase: string): void; negotiated?(version: 1 | 2): void };
 }
 
 export type MessagePhase = 'commentary' | 'final';
@@ -322,9 +323,10 @@ export type ProviderOutput =
       delta: string;
       phase?: MessagePhase;
       newMessage?: boolean;
+      replace?: boolean;
       messageId?: string;
     }
-  | { kind: 'thought_delta'; delta: string }
+  | { kind: 'thought_delta'; delta: string; messageId?: string; replace?: boolean }
   | { kind: 'tool_started'; id: string; name: string; subagent?: string }
   | { kind: 'subagent_started'; id: string; parentId: string | null; name: string; task: string }
   | { kind: 'subagent_finished'; id: string; state: 'done' | 'failed' | 'cancelled' }

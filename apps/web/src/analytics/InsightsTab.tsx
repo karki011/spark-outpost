@@ -1,3 +1,4 @@
+import { providerName } from '../chat/provider-name.ts';
 import { useId } from 'react';
 import type { AnalyticsInsights, Insight, InsightState } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
@@ -89,6 +90,47 @@ function InsightRow({ insight }: { insight: Insight }) {
   );
 }
 
+function ResponseTimes({ rows }: { rows: AnalyticsInsights['responseTimes'] }) {
+  if (!rows?.length) return null;
+  return (
+    <section className="an-card an-wide an-insight">
+      <header className="an-card-h">
+        <h3>Time to first activity</h3>
+      </header>
+      <div className="an-table-wrap" tabIndex={0} role="region" aria-label="Response times">
+        <table className="an-table">
+          <caption>
+            From turn start to the first thought, tool call or reply. Tasks, models and connection
+            reuse can affect timing.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Provider</th>
+              <th scope="col">Protocol</th>
+              <th scope="col" className="num">
+                Turns
+              </th>
+              <th scope="col" className="num">
+                Median
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ provider, version, count, medianMs }) => (
+              <tr key={provider + ':' + version}>
+                <th scope="row">{providerName(provider)}</th>
+                <td>ACP v{version}</td>
+                <td className="num">{count.toLocaleString()}</td>
+                <td className="num">{medianMs.toLocaleString()} ms</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 interface InsightsTabProps {
   data: AnalyticsInsights;
   onStartChat: (text: string) => void;
@@ -105,6 +147,7 @@ export function InsightsTab({ data, onStartChat }: InsightsTabProps) {
       {data.insights.map((insight) => (
         <InsightRow key={insight.id} insight={insight} />
       ))}
+      <ResponseTimes rows={data.responseTimes} />
       <SuggestionsSection onStartChat={onStartChat} />
     </div>
   );

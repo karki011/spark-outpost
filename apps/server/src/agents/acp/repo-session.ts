@@ -216,6 +216,7 @@ export function supportsTransport(
   init: acp.InitializeResponse,
   transport: McpServerConfig['transport'],
 ): boolean {
-  if (transport === 'stdio') return true;
+  if (transport === 'stdio')
+    return init.agentCapabilities?.mcpCapabilities?._meta?.sparkV2Stdio !== false;
   return init.agentCapabilities?.mcpCapabilities?.[transport] === true;
 }

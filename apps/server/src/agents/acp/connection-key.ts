@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { ProviderTurn } from '../../providers/provider.ts';
 
 export type ConnectionKey = Readonly<Record<string, string>>;
 
@@ -24,4 +25,13 @@ export function connectionKey(parts: Readonly<Record<string, unknown>>): Connect
 export function changedParts(before: ConnectionKey, after: ConnectionKey): string[] {
   const names = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...names].filter((name) => before[name] !== after[name]).sort();
+}
+
+export function launchInstructions(turn: ProviderTurn, codex: boolean) {
+  if (!turn.spark) return null;
+  const prefs = { ...turn.spark, acpV2: undefined };
+  if (codex && prefs.chatPrompt && !turn.session?.skipsInstructionsNote) {
+    return { ...prefs, chatPrompt: true };
+  }
+  return prefs;
 }

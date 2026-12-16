@@ -27,7 +27,7 @@ async function steer(
   sessionId: string,
   message: ProviderMessage,
   prompt: PromptFiles,
-): Promise<boolean> {
+): Promise<boolean | 'later'> {
   const paths =
     typeof message === 'string'
       ? undefined
@@ -48,7 +48,10 @@ async function steer(
     })
     .catch(() => null);
   const parsed = steerResponseSchema.safeParse(response);
-  return parsed.success && parsed.data.outcome === 'injected';
+  if (parsed.success && parsed.data.outcome === 'later') return 'later';
+  return (
+    parsed.success && (parsed.data.outcome === 'injected' || parsed.data.outcome === 'accepted')
+  );
 }
 
 export function attachSteering(

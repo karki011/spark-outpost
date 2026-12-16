@@ -1,3 +1,4 @@
+import { fastOptionOf } from './fast-option.ts';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import { pluginCommandNames } from '../../agent-config/user-plugins/parse.ts';
 import { ProviderError, type ProviderOutput, type ProviderTurn } from '../../providers/provider.ts';
@@ -169,6 +170,8 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       ? liveSession(connection)
       : await startSession(context, gates);
     const { init, opened, request: newSession } = started;
+    const version = connection.agent.stream.wireVersion ?? init.protocolVersion;
+    if (version === 1 || version === 2) turn.clock?.negotiated?.(version);
     const { session, continued } = opened;
     const support = promptSupport(init, definition.cli === 'claude');
     if (!support.image && turn.attachments?.some((attachment) => attachment.kind === 'image')) {
@@ -217,7 +220,11 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
     const allowed = modeAllowed(definition, policy !== null, gates.doing !== null);
     mapper.trackSettings(
       { ...applied.current, mode: applied.mode, values: applied.values },
-      { allowed, name: (mode) => modeName(live.options(), mode) },
+      {
+        allowed,
+        fastOption: fastOptionOf(definition.id) ?? undefined,
+        name: (mode) => modeName(live.options(), mode),
+      },
     );
     const modeStops = turn.modeRequests?.subscribe(
       (mode) => void switchMode(live, mode, allowed, definition.name, push, mapper),

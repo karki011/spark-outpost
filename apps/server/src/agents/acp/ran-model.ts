@@ -1,3 +1,4 @@
+import { fastOptionOf } from './fast-option.ts';
 import type { SessionConfigOption, SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { AGENT_DEFAULT_MODEL, type ModelCard } from '@spark-outpost/contracts';
 import { aliasFamily, cardFor } from '../../model-cards/cards.ts';
@@ -53,7 +54,7 @@ export function watchRanModel(
         model: optionFor(options, ranCard, provider) ?? ran,
         effort: currentValue(options, 'thought_level'),
         mode: currentValue(options, 'mode'),
-        options: currentValues(options),
+        options: currentValues(options, fastOptionOf(provider) ?? undefined),
       };
       if (onDefault || family.includes(ranCard)) return [ranOn];
       const expected = reportedCard?.label ?? reported;

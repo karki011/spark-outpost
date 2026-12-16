@@ -3,6 +3,7 @@ import type { Profile } from '@spark-outpost/contracts';
 import { AgentInstructionsSetting } from '../spark/AgentInstructionsSetting.tsx';
 import { CompactionSettings } from '../spark/CompactionSettings.tsx';
 import { LevelSetting } from '../spark/LevelSetting.tsx';
+import { AcpV2Setting } from './AcpV2Setting.tsx';
 import { ArchiveInactiveSetting } from './ArchiveInactiveSetting.tsx';
 import { AutoContinueSetting } from './AutoContinueSetting.tsx';
 import { CodeModeSetting } from './CodeModeSetting.tsx';
@@ -36,6 +37,7 @@ export function ChatsSection({ profile }: { profile: Profile }) {
       <section className="spark-group" aria-labelledby="chats-sessions">
         <h4 id="chats-sessions">Agent sessions</h4>
         <CodeModeSetting enabled={profile.codeMode} unavailable={profile.codeModeUnavailable} />
+        <AcpV2Setting enabled={profile.acpV2 ?? false} />
         <AgentInstructionsSetting profile={profile} />
         <TerminalRecordSetting enabled={profile.terminalRecordLikeChat} />
       </section>
