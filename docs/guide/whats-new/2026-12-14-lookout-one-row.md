@@ -1,2 +1,2 @@
 change: The **Lookout** is now one row above your camps in the Camps sidebar, instead of a left bar item and a sidebar tab. Opening it keeps your camps in view, and the status filters on the page do the filtering. Chat rows and the Lookout's table now show a status mark without the word beside it; the word stays in the tooltip and is still read out, and the Lookout groups its rows under a heading that names the status.
-do: See [Threads](../threads.md).
+do: See [Threads](threads.md).
