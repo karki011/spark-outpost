@@ -321,13 +321,15 @@ test('context compaction thresholds validate inline and save from Spark settings
   const atBreak = spark.getByRole('switch', { name: 'Compact at a natural break' });
   await expect(atBreak).toBeChecked();
   await expect(atBreak).toHaveAccessibleDescription(
-    'From 65%, Spark asks with the card when the last turn finished its plan or opened a pull request.',
+    'From 65%, Spark asks with the card after a completed plan or an opened PR, even with a warm cache.',
   );
   save = saved();
   await atBreak.click();
   await save;
   await expect(atBreak).not.toBeChecked();
-  await expect(atBreak).toHaveAccessibleDescription('Spark waits for 90%.');
+  await expect(atBreak).toHaveAccessibleDescription(
+    'Finishing a plan or opening a PR won’t trigger compaction.',
+  );
   const idle = spark.getByRole('switch', { name: 'Compact idle conversations' });
   await expect(idle).not.toBeChecked();
   await expect(idle).toHaveAccessibleDescription(
@@ -349,9 +351,7 @@ test('context compaction thresholds validate inline and save from Spark settings
   await cold.click();
   await save;
   await expect(cold).not.toBeChecked();
-  await expect(cold).toHaveAccessibleDescription(
-    'Spark resumes the chat and the agent re-reads all of it.',
-  );
+  await expect(cold).toHaveAccessibleDescription('Cache expiry alone won’t trigger compaction.');
   expect(await profile()).toMatchObject({
     compactWarnPercent: 65,
     compactAtPercent: 90,
