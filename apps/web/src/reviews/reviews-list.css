@@ -179,6 +179,11 @@
 .rv-tools {
   justify-content: space-between;
 }
+.rv-tools .rv-active-reviews {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .rv-tools .choice-picker {
   min-width: 0;
 }

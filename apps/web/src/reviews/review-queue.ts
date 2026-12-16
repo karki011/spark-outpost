@@ -4,7 +4,8 @@ import { isWorking } from './review/review-model.ts';
 const filters = [
   { id: 'all', label: 'All statuses' },
   { id: 'attention', label: 'Needs you' },
-  { id: 'working', label: 'In progress' },
+  { id: 'running', label: 'Reviewing' },
+  { id: 'queued', label: 'Queued' },
   { id: 'done', label: 'Completed' },
 ];
 
@@ -35,8 +36,7 @@ export function filterQueue(groups: RowGroup[], filter: string) {
   if (filter === 'all') return groups;
   const matches = (row: PullRow) => {
     if (filter === 'attention') return needsAttention(row);
-    if (filter === 'working') return row.review && isWorking(row.review.state);
-    return row.review?.state === 'done';
+    return row.review?.state === filter;
   };
   return groups
     .map((group) => ({ ...group, rows: group.rows.filter(matches) }))
@@ -48,8 +48,8 @@ export function focusQueue(incoming: RowGroup[], own: RowGroup[]) {
 }
 
 export function statusChoices(groups: RowGroup[]) {
-  return filters.map(({ id, label }) => ({
-    id,
-    label: label + ' · ' + rowCount(filterQueue(groups, id)),
-  }));
+  return filters.map(({ id, label }) => {
+    const count = rowCount(filterQueue(groups, id));
+    return { id, count, label: label + ' · ' + count };
+  });
 }

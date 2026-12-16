@@ -16,7 +16,7 @@ About 2 minutes. Mac app only.
 - **Focus** gathers outstanding requests, review problems and your own blocked or [merge-ready](ready-to-merge.md) work.
 - **Your pull requests** groups your work by merge readiness.
 
-Filter with **All statuses**. Toggle **Comfortable** or **Compact** for spacing. Drag the divider to resize, or focus it and press ← or →. Double-click to reset.
+Select the reviewing count to see active reviews. **All statuses** also lists queued reviews separately. Toggle **Comfortable** or **Compact** for spacing. Drag the divider to resize, or focus it and press ← or →. Double-click to reset.
 
 Press ⌘F to search titles, numbers, authors and repositories across lists. Paste a pull request link and press Return to review it. Esc clears search.
 

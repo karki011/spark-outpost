@@ -14,6 +14,9 @@ interface ToolsProps {
 
 export function QueueTools({ groups, filter, onFilter, compact, onDensity }: ToolsProps) {
   const choices = useMemo(() => statusChoices(groups), [groups]);
+  const active = choices.find(
+    ({ id, count }) => (id === 'running' || id === 'queued') && count > 0,
+  );
   return (
     <div className="rv-tools">
       <ChoicePicker
@@ -23,6 +26,16 @@ export function QueueTools({ groups, filter, onFilter, compact, onDensity }: Too
         onChange={onFilter}
         showNote={false}
       />
+      {active && active.id !== filter && (
+        <button
+          type="button"
+          className="btn ghost xs rv-active-reviews"
+          title={active.id === 'running' ? 'Show reviews in progress' : 'Show queued reviews'}
+          onClick={() => onFilter(active.id)}
+        >
+          {active.count} {active.id === 'running' ? 'reviewing' : 'queued'}
+        </button>
+      )}
       <button
         type="button"
         className="btn ghost xs"

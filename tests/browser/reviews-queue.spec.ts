@@ -76,9 +76,26 @@ test('a fifty-request queue keeps the reading position and navigates filtered re
   await expect(rows.nth(33)).toHaveAttribute('aria-current', 'true');
   await main.getByRole('button', { name: 'Previous pull request' }).click();
   await expect(rows.nth(32)).toHaveAttribute('aria-current', 'true');
-  await main.getByRole('button', { name: 'Filter by review status' }).click();
-  await page.getByRole('menuitemradio', { name: /In progress/ }).click();
+  await main.getByRole('button', { name: '1 reviewing' }).click();
   await expect(rows).toHaveCount(1);
   await main.getByRole('tab', { name: /^Focus/ }).click();
   await expect(rows).toHaveCount(49);
+});
+
+test('active counts separate running reviews from queued requests', async ({ page }) => {
+  await page.setViewportSize({ width: 980, height: 800 });
+  const items = ['queued', 'running', 'running'].map((state, i) =>
+    pull(String(i + 1), { review: summary({ state }) }),
+  );
+  await stubReviewsPage(page, { items });
+  const main = await openReviews(page);
+  const tools = main.locator('.rv-tools');
+  await expect(tools.getByRole('button', { name: '2 reviewing' })).toBeVisible();
+  expect(await tools.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await tools.getByRole('button', { name: '2 reviewing' }).click();
+  await expect(main.locator('.rv-row[data-id]')).toHaveCount(2);
+  await tools.getByRole('button', { name: 'Filter by review status' }).click();
+  await page.getByRole('menuitemradio', { name: /Queued · 1/ }).click();
+  await expect(main.locator('.rv-row[data-id]')).toHaveCount(1);
+  await expect(main.locator('.rv-row[data-id]')).toContainText('Queued');
 });
