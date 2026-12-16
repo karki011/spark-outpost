@@ -169,3 +169,44 @@ it('settles background work after the initial stop and never sends a stale steer
     params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } } },
   });
 });
+
+it.each([0, 3, '2', null])('refuses invalid negotiated version %s', async (protocolVersion) => {
+  const { send, read, stream, writes } = await initialize(true);
+  send({ jsonrpc, id: 0, result: { protocolVersion } });
+  expect(await read()).toMatchObject({ error: { code: -32022 } });
+  expect(stream.wireVersion).toBeUndefined();
+  expect(writes).toHaveLength(1);
+});
+
+it('does not retry a peer explicitly excluding v1', async () => {
+  const { send, read, stream, writes } = await initialize(true);
+  const response = {
+    jsonrpc,
+    id: 0,
+    error: { code: -32022, message: 'Unsupported', data: { requested: 2, supported: [3] } },
+  };
+  send(response);
+  expect(await read()).toEqual(response);
+  expect(stream.wireVersion).toBeUndefined();
+  expect(writes).toHaveLength(1);
+});
+
+it('rejects a higher version on the v1 retry', async () => {
+  const { send, read, stream, writes } = await initialize(true);
+  send({ jsonrpc, id: 0, error: { code: -32602, message: 'Invalid params' } });
+  send({ jsonrpc, id: 0, result: { protocolVersion: 2 } });
+  expect(await read()).toMatchObject({ error: { code: -32022 } });
+  expect(writes[1]).toEqual(init);
+  expect(stream.wireVersion).toBeUndefined();
+});
+
+it.each([undefined, null, true, [1]])(
+  'requires a session capability object on v2 (%j)',
+  async (session) => {
+    const { send, read, stream, writes } = await initialize(true);
+    send({ jsonrpc, id: 0, result: { protocolVersion: 2, capabilities: { session } } });
+    expect(await read()).toMatchObject({ error: { code: -32601 } });
+    expect(stream.wireVersion).toBeUndefined();
+    expect(writes).toHaveLength(1);
+  },
+);

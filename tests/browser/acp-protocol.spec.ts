@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resetTestDatabase, openTestDb } from './database.ts';
 import { openChats } from './navigation.ts';
 import { openSettingsTab } from './rail-menu.ts';
-import { chatRepo, linkedChat } from './project-chat-kit.ts';
+import { chatRepo, linkedChat, send } from './project-chat-kit.ts';
 
 for (const provider of ['claude', 'codex'] as const) {
   test(`live ${provider} reads a marker through ACP`, async ({ page }, info) => {
@@ -184,8 +184,7 @@ for (const provider of ['claude', 'codex'] as const) {
       await openChats(page);
       await page.getByRole('button', { name: 'New chat' }).first().click();
       const input = page.getByRole('textbox', { name: 'Message' });
-      await input.fill(initial);
-      await input.press('Enter');
+      await send(page, initial);
       await expect
         .poll(async () => (await prompts())[0]?.status, { timeout: 60000 })
         .toBe('running');

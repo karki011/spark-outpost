@@ -62,6 +62,7 @@ export interface TrackedSettings {
 }
 
 export interface ModePolicy {
+  fastOption?: string | undefined;
   allowed(mode: string): boolean;
   name(mode: string): string;
 }
@@ -71,12 +72,13 @@ type SessionSettingsOutput = Extract<ProviderOutput, { kind: 'session_settings' 
 function settingsFrom(
   options: readonly SessionConfigOption[],
   previous: TrackedSettings,
+  fastOption?: string,
 ): TrackedSettings {
   return {
     model: currentValue(options, 'model') ?? previous.model,
     effort: currentValue(options, 'thought_level') ?? previous.effort,
     mode: currentValue(options, 'mode') ?? previous.mode,
-    values: { ...previous.values, ...currentValues(options) },
+    values: { ...previous.values, ...currentValues(options, fastOption) },
   };
 }
 
@@ -405,7 +407,9 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
         case 'current_mode_update':
           return tracked ? changeSettings({ ...tracked, mode: update.currentModeId }) : [];
         case 'config_option_update':
-          return tracked ? changeSettings(settingsFrom(update.configOptions, tracked)) : [];
+          return tracked
+            ? changeSettings(settingsFrom(update.configOptions, tracked, policy?.fastOption))
+            : [];
         case 'session_info_update': {
           const reported = sessionFailure(update._meta);
           const titled: ProviderOutput[] = update.title

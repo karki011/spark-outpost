@@ -298,7 +298,7 @@ describe('permissionResponse', () => {
         { command: 'pnpm add zod' },
         'tool-1',
         offered,
-      ).permissionResult;
+      );
     expect(decode("Spark's policy blocked `pnpm add zod` (reason).")).toMatchObject({
       behavior: 'deny',
       message: "Spark's policy blocked `pnpm add zod` (reason).",

@@ -2,7 +2,14 @@ import type { AnyMessage, AnyResponse, Stream } from '@agentclientprotocol/sdk/u
 import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
 import { objectFields } from '../object-fields.ts';
 import { STEER_METHOD } from '../steering.ts';
-import { fromV2Request, fromV2Result, toV2Request, toV2Result, type Fields } from './setup.ts';
+import {
+  advertised,
+  fromV2Request,
+  fromV2Result,
+  toV2Request,
+  toV2Result,
+  type Fields,
+} from './setup.ts';
 import { createUpdateMapper } from './updates.ts';
 
 type Id = string | number | null;
@@ -40,11 +47,14 @@ export function protocolStream(stream: Stream, acpV2?: boolean): ProtocolStream 
   return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream) : stream;
 }
 
-function initializeDecision(response: AnyResponse): 'retry-v1' | 'passthrough' | 'v2' {
-  if ('error' in response) {
-    return [-32600, -32602, -32022].includes(response.error.code) ? 'retry-v1' : 'passthrough';
+function retryLegacy(response: AnyResponse): boolean {
+  if (!('error' in response)) return false;
+  const { code, data } = response.error;
+  if (code === -32022) {
+    const { supported } = objectFields(data);
+    return !Array.isArray(supported) || supported.includes(1);
   }
-  return objectFields(response.result).protocolVersion === 2 ? 'v2' : 'passthrough';
+  return code === -32600 || code === -32602;
 }
 
 function negotiateStream(stream: Stream): ProtocolStream {
@@ -52,6 +62,7 @@ function negotiateStream(stream: Stream): ProtocolStream {
   const received = new Map<Id, Call>();
   const writer = stream.writable.getWriter();
   const updates = createUpdateMapper();
+  let retrying = false;
   let version: 1 | 2 | undefined;
   let turn: Foreground | undefined;
   let root: unknown;
@@ -161,13 +172,37 @@ function negotiateStream(stream: Stream): ProtocolStream {
         if (!call) return controller.enqueue(message);
         const { method, params } = call;
         if (method === 'initialize') {
-          const decision = initializeDecision(message);
-          version = decision === 'v2' ? 2 : 1;
-          if (decision === 'retry-v1') {
+          if (!retrying && retryLegacy(message)) {
+            retrying = true;
+            sent.set(id, call);
             await writer.write({ jsonrpc: '2.0', id, method, params });
             return;
           }
-          if (decision === 'passthrough') return controller.enqueue(message);
+          if ('error' in message) return controller.enqueue(message);
+          const selected = objectFields(message.result).protocolVersion;
+          if (selected !== 1 && (selected !== 2 || retrying)) {
+            return controller.enqueue({
+              jsonrpc: '2.0',
+              id,
+              error: {
+                code: -32022,
+                message: 'Agent selected an unsupported ACP version. Check the adapter version.',
+              },
+            });
+          }
+          const capabilities = objectFields(objectFields(message.result).capabilities);
+          if (selected === 2 && !advertised(capabilities.session)) {
+            return controller.enqueue({
+              jsonrpc: '2.0',
+              id,
+              error: {
+                code: -32601,
+                message: 'This ACP v2 agent does not advertise chat sessions.',
+              },
+            });
+          }
+          version = selected;
+          if (version === 1) return controller.enqueue(message);
         }
         if (method === 'session/prompt' || method === STEER_METHOD) {
           turn?.pending.delete(id);

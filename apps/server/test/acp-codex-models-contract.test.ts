@@ -12,7 +12,7 @@ import { CODEX_CLI_EXPECTED } from '../src/agents/acp/installed-cli.ts';
 import { modelLifecycle } from '../src/model-cards/model-facts.ts';
 import { modelCardsView } from '../src/model-cards/view.ts';
 
-const ADAPTER_VERSION = '2.13.0';
+const ADAPTER_VERSION = '2.16.0';
 const NOW = new Date('2026-12-05T12:00:00Z');
 
 const require = createRequire(import.meta.url);
@@ -145,20 +145,30 @@ describe(`codex-acp ${ADAPTER_VERSION} and the Codex ${CODEX_CATALOG_VERSION} mo
 });
 
 describe('fast mode in the pinned adapters', () => {
-  it(`is the boolean option ${CODEX_FAST_OPTION} in codex-acp ${ADAPTER_VERSION}, shown for a model with a fast tier`, () => {
-    const source = between('// src/FastModeConfig.ts', '// src/JBUtils.ts');
+  it(`offers Standard and Fast in codex-acp ${ADAPTER_VERSION}`, () => {
+    const source = between('// src/FastModeConfig.ts', '// src/SteerLanding.ts');
+    type Tiers = { fast: boolean; ultrafast: unknown };
     const adapter = runInNewContext(
-      `${source}; ({ FAST_MODE_CONFIG_ID, modelSupportsFast, createFastModeConfigOption })`,
+      `${source}; ({ SPEED_CONFIG_ID, modelSpeedTiers, createSpeedConfigOption })`,
     ) as {
-      FAST_MODE_CONFIG_ID: string;
-      modelSupportsFast: (model: { additionalSpeedTiers?: string[] }) => boolean;
-      createFastModeConfigOption: (on: boolean, asBoolean: boolean) => SessionConfigOption;
+      SPEED_CONFIG_ID: string;
+      modelSpeedTiers: (model: {
+        additionalSpeedTiers?: string[];
+        serviceTiers?: { id: string }[];
+      }) => Tiers;
+      createSpeedConfigOption: (tier: null, supported: Tiers) => SessionConfigOption | null;
     };
-    expect(adapter.FAST_MODE_CONFIG_ID).toBe(CODEX_FAST_OPTION);
-    expect(adapter.modelSupportsFast({ additionalSpeedTiers: ['fast'] })).toBe(true);
-    expect(adapter.modelSupportsFast({ additionalSpeedTiers: [] })).toBe(false);
-    const option = adapter.createFastModeConfigOption(false, true);
-    expect(option).toMatchObject({ id: CODEX_FAST_OPTION, type: 'boolean', currentValue: false });
+    expect(adapter.SPEED_CONFIG_ID).toBe(CODEX_FAST_OPTION);
+    const supported = adapter.modelSpeedTiers({ serviceTiers: [{ id: 'priority' }] });
+    expect(supported.fast).toBe(true);
+    expect(adapter.modelSpeedTiers({ additionalSpeedTiers: ['fast'] })).toEqual(supported);
+    expect(adapter.createSpeedConfigOption(null, adapter.modelSpeedTiers({}))).toBeNull();
+    expect(adapter.createSpeedConfigOption(null, supported)).toMatchObject({
+      id: CODEX_FAST_OPTION,
+      type: 'select',
+      currentValue: 'off',
+      options: [{ value: 'off' }, { value: 'fast' }],
+    });
   });
 
   it('reads the same fast tier from the catalog that the adapter reads from Codex', () => {
@@ -168,10 +178,10 @@ describe('fast mode in the pinned adapters', () => {
     }
   });
 
-  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.115.0`, async () => {
+  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.118.0`, async () => {
     const claudeManifest = require.resolve('@agentclientprotocol/claude-agent-acp/package.json');
     const claude = JSON.parse(readFileSync(claudeManifest, 'utf8')) as { version: string };
-    expect(claude.version).toBe('0.115.0');
+    expect(claude.version).toBe('0.118.0');
     const module = (await import(
       join(dirname(claudeManifest), 'dist', 'session-fast-mode.js')
     )) as {

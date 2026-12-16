@@ -11,9 +11,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@agentclientprotocol/claude-agent-acp": "0.115.0",
-    "@agentclientprotocol/codex-acp": "2.13.0",
-    "@agentclientprotocol/sdk": "2.12.0",
+    "@agentclientprotocol/claude-agent-acp": "0.118.0",
+    "@agentclientprotocol/codex-acp": "2.16.0",
+    "@agentclientprotocol/sdk": "2.15.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/keyring": "^2.1.0",
     "@simplewebauthn/server": "14.0.3",

@@ -46,14 +46,34 @@ const personality: acp.SessionConfigOption = {
 
 const FAST_MODELS = ['gpt-6.2-sol'];
 
-function fakeCodex(startModel: string, startFast: boolean, refusesFast = false) {
+function fakeCodex(
+  startModel: string,
+  startFast: boolean,
+  refusesFast = false,
+  speedSelect = false,
+) {
   const calls: { configId: string; value: unknown }[] = [];
   let current = startModel;
   let fast = startFast;
   const options = () => [
     mode,
     model(current),
-    ...(FAST_MODELS.includes(current) ? [toggle(CODEX_FAST_OPTION, fast)] : []),
+    ...(FAST_MODELS.includes(current)
+      ? [
+          speedSelect
+            ? {
+                id: CODEX_FAST_OPTION,
+                type: 'select',
+                name: 'Speed',
+                currentValue: fast ? 'fast' : 'off',
+                options: [
+                  { value: 'off', name: 'Standard' },
+                  { value: 'fast', name: 'Fast' },
+                ],
+              }
+            : toggle(CODEX_FAST_OPTION, fast),
+        ]
+      : []),
   ];
   const ctx = {
     request: (method: string, params: { configId: string; value: unknown }) => {
@@ -63,7 +83,8 @@ function fakeCodex(startModel: string, startFast: boolean, refusesFast = false) 
         return Promise.reject(new Error('Fast mode is not available on this plan'));
       }
       if (params.configId === 'model') current = String(params.value);
-      if (params.configId === CODEX_FAST_OPTION) fast = params.value === true;
+      if (params.configId === CODEX_FAST_OPTION)
+        fast = params.value === true || params.value === 'fast';
       return Promise.resolve({ configOptions: options() });
     },
   } as unknown as Pick<acp.ClientContext, 'request'>;
@@ -93,7 +114,7 @@ describe('which option is an agent’s fast mode', () => {
     expect(fastOptionOf('constructor')).toBeNull();
   });
 
-  it('counts only a boolean option with that id', () => {
+  it('rejects unrelated options and unrecognized speed choices', () => {
     expect(fastToggle([toggle('fast-mode', false)], 'fast-mode')?.id).toBe('fast-mode');
     expect(fastToggle([toggle('fast', false)], 'fast-mode')).toBeNull();
     const asSelect: acp.SessionConfigOption = {
@@ -132,6 +153,19 @@ describe('what a session reports about fast mode', () => {
 });
 
 describe('applying fast mode to a session', () => {
+  it.each([true, false])('maps Fast = %s to the Codex speed selector', async (wanted) => {
+    const { ctx, session, calls } = fakeCodex('gpt-6.2-sol', !wanted, false, true);
+    const applied = await applySessionSettings(
+      ctx,
+      session,
+      definition,
+      settings('gpt-6.2-sol', wanted),
+    );
+    expect(calls).toEqual([{ configId: CODEX_FAST_OPTION, value: wanted ? 'fast' : 'off' }]);
+    expect(applied.values[CODEX_FAST_OPTION]).toBe(wanted);
+    expect(applied.notes).toEqual([]);
+  });
+
   it('turns it on after the model, once', async () => {
     const { ctx, session, calls } = fakeCodex('slow-one', false);
     const applied = await applySessionSettings(

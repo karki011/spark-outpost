@@ -1,20 +1,20 @@
 diff --git a/dist/native-subagents.js b/dist/native-subagents.js
-index 7aba6cdda63872dafa896e16e6f78883d43ef4c2..9f3b2588fefae4fb3312c9f8a09727d35c5cab69 100644
+index 60e0142a3cbae648ed1fba99e329e28593e2fe1a..95673ab878834e109e043530d207f986b67c4503 100644
 --- a/dist/native-subagents.js
 +++ b/dist/native-subagents.js
-@@ -760,6 +760,11 @@ export class NativeSubagentRuntime {
-      * The end of a child whose messages Claude Code holds until after it (see
-      * {@link endWaitsForMessages}) is reported once they came.
-      */
+@@ -767,6 +767,11 @@ export class NativeSubagentRuntime {
+             toolUseId !== child.parentToolUseId &&
+             this.childByParentToolUse.get(toolUseId) === child);
+     }
 +    noteProgress(taskId, usage) {
 +        const child = this.children.get(taskId);
 +        if (child && usage)
 +            child.usage = usage;
 +    }
-     async finishTask(taskId, status, deliver, toolUseId, end) {
-         if (!this.enabled)
-             return;
-@@ -767,6 +772,22 @@ export class NativeSubagentRuntime {
+     /**
+      * Reports that the SDK ended the task's work. `end` has what the SDK says
+      * about it: its text for a failure, and its reason for an unusual end.
+@@ -812,6 +817,22 @@ export class NativeSubagentRuntime {
          const child = toolUseId ? this.childByParentToolUse.get(toolUseId) : this.children.get(taskId);
          if (child && toolUseId && this.taskByToolUse.get(toolUseId) !== taskId)
              return;
@@ -37,7 +37,7 @@ index 7aba6cdda63872dafa896e16e6f78883d43ef4c2..9f3b2588fefae4fb3312c9f8a09727d3
          if (!state || !child)
              return;
          if (this.form === "rfd") {
-@@ -1731,6 +1752,18 @@ export async function announceNativeSubagent(child, publish, form, cwd) {
+@@ -1781,6 +1802,18 @@ export async function announceNativeSubagent(child, publish, form, cwd) {
              child.announcePromise = undefined;
      }
  }
@@ -56,7 +56,7 @@ index 7aba6cdda63872dafa896e16e6f78883d43ef4c2..9f3b2588fefae4fb3312c9f8a09727d3
  export async function finishNativeSubagent(session, taskId, state, publish) {
      const child = session.nativeSubagentsByTaskId?.get(taskId);
      if (!child || child.terminalState !== undefined)
-@@ -1745,6 +1778,7 @@ export async function finishNativeSubagent(session, taskId, state, publish) {
+@@ -1795,6 +1828,7 @@ export async function finishNativeSubagent(session, taskId, state, publish) {
                  sessionUpdate: "subagent_state_update",
                  subagentSessionId: child.sessionId,
                  state,
@@ -65,20 +65,20 @@ index 7aba6cdda63872dafa896e16e6f78883d43ef4c2..9f3b2588fefae4fb3312c9f8a09727d3
          });
          child.terminalState = state;
 diff --git a/dist/permissions/effects.js b/dist/permissions/effects.js
-index f4649e0bdb3b6418ec9adc13f7d67579ba1c9c86..72a68c8f7fb5782596767ac3d49e5b73f759e59b 100644
+index 78dd3b40ddb3301703192c28b05d15def7d7b6df..d1f2aeb9de578ebeb31d4ceab32b13e82e588f69 100644
 --- a/dist/permissions/effects.js
 +++ b/dist/permissions/effects.js
-@@ -5,7 +5,8 @@ export function parseClaudePermissionSelection(response, toolName) {
+@@ -3,7 +3,8 @@ import { PERMISSION_OPTION_ID } from "./options.js";
+ export function parseClaudePermissionSelection(response) {
+     if (response.outcome?.outcome !== "selected")
          throw new Error("Tool use aborted");
-     const optionId = response.outcome.optionId;
-     const contextResetMode = toolName === "ExitPlanMode" ? exitPlanClearContextMode(optionId) : undefined;
--    return { optionId, ...(contextResetMode ? { contextResetMode } : {}) };
+-    return { optionId: response.outcome.optionId };
 +    const denyMessage = typeof response._meta?.denyMessage === "string" ? response._meta.denyMessage : undefined;
-+    return { optionId, ...(contextResetMode ? { contextResetMode } : {}), ...(denyMessage ? { denyMessage } : {}) };
++    return { optionId: response.outcome.optionId, ...(denyMessage ? { denyMessage } : {}) };
  }
  function allow(context, updatedPermissions, permanent = false) {
      return {
-@@ -125,7 +126,7 @@ function applyCommonSelection(selection, context) {
+@@ -105,7 +106,7 @@ function applyCommonSelection(selection, context) {
                  throw new Error("Invalid durable permission selection");
              return allow(context, context.durableChangeSet.updates, true);
          case PERMISSION_OPTION_ID.reject:
@@ -88,10 +88,10 @@ index f4649e0bdb3b6418ec9adc13f7d67579ba1c9c86..72a68c8f7fb5782596767ac3d49e5b73
              throw new Error(`Unknown permission option: ${selection.optionId}`);
      }
 diff --git a/dist/v1/acp-agent.js b/dist/v1/acp-agent.js
-index 70211a3e22252ef46ba8a90f9c48cf34be43d64f..36044ad7b0f1c00a489459e54086f973b5780bf1 100644
+index ebd75ab71a65a75c94e63c1b4bddc951fcd0eecb..3da4dcbefd450134756d63006fe559db73473eb3 100644
 --- a/dist/v1/acp-agent.js
 +++ b/dist/v1/acp-agent.js
-@@ -3899,6 +3899,7 @@ export class ClaudeAcpAgent {
+@@ -4099,6 +4099,7 @@ export class ClaudeAcpAgent {
                                      this.logger.log(`Ignoring task_progress for task ${message.task_id} from earlier run ${message.run_id}`);
                                      break;
                                  }
@@ -99,7 +99,7 @@ index 70211a3e22252ef46ba8a90f9c48cf34be43d64f..36044ad7b0f1c00a489459e54086f973
                                  await asyncTasks.taskProgress({
                                      task_id: message.task_id,
                                      description: message.description,
-@@ -3979,6 +3980,8 @@ export class ClaudeAcpAgent {
+@@ -4179,6 +4180,8 @@ export class ClaudeAcpAgent {
                                  // from it, so its registry entry can be dropped.
                                  await subagents.finishTask(message.task_id, message.status, sendUpdate, message.tool_use_id, {
                                      reason: message.reason,
@@ -108,7 +108,7 @@ index 70211a3e22252ef46ba8a90f9c48cf34be43d64f..36044ad7b0f1c00a489459e54086f973
                                      foreground: session.liveBackgroundTasks.get(message.task_id)?.backgrounded === false,
                                  });
                                  await asyncTasks.taskNotification({
-@@ -5464,7 +5467,13 @@ export class ClaudeAcpAgent {
+@@ -5623,7 +5626,13 @@ export class ClaudeAcpAgent {
                          // With partial messages on, the SDK sends this before the turn's
                          // first assistant frame, while there is no usage yet to send it with.
                          if (lastAssistantTotalUsage === null) {
@@ -124,7 +124,7 @@ index 70211a3e22252ef46ba8a90f9c48cf34be43d64f..36044ad7b0f1c00a489459e54086f973
                          else {
                              await sendUpdate({
 diff --git a/package.json b/package.json
-index c57b3cf24b468fdcc7f21f1775859672f65c5660..21e7b775ccb5d9ba11d01cfe0de57401929bacb5 100644
+index e7372d2da5dbe723d670230423129d0ae5a7bdac..b3130a984ef591c31682e966d4537f4f98c7cebb 100644
 --- a/package.json
 +++ b/package.json
 @@ -16,7 +16,8 @@

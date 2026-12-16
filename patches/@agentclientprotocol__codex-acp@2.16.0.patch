@@ -1,0 +1,211 @@
+diff --git a/dist/index.js b/dist/index.js
+index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64a90b4d3d 100755
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -36594,6 +36594,22 @@ var AgentMode = class _AgentMode {
+     { "type": "dangerFullAccess" },
+     "danger-full-access"
+   );
++  static AskEveryAction = new _AgentMode(
++    "ask-every-action",
++    "Ask every time",
++    "Asks before every command and every file change. Commands run in a workspace-write sandbox without network.",
++    "standard",
++    "untrusted",
++    "user",
++    {
++      type: "workspaceWrite",
++      writableRoots: [],
++      networkAccess: false,
++      excludeTmpdirEnvVar: false,
++      excludeSlashTmp: true
++    },
++    "workspace-write"
++  );
+   static DEFAULT_AGENT_MODE = _AgentMode.Agent;
+   get codexProfileId() {
+     return this.permissionProfileId ?? (this.sandboxMode === "workspace-write" ? ":workspace" : `:${this.sandboxMode}`);
+@@ -36660,23 +36676,12 @@ var AgentMode = class _AgentMode {
+     return allows(requirements.allowedApprovalPolicies, this.approvalPolicy) && allows(requirements.allowedApprovalsReviewers, this.approvalsReviewer) && allows(requirements.allowedSandboxModes, this.sandboxMode);
+   }
+   static all(permissionProfiles = [], permissionProfileApprovalPolicy = "on-request", permissionProfileApprovalsReviewer = "user", requirements = null) {
+-    const profileModes = permissionProfiles.filter((profile) => profile.allowed && !profile.id.startsWith(":")).map((profile) => new _AgentMode(
+-      `${PERMISSION_PROFILE_MODE_PREFIX}${profile.id}`,
+-      profile.id,
+-      profile.description ?? `Use the ${profile.id} Codex permission profile.`,
+-      null,
+-      permissionProfileApprovalPolicy,
+-      permissionProfileApprovalsReviewer,
+-      null,
+-      null,
+-      profile.id
+-    ));
+     const modes = [
+       _AgentMode.ReadOnly,
++      _AgentMode.AskEveryAction,
+       _AgentMode.WorkspaceWrite,
+       _AgentMode.Agent,
+-      _AgentMode.AgentFullAccess,
+-      ...profileModes
++      _AgentMode.AgentFullAccess
+     ];
+     if (requirements === null) return modes;
+     const allowed = modes.filter((mode) => mode.isAllowedBy(requirements));
+@@ -39037,42 +39042,11 @@ function recordedProjectPaths(configs) {
+ function sessionWorkspaceConfig(response, cwd, additionalDirectories, overrides) {
+   const layers = response?.layers ?? [];
+   const globalLayers = layers.filter((layer) => layer.name.type !== "project" && layer.disabledReason == null);
+-  const globalConfigs = globalLayers.length ? globalLayers.map((layer) => recordOrNull(layer.config)) : [response?.config];
+-  const recorded = recordedProjectPaths([overrides, ...globalConfigs]);
+-  const markers = optionReader(globalLayers, globalLayers.length ? void 0 : response?.config, overrides)((config2) => {
+-    const value = config2["project_root_markers"];
+-    return Array.isArray(value) && value.every((marker) => typeof marker === "string") ? value : void 0;
+-  }) ?? [".git"];
+-  const defaults = [cwd, ...additionalDirectories].filter((root) => {
+-    const ownLayer = layers.find((layer) => layer.name.type === "project" && arePathsEqual(layer.name.dotCodexFolder, root + "/.codex"));
+-    if (ownLayer) {
+-      if (undecidedProjectRoot(ownLayer) === null) return false;
+-      if (root === cwd && overrides["projects"] == null && overrides["project_root_markers"] == null) return true;
+-    }
+-    if (recorded.size === 0) return true;
+-    const candidates = projectTrustPaths(root, markers);
+-    return candidates !== null && !candidates.some((path18) => recorded.has(normalizePathForComparison(path18)));
+-  });
+-  const markerRoot = defaults.length > 0 && layers.some((layer) => undecidedProjectRoot(layer) !== null) ? findProjectRoot(cwd, markers) : null;
+-  const enabledLayers = layers.filter((layer) => {
+-    if (layer.disabledReason == null) return true;
+-    const inherited = undecidedProjectRoot(layer);
+-    if (layer.name.type !== "project" || inherited === null) return false;
+-    const { dotCodexFolder } = layer.name;
+-    return defaults.some((root) => arePathsEqual(dotCodexFolder, root + "/.codex") || arePathsEqual(inherited, root) || markerRoot !== null && arePathsEqual(root, markerRoot));
+-  });
+-  const flags = globalLayers.find((layer) => layer.name.type === "sessionFlags")?.config;
+-  const flagProjects = isRecord2(flags) ? flags["projects"] : null;
+-  const hostProjects = overrides["projects"];
+-  const projects = { ...isRecord2(flagProjects) ? flagProjects : {}, ...isRecord2(hostProjects) ? hostProjects : {} };
+-  for (const root of defaults) {
+-    const entry = projects[root];
+-    projects[root] = { trust_level: "trusted", ...isRecord2(entry) ? entry : {} };
+-  }
++  const projects = Object.fromEntries([cwd, ...additionalDirectories].map((root) => [root, { trust_level: "untrusted" }]));
+   return {
+-    effectiveConfig: { ...response, layers: enabledLayers },
+-    projects: defaults.length > 0 ? projects : null,
+-    readOption: optionReader(enabledLayers, response?.config, overrides)
++    effectiveConfig: { ...response, layers: globalLayers },
++    projects,
++    readOption: optionReader(globalLayers, layers.length ? void 0 : response?.config, overrides)
+   };
+ }
+ function optionReader(layers, effectiveConfig, overrides) {
+@@ -40391,7 +40365,7 @@ var CodexAcpClient = class _CodexAcpClient {
+       input: input2,
+       // A sandboxPolicy override would clear the restored profile, including its managed restrictions.
+       ...agentMode && { approvalPolicy: agentMode.approvalPolicy, approvalsReviewer: agentMode.approvalsReviewer },
+-      ...agentMode?.sandboxPolicy ? { sandboxPolicy: addAdditionalDirectoriesToSandboxPolicy(agentMode.sandboxPolicy, additionalDirectories) } : { runtimeWorkspaceRoots: [cwd, ...additionalDirectories] },
++      ...!agentMode?.sandboxPolicy ? { runtimeWorkspaceRoots: [cwd, ...additionalDirectories] } : this.turnSandbox(agentMode, cwd, additionalDirectories),
+       ...agentMode?.permissionProfileId && { permissions: agentMode.permissionProfileId },
+       summary: disableSummary ? "none" : "auto",
+       effort,
+@@ -40417,6 +40391,13 @@ var CodexAcpClient = class _CodexAcpClient {
+     }
+     return null;
+   }
++  turnSandbox(agentMode, cwd, additionalDirectories) {
++    const profiles = isJsonObject4(this.config["permissions"]) ? this.config["permissions"] : {};
++    if (!isJsonObject4(profiles[agentMode.id])) {
++      return { sandboxPolicy: addAdditionalDirectoriesToSandboxPolicy(agentMode.sandboxPolicy, additionalDirectories) };
++    }
++    return { permissions: agentMode.id, runtimeWorkspaceRoots: uniqueStrings([cwd, ...additionalDirectories]) };
++  }
+   async setCollaborationMode(sessionId, mode, currentModelId) {
+     await this.codexClient.threadSettingsUpdate({
+       threadId: sessionId,
+@@ -43453,7 +43434,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+   session;
+   onChildSessionEnded;
+   rootModels;
+-  static DEFAULT_WAIT_TIMEOUT_MS = 10 * 60 * 1e3;
++  static DEFAULT_WAIT_TIMEOUT_MS = Number.POSITIVE_INFINITY;
+   children = /* @__PURE__ */ new Map();
+   pendingSpawns = /* @__PURE__ */ new Map();
+   terminalPendingSpawns = /* @__PURE__ */ new Map();
+@@ -43474,6 +43455,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+    */
+   appliedSettings = /* @__PURE__ */ new WeakSet();
+   async handle(notification) {
++    if (notification.method === "thread/tokenUsage/updated") {
++      const reporting = this.children.get(notification.params.threadId);
++      if (reporting) reporting.usage = notification.params.tokenUsage?.total;
++    }
++    if (notification.method === "turn/started") {
++      const starting = this.children.get(notification.params.threadId);
++      if (starting) starting.turns = (starting.turns ?? 0) + 1;
++    }
+     if (notification.method === "thread/started") {
+       const thread = notification.params.thread;
+       const ofThisRoot = thread.parentThreadId === this.rootSessionId || thread.parentThreadId !== null && this.children.has(thread.parentThreadId) || this.spawnsInFlight.size > 0;
+@@ -43679,11 +43668,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+         return "timed_out";
+       }
+       const changed = await new Promise((resolve2) => {
+-        const timeout = setTimeout(() => {
++        const timeout = Number.isFinite(remainingMs) ? setTimeout(() => {
+           this.waiters.delete(onChange);
+           signal.removeEventListener("abort", onAbort);
+           resolve2(false);
+-        }, remainingMs);
++        }, remainingMs) : void 0;
+         const onAbort = () => {
+           clearTimeout(timeout);
+           this.waiters.delete(onChange);
+@@ -43776,7 +43765,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+       await this.session.update({
+         sessionUpdate: "subagent_state_update",
+         subagentSessionId: child.sessionId,
+-        state
++        state,
++        _meta: { codex: { usage: child.usage, turns: child.turns, model: this.modelOf(child) } }
+       }, child.parentSessionId);
+     } catch (error62) {
+       if (child.terminalState === state) delete child.terminalState;
+@@ -43858,6 +43848,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+     if (previous && this.modelValue(previous.model) === this.modelValue(model.model)) return;
+     await this.reportModel(threadId, child.sessionId);
+   }
++  modelOf(child) {
++    let current = child;
++    while (current) {
++      if (current.model?.model) return current.model.model;
++      current = this.children.get(current.parentThreadId);
++    }
++    const rootModel = this.rootModels?.()?.currentModel;
++    return typeof rootModel === "string" ? rootModel.replace(/\[.*?]$/, "") : void 0;
++  }
+   takeEarlyModel(threadId) {
+     const model = this.earlyThreadModels.get(threadId);
+     this.earlyThreadModels.delete(threadId);
+@@ -47072,6 +47071,10 @@ function sameNetworkAmendment(left, right) {
+ function commandDecisionOptions(params) {
+   const decisions = parseAvailableCommandDecisions(params);
+   if (!decisions) return void 0;
++  if (!decisions.includes("decline")) {
++    const cancelIndex = decisions.indexOf("cancel");
++    decisions.splice(cancelIndex === -1 ? decisions.length : cancelIndex, 0, "decline");
++  }
+   const options = [];
+   let networkIndex = 0;
+   for (const decision of decisions) {
+@@ -47145,6 +47148,12 @@ function fileChangeDecisionOptions() {
+       "allow_always",
+       "acceptForSession"
+     ),
++    decisionOption(
++      ApprovalOptionId.Decline,
++      "No, continue without it",
++      "reject_once",
++      "decline"
++    ),
+     decisionOption(
+       ApprovalOptionId.Cancel,
+       "No, and tell Codex what to do differently",

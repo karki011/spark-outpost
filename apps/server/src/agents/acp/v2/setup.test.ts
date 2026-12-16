@@ -31,6 +31,7 @@ describe('ACP v2 setup', () => {
         info: { name: 'agent', version: '2' },
         capabilities: {
           auth: { status: {} },
+          loadSession: true,
           session: { prompt: { image: {} }, mcp: { http: {} }, additionalDirectories: {} },
         },
         _meta: { vendor: true },
@@ -47,6 +48,7 @@ describe('ACP v2 setup', () => {
         sessionCapabilities: { additionalDirectories: {} },
       },
     });
+    expect(result.agentCapabilities).not.toHaveProperty('loadSession');
     expect(resumeMethod(result)).toBe('resume');
     expect(listsSessions(result)).toBe(true);
     expect(supportsClose(result)).toBe(true);

@@ -41,12 +41,12 @@ function authMethods(value: unknown): Fields[] {
   return methods;
 }
 
-function advertised(value: unknown): boolean {
+export function advertised(value: unknown): boolean {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function initialized(result: Fields): Fields {
-  const { session, ...capabilities } = objectFields(result.capabilities);
+  const { session, auth, quota, providers, _meta } = objectFields(result.capabilities);
   const { prompt, mcp, ...features } = objectFields(session);
   const input = objectFields(prompt);
   const servers = objectFields(mcp);
@@ -55,8 +55,20 @@ function initialized(result: Fields): Fields {
     agentInfo: result.info,
     authMethods: authMethods(result.authMethods),
     agentCapabilities: {
-      ...capabilities,
-      sessionCapabilities: { ...features, list: {}, resume: {}, close: {} },
+      ...(advertised(auth) && { auth }),
+      ...(advertised(quota) && { quota }),
+      ...(advertised(providers) && { providers }),
+      _meta,
+      sessionCapabilities: {
+        ...Object.fromEntries(
+          ['additionalDirectories', 'delete', 'fork', 'systemPrompt', 'options', 'title', '_meta']
+            .filter((key) => advertised(features[key]))
+            .map((key) => [key, features[key]]),
+        ),
+        list: {},
+        resume: {},
+        close: {},
+      },
       promptCapabilities: {
         image: advertised(input.image),
         audio: advertised(input.audio),

@@ -279,6 +279,16 @@
     "where": "apps/server/src/agents/acp/session-open.ts",
     "note": "Read from initialize; preferred over session/load. Without either, a stored session is ignored and the turn starts fresh without a note."
   },
+  "agent-capability:auth.status": {
+    "status": "supported",
+    "where": "apps/server/src/agents/acp/auth-status.ts",
+    "note": "The client requests account status only when the agent advertises support."
+  },
+  "agent-capability:sessionCapabilities.title": {
+    "status": "supported",
+    "where": "apps/server/src/agents/acp/session-name.ts",
+    "note": "The client checks title support before naming the session."
+  },
   "agent-capability:sessionCapabilities.close": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/session-open.ts",
