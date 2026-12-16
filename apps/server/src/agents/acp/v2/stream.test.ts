@@ -274,3 +274,20 @@ it('does not inherit foreground state from a background cycle', async () => {
   send(idle('root', 'cancelled'));
   expect(await read()).toMatchObject({ id: 2, result: { stopReason: 'cancelled' } });
 });
+
+it('keeps anonymous corrections together across a stale idle', async () => {
+  const { write, read, send } = await pair();
+  await write(prompt);
+  const update = (sessionUpdate: string, content: unknown) => ({
+    jsonrpc,
+    method: 'session/update',
+    params: { sessionId: 'root', update: { sessionUpdate, content } },
+  });
+  send(update('agent_message_chunk', { type: 'text', text: 'draft' }));
+  expect(await read()).toMatchObject({ params: { update: { content: { text: 'draft' } } } });
+  send(idle());
+  send(running);
+  send(update('agent_message', [{ type: 'text', text: 'corrected' }]));
+  const corrected = await read();
+  expect(corrected).toMatchObject({ params: { update: { _meta: { sparkV2Replace: true } } } });
+});

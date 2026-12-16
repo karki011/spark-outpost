@@ -132,7 +132,7 @@ function sessionUpdates(sessionId: string) {
   let checklist: unknown;
   let usage: Fields = {};
   const metadata = new Map<string, unknown>();
-  return (update: Fields): Fields[] => {
+  return (update: Fields, staleIdle = false): Fields[] => {
     switch (update.sessionUpdate) {
       case 'user_message':
       case 'user_message_chunk':
@@ -147,7 +147,7 @@ function sessionUpdates(sessionId: string) {
       case 'terminal_output_chunk':
         return tools(update);
       case 'state_update':
-        if (update.state === 'idle') fallbackId = randomUUID();
+        if (update.state === 'idle' && !staleIdle) fallbackId = randomUUID();
         return tasks(update.background);
       case 'subagent_update': {
         const id = update.sessionId;
@@ -246,9 +246,9 @@ function sessionUpdates(sessionId: string) {
   };
 }
 
-export function createUpdateMapper(): (params: Fields) => Fields[] {
+export function createUpdateMapper(): (params: Fields, staleIdle?: boolean) => Fields[] {
   const sessions = new Map<string, ReturnType<typeof sessionUpdates>>();
-  return (params) => {
+  return (params, staleIdle) => {
     const id = params.sessionId;
     if (typeof id !== 'string') return [];
     let map = sessions.get(id);
@@ -256,6 +256,6 @@ export function createUpdateMapper(): (params: Fields) => Fields[] {
       map = sessionUpdates(id);
       sessions.set(id, map);
     }
-    return map(objectFields(params.update)).map((update) => ({ ...params, update }));
+    return map(objectFields(params.update), staleIdle).map((update) => ({ ...params, update }));
   };
 }

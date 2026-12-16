@@ -121,7 +121,7 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           const { method } = message;
           const params = objectFields(message.params);
           if (method === 'session/update') {
-            for (const mapped of updates(params))
+            for (const mapped of updates(params, params.sessionId === root && !active))
               controller.enqueue({ ...message, params: mapped });
             const update = objectFields(params.update);
             if (root && params.sessionId === root && update.sessionUpdate === 'state_update') {
