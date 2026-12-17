@@ -114,10 +114,12 @@ async function fetchConversationDetail(id: string): Promise<ConversationDetail> 
 
 const drafts = new Set<string>();
 const shownSettings = new Map<string, ChatSettings>();
+const saving = new Set<string>();
 
 function forget(id: string): void {
   drafts.delete(id);
   shownSettings.delete(id);
+  saving.delete(id);
 }
 
 function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
@@ -134,9 +136,14 @@ function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
   };
 }
 
-function shownIfUnconfirmed(id: string): UpdateChatSettingsRequest | null {
+function claimUnconfirmed(
+  id: string,
+  update: UpdateChatSettingsRequest = {},
+): UpdateChatSettingsRequest | null {
   const shown = drafts.has(id) ? shownSettings.get(id) : undefined;
-  if (!shown) return null;
+  if (!shown || saving.has(id)) return null;
+  saving.add(id);
+  if (update.provider !== undefined) return null;
   const now = draftDefaults.current();
   const confirmed =
     !draftDefaults.pending() && now !== null && JSON.stringify(shown) === JSON.stringify(now);
@@ -147,7 +154,10 @@ function patchSettings(id: string, update: UpdateChatSettingsRequest): Promise<C
   return request(chatSettingsSchema, `/conversations/${id}/settings`, {
     method: 'PATCH',
     body: JSON.stringify(update),
-  }).then(saved(id));
+  }).then(saved(id), (error: unknown) => {
+    saving.delete(id);
+    throw error;
+  });
 }
 
 export function newDraftId(): string {
@@ -230,7 +240,7 @@ export const api = {
     if (drafts.has(id)) {
       const settings = await draftDefaults.get();
       if (drafts.has(id)) {
-        shownSettings.set(id, settings);
+        if (!saving.has(id)) shownSettings.set(id, settings);
         return draftConversation(id, settings);
       }
     }
@@ -258,7 +268,7 @@ export const api = {
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
   ): Promise<SendMessageResponse> => {
-    const shown = shownIfUnconfirmed(conversationId);
+    const shown = claimUnconfirmed(conversationId);
     if (shown) await patchSettings(conversationId, shown).catch(() => undefined);
     return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
       method: 'POST',
@@ -296,7 +306,7 @@ export const api = {
     conversationId: string,
     update: UpdateChatSettingsRequest,
   ): Promise<ChatSettings> => {
-    const shown = shownIfUnconfirmed(conversationId);
+    const shown = claimUnconfirmed(conversationId, update);
     return patchSettings(conversationId, { ...shown, ...update });
   },
   getCapabilities: (provider: ProviderId, refresh = false): Promise<ProviderCapabilities> =>

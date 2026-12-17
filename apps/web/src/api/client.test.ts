@@ -52,6 +52,42 @@ describe('draft conversations', () => {
     expect(calls).toContain(`GET /api/conversations/${id}`);
   });
 
+  it('saves only the new agent when a new chat with unconfirmed defaults switches agent', async () => {
+    serverWithoutChats();
+    const id = newDraftId();
+    await api.getConversation(id);
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(String(init.body));
+        return json(DEFAULTS);
+      }),
+    );
+    await api.updateChatSettings(id, { provider: 'codex' });
+    expect(bodies).toEqual(['{"provider":"codex"}']);
+  });
+
+  it('saves the shown settings once when a model change and a send overlap', async () => {
+    serverWithoutChats();
+    const id = newDraftId();
+    await api.getConversation(id);
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(String(init.body));
+        return init?.method === 'POST' ? json({ error: 'stop here' }, 500) : json(DEFAULTS);
+      }),
+    );
+    await Promise.all([
+      api.updateChatSettings(id, { model: 'opus' }),
+      api.sendMessage(id, crypto.randomUUID(), 'hello').catch(() => undefined),
+    ]);
+    expect(bodies).toHaveLength(1);
+    expect(JSON.parse(bodies[0]!)).toMatchObject({ provider: 'claude', model: 'opus' });
+  });
+
   it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
     vi.resetModules();
     const fresh = await import('./client.ts');
