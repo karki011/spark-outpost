@@ -5,6 +5,7 @@ import { ignoreAnimationIterationListeners } from './app/animation-events.ts';
 import { reportCspViolationsInDev } from './app/csp-violations.ts';
 import { markConnectionRestored, reportRequestError } from './app/connection/connection-store.ts';
 import { configureLiveQueries } from './app/live/use-app-events.ts';
+import { followDraftDefaults } from './api/chat-detail.ts';
 import { configureChatRetention } from './app/chat-retention.ts';
 import { AppLockCover } from './app-lock/AppLockCover.tsx';
 import { coverPage, installLockGuard } from './app-lock/lock-guard.ts';
@@ -32,6 +33,7 @@ const queryClient = new QueryClient({
   },
 });
 configureLiveQueries(queryClient);
+followDraftDefaults(queryClient);
 if (appLock()) installLockGuard();
 
 reportCspViolationsInDev();
