@@ -153,8 +153,11 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     session: Session,
     redirectUrl: string,
     interactive: { state: string } | null,
+    live: () => boolean,
   ): OAuthClientProvider => {
-    const persist = () => writeSignIn(deps.secrets, serverId, session.saved);
+    const persist = async () => {
+      if (live()) await writeSignIn(deps.secrets, serverId, session.saved);
+    };
     return {
       redirectUrl,
       clientMetadata: clientMetadata(redirectUrl),
@@ -224,13 +227,16 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       if (!saved.tokens!.refresh_token) return force ? null : saved.tokens!.access_token;
       const session: Session = { saved, refused: false, verifier: '', authorizeUrl: null };
       const redirect = 'http://127.0.0.1';
+      const attempt = attempts.get(server.id);
+      const live = () => attempts.get(server.id) === attempt;
       try {
-        await auth(provider(server.id, session, redirect, null), {
+        await auth(provider(server.id, session, redirect, null, live), {
           serverUrl: server.url,
           ...(fetchFn ? { fetchFn } : {}),
         });
-        return session.saved.tokens?.access_token ?? null;
+        return live() ? (session.saved.tokens?.access_token ?? null) : null;
       } catch {
+        if (!live()) return null;
         if (!session.refused) return saved.tokens!.access_token;
         await markSignIn(deps.db, server.id, 'needed');
         return null;
@@ -246,7 +252,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   ) {
     const current = () => attempts.get(server.id) === attempt;
     try {
-      await auth(provider(server.id, session, redirect, { state: '' }), {
+      await auth(provider(server.id, session, redirect, { state: '' }, current), {
         serverUrl: server.url,
         authorizationCode: code,
         ...(fetchFn ? { fetchFn } : {}),
@@ -318,10 +324,16 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
         authorizeUrl: null,
       };
       try {
-        await auth(provider(server.id, session, redirect, { state }), {
-          serverUrl: server.url,
-          ...(fetchFn ? { fetchFn } : {}),
-        });
+        await auth(
+          provider(
+            server.id,
+            session,
+            redirect,
+            { state },
+            () => attempts.get(server.id) === attempt,
+          ),
+          { serverUrl: server.url, ...(fetchFn ? { fetchFn } : {}) },
+        );
       } catch {
         loopback.close();
         flows.set(server.id, ended('failed', MCP_SIGN_IN_UNSUPPORTED));

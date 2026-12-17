@@ -317,6 +317,57 @@ describe('Signing in to an MCP server with an app you registered', () => {
     });
   });
 
+  it('saves nothing from an exchange or a renewal that a sign-out overtook', async () => {
+    let hold: Promise<void> | null = null;
+    let reached = () => {};
+    const paused = createMcpOAuth({
+      db: t.db,
+      secrets,
+      fetch: async (input, init) => {
+        if (hold && String(input).endsWith('/token')) {
+          reached();
+          await hold;
+        }
+        return fetch(input, init);
+      },
+    });
+    const pauseNext = () => {
+      let release = () => {};
+      hold = new Promise<void>((resolve) => (release = resolve));
+      const arrived = new Promise<void>((resolve) => (reached = resolve));
+      return { arrived, release };
+    };
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: '', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const target = { id: server.id, url: fake.serverUrl, clientId: 'my-app', client };
+    const exchange = pauseNext();
+    const flow = await paused.start({ ...target, client: { ...client, clientSecret: null } });
+    await fake.authorize(flow.authorizeUrl!);
+    await exchange.arrived;
+    await paused.signOut(server.id);
+    exchange.release();
+    await paused.settled(server.id);
+    expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+    expect(paused.flow(server.id).status).toBe('idle');
+    expect((await listed()).signIn).toBe('none');
+
+    hold = null;
+    const again = await paused.start({ ...target, client: { ...client, clientSecret: null } });
+    await fake.authorize(again.authorizeUrl!);
+    await paused.settled(server.id);
+    expect((await listed()).signIn).toBe('signed_in');
+    const renewal = pauseNext();
+    const renewing = paused.bearer({ id: server.id, url: fake.serverUrl }, { renew: true });
+    await renewal.arrived;
+    await paused.signOut(server.id);
+    renewal.release();
+    expect(await renewing).toBeNull();
+    expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+    expect((await listed()).signIn).toBe('none');
+  });
+
   it('refuses a callback port outside the allowed range', async () => {
     const client = { clientId: 'my-app', clientSecret: '', callbackPort: 80 };
     await send('post', '/api/mcp/servers', body(client)).expect(400);
