@@ -140,9 +140,9 @@ function unconfirmed(
   id: string,
   update: UpdateChatSettingsRequest = {},
 ): UpdateChatSettingsRequest | null {
-  const shown = drafts.has(id) ? shownSettings.get(id) : undefined;
-  if (!shown || update.provider !== undefined) return null;
   const now = draftDefaults.current();
+  const shown = drafts.has(id) ? (shownSettings.get(id) ?? now) : null;
+  if (!shown || update.provider !== undefined) return null;
   const confirmed =
     !draftDefaults.pending() && now !== null && JSON.stringify(shown) === JSON.stringify(now);
   return confirmed ? null : asUpdate(shown);

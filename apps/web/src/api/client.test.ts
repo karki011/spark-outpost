@@ -93,6 +93,28 @@ describe('draft conversations', () => {
     expect(order).toEqual(['PATCH asked', 'PATCH answered', 'POST asked', 'POST answered']);
   });
 
+  it('saves the defaults a new chat is about to show when its camp is set before it loads', async () => {
+    serverWithoutChats();
+    await api.getConversation(newDraftId());
+    await vi.waitFor(() => expect(draftDefaults.pending()).toBe(false));
+    const bodies: string[] = [];
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(String(init.body));
+        if (url.endsWith('/chat-settings/defaults')) await held;
+        return json(DEFAULTS);
+      }),
+    );
+    void api.getConversation(newDraftId());
+    const id = newDraftId();
+    await api.updateChatSettings(id, { projectIds: [] });
+    answer();
+    expect(JSON.parse(bodies[0]!)).toMatchObject({ provider: 'claude', projectIds: [] });
+  });
+
   it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
     vi.resetModules();
     const fresh = await import('./client.ts');
