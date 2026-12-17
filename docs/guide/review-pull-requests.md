@@ -35,7 +35,7 @@ A reply with no severity marks shows whole under **Review**.
 
 A review never waits on a card. Reads and read-only `git` and `gh` commands run at once. Spark refuses the rest.
 
-A step that left something unchecked is **Partial**. A command Spark refused is listed on the step; it makes the step Partial only when the step could not check that thing another way. Later steps see it, and Spark refuses an approval after a failed, partial or blocked step, so the reviewer comments.
+A step that left something unchecked is **Partial**; a refused command it worked around doesn't count. Spark refuses an approval after a failed, partial or blocked step, so the reviewer comments.
 
 The reviewer can post only in a repository switched on in the review settings. A review from a pasted link, or in a switched-off repository, stays in Spark.
 
