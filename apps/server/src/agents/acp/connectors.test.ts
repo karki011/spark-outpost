@@ -3,12 +3,7 @@ import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolEntry } from '../../audit/protocol-entry.ts';
 import { createReviewTracker } from '../../audit/review-tracker.ts';
 import { createAuditRecorder } from '../../workflow/audit-recorder.ts';
-import {
-  CLAUDE_CONNECTOR_TOOLS,
-  agentDefinitions,
-  claudeSessionMeta,
-  codexConfig,
-} from './agents.ts';
+import { outsideServerTools, agentDefinitions, claudeSessionMeta, codexConfig } from './agents.ts';
 import { NO_CLAUDE_REPO, withClaudeConnectors } from './repo-session.ts';
 import { approvalRequestFrom } from './permission-request.ts';
 
@@ -54,9 +49,13 @@ describe("the user's own connectors in a chat session Spark starts", () => {
 });
 
 describe('claude.ai connectors the user turned on', () => {
-  const on = withClaudeConnectors(null, true);
+  const on = withClaudeConnectors(null, []);
   const settingsOf = (repo: typeof on) =>
     claudeOptions(claudeSessionMeta(['Read'], [], repo) as Record<string, unknown>);
+  const matchers = (repo: typeof on) =>
+    (settingsOf(repo).settings.hooks as { PreToolUse: { matcher: string }[] }).PreToolUse.map(
+      (entry) => entry.matcher,
+    );
 
   it('load in a Claude session, with a hook that sends every connector call to the gate', () => {
     const options = settingsOf(on);
@@ -65,29 +64,42 @@ describe('claude.ai connectors the user turned on', () => {
     expect(options.settings.disableAllHooks).toBeUndefined();
     const hooks = options.settings.hooks as { PreToolUse: { matcher: string; hooks: object[] }[] };
     expect(hooks.PreToolUse).toHaveLength(1);
-    expect(hooks.PreToolUse[0]!.matcher).toBe(CLAUDE_CONNECTOR_TOOLS);
     expect(JSON.stringify(hooks.PreToolUse[0]!.hooks)).toContain('permissionDecision');
-    expect(
-      new RegExp(CLAUDE_CONNECTOR_TOOLS).test('mcp__claude_ai_Slack__slack_send_message'),
-    ).toBe(true);
+    const matcher = new RegExp(hooks.PreToolUse[0]!.matcher);
+    expect(matcher.test('mcp__claude_ai_Slack__slack_send_message')).toBe(true);
+    expect(matcher.test('Bash')).toBe(false);
+  });
+
+  it('sends every MCP server Spark did not set up to the gate, and leaves its own alone', () => {
+    const repo = {
+      ...NO_CLAUDE_REPO,
+      allowRules: ['mcp__spark', 'Bash(git status)'],
+      connectors: ['my server', 'linear'],
+    };
+    const matcher = new RegExp(outsideServerTools(repo));
+    for (const own of ['mcp__spark__spark_docs', 'mcp__my_server__search', 'mcp__linear__get']) {
+      expect(matcher.test(own)).toBe(false);
+    }
+    for (const outside of [
+      'mcp__claude_ai_Gmail__send_message',
+      'mcp__from_claude_json__run',
+      'mcp__sparkly__anything',
+      'mcp__linear_copy__get',
+    ]) {
+      expect(matcher.test(outside)).toBe(true);
+    }
   });
 
   it('keeps the folder’s own hooks beside that hook', () => {
     const own = { matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] };
-    const options = settingsOf({
-      ...NO_CLAUDE_REPO,
-      hooks: { PreToolUse: [own] },
-      connectors: true,
-    });
-    const hooks = options.settings.hooks as { PreToolUse: { matcher: string }[] };
-    expect(hooks.PreToolUse.map((entry) => entry.matcher)).toEqual([
+    expect(matchers({ ...NO_CLAUDE_REPO, hooks: { PreToolUse: [own] }, connectors: [] })).toEqual([
       'Bash',
-      CLAUDE_CONNECTOR_TOOLS,
+      'mcp__.*',
     ]);
   });
 
   it('leaves a session unchanged while the setting is off', () => {
-    expect(withClaudeConnectors(null, false)).toBeNull();
+    expect(withClaudeConnectors(null, null)).toBeNull();
     const options = settingsOf(null);
     expect(options.strictMcpConfig).toBe(true);
     expect(options.settings.disableClaudeAiConnectors).toBe(true);

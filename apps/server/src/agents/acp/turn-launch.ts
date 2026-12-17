@@ -84,7 +84,10 @@ function withConnectors(
   mcpServers: NamedMcpServer[],
 ): RepoSession | null {
   if (!on) return repo;
-  const claude = withClaudeConnectors(repo?.claude ?? null, true);
+  const claude = withClaudeConnectors(
+    repo?.claude ?? null,
+    mcpServers.map((server) => server.name),
+  );
   return { following: [], codex: null, mcpServers, ...repo, claude };
 }
 

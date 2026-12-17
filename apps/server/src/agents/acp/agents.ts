@@ -206,18 +206,28 @@ function repoTools(repo: ClaudeRepoOptions | null): string[] {
   return [...(repo.skillTool ? ['Skill'] : []), ...(repo.agentTool ? ['Agent'] : [])];
 }
 
-export const CLAUDE_CONNECTOR_TOOLS = 'mcp__claude_ai_.*';
 const CONNECTOR_ASK =
   '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}';
-const CONNECTOR_HOOK = {
-  matcher: CLAUDE_CONNECTOR_TOOLS,
-  hooks: [{ type: 'command', command: `printf '%s' '${CONNECTOR_ASK}'` }],
-};
+const SERVER_RULE = /^mcp__([^_](?:(?!__).)*)$/;
+
+function toolServerName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+export function outsideServerTools(repo: ClaudeRepoOptions): string {
+  const allowed = (repo.allowRules ?? []).flatMap((rule) => SERVER_RULE.exec(rule)?.[1] ?? []);
+  const own = [...new Set([...(repo.connectors ?? []), ...allowed].map(toolServerName))];
+  return own.length > 0 ? `mcp__(?!(?:${own.join('|')})__).*` : 'mcp__.*';
+}
 
 function sessionHooks(repo: ClaudeRepoOptions | null): object {
   if (!repo?.connectors) return repo?.hooks ? { hooks: repo.hooks } : { disableAllHooks: true };
   const hooks = repo.hooks ?? {};
-  return { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), CONNECTOR_HOOK] } };
+  const ask = {
+    matcher: outsideServerTools(repo),
+    hooks: [{ type: 'command', command: `printf '%s' '${CONNECTOR_ASK}'` }],
+  };
+  return { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), ask] } };
 }
 
 export function claudeSessionMeta(
@@ -276,7 +286,7 @@ export function claudeSessionMeta(
             : {}),
           ...sessionHooks(repo),
           disableSkillShellExecution: repo?.skillShell !== true,
-          disableClaudeAiConnectors: repo?.connectors !== true,
+          disableClaudeAiConnectors: !repo?.connectors,
           plansDirectory: PLANS_DIR,
           permissions: {
             deny,
@@ -287,7 +297,7 @@ export function claudeSessionMeta(
             ...(allowBypass ? {} : { disableBypassPermissionsMode: 'disable' }),
           },
         },
-        strictMcpConfig: repo?.connectors !== true,
+        strictMcpConfig: !repo?.connectors,
       },
     },
   };
