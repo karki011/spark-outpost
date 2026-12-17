@@ -255,6 +255,7 @@ describe('a comment on a pull request in the linked repository that the chat did
     'gh pr comment 77 -R other/repo --body-file -',
     'gh pr comment 77 -R github.com/other/repo --body hi',
     'gh pr comment 77 -R other/repo --body https://ghe.example.com/notes',
+    'gh pr comment --edit-last https://github.com/other/repo/pull/77 --body hi',
     'gh pr comment https://github.com/other/repo/pull/77 --body hi',
   ])('asks in every mode in another repository: %s', (command) => {
     for (const posture of POSTURES) {

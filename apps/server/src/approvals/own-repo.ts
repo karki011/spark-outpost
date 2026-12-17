@@ -248,7 +248,10 @@ export function commentsInAnotherRepo(args: readonly string[], own: OwnRepo | nu
   if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   if (args.some((token) => HOST_FLAG.test(token))) return false;
   const host = own?.host ?? DEFAULT_HOST;
-  const urls = selectors(rest).filter((word) => isUrl(word) && !(own && ownUrl(word, own)));
+  const urls = rest.filter(
+    (word, index) =>
+      !TEXT_FLAGS.has(rest[index - 1] ?? '') && isUrl(word) && !(own && ownUrl(word, own)),
+  );
   if (urls.some((word) => hostOfUrl(word) !== host)) return false;
   const named = repoFlagValues(args).map(hostOfRepo);
   if (named.some((found) => found !== null && found !== host)) return false;
