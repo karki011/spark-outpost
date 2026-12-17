@@ -2,8 +2,6 @@ import type { ChatSettings } from '@spark-outpost/contracts';
 
 export interface DraftDefaults {
   get: () => Promise<ChatSettings>;
-  current: () => ChatSettings | null;
-  pending: () => boolean;
   onChange: (listener: () => void) => () => void;
 }
 
@@ -32,8 +30,6 @@ export function createDraftDefaults(load: () => Promise<ChatSettings>): DraftDef
       void refresh().catch(() => undefined);
       return Promise.resolve(known);
     },
-    current: () => known,
-    pending: () => loading !== null,
     onChange: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

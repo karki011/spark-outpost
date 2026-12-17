@@ -113,57 +113,6 @@ async function fetchConversationDetail(id: string): Promise<ConversationDetail> 
 }
 
 const drafts = new Set<string>();
-const shownSettings = new Map<string, ChatSettings>();
-const turns = new Map<string, Promise<unknown>>();
-
-function forget(id: string): void {
-  drafts.delete(id);
-  shownSettings.delete(id);
-  turns.delete(id);
-}
-
-function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
-  if (!settings.provider) return null;
-  return {
-    provider: settings.provider,
-    model: settings.model,
-    effort: settings.effort,
-    agentMode: settings.agentMode,
-    level: settings.level,
-    options: settings.options,
-    ...(settings.acpAgentId === undefined ? {} : { acpAgentId: settings.acpAgentId }),
-    ...(settings.fast === undefined ? {} : { fast: settings.fast }),
-  };
-}
-
-function unconfirmed(
-  id: string,
-  update: UpdateChatSettingsRequest = {},
-): UpdateChatSettingsRequest | null {
-  const now = draftDefaults.current();
-  const shown = drafts.has(id) ? (shownSettings.get(id) ?? now) : null;
-  if (!shown || update.provider !== undefined) return null;
-  const confirmed =
-    !draftDefaults.pending() && now !== null && JSON.stringify(shown) === JSON.stringify(now);
-  return confirmed ? null : asUpdate(shown);
-}
-
-function inTurn<T>(id: string, run: () => Promise<T>): Promise<T> {
-  if (!drafts.has(id)) return run();
-  const next = (turns.get(id) ?? Promise.resolve()).then(run, run);
-  turns.set(
-    id,
-    next.catch(() => undefined),
-  );
-  return next;
-}
-
-function patchSettings(id: string, update: UpdateChatSettingsRequest): Promise<ChatSettings> {
-  return request(chatSettingsSchema, `/conversations/${id}/settings`, {
-    method: 'PATCH',
-    body: JSON.stringify(update),
-  }).then(saved(id));
-}
 
 export function newDraftId(): string {
   const id = crypto.randomUUID();
@@ -172,7 +121,7 @@ export function newDraftId(): string {
 }
 
 export function forgetDraft(conversationId: string): void {
-  forget(conversationId);
+  drafts.delete(conversationId);
 }
 
 export function isDraft(conversationId: string): boolean {
@@ -183,7 +132,7 @@ export const draftDefaults = createDraftDefaults(() => api.getChatDefaults());
 
 function saved<T>(conversationId: string): (result: T) => T {
   return (result) => {
-    forget(conversationId);
+    drafts.delete(conversationId);
     return result;
   };
 }
@@ -244,10 +193,7 @@ export const api = {
   getConversation: async (id: string): Promise<ConversationDetail> => {
     if (drafts.has(id)) {
       const settings = await draftDefaults.get();
-      if (drafts.has(id)) {
-        shownSettings.set(id, settings);
-        return draftConversation(id, settings);
-      }
+      if (drafts.has(id)) return draftConversation(id, settings);
     }
     return fetchConversationDetail(id).catch(async (error: unknown) => {
       if (!(error instanceof ApiError) || error.status !== 404) throw error;
@@ -273,20 +219,16 @@ export const api = {
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
   ): Promise<SendMessageResponse> =>
-    inTurn(conversationId, async () => {
-      const shown = unconfirmed(conversationId);
-      if (shown) await patchSettings(conversationId, shown);
-      return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
-        method: 'POST',
-        body: JSON.stringify({
-          id,
-          content,
-          attachmentIds,
-          annotations,
-          source: 'ui',
-        }),
-      }).then(saved(conversationId));
-    }),
+    request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({
+        id,
+        content,
+        attachmentIds,
+        annotations,
+        source: 'ui',
+      }),
+    }).then(saved(conversationId)),
   continueRun: (runId: string, id: string): Promise<SendMessageResponse> =>
     request(sendMessageResponseSchema, `/runs/${runId}/continue`, {
       method: 'POST',
@@ -312,9 +254,10 @@ export const api = {
     conversationId: string,
     update: UpdateChatSettingsRequest,
   ): Promise<ChatSettings> =>
-    inTurn(conversationId, () =>
-      patchSettings(conversationId, { ...unconfirmed(conversationId, update), ...update }),
-    ),
+    request(chatSettingsSchema, `/conversations/${conversationId}/settings`, {
+      method: 'PATCH',
+      body: JSON.stringify(update),
+    }).then(saved(conversationId)),
   getCapabilities: (provider: ProviderId, refresh = false): Promise<ProviderCapabilities> =>
     request(
       providerCapabilitiesSchema,

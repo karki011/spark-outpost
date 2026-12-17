@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, draftDefaults, newDraftId } from './client.ts';
+import { api, newDraftId } from './client.ts';
 
 const DEFAULTS = {
   provider: 'claude',
@@ -52,69 +52,6 @@ describe('draft conversations', () => {
     expect(calls).toContain(`GET /api/conversations/${id}`);
   });
 
-  it('saves only the new agent when a new chat with unconfirmed defaults switches agent', async () => {
-    serverWithoutChats();
-    const id = newDraftId();
-    await api.getConversation(id);
-    const bodies: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        if (init?.method === 'PATCH') bodies.push(String(init.body));
-        return json(DEFAULTS);
-      }),
-    );
-    await api.updateChatSettings(id, { provider: 'codex' });
-    expect(bodies).toEqual(['{"provider":"codex"}']);
-  });
-
-  it('saves the shown settings once when a model change and a send overlap', async () => {
-    serverWithoutChats();
-    const id = newDraftId();
-    await api.getConversation(id);
-    const bodies: string[] = [];
-    const order: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        order.push(`${init?.method} asked`);
-        if (init?.method === 'PATCH') bodies.push(String(init.body));
-        await new Promise((resolve) => setTimeout(resolve, init?.method === 'PATCH' ? 20 : 0));
-        order.push(`${init?.method} answered`);
-        return init?.method === 'POST' ? json({ error: 'stop here' }, 500) : json(DEFAULTS);
-      }),
-    );
-    await Promise.all([
-      api.updateChatSettings(id, { model: 'opus' }),
-      api.sendMessage(id, crypto.randomUUID(), 'hello').catch(() => undefined),
-    ]);
-    expect(bodies).toHaveLength(1);
-    expect(JSON.parse(bodies[0]!)).toMatchObject({ provider: 'claude', model: 'opus' });
-    expect(order).toEqual(['PATCH asked', 'PATCH answered', 'POST asked', 'POST answered']);
-  });
-
-  it('saves the defaults a new chat is about to show when its camp is set before it loads', async () => {
-    serverWithoutChats();
-    await api.getConversation(newDraftId());
-    await vi.waitFor(() => expect(draftDefaults.pending()).toBe(false));
-    const bodies: string[] = [];
-    let answer!: () => void;
-    const held = new Promise<void>((resolve) => (answer = resolve));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === 'PATCH') bodies.push(String(init.body));
-        if (url.endsWith('/chat-settings/defaults')) await held;
-        return json(DEFAULTS);
-      }),
-    );
-    void api.getConversation(newDraftId());
-    const id = newDraftId();
-    await api.updateChatSettings(id, { projectIds: [] });
-    answer();
-    expect(JSON.parse(bodies[0]!)).toMatchObject({ provider: 'claude', projectIds: [] });
-  });
-
   it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
     vi.resetModules();
     const fresh = await import('./client.ts');
@@ -137,45 +74,21 @@ describe('draft conversations', () => {
     expect(calls).toContain(`GET /api/conversations/${id}`);
   });
 
-  it.each([200, 500])(
-    'saves the settings a new chat showed while its defaults are unconfirmed, and sends only if that worked (save answers %i)',
-    async (saveStatus) => {
-      serverWithoutChats();
-      await api.getConversation(newDraftId());
-      await vi.waitFor(() => expect(draftDefaults.pending()).toBe(false));
-      const calls: string[] = [];
-      let answer!: () => void;
-      const held = new Promise<void>((resolve) => (answer = resolve));
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          const method = init?.method ?? 'GET';
-          calls.push(`${method} ${url} ${typeof init?.body === 'string' ? init.body : ''}`.trim());
-          if (url.endsWith('/chat-settings/defaults')) {
-            await held;
-            return json({ ...DEFAULTS, provider: 'codex' });
-          }
-          if (method === 'PATCH') return json(DEFAULTS, saveStatus);
-          return json({ error: 'stop here' }, 500);
-        }),
-      );
-      const id = newDraftId();
-      const shown = await api.getConversation(id);
-      expect(shown.settings.provider).toBe('claude');
-      await api.sendMessage(id, crypto.randomUUID(), 'hello').catch(() => undefined);
-      answer();
-      const patch = calls.findIndex((call) =>
-        call.startsWith(`PATCH /api/conversations/${id}/settings`),
-      );
-      const post = calls.findIndex((call) =>
-        call.startsWith(`POST /api/conversations/${id}/messages`),
-      );
-      expect(calls[patch]).toContain('"provider":"claude"');
-      expect(patch).toBeGreaterThan(-1);
-      if (saveStatus === 200) expect(post).toBeGreaterThan(patch);
-      else expect(post).toBe(-1);
-    },
-  );
+  it("sends a new chat's first message and settings changes as they are", async () => {
+    serverWithoutChats();
+    const id = newDraftId();
+    await api.getConversation(id);
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(String(init.body));
+        return json(DEFAULTS);
+      }),
+    );
+    await api.updateChatSettings(id, { model: 'opus' });
+    expect(bodies).toEqual(['{"model":"opus"}']);
+  });
 });
 
 interface DetailServer {
