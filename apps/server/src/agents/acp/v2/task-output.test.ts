@@ -58,3 +58,13 @@ it('writes the newest tail once a burst of output settles and drops old finished
   expect(readFileSync(late, 'utf8')).toBe('');
   outputs.close();
 });
+
+it('writes a command’s last output even when the task ends before the write runs', async () => {
+  const outputs = createTaskOutputs(parent);
+  const file = outputs.pathOf('task_1')!;
+  outputs.write('task_1', 'last line\n', false);
+  outputs.ended('task_1');
+  await outputs.settled();
+  expect(readFileSync(file, 'utf8')).toBe('last line\n');
+  outputs.close();
+});

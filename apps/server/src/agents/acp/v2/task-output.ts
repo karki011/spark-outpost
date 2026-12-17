@@ -75,7 +75,9 @@ export function createTaskOutputs(parent: string = tmpdir()): TaskOutputs {
       }
     },
     ended(taskId) {
-      tails.delete(taskId);
+      writing = writing.then(() => {
+        tails.delete(taskId);
+      });
     },
     settled: () => writing,
     close() {
