@@ -14,11 +14,13 @@ export function ProjectCheckRecipe({ project }: { project: Project }) {
   const hintId = useId();
   const queryClient = useQueryClient();
   const saved = project.checkRecipe ?? '';
-  const [text, setText] = useState(saved);
+  const [draft, setDraft] = useState({ text: saved, from: saved });
+  const text = draft.text === draft.from ? saved : draft.text;
   const save = useMutation({
-    mutationFn: () => projectsApi.updateSettings(project.id, { checkRecipe: text }),
+    mutationFn: (recipe: string) => projectsApi.updateSettings(project.id, { checkRecipe: recipe }),
     onSuccess: (updated) => {
-      setText(updated.checkRecipe ?? '');
+      const stored = updated.checkRecipe ?? '';
+      setDraft({ text: stored, from: stored });
       queryClient.setQueryData<Project[]>(projectKeys.all, (projects) =>
         projects?.map((candidate) => (candidate.id === updated.id ? updated : candidate)),
       );
@@ -38,7 +40,7 @@ export function ProjectCheckRecipe({ project }: { project: Project }) {
           className="set-check-recipe"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!save.isPending && changed) save.mutate();
+            if (!save.isPending && changed) save.mutate(text);
           }}
         >
           <textarea
@@ -47,11 +49,12 @@ export function ProjectCheckRecipe({ project }: { project: Project }) {
             rows={4}
             maxLength={CHECK_RECIPE_MAX}
             aria-describedby={hintId}
+            disabled={save.isPending}
             value={text}
             placeholder="pnpm dev, then open http://localhost:5173/orders. Run pnpm test. Show a screenshot of the changed page."
             onChange={(event) => {
               save.reset();
-              setText(event.target.value);
+              setDraft({ text: event.target.value, from: saved });
             }}
           />
           <button type="submit" className="btn line sm" disabled={!changed || save.isPending}>

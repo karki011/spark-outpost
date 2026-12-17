@@ -90,7 +90,7 @@ pieces: [{
 }]
 ```
 
-`doneWhen` and `proof` are fields of the tool only: Spark appends them to the task as two lines, `Done when: …` and `Proof: …`, so the stored task, the plan card's **Show each task ›** and the thread's task card carry them and nothing else stores them. A thread the user starts from a suggestion has no such lines.
+`doneWhen` and `proof` are fields of the tool only: Spark appends them to the task as two lines, `Done when: …` and `Proof: …`, and refuses a task that leaves no room for them under 20,000 characters, so the stored task, the plan card's **Show each task ›** and the thread's task card carry them and nothing else stores them. A thread the user starts from a suggestion has no such lines.
 
 - Needs `threads`: a chat's own top-level turn, in a chat with a camp, that is not a thread, not a turn another chat's message started, not a child run, not a spoken run, not a read-only turn and not a Terminal session. Never Ask Spark (it is in `CHAT_TURN_ONLY`). A chat with no camp does not carry the tool.
 - Follows the agent's mode like other Spark action tools (action `start_threads`, with a request pattern in `REQUESTS` so Accept edits performs when the user asked). Otherwise it shows the plan card. The card's payload is the whole resolved plan: each piece carries its new chat's id, and `stackedOn` and `startsAfter` hold those ids, so performing it twice starts nothing twice. The card's edits are `edits.threads: [{ id, model?, effort? }]`.

@@ -22,7 +22,7 @@ import {
   type ChatPromptProject,
   type ChatTurnFacts,
 } from './chat-prompt.ts';
-import { campCheckRecipe } from './camp-check-recipe.ts';
+import { campCheckRecipes } from './camp-check-recipe.ts';
 import type { RunInput } from './run-input.ts';
 import { savedSignIns } from './saved-sign-ins.ts';
 import { sessionSpark } from './turn-facts.ts';
@@ -114,7 +114,7 @@ export function chatTurnNoteFor(
   workflowRunning: ChatTurnFacts['workflowRunning'] = null,
   openThreads: readonly string[] = [],
   signIns: ChatTurnFacts['signIns'] = [],
-  checkRecipe = '',
+  checkRecipes: ChatTurnFacts['checkRecipes'] = [],
 ): string | null {
   return chatTurnNote({
     project: facts.project,
@@ -124,7 +124,7 @@ export function chatTurnNoteFor(
     workflowRunning,
     openThreads,
     signIns,
-    checkRecipe,
+    checkRecipes,
   });
 }
 
@@ -154,7 +154,7 @@ export async function withChatPrompt<
     openThreads(deps.db, input),
     learnedNoteFor(deps.db, input),
     savedSignIns(deps.db, input, deps.browserPane === true).catch(() => []),
-    campCheckRecipe(deps.db, input.identity.threadId).catch(() => ''),
+    campCheckRecipes(deps.db, input.identity.threadId).catch(() => []),
   ]);
   const camp = await campTurnNote(deps.db, input, learned);
   const block = chatPromptParts(facts);

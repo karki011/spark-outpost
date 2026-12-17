@@ -80,7 +80,19 @@ export const TURN_NOTE_NO_THREADS =
 export const TURN_NOTE_OPEN_THREADS =
   'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
 export const CHECK_RECIPE_NOTE =
-  'How to check work in this camp, written by the user in Settings → Camps. Use it to prove a change before you report it done:';
+  'How to check work, written by the user in Settings → Camps for each camp named below. Use it to prove a change before you report it done:';
+
+export interface CampRecipe {
+  camp: string;
+  text: string;
+}
+
+export function checkRecipeLines(recipes: readonly CampRecipe[]): string[] {
+  return [
+    CHECK_RECIPE_NOTE,
+    ...recipes.map(({ camp, text }) => `${JSON.stringify(camp)}:\n${text}`),
+  ];
+}
 
 export const SIGN_IN_NOTE_MAX = 6;
 
@@ -92,9 +104,11 @@ export interface SavedSignIn {
 export function signInNote(signIns: readonly SavedSignIn[]): string {
   const listed = signIns
     .slice(0, SIGN_IN_NOTE_MAX)
-    .map(({ label, sites }) => `"${oneLine(label)}" (${sites.map(oneLine).join(', ')})`)
+    .map(({ label, sites }) => `${JSON.stringify(label)} (${sites.map(oneLine).join(', ')})`)
     .join('; ');
-  return `Saved sign-ins for this camp: ${listed}. When a page asks you to sign in on one of these sites, call spark_browser_sign_in with the label: Spark types it and you never see the values. Check a page behind a sign-in in the Browser pane (spark_browser_open or spark_browser_preview), because Spark cannot sign in to a browser you start yourself. If the sign-in page comes back, do not keep retrying: call spark_browser_sign_in with handOver true once so the user signs in.`;
+  const more = signIns.length - SIGN_IN_NOTE_MAX;
+  const rest = more > 0 ? ` and ${more} more, listed by spark_browser_signins` : '';
+  return `Saved sign-ins for this camp: ${listed}${rest}. When a page asks you to sign in on one of these sites, call spark_browser_sign_in with the label exactly as quoted: Spark types it and you never see the values. Check a page behind a sign-in in the Browser pane (spark_browser_open or spark_browser_preview), because Spark cannot sign in to a browser you start yourself. If the sign-in page comes back after a saved sign-in, do not try the saved sign-in again: call spark_browser_sign_in with handOver true so the user signs in, and follow what it returns while they do.`;
 }
 
 export const TURN_NOTE_PUBLISHING =

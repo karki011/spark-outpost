@@ -36,11 +36,11 @@ function server() {
   return bodies;
 }
 
-function show() {
+function show(project = PROJECT) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ProjectCheckRecipe project={PROJECT} />
+      <ProjectCheckRecipe project={project} />
     </QueryClientProvider>,
   );
 }
@@ -57,4 +57,21 @@ it('saves the typed recipe and only offers Save after a change', async () => {
   fireEvent.click(save);
   await vi.waitFor(() => expect(bodies).toHaveLength(1));
   expect(bodies[0]).toEqual({ checkRecipe: 'Run pnpm check and show a screenshot.' });
+});
+
+it('shows a recipe saved elsewhere while the draft is untouched, and keeps a typed draft', () => {
+  server();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const tree = (project: Project) => (
+    <QueryClientProvider client={client}>
+      <ProjectCheckRecipe project={project} />
+    </QueryClientProvider>
+  );
+  const view = render(tree(PROJECT));
+  const field = () => screen.getByLabelText('How to check work') as HTMLTextAreaElement;
+  view.rerender(tree({ ...PROJECT, checkRecipe: 'Run make check.' }));
+  expect(field().value).toBe('Run make check.');
+  fireEvent.change(field(), { target: { value: 'My draft.' } });
+  view.rerender(tree({ ...PROJECT, checkRecipe: 'Run both.' }));
+  expect(field().value).toBe('My draft.');
 });

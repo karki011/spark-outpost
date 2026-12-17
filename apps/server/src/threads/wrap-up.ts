@@ -9,6 +9,7 @@ export interface WrapUpPiece {
   reason: string | null;
   record: Pick<ThreadReport, 'branch' | 'committed' | 'pushed' | 'pullRequest'> | null;
   stackedOn: string | null;
+  proof?: string | null;
 }
 
 export const WRAP_UP_FROM = 'Spark';
@@ -18,10 +19,18 @@ const OPENING =
 const RECORD =
   "What each line says about branches, commits, pushes and pull requests is Spark's own record as it is now: report it as it stands, whatever a thread's report said about committing or pushing.";
 const ASK =
-  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. Give a table with one row per thread: its done check, the proof its report showed and its status; say so where a report showed no proof. This is a report and asks for no new work.';
+  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. Give a table with one row per thread: its done check, the proof its line here reports and its status; say so where it reports none. This is a report and asks for no new work.';
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
+}
+
+const PROOF_MAX = 600;
+
+function proofWords(proof: string | null): string {
+  const words = oneLine(proof ?? '');
+  if (words === '') return 'none';
+  return words.length <= PROOF_MAX ? words : `${words.slice(0, PROOF_MAX - 1)}…`;
 }
 
 function quoted(title: string): string {
@@ -35,6 +44,7 @@ function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>): str
     `${quoted(piece.title)}: ${statusWords({ status: piece.status, reason })}`,
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
+    ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof)}`]),
   ].join(' · ');
 }
 

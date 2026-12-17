@@ -100,7 +100,7 @@ export interface ChatTurnFacts {
   workflowRunning?: text.RunningWorkflow | null;
   openThreads?: readonly string[];
   signIns?: readonly text.SavedSignIn[];
-  checkRecipe?: string;
+  checkRecipes?: readonly text.CampRecipe[];
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {
@@ -120,6 +120,8 @@ export function chatTurnNote(facts: ChatTurnFacts): string | null {
     );
   }
   if (facts.signIns && facts.signIns.length > 0) lines.push(text.signInNote(facts.signIns));
-  if (facts.checkRecipe) lines.push(text.CHECK_RECIPE_NOTE, facts.checkRecipe);
+  if (facts.checkRecipes && facts.checkRecipes.length > 0) {
+    lines.push(...text.checkRecipeLines(facts.checkRecipes));
+  }
   return lines.length === 0 ? null : [text.TURN_NOTE_INTRO, ...lines].join('\n');
 }

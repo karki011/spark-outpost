@@ -29,7 +29,7 @@ Never put a password there; add a [saved sign-in](use-the-browser.md#save-a-test
 
 ## Pages behind a sign-in
 
-When a camp has a saved sign-in, each turn tells the agent its label and sites, never the username or password.
+When a camp has a saved sign-in, each turn in the Mac app tells the agent its label and sites, never the username or password. Custom agents get none, and past six it names the tool that lists the rest.
 
 The agent asks Spark to type it in the Browser pane, and hands the tab to you once if the sign-in page comes back.
 

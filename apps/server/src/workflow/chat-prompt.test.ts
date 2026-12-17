@@ -214,31 +214,42 @@ describe('chatPrompt', () => {
       ],
     });
     expect(note).toContain(text.TURN_NOTE_INTRO);
-    expect(note).toContain('"Staging admin" (https://app.example.com, https://auth.example.com)');
+    expect(note).toContain('"Staging\\nadmin" (https://app.example.com, https://auth.example.com)');
+    expect(note).toContain('with the label exactly as quoted');
     expect(note).toContain('call spark_browser_sign_in with the label');
-    expect(note).toContain('handOver true once');
+    expect(note).toContain('handOver true so the user signs in');
     const many = Array.from({ length: 9 }, (_, index) => ({
       label: `s${index}`,
       sites: ['https://a.test'],
     }));
     expect(text.signInNote(many)).toContain('"s5"');
     expect(text.signInNote(many)).not.toContain('"s6"');
+    expect(text.signInNote(many)).toContain('and 3 more, listed by spark_browser_signins');
     expect(
       chatTurnNote({ project: worktree, followUpRound: false, taskTurn: false, signIns: [] }),
     ).toBeNull();
   });
 
-  it('adds the camp’s own check recipe to the turn note when the user wrote one', () => {
+  it('adds each linked camp’s own check recipe, named, to the turn note', () => {
     const note = chatTurnNote({
       project: worktree,
       followUpRound: false,
       taskTurn: false,
-      checkRecipe: 'Run pnpm test.',
+      checkRecipes: [
+        { camp: 'shop', text: 'Run pnpm test.' },
+        { camp: 'api', text: 'Run make check.' },
+      ],
     });
-    expect(note).toBe([text.TURN_NOTE_INTRO, text.CHECK_RECIPE_NOTE, 'Run pnpm test.'].join('\n'));
-    expect(
-      chatTurnNote({ project: worktree, followUpRound: false, taskTurn: false, checkRecipe: '' }),
-    ).toBeNull();
+    expect(note).toBe(
+      [
+        text.TURN_NOTE_INTRO,
+        text.CHECK_RECIPE_NOTE,
+        '"shop":\nRun pnpm test.',
+        '"api":\nRun make check.',
+      ].join('\n'),
+    );
+    const none = { project: worktree, followUpRound: false, taskTurn: false, checkRecipes: [] };
+    expect(chatTurnNote(none)).toBeNull();
   });
 
   it('has no turn note for an ordinary turn', () => {

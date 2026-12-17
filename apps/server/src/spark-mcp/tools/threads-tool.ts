@@ -37,11 +37,17 @@ export function taskWithDoneCheck(task: string, { doneWhen, proof }: Checked): s
   return `${task}\n\nDone when: ${doneWhen}\nProof: ${proof}`;
 }
 
-function withDoneChecks(pieces: readonly (Pieces[number] & Checked)[]): Pieces {
-  return pieces.map(({ doneWhen, proof, ...piece }) => ({
-    ...piece,
-    task: taskWithDoneCheck(piece.task, { doneWhen, proof }).slice(0, THREAD_TASK_MAX),
-  }));
+export function withDoneChecks(pieces: readonly (Pieces[number] & Checked)[]): Pieces {
+  return pieces.map(({ doneWhen, proof, ...piece }) => {
+    const task = taskWithDoneCheck(piece.task, { doneWhen, proof });
+    if (task.length > THREAD_TASK_MAX) {
+      const room = THREAD_TASK_MAX - (task.length - piece.task.length);
+      throw new SparkToolError(
+        `The task of “${piece.title}” leaves no room for its Done when and Proof lines. Shorten the task to ${room} characters or fewer and call again.`,
+      );
+    }
+    return { ...piece, task };
+  });
 }
 
 async function parentOf(context: SparkToolContext): Promise<{ id: string; title: string }> {

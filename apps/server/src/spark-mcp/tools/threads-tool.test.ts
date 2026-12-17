@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { taskWithDoneCheck, threadsTool } from './threads-tool.ts';
+import { taskWithDoneCheck, threadsTool, withDoneChecks } from './threads-tool.ts';
 
 it('adds the done check and the proof to the end of the task', () => {
   expect(
@@ -18,4 +18,15 @@ it('requires a done check and a proof for every piece', () => {
   expect(
     input.safeParse({ pieces: [{ ...piece, doneWhen: 'Tests pass.', proof: 'Output.' }] }).success,
   ).toBe(true);
+});
+
+it('refuses a task with no room for the check lines instead of clipping them', () => {
+  const checks = { doneWhen: 'Tests pass.', proof: 'Output.' };
+  const piece = { title: 'Orders API', startsAfter: [], ...checks };
+  expect(() => withDoneChecks([{ ...piece, task: 'x'.repeat(20_000) }])).toThrow(
+    'Shorten the task to 19961 characters or fewer',
+  );
+  const [fits] = withDoneChecks([{ ...piece, task: 'x'.repeat(19_961) }]);
+  expect(fits?.task).toHaveLength(20_000);
+  expect(fits?.task.endsWith('Proof: Output.')).toBe(true);
 });
