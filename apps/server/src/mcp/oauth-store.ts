@@ -6,6 +6,7 @@ import type {
 import type { McpSignInState } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { mcpOAuthSecret, type SecretStore } from '../setup/secrets.ts';
+import { readMcpSecrets } from './secrets.ts';
 
 export interface SavedSignIn {
   url: string;
@@ -64,12 +65,40 @@ export function forgetSignIn(
   });
 }
 
-export async function serverRevision(db: Queryable, serverId: string): Promise<string | null> {
-  const { rows } = await db.query<{ revision: string }>(
-    'SELECT updated_at::text AS revision FROM mcp_servers WHERE id = $1',
-    [serverId],
+export interface SignInSettings {
+  id: string;
+  url: string;
+  client?: { clientId: string; clientSecret: string | null; callbackPort: number | null } | null;
+}
+
+interface SavedSettings {
+  url: string | null;
+  client_id: string | null;
+  callback_port: number | null;
+}
+
+export async function signInSettingsSaved(
+  db: Queryable,
+  secrets: Pick<SecretStore, 'fresh'>,
+  asked: SignInSettings,
+): Promise<boolean> {
+  const { rows } = await db.query<SavedSettings>(
+    `SELECT config->>'url' AS url,
+            config->'oauthClient'->>'clientId' AS client_id,
+            (config->'oauthClient'->>'callbackPort')::int AS callback_port
+       FROM mcp_servers WHERE id = $1`,
+    [asked.id],
   );
-  return rows[0]?.revision ?? null;
+  const saved = rows[0];
+  if (!saved || saved.url !== asked.url) return false;
+  const client = asked.client ?? null;
+  if (saved.client_id !== (client?.clientId ?? null)) return false;
+  if (!client) return true;
+  if (saved.callback_port !== client.callbackPort) return false;
+  const kept = await readMcpSecrets({ get: (id) => secrets.fresh(id) }, asked.id, {
+    strict: true,
+  });
+  return (kept.oauthClientSecret ?? null) === (client.clientSecret ?? null);
 }
 
 export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try again.';

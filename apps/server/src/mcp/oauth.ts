@@ -20,7 +20,7 @@ import {
   markSignIn,
   readSignIn,
   removeSignIn,
-  serverRevision,
+  signInSettingsSaved,
   withSignInLock,
   writeSignIn,
   type SavedSignIn,
@@ -252,7 +252,6 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     redirect: string,
     code: string,
     attempt: number,
-    revision: string | null,
   ) {
     const current = () => attempts.get(server.id) === attempt;
     try {
@@ -266,7 +265,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       );
       const outcome = await locked(server.id, async () => {
         if (!current()) return null;
-        if ((await serverRevision(deps.db, server.id)) !== revision) {
+        if (!(await signInSettingsSaved(deps.db, deps.secrets, server))) {
           return ended('failed', MCP_SIGN_IN_SERVER_CHANGED);
         }
         await writeSignIn(deps.secrets, server.id, session.saved);
@@ -293,7 +292,6 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     async start(server) {
       const attempt = nextAttempt(server.id);
       clear(server.id);
-      const revision = await serverRevision(deps.db, server.id);
       const state = randomBytes(32).toString('base64url');
       const own = server.client ?? null;
       const opened = listen(own?.callbackPort ?? null, (callback: LoopbackCallback) => {
@@ -366,7 +364,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
         state,
         loopback,
         timer,
-        finish: (code) => finish(server, session, redirect, code, attempt, revision),
+        finish: (code) => finish(server, session, redirect, code, attempt),
       });
       const flow: McpSignInFlow = {
         status: 'waiting',

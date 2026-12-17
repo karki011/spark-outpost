@@ -118,14 +118,16 @@ export async function saveManualServer(
     fingerprint: userFingerprint(server),
   };
   if (existing) {
-    const update = () => updateUserMcp(db, existing.id, saved);
+    const update = async () => {
+      await updateUserMcp(db, existing.id, saved);
+      await writeMcpSecrets(secrets, existing.id, values);
+    };
     if (signInStale(existing, body)) {
       cancelSignIn?.(existing.id);
       await forgetSignIn(db, secrets, existing.id, update);
     } else {
       await update();
     }
-    await writeMcpSecrets(secrets, existing.id, values);
     return existing.id;
   }
   const id = await upsertUserMcp(db, workspaceId, { ...saved, source: 'user' });

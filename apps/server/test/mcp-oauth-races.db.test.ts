@@ -57,8 +57,8 @@ afterEach(async () => {
   await t.cleanup();
 });
 
-const body = (callbackPort: number) => ({
-  name: 'slack',
+const body = (callbackPort: number, name = 'slack') => ({
+  name,
   transport: 'http' as const,
   command: null,
   args: [],
@@ -81,15 +81,55 @@ async function signingIn() {
 }
 
 describe('An MCP sign-in that meets a change made elsewhere', () => {
-  it('saves nothing when another process edits the server during the exchange', async () => {
+  const editedDuringExchange = async (cancelSignIn?: (serverId: string) => void) => {
     const { server, port, authorizeUrl } = await signingIn();
     const exchange = hold('token');
     await fake.authorize(authorizeUrl);
     await exchange.reached;
-    await saveManualServer(deps(), server, body(port + 1));
+    await saveManualServer(
+      { ...deps(), ...(cancelSignIn ? { cancelSignIn } : {}) },
+      server,
+      body(port + 1),
+    );
     exchange.release();
     await oauth.settled(server.id);
     expect(await readSignIn(stored, server.id, { fresh: true })).toBeNull();
+    expect((await row()).signIn).toBe('none');
+    return server.id;
+  };
+
+  it('saves nothing when another process changes the sign-in app during the exchange', async () => {
+    const id = await editedDuringExchange();
+    expect(oauth.flow(id)).toMatchObject({ status: 'failed', message: MCP_SIGN_IN_SERVER_CHANGED });
+  });
+
+  it('saves nothing and shows no sign-in when this process changes the sign-in app', async () => {
+    const id = await editedDuringExchange((serverId) => void oauth.cancel(serverId));
+    expect(oauth.flow(id)).toMatchObject({ status: 'idle' });
+  });
+
+  it('finishes the sign-in when the server is only renamed during the exchange', async () => {
+    const { server, port, authorizeUrl } = await signingIn();
+    const exchange = hold('token');
+    await fake.authorize(authorizeUrl);
+    await exchange.reached;
+    await saveManualServer(deps(), server, body(port, 'slack two'));
+    exchange.release();
+    await oauth.settled(server.id);
+    expect(oauth.flow(server.id)).toMatchObject({ status: 'connected' });
+    expect((await row()).signIn).toBe('signed_in');
+  });
+
+  it('saves nothing when the sign-in started from settings an edit had already replaced', async () => {
+    const port = 20000 + randomInt(9000);
+    await saveManualServer(deps(), null, body(port));
+    const server = await row();
+    const read = { clientId: 'my-app', clientSecret: null, callbackPort: port };
+    await saveManualServer(deps(), server, body(port + 1));
+    const flow = await oauth.start({ id: server.id, url: fake.serverUrl, client: read });
+    await fake.authorize(flow.authorizeUrl!);
+    await oauth.settled(server.id);
+    expect((await readSignIn(stored, server.id, { fresh: true }))?.tokens).toBeUndefined();
     expect((await row()).signIn).toBe('none');
     expect(oauth.flow(server.id)).toMatchObject({
       status: 'failed',
