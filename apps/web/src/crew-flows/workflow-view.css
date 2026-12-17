@@ -184,9 +184,11 @@
 }
 
 .wf-graph-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 100%;
   min-height: 96px;
-  justify-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
