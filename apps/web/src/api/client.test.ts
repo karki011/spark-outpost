@@ -73,10 +73,14 @@ describe('draft conversations', () => {
     const id = newDraftId();
     await api.getConversation(id);
     const bodies: string[] = [];
+    const order: string[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init?: RequestInit) => {
+        order.push(`${init?.method} asked`);
         if (init?.method === 'PATCH') bodies.push(String(init.body));
+        await new Promise((resolve) => setTimeout(resolve, init?.method === 'PATCH' ? 20 : 0));
+        order.push(`${init?.method} answered`);
         return init?.method === 'POST' ? json({ error: 'stop here' }, 500) : json(DEFAULTS);
       }),
     );
@@ -86,6 +90,7 @@ describe('draft conversations', () => {
     ]);
     expect(bodies).toHaveLength(1);
     expect(JSON.parse(bodies[0]!)).toMatchObject({ provider: 'claude', model: 'opus' });
+    expect(order).toEqual(['PATCH asked', 'PATCH answered', 'POST asked', 'POST answered']);
   });
 
   it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
@@ -111,7 +116,7 @@ describe('draft conversations', () => {
   });
 
   it.each([200, 500])(
-    'saves the settings a new chat showed, then sends, while its defaults are unconfirmed (save answers %i)',
+    'saves the settings a new chat showed while its defaults are unconfirmed, and sends only if that worked (save answers %i)',
     async (saveStatus) => {
       serverWithoutChats();
       await api.getConversation(newDraftId());
@@ -145,7 +150,8 @@ describe('draft conversations', () => {
       );
       expect(calls[patch]).toContain('"provider":"claude"');
       expect(patch).toBeGreaterThan(-1);
-      expect(post).toBeGreaterThan(patch);
+      if (saveStatus === 200) expect(post).toBeGreaterThan(patch);
+      else expect(post).toBe(-1);
     },
   );
 });

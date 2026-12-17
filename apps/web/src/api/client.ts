@@ -114,12 +114,12 @@ async function fetchConversationDetail(id: string): Promise<ConversationDetail> 
 
 const drafts = new Set<string>();
 const shownSettings = new Map<string, ChatSettings>();
-const saving = new Set<string>();
+const turns = new Map<string, Promise<unknown>>();
 
 function forget(id: string): void {
   drafts.delete(id);
   shownSettings.delete(id);
-  saving.delete(id);
+  turns.delete(id);
 }
 
 function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
@@ -136,28 +136,33 @@ function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
   };
 }
 
-function claimUnconfirmed(
+function unconfirmed(
   id: string,
   update: UpdateChatSettingsRequest = {},
 ): UpdateChatSettingsRequest | null {
   const shown = drafts.has(id) ? shownSettings.get(id) : undefined;
-  if (!shown || saving.has(id)) return null;
-  saving.add(id);
-  if (update.provider !== undefined) return null;
+  if (!shown || update.provider !== undefined) return null;
   const now = draftDefaults.current();
   const confirmed =
     !draftDefaults.pending() && now !== null && JSON.stringify(shown) === JSON.stringify(now);
   return confirmed ? null : asUpdate(shown);
 }
 
+function inTurn<T>(id: string, run: () => Promise<T>): Promise<T> {
+  if (!drafts.has(id)) return run();
+  const next = (turns.get(id) ?? Promise.resolve()).then(run, run);
+  turns.set(
+    id,
+    next.catch(() => undefined),
+  );
+  return next;
+}
+
 function patchSettings(id: string, update: UpdateChatSettingsRequest): Promise<ChatSettings> {
   return request(chatSettingsSchema, `/conversations/${id}/settings`, {
     method: 'PATCH',
     body: JSON.stringify(update),
-  }).then(saved(id), (error: unknown) => {
-    saving.delete(id);
-    throw error;
-  });
+  }).then(saved(id));
 }
 
 export function newDraftId(): string {
@@ -240,7 +245,7 @@ export const api = {
     if (drafts.has(id)) {
       const settings = await draftDefaults.get();
       if (drafts.has(id)) {
-        if (!saving.has(id)) shownSettings.set(id, settings);
+        shownSettings.set(id, settings);
         return draftConversation(id, settings);
       }
     }
@@ -261,26 +266,27 @@ export const api = {
     request(conversationRunsSchema, `/conversations/${id}/runs`),
   getChatDefaults: (): Promise<ChatSettings> =>
     request(chatSettingsSchema, '/chat-settings/defaults'),
-  sendMessage: async (
+  sendMessage: (
     conversationId: string,
     id: string,
     content: string,
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
-  ): Promise<SendMessageResponse> => {
-    const shown = claimUnconfirmed(conversationId);
-    if (shown) await patchSettings(conversationId, shown).catch(() => undefined);
-    return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({
-        id,
-        content,
-        attachmentIds,
-        annotations,
-        source: 'ui',
-      }),
-    }).then(saved(conversationId));
-  },
+  ): Promise<SendMessageResponse> =>
+    inTurn(conversationId, async () => {
+      const shown = unconfirmed(conversationId);
+      if (shown) await patchSettings(conversationId, shown);
+      return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          id,
+          content,
+          attachmentIds,
+          annotations,
+          source: 'ui',
+        }),
+      }).then(saved(conversationId));
+    }),
   continueRun: (runId: string, id: string): Promise<SendMessageResponse> =>
     request(sendMessageResponseSchema, `/runs/${runId}/continue`, {
       method: 'POST',
@@ -302,13 +308,13 @@ export const api = {
       body: '{}',
       ...(signal ? { signal } : {}),
     }),
-  updateChatSettings: async (
+  updateChatSettings: (
     conversationId: string,
     update: UpdateChatSettingsRequest,
-  ): Promise<ChatSettings> => {
-    const shown = claimUnconfirmed(conversationId, update);
-    return patchSettings(conversationId, { ...shown, ...update });
-  },
+  ): Promise<ChatSettings> =>
+    inTurn(conversationId, () =>
+      patchSettings(conversationId, { ...unconfirmed(conversationId, update), ...update }),
+    ),
   getCapabilities: (provider: ProviderId, refresh = false): Promise<ProviderCapabilities> =>
     request(
       providerCapabilitiesSchema,
