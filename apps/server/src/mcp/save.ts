@@ -98,7 +98,9 @@ export async function saveManualServer(
   };
   const asked = stdio ? null : askedClient(body, existing);
   const sameClient = asked?.clientId === existing?.config.oauthClient?.clientId;
-  const current = existing ? await readMcpSecrets(secrets, existing.id) : { env: {}, headers: {} };
+  const current = existing
+    ? await readMcpSecrets(secrets, existing.id, { strict: true })
+    : { env: {}, headers: {} };
   const values = nextSecrets(
     { ...body, env: server.env, headers: server.headers, oauthClient: asked },
     sameClient ? current : { env: current.env, headers: current.headers },

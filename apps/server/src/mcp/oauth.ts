@@ -34,6 +34,7 @@ export const MCP_SIGN_IN_WRONG_STATE =
 export const MCP_SIGN_IN_UNSUPPORTED =
   'This server doesn’t offer a sign-in Spark can use. Add its token as a header instead.';
 
+export const MCP_SIGN_IN_NOT_STARTED = 'The sign-in could not be started. Start again.';
 export const MCP_SIGN_IN_PORT_BUSY =
   'Another program is using the callback port. Close it or pick another port, then start again.';
 
@@ -123,6 +124,12 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   const flows = new Map<string, McpSignInFlow>();
   const pending = new Map<string, Pending>();
   const work = new Map<string, Promise<void>>();
+  const attempts = new Map<string, number>();
+  const nextAttempt = (serverId: string) => {
+    const attempt = (attempts.get(serverId) ?? 0) + 1;
+    attempts.set(serverId, attempt);
+    return attempt;
+  };
 
   const clear = (serverId: string) => {
     const waiting = pending.get(serverId);
@@ -225,13 +232,23 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       }
     });
 
-  async function finish(server: McpSignInTarget, session: Session, redirect: string, code: string) {
+  async function finish(
+    server: McpSignInTarget,
+    session: Session,
+    redirect: string,
+    code: string,
+    attempt: number,
+  ) {
     try {
       await auth(provider(server.id, session, redirect, { state: '' }), {
         serverUrl: server.url,
         authorizationCode: code,
         ...(fetchFn ? { fetchFn } : {}),
       });
+      if (attempts.get(server.id) !== attempt) {
+        await deleteSignIn(deps.secrets, server.id);
+        return;
+      }
       await markSignIn(deps.db, server.id, 'signed_in');
       flows.set(server.id, ended('connected', null));
     } catch {
@@ -243,11 +260,13 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     flow: (serverId) => flows.get(serverId) ?? IDLE,
     settled: (serverId) => work.get(serverId) ?? Promise.resolve(),
     cancel(serverId) {
+      nextAttempt(serverId);
       clear(serverId);
       flows.delete(serverId);
       return IDLE;
     },
     async start(server) {
+      const attempt = nextAttempt(server.id);
       clear(server.id);
       const state = randomBytes(32).toString('base64url');
       const own = server.client ?? null;
@@ -264,10 +283,12 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
           return;
         }
         work.set(server.id, waiting.finish(callback.code));
-      }).catch(() => null);
+      }).catch((error: NodeJS.ErrnoException) =>
+        error.code === 'EADDRINUSE' ? MCP_SIGN_IN_PORT_BUSY : MCP_SIGN_IN_NOT_STARTED,
+      );
       const loopback = await opened;
-      if (!loopback) {
-        flows.set(server.id, ended('failed', MCP_SIGN_IN_PORT_BUSY));
+      if (typeof loopback === 'string') {
+        flows.set(server.id, ended('failed', loopback));
         return flows.get(server.id)!;
       }
       const redirect = loopback.redirectUri;
@@ -313,7 +334,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
         state,
         loopback,
         timer,
-        finish: (code) => finish(server, session, redirect, code),
+        finish: (code) => finish(server, session, redirect, code, attempt),
       });
       const flow: McpSignInFlow = {
         status: 'waiting',
@@ -325,6 +346,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       return flow;
     },
     async signOut(serverId) {
+      nextAttempt(serverId);
       clear(serverId);
       flows.delete(serverId);
       await deleteSignIn(deps.secrets, serverId);

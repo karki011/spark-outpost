@@ -14,8 +14,10 @@ const secretId = (serverId: string) => `mcp:${serverId}` as const;
 export async function readMcpSecrets(
   store: Pick<SecretStore, 'get'> | undefined,
   serverId: string,
+  options: { strict?: boolean } = {},
 ): Promise<McpSecretValues> {
-  const raw = await store?.get(secretId(serverId)).catch(() => null);
+  const reading = store?.get(secretId(serverId));
+  const raw = await (options.strict ? reading : reading?.catch(() => null));
   if (!raw) return EMPTY_SECRETS;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;

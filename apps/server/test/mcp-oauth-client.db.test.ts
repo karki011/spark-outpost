@@ -214,6 +214,43 @@ describe('Signing in to an MCP server with an app you registered', () => {
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
   });
 
+  it('sends your client secret when it signs in and when it renews', async () => {
+    fake.clientSecret = 'app-secret';
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: 'app-secret', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const flow = await startSignIn(server);
+    await fake.authorize(flow.authorizeUrl!);
+    await oauth.settled(server.id);
+    expect((await listed()).signIn).toBe('signed_in');
+    const target = {
+      id: server.id,
+      url: fake.serverUrl,
+      client: { clientId: 'my-app', clientSecret: 'app-secret', callbackPort: port },
+    };
+    const renewed = await oauth.bearer(target, { renew: true });
+    expect(fake.accepts(`Bearer ${renewed}`)).toBe(true);
+    expect(fake.tokenRequests.map((form) => form.get('client_secret'))).toEqual([
+      'app-secret',
+      'app-secret',
+    ]);
+  });
+
+  it('does not sign in when the answer arrives after a sign-out', async () => {
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: '', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const flow = await startSignIn(server);
+    await fake.authorize(flow.authorizeUrl!);
+    const exchanging = oauth.settled(server.id);
+    await oauth.signOut(server.id);
+    await exchanging;
+    expect((await listed()).signIn).toBe('none');
+    expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+  });
+
   it('refuses a callback port outside the allowed range', async () => {
     const client = { clientId: 'my-app', clientSecret: '', callbackPort: 80 };
     await send('post', '/api/mcp/servers', body(client)).expect(400);
