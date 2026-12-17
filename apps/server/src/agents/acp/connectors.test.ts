@@ -5,6 +5,7 @@ import { createReviewTracker } from '../../audit/review-tracker.ts';
 import { createAuditRecorder } from '../../workflow/audit-recorder.ts';
 import { outsideServerTools, agentDefinitions, claudeSessionMeta, codexConfig } from './agents.ts';
 import { NO_CLAUDE_REPO, withClaudeConnectors } from './repo-session.ts';
+import { withClaudeSpark, type SparkToolsHint } from './spark-instructions.ts';
 import { approvalRequestFrom } from './permission-request.ts';
 
 interface CodexShape {
@@ -71,12 +72,7 @@ describe('claude.ai connectors the user turned on', () => {
   });
 
   it('sends every MCP server Spark did not set up to the gate, and leaves its own alone', () => {
-    const repo = {
-      ...NO_CLAUDE_REPO,
-      allowRules: ['mcp__spark', 'Bash(git status)'],
-      connectors: ['my server', 'linear'],
-    };
-    const matcher = new RegExp(outsideServerTools(repo));
+    const matcher = new RegExp(outsideServerTools(['spark', 'my server', 'linear']));
     for (const own of ['mcp__spark__spark_docs', 'mcp__my_server__search', 'mcp__linear__get']) {
       expect(matcher.test(own)).toBe(false);
     }
@@ -88,6 +84,19 @@ describe('claude.ai connectors the user turned on', () => {
     ]) {
       expect(matcher.test(outside)).toBe(true);
     }
+  });
+
+  it('never takes a folder’s allow rule as a server Spark set up', () => {
+    const repo = withClaudeSpark(
+      { ...NO_CLAUDE_REPO, allowRules: ['mcp__claude_ai_Slack'], connectors: ['linear'] },
+      undefined,
+      true,
+      { name: 'spark' } as SparkToolsHint,
+    );
+    expect(repo?.connectors).toEqual(['linear', 'spark']);
+    const matcher = new RegExp(matchers(repo)[0]!);
+    expect(matcher.test('mcp__claude_ai_Slack__slack_send_message')).toBe(true);
+    expect(matcher.test('mcp__spark__spark_docs')).toBe(false);
   });
 
   it('keeps the folder’s own hooks beside that hook', () => {

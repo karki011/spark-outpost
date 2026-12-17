@@ -208,15 +208,12 @@ function repoTools(repo: ClaudeRepoOptions | null): string[] {
 
 const CONNECTOR_ASK =
   '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}';
-const SERVER_RULE = /^mcp__([^_](?:(?!__).)*)$/;
-
 function toolServerName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
-export function outsideServerTools(repo: ClaudeRepoOptions): string {
-  const allowed = (repo.allowRules ?? []).flatMap((rule) => SERVER_RULE.exec(rule)?.[1] ?? []);
-  const own = [...new Set([...(repo.connectors ?? []), ...allowed].map(toolServerName))];
+export function outsideServerTools(ownServers: readonly string[]): string {
+  const own = [...new Set(ownServers.map(toolServerName))];
   return own.length > 0 ? `mcp__(?!(?:${own.join('|')})__).*` : 'mcp__.*';
 }
 
@@ -224,7 +221,7 @@ function sessionHooks(repo: ClaudeRepoOptions | null): object {
   if (!repo?.connectors) return repo?.hooks ? { hooks: repo.hooks } : { disableAllHooks: true };
   const hooks = repo.hooks ?? {};
   const ask = {
-    matcher: outsideServerTools(repo),
+    matcher: outsideServerTools(repo.connectors),
     hooks: [{ type: 'command', command: `printf '%s' '${CONNECTOR_ASK}'` }],
   };
   return { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), ask] } };
