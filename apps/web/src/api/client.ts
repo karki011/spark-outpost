@@ -134,13 +134,13 @@ function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
   };
 }
 
-async function shownIfOutdated(id: string): Promise<UpdateChatSettingsRequest | null> {
-  if (!drafts.has(id)) return null;
-  await draftDefaults.settled();
-  const shown = shownSettings.get(id);
+function shownIfUnconfirmed(id: string): UpdateChatSettingsRequest | null {
+  const shown = drafts.has(id) ? shownSettings.get(id) : undefined;
+  if (!shown) return null;
   const now = draftDefaults.current();
-  if (!shown || !now || JSON.stringify(shown) === JSON.stringify(now)) return null;
-  return asUpdate(shown);
+  const confirmed =
+    !draftDefaults.pending() && now !== null && JSON.stringify(shown) === JSON.stringify(now);
+  return confirmed ? null : asUpdate(shown);
 }
 
 function patchSettings(id: string, update: UpdateChatSettingsRequest): Promise<ChatSettings> {
@@ -258,8 +258,8 @@ export const api = {
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
   ): Promise<SendMessageResponse> => {
-    const shown = await shownIfOutdated(conversationId);
-    if (shown) await patchSettings(conversationId, shown);
+    const shown = shownIfUnconfirmed(conversationId);
+    if (shown) await patchSettings(conversationId, shown).catch(() => undefined);
     return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({
@@ -296,7 +296,7 @@ export const api = {
     conversationId: string,
     update: UpdateChatSettingsRequest,
   ): Promise<ChatSettings> => {
-    const shown = await shownIfOutdated(conversationId);
+    const shown = shownIfUnconfirmed(conversationId);
     return patchSettings(conversationId, { ...shown, ...update });
   },
   getCapabilities: (provider: ProviderId, refresh = false): Promise<ProviderCapabilities> =>
