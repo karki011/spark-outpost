@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export interface LoopbackCallback {
@@ -37,7 +37,7 @@ export async function startLoopback(
 ): Promise<Loopback> {
   const done = donePage(service);
   let answered = false;
-  const server: Server = createServer((request, response) => {
+  const answer: RequestListener = (request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const callback =
       request.method === 'GET' && url.pathname === callbackPath ? callbackOf(url) : null;
@@ -54,18 +54,38 @@ export async function startLoopback(
     answered = true;
     response.writeHead(200, headers).end(done);
     onCallback(callback);
-  });
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(fixed?.port ?? 0, '127.0.0.1', () => resolve());
-  });
-  server.unref();
+  };
+  const server = await listening(answer, fixed?.port ?? 0, '127.0.0.1');
   const { port } = server.address() as AddressInfo;
+  const servers = [server];
+  if (fixed) {
+    const other = await listening(answer, port, '::1').catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EADDRINUSE') return null;
+      shut(servers);
+      throw error;
+    });
+    if (other) servers.push(other);
+  }
   return {
     redirectUri: `http://${fixed?.host ?? '127.0.0.1'}:${port}${callbackPath === '/' ? '' : callbackPath}`,
-    close: () => {
-      server.close();
-      server.closeAllConnections();
-    },
+    close: () => shut(servers),
   };
+}
+
+function listening(answer: RequestListener, port: number, host: string): Promise<Server> {
+  const server = createServer(answer);
+  return new Promise<Server>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => {
+      server.unref();
+      resolve(server);
+    });
+  });
+}
+
+function shut(servers: readonly Server[]): void {
+  for (const server of servers) {
+    server.close();
+    server.closeAllConnections();
+  }
 }

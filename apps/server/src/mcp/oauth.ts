@@ -195,8 +195,11 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       return run();
     });
 
-  const usable = (saved: SavedSignIn | null, url: string): saved is SavedSignIn =>
-    saved !== null && saved.url === url && saved.tokens !== undefined;
+  const usable = (saved: SavedSignIn | null, server: McpSignInTarget): saved is SavedSignIn =>
+    saved !== null &&
+    saved.url === server.url &&
+    saved.tokens !== undefined &&
+    (!server.client || saved.client?.client_id === server.client.clientId);
 
   const stillGood = (saved: SavedSignIn) =>
     saved.expiresAt === null || saved.expiresAt - RENEW_BEFORE_MS > now();
@@ -204,7 +207,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   const renew = (server: McpSignInTarget, force: boolean): Promise<string | null> =>
     locked(server.id, async () => {
       const saved = await readSignIn(deps.secrets, server.id, { fresh: true });
-      if (!usable(saved, server.url)) return null;
+      if (!usable(saved, server)) return null;
       if (!force && stillGood(saved)) return saved.tokens!.access_token;
       if (!saved.tokens!.refresh_token) return force ? null : saved.tokens!.access_token;
       const session: Session = { saved, refused: false, verifier: '', authorizeUrl: null };
@@ -329,7 +332,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     },
     async bearer(server, options = {}) {
       const saved = await readSignIn(deps.secrets, server.id);
-      if (!usable(saved, server.url)) return null;
+      if (!usable(saved, server)) return null;
       if (!options.renew && stillGood(saved)) return saved.tokens!.access_token;
       return renew(server, options.renew === true);
     },

@@ -23,7 +23,7 @@ import {
   setUserEnablement,
   type UserMcpRow,
 } from '../mcp/store.ts';
-import { askedClient, saveManualServer } from '../mcp/save.ts';
+import { saveManualServer, signInStale } from '../mcp/save.ts';
 import type { McpServerConfig } from '../agent-config/mcp-json.ts';
 import type { Db } from '../persistence/db.ts';
 import { getProject } from '../projects/projects.ts';
@@ -116,15 +116,8 @@ export function mcpRoutes({
       );
     }
     const body = parseBody(saveUserMcpRequestSchema, req);
+    if (signInStale(server, body)) await mcpOAuth.signOut(server.id);
     await saveManualServer({ db, workspaceId, secrets }, server, body);
-    const url = body.transport === 'stdio' ? null : body.url;
-    const before = server.config.oauthClient;
-    const after = body.transport === 'stdio' ? null : askedClient(body, server);
-    const clientChanged =
-      before?.clientId !== after?.clientId ||
-      (before?.callbackPort ?? null) !== (after?.callbackPort ?? null) ||
-      Boolean(after?.clientSecret);
-    if (url !== server.config.url || clientChanged) await mcpOAuth.signOut(server.id);
     res.json(await list());
   });
 

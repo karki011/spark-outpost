@@ -2,6 +2,7 @@ import type { McpOAuthClientRequest, SaveUserMcpRequest } from '@spark-outpost/c
 import { BadRequestError } from '../api/validation.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
+import { deleteSignIn, markSignIn } from './oauth-store.ts';
 import {
   deleteMcpSecrets,
   readMcpSecrets,
@@ -56,6 +57,18 @@ export function askedClient(
     : null;
 }
 
+export function signInStale(existing: UserMcpRow, body: SaveUserMcpRequest): boolean {
+  const stdio = body.transport === 'stdio';
+  const before = existing.config.oauthClient;
+  const after = stdio ? null : askedClient(body, existing);
+  return (
+    (stdio ? null : body.url) !== existing.config.url ||
+    before?.clientId !== after?.clientId ||
+    (before?.callbackPort ?? null) !== (after?.callbackPort ?? null) ||
+    Boolean(after?.clientSecret)
+  );
+}
+
 async function nameTaken(db: Queryable, workspaceId: string, name: string, id: string | null) {
   const { rowCount } = await db.query(
     `SELECT 1 FROM mcp_servers
@@ -102,6 +115,10 @@ export async function saveManualServer(
     fingerprint: userFingerprint(server),
   };
   if (existing) {
+    if (signInStale(existing, body)) {
+      await deleteSignIn(secrets, existing.id);
+      await markSignIn(db, existing.id, 'none');
+    }
     await updateUserMcp(db, existing.id, saved);
     await writeMcpSecrets(secrets, existing.id, values);
     return existing.id;
