@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, newDraftId } from './client.ts';
+import { api, draftDefaults, newDraftId } from './client.ts';
 
 const DEFAULTS = {
   provider: 'claude',
@@ -50,6 +50,65 @@ describe('draft conversations', () => {
     await api.updateChatSettings(id, { projectIds: [] });
     await api.getConversation(id);
     expect(calls).toContain(`GET /api/conversations/${id}`);
+  });
+
+  it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
+    vi.resetModules();
+    const fresh = await import('./client.ts');
+    const calls: string[] = [];
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? 'GET'} ${url}`);
+        if (url.endsWith('/chat-settings/defaults')) await held;
+        return json(DEFAULTS);
+      }),
+    );
+    const id = fresh.newDraftId();
+    const opening = fresh.api.getConversation(id).catch(() => undefined);
+    fresh.forgetDraft(id);
+    answer();
+    await opening;
+    expect(calls).toContain(`GET /api/conversations/${id}`);
+  });
+
+  it('saves the settings a new chat showed before sending when the defaults had changed', async () => {
+    serverWithoutChats();
+    await api.getConversation(newDraftId());
+    await draftDefaults.settled();
+    const calls: string[] = [];
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        calls.push(`${method} ${url} ${typeof init?.body === 'string' ? init.body : ''}`.trim());
+        if (url.endsWith('/chat-settings/defaults')) {
+          await held;
+          return json({ ...DEFAULTS, provider: 'codex' });
+        }
+        if (method === 'PATCH') return json(DEFAULTS);
+        return json({ error: 'stop here' }, 500);
+      }),
+    );
+    const id = newDraftId();
+    const shown = await api.getConversation(id);
+    expect(shown.settings.provider).toBe('claude');
+    const sending = api.sendMessage(id, crypto.randomUUID(), 'hello').catch(() => undefined);
+    answer();
+    await sending;
+    const patch = calls.findIndex((call) =>
+      call.startsWith(`PATCH /api/conversations/${id}/settings`),
+    );
+    const post = calls.findIndex((call) =>
+      call.startsWith(`POST /api/conversations/${id}/messages`),
+    );
+    expect(calls[patch]).toContain('"provider":"claude"');
+    expect(patch).toBeGreaterThan(-1);
+    expect(post).toBeGreaterThan(patch);
   });
 });
 

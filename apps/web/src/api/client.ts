@@ -113,6 +113,42 @@ async function fetchConversationDetail(id: string): Promise<ConversationDetail> 
 }
 
 const drafts = new Set<string>();
+const shownSettings = new Map<string, ChatSettings>();
+
+function forget(id: string): void {
+  drafts.delete(id);
+  shownSettings.delete(id);
+}
+
+function asUpdate(settings: ChatSettings): UpdateChatSettingsRequest | null {
+  if (!settings.provider) return null;
+  return {
+    provider: settings.provider,
+    model: settings.model,
+    effort: settings.effort,
+    agentMode: settings.agentMode,
+    level: settings.level,
+    options: settings.options,
+    ...(settings.acpAgentId === undefined ? {} : { acpAgentId: settings.acpAgentId }),
+    ...(settings.fast === undefined ? {} : { fast: settings.fast }),
+  };
+}
+
+async function shownIfOutdated(id: string): Promise<UpdateChatSettingsRequest | null> {
+  if (!drafts.has(id)) return null;
+  await draftDefaults.settled();
+  const shown = shownSettings.get(id);
+  const now = draftDefaults.current();
+  if (!shown || !now || JSON.stringify(shown) === JSON.stringify(now)) return null;
+  return asUpdate(shown);
+}
+
+function patchSettings(id: string, update: UpdateChatSettingsRequest): Promise<ChatSettings> {
+  return request(chatSettingsSchema, `/conversations/${id}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify(update),
+  }).then(saved(id));
+}
 
 export function newDraftId(): string {
   const id = crypto.randomUUID();
@@ -121,7 +157,7 @@ export function newDraftId(): string {
 }
 
 export function forgetDraft(conversationId: string): void {
-  drafts.delete(conversationId);
+  forget(conversationId);
 }
 
 export function isDraft(conversationId: string): boolean {
@@ -132,7 +168,7 @@ export const draftDefaults = createDraftDefaults(() => api.getChatDefaults());
 
 function saved<T>(conversationId: string): (result: T) => T {
   return (result) => {
-    drafts.delete(conversationId);
+    forget(conversationId);
     return result;
   };
 }
@@ -191,7 +227,13 @@ export const api = {
   deleteConversation: (id: string): Promise<null> =>
     request(z.null(), `/conversations/${id}`, { method: 'DELETE', keepalive: true }),
   getConversation: async (id: string): Promise<ConversationDetail> => {
-    if (drafts.has(id)) return draftConversation(id, await draftDefaults.get());
+    if (drafts.has(id)) {
+      const settings = await draftDefaults.get();
+      if (drafts.has(id)) {
+        shownSettings.set(id, settings);
+        return draftConversation(id, settings);
+      }
+    }
     return fetchConversationDetail(id).catch(async (error: unknown) => {
       if (!(error instanceof ApiError) || error.status !== 404) throw error;
       return draftConversation(id, await api.getChatDefaults());
@@ -209,14 +251,16 @@ export const api = {
     request(conversationRunsSchema, `/conversations/${id}/runs`),
   getChatDefaults: (): Promise<ChatSettings> =>
     request(chatSettingsSchema, '/chat-settings/defaults'),
-  sendMessage: (
+  sendMessage: async (
     conversationId: string,
     id: string,
     content: string,
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
-  ): Promise<SendMessageResponse> =>
-    request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
+  ): Promise<SendMessageResponse> => {
+    const shown = await shownIfOutdated(conversationId);
+    if (shown) await patchSettings(conversationId, shown);
+    return request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         id,
@@ -225,7 +269,8 @@ export const api = {
         annotations,
         source: 'ui',
       }),
-    }).then(saved(conversationId)),
+    }).then(saved(conversationId));
+  },
   continueRun: (runId: string, id: string): Promise<SendMessageResponse> =>
     request(sendMessageResponseSchema, `/runs/${runId}/continue`, {
       method: 'POST',
@@ -247,14 +292,13 @@ export const api = {
       body: '{}',
       ...(signal ? { signal } : {}),
     }),
-  updateChatSettings: (
+  updateChatSettings: async (
     conversationId: string,
     update: UpdateChatSettingsRequest,
-  ): Promise<ChatSettings> =>
-    request(chatSettingsSchema, `/conversations/${conversationId}/settings`, {
-      method: 'PATCH',
-      body: JSON.stringify(update),
-    }).then(saved(conversationId)),
+  ): Promise<ChatSettings> => {
+    const shown = await shownIfOutdated(conversationId);
+    return patchSettings(conversationId, { ...shown, ...update });
+  },
   getCapabilities: (provider: ProviderId, refresh = false): Promise<ProviderCapabilities> =>
     request(
       providerCapabilitiesSchema,

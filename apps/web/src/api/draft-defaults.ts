@@ -2,8 +2,12 @@ import type { ChatSettings } from '@spark-outpost/contracts';
 
 export interface DraftDefaults {
   get: () => Promise<ChatSettings>;
+  current: () => ChatSettings | null;
+  settled: () => Promise<void>;
   onChange: (listener: () => void) => () => void;
 }
+
+const noop = () => undefined;
 
 export function createDraftDefaults(load: () => Promise<ChatSettings>): DraftDefaults {
   let known: ChatSettings | null = null;
@@ -30,6 +34,8 @@ export function createDraftDefaults(load: () => Promise<ChatSettings>): DraftDef
       void refresh().catch(() => undefined);
       return Promise.resolve(known);
     },
+    current: () => known,
+    settled: () => (loading ? loading.then(noop, noop) : Promise.resolve()),
     onChange: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

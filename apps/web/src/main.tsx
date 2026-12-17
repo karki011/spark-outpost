@@ -33,7 +33,6 @@ const queryClient = new QueryClient({
   },
 });
 configureLiveQueries(queryClient);
-followDraftDefaults(queryClient);
 if (appLock()) installLockGuard();
 
 reportCspViolationsInDev();
@@ -75,6 +74,7 @@ const mainWindow = !hosted && !island && !settingsWindow && !meetingAlert && !ma
 const loadApp = () => import('./app/App.tsx').then((module) => ({ default: module.App }));
 const appLoading = mainWindow ? loadApp() : null;
 if (mainWindow) configureChatRetention(queryClient);
+if (mainWindow) followDraftDefaults(queryClient);
 const App = lazy(() => appLoading ?? loadApp());
 
 function IslandRoot() {
