@@ -17,16 +17,16 @@ import { openRunHistory } from '../sparks-page/sparks-route.ts';
 import { runWhen, sourceLine } from './run-model.ts';
 import { RunState } from './RunState.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
-import { SparkDot } from './StagePreview.tsx';
-import { StepAgentBadge } from './StepAgentBadge.tsx';
 import { useWorkflowSchedule } from './use-schedule.ts';
 import { useWorkflowTriggers } from './use-triggers.ts';
 import { useOtherWorkflows } from './use-other-workflows.ts';
 import { MissingAgents } from './WorkflowAgentRow.tsx';
 import { useNow, useWorkflowRuns } from './use-workflow-runs.ts';
 import { useStartWorkflowRun, useWorkflowUsage } from './use-workflows.ts';
-import { afterLabel, stepLabels, type SparkName } from './workflow-model.ts';
-import { failureWords, RECENT_RUNS_SHOWN, usageWords, whenWords } from './workflow-view-model.ts';
+import { stepLabels, type SparkName } from './workflow-model.ts';
+import { RECENT_RUNS_SHOWN, usageWords, whenWords } from './workflow-view-model.ts';
+import { WorkflowViewSteps } from './WorkflowViewSteps.tsx';
+import { GraphWait } from './WorkflowWait.tsx';
 
 const FlowGraph = lazy(() => import('./FlowGraph.tsx'));
 
@@ -126,7 +126,7 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
       )}
       <div className="wf-body">
         <div className="wf-canvas">
-          <Suspense fallback={null}>
+          <Suspense fallback={<GraphWait />}>
             <FlowGraph
               steps={workflow.steps}
               labels={labels}
@@ -147,34 +147,7 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
             </ul>
           )}
           <h3>Steps</h3>
-          <ol className="wf-view-steps" aria-label="Steps">
-            {workflow.steps.map((step) => (
-              <li key={step.id}>
-                <SparkDot
-                  spark={sparkById.get(step.sparkId ?? '')}
-                  workflow={step.workflowId !== undefined}
-                  size={24}
-                />
-                <span className="wf-view-step">
-                  <b>{labels.get(step.id) ?? step.id}</b>
-                  <small>
-                    {afterLabel(workflow.steps, step.id, labels)} · {failureWords(step)}
-                  </small>
-                  <StepAgentBadge
-                    spark={sparkById.get(step.sparkId ?? '')}
-                    workflowAgent={workflow.agent}
-                    agent={step.agent}
-                    nested={step.workflowId !== undefined}
-                  />
-                  {step.prompt.trim() === '' ? (
-                    <small>No extra instructions</small>
-                  ) : (
-                    <span className="wf-view-prompt">{step.prompt}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <WorkflowViewSteps workflow={workflow} labels={labels} sparkById={sparkById} />
           <h3>Where it is used</h3>
           <ul className="wf-view-lines" aria-label="Where it is used">
             {usageWords(props.usage, props.usedIn, props.now).map((line) => (

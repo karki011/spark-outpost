@@ -128,3 +128,40 @@
     min-height: 44px;
   }
 }
+
+.wf-view-prompt.clipped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.wf-view-more {
+  align-self: flex-start;
+  margin-left: calc(var(--space-3) * -1);
+}
+
+.wf-view-more .chev {
+  transition: transform 0.15s var(--out);
+}
+
+.wf-view-more[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+
+.wf-wait-blob {
+  flex: 1;
+}
+
+.wf-graph-wait {
+  height: 100%;
+  min-height: 96px;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-view-more .chev {
+    transition: none;
+  }
+}

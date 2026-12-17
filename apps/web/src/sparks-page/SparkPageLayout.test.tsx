@@ -30,7 +30,10 @@ vi.mock('./SparkFiles.tsx', async (original) => ({
 }));
 vi.mock('./BuilderDock.tsx', () => ({ BuilderDock: () => null }));
 vi.mock('./BuilderDrafts.tsx', () => ({ BuilderDrafts: () => null }));
-vi.mock('./ongoing-builder.ts', () => ({ useOngoingBuilder: () => () => {} }));
+vi.mock('./ongoing-builder.ts', () => ({
+  forgetClosedBuilder: () => {},
+  useOngoingBuilder: () => () => {},
+}));
 vi.mock('./WorkflowsTab.tsx', () => ({
   useWorkflowCount: () => null,
   WorkflowsTab: () => null,

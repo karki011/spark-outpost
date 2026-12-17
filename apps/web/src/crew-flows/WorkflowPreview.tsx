@@ -1,3 +1,4 @@
+import { GraphWait } from './WorkflowWait.tsx';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { previewWorkflow, type ExpandedStep } from '@spark-outpost/contracts';
 import { BackIcon, EyeIcon, ForwardIcon, PauseIcon, ResumeIcon } from '../ui/icons.tsx';
@@ -96,7 +97,7 @@ export function WorkflowPreview({ steps, labels, sparkById, onContinue }: Workfl
       </div>
       <div className="wf-body">
         <div className="wf-canvas">
-          <Suspense fallback={null}>
+          <Suspense fallback={<GraphWait />}>
             <FlowGraph
               steps={steps}
               labels={labels}

@@ -21,6 +21,14 @@ function rememberClosed(conversationId: string): void {
   }
 }
 
+export function forgetClosedBuilder(): void {
+  try {
+    localStorage.removeItem(CLOSED_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function useOngoingBuilder(onOngoing: () => void): () => void {
   const client = useQueryClient();
   const key = builderKeys.current(null, null);
