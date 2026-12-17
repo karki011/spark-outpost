@@ -79,13 +79,14 @@ describe('nestCamp', () => {
     expect(ids(lists.rest.rows)).toEqual(['loose']);
   });
 
-  it('leaves the camp conversation threads and other chats where they were', () => {
+  it('keeps the camp conversation threads above a pinned chat', () => {
     const lists = nestCamp(
       [chat('pin')],
       [chat('a', CAMP), chat('b', 'other'), chat('other')],
       CAMP,
     );
-    expect(ids(lists.pinned.rows)).toEqual(['pin']);
-    expect(ids(lists.rest.rows)).toEqual(['a', 'other', 'b']);
+    expect(ids(lists.pinned.rows)).toEqual(['a', 'pin']);
+    expect([...lists.pinned.nested]).toEqual(['a']);
+    expect(ids(lists.rest.rows)).toEqual(['other', 'b']);
   });
 });
