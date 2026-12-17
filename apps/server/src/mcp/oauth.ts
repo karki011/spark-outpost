@@ -34,9 +34,19 @@ export const MCP_SIGN_IN_WRONG_STATE =
 export const MCP_SIGN_IN_UNSUPPORTED =
   'This server doesn’t offer a sign-in Spark can use. Add its token as a header instead.';
 
+export const MCP_SIGN_IN_PORT_BUSY =
+  'Another program is using the callback port. Close it or pick another port, then start again.';
+
+export interface McpRegisteredClient {
+  clientId: string;
+  clientSecret: string | null;
+  callbackPort: number | null;
+}
+
 export interface McpSignInTarget {
   id: string;
   url: string;
+  client?: McpRegisteredClient | null;
 }
 
 export interface McpOAuthDeps {
@@ -85,6 +95,22 @@ function clientMetadata(redirectUrl: string): OAuthClientMetadata {
 function registeredFor(client: OAuthClientInformationMixed | undefined, redirectUrl: string) {
   const uris = (client as { redirect_uris?: unknown } | undefined)?.redirect_uris;
   return Array.isArray(uris) && uris.includes(redirectUrl);
+}
+
+function registeredClient(
+  client: McpRegisteredClient,
+  redirectUrl: string,
+): OAuthClientInformationMixed {
+  return {
+    client_id: client.clientId,
+    ...(client.clientSecret ? { client_secret: client.clientSecret } : {}),
+    redirect_uris: [redirectUrl],
+  };
+}
+
+function listen(port: number | null, onCallback: (callback: LoopbackCallback) => void) {
+  if (port === null) return startLoopback('your MCP server', onCallback);
+  return startLoopback('your MCP server', onCallback, '/callback', { port, host: 'localhost' });
 }
 
 function opensInBrowser(url: URL): boolean {
@@ -221,7 +247,8 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     async start(server) {
       clear(server.id);
       const state = randomBytes(32).toString('base64url');
-      const loopback = await startLoopback('your MCP server', (callback: LoopbackCallback) => {
+      const own = server.client ?? null;
+      const opened = listen(own?.callbackPort ?? null, (callback: LoopbackCallback) => {
         const waiting = pending.get(server.id);
         if (!waiting || waiting.state !== state) return;
         clear(server.id);
@@ -234,7 +261,12 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
           return;
         }
         work.set(server.id, waiting.finish(callback.code));
-      });
+      }).catch(() => null);
+      const loopback = await opened;
+      if (!loopback) {
+        flows.set(server.id, ended('failed', MCP_SIGN_IN_PORT_BUSY));
+        return flows.get(server.id)!;
+      }
       const redirect = loopback.redirectUri;
       const before = await readSignIn(deps.secrets, server.id, { fresh: true });
       const kept = before?.url === server.url ? before : null;
@@ -243,7 +275,11 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
           url: server.url,
           expiresAt: null,
           ...(kept?.discovery ? { discovery: kept.discovery } : {}),
-          ...(kept && registeredFor(kept.client, redirect) ? { client: kept.client! } : {}),
+          ...(own
+            ? { client: registeredClient(own, redirect) }
+            : kept && registeredFor(kept.client, redirect)
+              ? { client: kept.client! }
+              : {}),
         },
         refused: false,
         verifier: '',

@@ -17,6 +17,7 @@ const server: UserMcpRow = {
     envNames: ['GITHUB_TOKEN', 'LOG'],
     headerNames: [],
     secretNames: ['GITHUB_TOKEN'],
+    oauthClient: null,
   },
 };
 

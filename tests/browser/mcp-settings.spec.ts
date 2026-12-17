@@ -159,6 +159,29 @@ test('Settings fills the add form from a pasted README config', async ({ page })
   await expect(form.getByRole('button', { name: 'Add server' })).toBeEnabled();
 });
 
+test('Settings saves a sign-in app for a server with no self-registration', async ({ page }) => {
+  const dialog = await openMcpSettings(page);
+  await dialog.getByRole('button', { name: 'Add server' }).click();
+  const form = dialog.getByRole('form', { name: 'Add MCP server' });
+  await form.getByRole('textbox', { name: 'Name', exact: true }).fill('slack');
+  await form.getByRole('radio', { name: 'HTTP' }).check();
+  await form.getByRole('textbox', { name: 'URL' }).fill('https://example.com/mcp');
+  const port = form.getByRole('textbox', { name: 'Callback port' });
+  await expect(port).toBeDisabled();
+  await form.getByRole('textbox', { name: 'Client ID' }).fill('my-app');
+  await port.fill('80');
+  await port.blur();
+  await expect(form).toContainText('Enter a port from 1024 to 65535');
+  await port.fill('8765');
+  await expect(form).toContainText('http://localhost:8765/callback');
+  await form.getByLabel('Client secret').fill('app-secret');
+  if (SHOTS) await form.screenshot({ path: `${SHOTS}/mcp-sign-in-app.png` });
+  await form.getByRole('button', { name: 'Add server' }).click();
+  await expect
+    .poll(async () => (await (await page.request.get('/api/mcp/servers')).json()).servers[0])
+    .toMatchObject({ oauthClient: { clientId: 'my-app', callbackPort: 8765, secretSaved: true } });
+});
+
 test('/mcp lists the chat’s servers, switches one for this chat and links to Settings', async ({
   page,
 }) => {

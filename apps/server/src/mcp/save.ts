@@ -1,4 +1,4 @@
-import type { SaveUserMcpRequest } from '@spark-outpost/contracts';
+import type { McpOAuthClientRequest, SaveUserMcpRequest } from '@spark-outpost/contracts';
 import { BadRequestError } from '../api/validation.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
@@ -32,7 +32,28 @@ function nextSecrets(body: SaveUserMcpRequest, current: McpSecretValues): McpSec
         return kept === undefined ? [] : [[name, kept]];
       }),
     );
-  return { env: merge(body.env, current.env), headers: merge(body.headers, current.headers) };
+  const secret = clientSecret(body, current);
+  return {
+    env: merge(body.env, current.env),
+    headers: merge(body.headers, current.headers),
+    ...(secret ? { oauthClientSecret: secret } : {}),
+  };
+}
+
+function clientSecret(body: SaveUserMcpRequest, current: McpSecretValues): string | undefined {
+  if (!body.oauthClient) return undefined;
+  return body.oauthClient.clientSecret || current.oauthClientSecret;
+}
+
+export function askedClient(
+  body: SaveUserMcpRequest,
+  existing: UserMcpRow | null,
+): McpOAuthClientRequest | null {
+  if (body.oauthClient !== undefined) return body.oauthClient;
+  const kept = existing?.config.oauthClient;
+  return kept
+    ? { clientId: kept.clientId, clientSecret: '', callbackPort: kept.callbackPort }
+    : null;
 }
 
 async function nameTaken(db: Queryable, workspaceId: string, name: string, id: string | null) {
@@ -62,12 +83,22 @@ export async function saveManualServer(
     env: stdio ? body.env : {},
     headers: stdio ? {} : body.headers,
   };
+  const asked = stdio ? null : askedClient(body, existing);
+  const sameClient = asked?.clientId === existing?.config.oauthClient?.clientId;
   const current = existing ? await readMcpSecrets(secrets, existing.id) : { env: {}, headers: {} };
-  const values = nextSecrets({ ...body, env: server.env, headers: server.headers }, current);
+  const values = nextSecrets(
+    { ...body, env: server.env, headers: server.headers, oauthClient: asked },
+    sameClient ? current : { env: current.env, headers: current.headers },
+  );
+  const oauthClient = asked && {
+    clientId: asked.clientId,
+    callbackPort: asked.callbackPort,
+    secretSaved: Boolean(values.oauthClientSecret),
+  };
   const saved = {
     name: server.name,
     transport: server.transport,
-    config: storedUserConfig(server, secretNames(values)),
+    config: storedUserConfig(server, secretNames(values), oauthClient),
     fingerprint: userFingerprint(server),
   };
   if (existing) {

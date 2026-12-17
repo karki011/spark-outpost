@@ -33,6 +33,7 @@ export async function startLoopback(
   service: string,
   onCallback: (callback: LoopbackCallback) => void,
   callbackPath = '/',
+  fixed: { port: number; host: string } | null = null,
 ): Promise<Loopback> {
   const done = donePage(service);
   let answered = false;
@@ -56,12 +57,12 @@ export async function startLoopback(
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve());
+    server.listen(fixed?.port ?? 0, '127.0.0.1', () => resolve());
   });
   server.unref();
   const { port } = server.address() as AddressInfo;
   return {
-    redirectUri: `http://127.0.0.1:${port}${callbackPath === '/' ? '' : callbackPath}`,
+    redirectUri: `http://${fixed?.host ?? '127.0.0.1'}:${port}${callbackPath === '/' ? '' : callbackPath}`,
     close: () => {
       server.close();
       server.closeAllConnections();

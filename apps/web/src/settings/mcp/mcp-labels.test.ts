@@ -18,6 +18,7 @@ function server(change: Partial<UserMcpServer> = {}): UserMcpServer {
     secretNames: [],
     fingerprint: 'f1',
     signIn: 'none',
+    oauthClient: null,
     global: null,
     projects: [],
     check: null,

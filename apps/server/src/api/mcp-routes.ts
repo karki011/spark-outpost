@@ -12,7 +12,7 @@ import { launchOf, resolveUserServer } from '../mcp/launch.ts';
 import { probeMcpServer, type ProbeResult } from '../mcp/probe.ts';
 import { createMcpOAuth, type McpOAuth } from '../mcp/oauth.ts';
 import { markSignIn } from '../mcp/oauth-store.ts';
-import { deleteMcpSecrets } from '../mcp/secrets.ts';
+import { deleteMcpSecrets, readMcpSecrets } from '../mcp/secrets.ts';
 import {
   GLOBAL_KEY,
   deleteUserMcp,
@@ -23,7 +23,7 @@ import {
   setUserEnablement,
   type UserMcpRow,
 } from '../mcp/store.ts';
-import { saveManualServer } from '../mcp/save.ts';
+import { askedClient, saveManualServer } from '../mcp/save.ts';
 import type { McpServerConfig } from '../agent-config/mcp-json.ts';
 import type { Db } from '../persistence/db.ts';
 import { getProject } from '../projects/projects.ts';
@@ -118,7 +118,13 @@ export function mcpRoutes({
     const body = parseBody(saveUserMcpRequestSchema, req);
     await saveManualServer({ db, workspaceId, secrets }, server, body);
     const url = body.transport === 'stdio' ? null : body.url;
-    if (url !== server.config.url) await mcpOAuth.signOut(server.id);
+    const before = server.config.oauthClient;
+    const after = body.transport === 'stdio' ? null : askedClient(body, server);
+    const clientChanged =
+      before?.clientId !== after?.clientId ||
+      (before?.callbackPort ?? null) !== (after?.callbackPort ?? null) ||
+      Boolean(after?.clientSecret);
+    if (url !== server.config.url || clientChanged) await mcpOAuth.signOut(server.id);
     res.json(await list());
   });
 
@@ -168,7 +174,18 @@ export function mcpRoutes({
     const server = await serverOf(req);
     const url = remoteUrl(server);
     if (!url) throw new BadRequestError('Only servers reached by URL have a sign-in.');
-    return { id: server.id, url };
+    const registered = server.config.oauthClient;
+    if (!registered) return { id: server.id, url };
+    const { oauthClientSecret } = await readMcpSecrets(secrets, server.id);
+    return {
+      id: server.id,
+      url,
+      client: {
+        clientId: registered.clientId,
+        clientSecret: oauthClientSecret ?? null,
+        callbackPort: registered.callbackPort,
+      },
+    };
   };
 
   router.get('/mcp/servers/:id/sign-in', async (req, res) => {
