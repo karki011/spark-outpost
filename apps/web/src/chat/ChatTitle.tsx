@@ -20,6 +20,7 @@ export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const latest = useRef(0);
   const pending = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const saved = useRef<Named | null>(null);
   const renamable = chat !== undefined && !draft && chat.archivedAt === null;
   const editing = renamable && editingId === chat.id;
@@ -32,8 +33,8 @@ export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
     const save = ++latest.current;
     pending.current += 1;
     patchSummaries(client, id, { title, titleSource: 'user' });
-    api
-      .updateConversation(id, { title })
+    queue.current = queue.current
+      .then(() => api.updateConversation(id, { title }))
       .then(
         (summary) => {
           saved.current = { title: summary.title, titleSource: summary.titleSource };

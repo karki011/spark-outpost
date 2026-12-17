@@ -50,19 +50,32 @@ function renameTo(title: string) {
 }
 
 it('goes back to the saved name when overlapping renames both fail', async () => {
-  const fails: ((reason: Error) => void)[] = [];
-  vi.spyOn(api, 'updateConversation').mockImplementation(
-    () => new Promise((_, reject) => fails.push(reject)),
-  );
+  const update = vi.spyOn(api, 'updateConversation').mockRejectedValue(new Error('offline'));
   const view = show(CHAT);
   renameTo('Second');
   view.sync();
   renameTo('Third');
   expect(view.cached().title).toBe('Third');
-  fails[0]?.(new Error('offline'));
-  fails[1]?.(new Error('offline'));
   await waitFor(() => expect(view.cached().title).toBe('First name'));
   expect(view.cached().titleSource).toBe('auto');
+  expect(update).toHaveBeenCalledTimes(2);
+});
+
+it('sends renames in order and keeps the first when the second fails', async () => {
+  let finishFirst: (chat: ConversationSummary) => void = () => undefined;
+  const update = vi
+    .spyOn(api, 'updateConversation')
+    .mockImplementationOnce(() => new Promise((resolve) => (finishFirst = resolve)))
+    .mockRejectedValueOnce(new Error('offline'));
+  const view = show(CHAT);
+  renameTo('Second');
+  view.sync();
+  renameTo('Third');
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  finishFirst({ ...CHAT, title: 'Second', titleSource: 'user' });
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(view.cached().title).toBe('Second'));
+  expect(view.cached().titleSource).toBe('user');
 });
 
 it('offers no rename for an unsent draft or an archived chat', () => {
