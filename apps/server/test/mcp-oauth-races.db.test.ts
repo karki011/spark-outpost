@@ -1,0 +1,112 @@
+import { randomInt } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createMcpOAuth, MCP_SIGN_IN_SERVER_CHANGED, type McpOAuth } from '../src/mcp/oauth.ts';
+import { readSignIn } from '../src/mcp/oauth-store.ts';
+import { saveManualServer } from '../src/mcp/save.ts';
+import { listUserMcp } from '../src/mcp/store.ts';
+import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
+import { fakeMcpAuth, type FakeMcpAuth } from './fake-mcp-auth.ts';
+import { createTestDb, type TestDb } from './support.ts';
+
+let t: TestDb;
+let fake: FakeMcpAuth;
+let stored: SecretStore;
+let secrets: SecretStore;
+let oauth: McpOAuth;
+let gate: { at: 'token' | 'write'; open: Promise<void>; reached: () => void } | null;
+
+async function pass(at: 'token' | 'write') {
+  const held = gate?.at === at ? gate : null;
+  if (!held) return;
+  gate = null;
+  held.reached();
+  await held.open;
+}
+
+function hold(at: 'token' | 'write') {
+  let release = () => {};
+  const open = new Promise<void>((resolve) => (release = resolve));
+  const reached = new Promise<void>((resolve) => (gate = { at, open, reached: resolve }));
+  return { reached, release };
+}
+
+beforeEach(async () => {
+  t = await createTestDb();
+  fake = await fakeMcpAuth();
+  stored = memorySecretStore();
+  gate = null;
+  secrets = {
+    ...stored,
+    set: async (id, value) => {
+      await pass('write');
+      await stored.set(id, value);
+    },
+  };
+  oauth = createMcpOAuth({
+    db: t.db,
+    secrets,
+    fetch: async (input, init) => {
+      if (String(input).endsWith('/token')) await pass('token');
+      return fetch(input, init);
+    },
+  });
+});
+
+afterEach(async () => {
+  await fake.close();
+  await t.cleanup();
+});
+
+const body = (callbackPort: number) => ({
+  name: 'slack',
+  transport: 'http' as const,
+  command: null,
+  args: [],
+  url: fake.serverUrl,
+  env: {},
+  headers: {},
+  oauthClient: { clientId: 'my-app', clientSecret: '', callbackPort },
+});
+
+const row = async () => (await listUserMcp(t.db, t.workspaceId))[0]!;
+const deps = () => ({ db: t.db, workspaceId: t.workspaceId, secrets: stored });
+
+async function signingIn() {
+  const port = 20000 + randomInt(10000);
+  await saveManualServer(deps(), null, body(port));
+  const server = await row();
+  const client = { clientId: 'my-app', clientSecret: null, callbackPort: port };
+  const flow = await oauth.start({ id: server.id, url: fake.serverUrl, client });
+  return { server, port, authorizeUrl: flow.authorizeUrl! };
+}
+
+describe('An MCP sign-in that meets a change made elsewhere', () => {
+  it('saves nothing when another process edits the server during the exchange', async () => {
+    const { server, port, authorizeUrl } = await signingIn();
+    const exchange = hold('token');
+    await fake.authorize(authorizeUrl);
+    await exchange.reached;
+    await saveManualServer(deps(), server, body(port + 1));
+    exchange.release();
+    await oauth.settled(server.id);
+    expect(await readSignIn(stored, server.id, { fresh: true })).toBeNull();
+    expect((await row()).signIn).toBe('none');
+    expect(oauth.flow(server.id)).toMatchObject({
+      status: 'failed',
+      message: MCP_SIGN_IN_SERVER_CHANGED,
+    });
+  });
+
+  it('ends signed out when a sign-out arrives while the exchange saves its tokens', async () => {
+    const { server, authorizeUrl } = await signingIn();
+    const write = hold('write');
+    await fake.authorize(authorizeUrl);
+    await write.reached;
+    const elsewhere = createMcpOAuth({ db: t.db, secrets: stored }).signOut(server.id);
+    write.release();
+    await oauth.settled(server.id);
+    await elsewhere;
+    expect(await readSignIn(stored, server.id, { fresh: true })).toBeNull();
+    expect((await row()).signIn).toBe('none');
+  });
+});

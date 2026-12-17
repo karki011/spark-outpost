@@ -51,11 +51,25 @@ export function withSignInLock<T>(db: Db, serverId: string, run: () => Promise<T
   });
 }
 
-export function forgetSignIn(db: Db, secrets: SecretStore, serverId: string): Promise<void> {
+export function forgetSignIn(
+  db: Db,
+  secrets: SecretStore,
+  serverId: string,
+  afterwards?: () => Promise<void>,
+): Promise<void> {
   return withSignInLock(db, serverId, async () => {
     await removeSignIn(secrets, serverId);
     await markSignIn(db, serverId, 'none');
+    await afterwards?.();
   });
+}
+
+export async function serverRevision(db: Queryable, serverId: string): Promise<string | null> {
+  const { rows } = await db.query<{ revision: string }>(
+    'SELECT updated_at::text AS revision FROM mcp_servers WHERE id = $1',
+    [serverId],
+  );
+  return rows[0]?.revision ?? null;
 }
 
 export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try again.';
