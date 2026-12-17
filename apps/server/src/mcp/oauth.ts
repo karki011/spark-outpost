@@ -156,7 +156,9 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     live: () => boolean,
   ): OAuthClientProvider => {
     const persist = async () => {
-      if (live()) await writeSignIn(deps.secrets, serverId, session.saved);
+      if (!live()) return;
+      await writeSignIn(deps.secrets, serverId, session.saved);
+      if (!live()) await removeSignIn(deps.secrets, serverId);
     };
     return {
       redirectUrl,

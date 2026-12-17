@@ -48,9 +48,8 @@ export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try aga
 
 export async function removeSignIn(secrets: SecretStore, serverId: string): Promise<void> {
   await deleteSignIn(secrets, serverId);
-  if ((await readSignIn(secrets, serverId, { fresh: true })) !== null) {
-    throw new Error(MCP_SIGN_IN_KEPT);
-  }
+  const left = await secrets.fresh(mcpOAuthSecret(serverId)).catch(() => undefined);
+  if (left !== null) throw new Error(MCP_SIGN_IN_KEPT);
 }
 
 export async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { randomInt } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import request from 'supertest';
@@ -38,12 +39,20 @@ const get = (path: string) => request(app).get(path).set(LOCAL_HEADERS);
 const send = (method: 'post' | 'put', path: string, body: object = {}) =>
   request(app)[method](path).set(LOCAL_HEADERS).set('Origin', ORIGIN).send(body);
 
+const BELOW_EPHEMERAL = { first: 20000, count: 10000 };
+
 async function freePort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
-  const { port } = probe.address() as AddressInfo;
-  await new Promise<void>((resolve) => probe.close(() => resolve()));
-  return port;
+  for (;;) {
+    const port = BELOW_EPHEMERAL.first + randomInt(BELOW_EPHEMERAL.count);
+    const probe = createServer();
+    const open = await new Promise<boolean>((resolve) => {
+      probe.once('error', () => resolve(false));
+      probe.listen(port, '127.0.0.1', () => resolve(true));
+    });
+    if (!open) continue;
+    await new Promise<void>((resolve) => probe.close(() => resolve()));
+    return port;
+  }
 }
 
 const body = (oauthClient: object | null | undefined) => ({
@@ -297,6 +306,10 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const stuck: SecretStore = { ...secrets, delete: () => Promise.reject(new Error('locked')) };
     const stuckOauth = createMcpOAuth({ db: t.db, secrets: stuck });
     await expect(stuckOauth.signOut(server.id)).rejects.toThrow(MCP_SIGN_IN_KEPT);
+    const blind: SecretStore = { ...stuck, fresh: () => Promise.reject(new Error('locked')) };
+    const blindOauth = createMcpOAuth({ db: t.db, secrets: blind });
+    await expect(blindOauth.signOut(server.id)).rejects.toThrow(MCP_SIGN_IN_KEPT);
+    expect((await listed()).signIn).toBe('signed_in');
     const row = (await listUserMcp(t.db, t.workspaceId))[0]!;
     const changed = {
       name: 'slack',
@@ -363,6 +376,43 @@ describe('Signing in to an MCP server with an app you registered', () => {
     await renewal.arrived;
     await paused.signOut(server.id);
     renewal.release();
+    expect(await renewing).toBeNull();
+    expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+    expect((await listed()).signIn).toBe('none');
+  });
+
+  it('removes a token write that lands after a sign-out', async () => {
+    let hold: Promise<void> | null = null;
+    let reached = () => {};
+    const slow: SecretStore = {
+      ...secrets,
+      set: async (id, value) => {
+        const wait = hold;
+        hold = null;
+        if (wait) {
+          reached();
+          await wait;
+        }
+        await secrets.set(id, value);
+      },
+    };
+    const slowOauth = createMcpOAuth({ db: t.db, secrets: slow });
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: null, callbackPort: port };
+    await send('post', '/api/mcp/servers', body({ ...client, clientSecret: '' })).expect(201);
+    const server = await listed();
+    const target = { id: server.id, url: fake.serverUrl, client };
+    const flow = await slowOauth.start(target);
+    await fake.authorize(flow.authorizeUrl!);
+    await slowOauth.settled(server.id);
+    expect((await listed()).signIn).toBe('signed_in');
+    let release = () => {};
+    hold = new Promise<void>((resolve) => (release = resolve));
+    const writing = new Promise<void>((resolve) => (reached = resolve));
+    const renewing = slowOauth.bearer(target, { renew: true });
+    await writing;
+    await slowOauth.signOut(server.id);
+    release();
     expect(await renewing).toBeNull();
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
     expect((await listed()).signIn).toBe('none');
