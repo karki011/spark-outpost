@@ -103,3 +103,13 @@ describe('queue model', () => {
     expect(stripNote('held', [own], true)).toMatch(/^Held while Spark is paused/);
   });
 });
+
+it('names a thread report, a wrap-up and a suggestion for what they are', () => {
+  const from = { origin: 'chat' as const, fromChat: 'Orders API' };
+  expect(authorTag({ ...from, threadNote: 'report' })).toBe('Thread report');
+  expect(authorTag({ ...from, threadNote: 'suggestion' })).toBe('Thread suggestion');
+  expect(authorTag({ origin: 'chat', fromChat: 'Spark', threadNote: 'wrap_up' })).toBe(
+    'Threads wrap-up',
+  );
+  expect(authorTag(from)).toBe('From Orders API');
+});

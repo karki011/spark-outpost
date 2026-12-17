@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { nestThreads } from './camp-nesting.ts';
+import { nestCamp, nestThreads } from './camp-nesting.ts';
 
 const CAMP = 'c0000000-0000-4000-8000-000000000001';
 
@@ -68,5 +68,25 @@ describe('nestThreads', () => {
   it('nests nothing when the camp has no conversation', () => {
     const result = nestThreads([chat('a'), chat('b')], null);
     expect(result.nested.size).toBe(0);
+  });
+});
+
+describe('nestCamp', () => {
+  it('keeps an unpinned thread under its pinned parent', () => {
+    const lists = nestCamp([chat('lead')], [chat('loose'), chat('piece', 'lead')], CAMP);
+    expect(ids(lists.pinned.rows)).toEqual(['lead', 'piece']);
+    expect([...lists.pinned.nested]).toEqual(['piece']);
+    expect(ids(lists.rest.rows)).toEqual(['loose']);
+  });
+
+  it('keeps the camp conversation threads above a pinned chat', () => {
+    const lists = nestCamp(
+      [chat('pin')],
+      [chat('a', CAMP), chat('b', 'other'), chat('other')],
+      CAMP,
+    );
+    expect(ids(lists.pinned.rows)).toEqual(['a', 'pin']);
+    expect([...lists.pinned.nested]).toEqual(['a']);
+    expect(ids(lists.rest.rows)).toEqual(['other', 'b']);
   });
 });

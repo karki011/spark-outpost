@@ -186,33 +186,22 @@ test('threads sit under the camp conversation with their status word', async ({ 
     'Billing migration',
     'Draft release notes',
   ]);
-  const statusMarks = threadRows(page, 'storefront').locator('.sub-status');
+  const statusMarks = threadRows(page, 'storefront').locator('.status-mark');
   expect(
     await statusMarks.evaluateAll((elements) =>
-      elements.map((element) => element.getAttribute('title')),
+      elements.map((element) => element.getAttribute('data-mark')),
     ),
-  ).toEqual(['Needs you', 'Working', 'Held', 'Ready for review', 'Working', 'Needs you', 'Held']);
+  ).toEqual(['working', 'needs', 'working', 'held', 'review', 'working', 'needs', 'held']);
   await expect(storefront.locator('.parent-mark')).toHaveCount(0);
   const rows = await threadRows(page, 'storefront').all();
   const marks = await Promise.all(rows.map((row) => markX(row)));
   const nested = await Promise.all(
     rows.map((row) => row.evaluate((element) => element.classList.contains('nested'))),
   );
-  const led = await Promise.all(
-    rows.map((row) =>
-      row
-        .locator('.status-mark')
-        .count()
-        .then((count) => count > 0),
-    ),
-  );
-  const at = (want: boolean, lead: boolean) =>
-    new Set(marks.filter((_, index) => nested[index] === want && led[index] === lead));
-  expect(at(true, false).size).toBe(1);
-  expect(at(false, false).size).toBe(1);
-  expect(at(false, true).size).toBe(1);
-  expect(Math.min(...at(false, true))).toBeGreaterThan(Math.max(...at(false, false)));
-  expect(Math.min(...at(true, false))).toBeGreaterThan(Math.max(...at(false, true)));
+  const at = (want: boolean) => new Set(marks.filter((_, index) => nested[index] === want));
+  expect(at(false).size).toBe(1);
+  expect(at(true).size).toBe(1);
+  expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
 
   const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
@@ -221,7 +210,7 @@ test('threads sit under the camp conversation with their status word', async ({ 
   const own = storefront.locator('.rows > li.row').first();
   await expect(own.locator('.tt')).toHaveText('Invoice overhaul');
   await expect(own.locator('.rpin')).toBeVisible();
-  await expect(own.locator('.sub-status')).toHaveCount(0);
+  await expect(own.locator('.status-mark')).toHaveCount(1);
   await expect(own.locator('.rgrip')).toHaveCount(0);
   await expect(storefront.getByRole('button', { name: /camp conversation/i })).toHaveCount(0);
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
