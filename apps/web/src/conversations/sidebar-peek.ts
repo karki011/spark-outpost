@@ -74,7 +74,10 @@ export function useSidebarPeek(available: boolean): SidebarPeek {
     };
   }, [shown, cancelClose]);
 
-  useEffect(() => cancelOpen, [cancelOpen]);
+  useEffect(() => {
+    if (!available) cancelOpen();
+    return cancelOpen;
+  }, [available, cancelOpen]);
 
   return { shown, openSoon, cancelOpen, close };
 }
