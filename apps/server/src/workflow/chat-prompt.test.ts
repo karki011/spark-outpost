@@ -204,30 +204,30 @@ describe('chatPrompt', () => {
     expect(note).not.toContain(text.PUBLISH_FOLLOW_UP);
   });
 
-  it('names the camp’s saved sign-ins, never their values, and how to use them', () => {
+  it('names the camp’s saved sign-ins by label and id, never their values, and how to use them', () => {
+    const sites = ['https://app.example.com', 'https://auth.example.com'];
     const note = chatTurnNote({
       project: worktree,
       followUpRound: false,
       taskTurn: false,
-      signIns: [
-        { label: 'Staging\nadmin', sites: ['https://app.example.com', 'https://auth.example.com'] },
-      ],
+      signIns: [{ id: 'id-1', label: 'Staging\nadmin', sites }],
     });
     expect(note).toContain(text.TURN_NOTE_INTRO);
-    expect(note).toContain('"Staging\\nadmin" (https://app.example.com, https://auth.example.com)');
-    expect(note).toContain('with the label exactly as quoted');
-    expect(note).toContain('call spark_browser_sign_in with the label');
+    expect(note).toContain(
+      '“Staging admin” (id id-1; https://app.example.com, https://auth.example.com)',
+    );
+    expect(note).toContain('with signIn set to its id');
     expect(note).toContain('handOver true so the user signs in');
     const many = Array.from({ length: 9 }, (_, index) => ({
+      id: `id-${index}`,
       label: `s${index}`,
       sites: ['https://a.test'],
     }));
-    expect(text.signInNote(many)).toContain('"s5"');
-    expect(text.signInNote(many)).not.toContain('"s6"');
+    expect(text.signInNote(many)).toContain('“s5”');
+    expect(text.signInNote(many)).not.toContain('“s6”');
     expect(text.signInNote(many)).toContain('and 3 more, listed by spark_browser_signins');
-    expect(
-      chatTurnNote({ project: worktree, followUpRound: false, taskTurn: false, signIns: [] }),
-    ).toBeNull();
+    const none = { project: worktree, followUpRound: false, taskTurn: false, signIns: [] };
+    expect(chatTurnNote(none)).toBeNull();
   });
 
   it('adds each linked camp’s own check recipe, named, to the turn note', () => {

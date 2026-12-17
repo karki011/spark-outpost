@@ -27,7 +27,11 @@ const chat = { identity: { threadId: 'chat', runId: 'run' }, provider: 'claude' 
 
 it('lists the label and sites of the camp’s saved sign-ins and nothing from the keychain', async () => {
   expect(await savedSignIns(database(['p1']), chat, true)).toEqual([
-    { label: 'Staging admin', sites: ['https://app.example.com', 'https://auth.example.com'] },
+    {
+      id: 's1',
+      label: 'Staging admin',
+      sites: ['https://app.example.com', 'https://auth.example.com'],
+    },
   ]);
 });
 
