@@ -1,10 +1,12 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { McpSignInFlow, UserMcpList, UserMcpServer } from '@spark-outpost/contracts';
 import { createMcpOAuth, MCP_SIGN_IN_PORT_BUSY, type McpOAuth } from '../src/mcp/oauth.ts';
-import { readSignIn } from '../src/mcp/oauth-store.ts';
+import { launchOf, resolveUserServer } from '../src/mcp/launch.ts';
+import { MCP_SIGN_IN_KEPT, readSignIn } from '../src/mcp/oauth-store.ts';
 import { saveManualServer } from '../src/mcp/save.ts';
 import { listUserMcp } from '../src/mcp/store.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
@@ -171,8 +173,10 @@ describe('Signing in to an MCP server with an app you registered', () => {
       ),
     );
     oauth.cancel(server.id);
-    expect(pages[0]).toBe(404);
-    expect([404, null]).toContain(pages[1]);
+    const hasIpv6 = Object.values(networkInterfaces())
+      .flat()
+      .some((address) => address?.address === '::1');
+    expect(pages).toEqual([404, hasIpv6 ? 404 : null]);
   });
 
   it('never uses a saved sign-in for another client ID', async () => {
@@ -183,13 +187,17 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const flow = await startSignIn(server);
     await fake.authorize(flow.authorizeUrl!);
     await oauth.settled(server.id);
-    const target = (clientId: string) => ({
-      id: server.id,
-      url: fake.serverUrl,
-      client: { clientId, clientSecret: null, callbackPort: port },
-    });
-    expect(await oauth.bearer(target('my-app'))).toEqual(expect.any(String));
-    expect(await oauth.bearer(target('other-app'))).toBeNull();
+    const row = (await listUserMcp(t.db, t.workspaceId))[0]!;
+    const headersFor = async (clientId: string) => {
+      const launch = { ...launchOf(row), clientId };
+      const config = await resolveUserServer(launch, secrets, (target, options) =>
+        oauth.bearer(target, options),
+      );
+      return config.transport === 'stdio' ? {} : config.headers;
+    };
+    expect(launchOf(row).clientId).toBe('my-app');
+    expect((await headersFor('my-app')).Authorization).toMatch(/^Bearer /);
+    expect((await headersFor('other-app')).Authorization).toBeUndefined();
   });
 
   it('signs out when a save outside Settings changes what the sign-in was for', async () => {
@@ -247,8 +255,60 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const exchanging = oauth.settled(server.id);
     await oauth.signOut(server.id);
     await exchanging;
+    expect(oauth.flow(server.id).status).toBe('idle');
     expect((await listed()).signIn).toBe('none');
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+  });
+
+  it('keeps the sign-in when an edit is refused', async () => {
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: '', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const flow = await startSignIn(server);
+    await fake.authorize(flow.authorizeUrl!);
+    await oauth.settled(server.id);
+    await send('post', '/api/mcp/servers', { ...body(null), name: 'taken' }).expect(201);
+    const other = { clientId: 'other-app', clientSecret: '', callbackPort: port };
+    await send('put', `/api/mcp/servers/${server.id}`, { ...body(other), name: 'taken' }).expect(
+      400,
+    );
+    const list = (await get('/api/mcp/servers').expect(200)).body as UserMcpList;
+    expect(list.servers.find((entry) => entry.id === server.id)).toMatchObject({
+      signIn: 'signed_in',
+      oauthClient: { clientId: 'my-app' },
+    });
+  });
+
+  it('does not say signed out while the saved sign-in could not be removed', async () => {
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: '', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const flow = await startSignIn(server);
+    await fake.authorize(flow.authorizeUrl!);
+    await oauth.settled(server.id);
+    const stuck: SecretStore = { ...secrets, delete: () => Promise.reject(new Error('locked')) };
+    const stuckOauth = createMcpOAuth({ db: t.db, secrets: stuck });
+    await expect(stuckOauth.signOut(server.id)).rejects.toThrow(MCP_SIGN_IN_KEPT);
+    const row = (await listUserMcp(t.db, t.workspaceId))[0]!;
+    const changed = {
+      name: 'slack',
+      transport: 'http' as const,
+      command: null,
+      args: [],
+      url: fake.serverUrl,
+      env: {},
+      headers: {},
+      oauthClient: { ...client, callbackPort: port + 1 },
+    };
+    await expect(
+      saveManualServer({ db: t.db, workspaceId: t.workspaceId, secrets: stuck }, row, changed),
+    ).rejects.toThrow(MCP_SIGN_IN_KEPT);
+    expect(await listed()).toMatchObject({
+      signIn: 'signed_in',
+      oauthClient: { callbackPort: port },
+    });
   });
 
   it('refuses a callback port outside the allowed range', async () => {

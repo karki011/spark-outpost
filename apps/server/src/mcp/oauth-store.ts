@@ -44,6 +44,15 @@ export async function writeSignIn(
   await secrets.set(mcpOAuthSecret(serverId), JSON.stringify(saved));
 }
 
+export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try again.';
+
+export async function removeSignIn(secrets: SecretStore, serverId: string): Promise<void> {
+  await deleteSignIn(secrets, serverId);
+  if ((await readSignIn(secrets, serverId, { fresh: true })) !== null) {
+    throw new Error(MCP_SIGN_IN_KEPT);
+  }
+}
+
 export async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {
   await secrets.delete(mcpOAuthSecret(serverId)).catch(() => undefined);
 }

@@ -19,6 +19,7 @@ import {
   deleteSignIn,
   markSignIn,
   readSignIn,
+  removeSignIn,
   writeSignIn,
   type SavedSignIn,
 } from './oauth-store.ts';
@@ -48,6 +49,7 @@ export interface McpSignInTarget {
   id: string;
   url: string;
   client?: McpRegisteredClient | null;
+  clientId?: string | null;
 }
 
 export interface McpOAuthDeps {
@@ -206,7 +208,10 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     saved !== null &&
     saved.url === server.url &&
     saved.tokens !== undefined &&
-    (!server.client || saved.client?.client_id === server.client.clientId);
+    sameClient(saved, server.client?.clientId ?? server.clientId ?? null);
+
+  const sameClient = (saved: SavedSignIn, clientId: string | null) =>
+    clientId === null || saved.client?.client_id === clientId;
 
   const stillGood = (saved: SavedSignIn) =>
     saved.expiresAt === null || saved.expiresAt - RENEW_BEFORE_MS > now();
@@ -239,20 +244,23 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
     code: string,
     attempt: number,
   ) {
+    const current = () => attempts.get(server.id) === attempt;
     try {
       await auth(provider(server.id, session, redirect, { state: '' }), {
         serverUrl: server.url,
         authorizationCode: code,
         ...(fetchFn ? { fetchFn } : {}),
       });
-      if (attempts.get(server.id) !== attempt) {
+      if (!current()) {
         await deleteSignIn(deps.secrets, server.id);
         return;
       }
       await markSignIn(deps.db, server.id, 'signed_in');
       flows.set(server.id, ended('connected', null));
     } catch {
-      flows.set(server.id, ended('failed', 'The sign-in could not be finished. Start again.'));
+      if (current()) {
+        flows.set(server.id, ended('failed', 'The sign-in could not be finished. Start again.'));
+      }
     }
   }
 
@@ -349,7 +357,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       nextAttempt(serverId);
       clear(serverId);
       flows.delete(serverId);
-      await deleteSignIn(deps.secrets, serverId);
+      await removeSignIn(deps.secrets, serverId);
       await markSignIn(deps.db, serverId, 'none');
     },
     async bearer(server, options = {}) {

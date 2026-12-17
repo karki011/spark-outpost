@@ -116,7 +116,7 @@ export function mcpRoutes({
       );
     }
     const body = parseBody(saveUserMcpRequestSchema, req);
-    if (signInStale(server, body)) await mcpOAuth.signOut(server.id);
+    if (signInStale(server, body)) mcpOAuth.cancel(server.id);
     await saveManualServer({ db, workspaceId, secrets }, server, body);
     res.json(await list());
   });
